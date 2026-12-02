@@ -285,8 +285,8 @@
 ../.mpv/misc/node.c:108 node_map_bget: not checkable: parameter type: a pointer to struct mpv_node: member `u` is union (anonymous at ../.mpv/include/mpv/client.h:765:5): a union
 ../.mpv/misc/node.c:123 equal_mpv_value: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent
 ../.mpv/misc/node.c:166 equal_mpv_node: not checkable: parameter type: a pointer to struct mpv_node: member `u` is union (anonymous at ../.mpv/include/mpv/client.h:765:5): a union
-../.mpv/misc/bstr.h:275 bstr_equals0: checked and sensitive; 10000 inputs, 9704 compared, 0 aborts confirmed, 0 undefined, 296 unsupported, out of contract 0%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
-../.mpv/misc/bstr.h:267 bstr_equals: checked and sensitive; 10000 inputs, 9700 compared, 0 aborts confirmed, 0 undefined, 300 unsupported, out of contract 0%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+../.mpv/misc/bstr.h:275 bstr_equals0: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+../.mpv/misc/bstr.h:267 bstr_equals: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
 ../.mpv/misc/bstr.h:45 bstrto0: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
 ../.mpv/misc/path_utils.c:42 mp_basename_bstr: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 17 generated (0 by timeout; 12 equivalent; 5 compiled, 17 candidates)
 ../.mpv/misc/path_utils.c:62 mp_basename: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 17 generated (0 by timeout; 12 equivalent; 5 compiled, 17 candidates)
@@ -441,6 +441,6 @@ Reasons a function is not checkable, by number of functions:
      1  parameter type: ptr<int:i32>: a pointer used as an array without an evident length
      1  parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length
 
-Inputs: 850000 run through the model for 85 functions; 788398 compared with compiled C, 7476 aborts confirmed, 44295 undefined, 8364 unsupported, 1467 disagreements.
+Inputs: 850000 run through the model for 85 functions; 788994 compared with compiled C, 7476 aborts confirmed, 44295 undefined, 7768 unsupported, 1467 disagreements; 0 with a result that depends on the layout.
 Mutants: 949 generated of 1159 candidates, 46 set aside as equivalent, 892 compiled, 719 caught (0 of them by timeout only), 173 survived (0 timed out where that does not count).
-Seed 1, 10000 inputs per function, at most 24 mutants per function. Time: 1623 s, of which 1 s building the Lean driver.
+Seed 1, 10000 inputs per function, at most 24 mutants per function. Time: 1554 s, of which 32 s building the Lean driver.

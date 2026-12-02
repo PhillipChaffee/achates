@@ -12,6 +12,7 @@ set_option maxRecDepth 8192
 set_option maxErrors 100000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
+set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
@@ -105,7 +106,6 @@ theorem bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aenea
 
 /- First error of tier 2:
 unsolved goals
-case isTrue
 m : Achates.Mem
 str : Achates.Agg
 s_str : Aeneas.Std.Slice Aeneas.Std.U8
@@ -116,6 +116,7 @@ left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (
 right✝ : Region m w✝ ↑s_str
 h_len : (↑s_str).length < 18446744073709551616
 x✝¹ : ℕ
+x✝ : 0 ≤ x✝¹
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_c.bstr_lstrip` and `rmpv_misc.bstr.bstr_lstrip`. Shape: bstr arguments, bstr view result. -/
@@ -127,7 +128,6 @@ theorem bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Sl
 
 /- First error of tier 2:
 unsolved goals
-case isTrue
 m : Achates.Mem
 str : Achates.Agg
 s_str : Aeneas.Std.Slice Aeneas.Std.U8
@@ -138,6 +138,7 @@ left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (
 right✝ : Region m w✝ ↑s_str
 h_len : (↑s_str).length < 18446744073709551616
 x✝¹ : ℕ
+x✝ : 0 ≤ x✝¹
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_c.bstr_strip` and `rmpv_misc.bstr.bstr_strip`. Shape: bstr arguments, bstr view result. -/
@@ -399,26 +400,11 @@ Hint: Additional diagnostic information may be available using the `set_option d
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_h.bstr_equals0` and `rmpv_misc.bstr.bstr_equals0`. Shape: C string and bstr arguments, scalar result. -/
-theorem bstr_equals0 (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) :
+theorem bstr_equals0 [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
       (fun fuel => Misc.Misc.Bstr_h.bstr_equals0 fuel str1 str2) m
       (rmpv_misc.bstr.bstr_equals0 s_str1 s_str2) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_equals, Misc.Misc.Bstr_h.bstr_equals0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_equals, rmpv_misc.bstr.bstr_equals0, rmpv_misc.bstr.bstrcmp, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
-
-/- First error of tier 2:
-(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_h.bstr_equals` and `rmpv_misc.bstr.bstr_equals`. Shape: bstr arguments, scalar result. -/
-theorem bstr_equals (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsBstr m str2 s_str2) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
-      (fun fuel => Misc.Misc.Bstr_h.bstr_equals fuel str1 str2) m
-      (rmpv_misc.bstr.bstr_equals s_str1 s_str2) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr_equals, rmpv_misc.bstr.bstr_equals, rmpv_misc.bstr.bstrcmp, rmpv_misc.clib.memcmp]
 
 /- First error of tier 2:
 unsolved goals
@@ -466,6 +452,7 @@ theorem mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (path : A
 
 /- First error of tier 2:
 unsolved goals
+case isTrue
 m : Achates.Mem
 haystack : Achates.Agg
 s_haystack : Aeneas.Std.Slice Aeneas.Std.U8
@@ -476,7 +463,6 @@ left✝² : haystack.bytes.size = 16
 w✝ : Achates.Ptr
 left✝¹ : Achates.Agg.get Achates.Ptr haystack 0 = Except.ok w✝
 left✝ : Achates.Agg.get Achates.U64 haystack 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_haystack).length)
-right✝ : Region m w✝ ↑s_haystack
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_h.bstr_find0` and `rmpv_misc.bstr.bstr_find0`. Shape: C string and bstr arguments, scalar result. -/

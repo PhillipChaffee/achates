@@ -12,6 +12,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 2",
     "open_reason": null,
@@ -20,8 +21,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 263294,
-        "seconds": 27.3,
+        "heartbeats": 251299,
+        "seconds": 20.3,
         "result": "proved"
       }
     ],
@@ -35,6 +36,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -52,6 +54,7 @@
       "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a Rust recursion needs an induction",
@@ -60,8 +63,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 11837,
-        "seconds": 3.9,
+        "heartbeats": 12742,
+        "seconds": 3.7,
         "result": "unsolved goals"
       }
     ],
@@ -75,6 +78,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -93,6 +97,7 @@
       "`reject` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_reject` and then a NUL"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a C loop needs a fuel bound and an invariant",
@@ -101,8 +106,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 32256,
-        "seconds": 5.6,
+        "heartbeats": 32516,
+        "seconds": 5.1,
         "result": "unsolved goals"
       }
     ],
@@ -119,6 +124,7 @@
       "`accept` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_accept` and then a NUL"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a C loop needs a fuel bound and an invariant",
@@ -127,8 +133,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 31778,
-        "seconds": 5.7,
+        "heartbeats": 32047,
+        "seconds": 4.5,
         "result": "unsolved goals"
       }
     ],
@@ -147,6 +153,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a C loop needs a fuel bound and an invariant",
@@ -155,8 +162,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 220133,
-        "seconds": 19.2,
+        "heartbeats": 222685,
+        "seconds": 15.5,
         "result": "unsolved goals"
       }
     ],
@@ -172,16 +179,17 @@
       "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\ncase isTrue\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\nx✝¹ : ℕ\n",
+    "first_error": "unsolved goals\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 9707,
-        "seconds": 3.4,
+        "heartbeats": 8696,
+        "seconds": 3.1,
         "result": "unsolved goals"
       }
     ],
@@ -197,16 +205,17 @@
       "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\ncase isTrue\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\nx✝¹ : ℕ\n",
+    "first_error": "unsolved goals\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 51694,
-        "seconds": 7.8,
+        "heartbeats": 28864,
+        "seconds": 4.4,
         "result": "unsolved goals"
       }
     ],
@@ -220,6 +229,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -237,6 +247,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -254,6 +265,7 @@
       "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "budget: out of heartbeats at the top tier for its shape",
@@ -262,8 +274,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4025794,
-        "seconds": 351.6,
+        "heartbeats": 4034817,
+        "seconds": 290.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -277,6 +289,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -292,6 +305,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -307,6 +321,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -327,6 +342,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory: static tables against Aeneas constants",
@@ -335,8 +351,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324068,
-        "seconds": 31.1,
+        "heartbeats": 348431,
+        "seconds": 22.6,
         "result": "unsolved goals"
       }
     ],
@@ -352,6 +368,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -369,6 +386,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -384,6 +402,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -402,6 +421,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -417,6 +437,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -432,6 +453,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -447,6 +469,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -462,6 +485,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -477,6 +501,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -495,6 +520,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -513,6 +539,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [
       "rmpv_misc.alloc.vec.Vec.capacity",
       "rmpv_misc.alloc.vec.Vec.reserve_exact"
@@ -534,6 +561,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [
       "rmpv_misc.alloc.vec.Vec.capacity",
       "rmpv_misc.alloc.vec.Vec.reserve_exact"
@@ -555,6 +583,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -573,6 +602,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -588,6 +618,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -603,6 +634,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -618,6 +650,7 @@
     "shape": "scalar arguments, scalar result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -626,8 +659,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 4185098,
-        "seconds": 346.6,
+        "heartbeats": 4185164,
+        "seconds": 252.2,
         "result": "proved"
       }
     ],
@@ -644,6 +677,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -661,6 +695,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -678,6 +713,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -695,6 +731,7 @@
       "`s` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_s` and then a NUL"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma)",
@@ -703,8 +740,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 3898,
-        "seconds": 2.8,
+        "heartbeats": 3897,
+        "seconds": 2.7,
         "result": "unsolved goals"
       }
     ],
@@ -720,6 +757,7 @@
       "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory correspondence",
@@ -728,8 +766,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 267809,
-        "seconds": 29.9,
+        "heartbeats": 273240,
+        "seconds": 22.1,
         "result": "unsolved goals"
       }
     ],
@@ -748,6 +786,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory correspondence",
@@ -756,8 +795,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 28581,
-        "seconds": 5.4,
+        "heartbeats": 31605,
+        "seconds": 4.7,
         "result": "unsolved goals"
       }
     ],
@@ -776,6 +815,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma)",
@@ -784,8 +824,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 180008,
-        "seconds": 22.3,
+        "heartbeats": 151542,
+        "seconds": 14.6,
         "result": "unsolved goals"
       }
     ],
@@ -804,6 +844,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 2",
     "open_reason": null,
@@ -812,8 +853,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 36312,
-        "seconds": 6.5,
+        "heartbeats": 36273,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
@@ -827,6 +868,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -847,6 +889,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "budget: out of heartbeats at the top tier for its shape",
@@ -855,8 +898,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4000033,
-        "seconds": 351.7,
+        "heartbeats": 4000060,
+        "seconds": 278.4,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -873,6 +916,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -888,6 +932,7 @@
     "shape": "scalar arguments, truth value result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -896,8 +941,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 24525,
-        "seconds": 5.0,
+        "heartbeats": 24530,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -911,6 +956,7 @@
     "shape": "scalar arguments, scalar result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -919,8 +965,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 263558,
-        "seconds": 25.5,
+        "heartbeats": 263562,
+        "seconds": 18.4,
         "result": "proved"
       }
     ],
@@ -934,6 +980,7 @@
     "shape": "scalar arguments, truth value result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -942,8 +989,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 29971,
-        "seconds": 5.4,
+        "heartbeats": 29968,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
@@ -957,6 +1004,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -972,6 +1020,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -987,6 +1036,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1004,6 +1054,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1021,6 +1072,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1039,6 +1091,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1059,6 +1112,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma)",
@@ -1067,8 +1121,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 148937,
-        "seconds": 18.5,
+        "heartbeats": 122937,
+        "seconds": 11.6,
         "result": "unsolved goals"
       }
     ],
@@ -1084,6 +1138,7 @@
       "the memory holds the static objects as `Statics.init` leaves them"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory: static tables against Aeneas constants",
@@ -1092,8 +1147,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 266829,
-        "seconds": 20.6,
+        "heartbeats": 266694,
+        "seconds": 15.7,
         "result": "unsolved goals"
       }
     ],
@@ -1109,6 +1164,7 @@
       "the memory holds the static objects as `Statics.init` leaves them"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory: static tables against Aeneas constants",
@@ -1117,8 +1173,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 78556,
-        "seconds": 8.3,
+        "heartbeats": 78541,
+        "seconds": 6.8,
         "result": "unsolved goals"
       }
     ],
@@ -1132,6 +1188,7 @@
     "shape": "scalar arguments, scalar result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 0",
     "open_reason": null,
@@ -1141,7 +1198,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 363,
-        "seconds": 2.6,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -1155,6 +1212,7 @@
     "shape": "scalar arguments, scalar result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -1163,8 +1221,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 1627,
-        "seconds": 2.4,
+        "heartbeats": 1628,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
@@ -1180,6 +1238,7 @@
       "`seq` (`struct bstr`) is a view of `s_seq`: its start is an object pointer to live memory holding those bytes"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "budget: out of heartbeats at the top tier for its shape",
@@ -1188,8 +1247,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4000121,
-        "seconds": 278.0,
+        "heartbeats": 4000143,
+        "seconds": 201.3,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1205,6 +1264,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1222,6 +1282,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1237,6 +1298,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1255,6 +1317,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1270,6 +1333,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1285,6 +1349,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1302,6 +1367,7 @@
     "assumptions": [
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1320,6 +1386,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1338,6 +1405,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1356,6 +1424,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1373,6 +1442,7 @@
     "assumptions": [
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1390,6 +1460,7 @@
     "assumptions": [
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1407,6 +1478,7 @@
     "assumptions": [
       "talloc-model"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1422,6 +1494,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1437,6 +1510,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1454,6 +1528,7 @@
     "assumptions": [
       "external-order"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1471,6 +1546,7 @@
     "assumptions": [
       "external-order"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1486,6 +1562,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1501,6 +1578,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1516,6 +1594,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1531,6 +1610,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1546,6 +1626,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1561,6 +1642,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1576,6 +1658,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1594,6 +1677,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1611,6 +1695,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1629,6 +1714,7 @@
       "cmp-byte-difference",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1644,6 +1730,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1659,6 +1746,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1674,6 +1762,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1689,6 +1778,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1707,6 +1797,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1722,6 +1813,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1741,6 +1833,7 @@
       "cmp-byte-difference",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1760,6 +1853,7 @@
       "cmp-byte-difference",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1778,6 +1872,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1796,6 +1891,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [
       "rmpv_misc.alloc.vec.Vec.capacity",
       "rmpv_misc.alloc.vec.Vec.reserve_exact"
@@ -1817,6 +1913,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1835,6 +1932,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1853,6 +1951,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1871,6 +1970,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1886,6 +1986,7 @@
     "shape": "scalar arguments, truth value result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -1894,8 +1995,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 3069481,
-        "seconds": 252.7,
+        "heartbeats": 3069474,
+        "seconds": 195.8,
         "result": "proved"
       }
     ],
@@ -1909,6 +2010,7 @@
     "shape": "scalar arguments, truth value result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -1917,8 +2019,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 409243,
-        "seconds": 37.5,
+        "heartbeats": 409218,
+        "seconds": 30.4,
         "result": "proved"
       }
     ],
@@ -1932,6 +2034,7 @@
     "shape": "scalar arguments, truth value result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -1940,8 +2043,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 29957,
-        "seconds": 5.8,
+        "heartbeats": 29955,
+        "seconds": 4.1,
         "result": "proved"
       }
     ],
@@ -1955,6 +2058,7 @@
     "shape": "scalar arguments, truth value result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": "tier 1",
     "open_reason": null,
@@ -1963,8 +2067,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 29965,
-        "seconds": 4.9,
+        "heartbeats": 29962,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
@@ -1978,6 +2082,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -1993,6 +2098,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2012,6 +2118,7 @@
       "external-reads",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2027,6 +2134,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2042,6 +2150,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2060,6 +2169,7 @@
       "`name2` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_name2` and then a NUL"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a C loop needs a fuel bound and an invariant",
@@ -2068,8 +2178,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 238198,
-        "seconds": 21.6,
+        "heartbeats": 238233,
+        "seconds": 18.7,
         "result": "unsolved goals"
       }
     ],
@@ -2086,6 +2196,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2104,6 +2215,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2122,6 +2234,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2140,6 +2253,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2158,6 +2272,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2176,6 +2291,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2194,6 +2310,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2212,6 +2329,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2230,6 +2348,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2247,6 +2366,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2264,6 +2384,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2281,6 +2402,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2298,6 +2420,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2318,6 +2441,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "budget: out of heartbeats at the top tier for its shape",
@@ -2326,8 +2450,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4000025,
-        "seconds": 364.8,
+        "heartbeats": 4000061,
+        "seconds": 275.2,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -2346,17 +2470,18 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": true,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4000092,
-        "seconds": 358.5,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 1813752,
+        "seconds": 127.3,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2372,6 +2497,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2387,6 +2513,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2402,6 +2529,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2417,6 +2545,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2432,6 +2561,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2447,6 +2577,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2462,6 +2593,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2477,6 +2609,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2495,6 +2628,7 @@
       "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes"
     ],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a Rust recursion needs an induction",
@@ -2503,8 +2637,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 10179,
-        "seconds": 3.8,
+        "heartbeats": 10397,
+        "seconds": 4.0,
         "result": "unsolved goals"
       }
     ],
@@ -2521,6 +2655,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2539,6 +2674,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2557,6 +2693,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2576,6 +2713,7 @@
       "cmp-byte-difference",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2591,6 +2729,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2606,6 +2745,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2626,6 +2766,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a C loop needs a fuel bound and an invariant",
@@ -2634,8 +2775,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 301962,
-        "seconds": 25.2,
+        "heartbeats": 310735,
+        "seconds": 20.6,
         "result": "unsolved goals"
       }
     ],
@@ -2651,6 +2792,7 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2669,6 +2811,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2689,16 +2832,17 @@
     "assumptions": [
       "cmp-byte-difference"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\nm : Achates.Mem\nhaystack : Achates.Agg\ns_haystack : Aeneas.Std.Slice Aeneas.Std.U8\nneedle : Achates.Ptr\ns_needle : Aeneas.Std.Slice Aeneas.Std.U8\nh_needle : IsCStr m needle s_needle\nleft✝² : haystack.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr haystack 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 haystack 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_haystack).length)\nright✝ : Region m w✝ ↑s_haystack\n",
+    "first_error": "unsolved goals\ncase isTrue\nm : Achates.Mem\nhaystack : Achates.Agg\ns_haystack : Aeneas.Std.Slice Aeneas.Std.U8\nneedle : Achates.Ptr\ns_needle : Aeneas.Std.Slice Aeneas.Std.U8\nh_needle : IsCStr m needle s_needle\nleft✝² : haystack.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr haystack 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 haystack 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_haystack).length)\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 277409,
-        "seconds": 23.4,
+        "heartbeats": 520396,
+        "seconds": 29.7,
         "result": "unsolved goals"
       }
     ],
@@ -2712,6 +2856,7 @@
     "shape": "scalar arguments, scalar result",
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": "arithmetic or unfolding",
@@ -2720,8 +2865,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 129666,
-        "seconds": 11.3,
+        "heartbeats": 129679,
+        "seconds": 8.9,
         "result": "unsolved goals"
       }
     ],
@@ -2735,6 +2880,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2750,6 +2896,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2765,6 +2912,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2782,6 +2930,7 @@
     "assumptions": [
       "signed-zeros"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2797,6 +2946,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2812,6 +2962,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2829,6 +2980,7 @@
     "assumptions": [
       "external-order"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2844,6 +2996,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2862,6 +3015,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2880,6 +3034,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2898,6 +3053,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2916,6 +3072,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2934,6 +3091,7 @@
       "alloc-succeeds",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2949,6 +3107,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2964,6 +3123,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2979,6 +3139,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -2994,6 +3155,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3009,6 +3171,7 @@
     "shape": null,
     "preconditions": [],
     "assumptions": [],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3026,6 +3189,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3045,6 +3209,7 @@
       "sequential-atomics",
       "talloc-model"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3062,6 +3227,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3079,6 +3245,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3096,6 +3263,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3113,6 +3281,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3130,6 +3299,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": false,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3147,6 +3317,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3164,6 +3335,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3181,6 +3353,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,
@@ -3198,6 +3371,7 @@
     "assumptions": [
       "sequential-atomics"
     ],
+    "adjacency": true,
     "rust_axioms": [],
     "proved": null,
     "open_reason": null,

@@ -1,6 +1,7 @@
 C functions (selection and header helpers): 174
 paired with a Rust function: 122
 theorems generated: 36
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
     7  generated: C string and bstr arguments, scalar result
     1  generated: C string arguments, bstr view result
     1  generated: C string arguments, scalar result
@@ -79,11 +80,11 @@ theorems generated: 36
     1  not matched: no `rmpv_misc.threads_posix.mp_thread_set_name` in the Aeneas output
 proved at tier 0: 1
 proved at tier 1: 9
-proved at tier 2: 2
+proved at tier 2: 3
 outcomes from the cache, not run again: 0
 tries this run: 36 (36 theorems with one, 0 with two)
 open:   1  arithmetic or unfolding
-open:   5  budget: out of heartbeats at the top tier for its shape
+open:   4  budget: out of heartbeats at the top tier for its shape
 open:   8  loop: a C loop needs a fuel bound and an invariant
 open:   2  loop: a Rust recursion needs an induction
 open:   2  memory correspondence
@@ -214,7 +215,7 @@ node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: argument `ptr<st
 equal_mpv_value -> rmpv_misc.node.equal_mpv_value: no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
 equal_mpv_node -> rmpv_misc.node.equal_mpv_node: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`
 bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, open after 1 try (tier 2): budget: out of heartbeats at the top tier for its shape
-bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, open after 1 try (tier 2): budget: out of heartbeats at the top tier for its shape
+bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2)
 bstrto0 -> rmpv_misc.bstr.bstrto0: no template yet: allocation: the C side takes a talloc parent or a logger
 mp_basename_bstr -> rmpv_misc.path_utils.mp_basename_bstr: not generated: the C side takes external functions as parameters (memrchr)
 mp_basename -> rmpv_misc.path_utils.mp_basename: not generated: the C side takes external functions as parameters (memrchr)

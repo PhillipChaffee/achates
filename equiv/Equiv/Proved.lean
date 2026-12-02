@@ -9,6 +9,7 @@ set_option maxRecDepth 8192
 set_option maxErrors 100000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
+set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
@@ -108,6 +109,14 @@ theorem mp_islower (m : Achates.Mem) (c : Achates.I8) :
       (rmpv_misc.ctype.mp_islower (Equiv.charU8 c)) := by
   equiv_tier1 [Misc.Misc.Ctype_h.mp_islower, rmpv_misc.ctype.mp_islower]
 
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_h.bstr_equals` and `rmpv_misc.bstr.bstr_equals`. Shape: bstr arguments, scalar result. -/
+theorem bstr_equals [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsBstr m str2 s_str2) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Bstr_h.bstr_equals fuel str1 str2) m
+      (rmpv_misc.bstr.bstr_equals s_str1 s_str2) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr_equals, rmpv_misc.bstr.bstr_equals, rmpv_misc.bstr.bstrcmp, rmpv_misc.clib.memcmp]
+
 /-- info: 'Equiv.Gen.bstrcmp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstrcmp
@@ -155,5 +164,9 @@ theorem mp_islower (m : Achates.Mem) (c : Achates.I8) :
 /-- info: 'Equiv.Gen.mp_islower' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.mp_islower
+
+/-- info: 'Equiv.Gen.bstr_equals' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_equals
 
 end Equiv.Gen
