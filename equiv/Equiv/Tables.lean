@@ -1286,3 +1286,46 @@ macro_rules
       repeat' (first | exact Equiv.agree_ub _ _ _ | tab_split)
       all_goals try simp only [equiv_unfold, Equiv.unchanged_refl, and_true, true_and]
       all_goals try first | rfl | tab_close | ((repeat idx_unify1) <;> first | rfl | (simp_all; done) | tab_close)))
+
+/-- The fixed script for a generated theorem that reads static tables. From
+the theorem's unfold list it pairs each C object (a constant of type
+`Achates.Ptr`) with the Aeneas array constant of the same name (compared
+without case and underscores, the C name ending in the Rust one), proves
+the table fact of each pair from `h_statics`, and runs `equiv_tables` with
+the Rust table constants left out of the unfold list, so that neither table
+is ever unfolded in the goal. -/
+syntax "equiv_tables_auto" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+open Lean Elab Tactic Meta in
+elab_rules : tactic
+  | `(tactic| equiv_tables_auto [$xs,*]) => withMainContext do
+    let norm (n : Name) : String :=
+      String.ofList ((n.getString!.toList.filter (· != '_')).map Char.toLower)
+    let mut cs : Array (Ident × Name) := #[]
+    let mut rs : Array (Ident × Name) := #[]
+    let mut keep : Array (TSyntax `Lean.Parser.Tactic.simpLemma) := #[]
+    for x in xs.getElems do
+      let t := x.raw[2]
+      if t.isIdent then
+        let n ← realizeGlobalConstNoOverload t
+        let ty := (← getConstInfo n).type
+        if ty.isConstOf ``Achates.Ptr then
+          cs := cs.push (⟨t⟩, n)
+          keep := keep.push x
+        else if ty.isAppOf ``Aeneas.Std.Array then
+          rs := rs.push (⟨t⟩, n)
+        else keep := keep.push x
+      else keep := keep.push x
+    let h := mkIdent `h_statics
+    let some hd := (← getLCtx).findFromUserName? `h_statics
+      | throwError "equiv_tables_auto: no hypothesis h_statics"
+    let hty ← whnfR (← instantiateMVars hd.type)
+    unless hty.isAppOfArity ``Equiv.StaticsReady 1 do
+      throwError "equiv_tables_auto: h_statics is not StaticsReady"
+    let m ← Term.exprToSyntax (hty.getArg! 0)
+    for (c, cn) in cs do
+      for (r, rn) in rs do
+        if (norm cn).endsWith (norm rn) then
+          evalTactic (← `(tactic|
+            use_table [$c:ident] (show Equiv.IsTable $m $c $r from by static_table $h)))
+    let kept : Syntax.TSepArray `Lean.Parser.Tactic.simpLemma "," := .ofElems keep
+    evalTactic (← `(tactic| equiv_tables [$kept,*]))
