@@ -60,6 +60,9 @@ struct Row {
     preconditions: Vec<String>,
     /// The C side's named assumptions, from `status.json`.
     assumptions: Vec<String>,
+    /// The C side takes `Adjacency`: the theorem holds for every answer
+    /// the layout may give to a one-past-the-end comparison.
+    adjacency: bool,
     /// Axioms the Rust side reaches.
     rust_axioms: Vec<String>,
     proved: Option<String>,
@@ -246,6 +249,21 @@ impl Sides {
         }
     }
 
+    /// The definitions a proof unfolds: every one either side reaches but
+    /// the recursive ones, whose unfolding does not terminate.
+    fn unfold(&self, c_reach: &BTreeSet<String>, r_reach: &BTreeSet<String>) -> Vec<String> {
+        let c_unfold = c_reach
+            .iter()
+            .filter(|n| self.c_defs.get(*n).is_some_and(|d| !d.recursive()));
+        let r_unfold = r_reach.iter().filter(|n| {
+            self.r_defs
+                .get(*n)
+                .is_some_and(|d| !d.recursive() && !d.axiom)
+        });
+        let unfold: BTreeSet<String> = c_unfold.chain(r_unfold).cloned().collect();
+        unfold.into_iter().collect()
+    }
+
     /// The row of one `status.json` entry, and its goal if a template applies.
     fn pair(&self, e: &Value) -> (Row, Option<(Goal, Reach)>) {
         let get = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
@@ -262,6 +280,7 @@ impl Sides {
                 .iter()
                 .map(|s| s.split(':').next().unwrap_or(s).to_owned())
                 .collect(),
+            adjacency: e.get("adjacency").and_then(Value::as_bool) == Some(true),
             rust_axioms: vec![],
             proved: None,
             open_reason: None,
@@ -308,7 +327,15 @@ impl Sides {
             .next()
             .unwrap_or(&lean_name)
             .to_owned();
-        match shape::statement(&thm, c_def, proto, r_def, reach.reads_statics, "TACTIC") {
+        match shape::statement(
+            &thm,
+            c_def,
+            proto,
+            r_def,
+            reach.reads_statics,
+            row.adjacency,
+            "TACTIC",
+        ) {
             Err(why) => {
                 row.status = format!("no template yet: {why}");
                 (row, None)
@@ -324,21 +351,10 @@ impl Sides {
                 };
                 row.shape = Some(st.shape);
                 row.preconditions = st.preconditions;
-                // Recursive definitions are left folded: unfolding one does
-                // not terminate.
-                let c_unfold = c_reach
-                    .iter()
-                    .filter(|n| self.c_defs.get(*n).is_some_and(|d| !d.recursive()));
-                let r_unfold = r_reach.iter().filter(|n| {
-                    self.r_defs
-                        .get(*n)
-                        .is_some_and(|d| !d.recursive() && !d.axiom)
-                });
-                let unfold: BTreeSet<String> = c_unfold.chain(r_unfold).cloned().collect();
                 let goal = Goal {
                     name: thm,
                     text: st.text,
-                    unfold: unfold.into_iter().collect(),
+                    unfold: self.unfold(&c_reach, &r_reach),
                     sources,
                 };
                 (row, Some((goal, reach)))
@@ -662,6 +678,21 @@ fn summary(rows: &[Row], tiers: &[Tier]) -> String {
         s,
         "theorems generated: {}",
         count(&|r| r.status == "generated")
+    );
+    let layout: Vec<&str> = rows
+        .iter()
+        .filter(|r| r.status == "generated" && r.adjacency)
+        .map(|r| r.c.as_str())
+        .collect();
+    let _ = writeln!(
+        s,
+        "theorems for every `Adjacency` (the C side compares pointers the layout may make equal): {}{}",
+        layout.len(),
+        if layout.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", layout.join(", "))
+        }
     );
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for r in rows {

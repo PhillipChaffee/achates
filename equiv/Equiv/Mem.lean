@@ -1,5 +1,6 @@
 import Equiv.Basic
 import Equiv.Attr
+import Equiv.Simp
 open Achates
 namespace Equiv
 
@@ -197,6 +198,18 @@ theorem s_add {m : Mem} {b : Nat} {off : Int} {es : Nat} {i : Int} (h : AddOk m 
     exact run_add hb hl h0 hn
   · exact h.elim
 
+theorem s_loadAgg {m : Mem} {b : Nat} {off : Int} {n al : Nat} (h : AccessOk m b off n al false) :
+    (Mem.loadAgg (.obj b off) n al).run m =
+      .ok (⟨(blockOf m b).data.extract off.toNat (off.toNat + n)⟩, m) := by
+  unfold Mem.loadAgg
+  simp only [StateT.run_bind]
+  rw [s_loadBytes h]
+  rfl
+
+/-- All of an array of `n` elements. -/
+theorem extract_all {α : Type} (a : Array α) (n : Nat) (h : a.size = n) : a.extract 0 n = a := by
+  subst h; exact Array.extract_size
+
 theorem s_alloca (size align : Nat) (m : Mem) (h : size < Mem.allocLimit) :
     (Mem.alloca size align).run m =
       .ok (.obj m.blocks.size 0,
@@ -259,5 +272,139 @@ theorem s_popFrame (ps : List Ptr) (m : Mem) :
         | _ => bs }) := rfl
 
 attribute [equiv_mem] s_popFrame List.foldl_cons List.foldl_nil
+
+/-! ## Pointer equality
+
+`Ptr.eq` on two object pointers into live blocks, as an `if` over their
+blocks and offsets, with the layout's answer `Adjacency.meets` where C
+leaves it open. The lemmas take any `Adjacency`, as the theorems do. -/
+
+set_option linter.concreteInstances false
+
+/-- Block `b` of `m` is live. -/
+def LiveOk (m : Mem) (b : Nat) : Prop :=
+  match m.blocks[b]? with
+  | some blk => blk.live = true
+  | none => False
+
+theorem run_eq [Adjacency] {m : Mem} {b b' : Nat} {o o' : Int} {blk blk' : Block}
+    (hb : m.blocks[b]? = some blk) (hl : blk.live = true)
+    (hb' : m.blocks[b']? = some blk') (hl' : blk'.live = true) :
+    (Ptr.eq (.obj b o) (.obj b' o')).run m =
+      .ok (if b = b' then o == o' else
+        if o = blk.data.size ∨ o' = blk'.data.size then Adjacency.meets b o b' o' else false, m) := by
+  unfold Ptr.eq
+  simp only [StateT.run_bind]
+  have h1 := run_live (off := o) hb hl
+  have h2 := run_live (off := o') hb' hl'
+  rw [h1]
+  simp only [Equiv.except_bind_ok]
+  rw [h2]
+  simp only [Equiv.except_bind_ok, beq_iff_eq]
+  split_ifs <;> rfl
+
+/-- `Ptr.eq` on pointers into live blocks of the current memory, the
+blocks a call pushed included. -/
+theorem s_eq [Adjacency] {m : Mem} {b b' : Nat} {o o' : Int} (h : LiveOk m b) (h' : LiveOk m b') :
+    (Ptr.eq (.obj b o) (.obj b' o')).run m =
+      .ok (if b = b' then o == o' else
+        if o = (blockOf m b).data.size ∨ o' = (blockOf m b').data.size then Adjacency.meets b o b' o'
+        else false, m) := by
+  unfold LiveOk at h h'
+  split at h
+  · rename_i blk hb
+    split at h'
+    · rename_i blk' hb'
+      rw [run_eq hb h hb' h', blockOf_eq hb, blockOf_eq hb']
+    · exact h'.elim
+  · exact h.elim
+
+/-- `Ptr.eq` on the pointers of two regions of a caller's memory `m`, in a
+memory `m'` that keeps `m`'s blocks; the blocks' sizes are `m`'s, written
+out (not as `blockOf`) so that the simplifier leaves the condition as it is
+and `split` can take it apart. -/
+theorem s_eq_frame [Adjacency] {m m' : Mem} {b b' : Nat} {o o' : Int}
+    {bs cs : List Aeneas.Std.U8} (hp : Region m (.obj b o) bs) (hq : Region m (.obj b' o') cs)
+    (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) :
+    (Ptr.eq (.obj b o) (.obj b' o')).run m' =
+      .ok (if b = b' then o == o' else
+        if o = ((m.blocks[b]?).getD default).data.size ∨ o' = ((m.blocks[b']?).getD default).data.size
+        then Adjacency.meets b o b' o' else false, m') := by
+  obtain ⟨_, _, blk, he, hb, hl, -⟩ := hp
+  obtain ⟨_, _, blk', he', hb', hl', -⟩ := hq
+  cases he; cases he'
+  have hf1 := hf b (Array.getElem?_eq_some_iff.mp hb).1
+  have hf2 := hf b' (Array.getElem?_eq_some_iff.mp hb').1
+  rw [hb] at hf1; rw [hb'] at hf2
+  rw [run_eq hf1 hl hf2 hl', hb, hb']
+  rfl
+
+/-- The two lemmas above, with every case of the result a constant: an
+`if` of results, which `split` takes apart where the next step of a `do`
+block binds the value, before that step runs on both branches. -/
+theorem eq_cases [Adjacency] {m : Mem} {b b' : Nat} {o o' : Int} {s s' : Nat} :
+    (Except.ok (if b = b' then o == o' else
+        if o = s ∨ o' = s' then Adjacency.meets b o b' o' else false, m) :
+      Except Err (Bool × Mem)) =
+      if b = b' then (if o = o' then .ok (true, m) else .ok (false, m))
+      else if o = s ∨ o' = s' then
+        (if Adjacency.meets b o b' o' = true then .ok (true, m) else .ok (false, m))
+      else .ok (false, m) := by
+  by_cases h1 : b = b' <;> simp only [h1, if_true, if_false]
+  · by_cases h2 : o = o' <;> simp [h2]
+  · by_cases h3 : (o = s ∨ o' = s') <;> simp only [h3, if_true, if_false]
+    cases Adjacency.meets b o b' o' <;> rfl
+
+/-- A region's pointer is an object pointer. -/
+theorem region_obj {m : Mem} {p : Ptr} {bs : List Aeneas.Std.U8} (h : Region m p bs) :
+    ∃ b o, p = .obj b o := by
+  obtain ⟨b, o, -, rfl, -⟩ := h
+  exact ⟨b, o, rfl⟩
+
+/-- Two regions at the same place agree on the bytes both cover. -/
+theorem region_same {m : Mem} {p : Ptr} {bs cs : List Aeneas.Std.U8}
+    (h : Region m p bs) (h' : Region m p cs) (hl : bs.length = cs.length) : bs = cs := by
+  obtain ⟨b, o, blk, rfl, hb, -, -, -, hd⟩ := h
+  obtain ⟨b', o', blk', he, hb', -, -, -, hd'⟩ := h'
+  cases he
+  rw [hb] at hb'; cases hb'
+  apply List.ext_getElem hl
+  intro i h1 h2
+  have := (hd i h1).symm.trans (hd' i h2)
+  simp only [Option.some.injEq, byte, MByte.byte.injEq] at this
+  exact toU8_inj this
+
+/-- The same, with the place given as block and offset equalities, as a
+case split leaves them. -/
+theorem region_same' {m : Mem} {b b' : Nat} {o o' : Int} {bs cs : List Aeneas.Std.U8}
+    (h : Region m (.obj b o) bs) (h' : Region m (.obj b' o') cs) (hb : b = b') (ho : o = o')
+    (hl : bs.length = cs.length) : bs = cs := by
+  subst hb; subst ho
+  exact region_same h h' hl
+
+/-- A region that starts at the end of its block is empty. -/
+theorem region_end {m : Mem} {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
+    (h : Region m (.obj b o) bs) (he : o = (blockOf m b).data.size) : bs = [] := by
+  obtain ⟨_, _, blk, hp, hb, -, -, hn, -⟩ := h
+  cases hp
+  rw [blockOf_eq hb] at he
+  exact List.eq_nil_of_length_eq_zero (by omega)
+
+/-- Of two regions of the same length, one starting at the end of its
+block: both are empty. -/
+theorem region_end_or {m : Mem} {b b' : Nat} {o o' : Int} {bs cs : List Aeneas.Std.U8}
+    (h : Region m (.obj b o) bs) (h' : Region m (.obj b' o') cs) (hl : bs.length = cs.length)
+    (he : o = (blockOf m b).data.size ∨ o' = (blockOf m b').data.size) : bs = [] ∧ cs = [] := by
+  rcases he with he | he
+  · have := region_end h he
+    subst this
+    exact ⟨rfl, List.eq_nil_of_length_eq_zero hl.symm⟩
+  · have := region_end h' he
+    subst this
+    exact ⟨List.eq_nil_of_length_eq_zero hl, rfl⟩
+
+-- The value of a comparison whose case split fixed it, where the C code
+-- tests it next.
+attribute [equiv_mem] LiveOk Bool.not_true Bool.not_false Bool.false_eq_true Bool.true_eq_false
 
 end Equiv

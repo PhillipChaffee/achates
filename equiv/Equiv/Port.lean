@@ -21,10 +21,6 @@ theorem spec_exists {α : Type} {m : Result α} {p : α → Prop} (h : WP.spec m
   | div => exact (WP.spec_div.mp h).elim
 
 
-theorem toU8_inj {x y : Aeneas.Std.U8} (h : toU8 x = toU8 y) : x = y := by
-  have : x.bv = y.bv := congrArg UInt8.toBitVec h
-  cases x; cases y; simp_all
-
 theorem byte_sub_no_overflow (x y : BitVec 8) :
     ¬ ((x.setWidth 32).ssubOverflow (y.setWidth 32) = true) := by
   have hx := x.isLt; have hy := y.isLt

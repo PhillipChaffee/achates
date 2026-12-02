@@ -16,10 +16,10 @@ because both of their Lake packages are called `misc`. Neither is edited.
 | `Equiv/Basic.lean` | The correspondence: integers, outcomes (`Agree`, `Equal`), memory (`Region`, `IsBstr`, `IsCStr`, `Unchanged`) |
 | `Equiv/Simp.lean` | Tier 1's rewriting of both sides' primitive operations into bit-vector `if`s |
 | `Equiv/Tactic.lean` | The tier 0 and tier 1 scripts, and `equiv_budget` (a theorem's heartbeat budget, and a report of what it used) |
-| `Equiv/Mem.lean` | Tier 2: the C memory operations on a caller's memory extended by a call's locals |
+| `Equiv/Mem.lean` | Tier 2: the C memory operations on a caller's memory extended by a call's locals, pointer equality (`s_eq`, `s_eq_frame`) and what two regions say about each other |
 | `Equiv/Libc.lean` | Tier 2: `bytesAt`, `checkRange`, `memcmp` of the C model over regions |
 | `Equiv/Port.lean` | Tier 2: the port's `memcmp` loop, by induction |
-| `Equiv/Lemmas.lean` | The tier 2 script, `StaticsReady` |
+| `Equiv/Lemmas.lean` | The tier 2 script (with `sym_step_eq` and `region_facts`), `StaticsReady` |
 | `Equiv/Proved.lean` | Generated: the theorems some tier proved, each with that tier's script and budget, and a check of its axioms |
 | `open/Open.lean` | Generated, not built: the theorems no tier proved, each with its first error |
 | `results.json`, `summary.txt` | Generated: per function, what happened, with each theorem's tries |

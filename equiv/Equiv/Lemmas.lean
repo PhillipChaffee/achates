@@ -36,16 +36,73 @@ elab "add_len_bounds" : tactic => do
         let (_, g) ← g.intro1P
         return [g]
 
-macro "frame" : tactic => `(tactic| (intro i hi; simp (disch := first | omega | (simp only [Array.size_push]; omega)) only [Array.getElem?_modify, Equiv.ite_of_not, Option.some.injEq, Array.getElem?_eq_getElem, Array.getElem_push_lt]))
+open Lean Elab Tactic Meta in
+/-- Names the block and offset of one region whose pointer is a variable:
+`Region m p bs` becomes `Region m (.obj b o) bs` everywhere, with fresh `b`
+and `o`. Fails when every region's pointer is already an object pointer. -/
+elab "obj_region" : tactic => withMainContext do
+  let lctx ← getLCtx
+  for d in lctx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if ty.isAppOfArity ``Equiv.Region 3 && (ty.getArg! 1).isFVar then
+      let pf ← mkAppM ``Equiv.region_obj #[d.toExpr]
+      liftMetaTactic fun g => do
+        let g ← g.assert `h_obj (← inferType pf) pf
+        let (_, g) ← g.intro1P
+        return [g]
+      evalTactic (← `(tactic| obtain ⟨_, _, $(mkIdent `h_obj)⟩ := $(mkIdent `h_obj)))
+      evalTactic (← `(tactic| subst $(mkIdent `h_obj):ident))
+      return
+  throwError "obj_region: no region with a variable pointer"
+
+open Lean Elab Tactic Meta in
+/-- Substitutes the hypothesis `h` when it equates two variables, as a case
+split on `Ptr.eq` leaves `b = b'` for two blocks; anything else stays. -/
+elab "subst_var_eq " h:ident : tactic => withMainContext do
+  let d ← getLocalDeclFromUserName h.getId
+  let ty ← instantiateMVars d.type
+  if let some (_, a, b) := ty.eq? then
+    if a.isFVar && b.isFVar then
+      liftMetaTactic fun g => do return [(← substCore g d.fvarId (symm := true)).2]
+
+macro "frame" : tactic => `(tactic| (intro i hi; simp (disch := first | omega | (simp only [Array.size_push, Array.size_modify]; omega)) only [Array.getElem?_modify, Equiv.ite_of_not, Option.some.injEq, Array.getElem?_eq_getElem, Array.getElem_push_lt, Array.getElem_modify]))
 
 macro "len_omega" : tactic => `(tactic| ((try simp only [Aeneas.Std.Slice.length] at *) <;> omega))
+
+/-- An equality of blocks or offsets, from the hypotheses a case split on
+`Ptr.eq` leaves (`b = b'`, or `(o == o') = true` in any of its forms). -/
+macro "place" : tactic => `(tactic| first
+  | rfl
+  | assumption
+  | omega
+  | (simp only [Bool.not_eq_false, beq_iff_eq, Bool.not_eq_true', bne_iff_ne, ne_eq,
+      Decidable.not_not] at *; first | assumption | omega))
+
+open Lean Elab Tactic Meta in
+/-- What two regions of the caller's memory say about each other's bytes,
+added as hypotheses: at the same place and of the same length, they hold
+the same bytes (`region_same`); of the same length, one at the end of its
+block, both are empty (`region_end_or`). -/
+elab "region_facts" : tactic => withMainContext do
+  let regions ← (← getLCtx).foldlM (init := #[]) fun acc d => do
+    if d.isImplementationDetail then return acc
+    let ty ← instantiateMVars d.type
+    return if ty.isAppOfArity ``Equiv.Region 3 then acc.push d.toExpr else acc
+  for i in [0:regions.size] do
+    for j in [i+1:regions.size] do
+      let a ← Term.exprToSyntax regions[i]!
+      let b ← Term.exprToSyntax regions[j]!
+      evalTactic (← `(tactic| try have := Equiv.region_same' $a $b (by place) (by place) (by len_omega)))
+      evalTactic (← `(tactic| try have := Equiv.region_end_or $a $b (by len_omega) (by assumption)))
 
 macro "unchanged" : tactic => `(tactic| (
   refine ⟨?_, ?_, ?_⟩
   · simp only [Array.size_modify, Array.size_push]; omega
   · intro i hi
     simp (disch := first | omega | (simp only [Array.size_push, Array.size_modify]; omega)) only
-      [Array.getElem?_modify, Equiv.ite_of_not, Array.getElem?_push_lt, Array.getElem_push_lt]
+      [Array.getElem?_modify, Equiv.ite_of_not, Array.getElem?_push_lt, Array.getElem_push_lt,
+        Array.getElem_modify]
   · intro i hi hk
     simp only [Array.size_modify, Array.size_push] at hi
     simp only [Array.getElem_modify]
@@ -60,11 +117,29 @@ macro "sym_step_mem" : tactic => `(tactic| first
     | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
     | (rw [Equiv.s_load]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
     | (rw [Equiv.write_fresh']; on_goal 2 => assumption)
+    | (rw [Equiv.s_loadAgg]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
+    | (rw [Equiv.extract_all]; on_goal 2 => assumption)
     | fail_if_no_progress simp only [StateT.run_bind, StateT.run_pure, Equiv.except_bind_ok,
         Array.size_push, equiv_mem, Equiv.run_ite, Equiv.uofNat_bne_zero,
         Aeneas.Std.core.slice.Slice.is_empty, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
         Aeneas.Std.lift, Aeneas.Std.core.cmp.impls.OrdUsize.min, *]
-    | (split <;> (rename_i hsplit; try simp only [equiv_nat] at hsplit) <;> try (exfalso; omega)))
+    | (split <;> (rename_i hsplit; (try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
+        try (exfalso; omega)))
+
+/-- One use of `Ptr.eq`: on the pointers of two regions of the caller's
+memory, whose blocks are named first, or on two pointers into live blocks
+of the current memory, such as the call's locals. -/
+macro "sym_step_eq" : tactic => `(tactic| first
+    | ((repeat obj_region)
+       rw [Equiv.s_eq_frame ?ra ?rb ?f]
+       case ra => assumption
+       case rb => assumption
+       case f => frame
+       rw [Equiv.eq_cases])
+    | (rw [Equiv.s_eq]
+       on_goal 2 => (simp only [equiv_mem, *] <;> omega)
+       on_goal 2 => (simp only [equiv_mem, *] <;> omega)
+       rw [Equiv.eq_cases]))
 
 /-- One use of the `memcmp` lemmas: the C model's over two regions, the
 port's over two slices. -/
@@ -82,8 +157,11 @@ macro "sym_step_memcmp" : tactic => `(tactic| first
        case hnb => (simp only [equiv_nat] at *; omega)))
 
 /-- Closes the leaves symbolic execution leaves: both sides returned, or
-both stopped. -/
+both stopped. `rfl` is tried at reducible transparency only: at default
+transparency it starts evaluating the `memcmp` results of a leaf that the
+region facts and `simp_all` close. -/
 macro "leaf_close" : tactic => `(tactic| (
+      all_goals try region_facts
       all_goals simp only [Equiv.agree_ok_ok, Equiv.agree_ok_fail, Equiv.agree_err_ok,
         Equiv.agree_err_fail, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok, Equiv.Stop]
       all_goals try refine ⟨?_, ?_⟩
@@ -91,8 +169,8 @@ macro "leaf_close" : tactic => `(tactic| (
       all_goals try simp only [Aeneas.Std.Slice.len_val, Equiv.len_bv, Aeneas.Std.Slice.length,
         Aeneas.Std.UScalar.val] at *
       all_goals try simp only [equiv_unfold]
-      all_goals try rfl
-      all_goals try (simp_all; done)
+      all_goals try (with_reducible rfl)
+      all_goals try (simp_all [Equiv.firstDiff_self_bv]; done)
       all_goals try bvk))
 
 /-- What tier 2 does first: take the representation hypotheses apart, add
@@ -106,11 +184,12 @@ macro "tier2_intro" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tact
       simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))
 
 /-- Tier 2: symbolic execution of the C side's locals and loads through the
-`Equiv.Mem` lemmas, and of `memcmp` on both sides through the `memcmp`
-lemmas. Loop-free C only (fuel bound 0). -/
+`Equiv.Mem` lemmas, of pointer equality through `s_eq_frame` and `s_eq`
+(a case for each answer, the layout's included), and of `memcmp` on both
+sides through the `memcmp` lemmas. Loop-free C only (fuel bound 0). -/
 syntax "equiv_tier2" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_tier2 [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*]
-      repeat' (first | sym_step_memcmp | sym_step_mem)
+      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_mem)
       leaf_close))

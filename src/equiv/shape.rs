@@ -169,16 +169,23 @@ fn signature<'a>(
 ///
 /// `reads_statics` says that the C side reads objects with static storage,
 /// so the memory must hold them as `Statics.init` leaves them.
+/// `adjacency` says that the C side takes `[Adjacency]`: the theorem then
+/// takes one too, so it holds for every answer the layout may give.
 pub(crate) fn statement(
     thm: &str,
     c: &Def,
     proto: &Proto,
     rust: &Def,
     reads_statics: bool,
+    adjacency: bool,
     tactic: &str,
 ) -> Result<Statement, String> {
     let (params, result) = signature(c, proto, rust)?;
-    let mut binders = String::from("(m : Achates.Mem)");
+    let mut binders = String::from(if adjacency {
+        "[Achates.Adjacency] (m : Achates.Mem)"
+    } else {
+        "(m : Achates.Mem)"
+    });
     let mut c_args = String::new();
     let mut r_args = String::new();
     let mut pre = Vec::new();
@@ -285,7 +292,13 @@ mod tests {
             params: vec!["struct bstr".into(), "struct bstr".into()],
             ret: "int:i32".into(),
         };
-        let s = statement("t", &c, &p, &r, false, "tac").unwrap();
+        let s = statement("t", &c, &p, &r, false, false, "tac").unwrap();
+        assert!(s.text.contains("theorem t (m : Achates.Mem)"));
+        let s = statement("t", &c, &p, &r, false, true, "tac").unwrap();
+        assert!(
+            s.text
+                .contains("theorem t [Achates.Adjacency] (m : Achates.Mem)")
+        );
         assert_eq!(s.shape, "bstr arguments, scalar result");
         assert!(s.text.contains("(h_a : Equiv.IsBstr m a s_a)"));
         assert!(s.text.contains("y = (Equiv.i32 r)"));
@@ -306,7 +319,7 @@ mod tests {
             params: vec!["struct bstr".into()],
             ret: "int:i32".into(),
         };
-        let e = statement("t", &c, &p, &r, false, "tac").unwrap_err();
+        let e = statement("t", &c, &p, &r, false, false, "tac").unwrap_err();
         assert!(e.starts_with("output through a pointer"));
     }
 }

@@ -90,6 +90,14 @@ theorem run_memcmp {m : Mem} {p q : Ptr} {a b : List Aeneas.Std.U8} (ha : Region
     Equiv.except_bind_ok, run_bytesAt ha n hna, run_bytesAt hb n hnb, StateT.run_pure]
   rfl
 
+theorem firstDiff_self (l : List UInt8) : Libc.firstDiff l l = 0 := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp [Libc.firstDiff, ih]
+
+theorem firstDiff_self_bv (l : List UInt8) : (Libc.firstDiff l l).bv.toNat = 0 := by
+  rw [firstDiff_self]; rfl
+
 theorem uofNat_bne_zero (n : Nat) : (UInt.ofNat 64 n != 0) = !decide (n % 2 ^ 64 = 0) := by
   simp only [Equiv.c_ubne, Equiv.c_uofNat, Equiv.c_ulit]
   congr 1

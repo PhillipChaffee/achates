@@ -92,6 +92,10 @@ def Unchanged (m m' : Achates.Mem) : Prop :=
 /-- A Rust byte as the C model's byte. -/
 def toU8 (x : Aeneas.Std.U8) : UInt8 := UInt8.ofBitVec x.bv
 
+theorem toU8_inj {x y : Aeneas.Std.U8} (h : toU8 x = toU8 y) : x = y := by
+  have : x.bv = y.bv := congrArg UInt8.toBitVec h
+  cases x; cases y; simp_all
+
 /-- A Rust byte as a byte of C memory. -/
 def byte (x : Aeneas.Std.U8) : Achates.MByte := .byte (toU8 x)
 
