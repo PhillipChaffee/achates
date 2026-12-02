@@ -32,6 +32,48 @@ theorem ofNatCore_toNat {ty : UScalarTy} (x : Nat) (h : x < 2 ^ ty.numBits) :
 
 theorem usize_zero_toNat : (0#usize).bv.toNat = 0 := rfl
 
+theorem usize_pred_lt (i : Usize) : i.val - 1 < 2 ^ UScalarTy.Usize.numBits :=
+  Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.hBounds
+
+/-- `i - 1` on a `usize` that is not 0. -/
+theorem usize_pred (i : Usize) (h : i.val ≠ 0) :
+    (i - 1#usize : Result Usize) = .ok (UScalar.ofNatCore (i.val - 1) (usize_pred_lt i)) := by
+  obtain ⟨j, hj, hjv⟩ := spec_exists (UScalar.sub_spec (x := i) (y := 1#usize) (by
+    have : (1#usize).val = 1 := rfl
+    omega))
+  rw [hj]
+  congr 1
+  apply UScalar.eq_of_val_eq
+  rw [hjv.1, UScalar.ofNatCore_val_eq]
+  rfl
+
+/-- C's `n - 1` on a `size_t` that is not 0, as an offset. -/
+theorem uint_pred_toInt (n : Nat) (h0 : n ≠ 0) (h1 : n < 18446744073709551616) :
+    Achates.UInt.toInt (Achates.UInt.ofNat 64 n - Achates.SInt.toU 64 (1 : Achates.I32)) = ((n - 1 : Nat) : Int) := by
+  show (((BitVec.ofNat 64 n - 1#64).toNat : Nat) : Int) = _
+  congr 1
+  rw [BitVec.toNat_sub]
+  simp
+  omega
+
+@[equiv_loop] theorem slice_len_val {α} (s : Slice α) : (Slice.len s).val = s.val.length := by simp
+@[equiv_loop] theorem slice_len_toNat {α} (s : Slice α) : (Slice.len s).bv.toNat = s.val.length := by simp
+
+@[equiv_loop] theorem toNat_add_cast (a b : Nat) : ((a : Int) + (b : Int)).toNat = a + b := by omega
+
+attribute [equiv_loop] List.getElem_drop
+
+@[equiv_loop] theorem slice_from_val {α} (l : List α) (h : l.length ≤ Usize.max) :
+    (Slice.from l h).val = l := by
+  simp [Slice.from, Slice.val, Aeneas.Data.ListN.ListN.from_to_inverse]
+
+@[equiv_loop] theorem slice_from_length {α} (l : List α) (h : l.length ≤ Usize.max) :
+    (Slice.from l h).length = l.length := by
+  rw [Slice.length, slice_from_val]
+
+@[equiv_loop] theorem list_slice_zero {α} (n : Nat) (l : List α) : List.slice 0 n l = l.take n := by
+  simp [List.slice]
+
 /-- A C `char` read from a byte, compared with a character below 128, is
 the byte compared with it. -/
 theorem char_toNat_eq (x : BitVec 8) (n : Nat) (h : n < 128) :
@@ -117,7 +159,17 @@ the path conditions and the invariant. -/
 macro "loop_arith" : tactic => `(tactic| first
   | omega
   | (simp only [equiv_nat] at *; first | omega | bvk)
-  | ((try simp only [equiv_nat] at *); simp only [equiv_unfold, equiv_nat] at *; first | omega | bvk)
+  | ((try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
+        Equiv.Loop.slice_drop_val_length, Equiv.Loop.slice_from_length, Equiv.Loop.slice_from_val,
+        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length] at *)
+     try simp only [equiv_unfold, equiv_nat, Equiv.Loop.slice_len_toNat] at *
+     first | omega | bvk)
+  | ((try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
+        Equiv.Loop.slice_drop_val_length, Equiv.Loop.slice_from_length, Equiv.Loop.slice_from_val,
+        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length] at *)
+     (try simp only [equiv_unfold, equiv_nat, Equiv.Loop.slice_len_toNat] at *)
+     (try simp only [Aeneas.Std.UScalar.bv_toNat, Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
+     omega)
   | bvk)
 
 /-- One step on a pointer into a region of the caller's memory, or of the
@@ -143,7 +195,11 @@ macro "sym_step_rg" : tactic => `(tactic| first
      case h0 => loop_arith
      case h1 => loop_arith)
   | (rw [Equiv.index_ok]; on_goal 2 => loop_arith)
-  | (rw [Equiv.Loop.usize_succ]; on_goal 2 => loop_arith))
+  | (rw [Equiv.Loop.usize_succ]; on_goal 2 => loop_arith)
+  | (rw [Equiv.Loop.usize_pred]; on_goal 2 => loop_arith)
+  | (rw [Equiv.Loop.uint_pred_toInt _ ?h0 ?h1]
+     case h0 => loop_arith
+     case h1 => loop_arith))
 
 /-- One step of the loop tier's symbolic execution: tier 2's, with stores
 to locals kept in normal form (`equiv_loop`) and the region steps. -/
@@ -171,6 +227,9 @@ macro "sym_step_loop" : tactic => `(tactic| first
 macro "inv_fact" : tactic => `(tactic| first
     | (with_reducible assumption)
     | (simp only [equiv_mem, equiv_loop, *]; done)
+    | (rw [Equiv.Loop.agg_get_write_other]
+       on_goal 2 => first | (simp only [equiv_mem, equiv_loop]; done) | (simp only [equiv_mem, equiv_loop]; omega) | omega
+       first | (with_reducible assumption) | (simp only [equiv_mem, equiv_loop, *]; done))
     | (simp only [equiv_mem, equiv_loop, Except.ok.injEq, Achates.Ptr.obj.injEq, true_and, *]
        loop_arith)
     | loop_arith)
@@ -187,7 +246,8 @@ macro "inv_close" : tactic => `(tactic| (
 and the Rust side tested the same byte and took different branches. -/
 macro "path_contra" : tactic => `(tactic| first
     | (exfalso
-       simp_all only [equiv_unfold, equiv_nat, Equiv.Loop.char_toNat_eq, Nat.reduceLT, ↓reduceIte,
+       simp_all only [equiv_unfold, equiv_nat, Equiv.Loop.char_toNat_eq, Equiv.Loop.toNat_add_cast,
+         List.getElem_drop, Nat.reduceLT, ↓reduceIte,
          decide_true, decide_false, true_or, or_true, or_false, false_or, one_ne_zero,
          Nat.one_ne_zero, Nat.reduceEqDiff]
        done)
@@ -226,12 +286,14 @@ macro "unchanged_loop" : tactic => `(tactic| (
 /-- A region of the result's memory, from a region of the caller's. -/
 macro "region_close" : tactic => `(tactic| (
     refine Equiv.region_frame (m := $(Lean.mkIdent `m)) ?_ ?_
-    · try simp only [Equiv.Loop.slice_drop_val]
+    · try simp only [Equiv.Loop.slice_drop_val, Equiv.Loop.slice_from_val, Equiv.Loop.list_slice_zero]
       first
       | assumption
-      | exact Equiv.Loop.region_drop ‹_› _ (by loop_arith)
-      | exact Equiv.Loop.region_take ‹_› _
-      | exact Equiv.Loop.region_take (Equiv.Loop.region_drop ‹_› _ (by loop_arith)) _
+      | (refine Equiv.Loop.region_drop ?_ _ ?_ <;> first | assumption | loop_arith)
+      | (refine Equiv.Loop.region_take ?_ _
+         first
+         | assumption
+         | (refine Equiv.Loop.region_drop ?_ _ ?_ <;> first | assumption | loop_arith))
     · frame))
 
 /-- A `bstr` result: its members as the locals hold them, its bytes a part
@@ -283,16 +345,16 @@ macro_rules
 Rust loop function of its state, `inv` relates the C loop state and memory
 to that state, `measure` bounds the passes left, `post` relates the two
 sides where the loop ends, `start` is the Rust state the loop starts from
-and `eq` unfolds `rf` once. Proves one pass, the invariant at the start and
+and `eq` unfolds `rf` once; `out` names the Rust state the loop ends in. Proves one pass, the invariant at the start and
 the fuel bound; leaves the rest of the function, from a state `post`
 describes. -/
 syntax "loop_rule" "(" &"rf" ":=" term ")" "(" &"inv" ":=" term ")" "(" &"post" ":=" term ")"
   "(" &"measure" ":=" term ")" "(" &"start" ":=" term ")" "(" &"eq" ":=" term ")"
-  "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+  "(" &"out" ":=" ident ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| loop_rule (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
-      (start := $s0) (eq := $eq) [$xs,*]) => `(tactic| (
-      try simp only [bind_assoc]
+      (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
+      try simp only [bind_assoc, Aeneas.Std.bind_assoc_eq, Aeneas.Std.bind_assoc]
       first
         | (with_reducible_and_instances
             refine Equiv.agree_bind (Q := $post)
@@ -313,6 +375,6 @@ macro_rules
       case init => inv_close
       case fuel => loop_arith
       case' rest =>
-        intro _ _ _ hpost
+        intro _ _ $out hpost
         casesm* ∃ _, _, _ ∧ _
         subst_vars))

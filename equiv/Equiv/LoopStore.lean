@@ -83,6 +83,13 @@ theorem write_get (d : Array MByte) (off : Nat) (bs : Array MByte) (j : Nat) :
     (bs : Array MByte) (k : Nat) :
     Agg.get α ⟨write d off bs⟩ k = CVal.decode ((write d off bs).extract k (k + CVal.size α)) := rfl
 
+/-- A member of an aggregate that a store did not touch. -/
+theorem agg_get_write_other (α : Type) [CVal α] (d : Array MByte) (off : Nat)
+    (bs : Array MByte) (k : Nat) (h : k + CVal.size α ≤ off ∨ off + bs.size ≤ k) :
+    Agg.get α ⟨write d off bs⟩ k = Agg.get α ⟨d⟩ k := by
+  show CVal.decode ((write d off bs).extract k (k + CVal.size α)) = CVal.decode (d.extract k (k + CVal.size α))
+  rw [extract_write_other _ _ _ _ _ h]
+
 /-- A load from a local whose bytes are `d`, as a member of `d` as an aggregate. -/
 theorem decode_ptr_at0 (d : Array MByte) :
     CVal.decode (α := Ptr) (d.extract 0 8) = Agg.get Ptr ⟨d⟩ 0 := rfl
