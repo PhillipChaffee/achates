@@ -77,6 +77,7 @@ fn emit_fixture(tag: &str, source: &str) -> Result<(PathBuf, String), String> {
 
 const RENDER: &str = r#"import Fix
 open Achates
+instance : Adjacency := ⟨fun _ _ _ _ => false⟩
 def render (r : Except Err I64) : String :=
   match r with
   | .ok v => s!"ok {v}"
@@ -399,6 +400,48 @@ fn orders_only_operands_whose_effects_cannot_meet() {
         tags("spec_reads")
     );
     assert!(!tags("members").contains(&"external-reads".to_owned()));
+}
+
+#[test]
+fn takes_adjacency_only_where_the_layout_may_decide() {
+    let src = "#include <stddef.h>\n\
+        int same(const int *p, const int *q) { return p == q; }\n\
+        int differ(const int *p, const int *q) { return p != q; }\n\
+        int caller(const int *p) { return same(p, p + 1); }\n\
+        int null_left(const int *p) { return NULL == p; }\n\
+        int null_right(const int *p) { return p != 0; }\n\
+        int ordered(const int *p, const int *q) { return p < q; }\n";
+    let (dir, _) = emit_fixture("adjacency", src).expect("emission runs");
+    let module =
+        std::fs::read_to_string(dir.join("lean/Fix/Fidelity_c.lean")).expect("module written");
+    let status = std::fs::read_to_string(dir.join("lean/status.json")).expect("status written");
+    let _ = std::fs::remove_dir_all(dir);
+    for f in ["same", "differ", "caller"] {
+        assert!(
+            module.contains(&format!("def {f} [Adjacency] (fuel : Nat)")),
+            "{f}: {module}"
+        );
+    }
+    for f in ["null_left", "null_right", "ordered"] {
+        assert!(
+            module.contains(&format!("def {f} (fuel : Nat)")),
+            "{f}: {module}"
+        );
+    }
+    assert!(
+        module.contains("Ptr.isNull p_v") || module.contains("Ptr.isNull p"),
+        "{module}"
+    );
+    let rows: serde_json::Value = serde_json::from_str(&status).expect("status is JSON");
+    let takes = |f: &str| {
+        rows.as_array()
+            .into_iter()
+            .flatten()
+            .find(|r| r["function"] == f)
+            .and_then(|r| r["adjacency"].as_bool())
+    };
+    assert_eq!(takes("caller"), Some(true));
+    assert_eq!(takes("null_left"), Some(false));
 }
 
 #[test]

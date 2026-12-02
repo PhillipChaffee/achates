@@ -308,3 +308,28 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  ta_talloc_strndup_append_buffer
      1  unlink
      1  vsscanf
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 23
+  ../.mpv/misc/bstr.c:339 bstr_sanitize_utf8_latin1
+  ../.mpv/misc/charset_conv.c:150 mp_iconv_to_utf8
+  ../.mpv/misc/dispatch.c:126 mp_dispatch_append
+  ../.mpv/misc/dispatch.c:168 mp_dispatch_enqueue
+  ../.mpv/misc/dispatch.c:184 mp_dispatch_enqueue_autofree
+  ../.mpv/misc/dispatch.c:197 mp_dispatch_enqueue_notify
+  ../.mpv/misc/dispatch.c:218 mp_dispatch_cancel_fn
+  ../.mpv/misc/dispatch.c:241 mp_dispatch_run
+  ../.mpv/misc/dispatch.c:272 mp_dispatch_queue_process
+  ../.mpv/misc/dispatch.c:364 mp_dispatch_lock
+  ../.mpv/misc/node.c:103 node_map_get
+  ../.mpv/misc/node.c:108 node_map_bget
+  ../.mpv/misc/bstr.h:275 bstr_equals0
+  ../.mpv/misc/bstr.h:267 bstr_equals
+  ../.mpv/misc/rendezvous.c:32 mp_rendezvous
+  ../.mpv/misc/thread_pool.c:51 worker_thread
+  ../.mpv/misc/thread_tools.c:101 cancel_destroy
+  ../.mpv/misc/thread_tools.c:136 trigger_locked
+  ../.mpv/misc/thread_tools.c:157 mp_cancel_trigger
+  ../.mpv/misc/thread_tools.c:207 retrigger_locked
+  ../.mpv/misc/thread_tools.c:213 mp_cancel_set_cb
+  ../.mpv/misc/thread_tools.c:222 mp_cancel_set_parent
+  ../.mpv/misc/thread_tools.c:243 mp_cancel_get_fd

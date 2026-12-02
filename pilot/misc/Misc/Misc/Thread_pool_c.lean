@@ -77,7 +77,7 @@ def thread_pool_dtor [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ex
 /-- C function `worker_thread`, ../.mpv/misc/thread_pool.c:51.
 Assumes external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right.
 -/
-def worker_thread [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_timedwait] [Ext.pthread_cond_wait] [Ext.pthread_detach] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] [Ext.pthread_setname_np] [Ext.strncpy] (fuel : Nat) (arg : Ptr) : M Ptr := do
+def worker_thread [Adjacency] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_timedwait] [Ext.pthread_cond_wait] [Ext.pthread_detach] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] [Ext.pthread_setname_np] [Ext.strncpy] (fuel : Nat) (arg : Ptr) : M Ptr := do
   let work_4 ← Mem.alloca 16 8
   let result : Ptr ← (do
     let mut arg_v : Ptr := arg

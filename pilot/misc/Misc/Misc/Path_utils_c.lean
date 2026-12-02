@@ -337,7 +337,7 @@ def mp_getcwd [Ext.«__errno_location»] [Ext.getcwd] [Ext.getenv] [Ext.stat] (f
     for _ in Fuel.mk fuel do
       let t22 : U64 ← Talloc.ta_get_size wd_4
       let t23 : Ptr ← Ext.getcwd.call wd_4 t22
-      let t24 : Bool ← Ptr.eq t23 Ptr.null
+      let t24 : Bool ← Ptr.isNull t23
       if !t24 then break
       let t25 : Ptr ← Ext.«__errno_location».call
       let t26 : I32 ← Mem.load I32 t25
@@ -458,7 +458,7 @@ def mp_normalize_path [Ext.«__errno_location»] [Ext.getcwd] [Ext.getenv] [Ext.
           let t26 : Ptr ← Libc.memchr ptr_6 (47 : I32) (SInt.toU 64 t25)
           Mem.store next_4 t26
           let t27 : Ptr ← Mem.load Ptr next_4
-          let t28 : Bool ← Ptr.eq t27 Ptr.null
+          let t28 : Bool ← Ptr.isNull t27
           if t28 then
             let t29 : Ptr ← Mem.load Ptr v_end_5
             Mem.store next_4 t29

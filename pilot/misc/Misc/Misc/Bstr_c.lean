@@ -568,7 +568,7 @@ def bstr_xappend (fuel : Nat) (talloc_ctx : Ptr) (s : Ptr) (append : Agg) : M Un
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def bstr_sanitize_utf8_latin1 [Ext.mp_append_utf8_bstr] [Ext.mp_log2] (fuel : Nat) (talloc_ctx : Ptr) (s : Agg) : M Agg := do
+def bstr_sanitize_utf8_latin1 [Adjacency] [Ext.mp_append_utf8_bstr] [Ext.mp_log2] (fuel : Nat) (talloc_ctx : Ptr) (s : Agg) : M Agg := do
   let s_p ← Mem.alloca 16 8
   let new_1 ← Mem.alloca 16 8
   let left_2 ← Mem.alloca 16 8

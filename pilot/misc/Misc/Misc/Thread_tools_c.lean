@@ -92,7 +92,7 @@ mutual
 /-- C function `cancel_destroy`, ../.mpv/misc/thread_tools.c:101.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
-def cancel_destroy [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (p : Ptr) : M Unit :=
+def cancel_destroy [Adjacency] [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (p : Ptr) : M Unit :=
   match fuel with
   | 0 => throw .outOfFuel
   | fuel + 1 => do
@@ -129,7 +129,7 @@ termination_by structural fuel
 /-- C function `trigger_locked`, ../.mpv/misc/thread_tools.c:136.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
-def trigger_locked [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) : M Unit :=
+def trigger_locked [Adjacency] [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) : M Unit :=
   match fuel with
   | 0 => throw .outOfFuel
   | fuel + 1 => do
@@ -183,7 +183,7 @@ termination_by structural fuel
 /-- C function `mp_cancel_trigger`, ../.mpv/misc/thread_tools.c:157.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
-def mp_cancel_trigger [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) : M Unit :=
+def mp_cancel_trigger [Adjacency] [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) : M Unit :=
   match fuel with
   | 0 => throw .outOfFuel
   | fuel + 1 => do
@@ -197,7 +197,7 @@ termination_by structural fuel
 /-- C function `retrigger_locked`, ../.mpv/misc/thread_tools.c:207.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
-def retrigger_locked [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) : M Unit :=
+def retrigger_locked [Adjacency] [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) : M Unit :=
   match fuel with
   | 0 => throw .outOfFuel
   | fuel + 1 => do
@@ -211,7 +211,7 @@ termination_by structural fuel
 /-- C function `mp_cancel_set_parent`, ../.mpv/misc/thread_tools.c:222.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
-def mp_cancel_set_parent [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (slave : Ptr) (parent : Ptr) : M Unit :=
+def mp_cancel_set_parent [Adjacency] [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (slave : Ptr) (parent : Ptr) : M Unit :=
   match fuel with
   | 0 => throw .outOfFuel
   | fuel + 1 => do
@@ -435,7 +435,7 @@ def mp_cancel_wait [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.mp_time_ns_add] [Ex
 /-- C function `mp_cancel_set_cb`, ../.mpv/misc/thread_tools.c:213.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
-def mp_cancel_set_cb [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) (cb : Ptr) (ctx : Ptr) : M Unit := do
+def mp_cancel_set_cb [Adjacency] [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) (cb : Ptr) (ctx : Ptr) : M Unit := do
   let mut c_v : Ptr := c
   let mut cb_v : Ptr := cb
   let mut ctx_v : Ptr := ctx
@@ -451,7 +451,7 @@ def mp_cancel_set_cb [Ext.close] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_
 /-- C function `mp_cancel_get_fd`, ../.mpv/misc/thread_tools.c:243.
 Assumes sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs.
 -/
-def mp_cancel_get_fd [Ext.close] [Ext.mp_make_wakeup_pipe] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) : M I32 := do
+def mp_cancel_get_fd [Adjacency] [Ext.close] [Ext.mp_make_wakeup_pipe] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.write] (fuel : Nat) (c : Ptr) : M I32 := do
   let mut c_v : Ptr := c
   let t1 : I32 ← Ext.pthread_mutex_lock.call c_v
   let t2 : Ptr ← Ptr.add c_v 1 120

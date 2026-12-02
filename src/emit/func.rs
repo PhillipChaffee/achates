@@ -40,6 +40,9 @@ pub(crate) struct Emitted {
     pub(crate) callees: BTreeSet<String>,
     pub(crate) models: BTreeSet<String>,
     pub(crate) assumptions: BTreeSet<String>,
+    /// Compares pointers whose equality the memory layout may decide, here
+    /// or in a function it calls: the definition takes `[Adjacency]`.
+    pub(crate) adjacency: bool,
 }
 
 pub(crate) struct FnEmitter<'a> {

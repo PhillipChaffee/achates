@@ -333,7 +333,7 @@ def node_map_add_flag (fuel : Nat) (dst : Ptr) (key : Ptr) (v : Bool) : M Unit :
 /-- C function `node_map_bget`, ../.mpv/misc/node.c:108.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/
-def node_map_bget (fuel : Nat) (src : Ptr) (key : Agg) : M Ptr := do
+def node_map_bget [Adjacency] (fuel : Nat) (src : Ptr) (key : Agg) : M Ptr := do
   let key_p ← Mem.alloca 16 8
   let result : Ptr ← (do
     let mut src_v : Ptr := src
@@ -372,7 +372,7 @@ def node_map_bget (fuel : Nat) (src : Ptr) (key : Agg) : M Ptr := do
 /-- C function `node_map_get`, ../.mpv/misc/node.c:103.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/
-def node_map_get (fuel : Nat) (src : Ptr) (key : Ptr) : M Ptr := do
+def node_map_get [Adjacency] (fuel : Nat) (src : Ptr) (key : Ptr) : M Ptr := do
   let mut src_v : Ptr := src
   let mut key_v : Ptr := key
   let t1 : Agg ← Misc.Bstr_h.bstr0 fuel key_v

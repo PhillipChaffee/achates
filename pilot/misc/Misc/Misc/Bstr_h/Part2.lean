@@ -48,7 +48,7 @@ def bstrcmp0 (fuel : Nat) (str1 : Agg) (str2 : Ptr) : M I32 := do
 /-- C function `bstr_equals`, ../.mpv/misc/bstr.h:267.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/
-def bstr_equals (fuel : Nat) (str1 : Agg) (str2 : Agg) : M Bool := do
+def bstr_equals [Adjacency] (fuel : Nat) (str1 : Agg) (str2 : Agg) : M Bool := do
   let str1_p ← Mem.alloca 16 8
   let str2_p ← Mem.alloca 16 8
   let result : Bool ← (do
@@ -77,7 +77,7 @@ def bstr_equals (fuel : Nat) (str1 : Agg) (str2 : Agg) : M Bool := do
 /-- C function `bstr_equals0`, ../.mpv/misc/bstr.h:275.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/
-def bstr_equals0 (fuel : Nat) (str1 : Agg) (str2 : Ptr) : M Bool := do
+def bstr_equals0 [Adjacency] (fuel : Nat) (str1 : Agg) (str2 : Ptr) : M Bool := do
   let str1_p ← Mem.alloca 16 8
   let result : Bool ← (do
     Mem.storeAgg str1_p str1 8

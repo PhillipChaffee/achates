@@ -604,8 +604,9 @@ fn round(sel: &Selection, w: &mut World) -> Vec<Row> {
     rows
 }
 
-/// External functions, models and assumptions of one function.
-type Needs = (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>);
+/// External functions, models and assumptions of one function, and
+/// whether it takes `Adjacency`.
+type Needs = (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>, bool);
 
 /// What each emitted function needs through the functions it calls.
 fn close(rows: &mut [Row]) {
@@ -620,20 +621,36 @@ fn close(rows: &mut [Row]) {
                         r.res.exts.clone(),
                         r.res.models.clone(),
                         r.res.assumptions.clone(),
+                        r.res.adjacency,
                     ),
                 )
             })
             .collect();
         for r in rows.iter_mut() {
-            let before = r.res.exts.len() + r.res.models.len() + r.res.assumptions.len();
+            let size = |r: &Row| {
+                r.res.exts.len()
+                    + r.res.models.len()
+                    + r.res.assumptions.len()
+                    + usize::from(r.res.adjacency)
+            };
+            let before = size(r);
             for c in &r.res.callees {
-                if let Some((e, m, a)) = snapshot.get(c) {
+                if let Some((e, m, a, adj)) = snapshot.get(c) {
                     r.res.exts.extend(e.iter().cloned());
                     r.res.models.extend(m.iter().cloned());
                     r.res.assumptions.extend(a.iter().cloned());
+                    r.res.adjacency |= adj;
                 }
             }
-            changed |= before != r.res.exts.len() + r.res.models.len() + r.res.assumptions.len();
+            // A function of the selection taken as a parameter is supplied
+            // by its own definition, which needs the same answer.
+            let ext_adjacency = r
+                .res
+                .exts
+                .iter()
+                .any(|e| snapshot.get(e).is_some_and(|n| n.3));
+            r.res.adjacency |= ext_adjacency;
+            changed |= before != size(r);
         }
         if !changed {
             return;

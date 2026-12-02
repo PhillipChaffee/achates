@@ -236,6 +236,15 @@ def sub (a : Agg) (off size : Nat) : Agg := ⟨a.bytes.extract off (off + size)�
 
 end Agg
 
+/-- What the C model cannot know: whether offset `o` of block `b` and offset
+`o'` of block `b'` are the same machine address. C lets a pointer one past
+the end of an object compare equal to a pointer into another object
+(C11 6.5.9p6); whether it does depends on the layout. Nothing chooses an
+answer: every theorem about a function that compares pointers holds for
+every `Adjacency`. -/
+class Adjacency where
+  meets : (b : Nat) → (o : Int) → (b' : Nat) → (o' : Int) → Bool
+
 namespace Ptr
 
 /-- The live block a pointer value refers to, with its size. Using the value
@@ -274,17 +283,34 @@ def diff (p q : Ptr) (esize : Nat) : M I64 := do
     pure (SInt.ofInt 64 ((o - o') / esize))
   | _, _ => ub "subtraction of pointers that designate no object"
 
-def eq (p q : Ptr) : M Bool := do
+/-- `p == q`. Pointers into different objects are unequal, except that a
+pointer one past the end of an object may equal a pointer into another
+(C11 6.5.9p6): whether it does is the layout's answer, `Adjacency.meets`. -/
+def eq [Adjacency] (p q : Ptr) : M Bool := do
   match ← p.live, ← q.live with
   | some (b, o, s), some (b', o', s') =>
     if b = b' then pure (o == o')
-    -- One past the end of an object may or may not equal the start of another.
-    else if o == s ∨ o' == s' then
-      unsupported "comparison of a one-past-the-end pointer with a pointer to another object"
+    else if o == s ∨ o' == s' then pure (Adjacency.meets b o b' o')
     else pure false
   | _, _ => pure (p == q)
 
-def ne (p q : Ptr) : M Bool := do pure !(← eq p q)
+def ne [Adjacency] (p q : Ptr) : M Bool := do pure !(← eq p q)
+
+/-- `p == NULL`: `eq` with a null operand, which never reaches the layout's
+answer (`eq_null`, `null_eq`), so a function that compares pointers only
+with a null pointer constant does not take an `Adjacency`. -/
+def isNull (p : Ptr) : M Bool := do
+  let _ ← p.live
+  pure (p == .null)
+
+theorem eq_null [Adjacency] (p : Ptr) : eq p .null = isNull p := by
+  have h : live .null = pure none := rfl
+  simp only [eq, isNull, h, pure_bind]
+
+theorem null_eq [Adjacency] (p : Ptr) : eq .null p = isNull p := by
+  have h : live .null = pure none := rfl
+  simp only [eq, isNull, h, pure_bind]
+  congr 1; funext a; cases p <;> rfl
 
 def cmp (p q : Ptr) (f : Int → Int → Bool) : M Bool := do
   match ← p.live, ← q.live with

@@ -15,7 +15,7 @@ namespace Misc.Misc.Rendezvous_c
 
 /-- C function `mp_rendezvous`, ../.mpv/misc/rendezvous.c:32.
 -/
-def mp_rendezvous [Ext.pthread_cond_broadcast] [Ext.pthread_cond_wait] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (tag : Ptr) (value : I64) : M I64 := do
+def mp_rendezvous [Adjacency] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_wait] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (tag : Ptr) (value : I64) : M I64 := do
   let value_p ← Mem.alloca 8 8
   let wait_1 ← Mem.alloca 24 8
   let prev_2 ← Mem.alloca 8 8

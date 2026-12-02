@@ -26,6 +26,9 @@ fn definition(r: &Row, recursive: bool) -> String {
     }
     s.push_str("-/\n");
     let mut insts = String::new();
+    if r.res.adjacency {
+        insts.push_str("[Adjacency] ");
+    }
     for e in &r.res.exts {
         let _ = write!(insts, "[{}] ", ext_class(e));
     }
@@ -267,6 +270,9 @@ struct Status<'a> {
     assumptions: &'a BTreeSet<String>,
     externals: &'a BTreeSet<String>,
     models: &'a BTreeSet<String>,
+    /// Compares pointers whose equality the layout may decide: the
+    /// definition takes `[Adjacency]`.
+    adjacency: bool,
 }
 
 pub(crate) fn write(opts: &Options, w: &World, rows: &[Row]) -> Result<()> {
@@ -317,6 +323,7 @@ pub(crate) fn write(opts: &Options, w: &World, rows: &[Row]) -> Result<()> {
             assumptions: &r.res.assumptions,
             externals: &r.res.exts,
             models: &r.res.models,
+            adjacency: r.res.adjacency,
         })
         .collect();
     put(
@@ -422,6 +429,18 @@ pub(crate) fn summary(w: &World, rows: &[Row]) -> String {
             ""
         };
         let _ = writeln!(o, "  {n:>4}  {r}{note}");
+    }
+    let adjacent: Vec<&Row> = rows
+        .iter()
+        .filter(|r| emitted(r) && r.res.adjacency)
+        .collect();
+    let _ = writeln!(
+        o,
+        "\nTaking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: {}",
+        adjacent.len()
+    );
+    for r in adjacent {
+        let _ = writeln!(o, "  {}:{} {}", r.file, r.line, r.name);
     }
     o
 }

@@ -14,6 +14,9 @@ use crate::emit::world::{ATOMIC, SIGNED_ZERO, Target};
 use crate::ir::{BinOp, CastKind, Expr, ExprKind, LogicalOp, UnaryOp, VarRef};
 use crate::types::{FloatKind, FnType, IntType, QualType, RecordKind, TagName, Type};
 
+/// The term of a null pointer constant.
+const NULL: &str = "Ptr.null";
+
 /// A C type as the emitter treats it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum K {
@@ -425,7 +428,7 @@ impl FnEmitter<'_> {
             }
             CastKind::NullToPointer => {
                 self.effect(operand);
-                "Ptr.null".into()
+                NULL.into()
             }
             CastKind::ArrayToPointerDecay => {
                 let l = self.lv(operand);
@@ -538,7 +541,23 @@ impl FnEmitter<'_> {
             _ => ("!=", "ne"),
         };
         match (self.kind(&lhs.ty), self.kind(&rhs.ty)) {
-            (K::Ptr, K::Ptr) => self.bind("Bool", &format!("Ptr.{name} {a} {b}")),
+            // Equality with a null pointer constant never reaches the case
+            // the layout decides (`Ptr.eq_null`, `Ptr.null_eq`).
+            (K::Ptr, K::Ptr) if matches!(op, BinOp::Eq | BinOp::Ne) && (a == NULL || b == NULL) => {
+                let other = if a == NULL { &b } else { &a };
+                let t = self.bind("Bool", &format!("Ptr.isNull {other}"));
+                if op == BinOp::Eq {
+                    t
+                } else {
+                    format!("(!{t})")
+                }
+            }
+            (K::Ptr, K::Ptr) => {
+                if matches!(op, BinOp::Eq | BinOp::Ne) {
+                    self.res.adjacency = true;
+                }
+                self.bind("Bool", &format!("Ptr.{name} {a} {b}"))
+            }
             (x, y) if x == y && matches!(x, K::Int(_) | K::Float(_) | K::Bool) => {
                 if matches!(op, BinOp::Eq | BinOp::Ne) {
                     format!("({a} {sym} {b})")
