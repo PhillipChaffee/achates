@@ -20,9 +20,10 @@ theorem agree_bind {α α' β β' : Type} {Q : α → Mem → β → Prop} {R : 
     {r : Aeneas.Std.Result β} {g : β → Aeneas.Std.Result β'}
     (h : Agree Q x r) (hk : ∀ a m' y, Q a m' y → Agree R (f (a, m')) (g y)) :
     Agree R (x >>= f) (r >>= g) := by
-  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, he, f', rfl⟩
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
   · simpa only [except_bind_ok, result_bind_ok] using hk a m' y hq
-  · exact Or.inr ⟨e, rfl, he, f', result_bind_fail _ _⟩
+  · exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · exact Or.inr (Or.inr ⟨e, rfl, he, f', result_bind_fail _ _⟩)
 
 /-- `agree_bind` where the Rust side ends with `r`. -/
 theorem agree_bind_left {α α' β : Type} {Q : α → Mem → β → Prop} {R : α' → Mem → β → Prop}
@@ -30,25 +31,28 @@ theorem agree_bind_left {α α' β : Type} {Q : α → Mem → β → Prop} {R :
     {r : Aeneas.Std.Result β}
     (h : Agree Q x r) (hk : ∀ a m' y, Q a m' y → Agree R (f (a, m')) (.ok y)) :
     Agree R (x >>= f) r := by
-  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, he, f', rfl⟩
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
   · exact hk a m' y hq
-  · exact Or.inr ⟨e, rfl, he, f', rfl⟩
+  · exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · exact Or.inr (Or.inr ⟨e, rfl, he, f', rfl⟩)
 
 /-- `agree_bind` where the C side ends with `x`. -/
 theorem agree_bind_right {α β β' : Type} {Q : α → Mem → β → Prop} {R : α → Mem → β' → Prop}
     {x : Except Err (α × Mem)} {r : Aeneas.Std.Result β} {g : β → Aeneas.Std.Result β'}
     (h : Agree Q x r) (hk : ∀ a m' y, Q a m' y → Agree R (.ok (a, m')) (g y)) :
     Agree R x (r >>= g) := by
-  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, he, f', rfl⟩
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
   · simpa only [result_bind_ok] using hk a m' y hq
-  · exact Or.inr ⟨e, rfl, he, f', result_bind_fail _ _⟩
+  · exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · exact Or.inr (Or.inr ⟨e, rfl, he, f', result_bind_fail _ _⟩)
 
 theorem agree_mono {α β : Type} {Q R : α → Mem → β → Prop}
     {x : Except Err (α × Mem)} {r : Aeneas.Std.Result β}
     (h : Agree Q x r) (hk : ∀ a m' y, Q a m' y → R a m' y) : Agree R x r := by
-  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, he, f', rfl⟩
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
   · exact Or.inl ⟨a, m', rfl, y, rfl, hk a m' y hq⟩
-  · exact Or.inr ⟨e, rfl, he, f', rfl⟩
+  · exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · exact Or.inr (Or.inr ⟨e, rfl, he, f', rfl⟩)
 
 /-- What one pass of a C loop body gave (`c`), against what the Rust loop
 function `rf` unfolds to from the corresponding state (`r`):
@@ -56,12 +60,14 @@ function `rf` unfolds to from the corresponding state (`r`):
 * the body left the loop, the Rust side returned, and `Q` relates the two;
 * the body goes round again, the Rust side is `rf s'` for a state `s'`
   that `Inv` relates to the C state, and whose measure is below `bound`;
+* the C is undefined;
 * both sides stopped. -/
 def Pass {β γ σ : Type} (rf : σ → Aeneas.Std.Result γ) (Inv : β → Mem → σ → Prop)
     (μ : σ → Nat) (Q : β → Mem → γ → Prop) (bound : Nat)
     (c : Except Err (ForInStep β × Mem)) (r : Aeneas.Std.Result γ) : Prop :=
   (∃ b' m', c = .ok (.done b', m') ∧ ∃ y, r = .ok y ∧ Q b' m' y) ∨
   (∃ b' m' s', c = .ok (.yield b', m') ∧ r = rf s' ∧ Inv b' m' s' ∧ μ s' < bound) ∨
+  (∃ e, c = .error e ∧ Undefined e) ∨
   (∃ e, c = .error e ∧ Stop e ∧ ∃ f, r = .fail f)
 
 section
@@ -78,7 +84,11 @@ theorem pass_yield {b' : β} {m' : Mem} (s' : σ) (h : Inv b' m' s') (hμ : μ s
 
 theorem pass_stop {e : Err} {f : Aeneas.Std.Error} (h : Stop e) :
     Pass rf Inv μ Q bound (.error e) (.fail f : Aeneas.Std.Result γ) :=
-  Or.inr (Or.inr ⟨e, rfl, h, f, rfl⟩)
+  Or.inr (Or.inr (Or.inr ⟨e, rfl, h, f, rfl⟩))
+
+theorem pass_undef {e : Err} {r : Aeneas.Std.Result γ} (h : Undefined e) :
+    Pass rf Inv μ Q bound (.error e) r :=
+  Or.inr (Or.inr (Or.inl ⟨e, rfl, h⟩))
 
 theorem pass_done_iff {b' : β} {m' : Mem} {y : γ} :
     Pass rf Inv μ Q bound (.ok (.done b', m')) (.ok y) ↔ Q b' m' y := by
@@ -86,14 +96,14 @@ theorem pass_done_iff {b' : β} {m' : Mem} {y : γ} :
 
 theorem pass_stop_iff {e : Err} {f : Aeneas.Std.Error} :
     Pass rf Inv μ Q bound (.error e) (.fail f : Aeneas.Std.Result γ) ↔ Stop e := by
-  simp [Pass]
+  cases e <;> simp [Pass, Stop, Undefined]
 
 theorem pass_done_fail {b' : β} {m' : Mem} {f : Aeneas.Std.Error} :
     Pass rf Inv μ Q bound (.ok (.done b', m')) (.fail f : Aeneas.Std.Result γ) ↔ False := by
   simp [Pass]
 
 theorem pass_err_ok {e : Err} {y : γ} :
-    Pass rf Inv μ Q bound (.error e) (.ok y) ↔ False := by
+    Pass rf Inv μ Q bound (.error e) (.ok y) ↔ Undefined e := by
   simp [Pass]
 
 /-- The loop rule. From a state `Inv` describes, with more fuel than the
@@ -109,13 +119,15 @@ theorem loop_agree (body : β → M (ForInStep β))
     unfold Fuel.loop
     simp only [StateT.run_bind]
     rcases step b m s hinv with ⟨b', m', hc, y, hr, hq⟩ | ⟨b', m', s', hc, hr, hinv', hμ'⟩ |
-      ⟨e, hc, he, f, hr⟩
+      ⟨e, hc, hu⟩ | ⟨e, hc, he, f, hr⟩
     · rw [hc, hr]
       exact Or.inl ⟨b', m', rfl, y, rfl, hq⟩
     · rw [hc, hr]
       exact ih b' m' s' hinv' (by omega)
+    · rw [hc]
+      exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
     · rw [hc, hr]
-      exact Or.inr ⟨e, rfl, he, f, rfl⟩
+      exact Or.inr (Or.inr ⟨e, rfl, he, f, rfl⟩)
 
 /-- The same for the loop as the emitted code writes it. -/
 theorem forIn_agree (f : Unit → β → M (ForInStep β))

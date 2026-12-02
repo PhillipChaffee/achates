@@ -176,6 +176,13 @@ theorem leNat_leBytes (n v : Nat) : leNat (leBytes n v) = .ok (v % 2 ^ (8 * n)) 
   size_leBytes _ _
 @[equiv_loop] theorem size_encode_sint {w : Nat} (v : SInt w) : (CVal.encode v).size = w / 8 :=
   size_leBytes _ _
+/-- A load of an `int` local, whose bytes are those a store of `v` wrote. -/
+@[equiv_loop] theorem load_encode_i32 (v : Achates.I32) :
+    CVal.decode (α := Achates.I32) ((CVal.encode v).extract 0 4) = .ok v := by
+  rw [Equiv.extract_all _ _ (size_encode_sint v), decode_encode_sint (by decide)]
+@[equiv_loop] theorem load_encode_i32' (v : Achates.I32) :
+    CVal.decode (α := Achates.I32) (CVal.encode v) = .ok v :=
+  decode_encode_sint (by decide) v
 @[equiv_loop] theorem size_encode_ptr (p : Ptr) : (CVal.encode p).size = 8 := by
   cases p <;> simp [CVal.encode, leBytes]
 

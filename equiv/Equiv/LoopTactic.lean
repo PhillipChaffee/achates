@@ -2,6 +2,7 @@ import Equiv.Lemmas
 import Equiv.Loop
 import Equiv.LoopStore
 import Equiv.LoopRegion
+import Equiv.LoopCStr
 /-!
 The loop tier's script: symbolic execution as tier 2 does it, the loop rule
 (`Equiv.forIn_agree`) at every C loop with the invariant the generator
@@ -74,6 +75,76 @@ attribute [equiv_loop] List.getElem_drop
 @[equiv_loop] theorem list_slice_zero {α} (n : Nat) (l : List α) : List.slice 0 n l = l.take n := by
   simp [List.slice]
 
+/-- A Rust `i32` as the C value a local holds. -/
+def cI32 (i : I32) : Achates.I32 := ⟨i.bv⟩
+
+@[equiv_loop] theorem i32_cI32 (i : I32) : Equiv.i32 (cI32 i) = i := rfl
+@[equiv_loop] theorem toInt_cI32 (i : I32) : Achates.SInt.toInt (cI32 i) = i.val := rfl
+@[equiv_loop] theorem cI32_zero : cI32 0#i32 = (0 : Achates.I32) := rfl
+
+theorem i32_toNat_lt (i : I32) : i.val.toNat < 2 ^ UScalarTy.Usize.numBits := by
+  have h1 := i.hmax
+  have h2 : 2 ^ 32 ≤ 2 ^ UScalarTy.Usize.numBits := by
+    apply Nat.pow_le_pow_right (by decide)
+    show 32 ≤ System.Platform.numBits
+    rcases System.Platform.numBits_eq with h | h <;> omega
+  simp only [IScalarTy.numBits] at h1
+  omega
+
+/-- A non-negative `i32` as a `usize`. -/
+theorem hcast_usize (i : I32) (h : 0 ≤ i.val) :
+    IScalar.hcast .Usize i = (UScalar.ofNatCore i.val.toNat (i32_toNat_lt i) : Usize) := by
+  apply UScalar.eq_of_val_eq
+  rw [IScalar.hcast_val_eq, UScalar.ofNatCore_val_eq]
+  congr 1
+  apply Int.emod_eq_of_lt h
+  have := i32_toNat_lt i
+  have : ((i.val.toNat : Nat) : Int) < ((2 ^ UScalarTy.Usize.numBits : Nat) : Int) := by exact_mod_cast this
+  rw [Int.toNat_of_nonneg h] at this
+  simpa using this
+
+/-- C's conversion of a non-negative `int` to `size_t`. -/
+theorem toU64_cI32 (i : I32) (h : 0 ≤ i.val) :
+    Achates.SInt.toU 64 (cI32 i) = Achates.UInt.ofNat 64 i.val.toNat := by
+  show (⟨BitVec.ofInt 64 i.val⟩ : Achates.UInt 64) = ⟨BitVec.ofNat 64 i.val.toNat⟩
+  congr 1
+  conv => lhs; rw [← Int.toNat_of_nonneg h]
+  rfl
+
+/-- The message of C's overflow at `i + 1`. -/
+def saddMsg (i : IScalar .I32) : String :=
+  s!"signed overflow in addition: {(cI32 i).toInt + (1 : Achates.I32).toInt} does not fit in {32} bits"
+
+/-- `i + 1` on an `i32` where it does not overflow. -/
+def isucc (i : IScalar .I32) : IScalar .I32 := ⟨i.bv + (1#i32 : IScalar .I32).bv⟩
+
+/-- C's `i + 1` on an `int`, as the port's. -/
+theorem sadd_cI32 (i : IScalar .I32) :
+    Achates.SInt.add (cI32 i) 1 =
+      if i.bv.saddOverflow (1#i32 : IScalar .I32).bv then .error (.ub (saddMsg i))
+      else .ok (cI32 (isucc i)) := c_sadd _ _
+
+theorem iadd_one (i : IScalar .I32) :
+    (i + 1#i32 : Result I32) =
+      if i.bv.saddOverflow (1#i32 : IScalar .I32).bv then .fail .integerOverflow else .ok (isucc i) :=
+  r_iadd _ _
+
+/-- The value of `i + 1` where it does not overflow. -/
+theorem val_succ (i : IScalar .I32) (h : ¬ i.bv.saddOverflow (1#i32 : IScalar .I32).bv = true) :
+    (isucc i).val = i.val + 1 := by
+  simp only [BitVec.saddOverflow, Bool.or_eq_true, decide_eq_true_eq] at h
+  show (i.bv + (1#i32 : IScalar .I32).bv).toInt = i.bv.toInt + 1
+  rw [BitVec.toInt_add]
+  have : (1#i32 : IScalar .I32).bv.toInt = 1 := rfl
+  rw [this] at h ⊢
+  simp only [IScalarTy.numBits] at h ⊢
+  apply Int.bmod_eq_of_le <;> simp only [Nat.reducePow, Nat.cast_ofNat] <;> omega
+
+attribute [equiv_loop] strchr_loop_zero rstrchr_isSome rstrchr_isNone cstrchr_bne c8_cU8
+  Aeneas.Std.core.option.Option.is_some Aeneas.Std.core.option.Option.is_none Equiv.once_run
+  Nat.cast_one Int.mul_one StateT.run_monadLift monadLift_self Equiv.except_bind_error
+  Equiv.except_pure Equiv.result_bind_fail Aeneas.Std.bind_fail
+
 /-- A C `char` read from a byte, compared with a character below 128, is
 the byte compared with it. -/
 theorem char_toNat_eq (x : BitVec 8) (n : Nat) (h : n < 128) :
@@ -140,6 +211,16 @@ macro "bstr_cases " h:ident : tactic => do
       obtain ⟨$(mk "_b"), $(mk "_o"), $(mk "_eq")⟩ := Equiv.region_obj $(mk "_reg")
       subst $(mk "_eq")))
 
+/-- Names what an `IsCStr` hypothesis holds: the pointer's block and offset
+(`h_b`, `h_o`) and the region of the slice and its NUL (`h_reg`). -/
+macro "cstr_cases" h:ident : tactic => do
+  let mk (suffix : String) := Lean.mkIdent (Lean.Name.mkSimple (toString h.getId ++ suffix))
+  `(tactic| (
+      unfold Equiv.IsCStr at $h:ident
+      obtain ⟨$(mk "_b"), $(mk "_o"), $(mk "_eq")⟩ := Equiv.region_obj $h
+      subst $(mk "_eq")
+      have $(mk "_reg") := $h))
+
 open Lean Elab Tactic Meta in
 /-- Adds `s.val.length < 2 ^ usize bits` for every slice `s` in the context. -/
 elab "add_usize_bounds" : tactic => do
@@ -159,14 +240,16 @@ the path conditions and the invariant. -/
 macro "loop_arith" : tactic => `(tactic| first
   | omega
   | (simp only [equiv_nat] at *; first | omega | bvk)
-  | ((try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
+  | ((try simp only [Equiv.Loop.val_succ _ (by assumption)] at *)
+     try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
         Equiv.Loop.slice_drop_val_length, Equiv.Loop.slice_from_length, Equiv.Loop.slice_from_val,
-        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length] at *)
+        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length] at *
      try simp only [equiv_unfold, equiv_nat, Equiv.Loop.slice_len_toNat] at *
      first | omega | bvk)
-  | ((try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
+  | ((try simp only [Equiv.Loop.val_succ _ (by assumption)] at *)
+     try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
         Equiv.Loop.slice_drop_val_length, Equiv.Loop.slice_from_length, Equiv.Loop.slice_from_val,
-        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length] at *)
+        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length] at *
      (try simp only [equiv_unfold, equiv_nat, Equiv.Loop.slice_len_toNat] at *)
      (try simp only [Aeneas.Std.UScalar.bv_toNat, Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
      omega)
@@ -199,7 +282,16 @@ macro "sym_step_rg" : tactic => `(tactic| first
   | (rw [Equiv.Loop.usize_pred]; on_goal 2 => loop_arith)
   | (rw [Equiv.Loop.uint_pred_toInt _ ?h0 ?h1]
      case h0 => loop_arith
-     case h1 => loop_arith))
+     case h1 => loop_arith)
+  | (rw [Equiv.Loop.run_strchr ?r ?f]
+     case r => assumption
+     case f => frame)
+  | (rw [Equiv.Loop.hcast_usize _ ?h]
+     case h => loop_arith)
+  | (rw [Equiv.Loop.toU64_cI32 _ ?h]
+     case h => loop_arith)
+  | rw [Equiv.Loop.sadd_cI32]
+  | rw [Equiv.Loop.iadd_one])
 
 /-- One step of the loop tier's symbolic execution: tier 2's, with stores
 to locals kept in normal form (`equiv_loop`) and the region steps. -/
@@ -260,6 +352,7 @@ macro "pass_leaf" : tactic => `(tactic| first
        · inv_close
        · loop_arith)
     | ((with_reducible refine Equiv.pass_stop ?_); simp only [Equiv.Stop])
+    | ((with_reducible refine Equiv.pass_undef ?_); simp only [Equiv.Undefined])
     | path_contra)
 
 open Lean Elab Tactic Meta in
@@ -311,13 +404,15 @@ macro "bstr_result" : tactic => `(tactic| (
 /-- Closes a leaf of the whole function: both sides returned, or both stopped. -/
 macro "loop_leaf" : tactic => `(tactic| (
     simp only [Equiv.agree_ok_ok, Equiv.agree_ok_fail, Equiv.agree_err_ok,
-      Equiv.agree_err_fail, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok, Equiv.Stop]
+      Equiv.agree_err_fail, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok, Equiv.Stop,
+      Equiv.Undefined]
     first
       | done
       | (refine ⟨?_, ?_⟩
          · unchanged_loop
          · first
            | bstr_result
+           | (simp only [Equiv.Loop.i32_cI32]; done)
            | (simp only [equiv_unfold]; with_reducible rfl)
            | (simp_all only [equiv_unfold, equiv_nat]; done)
            | loop_arith)
