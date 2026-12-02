@@ -3,6 +3,7 @@ import Equiv.Loop
 import Equiv.LoopStore
 import Equiv.LoopRegion
 import Equiv.LoopCStr
+import Equiv.LoopLibc
 /-!
 The loop tier's script: symbolic execution as tier 2 does it, the loop rule
 (`Equiv.forIn_agree`) at every C loop with the invariant the generator
@@ -142,6 +143,7 @@ theorem val_succ (i : IScalar .I32) (h : ¬ i.bv.saddOverflow (1#i32 : IScalar .
 
 attribute [equiv_loop] strchr_loop_zero rstrchr_isSome rstrchr_isNone cstrchr_bne c8_cU8
   Aeneas.Std.core.option.Option.is_some Aeneas.Std.core.option.Option.is_none Equiv.once_run
+  toU8_hcast ptr_obj_bne_null ptr_null_bne_null midxPtr_some midxPtr_none Option.map_some Option.map_none
   Nat.cast_one Int.mul_one StateT.run_monadLift monadLift_self Equiv.except_bind_error
   Equiv.except_pure Equiv.result_bind_fail Aeneas.Std.bind_fail
 
@@ -290,13 +292,42 @@ macro "sym_step_rg" : tactic => `(tactic| first
      case h => loop_arith)
   | (rw [Equiv.Loop.toU64_cI32 _ ?h]
      case h => loop_arith)
+  | (rw [Equiv.Loop.run_memchr ?r ?f _ _ ?hn]
+     case r => assumption
+     case f => frame
+     case hn => loop_arith)
+  | (rw [Equiv.Loop.run_diff_rg ?r ?f]
+     case r => assumption
+     case f => frame)
+  | rw [Equiv.Loop.memchr_loop_zero]
   | rw [Equiv.Loop.sadd_cI32]
   | rw [Equiv.Loop.iadd_one])
+
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal mentions the constant `c`. -/
+elab "goal_has" c:ident : tactic => withMainContext do
+  let n ← realizeGlobalConstNoOverload c
+  let t ← instantiateMVars (← getMainTarget)
+  unless (t.find? (·.isConstOf n)).isSome do throwError "goal_has: no"
+
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal does not mention the constant `c`. -/
+elab "goal_lacks" c:ident : tactic => withMainContext do
+  let n ← realizeGlobalConstNoOverload c
+  let t ← instantiateMVars (← getMainTarget)
+  if (t.find? (·.isConstOf n)).isSome then throwError "goal_lacks: no"
 
 /-- One step of the loop tier's symbolic execution: tier 2's, with stores
 to locals kept in normal form (`equiv_loop`) and the region steps. -/
 macro "sym_step_loop" : tactic => `(tactic| first
     | sym_step_rg
+    | (goal_has Equiv.Loop.midx
+       goal_lacks Achates.Libc.memchr
+       goal_lacks rmpv_misc.clib.memchr_loop
+       try simp only [Equiv.Loop.toU8_hcast]
+       generalize hmidx : Equiv.Loop.midx _ _ = om at *
+       cases om
+       all_goals first | (have hmlt := Equiv.Loop.midx_lt hmidx) | skip)
     | (rw [Equiv.s_alloca]; on_goal 2 => (simp only [Achates.Mem.allocLimit]; decide))
     | (rw [Equiv.s_storeBytes]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
     | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
@@ -412,7 +443,8 @@ macro "loop_leaf" : tactic => `(tactic| (
          · unchanged_loop
          · first
            | bstr_result
-           | (simp only [Equiv.Loop.i32_cI32]; done)
+           | (simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_ofInt]; done)
+           | rfl
            | (simp only [equiv_unfold]; with_reducible rfl)
            | (simp_all only [equiv_unfold, equiv_nat]; done)
            | loop_arith)
