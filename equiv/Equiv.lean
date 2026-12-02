@@ -6,3 +6,4 @@ import Equiv.Libc
 import Equiv.Port
 import Equiv.Lemmas
 import Equiv.Proved
+import Equiv.LoopTactic

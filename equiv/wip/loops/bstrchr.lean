@@ -14,8 +14,6 @@ theorem bstrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice 
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
       (fun fuel => Misc.Misc.Bstr_c.bstrchr fuel str c) m
       (rmpv_misc.bstr.bstrchr s_str (Equiv.i32 c)) := by
-  bstr_cases h_str
-  loop_intro [Misc.Misc.Bstr_c.bstrchr, rmpv_misc.bstr.bstrchr, rmpv_misc.clib.memchr] 0
-  loop_run
+  equiv_tier3 [Misc.Misc.Bstr_c.bstrchr, rmpv_misc.bstr.bstrchr, rmpv_misc.clib.memchr]
 #print axioms Equiv.Gen.bstrchr
 end Equiv.Gen

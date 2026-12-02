@@ -505,3 +505,30 @@ macro_rules
         intro _ _ $out hpost
         casesm* ∃ _, _, _ ∧ _
         subst_vars))
+
+open Lean Elab Tactic Meta in
+/-- `bstr_cases` on every `IsBstr` hypothesis and `cstr_cases` on every
+`IsCStr` hypothesis. -/
+elab "loop_cases" : tactic => withMainContext do
+  let mut bs : Array Name := #[]
+  let mut cs : Array Name := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if ty.isAppOf ``Equiv.IsBstr then bs := bs.push d.userName
+    if ty.isAppOf ``Equiv.IsCStr then cs := cs.push d.userName
+  for n in bs do
+    evalTactic (← `(tactic| bstr_cases $(mkIdent n):ident))
+  for n in cs do
+    evalTactic (← `(tactic| cstr_cases $(mkIdent n):ident))
+
+/-- Tier 3: the loop tier's symbolic execution for a C side without a loop
+of its own (`memchr`, `strchr` and pointer difference over regions, against
+the port's loops). A theorem with a C loop takes `loop_rule` and an
+invariant after `loop_run`. -/
+syntax "equiv_tier3" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| equiv_tier3 [$xs,*]) => `(tactic| (
+      loop_cases
+      loop_intro [$xs,*] 0
+      loop_run))
