@@ -339,6 +339,21 @@ def runCase (m0 : Mem) (toks : Array String) (body : H String) : String :=
   | .ok ((s, _), _) => s
   | .error e => s!"harness {renderErr e}"
 
+/-- The answers a function that takes `Adjacency` is run with: no pointer
+one past the end of an object ever meets another object, or every one
+does. -/
+@[instance_reducible] def never : Adjacency := ⟨fun _ _ _ _ => false⟩
+@[instance_reducible] def always : Adjacency := ⟨fun _ _ _ _ => true⟩
+
+/-- Separates the results of one input under different answers of
+`Adjacency`; it occurs in no single result. -/
+def eitherSep : String := " ‖ "
+
+/-- One input run under each answer: the results, each once, in order. -/
+def runAnswers (m0 : Mem) (toks : Array String) (bodies : List (H String)) : String :=
+  let rs := bodies.map (runCase m0 toks)
+  eitherSep.intercalate (rs.foldl (fun acc r => if acc.contains r then acc else acc ++ [r]) [])
+
 /-- A `double` by its bits; `D` and `S` occur in no other part of a result,
 so the comparison can find floats and apply its two exceptions to them. -/
 def obsFloat (x : Float) : String := s!"D{x.toBits.toNat}"

@@ -112,6 +112,9 @@ pub(crate) struct FnResult {
     /// Inputs that reach something the model does not cover; not run in C.
     pub(crate) unsupported: usize,
     pub(crate) disagreements: usize,
+    /// Inputs whose result in the model depends on `Adjacency`: the two
+    /// answers gave different results, and C had to agree with one.
+    pub(crate) layout_dependent: usize,
     /// The first disagreement, in input order.
     pub(crate) first: Option<Disagreement>,
     /// External functions the check supplied a model for.
@@ -139,6 +142,7 @@ impl FnResult {
             undefined: 0,
             unsupported: 0,
             disagreements: 0,
+            layout_dependent: 0,
             first: None,
             models: Vec::new(),
             mutants: None,
@@ -200,6 +204,13 @@ fn line(o: &mut String, f: &FnResult) {
                 f.unsupported,
                 percent(f.out_of_contract(), f.inputs)
             );
+            if f.layout_dependent > 0 {
+                let _ = write!(
+                    o,
+                    ", {} with a result that depends on the layout",
+                    f.layout_dependent
+                );
+            }
             if let Some(m) = &f.mutants {
                 let _ = write!(
                     o,
@@ -295,7 +306,7 @@ impl Report {
         let sum = |g: &dyn Fn(&FnResult) -> usize| checked.iter().map(|f| g(f)).sum::<usize>();
         let _ = writeln!(
             o,
-            "\nInputs: {} run through the model for {} functions; {} compared with compiled C, {} aborts confirmed, {} undefined, {} unsupported, {} disagreements.",
+            "\nInputs: {} run through the model for {} functions; {} compared with compiled C, {} aborts confirmed, {} undefined, {} unsupported, {} disagreements; {} with a result that depends on the layout.",
             sum(&|f| f.inputs),
             checked.len(),
             sum(&|f| f.compared),
@@ -303,6 +314,7 @@ impl Report {
             sum(&|f| f.undefined),
             sum(&|f| f.unsupported),
             sum(&|f| f.disagreements),
+            sum(&|f| f.layout_dependent),
         );
         let ms: Vec<&Mutants> = self
             .functions

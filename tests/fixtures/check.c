@@ -3,6 +3,7 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 struct pair {
     int lo;
@@ -121,4 +122,12 @@ int scan_into(const char *text, const char *fmt, ...)
     int r = vsscanf(text, fmt, ap);
     va_end(ap);
     return r;
+}
+
+/* Twice the length of `a`, plus whether `b` starts where `a`, terminator
+ * included, ends: C11 6.5.9p6 leaves that answer to the layout. */
+int follows(const char *a, const char *b)
+{
+    size_t n = strlen(a);
+    return 2 * (int)n + (a + n + 1 == b);
 }

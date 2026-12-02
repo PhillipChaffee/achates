@@ -134,9 +134,9 @@ struct Target<'a> {
     plan: Plan,
     models: Vec<&'static ExtModel>,
     /// Functions of the selection the emitted code takes as parameters,
-    /// supplied by their own emitted definitions, callees first: key and
-    /// Lean name.
-    selection: Vec<(String, String)>,
+    /// supplied by their own emitted definitions, callees first: key, Lean
+    /// name, and whether the definition takes `Adjacency`.
+    selection: Vec<(String, String, bool)>,
     /// The file the function's text is in and the unit's main file.
     def_file: PathBuf,
     main_file: PathBuf,
@@ -585,7 +585,7 @@ impl Ctx<'_> {
         res.models.extend(
             t.selection
                 .iter()
-                .map(|(k, _)| format!("{k} (its emitted definition)")),
+                .map(|(k, _, _)| format!("{k} (its emitted definition)")),
         );
         let dir = self.run_dir(t);
         // Nothing from an earlier run may stand in for this one's files.
@@ -602,6 +602,7 @@ impl Ctx<'_> {
         let mut bad: BTreeMap<usize, String> = BTreeMap::new();
         let mut c_input = Vec::new();
         for (i, (case, l)) in cases.iter().zip(&lean).enumerate() {
+            res.layout_dependent += usize::from(compare::depends_on_layout(l));
             match compare::class(l) {
                 Class::Ok => c_input.push((i, format!("R {case}"))),
                 Class::Aborts => c_input.push((i, format!("A {case}"))),
@@ -838,17 +839,20 @@ fn instances(root: &str, targets: &[Target<'_>]) -> String {
             m.lean
         );
     }
-    // Selection functions after the models, each after what it needs.
+    // Selection functions after the models, each after what it needs; one
+    // that takes `Adjacency` passes on the answer of the function it is
+    // supplied to.
     let mut done: Vec<&str> = Vec::new();
     for t in targets {
-        for (k, lean) in &t.selection {
+        for (k, lean, adjacency) in &t.selection {
             if done.contains(&k.as_str()) {
                 continue;
             }
             done.push(k);
             let _ = writeln!(
                 inst,
-                "instance : {root}.{} := ⟨{lean} {}⟩",
+                "instance {}: {root}.{} := ⟨{lean} {}⟩",
+                if *adjacency { "[Adjacency] " } else { "" },
                 ext_class(k),
                 harness::FUEL
             );
@@ -893,11 +897,21 @@ fn build_driver(
         let lean_name = format!("{root}.{}.{}", t.row.module, names::ident(&t.row.name));
         put(
             &check.join(format!("{}.lean", t.module)),
-            &harness::lean_module(root, &t.module, &lean_name, &t.plan, true),
+            &harness::lean_module(
+                root,
+                &t.module,
+                &lean_name,
+                &t.plan,
+                true,
+                t.row.res.adjacency,
+            ),
         )?;
     }
     loop {
-        let modules: Vec<String> = targets.iter().map(|t| t.module.clone()).collect();
+        let modules: Vec<(String, bool)> = targets
+            .iter()
+            .map(|t| (t.module.clone(), t.row.res.adjacency))
+            .collect();
         put(&dir.join("Main.lean"), &harness::lean_main(root, &modules))?;
         let ran = lake(&dir, &["build", "check"])?;
         if ran.code == Some(0) {
@@ -1019,13 +1033,14 @@ fn plan_all<'a>(
             }
         }
         let Supply { models, selection } = supply;
-        let selection: Vec<(String, String)> = selection
+        let selection: Vec<(String, String, bool)> = selection
             .into_iter()
             .filter_map(|k| {
                 let r = a.rows.iter().find(|r| r.key == k)?;
                 Some((
                     k,
                     format!("{}.{}.{}", opts.name, r.module, names::ident(&r.name)),
+                    r.res.adjacency,
                 ))
             })
             .collect();

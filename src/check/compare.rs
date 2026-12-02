@@ -1,5 +1,10 @@
 //! When a line the Lean driver printed and a line the C harness printed
 //! count as the same result.
+//!
+//! For a function that takes `Adjacency` the driver runs each input with
+//! both answers and prints each different result once, separated by
+//! [`EITHER`]. The C agrees when it agrees with one of them: the layout it
+//! ran on gave one of the two answers.
 
 /// How the Lean definition ended on one input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,7 +21,40 @@ pub(crate) enum Class {
     Broken,
 }
 
+/// Separates the results of one input under different answers of
+/// `Adjacency` (`AchatesCheck.eitherSep`).
+pub(crate) const EITHER: &str = " ‖ ";
+
+/// The results of one input, one per answer of `Adjacency` that gave a
+/// different one; a single result for a function that does not take it.
+pub(crate) fn answers(lean: &str) -> std::str::Split<'_, &'static str> {
+    lean.split(EITHER)
+}
+
+/// Whether the result of an input depended on `Adjacency`'s answer.
+pub(crate) fn depends_on_layout(lean: &str) -> bool {
+    lean.contains(EITHER)
+}
+
+/// How the Lean definition ended on one input, over all answers: a failure
+/// of the check first, then a result C can be compared with, then the
+/// reasons not to run C.
 pub(crate) fn class(lean: &str) -> Class {
+    let classes: Vec<Class> = answers(lean).map(class_one).collect();
+    [
+        Class::Broken,
+        Class::OutOfFuel,
+        Class::Ok,
+        Class::Aborts,
+        Class::Undefined,
+        Class::Unsupported,
+    ]
+    .into_iter()
+    .find(|c| classes.contains(c))
+    .unwrap_or(Class::Broken)
+}
+
+fn class_one(lean: &str) -> Class {
     let head = lean.split(' ').next().unwrap_or("");
     match head {
         "ok" => Class::Ok,
@@ -115,9 +153,14 @@ pub(crate) fn is_timeout(c: &str) -> bool {
     c.starts_with("timeout")
 }
 
-/// Whether the C harness's line reports what the Lean driver's line does.
+/// Whether the C harness's line reports what the Lean driver's line does,
+/// under one of the answers of `Adjacency`.
 pub(crate) fn agree(lean: &str, c: &str) -> bool {
-    match class(lean) {
+    answers(lean).any(|l| agree_one(l, c))
+}
+
+fn agree_one(lean: &str, c: &str) -> bool {
+    match class_one(lean) {
         Class::Aborts => c == "aborted",
         Class::Ok => {
             let (l, r) = (words(lean), words(c));
@@ -175,6 +218,22 @@ mod tests {
         assert!(agree("abort", "aborted"));
         assert!(!agree("assert x > 0", "returned"));
         assert!(!agree("abort", "signal 11"));
+    }
+
+    #[test]
+    fn c_agrees_with_either_answer_of_the_layout() {
+        let both = "ok ret=0 ‖ ok ret=1";
+        assert!(depends_on_layout(both));
+        assert_eq!(class(both), Class::Ok);
+        assert!(agree(both, "ok ret=0"));
+        assert!(agree(both, "ok ret=1"));
+        assert!(!agree(both, "ok ret=2"));
+        let ub_or_ok = "ub x ‖ ok ret=1";
+        assert_eq!(class(ub_or_ok), Class::Ok);
+        assert!(agree(ub_or_ok, "ok ret=1"));
+        assert_eq!(class("ub x ‖ unsupported y"), Class::Undefined);
+        assert_eq!(class("ok ret=1 ‖ fuel"), Class::OutOfFuel);
+        assert!(!depends_on_layout("ok ret=1"));
     }
 
     #[test]

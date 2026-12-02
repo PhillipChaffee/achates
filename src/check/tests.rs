@@ -73,6 +73,7 @@ fn honest() -> &'static Report {
         "vformat_sum",
         "list_chars",
         "scan_into",
+        "follows",
     ];
     match RUN.get_or_init(|| run("honest", &all, 400, None)) {
         Ok(r) => r,
@@ -152,6 +153,27 @@ fn a_failed_assertion_must_abort_the_compiled_c_too() {
     let f = result(honest(), "half");
     assert_eq!(f.status, Status::CheckedSensitive);
     assert!(f.aborts > 0 && f.compared > 0, "{f:?}");
+}
+
+#[test]
+fn a_comparison_the_layout_decides_agrees_with_either_answer() {
+    let f = result(honest(), "follows");
+    assert_eq!(f.disagreements, 0, "{f:?}");
+    // Every input with a string `a` asks whether its end meets `b`; the
+    // model answers both ways, and the compiled C one of them.
+    assert!(f.layout_dependent > 0 && f.compared > 0, "{f:?}");
+    assert_eq!(f.status, Status::CheckedSensitive, "{f:?}");
+    // A mutant counts as caught only if C disagrees with both answers.
+    // Comparing `a + n + 2` instead leaves the C's answer "not adjacent",
+    // which the model allows: it survives.
+    let m = f.mutants.as_ref().expect("mutants were run");
+    assert!(m.caught > 0, "{m:?}");
+    assert!(
+        m.survivors
+            .iter()
+            .any(|s| s.operator == "constant" && s.before == "1" && s.after == "2"),
+        "{m:?}"
+    );
 }
 
 #[test]

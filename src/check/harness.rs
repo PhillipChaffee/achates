@@ -228,9 +228,14 @@ pub(crate) fn lean_module(
     lean_name: &str,
     plan: &Plan,
     instances: bool,
+    adjacency: bool,
 ) -> String {
     let mut g = Lean::default();
-    let mut run = String::from("def run : H String := do\n");
+    let mut run = String::from(if adjacency {
+        "def run [Adjacency] : H String := do\n"
+    } else {
+        "def run : H String := do\n"
+    });
     let mut args = String::new();
     let mut after = String::new();
     for (i, (_, s)) in plan.params.iter().enumerate() {
@@ -268,19 +273,28 @@ pub(crate) fn lean_module(
 }
 
 /// `Main.lean` of the driver: picks the function by its module name and
-/// prints one result line per input line.
-pub(crate) fn lean_main(root: &str, modules: &[String]) -> String {
+/// prints one result line per input line. A module whose function takes
+/// `Adjacency` (`true` beside it) is run once with each answer, and its
+/// line holds each different result once, separated by `‖`.
+pub(crate) fn lean_main(root: &str, modules: &[(String, bool)]) -> String {
     let mut s = format!("import {root}\nimport AchatesCheck\n");
-    for m in modules {
+    for (m, _) in modules {
         let _ = writeln!(s, "import Check.{m}");
     }
-    s.push_str("\n/-! Written by `achates check`; do not edit. -/\n\nopen Achates AchatesCheck\n\ndef pick (name : String) : Option (H String) :=\n  match name with\n");
-    for m in modules {
-        let _ = writeln!(s, "  | \"{m}\" => some Check.{m}.run");
+    s.push_str("\n/-! Written by `achates check`; do not edit. -/\n\nopen Achates AchatesCheck\n\ndef pick (name : String) : Option (List (H String)) :=\n  match name with\n");
+    for (m, adjacency) in modules {
+        if *adjacency {
+            let _ = writeln!(
+                s,
+                "  | \"{m}\" => some [@Check.{m}.run never, @Check.{m}.run always]"
+            );
+        } else {
+            let _ = writeln!(s, "  | \"{m}\" => some [Check.{m}.run]");
+        }
     }
     let _ = write!(
         s,
-        "  | _ => none\n\ndef main (args : List String) : IO UInt32 := do\n  let [name, path] := args | do\n    IO.eprintln \"usage: check FUNCTION INPUTS\"\n    return 2\n  let some body := pick name | do\n    IO.eprintln s!\"no function {{name}}\"\n    return 2\n  let m0 ← match ({root}.Statics.init.run {{}}) with\n    | .ok (_, m) => pure m\n    | .error e => do\n      IO.eprintln s!\"static initialisation failed: {{renderErr e}}\"\n      return 2\n  let out ← IO.getStdout\n  for line in ← IO.FS.lines path do\n    let toks := (line.splitOn \" \").filter (· != \"\")\n    match toks with\n    | idx :: rest =>\n      out.putStrLn s!\"{{idx}} {{runCase m0 rest.toArray body}}\"\n      out.flush\n    | [] => pure ()\n  return 0\n"
+        "  | _ => none\n\ndef main (args : List String) : IO UInt32 := do\n  let [name, path] := args | do\n    IO.eprintln \"usage: check FUNCTION INPUTS\"\n    return 2\n  let some body := pick name | do\n    IO.eprintln s!\"no function {{name}}\"\n    return 2\n  let m0 ← match ({root}.Statics.init.run {{}}) with\n    | .ok (_, m) => pure m\n    | .error e => do\n      IO.eprintln s!\"static initialisation failed: {{renderErr e}}\"\n      return 2\n  let out ← IO.getStdout\n  for line in ← IO.FS.lines path do\n    let toks := (line.splitOn \" \").filter (· != \"\")\n    match toks with\n    | idx :: rest =>\n      out.putStrLn s!\"{{idx}} {{runAnswers m0 rest.toArray body}}\"\n      out.flush\n    | [] => pure ()\n  return 0\n"
     );
     s
 }
