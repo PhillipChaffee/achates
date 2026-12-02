@@ -80,7 +80,7 @@ open Lean Elab Tactic Meta in
 variable, and identifies those that `off_arith` proves equal: the two sides
 compute the same offset by different arithmetic. -/
 elab "off_canon" : tactic => withMainContext do
-  let tgt ← instantiateMVars (← getMainTarget)
+  let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
   let found ← IO.mkRef (#[] : Array Expr)
   Meta.forEachExpr tgt fun e => do
     if e.isAppOfArity ``List.drop 3 then
@@ -160,6 +160,23 @@ macro "sym_step_slice" : tactic => `(tactic| first
     | (rw [Equiv.index_from_ok]; on_goal 2 => off_arith)
     | fail_if_no_progress simp only [Equiv.index_from, Equiv.r_usub, Equiv.r_uadd, Equiv.result_ite_bind])
 
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal is an `Agree` whose C side has returned: it is
+written as `Except.ok _` or `pure _`, with nothing left to run. -/
+elab "c_returned" : tactic => withMainContext do
+  let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless tgt.isAppOfArity ``Equiv.Agree 5 do throwError "c_returned: not an Agree goal"
+  let c := (tgt.getArg! 3).consumeMData
+  unless c.isAppOf ``Except.ok || c.isAppOf ``Pure.pure do
+    throwError "c_returned: the C side has steps left"
+
+/-- A case split of the Rust side once the C side has returned, dropping
+each branch whose path condition contradicts the C side's. -/
+macro "sym_step_prune" : tactic => `(tactic| (
+    c_returned
+    split <;> (rename_i hsplit; (try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
+      try (exfalso; first | omega | off_arith)))
+
 /-- Closes a leaf whose result is a `struct bstr` the C side built: its two
 members read back, and its bytes are the part of an argument's region that
 the Rust side returns. -/
@@ -181,7 +198,7 @@ syntax "equiv_tier2x" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_tier2x [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*]
-      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_off | sym_step_mem | sym_step_slice)
+      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_off | sym_step_prune | sym_step_mem | sym_step_slice)
       all_goals try leaf_view
       all_goals try simp only [Equiv.drop_val]
       all_goals try off_canon
