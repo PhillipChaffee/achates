@@ -163,7 +163,7 @@ region facts and `simp_all` close. -/
 macro "leaf_close" : tactic => `(tactic| (
       all_goals try region_facts
       all_goals simp only [Equiv.agree_ok_ok, Equiv.agree_ok_fail, Equiv.agree_err_ok,
-        Equiv.agree_err_fail, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok, Equiv.Stop]
+        Equiv.agree_err_fail, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok, Equiv.Stop, Equiv.Undefined]
       all_goals try refine ⟨?_, ?_⟩
       all_goals try unchanged
       all_goals try simp only [Aeneas.Std.Slice.len_val, Equiv.len_bv, Aeneas.Std.Slice.length,

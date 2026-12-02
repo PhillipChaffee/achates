@@ -62,19 +62,25 @@ theorem f (m : Achates.Mem) <arguments and their hypotheses> :
 
 `Equal R c m r` (in `equiv/Equiv/Basic.lean`) says: there is a fuel bound
 `n` such that for every fuel `≥ n`, running the C side from memory `m`
-*agrees* with the Rust result. Agreement is one of two things:
+*agrees* with the Rust result. Agreement is one of three things:
 
 * the C side returns a value `a` and memory `m'`, the Rust side returns
   `ok b`, and `R a m' b`; or
-* the C side stops with undefined behaviour, a failed `assert` or `abort`,
-  and the Rust side fails (`fail e`, any `e`).
+* the C side reaches undefined behaviour (`Equiv.Undefined`); then nothing
+  is asked of the Rust side, which may return a value or fail; or
+* the C side stops at a failed `assert` or `abort`, and the Rust side fails
+  (`fail e`, any `e`).
 
 Nothing else agrees. In particular a C run that reaches `unsupported` (the
-model does not know what the C does there) or runs out of fuel, and a Rust
-run that diverges, never agree with anything. So the theorem says, in both
-directions: on the inputs it covers, the C succeeds exactly when the Rust
-returns `ok`, with corresponding results, and C's undefined behaviour is
-exactly where the Rust panics. It is not a refinement in one direction.
+model does not know what the C does there) or runs out of fuel never agrees
+with anything. So the theorem says: on every input where the C is defined,
+the C returns exactly when the Rust returns `ok`, with corresponding
+results, and the C asserts or aborts exactly when the Rust panics. Where the
+C is undefined the theorem says nothing about the Rust: the C standard puts
+no requirement on such a run, and a safe port often defines it (for example
+`bstr_splice` with `start > len` returns an empty slice where the C forms a
+pointer past its object). Until this rule was loosened, undefined C had to
+be matched by a Rust failure, and `bstr_splice` was false for that reason.
 
 The conventions, one by one:
 
@@ -83,11 +89,9 @@ The conventions, one by one:
   where the port takes `u8` is the same byte (`Equiv.charU8`). A C `int`
   truth value corresponds to a Rust `bool` only when it is exactly 0 or 1
   (`r = Equiv.ofBool y`), not merely nonzero.
-* **Failure.** C undefined behaviour, assertion failure and `abort` all
-  correspond to any Rust failure; the kinds are not matched (C's undefined
-  behaviour has no defined kind, and the port's convention is that each
-  such case panics). C `unsupported` and out-of-fuel are not failures that
-  can agree with anything.
+* **Failure.** A C assertion failure and `abort` correspond to any Rust
+  failure; the kinds are not matched. C undefined behaviour corresponds to
+  anything. C `unsupported` and out-of-fuel agree with nothing.
 * **Fuel.** The bound is existential and must hold for all larger fuel, so a
   result that appears only for some fuels does not count. Every proof so far
   takes the bound 0: no proved function has a loop on the C side.

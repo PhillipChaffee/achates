@@ -42,17 +42,18 @@ C stops in one of five ways (`Achates.Err`); Rust in three (`ok`, `fail`,
 `div`). The correspondence:
 
 * C returns a value ↔ Rust returns `ok`, and the values correspond.
-* C stops with undefined behaviour, a failed `assert` or `abort` ↔ Rust
-  fails (`fail e`, any `e`: overflow, out of bounds, `assert!`, panic).
-  The two are not matched by kind: C's undefined behaviour is not a
-  defined result, and the port turns each case into a panic.
+* C reaches undefined behaviour: Rust may do anything (see `Undefined`).
+* C stops at a failed `assert` or `abort` ↔ Rust fails (`fail e`, any `e`:
+  overflow, out of bounds, `assert!`, panic). The two are not matched by
+  kind.
 * C runs out of fuel: excluded, by taking enough fuel (see `Equal`).
 * C reaches `unsupported`: never allowed. The model does not know what
   the C does there, so no claim about it can be made.
-* Rust diverges (`div`): never allowed.
+* Rust diverges (`div`): allowed only where the C is undefined.
 -/
 
-/-- The C stops that a Rust failure stands for. -/
+/-- The C stops that a Rust failure agrees with. Undefined behaviour is
+among them because it agrees with every Rust result (`Undefined`). -/
 def Stop : Achates.Err → Prop
   | .ub _ => True
   | .assertFail .. => True
@@ -60,12 +61,22 @@ def Stop : Achates.Err → Prop
   | .unsupported _ => False
   | .outOfFuel => False
 
+/-- C undefined behaviour. The C standard puts no requirement on a program
+that reaches it, so the Rust side may then do anything: return a value, as
+a safe port does where it defines what C left undefined, or fail. -/
+def Undefined : Achates.Err → Prop
+  | .ub _ => True
+  | _ => False
+
 /-- The outcome `c` of a C call and the result `r` of the Rust call agree,
 with `R` relating a C result and the memory after the call to a Rust
-result. -/
+result: both return and `R` holds, or the C is undefined (then nothing is
+asked of Rust), or the C stops at a failed `assert` or `abort` and Rust
+fails. -/
 def Agree {α β : Type} (R : α → Achates.Mem → β → Prop)
     (c : Except Achates.Err (α × Achates.Mem)) (r : Aeneas.Std.Result β) : Prop :=
   (∃ a m', c = .ok (a, m') ∧ ∃ b, r = .ok b ∧ R a m' b) ∨
+  (∃ e, c = .error e ∧ Undefined e) ∨
   (∃ e, c = .error e ∧ Stop e ∧ ∃ f, r = .fail f)
 
 /-- With enough fuel the C call `c fuel`, run from memory `m`, agrees

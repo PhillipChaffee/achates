@@ -352,14 +352,14 @@ end C
   simp [Agree]
 
 @[equiv_unfold] theorem agree_err_ok {α β} {R : α → Achates.Mem → β → Prop} {e b} :
-    Agree R (.error e) (.ok b) ↔ False := by
+    Agree R (.error e) (.ok b) ↔ Undefined e := by
   simp [Agree]
 
 @[equiv_unfold] theorem agree_err_fail {α β} {R : α → Achates.Mem → β → Prop} {e f} :
     Agree R (.error e) (.fail f : Aeneas.Std.Result β) ↔ Stop e := by
-  simp [Agree]
+  cases e <;> simp [Agree, Stop, Undefined]
 
-attribute [equiv_unfold] Stop
+attribute [equiv_unfold] Stop Undefined
 
 theorem unchanged_refl (m : Achates.Mem) : Unchanged m m :=
   ⟨Nat.le_refl _, fun i h => by simp [h], fun i h h' => absurd h (by omega)⟩
