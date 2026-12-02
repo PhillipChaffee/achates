@@ -1,0 +1,318 @@
+import Equiv.Lemmas
+import Equiv.Loop
+import Equiv.LoopStore
+import Equiv.LoopRegion
+/-!
+The loop tier's script: symbolic execution as tier 2 does it, the loop rule
+(`Equiv.forIn_agree`) at every C loop with the invariant the generator
+gives, and one pass of the body against one unfolding of the Rust loop
+function.
+-/
+open Aeneas.Std
+namespace Equiv.Loop
+
+theorem length_lt_usize {α : Type} (s : Slice α) : s.val.length < 2 ^ UScalarTy.Usize.numBits := by
+  have h := s.property
+  rw [Usize.max_def] at h
+  have : 0 < 2 ^ UScalarTy.Usize.numBits := Nat.pow_pos (by decide)
+  simp only [Usize.numBits_def] at h
+  omega
+
+/-- `i + 1` on `usize` below a bound that is itself a `usize`. -/
+theorem usize_succ (i : Usize) (h : i.val + 1 < 2 ^ UScalarTy.Usize.numBits) :
+    (i + 1#usize : Result Usize) = .ok (UScalar.ofNatCore (i.val + 1) h) := by
+  obtain ⟨j, hj, hjv⟩ := succ_ok i (by rw [Usize.max_def, Usize.numBits_def]; omega)
+  rw [hj]
+  congr 1
+  apply UScalar.eq_of_val_eq
+  rw [hjv, UScalar.ofNatCore_val_eq]
+
+theorem ofNatCore_toNat {ty : UScalarTy} (x : Nat) (h : x < 2 ^ ty.numBits) :
+    (UScalar.ofNatCore x h).bv.toNat = x := UScalar.ofNatCore_val_eq h
+
+theorem usize_zero_toNat : (0#usize).bv.toNat = 0 := rfl
+
+/-- A C `char` read from a byte, compared with a character below 128, is
+the byte compared with it. -/
+theorem char_toNat_eq (x : BitVec 8) (n : Nat) (h : n < 128) :
+    (((x.setWidth 8).signExtend 32).toNat = n) = (x.toNat = n) := by
+  apply propext
+  have := x.isLt
+  simp only [BitVec.setWidth_eq, BitVec.toNat_signExtend, BitVec.msb_eq_decide]
+  split_ifs <;> simp_all <;> omega
+
+@[equiv_loop] theorem slice_drop_length {α} (s : Aeneas.Std.Slice α) (i : Aeneas.Std.Usize) :
+    (s.drop i).length = s.val.length - i.val := by
+  simp [Aeneas.Std.Slice.length]
+
+@[equiv_loop] theorem slice_drop_val_length {α} (s : Aeneas.Std.Slice α) (i : Aeneas.Std.Usize) :
+    (s.drop i).val.length = s.val.length - i.val := by
+  simp
+
+@[equiv_loop] theorem slice_drop_val {α} (s : Aeneas.Std.Slice α) (i : Aeneas.Std.Usize) :
+    (s.drop i).val = s.val.drop i.val := by
+  simp
+
+open Achates in
+theorem unchanged_base (m : Mem) (va : Array VaArgs) (vl : Array VaState) (vc : Nat) :
+    Unchanged m { blocks := m.blocks, vaArgs := va, vaLists := vl, vaCalls := vc } :=
+  ⟨Nat.le_refl _, fun i h => by simp [h], fun i h h' => absurd h (by simp only; omega)⟩
+
+open Achates in
+theorem unchanged_push {m : Mem} {bs : Array Block} {b : Block} {va : Array VaArgs}
+    {vl : Array VaState} {vc : Nat}
+    (h : Unchanged m { blocks := bs, vaArgs := va, vaLists := vl, vaCalls := vc })
+    (hb : b.live = false) :
+    Unchanged m { blocks := bs.push b, vaArgs := va, vaLists := vl, vaCalls := vc } := by
+  obtain ⟨h1, h2, h3⟩ := h
+  simp only at h1 h2 h3
+  refine ⟨by simp only [Array.size_push]; omega, ?_, ?_⟩
+  · intro i hi
+    have hlt : i < bs.size := by omega
+    have := h2 i hi
+    rw [Array.getElem?_eq_getElem hlt] at this
+    simp only [Array.getElem?_push, show i ≠ bs.size by omega, ↓reduceIte,
+      Array.getElem?_eq_getElem hlt]
+    exact this
+  · intro i hi hk
+    simp only [Array.size_push] at hi
+    simp only
+    by_cases hlt : i < bs.size
+    · rw [Array.getElem_push_lt hlt]; exact h3 i hlt hk
+    · have : i = bs.size := by omega
+      subst this
+      simpa using hb
+
+attribute [equiv_nat] ofNatCore_toNat usize_zero_toNat Nat.cast_ofNat Int.toNat_natCast
+  Int.natCast_nonneg
+
+end Equiv.Loop
+
+/-- Names what an `IsBstr` hypothesis `h` holds: `h_sz`, `h_start`, `h_len`,
+`h_reg`, and the block `h_b` and offset `h_o` of its pointer. -/
+macro "bstr_cases " h:ident : tactic => do
+  let mk (s : String) := Lean.mkIdent (Lean.Name.mkSimple (h.getId.toString ++ s))
+  `(tactic| (
+      unfold Equiv.IsBstr at $h:ident
+      obtain ⟨$(mk "_sz"), _, $(mk "_start"), $(mk "_len"), $(mk "_reg")⟩ := $h
+      obtain ⟨$(mk "_b"), $(mk "_o"), $(mk "_eq")⟩ := Equiv.region_obj $(mk "_reg")
+      subst $(mk "_eq")))
+
+open Lean Elab Tactic Meta in
+/-- Adds `s.val.length < 2 ^ usize bits` for every slice `s` in the context. -/
+elab "add_usize_bounds" : tactic => do
+  let lctx ← getLCtx
+  for d in lctx do
+    if d.isImplementationDetail then continue
+    let ty ← whnfR (← instantiateMVars d.type)
+    if ty.isAppOfArity ``Aeneas.Std.Slice 1 then
+      let pf ← mkAppM ``Equiv.Loop.length_lt_usize #[d.toExpr]
+      liftMetaTactic fun g => do
+        let g ← g.assert `h_ulen (← inferType pf) pf
+        let (_, g) ← g.intro1P
+        return [g]
+
+/-- Closes an arithmetic side goal: a bound on an index or an offset, from
+the path conditions and the invariant. -/
+macro "loop_arith" : tactic => `(tactic| first
+  | omega
+  | (simp only [equiv_nat] at *; first | omega | bvk)
+  | ((try simp only [equiv_nat] at *); simp only [equiv_unfold, equiv_nat] at *; first | omega | bvk)
+  | bvk)
+
+/-- One step on a pointer into a region of the caller's memory, or of the
+Rust side's indexing and index arithmetic. -/
+macro "sym_step_rg" : tactic => `(tactic| first
+  | (rw [Equiv.Loop.rg_load ?r ?f _ ?h0 ?h1]
+     case r => assumption
+     case f => frame
+     case h0 => loop_arith
+     case h1 => loop_arith)
+  | (rw [Equiv.Loop.rg_load0 ?r ?f ?h1]
+     case r => assumption
+     case f => frame
+     case h1 => loop_arith)
+  | (rw [Equiv.Loop.rg_add ?r ?f _ _ _ ?h0 ?h1]
+     case r => assumption
+     case f => frame
+     case h0 => loop_arith
+     case h1 => loop_arith)
+  | (rw [Equiv.Loop.rg_add0 ?r ?f _ _ ?h0 ?h1]
+     case r => assumption
+     case f => frame
+     case h0 => loop_arith
+     case h1 => loop_arith)
+  | (rw [Equiv.index_ok]; on_goal 2 => loop_arith)
+  | (rw [Equiv.Loop.usize_succ]; on_goal 2 => loop_arith))
+
+/-- One step of the loop tier's symbolic execution: tier 2's, with stores
+to locals kept in normal form (`equiv_loop`) and the region steps. -/
+macro "sym_step_loop" : tactic => `(tactic| first
+    | sym_step_rg
+    | (rw [Equiv.s_alloca]; on_goal 2 => (simp only [Achates.Mem.allocLimit]; decide))
+    | (rw [Equiv.s_storeBytes]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
+    | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
+    | (rw [Equiv.s_load]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
+    | (rw [Equiv.s_loadAgg]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
+    | (rw [Equiv.extract_all]; on_goal 2 => (with_reducible assumption))
+    | fail_if_no_progress simp only [StateT.run_bind, StateT.run_pure, Equiv.except_bind_ok,
+        Array.size_push, equiv_mem, equiv_loop, Equiv.run_ite, Equiv.uofNat_bne_zero,
+        Aeneas.Std.core.slice.Slice.is_empty, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
+        Aeneas.Std.lift, Equiv.except_pure, Equiv.Loop.decode_ptr_at0, Equiv.Loop.decode_u64_at8,
+        Equiv.except_ite_bind, Equiv.result_ite_bind, Int.add_assoc,
+        Aeneas.Std.core.slice.index.Slice.index,
+        Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice.index,
+        Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index,
+        Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index, *]
+    | (split <;> (rename_i hsplit; (try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
+        try (exfalso; loop_arith)))
+
+/-- One fact of an invariant. -/
+macro "inv_fact" : tactic => `(tactic| first
+    | (with_reducible assumption)
+    | (simp only [equiv_mem, equiv_loop, *]; done)
+    | (simp only [equiv_mem, equiv_loop, Except.ok.injEq, Achates.Ptr.obj.injEq, true_and, *]
+       loop_arith)
+    | loop_arith)
+
+/-- Proves an invariant, or a loop's result relation, of the form
+`∃ d.., m' = (the caller's memory and the locals' blocks) ∧ facts`. -/
+macro "inv_close" : tactic => `(tactic| (
+    repeat (apply Exists.intro)
+    refine ⟨rfl, ?_⟩
+    repeat' (apply And.intro)
+    all_goals inv_fact))
+
+/-- Refutes a leaf whose path conditions contradict each other: the C side
+and the Rust side tested the same byte and took different branches. -/
+macro "path_contra" : tactic => `(tactic| first
+    | (exfalso
+       simp_all only [equiv_unfold, equiv_nat, Equiv.Loop.char_toNat_eq, Nat.reduceLT, ↓reduceIte,
+         decide_true, decide_false, true_or, or_true, or_false, false_or, one_ne_zero,
+         Nat.one_ne_zero, Nat.reduceEqDiff]
+       done)
+    | (exfalso; loop_arith))
+
+/-- Closes a leaf of one pass of a loop body. -/
+macro "pass_leaf" : tactic => `(tactic| first
+    | ((with_reducible refine Equiv.pass_done ?_); inv_close)
+    | ((with_reducible refine Equiv.pass_yield _ ?_ ?_)
+       · inv_close
+       · loop_arith)
+    | ((with_reducible refine Equiv.pass_stop ?_); simp only [Equiv.Stop])
+    | path_contra)
+
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal's C side starts with a loop: the first step of
+its chain of binds is `(forIn (Fuel.mk _) _ _).run _`. -/
+elab "at_loop" : tactic => withMainContext do
+  let goal ← instantiateMVars (← getMainTarget)
+  unless goal.isAppOfArity ``Equiv.Agree 5 do throwError "at_loop: not an Agree goal"
+  let mut c := goal.getArg! 3
+  for _ in [0:64] do
+    if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
+  unless c.isAppOfArity ``StateT.run 5 do throwError "at_loop: no"
+  let x := c.getArg! 3
+  unless x.isAppOf ``ForIn.forIn do throwError "at_loop: no"
+  unless (x.getArg! 1).isConstOf ``Achates.Fuel do throwError "at_loop: no"
+
+/-- `Unchanged`, for a memory in the normal form: the caller's blocks and
+the call's, all dead. -/
+macro "unchanged_loop" : tactic => `(tactic| (
+    repeat (refine Equiv.Loop.unchanged_push ?_ ?_)
+    · exact Equiv.Loop.unchanged_base _ _ _ _
+    all_goals first | rfl | (simp only [Equiv.kill]; done)))
+
+/-- A region of the result's memory, from a region of the caller's. -/
+macro "region_close" : tactic => `(tactic| (
+    refine Equiv.region_frame (m := $(Lean.mkIdent `m)) ?_ ?_
+    · try simp only [Equiv.Loop.slice_drop_val]
+      first
+      | assumption
+      | exact Equiv.Loop.region_drop ‹_› _ (by loop_arith)
+      | exact Equiv.Loop.region_take ‹_› _
+      | exact Equiv.Loop.region_take (Equiv.Loop.region_drop ‹_› _ (by loop_arith)) _
+    · frame))
+
+/-- A `bstr` result: its members as the locals hold them, its bytes a part
+of an argument's region. -/
+macro "bstr_result" : tactic => `(tactic| (
+    unfold Equiv.IsBstr
+    refine ⟨?_, ?_⟩
+    · inv_fact
+    · apply Exists.intro
+      refine ⟨?_, ?_, ?_⟩
+      · with_reducible assumption
+      · (first | inv_fact | (simp only [equiv_mem, equiv_loop, Except.ok.injEq, *]; congr 1; loop_arith))
+      · region_close))
+
+/-- Closes a leaf of the whole function: both sides returned, or both stopped. -/
+macro "loop_leaf" : tactic => `(tactic| (
+    simp only [Equiv.agree_ok_ok, Equiv.agree_ok_fail, Equiv.agree_err_ok,
+      Equiv.agree_err_fail, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok, Equiv.Stop]
+    first
+      | done
+      | (refine ⟨?_, ?_⟩
+         · unchanged_loop
+         · first
+           | bstr_result
+           | (simp only [equiv_unfold]; with_reducible rfl)
+           | (simp_all only [equiv_unfold, equiv_nat]; done)
+           | loop_arith)
+      | path_contra))
+
+/-- Symbolic execution up to the function's end or its next loop. Closes
+the branches that ended; the goals left are at a loop. -/
+macro "loop_run" : tactic => `(tactic| (
+    repeat' ((fail_if_success at_loop); sym_step_loop)
+    all_goals try ((fail_if_success at_loop); loop_leaf)))
+
+/-- What the loop tier does first: names what the `bstr` hypotheses hold
+(`bstr_cases`, by the generator, comes before), adds the length bounds,
+takes the fuel bound `n` and unfolds both sides. -/
+syntax "loop_intro" "[" Lean.Parser.Tactic.simpLemma,* "]" term : tactic
+macro_rules
+  | `(tactic| loop_intro [$xs,*] $n) => `(tactic| (
+      add_len_bounds
+      add_usize_bounds
+      simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
+      refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩
+      simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))
+
+/-- The loop rule at the loop the goal's C side starts with: `rf` is the
+Rust loop function of its state, `inv` relates the C loop state and memory
+to that state, `measure` bounds the passes left, `post` relates the two
+sides where the loop ends, `start` is the Rust state the loop starts from
+and `eq` unfolds `rf` once. Proves one pass, the invariant at the start and
+the fuel bound; leaves the rest of the function, from a state `post`
+describes. -/
+syntax "loop_rule" "(" &"rf" ":=" term ")" "(" &"inv" ":=" term ")" "(" &"post" ":=" term ")"
+  "(" &"measure" ":=" term ")" "(" &"start" ":=" term ")" "(" &"eq" ":=" term ")"
+  "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| loop_rule (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
+      (start := $s0) (eq := $eq) [$xs,*]) => `(tactic| (
+      try simp only [bind_assoc]
+      first
+        | (with_reducible_and_instances
+            refine Equiv.agree_bind (Q := $post)
+              (Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel)
+              ?rest)
+        | (with_reducible_and_instances
+            refine Equiv.agree_bind_left (Q := $post)
+              (Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel)
+              ?rest)
+      case step =>
+        intro _ _ _ hinv
+        casesm* ∃ _, _, _ ∧ _
+        subst_vars
+        rw [$eq:term]
+        simp only [StateT.run_bind, Equiv.except_bind_ok, $xs,*]
+        repeat' sym_step_loop
+        all_goals pass_leaf
+      case init => inv_close
+      case fuel => loop_arith
+      case' rest =>
+        intro _ _ _ hpost
+        casesm* ∃ _, _, _ ∧ _
+        subst_vars))
