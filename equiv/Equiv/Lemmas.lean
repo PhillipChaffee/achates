@@ -196,6 +196,48 @@ macro "sym_step_byte" : tactic => `(tactic| first
        case h => byte_omega
        byte_norm))
 
+open Lean Elab Tactic Meta in
+/-- The last step of symbolic execution, reached on a goal when no other
+step applies to it: nothing is left to run on a leaf, and there this step
+fails like any step that does not apply. When an operation of either side
+is still unrun (no rule applies to it, or the rule's side condition could
+not be shown) the whole proof stops here with an error that names the
+operation. The error is tagged as running out of budget is, because that
+is what would follow, hundreds of seconds later, in the leaf closer; and
+so that no enclosing `first`, `try` or `repeat'` goes on past it. A goal
+whose hypotheses `omega` refutes is left for the leaf closer. -/
+elab "sym_stuck_abort" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t ← instantiateMVars (← g.getType)
+  unless t.isAppOfArity ``Equiv.Agree 5 do throwError "sym_stuck_abort: not an agreement"
+  let c := t.getArg! 3
+  let r := t.getArg! 4
+  let op (x : Expr) : Expr :=
+    if (x.isAppOf ``liftM || x.isAppOf ``monadLift || x.isAppOf ``MonadLift.monadLift) &&
+        x.getAppNumArgs > 0 then x.appArg!.getAppFn else x.getAppFn
+  let rustDone (x : Expr) : Bool :=
+    match x.getAppFn with
+    | .const n _ => n == ``Aeneas.Std.Result.ok || n == ``Aeneas.Std.Result.fail ||
+        n == ``Aeneas.Std.Result.div || n == ``ite || n == ``dite || n == ``Bind.bind ||
+        n == ``Pure.pure
+    | _ => true
+  let stuck : Option MessageData ←
+    if let some e := c.find? (·.isAppOfArity ``StateT.run 5) then
+      pure (some m!"`{op (e.getArg! 3)}` on the C side")
+    else if let some e := r.find? (fun e => e.isAppOfArity ``Bind.bind 6 && !rustDone (e.getArg! 4)) then
+      pure (some m!"`{op (e.getArg! 4)}` on the Rust side")
+    else if !rustDone r && !(← isMatcherApp r) then
+      pure (some m!"`{op r}` on the Rust side")
+    else pure none
+  let some what := stuck | throwError "sym_stuck_abort: a leaf"
+  let refuted ← observing? do
+    let gs ← Tactic.run g (withoutRecover (evalTactic (← `(tactic| (exfalso; first | omega | byte_omega)))))
+    unless gs.isEmpty do throwError "open"
+  if refuted.isSome then throwError "sym_stuck_abort: a refutable goal"
+  throw <| Exception.error (← getRef) <| .tagged `runtime.maxHeartbeats
+    m!"tier 2: symbolic execution stopped at {what}: no rule applies to it, or its rule's side \
+      condition could not be shown{indentD (← Meta.ppGoal g)}"
+
 /-- A leaf where both sides returned a truth value: the C side's `int`
 tested against 0 and the port's `bool` say the same of the same bytes. -/
 macro "leaf_bool" : tactic => `(tactic| (
@@ -240,5 +282,5 @@ syntax "equiv_tier2" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_tier2 [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*]
-      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_byte | sym_step_mem)
+      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_byte | sym_step_mem | sym_stuck_abort)
       leaf_close))

@@ -20,7 +20,7 @@ because both of their Lake packages are called `misc`. Neither is edited.
 | `Equiv/Libc.lean` | Tier 2: `bytesAt`, `checkRange`, `memcmp` of the C model over regions |
 | `Equiv/Port.lean` | Tier 2: the port's `memcmp` loop, by induction |
 | `Equiv/Budget.lean` | Tier 2: one byte of a caller's region read on both sides (`s_add_frame`, `s_load_u8_frame`), and the integer facts for its bounds |
-| `Equiv/Lemmas.lean` | The tier 2 script (with `sym_step_eq`, `sym_step_byte`, `region_facts`), `StaticsReady` |
+| `Equiv/Lemmas.lean` | The tier 2 script (with `sym_step_eq`, `sym_step_byte`, `region_facts`, and `sym_stuck_abort`, which stops a run at an operation no rule covers), `StaticsReady` |
 | `Equiv/Proved.lean` | Generated: the theorems some tier proved, each with that tier's script and budget, and a check of its axioms |
 | `open/Open.lean` | Generated, not built: the theorems no tier proved, each with its first error |
 | `results.json`, `summary.txt` | Generated: per function, what happened, with each theorem's tries |
