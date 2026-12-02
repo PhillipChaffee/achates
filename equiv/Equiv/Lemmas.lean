@@ -1,6 +1,7 @@
 import Equiv.Tactic
 import Equiv.Libc
 import Equiv.Port
+import Equiv.Budget
 import Misc
 /-!
 Tier 2: general lemmas, each proved once, and the tactic that uses them.
@@ -156,6 +157,53 @@ macro "sym_step_memcmp" : tactic => `(tactic| first
        case hna => (simp only [equiv_nat] at *; omega)
        case hnb => (simp only [equiv_nat] at *; omega)))
 
+/-- A bound on an offset into a region or on a slice index: sizes and
+literals of both sides as natural numbers, then `omega`. -/
+macro "byte_omega" : tactic => `(tactic| ((try simp only [equiv_nat] at *) <;> omega))
+
+/-- Writes a constant offset into a region and a constant slice index as
+numbers, so that both sides name the same element. -/
+macro "byte_norm" : tactic => `(tactic| try simp only [
+    Equiv.r_ulit_val, Equiv.int_add_sub_cancel, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero,
+    Int.mul_one, Int.zero_mul, Int.add_zero, Int.sub_self, Int.reduceToNat, Int.toNat_zero,
+    Int.reduceMul, Int.reduceAdd])
+
+/-- One read of a byte of a caller's region: `p + i` on the region's
+pointer or the load of the `unsigned char` or `char` there, in the memory
+the call extended, or the port's index into the slice. -/
+macro "sym_step_byte" : tactic => `(tactic| first
+    | ((repeat obj_region)
+       rw [Equiv.s_add_frame ?r ?f]
+       case r => assumption
+       case f => frame
+       case hk => ((try simp only [equiv_nat]); rfl)
+       case h0 => byte_omega
+       case hn => byte_omega
+       byte_norm)
+    | (rw [Equiv.s_load_u8_frame ?r ?f]
+       case r => assumption
+       case f => frame
+       case h0 => byte_omega
+       case h1 => byte_omega
+       byte_norm)
+    | (rw [Equiv.s_load_i8_frame ?r ?f]
+       case r => assumption
+       case f => frame
+       case h0 => byte_omega
+       case h1 => byte_omega
+       byte_norm)
+    | (rw [Equiv.index_ok]
+       case h => byte_omega
+       byte_norm))
+
+/-- A leaf where both sides returned a truth value: the C side's `int`
+tested against 0 and the port's `bool` say the same of the same bytes. -/
+macro "leaf_bool" : tactic => `(tactic| (
+      simp only [Equiv.c_truth_ne_zero]
+      rw [Bool.eq_iff_iff]
+      simp only [decide_eq_true_eq]
+      constructor <;> intro _ <;> (try simp only [equiv_nat] at *) <;> bvk))
+
 /-- Closes the leaves symbolic execution leaves: both sides returned, or
 both stopped. `rfl` is tried at reducible transparency only: at default
 transparency it starts evaluating the `memcmp` results of a leaf that the
@@ -171,7 +219,8 @@ macro "leaf_close" : tactic => `(tactic| (
       all_goals try simp only [equiv_unfold]
       all_goals try (with_reducible rfl)
       all_goals try (simp_all [Equiv.firstDiff_self_bv]; done)
-      all_goals try bvk))
+      all_goals try bvk
+      all_goals try leaf_bool))
 
 /-- What tier 2 does first: take the representation hypotheses apart, add
 the length bounds, take fuel 0 and unfold both sides. -/
@@ -191,5 +240,5 @@ syntax "equiv_tier2" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_tier2 [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*]
-      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_mem)
+      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_byte | sym_step_mem)
       leaf_close))
