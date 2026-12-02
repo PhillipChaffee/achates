@@ -579,3 +579,50 @@ ll t_nan_bytes(void) {
     memcpy(b, &d, 8);
     return b[7];
 }
+/* C11 6.5.9p6: a pointer one past the end of one object may compare equal
+ * to a pointer to another object that happens to follow it in memory. The
+ * model leaves the answer to `Adjacency`, and the compiled C's result must
+ * be the model's for one of the answers. Each case asks once, so that one
+ * of the two constant answers is the layout's. */
+static int adj_a[2], adj_b[2];
+static int ptr_same(const int *p, const int *q) { return p == q; }
+static int ptr_differ(const int *p, const int *q) { return p != q; }
+ll t_one_past_globals(void) {
+    int *volatile p = adj_a + 2;
+    int *volatile q = adj_b;
+    return ptr_same(p, q);
+}
+ll t_one_past_locals(void) {
+    int a[4] = {0}, b[4] = {0};
+    int *volatile p = b;
+    int *volatile q = a + 4;
+    return ptr_differ(p, q) + 10 * (a[0] + b[0]);
+}
+ll t_one_past_heap(void) {
+    int *p = malloc(8), *q = malloc(8);
+    int r = ptr_same(p + 2, q);
+    free(p);
+    free(q);
+    return r;
+}
+/* As mpv's `bstr_equals`: equal starts or equal bytes. Two empty strings at
+ * the ends of different arrays are equal whatever the layout answers. */
+static int bytes_equal(const char *a, size_t na, const char *b, size_t nb) {
+    if (na != nb)
+        return 0;
+    return a == b || memcmp(a, b, na) == 0;
+}
+ll t_one_past_answer_unused(void) {
+    char x[1] = {'a'}, y[2] = {'b', 'c'};
+    return bytes_equal(x + 1, 0, y + 2, 0) + 10 * bytes_equal(x, 1, y, 1);
+}
+/* Neither pointer is one past an end: unequal, without asking the layout. */
+ll t_distinct_objects(void) {
+    int a[2], b[2];
+    return ptr_same(a + 1, b) + 10 * ptr_differ(a, b + 1);
+}
+/* Within one object the offsets decide, one past the end included. */
+ll t_one_past_same_object(void) {
+    int a[3];
+    return ptr_same(a + 3, a + 3) + 10 * ptr_differ(a + 3, a + 2);
+}

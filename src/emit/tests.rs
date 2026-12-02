@@ -14,8 +14,13 @@ use crate::tools;
 
 #[derive(Debug, Clone, Copy)]
 enum Expect {
-    /// The Lean result is `ok` with the value the compiled C returns.
+    /// The Lean result is `ok` with the value the compiled C returns,
+    /// whatever `Adjacency` answers.
     SameAsC,
+    /// C compares a pointer one past the end of an object with a pointer
+    /// to another: the Lean result depends on `Adjacency`'s answer, and the
+    /// compiled C's result is the Lean result for one of the answers.
+    OneLayout,
     /// C gives the execution no meaning; Lean reports undefined behaviour
     /// with a reason containing this text.
     Ub(&'static str),
@@ -25,7 +30,9 @@ enum Expect {
 
 struct Outcome {
     c: BTreeMap<String, String>,
-    lean: BTreeMap<String, String>,
+    /// Per case, the Lean result when `Adjacency` always answers `false`,
+    /// and when it always answers `true`.
+    lean: BTreeMap<String, (String, String)>,
 }
 
 fn sh(cmd: &mut Command, what: &str) -> Result<String, String> {
@@ -77,7 +84,8 @@ fn emit_fixture(tag: &str, source: &str) -> Result<(PathBuf, String), String> {
 
 const RENDER: &str = r#"import Fix
 open Achates
-instance : Adjacency := ⟨fun _ _ _ _ => false⟩
+def never : Adjacency := ⟨fun _ _ _ _ => false⟩
+def always : Adjacency := ⟨fun _ _ _ _ => true⟩
 def render (r : Except Err I64) : String :=
   match r with
   | .ok v => s!"ok {v}"
@@ -96,16 +104,19 @@ fn run_all() -> Result<Outcome, String> {
     let mut runner = RENDER.to_owned();
     for (name, _) in CASES {
         if summary.contains(&format!(" {name}: emitted")) {
-            let _ = writeln!(
-                runner,
-                "  IO.println s!\"{name} {{render (do Fix.Statics.init; Fix.Fidelity_c.{name} 10000 : M I64).eval}}\""
-            );
+            for answer in ["never", "always"] {
+                let _ = writeln!(
+                    runner,
+                    "  IO.println s!\"{name}/{answer} {{render (letI : Adjacency := {answer}; (do Fix.Statics.init; Fix.Fidelity_c.{name} 10000 : M I64)).eval}}\""
+                );
+            }
         } else {
             let why = summary
                 .lines()
                 .find(|l| l.contains(&format!(" {name}: ")))
                 .unwrap_or("absent from the summary");
-            lean.insert((*name).to_owned(), format!("refused {why}"));
+            let r = format!("refused {why}");
+            lean.insert((*name).to_owned(), (r.clone(), r));
         }
     }
     let project = dir.join("lean");
@@ -122,10 +133,21 @@ fn run_all() -> Result<Outcome, String> {
             .current_dir(&project),
         "running the emitted fixture",
     )?;
-    lean.extend(parse(&out));
+    let ran = parse(&out);
+    for (name, _) in CASES {
+        if let (Some(f), Some(t)) = (
+            ran.get(&format!("{name}/never")),
+            ran.get(&format!("{name}/always")),
+        ) {
+            lean.insert((*name).to_owned(), (f.clone(), t.clone()));
+        }
+    }
 
     let mut main = String::from("#include <stdio.h>\n#include \"fidelity.c\"\nint main(void) {\n");
-    for (name, _) in CASES.iter().filter(|c| matches!(c.1, Expect::SameAsC)) {
+    for (name, _) in CASES
+        .iter()
+        .filter(|c| matches!(c.1, Expect::SameAsC | Expect::OneLayout))
+    {
         let _ = writeln!(main, "    printf(\"{name} ok %lld\\n\", {name}());");
     }
     main.push_str("    return 0;\n}\n");
@@ -151,25 +173,39 @@ fn check(name: &str) {
         Err(e) => panic!("{e}"),
     };
     let expect = CASES.iter().find(|c| c.0 == name).expect("case listed").1;
-    let lean = outcome.lean.get(name).map_or("no result", String::as_str);
-    match expect {
-        Expect::SameAsC => {
-            let c = outcome.c.get(name).map_or("no result", String::as_str);
-            assert_eq!(
+    let (never, always) = outcome
+        .lean
+        .get(name)
+        .map_or(("no result", "no result"), |(f, t)| {
+            (f.as_str(), t.as_str())
+        });
+    let c = outcome.c.get(name).map_or("no result", String::as_str);
+    if matches!(expect, Expect::OneLayout) {
+        assert_ne!(
+            never, always,
+            "{name}: the Lean result does not depend on `Adjacency`"
+        );
+        assert!(
+            c == never || c == always,
+            "{name}: compiled C gives `{c}`, Lean `{never}` (never adjacent) or `{always}` (always adjacent)"
+        );
+        return;
+    }
+    for lean in [never, always] {
+        match expect {
+            Expect::SameAsC | Expect::OneLayout => assert_eq!(
                 lean, c,
                 "{name}: Lean (left) and compiled C (right) disagree"
-            );
-        }
-        Expect::Ub(text) => {
-            assert!(
+            ),
+            Expect::Ub(text) => assert!(
                 lean.starts_with("ub ") && lean.contains(text),
                 "{name}: expected undefined behaviour mentioning `{text}`, got `{lean}`"
-            );
+            ),
+            Expect::Stops(text) => assert!(
+                lean.starts_with(text),
+                "{name}: expected `{text}`, got `{lean}`"
+            ),
         }
-        Expect::Stops(text) => assert!(
-            lean.starts_with(text),
-            "{name}: expected `{text}`, got `{lean}`"
-        ),
     }
 }
 
@@ -180,7 +216,7 @@ macro_rules! cases {
     };
 }
 
-use Expect::{SameAsC, Stops, Ub};
+use Expect::{OneLayout, SameAsC, Stops, Ub};
 
 cases! {
     t_char_promotion => SameAsC,
@@ -300,6 +336,12 @@ cases! {
     t_order_indirect_readers => SameAsC,
     t_nan_bytes => Stops("unsupported store of a NaN"),
     t_va_qualified_pointer => Stops("unsupported va_arg of type const char * for an argument of type char *"),
+    t_one_past_globals => OneLayout,
+    t_one_past_locals => OneLayout,
+    t_one_past_heap => OneLayout,
+    t_one_past_answer_unused => SameAsC,
+    t_distinct_objects => SameAsC,
+    t_one_past_same_object => SameAsC,
 }
 
 fn refusal_of(tag: &str, source: &str, function: &str) -> String {
