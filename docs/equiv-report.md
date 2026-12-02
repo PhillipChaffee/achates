@@ -28,23 +28,26 @@ emitted), with no mismatch of the rule. **36 theorems are
 generated**, in four shapes; 84 paired functions are not, each with its
 reason (57 because the C side takes an external function as a parameter,
 24 because no template covers their shape, 3 because the C side is not
-emitted). **12 of the 36 are proved without a person**: 1 at tier 0, 9 at
-tier 1, 2 at tier 2 (`bstrcmp` and `bstr_startswith`, by general memory and
-`memcmp` lemmas), none by hand. Every proof is kernel-checked: `#print
-axioms` gives `propext`, `Classical.choice` and `Quot.sound` only. The
-twelfth, `h_to_i`, needs 4.2 million heartbeats and came with the larger
-tier 1 budget. **24 are open**: 10 for a loop (8 C loops, 2 Rust
-recursions), 3 for static tables, 3 for a C string argument, 2 for memory
-forms tier 2 does not cover, 5 for the tier 2 budget, 1 for arithmetic.
-Each theorem is tried at the tier predicted from its shape, at most twice,
-in a pool of four Lean processes, and the outcome is cached: a run from an
-empty cache takes 1,173 s (it took 2,550 s before), and with nothing
-changed 19 s. **No port bug was found.** One theorem, `bstr_equals`, is false on
-a corner the C model refuses (`unsupported`) though C and Rust agree there:
-a limit of the model, not a mismatch of the two programs. The rate is 12
-of 36 generated (33%), 12 of 122 paired (10%); the proved functions are the
+emitted). **13 of the 36 are proved without a person**: 1 at tier 0, 9 at
+tier 1, 3 at tier 2 (`bstrcmp`, `bstr_startswith` and `bstr_equals`, by
+general memory, pointer-equality and `memcmp` lemmas), none by hand. Every
+proof is kernel-checked: `#print axioms` gives `propext`,
+`Classical.choice` and `Quot.sound` only. `h_to_i` needs 4.2 million
+heartbeats and came with the larger tier 1 budget. **23 are open**: 10 for
+a loop (8 C loops, 2 Rust recursions), 3 for static tables, 3 for a C
+string argument, 2 for memory forms tier 2 does not cover, 4 for the tier 2
+budget, 1 for arithmetic. Each theorem is tried at the tier predicted from
+its shape, at most twice, in a pool of four Lean processes, and the outcome
+is cached: a run from an empty cache takes 916 s (1,173 s before the
+pointer-equality rule, 2,550 s before the search), and with nothing
+changed about 20 s. **No port bug was found.** `bstr_equals` compares two
+`start` pointers, which C lets the memory layout decide when one is one
+past the end of its object; the C model now leaves that answer to a type
+class, `Adjacency`, and the theorem is proved for every answer (it was
+false while the model called the case `unsupported`). The rate is 13 of 36
+generated (36%), 13 of 122 paired (11%); the proved functions are the
 character tests, `h_to_i`, two Unicode table helpers that compute without
-the table, and the two `memcmp`-based comparisons.
+the table, and the three `memcmp`-based comparisons.
 
 ## What "proved equal" means
 
@@ -117,6 +120,13 @@ The conventions, one by one:
 
 What "proved equal" does **not** cover:
 
+* **The memory layout.** Where C leaves the answer to the layout (whether
+  a pointer one past the end of one object equals a pointer into another,
+  C11 6.5.9p6), the C side takes `[Adjacency]` (`backend-report.md`,
+  "Pointer equality and the layout"), and so does the theorem: `theorem
+  bstr_equals [Achates.Adjacency] (m : Achates.Mem) …` holds for every
+  `Adjacency`, so for every layout. Two generated theorems take it,
+  `bstr_equals` and `bstr_equals0`.
 * **Externals.** No generated theorem has an external C function (one the
   emitted code takes as a type-class parameter): 57 functions were not
   generated for that reason. A theorem for them would have to assume a
@@ -266,7 +276,9 @@ error inside it **and** `#print axioms` for it lists only `propext`,
   `run_bytesAt` and `run_checkRange` in `equiv/Equiv/Libc.lean`) and
   `memcmp_ok` (the port's `clib.memcmp_loop`, an Aeneas `partial_fixpoint`
   recursion, returns the same value; proved by induction in
-  `equiv/Equiv/Port.lean`).
+  `equiv/Equiv/Port.lean`); and pointer equality (`sym_step_eq`, see
+  "Pointer equality: `s_eq`"), with `s_loadAgg` for a struct read back from
+  a local.
 
   Tier 2 used to have a first entry with the memory lemmas only
   (`equiv_tier2_mem`), so that the report could say which lemmas closed
@@ -393,7 +405,7 @@ million, each once in its own file with no heartbeat limit
 | `is_valid_partial_sequence` | 2 | ran to its end, **unsolved goals** (a memory goal), 9,077,521 heartbeats | 677 s |
 | `bstr_splice` | 2 | not finished | stopped at 1,800 s (about 22 million), 3.2 GB |
 | `bstrcmp0` | 2 | not finished | stopped by hand at 672 s with 8.9 GB, growing |
-| `bstr_equals` | 2 | not finished | killed by the kernel for memory at 721 s (about 6 GB) |
+| `bstr_equals` | 2 | not finished (before the pointer-equality rule; with it, proved in 1.81 million) | killed by the kernel for memory at 721 s (about 6 GB) |
 | `bstr_equals0` | 2 | not finished | killed by the kernel for memory at 501 s |
 | `mp_isalnum` | 0 | not finished | stopped at 1,206 s (about 14 million), 2.5 GB |
 | `ucdLookup` | 0 | not finished | stopped at 1,205 s (about 14 million), 2.8 GB |
@@ -490,11 +502,30 @@ All on the same 4 cores, `make equiv` with `--jobs 4`, timed through a
 | Run | Total | Search | Build of `Proved.lean` | Tries | Lean-seconds | Workers busy |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Before (four tiers in turn, four files each) | 2,550 s | 2,520 s | not rebuilt | 125 | 5,829 | 50–64% per tier |
-| Cold: empty cache | 1,173 s | 814 s | 357 s | 36 | 2,696 | 85% |
+| Cold: empty cache, before the pointer-equality rule | 1,173 s | 814 s | 357 s | 36 | 2,696 | 85% |
+| Cold: empty cache, with it | 916 s | about 640 s | 273 s | 36 | 2,004 | |
+| Cold again, after a change to the runtime package only (recorded in `equiv/results.json`) | 618 s | 618 s | not rebuilt | 36 | 1,936 | |
 | Warm: cache present, nothing changed | 19 s | no try | not rebuilt | 0 | 0 | |
 | One reached definition changed (search only) | 285 s | 285 s | see below | 6 | 381 | |
 
-**Cold.** Every theorem took one try at its predicted tier, and the
+**Cold, with the pointer-equality rule.** Every theorem took one try at its
+predicted tier; 13 are proved, the 12 of before and `bstr_equals` (tier 2,
+117 s, 1.81 million heartbeats, where it ran out of 4 million in 358 s
+before). `bstr_equals0` still runs out (273 s): its C side stops in
+`bstr0` before it reaches the comparison (see "Results"). Lean-seconds fell
+from 2,696 to 2,004, most of it `bstr_equals` (358 s to 117 s) and tries
+that ran faster on this run's machine load (`h_to_i` 347 s to 272 s,
+`mp_isalnum` 253 s to 194 s, with the same heartbeats to within a few
+hundred). Three runs from an empty cache gave the same outcomes and the
+same heartbeats to within 60: one before an unused lemma was
+removed from `Equiv/Mem.lean` (939 s), the one in the table (916 s), and
+one after the check harness in the runtime package gained its two
+`Adjacency` instances (618 s: every key depends on every Lean file of the
+runtime package, so all 36 were searched again, but `Proved.lean` came out
+the same and was not rebuilt). `equiv/results.json` and `tiers.json` are
+from the last; its per-theorem times are those of the table in "Results".
+
+**Cold, before.** Every theorem took one try at its predicted tier, and the
 prediction was the tier that proved it for all 12. The longest tries are
 the five tier-2 budget-outs (`bstr_splice`, `bstrcmp0`,
 `is_valid_partial_sequence`, `bstr_equals`, `bstr_equals0`, 278–365 s each),
@@ -535,14 +566,19 @@ changed module and `Proved.lean`, about 6 more minutes.
 | Theorems generated | 36 |
 | Proved at tier 0 | 1 |
 | Proved at tier 1 | 9 |
-| Proved at tier 2 | 2 |
+| Proved at tier 2 | 3 |
 | Proved at tier 3 (by hand) | 0 |
-| **Proved** | **12** |
-| Open | 24 |
+| **Proved** | **13** |
+| Open | 23 |
 
-Compared with the run before this search, `h_to_i` is proved (tier 1, with
-the larger budget) and nothing proved before is lost; the eleven others are
-proved at the tier they were proved at before.
+Compared with the run before `Adjacency`, `bstr_equals` is proved (tier 2,
+127 s and 1.81 million heartbeats in the recorded run)
+and nothing proved before is lost; the twelve others are proved at the
+tier they were proved at before, with the same heartbeats to within a few
+hundred (`bstrcmp` 263,294 then 251,299: the leaf closer's `rfl` is now
+reducible, see "Pointer equality: `s_eq`"). No other theorem changed
+outcome or open reason. Compared with the run before this search,
+`h_to_i` is proved (tier 1, with the larger budget).
 
 Open, by what blocks them (the reason the search recorded, from the first
 try's error and what both sides reach; checked by reading each first
@@ -555,7 +591,7 @@ error):
 | Memory: static tables against Aeneas array constants | 3 | `bstr_strip_linebreaks`, `ucdLookup`, `ucdGraphemeJoins` |
 | Memory: a C string argument (`strlen` has no lemma; no script takes `IsCStr` apart) | 3 | `bstr0`, `bstr_endswith0`, `bstr_startswith0` |
 | Memory: a form tier 2 does not cover (`bstr_cut`: a `bstr` result built in a local and read back, which needs `decode ∘ encode` for pointers and `size_t`; `bstr_endswith`: pointer arithmetic on a caller's region) | 2 | `bstr_cut`, `bstr_endswith` |
-| Budget: out of tier 2's 4 million heartbeats (with more, `is_valid_partial_sequence` leaves a memory goal; the others do not finish or exhaust memory, see "Budgets") | 5 | `bstr_splice`, `bstrcmp0`, `is_valid_partial_sequence`, `bstr_equals0`, `bstr_equals` |
+| Budget: out of tier 2's 4 million heartbeats (with more, `is_valid_partial_sequence` leaves a memory goal; the others do not finish or exhaust memory, see "Budgets"). `bstr_equals0` stops before its comparison, in `bstr0`: the compound literal's `Mem.undefine`, the store of the `char *` and `strlen` have no rule, as for the C string theorems below | 4 | `bstr_splice`, `bstrcmp0`, `is_valid_partial_sequence`, `bstr_equals0` |
 | Arithmetic: a shift by a variable amount (the bind over the C shift's `if` is not lifted) | 1 | `rotl_u64` |
 
 `bstr_endswith0` and `bstr_startswith0` were sorted under Rust recursions
@@ -563,49 +599,49 @@ before: their goals name `clib.strlen_loop`, which is the C string's
 `strlen`, and `bstr_endswith`'s only loop is `clib.memcmp_loop`, which tier
 2 has a lemma for.
 
-Time: see "Timings". The 12 proofs check in 357 s (`Equiv.Proved`), most of
+Time: see "Timings". The 13 proofs check in 273 s (`Equiv.Proved`), most of
 it `h_to_i`, once the project is built.
 
-Per function (the generated 36), from the cold run:
+Per function (the generated 36), from the recorded run:
 
 | C | Rust | Shape | Result |
 | --- | --- | --- | --- |
-| `bstrcmp` | `bstr.bstrcmp` | bstr arguments, scalar result | tier 2 (1 try, 27 s) |
+| `bstrcmp` | `bstr.bstrcmp` | bstr arguments, scalar result | tier 2 (1 try, 20 s) |
 | `bstrchr` | `bstr.bstrchr` | bstr and scalar arguments, scalar result | open after tier 2 (1 try, 4 s): loop: a Rust recursion needs an induction |
-| `bstrcspn` | `bstr.bstrcspn` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 6 s): loop: a C loop needs a fuel bound and an invariant |
-| `bstrspn` | `bstr.bstrspn` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 6 s): loop: a C loop needs a fuel bound and an invariant |
-| `bstr_find` | `bstr.bstr_find` | bstr arguments, scalar result | open after tier 2 (1 try, 19 s): loop: a C loop needs a fuel bound and an invariant |
+| `bstrcspn` | `bstr.bstrcspn` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 5 s): loop: a C loop needs a fuel bound and an invariant |
+| `bstrspn` | `bstr.bstrspn` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 4 s): loop: a C loop needs a fuel bound and an invariant |
+| `bstr_find` | `bstr.bstr_find` | bstr arguments, scalar result | open after tier 2 (1 try, 16 s): loop: a C loop needs a fuel bound and an invariant |
 | `bstr_lstrip` | `bstr.bstr_lstrip` | bstr arguments, bstr view result | open after tier 2 (1 try, 3 s): loop: a C loop needs a fuel bound and an invariant |
-| `bstr_strip` | `bstr.bstr_strip` | bstr arguments, bstr view result | open after tier 2 (1 try, 8 s): loop: a C loop needs a fuel bound and an invariant |
-| `bstr_splice` | `bstr.bstr_splice` | bstr and scalar arguments, bstr view result | open after tier 2 (1 try, 352 s): budget: out of heartbeats at the top tier for its shape |
-| `bstr_strip_linebreaks` | `bstr.bstr_strip_linebreaks` | bstr arguments, bstr view result | open after tier 2 (1 try, 31 s): memory: static tables against Aeneas constants |
-| `h_to_i` | `bstr.h_to_i` | scalar arguments, scalar result | tier 1 (1 try, 347 s) |
+| `bstr_strip` | `bstr.bstr_strip` | bstr arguments, bstr view result | open after tier 2 (1 try, 4 s): loop: a C loop needs a fuel bound and an invariant |
+| `bstr_splice` | `bstr.bstr_splice` | bstr and scalar arguments, bstr view result | open after tier 2 (1 try, 290 s): budget: out of heartbeats at the top tier for its shape |
+| `bstr_strip_linebreaks` | `bstr.bstr_strip_linebreaks` | bstr arguments, bstr view result | open after tier 2 (1 try, 23 s): memory: static tables against Aeneas constants |
+| `h_to_i` | `bstr.h_to_i` | scalar arguments, scalar result | tier 1 (1 try, 252 s) |
 | `bstr0` | `bstr.bstr0` | C string arguments, bstr view result | open after tier 1 (1 try, 3 s): memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma) |
-| `bstr_cut` | `bstr.bstr_cut` | bstr and scalar arguments, bstr view result | open after tier 2 (1 try, 30 s): memory correspondence |
+| `bstr_cut` | `bstr.bstr_cut` | bstr and scalar arguments, bstr view result | open after tier 2 (1 try, 22 s): memory correspondence |
 | `bstr_endswith` | `bstr.bstr_endswith` | bstr arguments, scalar result | open after tier 2 (1 try, 5 s): memory correspondence |
-| `bstr_endswith0` | `bstr.bstr_endswith0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 22 s): memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma) |
-| `bstr_startswith` | `bstr.bstr_startswith` | bstr arguments, scalar result | tier 2 (1 try, 6 s) |
-| `bstrcmp0` | `bstr.bstrcmp0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 352 s): budget: out of heartbeats at the top tier for its shape |
-| `mp_isspace` | `ctype.mp_isspace` | scalar arguments, truth value result | tier 1 (1 try, 5 s) |
-| `mp_tolower` | `ctype.mp_tolower` | scalar arguments, scalar result | tier 1 (1 try, 26 s) |
+| `bstr_endswith0` | `bstr.bstr_endswith0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 15 s): memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma) |
+| `bstr_startswith` | `bstr.bstr_startswith` | bstr arguments, scalar result | tier 2 (1 try, 5 s) |
+| `bstrcmp0` | `bstr.bstrcmp0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 278 s): budget: out of heartbeats at the top tier for its shape |
+| `mp_isspace` | `ctype.mp_isspace` | scalar arguments, truth value result | tier 1 (1 try, 4 s) |
+| `mp_tolower` | `ctype.mp_tolower` | scalar arguments, scalar result | tier 1 (1 try, 18 s) |
 | `mp_isupper` | `ctype.mp_isupper` | scalar arguments, truth value result | tier 1 (1 try, 5 s) |
-| `bstr_startswith0` | `bstr.bstr_startswith0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 18 s): memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma) |
-| `ucdLookup` | `codepoint_width.ucd_lookup` | scalar arguments, scalar result | open after tier 1 (1 try, 21 s): memory: static tables against Aeneas constants |
-| `ucdGraphemeJoins` | `codepoint_width.ucd_grapheme_joins` | scalar arguments, scalar result | open after tier 1 (1 try, 8 s): memory: static tables against Aeneas constants |
-| `ucdGraphemeDone` | `codepoint_width.ucd_grapheme_done` | scalar arguments, scalar result | tier 0 (1 try, 3 s) |
-| `ucdToCharacterWidth` | `codepoint_width.ucd_to_character_width` | scalar arguments, scalar result | tier 1 (1 try, 2 s) |
-| `is_valid_partial_sequence` | `codepoint_width.is_valid_partial_sequence` | bstr arguments, scalar result | open after tier 2 (1 try, 278 s): budget: out of heartbeats at the top tier for its shape |
-| `mp_isalnum` | `ctype.mp_isalnum` | scalar arguments, truth value result | tier 1 (1 try, 253 s) |
-| `mp_isalpha` | `ctype.mp_isalpha` | scalar arguments, truth value result | tier 1 (1 try, 38 s) |
-| `mp_isdigit` | `ctype.mp_isdigit` | scalar arguments, truth value result | tier 1 (1 try, 6 s) |
-| `mp_islower` | `ctype.mp_islower` | scalar arguments, truth value result | tier 1 (1 try, 5 s) |
-| `mp_natural_sort_cmp` | `natural_sort.mp_natural_sort_cmp` | C string arguments, scalar result | open after tier 1 (1 try, 22 s): loop: a C loop needs a fuel bound and an invariant |
-| `bstr_equals0` | `bstr.bstr_equals0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 365 s): budget: out of heartbeats at the top tier for its shape |
-| `bstr_equals` | `bstr.bstr_equals` | bstr arguments, scalar result | open after tier 2 (1 try, 358 s): budget: out of heartbeats at the top tier for its shape |
+| `bstr_startswith0` | `bstr.bstr_startswith0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 12 s): memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma) |
+| `ucdLookup` | `codepoint_width.ucd_lookup` | scalar arguments, scalar result | open after tier 1 (1 try, 16 s): memory: static tables against Aeneas constants |
+| `ucdGraphemeJoins` | `codepoint_width.ucd_grapheme_joins` | scalar arguments, scalar result | open after tier 1 (1 try, 7 s): memory: static tables against Aeneas constants |
+| `ucdGraphemeDone` | `codepoint_width.ucd_grapheme_done` | scalar arguments, scalar result | tier 0 (1 try, 2 s) |
+| `ucdToCharacterWidth` | `codepoint_width.ucd_to_character_width` | scalar arguments, scalar result | tier 1 (1 try, 3 s) |
+| `is_valid_partial_sequence` | `codepoint_width.is_valid_partial_sequence` | bstr arguments, scalar result | open after tier 2 (1 try, 201 s): budget: out of heartbeats at the top tier for its shape |
+| `mp_isalnum` | `ctype.mp_isalnum` | scalar arguments, truth value result | tier 1 (1 try, 196 s) |
+| `mp_isalpha` | `ctype.mp_isalpha` | scalar arguments, truth value result | tier 1 (1 try, 30 s) |
+| `mp_isdigit` | `ctype.mp_isdigit` | scalar arguments, truth value result | tier 1 (1 try, 4 s) |
+| `mp_islower` | `ctype.mp_islower` | scalar arguments, truth value result | tier 1 (1 try, 4 s) |
+| `mp_natural_sort_cmp` | `natural_sort.mp_natural_sort_cmp` | C string arguments, scalar result | open after tier 1 (1 try, 19 s): loop: a C loop needs a fuel bound and an invariant |
+| `bstr_equals0` | `bstr.bstr_equals0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 275 s): budget: out of heartbeats at the top tier for its shape (for every `Adjacency`) |
+| `bstr_equals` | `bstr.bstr_equals` | bstr arguments, scalar result | tier 2 (1 try, 127 s) (for every `Adjacency`) |
 | `mp_path_is_absolute` | `path_utils.mp_path_is_absolute` | bstr arguments, scalar result | open after tier 2 (1 try, 4 s): loop: a Rust recursion needs an induction |
-| `mp_is_url` | `path_utils.mp_is_url` | bstr arguments, scalar result | open after tier 2 (1 try, 25 s): loop: a C loop needs a fuel bound and an invariant |
-| `bstr_find0` | `bstr.bstr_find0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 23 s): loop: a C loop needs a fuel bound and an invariant |
-| `rotl_u64` | `random.rotl_u64` | scalar arguments, scalar result | open after tier 1 (1 try, 11 s): arithmetic or unfolding |
+| `mp_is_url` | `path_utils.mp_is_url` | bstr arguments, scalar result | open after tier 2 (1 try, 21 s): loop: a C loop needs a fuel bound and an invariant |
+| `bstr_find0` | `bstr.bstr_find0` | C string and bstr arguments, scalar result | open after tier 2 (1 try, 30 s): loop: a C loop needs a fuel bound and an invariant |
+| `rotl_u64` | `random.rotl_u64` | scalar arguments, scalar result | open after tier 1 (1 try, 9 s): arithmetic or unfolding |
 
 ## Worked example: `bstrcmp`
 
@@ -659,14 +695,116 @@ bytes left: equal bytes step to `i + 1`, the first different pair returns
 `a - b`, which cannot overflow `i32` for two bytes), and the memory lemmas
 above. The same script, unchanged, proves `bstr_startswith`.
 
+## Pointer equality: `s_eq`
+
+Before this rule, tier 2 had no step for `Ptr.eq`, so symbolic execution of
+`bstr_equals` stopped at `str1.start == str2.start`, and the closing
+`simp` tried to evaluate the comparison on unknown pointers by unfolding
+the memory arrays (in the diagnostics: 221,000 unfoldings of `Bool.rec`,
+335,000 of `Bool.casesOn`, 96,000 of `Array.toList`); the try ran out of 4
+million heartbeats, and without a limit it passed 7 GB. The rule, proved
+once in `equiv/Equiv/Mem.lean`:
+
+```lean
+theorem s_eq [Adjacency] {m : Mem} {b b' : Nat} {o o' : Int}
+    (h : LiveOk m b) (h' : LiveOk m b') :
+    (Ptr.eq (.obj b o) (.obj b' o')).run m =
+      .ok (if b = b' then o == o' else
+        if o = (blockOf m b).data.size ∨ o' = (blockOf m b').data.size
+        then Adjacency.meets b o b' o' else false, m)
+
+theorem s_eq_frame [Adjacency] {m m' : Mem} {b b' : Nat} {o o' : Int}
+    {bs cs : List Aeneas.Std.U8} (hp : Region m (.obj b o) bs) (hq : Region m (.obj b' o') cs)
+    (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) :
+    (Ptr.eq (.obj b o) (.obj b' o')).run m' =
+      .ok (if b = b' then o == o' else
+        if o = ((m.blocks[b]?).getD default).data.size ∨ o' = ((m.blocks[b']?).getD default).data.size
+        then Adjacency.meets b o b' o' else false, m')
+```
+
+`s_eq` is for two pointers into live blocks of the current memory, the
+call's own locals included (`LiveOk` is computed by the simplifier, as
+`AccessOk` is for loads). `s_eq_frame` is for the pointers of two regions
+of the caller's memory, which is what `IsBstr` and `IsCStr` give, in a
+memory that keeps the caller's blocks (the same `frame` condition
+`run_memcmp` uses); the sizes are the caller's blocks', written out rather
+than through `blockOf`, because a condition the simplifier rewrites inside
+an `if` is one `split` then fails on. Neither unfolds the memory: both
+come from `run_live` on each pointer.
+
+The tier 2 step `sym_step_eq` (`equiv/Equiv/Lemmas.lean`) applies them.
+For regions it first names each region pointer's block and offset
+(`obj_region`: `Region m p bs` with `p` a variable becomes `Region m (.obj
+b o) bs` everywhere, by `region_obj`). After the rewrite, `eq_cases` turns
+the result into an `if` of constant results:
+
+```lean
+if b = b' then (if o = o' then .ok (true, m) else .ok (false, m))
+else if o = s ∨ o' = s' then
+  (if Adjacency.meets b o b' o' = true then .ok (true, m) else .ok (false, m))
+else .ok (false, m)
+```
+
+so that the script's `split` takes the comparison apart where the next
+statement binds it, before the statements after it are executed on both
+branches (executing them first made the goal too large for `split`'s own
+simplification). Each `if` is split like any other, `Adjacency.meets` too;
+a split's `b = b'` is substituted, so that the two regions are seen to be
+at the same place. In each case the C code then tests a constant
+(`!true`, `!false`), which the simplifier evaluates.
+
+The leaves need two facts, proved once as general lemmas and added to every
+leaf by `region_facts` (which tries them on each pair of regions):
+
+* `region_same'`: two regions of the same memory, at the same block and
+  offset, of the same length, hold the same bytes. With `firstDiff_self`
+  (`memcmp` of a list with itself is 0), this closes the leaf where the C
+  returns `true` because the starts are equal and the port compares the
+  bytes.
+* `region_end_or`: of two regions of the same length, one starting at the
+  end of its block, both are empty. This closes the leaf where the C
+  returns `true` because the layout says the starts meet, and the port
+  compares two empty slices.
+
+Where `meets` is `false`, or neither start is at an end, the C compares the
+bytes with `bstrcmp` as the port does, and the leaves are those of the
+`bstrcmp` proof.
+
+The new leaves needed four smaller changes to the script, each general:
+`s_loadAgg` (a struct read back from a local, here the `bstr`s passed on
+to `bstrcmp`) with `extract_all`; `frame` and `unchanged` for locals pushed
+after others were written (`Array.getElem_modify`, `Array.size_modify`);
+`Bool.not_true`, `Bool.not_false` and their kin in the simplifier's set;
+and `rfl` at reducible transparency in the leaf closer, because at default
+transparency it began to evaluate the `memcmp` results of leaves that
+`region_facts` and `simp_all` close. None changed the outcome of another
+theorem.
+
+`bstr_equals` (the statement takes `[Achates.Adjacency]`) is proved at tier
+2 by the unchanged generated script `equiv_tier2 [...]` in 117 to 129 s
+over three runs, with 1.81 million heartbeats (4 million allowed): 0.73 million for symbolic
+execution, which ends in 16 leaves, and 1.07 million to close them (each
+with its frame condition over up to four locals: the two of `bstr_equals`
+and the two of the `bstrcmp` it calls); measured in a copy of the theorem
+with marks between the steps. `#print axioms`:
+`propext`, `Classical.choice`, `Quot.sound`.
+
+`bstr_equals0` takes a C string; its C side calls `bstr0`, whose
+compound literal is a local declared without initialiser (`Mem.undefine`),
+then stores the `char *` into it and calls `strlen`. Tier 2 has no rule for
+any of the three, so it stops there, before the comparison, and the leaf
+closer runs the budget out on the unexecuted goal. It needs the C string
+lemmas of "What blocked the open theorems", item 2, not more for pointer
+equality.
+
 ## Mismatches
 
-None of the 24 open theorems has a counterexample, and none of them was
-found false by the tiers, except one case where the statement is false for
-a reason that is not a difference between the programs:
+None of the 23 open theorems has a counterexample, and the tiers found
+none of them false.
 
-**`bstr_equals`, two empty views whose starts are the ends of two
-different blocks.** mpv's
+Until this revision one was false for a reason that was not a difference
+between the programs: **`bstr_equals`, two empty views whose starts are the
+ends of two different blocks.** mpv's
 
 ```c
 static inline bool bstr_equals(struct bstr str1, struct bstr str2)
@@ -678,20 +816,15 @@ static inline bool bstr_equals(struct bstr str1, struct bstr str2)
 ```
 
 compares the two start pointers. When one points one past the end of its
-object and the other into a different object, C11 6.5.9p6 leaves the
-result open, and the Achates model refuses to choose: `Ptr.eq` stops with
-`unsupported`. Both answers lead to `true` here (two empty strings compare
-equal), and the port returns `ok true`. Since `unsupported` agrees with
-nothing, the generated theorem is false on this input. Evaluated in the
-model (memory with two 4-byte blocks, `bstr`s at offset 4 of each, length
-0): `bstr_equals` gives `unsupported "comparison of a one-past-the-end
-pointer with a pointer to another object"`. Verdict: neither a port bug nor
-a translator bug; a choice of the C model that makes a correct C function
-unprovable. Two ways out: give pointer equality in that case a
-nondeterministic result and prove the theorem for both, or add the
-precondition "the starts are not one past the end of different blocks" (a
-hand-written precondition, to be flagged). `bstr_equals0` calls
-`bstr_equals` and has the same corner.
+object and the other into a different object, C11 6.5.9p6 lets the result
+depend on the layout, and the C model stopped with `unsupported "comparison
+of a one-past-the-end pointer with a pointer to another object"`, which
+agrees with nothing; real C and the port both return `true` there (two
+empty strings compare equal either way). The model now returns the
+layout's answer, `Adjacency.meets`, and the theorem takes `[Adjacency]`, so
+it says: for every layout, `bstr_equals` and the port agree. It is proved
+(next section). `bstr_equals0`, which calls `bstr_equals`, takes
+`Adjacency` too and is open for its C string argument, not for this.
 
 Real counterexamples could not have been produced the other way, by
 evaluating both sides: the Aeneas output is `noncomputable` (its loops are
@@ -729,10 +862,10 @@ functions it would make generatable):
    fills; the Rust tables are Aeneas `Array` constants. One lemma per
    table, proved by evaluation (`decide` over a few thousand entries),
    would relate them. Estimate: 3.
-4. **Budget, 5, all at tier 2.** `bvk` (natural numbers and `omega`) is
+4. **Budget, 4, all at tier 2.** `bvk` (natural numbers and `omega`) is
    much slower than `bv_decide`: `h_to_i` was proved in 30 seconds with
    `bv_decide`, and now takes 4.2 million heartbeats (347 s) with `bvk`
-   under tier 1's larger budget. The five tier-2 ones do not close with
+   under tier 1's larger budget. The four tier-2 ones do not close with
    more budget ("Budgets"): `is_valid_partial_sequence` then reaches the end
    of the script with a memory goal, and the others grow in memory faster
    than they progress. They need the memory lemmas of item 2 (`bstrcmp0`,
@@ -757,13 +890,13 @@ limits are the shapes, not the method: output through pointers, trees of
 `mpv_node`, allocation and externals need templates or assumptions that
 are just as mechanical but not written yet.
 
-**Proofs: at a low rate today, 12 of 36 (33%), and only for loop-free
+**Proofs: at a low rate today, 13 of 36 (36%), and only for loop-free
 functions.** Scalar functions with branches and arithmetic go through a
 fixed script (tier 1, 9 of the 13 scalar ones; tier 0 the tenth). Loop-free functions over
 `bstr`s go through once the memory lemmas exist (tier 2), and those lemmas
-are general: the same script proved `bstrcmp` and `bstr_startswith`, and
-it would prove any function whose C side only stores its arguments,
-loads members and calls `memcmp`. Nothing with a C loop is proved.
+are general: the same script proved `bstrcmp`, `bstr_startswith` and
+`bstr_equals`, and it would prove any function whose C side only stores
+its arguments, loads members, compares pointers and calls `memcmp`. Nothing with a C loop is proved.
 
 **What would raise the rate**, in order of yield: (1) a loop simulation
 lemma and invariant templates for the two loop shapes of `misc/` (index
@@ -776,11 +909,11 @@ would plausibly reach 25 to 30 of 36; a person would still be needed for
 the invariants of the irregular loops (`mp_natural_sort_cmp`,
 `bstr_decode_partial_utf8`).
 
-The cost of the attempt is worth stating: about 20 minutes of machine
-time for a run from an empty cache (it was 42 before the search was
-changed), most of it seven tries that use or nearly use their whole
-budget and the build of `h_to_i`; a run with nothing changed takes 20
-seconds. The tier 2 lemmas took the largest part of the work (the symbolic
+The cost of the attempt is worth stating: about 15 minutes of machine
+time for a run from an empty cache (20 before the pointer-equality rule,
+42 before the search was changed), most of it six tries that use or
+nearly use their whole budget and the build of `h_to_i`; a run with
+nothing changed takes about 20 seconds. The tier 2 lemmas took the largest part of the work (the symbolic
 memory steps, the frame conditions and the `memcmp` inductions on both
 sides).
 

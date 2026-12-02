@@ -95,6 +95,40 @@ agrees with a zero of either sign (mpv is built with `-fno-signed-zeros`,
 which lets the compiler choose). A byte the model holds as indeterminate
 (`??`) agrees with any byte. Nothing else is relaxed.
 
+### Pointer comparisons the layout decides
+
+A definition that takes `Adjacency` (see "Pointer equality and the layout"
+in `backend-report.md`) needs the layout's answer to whether a pointer one
+past the end of an object equals a pointer into another. The check does
+not know the compiled C's layout either, so it runs such a definition on
+every input twice, once with an `Adjacency` that never and once with one
+that always answers yes (`AchatesCheck.never`, `AchatesCheck.always`). The
+driver prints each different result once, separated by `‖`; most inputs
+never ask, or ask where the answer does not matter, and print one result as
+before. The C agrees with the input when it agrees with one of the
+results, since the layout it ran on gave one of the two answers; a mutant
+is caught only when the C disagrees with all of them. An input is counted
+as compared, aborted, undefined or unsupported by the first of its results
+that the C can be compared with (`ok`, then an abort), else by undefined,
+then unsupported. The number of inputs whose result depended on the answer
+is printed per function and in the summary.
+
+Why two constant answers stand for every layout here: a run that asks the
+layout one question, or several with the same answer, gets the same
+result as under one of the two constants. A run that asks several
+questions the real layout answers differently would need a mixed answer;
+the check does not try those. Of the 23 functions of `misc/` that take
+`Adjacency`, the check can run two, `bstr_equals` and `bstr_equals0`, and
+each asks at most once per run (one comparison of the two `start`s); the
+other 21 are not checkable for reasons of their own (`pthread_*` and
+`close` externals, `mp_append_utf8_bstr`, the union in `struct mpv_node`).
+A function that is not run under both answers is one that cannot ask: the
+emitter gives `Adjacency` to every function that may.
+
+A selection function supplied from its own definition (a parameter, see
+"Models of external functions") passes on the answer of the function it is
+supplied to.
+
 ### Status per function
 
 - **checked and sensitive**: the two agreed on every compared input, and at
@@ -189,9 +223,11 @@ times in it, so two runs with the same seed and inputs give the same file.
 
 Run: `make check-misc`, seed 1, 10,000 inputs per function, at most 24
 mutants per function, 4 jobs on 4 cores, 15 GiB of memory. Wall time
-27 min 3 s (1,623 s in the check itself; building the Lean driver from
-cold adds about 70 s). Result: `pilot/misc/check.json`, summary in
-`pilot/misc/check.txt`.
+25 min 54 s (1,554 s in the check itself, of which 32 s building the Lean
+driver; it was 27 min 3 s and 1,623 s before `Adjacency`, with the driver
+already built). Result: `pilot/misc/check.json`, summary in
+`pilot/misc/check.txt`. `make check-misc` exits with status 2 because
+`add_indent` disagrees (below), as it did before.
 
 ### Counts by status
 
@@ -221,11 +257,29 @@ point in their own text and call only modelled talloc functions;
 `bstr_eatstart0` and `bstr_find0` each have one mutant, a callee's, that
 survived), 0 disagree, 11 not checkable.
 
-**Inputs:** 850,000 run through the model for 85 functions; 788,398 compared
+**Inputs:** 850,000 run through the model for 85 functions; 788,994 compared
 with the compiled C and equal; 7,476 failed assertions or aborts in the
 model confirmed as `SIGABRT` in C; 44,295 undefined in the model (not run in
-C); 8,364 unsupported by the model (not run in C); 1,467 failed checks, all
-`fuel` in `add_indent`.
+C); 7,768 unsupported by the model (not run in C); 1,467 failed checks, all
+`fuel` in `add_indent`; 0 inputs whose result depends on the layout.
+
+**What `Adjacency` changed.** Before it, comparing a pointer one past the
+end of an object with a pointer into another was `unsupported`. That was
+596 inputs: 300 of `bstr_equals` and 296 of `bstr_equals0`, each two
+empty `bstr`s whose `start`s are the ends of two different zero-byte
+buffers (the generator gives an empty `bstr` a buffer of exactly its
+length, so its `start` is one past the end). They are now compared, and
+equal: `bstr_equals` then calls `bstrcmp`, which returns 0 for two empty
+strings, so the result is `true` under either answer and the driver prints
+one result. Compared went from 788,398 to 788,994 and unsupported from
+8,364 to 7,768; nothing else changed. No input of `misc/` has a result
+that depends on the answer. Mutants are unchanged (949 generated, 892
+compiled, 719 caught, 173 survived; `bstr_equals` 5 of 5,
+`bstr_equals0` 6 of 6): the rule that a mutant counts as caught only when
+the C disagrees with every answer never applied, since every Lean line had
+one result. The fixture `follows` (`tests/fixtures/check.c`) is where it
+applies: there every input has two results, and mutants that only change
+which pointer is compared survive.
 
 Why the newly emitted functions' inputs are out of contract or unsupported,
 from the model's reasons: for `bstr_xappend_asprintf` and
@@ -342,8 +396,8 @@ Mutants: caught / compiled (generated, set aside as equivalent).
 | `canonicalize` | misc/language.c:247 | not shown sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 0 / 1 (1, 0) | 1 |
 | `mp_match_lang` | misc/language.c:254 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 22 / 24 (24, 0) | 2 |
 | `mp_natural_sort_cmp` | misc/natural_sort.c:26 | sensitive | 10000 | 9583 | 0 | 417 | 0 | 4.2% | 20 / 21 (24, 0) | 1 |
-| `bstr_equals0` | misc/bstr.h:275 | sensitive | 10000 | 9704 | 0 | 0 | 296 | 0.0% | 6 / 6 (6, 0) | 0 |
-| `bstr_equals` | misc/bstr.h:267 | sensitive | 10000 | 9700 | 0 | 0 | 300 | 0.0% | 5 / 5 (5, 0) | 0 |
+| `bstr_equals0` | misc/bstr.h:275 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 6 / 6 (6, 0) | 0 |
+| `bstr_equals` | misc/bstr.h:267 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 5 / 5 (5, 0) | 0 |
 | `bstrto0` | misc/bstr.h:45 | not shown sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 0 / 0 (0, 0) | 0 |
 | `mp_basename_bstr` | misc/path_utils.c:42 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 5 / 5 (17, 12) | 0 |
 | `mp_basename` | misc/path_utils.c:62 | sensitive | 10000 | 10000 | 0 | 0 | 0 | 0.0% | 5 / 5 (17, 12) | 0 |

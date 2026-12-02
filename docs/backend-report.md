@@ -33,9 +33,13 @@ additions: a model of variadic arguments (`bstr_sscanf`,
 `bstr_xappend_asprintf`, `bstr_xappend_vasprintf`; "Variadic functions"
 below) and an evaluation-order analysis that tells struct members,
 allocation and calls through pointers apart (`mp_match_lang`,
-`node_array_add`, `node_map_badd`; "Evaluation order"). 117 fidelity cases
-run the same C function as compiled C and as emitted Lean; all 117 agree or
-report the expected undefined behaviour. The differential check against
+`node_array_add`, `node_map_badd`; "Evaluation order"). 123 fidelity cases
+run the same C function as compiled C and as emitted Lean; all 123 agree or
+report the expected undefined behaviour. A comparison of a pointer one past
+the end of an object with a pointer into another, which C leaves to the
+layout, is the layout's answer (`Adjacency`, "Pointer equality and the
+layout"): 23 functions take it, and every theorem about them holds for
+every answer. The differential check against
 compiled mpv is reported in `docs/check-report.md`.
 
 ## Design
@@ -161,8 +165,9 @@ CompCert-style, as the brief suggested (`lean/Achates/Memory.lean`):
 - Pointer arithmetic is defined only within the object or one past its end,
   and is `ub` on `null` even for offset 0 (C17; C2y defines that case).
   Subtraction and ordering need the same block. Equality of pointers into
-  different blocks is `false`, except that comparing a one-past-the-end
-  pointer with a pointer into another block is `unsupported`.
+  different blocks is `false`, except that a one-past-the-end pointer and
+  a pointer into another block are equal if the layout says so
+  (`Adjacency`, below).
 - A pointer converted to an integer is `unsupported` unless it is `null` or
   an `addr`: the model gives objects no addresses.
 - Storing a NaN `double` or `float` is `unsupported`. Lean's `Float` holds
@@ -200,6 +205,94 @@ every file-scope or `static` local variable the selection defines has a
 fixed block number. `Statics.init` allocates them in order (zero-filled, as
 C requires), runs their initialisers, and marks string literals and `const`
 objects read-only. It must run before any emitted function.
+
+### Pointer equality and the layout
+
+C11 6.5.9p6 lets a pointer one past the end of one object compare equal to
+a pointer to another object "that happens to immediately follow the first
+array object in the address space". Whether it does depends on where the
+objects are, which the model does not know: it has blocks, not addresses.
+The runtime leaves the answer to a type class (`lean/Achates/Memory.lean`):
+
+```lean
+class Adjacency where
+  meets : (b : Nat) → (o : Int) → (b' : Nat) → (o' : Int) → Bool
+```
+
+`Ptr.eq p q`, after checking that both pointers' blocks are live, returns
+`o == o'` for the same block; for different blocks it returns
+`Adjacency.meets b o b' o'` when either pointer is one past its block's end
+(`o = size` or `o' = size'`), and `false` otherwise. `Ptr.ne` is its
+negation. Nothing in the runtime or the emitted project gives an instance.
+A definition that may compare pointers this way takes `[Adjacency]` like an
+external function, and a theorem about it takes it as a binder, which reads
+"for every `Adjacency`". Before this, the same case stopped with
+`unsupported`, which made the equality theorem of `bstr_equals` false on
+two empty strings at the ends of different blocks, where C and the port
+both return `true`.
+
+Which definitions take it. The emitter marks a function that compares two
+pointers with `==` or `!=`, and the closure over callees passes the mark on,
+as it does externals and assumptions; a function that takes a function of
+the selection as a parameter (`Ext.…`, supplied by the check from that
+function's definition) inherits the mark of that function too. A comparison
+with a null pointer constant cannot reach the layout's answer (`live` of
+`null` is `none`), so it is emitted as `Ptr.isNull p`, which the runtime
+proves equal to `Ptr.eq p .null` and `Ptr.eq .null p` for every
+`Adjacency` (`Ptr.eq_null`, `Ptr.null_eq`); the two null checks of
+`path_utils.c` no longer go through `Ptr.eq`. `status.json` has an
+`adjacency` field per function and the summary lists the functions that take
+it. In `misc/` there are 23 of 174: six compare non-null pointers
+themselves (`bstr_equals`, `bstr_sanitize_utf8_latin1`,
+`mp_cancel_set_parent`, `mp_rendezvous`, `mp_dispatch_append`,
+`mp_dispatch_cancel_fn`); the others reach one of them (`bstr_equals0`,
+`node_map_get`, `node_map_bget`, `mp_iconv_to_utf8`, eight dispatch and
+cancel functions, and `worker_thread`, `trigger_locked`,
+`retrigger_locked`, `mp_cancel_trigger`, `mp_cancel_set_cb`,
+`mp_cancel_get_fd`, `cancel_destroy`, which call or take
+`cancel_destroy`).
+
+Why it is faithful. A real run puts every object at an address that stays
+fixed for the object's lifetime, so one function from (block, offset,
+block, offset) to "same address or not" gives every answer that run's
+comparisons get, and that function is an `Adjacency`. A theorem that holds
+for every `Adjacency` therefore holds on every layout. The class
+over-approximates: it also allows answers no layout gives (two different
+objects both directly after the same one), so a property true on every real
+layout may still fail to be provable, never the reverse. Within one run the
+same question always gets the same answer, as in C, because `meets` is a
+function and block numbers are never reused. The model asks only in the
+case C leaves open, so every other comparison keeps its fixed answer.
+
+What it does not model, on purpose or not yet:
+
+- Ordering (`<`, `<=`, `>`, `>=`) and subtraction of pointers into
+  different objects stay `ub`: C11 6.5.8p5 and 6.5.6p9 make them
+  undefined, layout or not.
+- An object pointer and an `addr` pointer (a nonzero integer converted to
+  a pointer) are unequal. On a real machine the integer could be an
+  object's address; the model has no addresses to compare with, and
+  converting an object pointer to an integer is `unsupported`, so a
+  program cannot learn one. No function of `misc/` compares the two.
+- Two pointers to the same block are equal exactly when their offsets are;
+  two pointers neither of which is one past an end are unequal across
+  blocks; pointers to different functions are unequal. C fixes all three.
+
+The other places the runtime decides something about pointer values, and
+why none needs the same treatment:
+
+| Where | What it decides | Verdict |
+| --- | --- | --- |
+| `Ptr.cmp` (`lt`, `le`, `gt`, `ge`) | ordering | `ub` across blocks, as C says |
+| `Ptr.diff` | `p - q` | `ub` across blocks, as C says |
+| `Ptr.add`, `Ptr.sub` | arithmetic | stays within a block or one past its end; no comparison |
+| `Ptr.eq` fallback (`p == q` on non-object pointers) | `null`, function and `addr` pointers | fixed by C or by the integer (see above for `addr` against an object) |
+| `x == .null` in `Libc` (`checkRange`, `memset`, `memchr`, `strncmp`), `Talloc` (`ta_set_destructor`, `ta_xstrdup`, `ta_xstrndup`), `AchatesCheck` models | null tests | never layout-dependent |
+| `memcpy`'s overlap test, `vsnprintf`'s in the check | overlap of two ranges | only within one block: ranges in different objects cannot overlap, whatever the layout |
+| `free`, `Talloc.block` (`.obj b 0`) | that a pointer is the start of an allocation | a pointer one past another object's end that has the same address is still not one `malloc` returned (its provenance is the other object), so `ub` is right |
+| `Ptr.decode`, `allocStatic` | structural equality of stored pointer bytes, block numbering | not a C comparison |
+| `memcmp`, `strcmp`, `strncmp`, `strchr`, `memchr` | bytes, not pointers | none |
+| conversion of a pointer to `_Bool` and `if (p)` (emitted as `p != Ptr.null`) | null test | never layout-dependent; it does not check that `p`'s object is live, which `Ptr.isNull` does (a known gap, not about layout) |
 
 ### Control flow
 
@@ -497,7 +590,7 @@ believe:
    shift of negative values; out-of-range conversion to a signed type
    reduces modulo 2^w; `char` signedness from clang.
 3. **The runtime's semantics** for each operation: `Int.lean` (141 lines),
-   `Float.lean` (63), `Memory.lean` (314), `Basic.lean` (148),
+   `Float.lean` (63), `Memory.lean` (340), `Basic.lean` (148),
    `Vararg.lean` (233). `Float` and `Float32` operations are the host's, in
    round-to-nearest. The `va_list` layout (24 bytes, alignment 8) is checked
    with clang for every unit.
@@ -527,6 +620,9 @@ believe:
    emitter does not read the redirection. The same holds for `vsscanf`
    (`__isoc23_vsscanf`). For a parameter that stands for a selection
    function, the instance is that function's emitted definition.
+10. **For a definition that takes `Adjacency`**: nothing more. A theorem
+   about it holds for every answer. Only running it needs one; the
+   fidelity tests and `achates check` run it with both constant answers.
 
 ## Results on `misc/`
 
@@ -633,15 +729,30 @@ Unicode tables are initialised by about 2,700 lines.
 
 ## Fixture tests
 
-`cargo test` runs 180 tests; 122 are the back end's (`src/emit/tests.rs`).
+`cargo test` runs 203 tests; 129 are the back end's (`src/emit/tests.rs`).
 One emission and one `lake build --wfail` serve all cases; the back-end
-tests take 5 s.
+tests take 8 s.
 
-**117 fidelity cases, 117 pass.** Each is a C function `t_*` in
+**123 fidelity cases, 123 pass.** Each is a C function `t_*` in
 `tests/fixtures/fidelity.c`. The file is compiled by `cc -O1` and run; the
-same file is emitted, built, and run by `lake env lean --run`.
+same file is emitted, built, and run by `lake env lean --run`, twice: with
+an `Adjacency` that never answers that two objects meet and with one that
+always does. Every case below except the three of the first item must
+give the same result under both.
 
-- 79 cases compare the Lean result with the compiled C's result: `char`
+- 3 cases compare a pointer one past the end of an object with a pointer
+  to another object (two globals, two locals, two `malloc` blocks), through
+  `volatile` pointers so that the compiler does not fold the comparison.
+  The two answers must give different Lean results, and the compiled C
+  must give one of them. Built with gcc 13 (`cc`), the locals meet and the
+  others do not; built with clang, the globals meet and the others do not.
+- 82 cases compare the Lean result with the compiled C's result, among
+  them three about pointer equality where C fixes the answer: two empty
+  strings at the ends of different arrays compared as `bstr_equals` does
+  (equal starts or equal bytes: `true` whatever the layout), pointers into
+  different objects of which neither is one past an end (unequal), and one
+  past the end of the same object (equal to itself, not to the last
+  element); and the rest: `char`
   promotion; wraparound at 8, 16, 32 and 64 bits; `-1 < 1u`; shifts;
   `&&`/`||`/`?:`/comma with side effects; `for` with `break` and
   `continue`, `do`-`while` with `continue`, nested loops; `switch` with
@@ -681,7 +792,10 @@ same file is emitted, built, and run by `lake env lean --run`.
   NaN (`unsupported`), `char *` read as `const char *` (`unsupported`: C11
   and C23 disagree).
 
-**5 emission tests, 5 pass**: `va_arg` of a struct, `f() - g()` and
+**6 emission tests, 6 pass**: functions that compare pointers with `==`
+or `!=` take `[Adjacency]`, as does their caller, and `status.json` says so,
+while comparisons with `NULL` (either side, `==` or `!=`, emitted as
+`Ptr.isNull`) and ordering do not; `va_arg` of a struct, `f() - g()` and
 `i + i++`, and a backward `goto` are refused with the right reason; a
 caller of a refused function, of an undeclared-body function and of a
 variadic external gets `[Ext.puts]` in its signature, the classes have the
@@ -818,6 +932,9 @@ Choices where C leaves the behaviour open:
 - Left-to-right evaluation, wherever the order analysis finds no
   interference.
 - `void *` arithmetic counts in bytes (the GNU rule mpv relies on).
+- Whether a pointer one past the end of an object equals a pointer into
+  another is not chosen: it is the `Adjacency` parameter's answer. A pointer
+  made from a nonzero integer never equals an object pointer.
 
 Limits of the emitter:
 

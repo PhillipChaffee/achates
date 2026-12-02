@@ -57,17 +57,19 @@ show where a sequential translation stops.
    last: a stored NaN had Lean's one NaN's bytes, not C's), and none in mpv.
    Details: [backend-report.md](backend-report.md),
    [check-report.md](check-report.md).
-4. **11 of 36 generated theorems are proved with no hand-written proof**,
-   each depending only on Lean's standard axioms. 120 of 174 C functions were
-   paired with a Rust function by name; 84 pairs got no theorem, 57 of them
-   because the C calls external functions that the generator cannot yet
-   pass in. The 25 open theorems are blocked by C loops that need
-   invariants (8), Rust recursion that needs induction (5), the proof budget
-   (5), static tables (3), missing `strlen` lemmas (2), a `bstr` built in a
-   local (1) and a variable shift (1). No theorem showed a real difference
-   between the C and the port. One, `bstr_equals`, is unprovable because the
-   C model refuses to compare two one-past-the-end pointers into different
-   blocks, which real C allows. Details: [equiv-report.md](equiv-report.md).
+4. **13 of 36 generated theorems are proved with no hand-written proof**,
+   each depending only on Lean's standard axioms. 122 of 174 C functions
+   are paired with a Rust function by name; 86 pairs get no theorem, 51 of
+   them because the C calls external functions that the generator cannot
+   yet pass in. The 23 open theorems are blocked by C loops that need
+   invariants (8), Rust recursion that needs induction (2), the proof budget
+   (4), static tables (3), C string arguments (3), memory forms tier 2 does
+   not cover (2) and a variable shift (1). No theorem showed a real
+   difference between the C and the port. `bstr_equals`, unprovable while
+   the C model refused to compare a one-past-the-end pointer with a pointer
+   into another block, is proved now that the comparison is the layout's
+   answer (`Adjacency`) and the theorem holds for every answer. Details:
+   [equiv-report.md](equiv-report.md).
 
 ## What to do before the next folder
 
@@ -76,7 +78,5 @@ show where a sequential translation stops.
 - Give `achates equiv` the six pure externals (`strncasecmp`, `memrchr`,
   `mp_log2`, `strtoll`, `strcasecmp`, `mp_round_next_power_of_2`) as
   instances; that unblocks 25 pairs.
-- Make pointer comparison across blocks nondeterministic in the runtime
-  instead of `unsupported`.
 - Drop the `Vec` capacity pattern in the port, which leaves 22 Aeneas
   bodies resting on assumptions.
