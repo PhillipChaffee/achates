@@ -67,7 +67,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 30] = [
+const REFUSED: [(&str, &str); 34] = [
     (
         "nan_tests",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; compiler builtin `__builtin_isinf` is not modelled",
@@ -144,6 +144,22 @@ const REFUSED: [(&str, &str); 30] = [
     ),
     ("aligned_local", "attribute on local `a`"),
     ("atomic_swap", "atomic operation __c11_atomic_exchange"),
+    (
+        "local_assert",
+        "StaticAssertDecl: declaration kind StaticAssertDecl is not represented",
+    ),
+    (
+        "local_extern",
+        "VarDecl: clang attribute `parentDeclContextId` is not understood; expression used as an object that Achates does not treat as one",
+    ),
+    (
+        "read_extern",
+        "object `only_extern` is defined outside the selection",
+    ),
+    (
+        "tail_call",
+        "AttributedStmt: statement attributes [\"MustTail\"]",
+    ),
     ("atomic_add", "atomic operation __atomic_fetch_add"),
     (
         "complex_add",
@@ -175,7 +191,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 102, "{summary}");
+    assert_eq!(got.len(), 107, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()

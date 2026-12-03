@@ -148,3 +148,28 @@ int no_prototype(void) {
     int (*f)() = (int (*)())rand;
     return f();
 }
+
+int local_assert(int x) {
+    _Static_assert(sizeof(int) == 4, "int");
+    return x;
+}
+
+int local_extern(void) {
+    extern int edge_global;
+    return edge_global;
+}
+
+extern int only_extern;
+
+int read_extern(void) { return only_extern; }
+
+int tail_call(int x) {
+    if (x <= 0)
+        return 0;
+    __attribute__((musttail)) return tail_call(x - 1);
+}
+
+int scalar_member_braces(void) {
+    struct pt p = {{1}, 2};
+    return p.x + p.y;
+}

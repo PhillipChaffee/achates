@@ -494,6 +494,99 @@ mod tests {
         assert_eq!(decide(MERGED, &budget, &bstr()), Next::Stop(BUDGET.into()));
     }
 
+    #[test]
+    fn each_last_tier_stops_with_its_reason() {
+        let budget = Failure::Budget { at: "whnf".into() };
+        let script = Failure::Script("simp failed".into());
+        let left = |memory, statics, loops: &[&str]| {
+            Failure::Unsolved(Residual {
+                branch: false,
+                memory,
+                statics,
+                loops: loops.iter().map(|l| (*l).to_owned()).collect(),
+            })
+        };
+        let at = |s: &str| Next::Stop(s.to_owned());
+        let axioms = Reach {
+            axioms: vec!["sorryAx".into()],
+            ..bstr()
+        };
+        let statics = Reach {
+            reads_statics: true,
+            ..bstr()
+        };
+        let cases: Vec<(usize, Failure, Reach, Next)> = vec![
+            (0, budget.clone(), axioms, at(AXIOM)),
+            (
+                1,
+                Failure::Axioms(String::new()),
+                bstr(),
+                at(
+                    "no error, but the theorem's axioms are not Lean's own (or were never reported)",
+                ),
+            ),
+            (
+                1,
+                Failure::Axioms("sorryAx".into()),
+                bstr(),
+                at(
+                    "no error, but the theorem's axioms are not Lean's own (or were never reported): sorryAx",
+                ),
+            ),
+            (1, Failure::Stopped("killed".into()), bstr(), at("killed")),
+            (LOOP, budget.clone(), bstr(), at(BUDGET)),
+            (TABLES, budget.clone(), bstr(), at(BUDGET)),
+            (TABLES, script.clone(), bstr(), at(STATICS)),
+            (
+                1,
+                left(Left::Nothing, false, &["f_loop"]),
+                bstr(),
+                Next::Tier(TIER3),
+            ),
+            (
+                TIER3,
+                left(Left::Nothing, false, &["f_loop"]),
+                bstr(),
+                at(RUST_LOOP),
+            ),
+            (TIER3, budget.clone(), bstr(), at(BUDGET)),
+            (
+                TIER3,
+                script.clone(),
+                bstr(),
+                at("tier 3's script does not apply: simp failed"),
+            ),
+            (
+                TIER3,
+                left(Left::Memory, false, &[]),
+                statics.clone(),
+                at(STATICS),
+            ),
+            (TIER3, left(Left::Memory, false, &[]), bstr(), at(MEMORY)),
+            (1, left(Left::Memory, true, &[]), bstr(), at(STATICS)),
+            (1, budget.clone(), statics, at(STATICS)),
+            (MERGED, budget, bstr(), at(BUDGET)),
+            (
+                MERGED,
+                script,
+                bstr(),
+                at("tier 2m's script does not apply: simp failed"),
+            ),
+            (MERGED, left(Left::CString, false, &[]), bstr(), at(CSTR)),
+            (
+                MERGED,
+                left(Left::Nothing, false, &[]),
+                cstr_only(),
+                at(CSTR),
+            ),
+            (MERGED, left(Left::Memory, false, &[]), bstr(), at(MEMORY)),
+            (MERGED, left(Left::Nothing, false, &[]), bstr(), at(ARITH)),
+        ];
+        for (tier, failure, r, want) in cases {
+            assert_eq!(decide(tier, &failure, &r), want, "tier {tier}, {failure:?}");
+        }
+    }
+
     /// First errors of the measured run (`lean --json`, the theorem's
     /// first error message), with the tier of the try.
     const FAILURES: &str = include_str!("testdata/failures.json");
