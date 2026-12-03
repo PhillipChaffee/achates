@@ -38,6 +38,42 @@ fn lean_ty(s: &Shape) -> String {
     }
 }
 
+/// The body of a reader that picks one of `kind`'s formats by index and
+/// sets up the arguments it asks for.
+fn format_reader(kind: format::Kind) -> String {
+    let mut b = String::from("  match ← fmtIndex with\n");
+    for (k, f) in kind.formats().iter().enumerate() {
+        format_case(&mut b, kind, k, f);
+    }
+    b.push_str("  | _ => bad \"format index\"");
+    b
+}
+
+/// The arm `k` of [`format_reader`], for the format `f`.
+fn format_case(b: &mut String, kind: format::Kind, k: usize, f: &str) {
+    let bytes: Vec<String> = f.bytes().map(|x| x.to_string()).collect();
+    let _ = writeln!(
+        b,
+        "  | {k} => do\n    let p ← fmtString [{}]",
+        bytes.join(", ")
+    );
+    let mut vargs = Vec::new();
+    if kind == format::Kind::Printf {
+        for (i, a) in format::printf_args(f).into_iter().enumerate() {
+            let (rd, v) = lean_format_arg(a, &format!("x{i}"));
+            let _ = writeln!(b, "    let x{i} ← {rd}");
+            vargs.push(format!("({v})"));
+        }
+    }
+    for (i, t) in format::scanf_targets(f).into_iter().enumerate() {
+        if kind == format::Kind::Scanf {
+            let _ = writeln!(b, "    let x{i} ← slot \"{}\" {}", t.pointee, t.size);
+            vargs.push(format!("x{i}"));
+        }
+    }
+    let _ = writeln!(b, "    setVargs [{}]\n    pure p", vargs.join(", "));
+}
+
 /// The Lean term that reads one format argument and the `VArg` it is.
 fn lean_format_arg(a: format::Arg, x: &str) -> (String, String) {
     match a {
@@ -93,34 +129,7 @@ impl Lean {
             Shape::Slot { .. } => "  pure Ptr.null".to_owned(),
             Shape::VaList => "  vaList".to_owned(),
             Shape::StrList { .. } => "  strList".to_owned(),
-            Shape::Format(kind) => {
-                let mut b = String::from("  match ← fmtIndex with\n");
-                for (k, f) in kind.formats().iter().enumerate() {
-                    let bytes: Vec<String> = f.bytes().map(|x| x.to_string()).collect();
-                    let _ = writeln!(
-                        b,
-                        "  | {k} => do\n    let p ← fmtString [{}]",
-                        bytes.join(", ")
-                    );
-                    let mut vargs = Vec::new();
-                    if *kind == format::Kind::Printf {
-                        for (i, a) in format::printf_args(f).into_iter().enumerate() {
-                            let (rd, v) = lean_format_arg(a, &format!("x{i}"));
-                            let _ = writeln!(b, "    let x{i} ← {rd}");
-                            vargs.push(format!("({v})"));
-                        }
-                    }
-                    for (i, t) in format::scanf_targets(f).into_iter().enumerate() {
-                        if *kind == format::Kind::Scanf {
-                            let _ = writeln!(b, "    let x{i} ← slot \"{}\" {}", t.pointee, t.size);
-                            vargs.push(format!("x{i}"));
-                        }
-                    }
-                    let _ = writeln!(b, "    setVargs [{}]\n    pure p", vargs.join(", "));
-                }
-                b.push_str("  | _ => bad \"format index\"");
-                b
-            }
+            Shape::Format(kind) => format_reader(*kind),
             Shape::Struct { size, fields, .. } => {
                 let mut b = format!("  let mut a := Agg'.zero {size}\n");
                 for f in fields {
@@ -763,6 +772,37 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
         format!("{function}({})", args.join(", "))
     };
     let ret = plan.ret.as_ref().map(|s| (s.c_type(), g.observer(s)));
+    let mut s = c_prelude(includes, plan);
+    s.push('\n');
+    s.push_str(&g.defs);
+    if let Some(kind) = formatted {
+        s.push_str(&c_format_call(function, plan, kind, &args, &decls));
+    }
+    let _ = write!(
+        s,
+        "static void ck_case(int expect_abort)\n{{\n    ck_nslots = 0;\n{read}    if (expect_abort) {{\n        fflush(stdout);\n        pid_t pid = fork();\n        if (pid < 0)\n            ck_die(\"fork failed\");\n        if (pid == 0) {{\n            alarm(CK_SECONDS - 1);\n            if (!freopen(\"/dev/null\", \"w\", stderr))\n                _exit(4);\n            (void){call};\n            _exit(0);\n        }}\n        int st = 0;\n        waitpid(pid, &st, 0);\n        if (WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT)\n            fputs(\"aborted\", stdout);\n        else if (WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM)\n            fputs(\"timeout\", stdout);\n        else if (WIFSIGNALED(st))\n            printf(\"signal %d\", WTERMSIG(st));\n        else\n            fputs(\"returned\", stdout);\n        return;\n    }}\n"
+    );
+    if let Some((ty, o)) = &ret {
+        // The function may return `const char *`; the harness only reads it.
+        let cast = if matches!(plan.ret, Some(Shape::CStr)) {
+            "(char *)"
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            s,
+            "    {ty} r = {cast}{call};\n    fputs(\"ok ret=\", stdout);\n    {o}(r);"
+        );
+    } else {
+        let _ = writeln!(s, "    {call};\n    fputs(\"ok\", stdout);");
+    }
+    s.push_str(&after);
+    s.push_str("    ck_obs_inputs();\n    ck_obs_slots();\n}\n");
+    s
+}
+
+/// The top of the harness: what it includes and the runtime it shares.
+fn c_prelude(includes: &[String], plan: &Plan) -> String {
     // The harness uses POSIX (fork, alarm, clock_gettime), and the first
     // header anything includes fixes what the C library declares.
     let mut s = String::from(
@@ -779,34 +819,6 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
     }
     let _ = writeln!(s, "#define CK_SECONDS {CK_SECONDS}");
     s.push_str(C_RUNTIME);
-    s.push('\n');
-    s.push_str(&g.defs);
-    if let Some(kind) = formatted {
-        s.push_str(&c_format_call(function, plan, kind, &args, &decls));
-    }
-    let _ = write!(
-        s,
-        "static void ck_case(int expect_abort)\n{{\n    ck_nslots = 0;\n{read}    if (expect_abort) {{\n        fflush(stdout);\n        pid_t pid = fork();\n        if (pid < 0)\n            ck_die(\"fork failed\");\n        if (pid == 0) {{\n            alarm(CK_SECONDS - 1);\n            if (!freopen(\"/dev/null\", \"w\", stderr))\n                _exit(4);\n            (void){call};\n            _exit(0);\n        }}\n        int st = 0;\n        waitpid(pid, &st, 0);\n        if (WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT)\n            fputs(\"aborted\", stdout);\n        else if (WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM)\n            fputs(\"timeout\", stdout);\n        else if (WIFSIGNALED(st))\n            printf(\"signal %d\", WTERMSIG(st));\n        else\n            fputs(\"returned\", stdout);\n        return;\n    }}\n"
-    );
-    match &ret {
-        Some((ty, o)) => {
-            // The function may return `const char *`; the harness only reads it.
-            let cast = if matches!(plan.ret, Some(Shape::CStr)) {
-                "(char *)"
-            } else {
-                ""
-            };
-            let _ = writeln!(
-                s,
-                "    {ty} r = {cast}{call};\n    fputs(\"ok ret=\", stdout);\n    {o}(r);"
-            );
-        }
-        None => {
-            let _ = writeln!(s, "    {call};\n    fputs(\"ok\", stdout);");
-        }
-    }
-    s.push_str(&after);
-    s.push_str("    ck_obs_inputs();\n    ck_obs_slots();\n}\n");
     s
 }
 
@@ -825,24 +837,10 @@ fn c_format_call(
         .as_ref()
         .map_or_else(|| "void".to_owned(), Shape::c_type);
     let ret_kw = if ret == "void" { "" } else { "return " };
-    let mut s = String::new();
-    let target = if plan.variadic {
-        function.to_owned()
+    let (mut s, target) = if plan.variadic {
+        (String::new(), function)
     } else {
-        let last = args.last().cloned().unwrap_or_default();
-        let _ = write!(
-            s,
-            "static {ret} ck_vcall({}, ...)\n{{\n    va_list ap;\n    va_start(ap, {last});\n    {}{function}({}, ap);\n    va_end(ap);\n{}}}\n\n",
-            decls.join(", "),
-            if ret == "void" {
-                String::new()
-            } else {
-                format!("{ret} r = ")
-            },
-            args.join(", "),
-            if ret == "void" { "" } else { "    return r;\n" },
-        );
-        "ck_vcall".to_owned()
+        (c_vcall(function, &ret, args, decls), "ck_vcall")
     };
     let _ = write!(
         s,
@@ -851,28 +849,7 @@ fn c_format_call(
     );
     for (k, f) in kind.formats().iter().enumerate() {
         let _ = writeln!(s, "    case {k}: {{");
-        let mut extra = Vec::new();
-        if kind == format::Kind::Scanf {
-            for (i, t) in format::scanf_targets(f).into_iter().enumerate() {
-                let _ = writeln!(s, "        unsigned char *x{i} = ck_slot({});", t.size);
-                extra.push(format!("({} *)x{i}", t.pointee));
-            }
-        }
-        let printf = if kind == format::Kind::Printf {
-            format::printf_args(f)
-        } else {
-            Vec::new()
-        };
-        for (i, a) in printf.into_iter().enumerate() {
-            let read = match a {
-                format::Arg::Double => "ck_f64()".to_owned(),
-                format::Arg::Str => "ck_cstr()".to_owned(),
-                _ if a.int().is_some_and(|x| x.1) => format!("({})ck_sint()", a.c_type()),
-                _ => format!("({})ck_uint()", a.c_type()),
-            };
-            let _ = writeln!(s, "        {} x{i} = {read};", a.c_type());
-            extra.push(format!("x{i}"));
-        }
+        let extra = c_format_args(&mut s, kind, f);
         let all: Vec<String> = args.iter().cloned().chain(extra).collect();
         let _ = writeln!(s, "        {ret_kw}{target}({});", all.join(", "));
         if ret == "void" {
@@ -886,4 +863,48 @@ fn c_format_call(
     }
     s.push_str("}\n\n");
     s
+}
+
+/// `ck_vcall`: passes its `...` on to `function` as a `va_list`.
+fn c_vcall(function: &str, ret: &str, args: &[String], decls: &[String]) -> String {
+    let last = args.last().cloned().unwrap_or_default();
+    format!(
+        "static {ret} ck_vcall({}, ...)\n{{\n    va_list ap;\n    va_start(ap, {last});\n    {}{function}({}, ap);\n    va_end(ap);\n{}}}\n\n",
+        decls.join(", "),
+        if ret == "void" {
+            String::new()
+        } else {
+            format!("{ret} r = ")
+        },
+        args.join(", "),
+        if ret == "void" { "" } else { "    return r;\n" },
+    )
+}
+
+/// Writes to `s` the reads of the arguments the format `f` asks for, and
+/// returns how to pass them.
+fn c_format_args(s: &mut String, kind: format::Kind, f: &str) -> Vec<String> {
+    let mut extra = Vec::new();
+    if kind == format::Kind::Scanf {
+        for (i, t) in format::scanf_targets(f).into_iter().enumerate() {
+            let _ = writeln!(s, "        unsigned char *x{i} = ck_slot({});", t.size);
+            extra.push(format!("({} *)x{i}", t.pointee));
+        }
+    }
+    let printf = if kind == format::Kind::Printf {
+        format::printf_args(f)
+    } else {
+        Vec::new()
+    };
+    for (i, a) in printf.into_iter().enumerate() {
+        let read = match a {
+            format::Arg::Double => "ck_f64()".to_owned(),
+            format::Arg::Str => "ck_cstr()".to_owned(),
+            _ if a.int().is_some_and(|x| x.1) => format!("({})ck_sint()", a.c_type()),
+            _ => format!("({})ck_uint()", a.c_type()),
+        };
+        let _ = writeln!(s, "        {} x{i} = {read};", a.c_type());
+        extra.push(format!("x{i}"));
+    }
+    extra
 }

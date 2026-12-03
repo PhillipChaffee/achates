@@ -7,6 +7,7 @@ mod format;
 mod harness;
 mod input;
 mod mutate;
+mod process;
 mod report;
 mod shape;
 
@@ -15,9 +16,8 @@ mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
-use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -32,6 +32,7 @@ use crate::ir::{ExprKind, Origin};
 use crate::tools;
 use compare::Class;
 use input::{Dictionary, Gen};
+use process::{IDLE, Ran, Runner, c_runner, first_error, run_limited};
 pub(crate) use report::{FnResult, Report, Status};
 use shape::{Plan, Shapes};
 
@@ -148,80 +149,6 @@ struct Target<'a> {
     cwd: PathBuf,
 }
 
-struct Ran {
-    stdout: String,
-    stderr: String,
-    /// `None` when the process was killed for running too long.
-    code: Option<i32>,
-    signal: Option<i32>,
-    timed_out: bool,
-}
-
-/// Sends SIGKILL to every process in the group `id` leads.
-fn kill_group(id: u32) {
-    let _ = Command::new("kill")
-        .args(["-KILL", "--", &format!("-{id}")])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
-}
-
-/// Runs a command with its output in files, so that a process that fills a
-/// pipe cannot block. It is killed when it runs longer than `limit`, or
-/// when its output does not grow for `idle`.
-fn run_limited(
-    cmd: &mut Command,
-    scratch: &Path,
-    limit: Duration,
-    idle: Option<Duration>,
-) -> Result<Ran> {
-    use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
-    let (out_path, err_path) = (
-        scratch.with_extension("stdout"),
-        scratch.with_extension("stderr"),
-    );
-    let out =
-        File::create(&out_path).with_context(|| format!("creating {}", out_path.display()))?;
-    let err =
-        File::create(&err_path).with_context(|| format!("creating {}", err_path.display()))?;
-    let mut child = cmd
-        .stdin(Stdio::null())
-        .stdout(Stdio::from(out))
-        .stderr(Stdio::from(err))
-        // Its own process group, so that a child it forked (the harness
-        // runs a call expected to abort in one) dies with it.
-        .process_group(0)
-        .spawn()
-        .with_context(|| format!("starting {}", cmd.get_program().display()))?;
-    let start = Instant::now();
-    let (mut grew, mut size) = (start, 0);
-    let mut timed_out = false;
-    let status = loop {
-        if let Some(s) = child.try_wait()? {
-            break s;
-        }
-        let now = std::fs::metadata(&out_path).map_or(0, |m| m.len());
-        if now != size {
-            (grew, size) = (Instant::now(), now);
-        }
-        if start.elapsed() > limit || idle.is_some_and(|d| grew.elapsed() > d) {
-            timed_out = true;
-            kill_group(child.id());
-            break child.wait()?;
-        }
-        std::thread::sleep(Duration::from_millis(2));
-    };
-    // Whatever the leader left behind in its group goes too.
-    kill_group(child.id());
-    Ok(Ran {
-        stdout: std::fs::read_to_string(&out_path).unwrap_or_default(),
-        stderr: String::from_utf8_lossy(&std::fs::read(&err_path).unwrap_or_default()).into_owned(),
-        code: status.code(),
-        signal: status.signal(),
-        timed_out,
-    })
-}
-
 fn put(path: &Path, text: &str) -> Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
@@ -256,6 +183,30 @@ fn own_cflags(e: &Entry) -> Vec<String> {
     out
 }
 
+impl Dictionary {
+    /// Adds the constant `e` is, if any; returns the name it calls directly.
+    fn note<'e>(&mut self, e: &'e ExprKind) -> Option<&'e str> {
+        match e {
+            ExprKind::StringLit(b) if !b.is_empty() && b.len() <= 24 => {
+                self.strings.push(b.clone());
+            }
+            ExprKind::IntLit(v) => self.ints.push(i128::try_from(*v).unwrap_or(0)),
+            ExprKind::CharLit(v) => {
+                self.ints.push(i128::from(*v));
+                if let Ok(b) = u8::try_from(*v & 0xff) {
+                    self.strings.push(vec![b]);
+                }
+            }
+            ExprKind::EnumConst { value, .. } => self.ints.push(*value),
+            ExprKind::Call {
+                direct: Some(name), ..
+            } => return Some(name),
+            _ => {}
+        }
+        None
+    }
+}
+
 /// Constants in the function and in what it calls, for the generator.
 fn dictionary(a: &Analysis, key: &str) -> Dictionary {
     let mut d = Dictionary::default();
@@ -268,24 +219,10 @@ fn dictionary(a: &Analysis, key: &str) -> Dictionary {
         let Some((f, _, _)) = a.function(&k) else {
             continue;
         };
-        for_each_expr(&f.body, &mut |e| match &e.kind {
-            ExprKind::StringLit(b) if !b.is_empty() && b.len() <= 24 => d.strings.push(b.clone()),
-            ExprKind::IntLit(v) => d.ints.push(i128::try_from(*v).unwrap_or(0)),
-            ExprKind::CharLit(v) => {
-                d.ints.push(i128::from(*v));
-                if let Ok(b) = u8::try_from(*v & 0xff) {
-                    d.strings.push(vec![b]);
-                }
+        for_each_expr(&f.body, &mut |e| {
+            if let Some(callee) = d.note(&e.kind) {
+                todo.extend(a.resolve(&k, callee));
             }
-            ExprKind::EnumConst { value, .. } => d.ints.push(*value),
-            ExprKind::Call {
-                direct: Some(name), ..
-            } => {
-                if let Some(c) = a.resolve(&k, name) {
-                    todo.push(c);
-                }
-            }
-            _ => {}
         });
     }
     d.strings.sort();
@@ -341,133 +278,6 @@ fn module_name(index: usize, name: &str) -> String {
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
         .collect();
     format!("F{index}_{safe}")
-}
-
-fn first_error(text: &str) -> String {
-    text.lines()
-        .find(|l| l.contains("error"))
-        .or_else(|| text.lines().find(|l| !l.trim().is_empty()))
-        .unwrap_or("no diagnostic")
-        .trim()
-        .chars()
-        .take(300)
-        .collect()
-}
-
-/// Most address space a Lean driver or a C harness may use, in KiB: an
-/// input that makes either hold more is reported as a crash of that input
-/// instead of taking the machine's memory from the other jobs.
-const MEMORY_KIB: u64 = 4 << 20;
-
-/// One of the two programs that run a function on input lines.
-struct Runner<'a> {
-    /// `c` or `lean`: names its files and its crashes.
-    tag: &'static str,
-    prog: &'a Path,
-    /// Arguments before the input file.
-    args: &'a [&'a str],
-    /// The longest single call, in milliseconds, of the runs that reported
-    /// it (the C harness does when it finishes).
-    slowest: std::cell::Cell<u64>,
-}
-
-impl Runner<'_> {
-    /// Runs the program over the lines of `input` and returns its line per
-    /// index. An input on which it crashes, or prints nothing for `idle`,
-    /// is recorded as a crash, and the run continues after it unless
-    /// `stop_at_crash`.
-    fn run(
-        &self,
-        dir: &Path,
-        input: &[(usize, String)],
-        limit: Duration,
-        idle: Duration,
-        stop_at_crash: bool,
-    ) -> Result<BTreeMap<usize, String>> {
-        let mut results = BTreeMap::new();
-        let mut rest: &[(usize, String)] = input;
-        while !rest.is_empty() {
-            let path = dir.join(format!("{}.in", self.tag));
-            let mut text = String::new();
-            for (i, l) in rest {
-                let _ = writeln!(text, "{i} {l}");
-            }
-            put(&path, &text)?;
-            let mut cmd = Command::new("/bin/sh");
-            cmd.arg("-c")
-                // The CPU limit holds in every process the program forks,
-                // whatever happens to this one.
-                .arg(format!(
-                    "ulimit -v {MEMORY_KIB} && ulimit -t {} && exec \"$0\" \"$@\"",
-                    limit.as_secs() + 1
-                ))
-                .arg(self.prog)
-                .args(self.args)
-                .arg(&path);
-            let ran = run_limited(&mut cmd, &dir.join(self.tag), limit, Some(idle))?;
-            for l in ran.stderr.lines() {
-                if let Some(ms) = l.strip_prefix("ck_max_ms=").and_then(|v| v.parse().ok()) {
-                    self.slowest.set(self.slowest.get().max(ms));
-                }
-            }
-            let mut done = 0;
-            for l in ran.stdout.lines() {
-                let Some((i, r)) = l.split_once(' ') else {
-                    continue;
-                };
-                if let (Ok(i), Some((want, _))) = (i.parse::<usize>(), rest.get(done))
-                    && i == *want
-                {
-                    results.insert(i, r.to_owned());
-                    done += 1;
-                }
-            }
-            if ran.code == Some(0) && !ran.timed_out {
-                break;
-            }
-            // SIGALRM is the harness's own limit per call, SIGXCPU the CPU
-            // limit set above.
-            let timeout = ran.timed_out || matches!(ran.signal, Some(14 | 24));
-            let how = if ran.timed_out {
-                format!(
-                    "printed nothing for {} s or ran past {} s",
-                    idle.as_secs(),
-                    limit.as_secs()
-                )
-            } else if let Some(s) = ran.signal {
-                format!("was killed by signal {s}")
-            } else {
-                format!(
-                    "exited with status {}: {}",
-                    ran.code.unwrap_or(-1),
-                    first_error(&ran.stderr)
-                )
-            };
-            // The line of the input being run was cut off or never begun.
-            if let Some((i, _)) = rest.get(done) {
-                let kind = if timeout { "timeout" } else { "crash" };
-                results.insert(*i, format!("{kind}: the {} program {how}", self.tag));
-            }
-            if stop_at_crash {
-                break;
-            }
-            rest = rest.get(done + 1..).unwrap_or(&[]);
-        }
-        Ok(results)
-    }
-}
-
-/// How long a program may print nothing before the input it is on counts
-/// as a crash. The C harness ends a call itself after `CK_SECONDS`.
-const IDLE: Duration = Duration::from_secs(30);
-
-fn c_runner(bin: &Path) -> Runner<'_> {
-    Runner {
-        tag: "c",
-        prog: bin,
-        args: &[],
-        slowest: std::cell::Cell::new(0),
-    }
 }
 
 struct Ctx<'a> {
@@ -561,11 +371,7 @@ impl Ctx<'_> {
             for _ in 0..self.opts.jobs.max(1) {
                 s.spawn(|| {
                     while let Some(t) = targets.get(next.fetch_add(1, Ordering::Relaxed)) {
-                        let began = Instant::now();
-                        let mut r = self.check_one(t);
-                        if let Ok(r) = &mut r {
-                            r.seconds = began.elapsed().as_secs_f64();
-                        }
+                        let r = self.check_timed(t);
                         if let Ok(mut d) = done.lock() {
                             d.push((t.row.key.clone(), r));
                         }
@@ -577,6 +383,14 @@ impl Ctx<'_> {
         // never seen here.
         done.into_inner()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// [`Self::check_one`], with the time it took.
+    fn check_timed(&self, t: &Target<'_>) -> Result<FnResult> {
+        let began = Instant::now();
+        let mut r = self.check_one(t)?;
+        r.seconds = began.elapsed().as_secs_f64();
+        Ok(r)
     }
 
     fn check_one(&self, t: &Target<'_>) -> Result<FnResult> {
@@ -599,78 +413,57 @@ impl Ctx<'_> {
             .collect();
         let lean = self.run_lean(t, &dir, &cases)?;
         res.inputs = cases.len();
-        let mut bad: BTreeMap<usize, String> = BTreeMap::new();
-        let mut c_input = Vec::new();
-        for (i, (case, l)) in cases.iter().zip(&lean).enumerate() {
-            res.layout_dependent += usize::from(compare::depends_on_layout(l));
-            match compare::class(l) {
-                Class::Ok => c_input.push((i, format!("R {case}"))),
-                Class::Aborts => c_input.push((i, format!("A {case}"))),
-                Class::Undefined => res.undefined += 1,
-                Class::Unsupported => res.unsupported += 1,
-                // Running out of fuel is a failure of the check, not an
-                // input outside the contract: every case must finish.
-                Class::OutOfFuel | Class::Broken => {
-                    bad.insert(i, "not run".to_owned());
-                }
-            }
+        let (c_input, mut bad) = sort_cases(&mut res, &cases, &lean);
+        if !c_input.is_empty() && !self.run_c(t, &dir, &c_input, &lean, &mut res, &mut bad)? {
+            return Ok(res);
         }
-        if !c_input.is_empty() {
-            let bin = match self.compile(t, &dir, None, false)? {
-                Ok(b) => b,
-                Err(e) => {
-                    res.status = Status::NotCheckable;
-                    res.reasons = vec![format!("the generated C harness does not compile: {e}")];
-                    return Ok(res);
-                }
-            };
-            let started = Instant::now();
-            let runner = c_runner(&bin);
-            let c = runner.run(&dir, &c_input, Duration::from_hours(1), IDLE, false)?;
-            let took = started.elapsed();
-            let slowest = Duration::from_millis(runner.slowest.get());
-            for (i, _) in &c_input {
-                let l = lean.get(*i).map_or("", String::as_str);
-                let r = c.get(i).map_or("no result", String::as_str);
-                if !compare::agree(l, r) {
-                    bad.insert(*i, r.to_owned());
-                } else if compare::class(l) == Class::Ok {
-                    res.compared += 1;
-                } else {
-                    res.aborts += 1;
-                }
-            }
-            if bad.is_empty() && self.opts.mutants > 0 {
-                // A planted bug may loop for ever; give each mutant a few
-                // times what the original needed.
-                let limit = took * 10 + Duration::from_secs(5);
-                res.mutants = Some(self.mutants(t, &dir, &c_input, &lean, limit, slowest)?);
-            }
-        }
-        res.disagreements = bad.len();
-        res.first = bad
-            .into_iter()
-            .next()
-            .map(|(index, c)| report::Disagreement {
-                index,
-                input: cases.get(index).cloned().unwrap_or_default(),
-                lean: lean.get(index).cloned().unwrap_or_default(),
-                c,
-            });
-        res.status = if res.disagreements > 0 {
-            Status::Disagrees
-        } else if res.compared + res.aborts == 0 {
-            res.reasons = vec![format!(
-                "no generated input has a defined result in the model ({} undefined, {} unsupported of {})",
-                res.undefined, res.unsupported, res.inputs
-            )];
-            Status::NotCheckable
-        } else if res.mutants.as_ref().is_some_and(|m| m.caught > 0) {
-            Status::CheckedSensitive
-        } else {
-            Status::CheckedNotShownSensitive
-        };
+        finish(&mut res, bad, &cases, &lean);
         Ok(res)
+    }
+
+    /// Builds the C harness, runs it on the inputs `c_input`, compares,
+    /// and plants bugs when everything agreed. False when the harness does
+    /// not compile, which `res` then says.
+    fn run_c(
+        &self,
+        t: &Target<'_>,
+        dir: &Path,
+        c_input: &[(usize, String)],
+        lean: &[String],
+        res: &mut FnResult,
+        bad: &mut BTreeMap<usize, String>,
+    ) -> Result<bool> {
+        let bin = match self.compile(t, dir, None, false)? {
+            Ok(b) => b,
+            Err(e) => {
+                res.status = Status::NotCheckable;
+                res.reasons = vec![format!("the generated C harness does not compile: {e}")];
+                return Ok(false);
+            }
+        };
+        let started = Instant::now();
+        let runner = c_runner(&bin);
+        let c = runner.run(dir, c_input, Duration::from_hours(1), IDLE, false)?;
+        let took = started.elapsed();
+        let slowest = Duration::from_millis(runner.slowest.get());
+        for (i, _) in c_input {
+            let l = lean.get(*i).map_or("", String::as_str);
+            let r = c.get(i).map_or("no result", String::as_str);
+            if !compare::agree(l, r) {
+                bad.insert(*i, r.to_owned());
+            } else if compare::class(l) == Class::Ok {
+                res.compared += 1;
+            } else {
+                res.aborts += 1;
+            }
+        }
+        if bad.is_empty() && self.opts.mutants > 0 {
+            // A planted bug may loop for ever; give each mutant a few times
+            // what the original needed.
+            let limit = took * 10 + Duration::from_secs(5);
+            res.mutants = Some(self.mutants(t, dir, c_input, lean, limit, slowest)?);
+        }
+        Ok(true)
     }
 
     /// `Some(argument)` when the mutated copy preprocesses to the same text
@@ -704,6 +497,43 @@ impl Ctx<'_> {
         }))
     }
 
+    /// Builds and runs `mutant`, a change to the region `r`, and records what
+    /// came of it in `out`.
+    fn try_mutant(
+        &self,
+        t: &Target<'_>,
+        trial: &Trial<'_>,
+        index: usize,
+        r: &Region,
+        mutant: &mutate::Mutant,
+        out: &mut report::Mutants,
+    ) -> Result<()> {
+        let mdir = trial.dir.join(format!("m{index}"));
+        let base = r
+            .file
+            .file_name()
+            .map_or_else(|| "source.c".into(), |n| n.to_string_lossy().into_owned());
+        let copy = mdir.join(&base);
+        put(&copy, &mutant.source)?;
+        // A change the preprocessor drops (in an `#if` branch this build
+        // does not take) cannot change behaviour: set aside, with that as
+        // the argument, instead of being run.
+        if let Some(same) =
+            self.unchanged_after_preprocessing(t, trial.dir, &mdir, &r.file, &copy)?
+        {
+            out.equivalent.push(survivor(r, mutant, Some(same)));
+        } else if let Ok(bin) = self.compile(t, &mdir, Some((&r.file, &copy)), false)? {
+            out.compiled += 1;
+            let c = c_runner(&bin).run(&mdir, trial.c_input, trial.limit, IDLE, true)?;
+            match trial.judge(&c, out) {
+                Verdict::Caught => out.caught += 1,
+                Verdict::Survived(note) => out.survivors.push(survivor(r, mutant, note)),
+            }
+        }
+        let _ = std::fs::remove_dir_all(&mdir);
+        Ok(())
+    }
+
     fn mutants(
         &self,
         t: &Target<'_>,
@@ -733,79 +563,137 @@ impl Ctx<'_> {
             list.extend(ms.into_iter().map(|m| (r, m)));
         }
         out.generated = list.len();
+        let trial = Trial {
+            dir,
+            c_input,
+            lean,
+            limit,
+            slowest,
+            timeouts_count,
+        };
         for (k, (r, m)) in list.iter().enumerate() {
-            let mdir = dir.join(format!("m{k}"));
-            let base = r
-                .file
-                .file_name()
-                .map_or_else(|| "source.c".into(), |n| n.to_string_lossy().into_owned());
-            let copy = mdir.join(&base);
-            put(&copy, &m.source)?;
-            // A change the preprocessor drops (in an `#if` branch this build
-            // does not take) cannot change behaviour: set aside, with that
-            // as the argument, instead of being run.
-            if let Some(same) = self.unchanged_after_preprocessing(t, dir, &mdir, &r.file, &copy)? {
-                out.equivalent.push(report::Survivor {
-                    function: r.function.clone(),
-                    file: r.file.display().to_string(),
-                    line: m.line,
-                    column: m.column,
-                    operator: m.operator.to_owned(),
-                    before: m.before.clone(),
-                    after: m.after.clone(),
-                    note: Some(same),
-                });
-                let _ = std::fs::remove_dir_all(&mdir);
-                continue;
-            }
-            let Ok(bin) = self.compile(t, &mdir, Some((&r.file, &copy)), false)? else {
-                let _ = std::fs::remove_dir_all(&mdir);
-                continue;
-            };
-            out.compiled += 1;
-            let c = c_runner(&bin).run(&mdir, c_input, limit, IDLE, true)?;
-            let differ: Vec<&str> = c_input
-                .iter()
-                .map(|(i, _)| {
-                    (
-                        lean.get(*i).map_or("", String::as_str),
-                        c.get(i).map_or("no result", String::as_str),
-                    )
-                })
-                .filter(|(l, r)| !compare::agree(l, r))
-                .map(|(_, r)| r)
-                .collect();
-            let by_value = differ.iter().any(|r| !compare::is_timeout(r));
-            let note = if by_value || differ.is_empty() {
-                None
-            } else if timeouts_count {
-                out.caught_by_timeout += 1;
-                None
-            } else {
-                out.timeouts_not_counted += 1;
-                Some(format!(
-                    "timed out, but the original's slowest call took {} ms",
-                    slowest.as_millis()
-                ))
-            };
-            if by_value || (!differ.is_empty() && note.is_none()) {
-                out.caught += 1;
-            } else {
-                out.survivors.push(report::Survivor {
-                    function: r.function.clone(),
-                    file: r.file.display().to_string(),
-                    line: m.line,
-                    column: m.column,
-                    operator: m.operator.to_owned(),
-                    before: m.before.clone(),
-                    after: m.after.clone(),
-                    note,
-                });
-            }
-            let _ = std::fs::remove_dir_all(&mdir);
+            self.try_mutant(t, &trial, k, r, m, &mut out)?;
         }
         Ok(out)
     }
+}
+
+/// What every mutant of one function is run and judged against.
+struct Trial<'a> {
+    dir: &'a Path,
+    c_input: &'a [(usize, String)],
+    lean: &'a [String],
+    limit: Duration,
+    slowest: Duration,
+    /// A mutant that only times out counts as caught.
+    timeouts_count: bool,
+}
+
+/// Whether the check noticed a mutant.
+enum Verdict {
+    Caught,
+    /// Not caught, with why when it made the C differ all the same.
+    Survived(Option<String>),
+}
+
+impl Trial<'_> {
+    /// What the mutant's results `c` show.
+    fn judge(&self, c: &BTreeMap<usize, String>, out: &mut report::Mutants) -> Verdict {
+        let differ: Vec<&str> = self
+            .c_input
+            .iter()
+            .map(|(i, _)| {
+                (
+                    self.lean.get(*i).map_or("", String::as_str),
+                    c.get(i).map_or("no result", String::as_str),
+                )
+            })
+            .filter(|(l, r)| !compare::agree(l, r))
+            .map(|(_, r)| r)
+            .collect();
+        if differ.iter().any(|r| !compare::is_timeout(r)) {
+            return Verdict::Caught;
+        }
+        if differ.is_empty() {
+            return Verdict::Survived(None);
+        }
+        if self.timeouts_count {
+            out.caught_by_timeout += 1;
+            return Verdict::Caught;
+        }
+        out.timeouts_not_counted += 1;
+        Verdict::Survived(Some(format!(
+            "timed out, but the original's slowest call took {} ms",
+            self.slowest.as_millis()
+        )))
+    }
+}
+
+/// The record of the mutant `m` of `r` that was not caught.
+fn survivor(r: &Region, m: &mutate::Mutant, note: Option<String>) -> report::Survivor {
+    report::Survivor {
+        function: r.function.clone(),
+        file: r.file.display().to_string(),
+        line: m.line,
+        column: m.column,
+        operator: m.operator.to_owned(),
+        before: m.before.clone(),
+        after: m.after.clone(),
+        note,
+    }
+}
+
+/// Sorts the inputs by the model's result: those to run on the C side,
+/// as harness lines, and those that already failed the check.
+fn sort_cases(
+    res: &mut FnResult,
+    cases: &[String],
+    lean: &[String],
+) -> (Vec<(usize, String)>, BTreeMap<usize, String>) {
+    let mut bad: BTreeMap<usize, String> = BTreeMap::new();
+    let mut c_input = Vec::new();
+    for (i, (case, l)) in cases.iter().zip(lean).enumerate() {
+        res.layout_dependent += usize::from(compare::depends_on_layout(l));
+        match compare::class(l) {
+            Class::Ok => c_input.push((i, format!("R {case}"))),
+            Class::Aborts => c_input.push((i, format!("A {case}"))),
+            Class::Undefined => res.undefined += 1,
+            Class::Unsupported => res.unsupported += 1,
+            // Running out of fuel is a failure of the check, not an input
+            // outside the contract: every case must finish.
+            Class::OutOfFuel | Class::Broken => {
+                bad.insert(i, "not run".to_owned());
+            }
+        }
+    }
+    (c_input, bad)
+}
+
+/// Records the disagreements and the status they and the counts give.
+fn finish(res: &mut FnResult, bad: BTreeMap<usize, String>, cases: &[String], lean: &[String]) {
+    res.disagreements = bad.len();
+    res.first = bad
+        .into_iter()
+        .next()
+        .map(|(index, c)| report::Disagreement {
+            index,
+            input: cases.get(index).cloned().unwrap_or_default(),
+            lean: lean.get(index).cloned().unwrap_or_default(),
+            c,
+        });
+    res.status = if res.disagreements > 0 {
+        Status::Disagrees
+    } else if res.compared + res.aborts == 0 {
+        res.reasons = vec![format!(
+            "no generated input has a defined result in the model ({} undefined, {} unsupported of {})",
+            res.undefined, res.unsupported, res.inputs
+        )];
+        Status::NotCheckable
+    } else if res.mutants.as_ref().is_some_and(|m| m.caught > 0) {
+        Status::CheckedSensitive
+    } else {
+        Status::CheckedNotShownSensitive
+    };
 }
 
 fn lake(dir: &Path, args: &[&str]) -> Result<Ran> {

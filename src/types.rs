@@ -1076,7 +1076,10 @@ pub(crate) mod tests {
             int128_bits: None,
             ..x86_64()
         });
-        assert_eq!(reason(&mut narrow, "__int128"), "__int128 on a target without it");
+        assert_eq!(
+            reason(&mut narrow, "__int128"),
+            "__int128 on a target without it"
+        );
     }
 
     #[test]
@@ -1090,13 +1093,22 @@ pub(crate) mod tests {
             ("size_t int", "type specifiers mixed with a named type"),
             ("const", "no type specifier"),
             ("*", "no type specifier"),
-            ("struct *", "expected a tag name after `struct`, found Some(Star)"),
-            ("signed unsigned", "unrecognised builtin type `signed unsigned`"),
+            (
+                "struct *",
+                "expected a tag name after `struct`, found Some(Star)",
+            ),
+            (
+                "signed unsigned",
+                "unrecognised builtin type `signed unsigned`",
+            ),
             ("short long", "unrecognised builtin type `short long`"),
             ("void int", "unrecognised builtin type `void int`"),
             ("int x", "unexpected Ident(\"x\") after type"),
             ("int (*)(int; ", "unexpected `;` in type"),
-            ("int (*)(int x)", "expected `,` or `)` in parameters, found Some(Ident(\"x\"))"),
+            (
+                "int (*)(int x)",
+                "expected `,` or `)` in parameters, found Some(Ident(\"x\"))",
+            ),
             ("int __attribute__((packed))", "type attribute `packed`"),
             ("int __attribute__((x)", "unbalanced attribute"),
         ] {

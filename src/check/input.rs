@@ -162,6 +162,25 @@ impl<'d> Gen<'d> {
         out
     }
 
+    /// Appends to `out` one piece of fresh text of the kind `mode` picks.
+    fn fresh_piece(&mut self, mode: u64, out: &mut Vec<u8>) {
+        match mode {
+            0 => out.push(self.rng.next().to_le_bytes().first().copied().unwrap_or(0)),
+            1 => out.push(0x20 + u8::try_from(self.rng.below(95)).unwrap_or(0)),
+            2 => out.push(self.rng.pick(BYTES).unwrap_or(b' ')),
+            3 => out.extend_from_slice(self.rng.pick(UTF8).unwrap_or(b"a")),
+            // Words from the function's own constants, joined by bytes
+            // that often separate them.
+            _ if !self.dict.strings.is_empty() && self.rng.chance(2, 3) => {
+                let i =
+                    usize::try_from(self.rng.below(self.dict.strings.len() as u64)).unwrap_or(0);
+                out.extend_from_slice(self.dict.strings.get(i).map_or(&[], Vec::as_slice));
+            }
+            _ if self.rng.chance(1, 2) => out.push(self.rng.pick(BYTES).unwrap_or(b' ')),
+            _ => out.push(b'a' + u8::try_from(self.rng.below(26)).unwrap_or(0)),
+        }
+    }
+
     fn fresh_bytes(&mut self) -> Vec<u8> {
         if self.rng.chance(1, if self.numeric { 2 } else { 12 }) {
             return self.number();
@@ -170,25 +189,7 @@ impl<'d> Gen<'d> {
         let mode = self.rng.below(6);
         let mut out = Vec::new();
         while (out.len() as u64) < n {
-            match mode {
-                0 => out.push(self.rng.next().to_le_bytes().first().copied().unwrap_or(0)),
-                1 => out.push(0x20 + u8::try_from(self.rng.below(95)).unwrap_or(0)),
-                2 => out.push(self.rng.pick(BYTES).unwrap_or(b' ')),
-                3 => out.extend_from_slice(self.rng.pick(UTF8).unwrap_or(b"a")),
-                _ => {
-                    // Words from the function's own constants, joined by
-                    // bytes that often separate them.
-                    if !self.dict.strings.is_empty() && self.rng.chance(2, 3) {
-                        let i = usize::try_from(self.rng.below(self.dict.strings.len() as u64))
-                            .unwrap_or(0);
-                        out.extend_from_slice(self.dict.strings.get(i).map_or(&[], Vec::as_slice));
-                    } else if self.rng.chance(1, 2) {
-                        out.push(self.rng.pick(BYTES).unwrap_or(b' '));
-                    } else {
-                        out.push(b'a' + u8::try_from(self.rng.below(26)).unwrap_or(0));
-                    }
-                }
-            }
+            self.fresh_piece(mode, &mut out);
         }
         // Whole sequences were appended, so the length may overshoot; an
         // exact boundary length matters more than an unbroken last one.
@@ -342,20 +343,8 @@ impl<'d> Gen<'d> {
             Shape::Int { ty, .. } => out.push(self.int(ty.bits, ty.signed)),
             Shape::Float(k) => out.push(self.float(*k)),
             Shape::Bstr => {
-                if self.rng.chance(1, 24) {
-                    out.push("N".into());
-                } else {
-                    let b = self.bytes(true);
-                    // Room past the contents matters only to a talloc
-                    // buffer (a `bstr` the function may append to), where
-                    // mpv's buffers usually have it.
-                    let room = if self.rng.chance(1, 2) {
-                        format!(":{}", self.rng.pick(&[1, 2, 7, 16, 40]).unwrap_or(1))
-                    } else {
-                        String::new()
-                    };
-                    out.push(format!("{}{room}", hex(&b)));
-                }
+                let t = self.bstr();
+                out.push(t);
             }
             Shape::CStr => {
                 if self.rng.chance(1, 48) {
@@ -366,17 +355,7 @@ impl<'d> Gen<'d> {
                 }
             }
             Shape::TallocCtx => out.push(if self.rng.chance(1, 4) { "N" } else { "C" }.into()),
-            Shape::StrList { .. } => {
-                if self.rng.chance(1, 12) {
-                    out.push("N".into());
-                } else {
-                    let n = self.rng.below(6);
-                    out.push(format!("L{n}"));
-                    for _ in 0..n {
-                        self.shape(&Shape::CStr, out);
-                    }
-                }
-            }
+            Shape::StrList { .. } => self.str_list(out),
             // Neither takes a token: a slot starts null, and a `va_list`
             // holds the arguments its format read.
             Shape::Slot { .. } | Shape::VaList => {}
@@ -398,31 +377,62 @@ impl<'d> Gen<'d> {
                     self.shape(pointee, out);
                 }
             }
-            Shape::Format(kind) => {
-                let formats = kind.formats();
-                let k = self.rng.below(formats.len() as u64);
-                out.push(format!("F{k}"));
-                let fmt = formats
-                    .get(usize::try_from(k).unwrap_or(0))
-                    .copied()
-                    .unwrap_or("");
-                match kind {
-                    format::Kind::Printf => {
-                        for a in format::printf_args(fmt) {
-                            self.format_arg(a, out);
-                        }
-                    }
-                    // What each target holds before the call, so that one
-                    // the call leaves alone reads the same on both sides.
-                    format::Kind::Scanf => {
-                        for t in format::scanf_targets(fmt) {
-                            let mut b = Vec::new();
-                            for _ in 0..t.size {
-                                b.push(self.rng.next().to_le_bytes().first().copied().unwrap_or(0));
-                            }
-                            out.push(hex(&b));
-                        }
-                    }
+            Shape::Format(kind) => self.format(*kind, out),
+        }
+    }
+
+    /// A `bstr`: null, or its bytes and the room past them.
+    fn bstr(&mut self) -> String {
+        if self.rng.chance(1, 24) {
+            return "N".into();
+        }
+        let b = self.bytes(true);
+        // Room past the contents matters only to a talloc buffer (a `bstr`
+        // the function may append to), where mpv's buffers usually have it.
+        let room = if self.rng.chance(1, 2) {
+            format!(":{}", self.rng.pick(&[1, 2, 7, 16, 40]).unwrap_or(1))
+        } else {
+            String::new()
+        };
+        format!("{}{room}", hex(&b))
+    }
+
+    /// A null-terminated list of C strings, or null.
+    fn str_list(&mut self, out: &mut Vec<String>) {
+        if self.rng.chance(1, 12) {
+            out.push("N".into());
+        } else {
+            let n = self.rng.below(6);
+            out.push(format!("L{n}"));
+            for _ in 0..n {
+                self.shape(&Shape::CStr, out);
+            }
+        }
+    }
+
+    /// One of `kind`'s formats, by index, and what its conversions read.
+    fn format(&mut self, kind: format::Kind, out: &mut Vec<String>) {
+        let formats = kind.formats();
+        let k = self.rng.below(formats.len() as u64);
+        out.push(format!("F{k}"));
+        let fmt = formats
+            .get(usize::try_from(k).unwrap_or(0))
+            .copied()
+            .unwrap_or("");
+        match kind {
+            format::Kind::Printf => {
+                for a in format::printf_args(fmt) {
+                    self.format_arg(a, out);
+                }
+            }
+            // What each target holds before the call, so that one the call
+            // leaves alone reads the same on both sides.
+            format::Kind::Scanf => {
+                for t in format::scanf_targets(fmt) {
+                    let b: Vec<u8> = (0..t.size)
+                        .map(|_| self.rng.next().to_le_bytes().first().copied().unwrap_or(0))
+                        .collect();
+                    out.push(hex(&b));
                 }
             }
         }
