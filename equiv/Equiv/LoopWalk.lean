@@ -15,6 +15,16 @@ namespace Equiv.Loop
 /-- A C `char`, from the Rust byte it corresponds to. -/
 def cI8 (x : Aeneas.Std.U8) : Achates.I8 := ⟨x.bv⟩
 
+theorem charU8_inj {a b : Achates.I8} : (Equiv.charU8 a = Equiv.charU8 b) = (a = b) := by
+  apply propext
+  constructor
+  · intro h
+    have : a.bv = b.bv := by
+      have := congrArg Aeneas.Std.UScalar.bv h
+      exact this
+    cases a; cases b; simp_all
+  · intro h; rw [h]
+
 /-- The byte at `i` of the C string that holds `s`: 0 from its end on. -/
 def cat (s : List Aeneas.Std.U8) (i : Nat) : Aeneas.Std.U8 := s.getD i 0#u8
 

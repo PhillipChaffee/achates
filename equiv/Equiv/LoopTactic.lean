@@ -265,27 +265,79 @@ macro "loop_arith" : tactic => `(tactic| first
      first | done | omega)
   | bvk)
 
+/-- The caller's blocks in the current memory: by its normal form, or from
+`Unchanged`. -/
+macro "loop_frame" : tactic => `(tactic| first
+  | frame
+  | (exact Equiv.unchanged_frame (by assumption)))
+
+open Lean Elab Tactic Meta in
+/-- A step at a call of a function that has a theorem in the context (a
+hypothesis `∀ .., Equal ..`), which stays folded on both sides. Where the
+Rust side is at the port's call too, both step, and the theorem relates
+the results; where the Rust side called it before with the same argument,
+the C side steps alone. The memory after is `Unchanged` from the caller's. -/
+elab "call_step" : tactic => withMainContext do
+  let goal ← getMainGoal
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    let n := ty.getForallBinderNames.length
+    unless (ty.getForallBody.isAppOf ``Equiv.Equal) do continue
+    let h := mkIdent d.userName
+    let holes : Array (TSyntax `term) := Array.replicate n (← `(_))
+    let saved ← saveState
+    for both in [true, false] do
+      try
+        if both then
+          evalTactic (← `(tactic|
+            first
+              | refine Equiv.pass_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*)) ?_
+              | refine Equiv.agree_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*)) ?_))
+          evalTactic (← `(tactic| intro _ _ _ hreq hq))
+        else
+          evalTactic (← `(tactic|
+            first
+              | refine Equiv.pass_call (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*))
+                  (by assumption) ?_
+              | refine Equiv.agree_call (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*))
+                  (by assumption) ?_))
+          evalTactic (← `(tactic| intro _ _ hq))
+        evalTactic (← `(tactic| (
+          obtain ⟨hU, hres⟩ := hq
+          try (have hU' := Equiv.unchanged_trans (by assumption) hU)
+          first
+            | subst hres
+            | (simp only [Equiv.Loop.charU8_inj] at hres; subst hres)
+            | skip)))
+        return
+      catch e =>
+        if e.isRuntime then throw e
+        saved.restore
+  let _ := goal
+  throwError "call_step: no theorem in the context applies"
+
 /-- One step on a pointer into a region of the caller's memory, or of the
 Rust side's indexing and index arithmetic. -/
 macro "sym_step_rg" : tactic => `(tactic| first
   | (rw [Equiv.Loop.walk_load ?r ?f _ ?h]
      case r => assumption
-     case f => frame
+     case f => loop_frame
      case h => loop_arith)
   | (rw [Equiv.Loop.walk_add0 ?r ?f _ ?h]
      case r => assumption
-     case f => frame
+     case f => loop_frame
      case h => loop_arith)
   | (rw [Equiv.Loop.walk_add1 ?r ?f _ ?h]
      case r => assumption
-     case f => frame
+     case f => loop_frame
      case h => loop_arith)
   | (rw [Equiv.Loop.walk_diff ?r ?f]
      case r => assumption
-     case f => frame)
+     case f => loop_frame)
   | (rw [Equiv.Loop.walk_lt ?r ?f]
      case r => assumption
-     case f => frame)
+     case f => loop_frame)
   | rw [Equiv.Loop.cstr_at_eq]
   | (rw [Equiv.Loop.rg_load ?r ?f _ ?h0 ?h1]
      case r => assumption
@@ -347,6 +399,7 @@ elab "goal_lacks" c:ident : tactic => withMainContext do
 /-- One step of the loop tier's symbolic execution: tier 2's, with stores
 to locals kept in normal form (`equiv_loop`) and the region steps. -/
 macro "sym_step_loop" : tactic => `(tactic| first
+    | call_step
     | sym_step_rg
     | (goal_has Equiv.Loop.midx
        goal_lacks Achates.Libc.memchr
@@ -388,7 +441,7 @@ macro "inv_fact" : tactic => `(tactic| first
 `∃ d.., m' = (the caller's memory and the locals' blocks) ∧ facts`. -/
 macro "inv_close" : tactic => `(tactic| (
     repeat (apply Exists.intro)
-    refine ⟨rfl, ?_⟩
+    refine ⟨by first | rfl | assumption | exact Equiv.unchanged_refl _, ?_⟩
     repeat' (apply And.intro)
     all_goals inv_fact))
 
@@ -475,7 +528,7 @@ macro "loop_leaf" : tactic => `(tactic| (
     first
       | done
       | (refine ⟨?_, ?_⟩
-         · unchanged_loop
+         · first | unchanged_loop | assumption | exact Equiv.unchanged_refl _
          · first
            | bstr_result
            | (simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_ofInt]; done)

@@ -1,7 +1,1 @@
-/home/user/achates-wt-loops2/equiv/Equiv/Loop.lean:112:21: warning: Variable name `β'` is not explicitly referenced.
-
-Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
-  [apply] _β'
-
-Note: This linter can be disabled with `set_option linter.unusedVariables false`
 elapsed 3s
