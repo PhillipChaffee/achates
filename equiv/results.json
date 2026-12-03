@@ -21,8 +21,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 251299,
-        "seconds": 20.3,
+        "heartbeats": 211252,
+        "seconds": 26.0,
         "result": "proved"
       }
     ],
@@ -56,16 +56,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: a Rust recursion needs an induction",
-    "first_error": "unsolved goals\ncase isFalse.isFalse\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nc : Achates.I32\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n",
+    "proved": "tier 3",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 12742,
-        "seconds": 3.7,
-        "result": "unsolved goals"
+        "tier": 3,
+        "budget": 1000000,
+        "heartbeats": 24554,
+        "seconds": 5.8,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -99,16 +99,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nreject : Achates.Ptr\ns_reject : Aeneas.Std.Slice Aeneas.Std.U8\nh_reject : IsCStr m reject s_reject\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 32516,
-        "seconds": 5.1,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 123540,
+        "seconds": 15.1,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -126,16 +126,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\naccept : Achates.Ptr\ns_accept : Aeneas.Std.Slice Aeneas.Std.U8\nh_accept : IsCStr m accept s_accept\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 32047,
-        "seconds": 4.5,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 123640,
+        "seconds": 14.8,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -156,15 +156,15 @@
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\nm : Achates.Mem\nhaystack : Achates.Agg\ns_haystack : Aeneas.Std.Slice Aeneas.Std.U8\nneedle : Achates.Agg\ns_needle : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝⁵ : haystack.bytes.size = 16\nleft✝⁴ : needle.bytes.size = 16\nw✝¹ w✝ : Achates.Ptr\nleft✝³ : Achates.Agg.get Achates.Ptr haystack 0 = Except.ok w✝¹\nleft✝² : Achates.Agg.get Achates.Ptr needle 0 = Except.ok w✝\nleft✝¹ : Achates.Agg.get Achates.U64 haystack 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_haystack).length)\n",
+    "open_reason": "loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  haystack : Achates.Agg\n  s_haystack : Aeneas.Std.Slice Aeneas.Std.U8\n  needle : Achates.Agg\n  s_needle : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝⁵ : haystack.bytes.size = 16\n  left✝⁴ : needle.bytes.size = 16\n  w✝¹ w✝ : Achates.Ptr\n  left✝³ : Achates.Agg.get Achates.Ptr haystack 0 = Except.ok w✝¹\n  left✝² : Achates.Agg.get Achates.Ptr needle 0 = Except.ok w✝\n  left✝¹ : Achates.Agg.get Achates.U64 haystack 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_haystack).length)\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 222685,
-        "seconds": 15.5,
-        "result": "unsolved goals"
+        "heartbeats": 23985,
+        "seconds": 5.7,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -181,16 +181,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 8696,
-        "seconds": 3.1,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 309833,
+        "seconds": 34.0,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -207,16 +207,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 28864,
-        "seconds": 4.4,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 801738,
+        "seconds": 85.5,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -268,15 +268,15 @@
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isTrue.isTrue.isTrue.isTrue.isTrue.isFalse.isTrue.isTrue.isTrue.isTrue.isTrue.isTrue\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  start v_end : Achates.I32\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  right✝ : Region m w✝ ↑s_str\n  h_len : (↑s_str).length < 18446744073709551616\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4034817,
-        "seconds": 290.0,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 190180,
+        "seconds": 18.0,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -346,14 +346,14 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "memory: static tables against Aeneas constants",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\nx✝¹ : ℕ\n",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady m\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  right✝ : Region m w✝ ↑s_str\n  h_len : (↑s_str).length < 18446744073709551616\n  x✝¹ : ℕ\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 348431,
-        "seconds": 22.6,
-        "result": "unsolved goals"
+        "heartbeats": 145973,
+        "seconds": 13.2,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -659,8 +659,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 4185164,
-        "seconds": 252.2,
+        "heartbeats": 4186517,
+        "seconds": 368.9,
         "result": "proved"
       }
     ],
@@ -733,16 +733,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma)",
-    "first_error": "unsolved goals\ncase isTrue\nm : Achates.Mem\ns : Achates.Ptr\ns_s : Aeneas.Std.Slice Aeneas.Std.U8\nh_s : IsCStr m s s_s\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nh✝ : ¬s = Achates.Ptr.null\n⊢ Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)\n    (do\n      let p ← StateT.run (Achates.Mem.alloca 16 8) m\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 1,
-        "budget": 8000000,
-        "heartbeats": 3897,
-        "seconds": 2.7,
-        "result": "unsolved goals"
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 5956,
+        "seconds": 3.6,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -760,15 +760,15 @@
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": "memory correspondence",
-    "first_error": "unsolved goals\ncase isTrue.isTrue.isTrue.isTrue.isTrue.isTrue\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nn : Achates.I32\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nright✝ : Region m w✝ ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n",
+    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown",
+    "first_error": "tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown\n  case isTrue.isTrue.isFalse.isTrue.isTrue.isTrue\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  n : Achates.I32\n  left✝² : str.bytes.size = 16\n  left✝¹ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  h_len : (↑s_str).length < 18446744073709551616\n  x✝¹ : ℕ\n  x✝ : 0 ≤ x✝¹\n  w✝¹ : ℕ\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 273240,
-        "seconds": 22.1,
-        "result": "unsolved goals"
+        "heartbeats": 68960,
+        "seconds": 11.3,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -789,15 +789,15 @@
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": "memory correspondence",
-    "first_error": "unsolved goals\ncase isFalse.isFalse\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nsuffix : Achates.Agg\ns_suffix : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝⁵ : str.bytes.size = 16\nleft✝⁴ : suffix.bytes.size = 16\nw✝¹ w✝ : Achates.Ptr\nleft✝³ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝¹\nleft✝² : Achates.Agg.get Achates.Ptr suffix 0 = Except.ok w✝\n",
+    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isFalse\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  suffix : Achates.Agg\n  s_suffix : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝⁵ : str.bytes.size = 16\n  left✝⁴ : suffix.bytes.size = 16\n  w✝¹ w✝ : Achates.Ptr\n  left✝³ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝¹\n  left✝² : Achates.Agg.get Achates.Ptr suffix 0 = Except.ok w✝\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 31605,
-        "seconds": 4.7,
-        "result": "unsolved goals"
+        "heartbeats": 24716,
+        "seconds": 6.0,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -818,15 +818,15 @@
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": "memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma)",
-    "first_error": "unsolved goals\ncase isTrue\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nsuffix : Achates.Ptr\ns_suffix : Aeneas.Std.Slice Aeneas.Std.U8\nh_suffix : IsCStr m suffix s_suffix\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n",
+    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isFalse\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str s_suffix : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝³ : ℕ\n  w✝² : ℤ\n  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_suffix 0#usize = Aeneas.Std.Result.ok w✝¹.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_suffix { «end» := w✝¹.len } =\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 151542,
-        "seconds": 14.6,
-        "result": "unsolved goals"
+        "heartbeats": 44522,
+        "seconds": 7.8,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -853,8 +853,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 36273,
-        "seconds": 5.0,
+        "heartbeats": 27433,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -891,16 +891,16 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4000060,
-        "seconds": 278.4,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 277596,
+        "seconds": 29.2,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -941,8 +941,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 24530,
-        "seconds": 3.7,
+        "heartbeats": 24545,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
@@ -965,8 +965,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 263562,
-        "seconds": 18.4,
+        "heartbeats": 263682,
+        "seconds": 29.7,
         "result": "proved"
       }
     ],
@@ -989,8 +989,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 29968,
-        "seconds": 4.6,
+        "heartbeats": 29999,
+        "seconds": 8.8,
         "result": "proved"
       }
     ],
@@ -1114,16 +1114,16 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma)",
-    "first_error": "unsolved goals\ncase isTrue\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nv_prefix : Achates.Ptr\ns_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8\nh_v_prefix : IsCStr m v_prefix s_v_prefix\nleft✝² : str.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 122937,
-        "seconds": 11.6,
-        "result": "unsolved goals"
+        "heartbeats": 50555,
+        "seconds": 7.9,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -1140,16 +1140,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "memory: static tables against Aeneas constants",
-    "first_error": "unsolved goals\ncase isFalse.isFalse.isFalse.isFalse.isTrue.isTrue.isTrue.isTrue.isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady m\ncp : Achates.U32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nh✝⁹ : ¬((11#32).toInt < 0 ∨ (11#32).toInt ≥ ↑32)\nh✝⁸ : ¬((6#32).toInt < 0 ∨ (6#32).toInt ≥ ↑32)\nh✝⁷ : ¬((3#32).toInt < 0 ∨ (3#32).toInt ≥ ↑32)\nh✝⁶ : ¬((0#32).toInt < 0 ∨ (0#32).toInt ≥ ↑32)\nh✝⁵ : (11#32).toInt ≥ 0\n",
+    "proved": "tables",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 1,
+        "tier": 4,
         "budget": 8000000,
-        "heartbeats": 266694,
-        "seconds": 15.7,
-        "result": "unsolved goals"
+        "heartbeats": 188439,
+        "seconds": 42.2,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -1166,16 +1166,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "memory: static tables against Aeneas constants",
-    "first_error": "unsolved goals\ncase isTrue\nm : Achates.Mem\nh_statics : StaticsReady m\nstate lead trail : Achates.I32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nh✝ : (trail.bv &&& 15#32).smulOverflow 2#32 = true\n⊢ Agree (fun r m' y => Unchanged m m' ∧ y.bv = r.bv)\n    (do\n      let p ← StateT.run ((Achates.Ptr.obj 8 0).add 64 state.bv.toInt) m\n      let p ← StateT.run (p.1.add 4 (lead.bv &&& 15#32).toInt) p.2\n",
+    "proved": "tables",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 1,
+        "tier": 4,
         "budget": 8000000,
-        "heartbeats": 78541,
-        "seconds": 6.8,
-        "result": "unsolved goals"
+        "heartbeats": 61898,
+        "seconds": 13.5,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -1197,8 +1197,8 @@
       {
         "tier": 0,
         "budget": 400000,
-        "heartbeats": 363,
-        "seconds": 2.4,
+        "heartbeats": 364,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -1221,8 +1221,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 1628,
-        "seconds": 3.1,
+        "heartbeats": 1632,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -1240,16 +1240,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4000143,
-        "seconds": 201.3,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 120160,
+        "seconds": 15.1,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -1995,8 +1995,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 3069474,
-        "seconds": 195.8,
+        "heartbeats": 3070592,
+        "seconds": 278.0,
         "result": "proved"
       }
     ],
@@ -2019,8 +2019,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 409218,
-        "seconds": 30.4,
+        "heartbeats": 409448,
+        "seconds": 43.7,
         "result": "proved"
       }
     ],
@@ -2043,8 +2043,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 29955,
-        "seconds": 4.1,
+        "heartbeats": 29986,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -2067,8 +2067,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 29962,
-        "seconds": 4.4,
+        "heartbeats": 29994,
+        "seconds": 7.2,
         "result": "proved"
       }
     ],
@@ -2172,15 +2172,15 @@
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\nm : Achates.Mem\nname1 : Achates.Ptr\ns_name1 : Aeneas.Std.Slice Aeneas.Std.U8\nh_name1 : IsCStr m name1 s_name1\nname2 : Achates.Ptr\ns_name2 : Aeneas.Std.Slice Aeneas.Std.U8\nh_name2 : IsCStr m name2 s_name2\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n⊢ Agree (fun r m' y => Unchanged m m' ∧ y.bv = r.bv)\n    (do\n",
+    "open_reason": "loop: no invariant template fits the C loop: the C function has 6 loops of its own, a template takes one",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  s_name1 s_name2 : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝⁵ : ℕ\n  w✝⁴ : ℤ\n  w✝³ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝² : rmpv_misc.clib.strlen_loop s_name1 0#usize = Aeneas.Std.Result.ok w✝³.len\n  h_cut✝¹ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_name1 { «end» := w✝³.len } =\n      Aeneas.Std.Result.ok w✝³\n  h_lt✝¹ : (↑w✝³).length < 18446744073709551616\n",
     "tries": [
       {
-        "tier": 1,
-        "budget": 8000000,
-        "heartbeats": 238233,
-        "seconds": 18.7,
-        "result": "unsolved goals"
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 6217,
+        "seconds": 4.3,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -2443,16 +2443,16 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4000061,
-        "seconds": 275.2,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 1068551,
+        "seconds": 92.7,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2479,8 +2479,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1813752,
-        "seconds": 127.3,
+        "heartbeats": 796754,
+        "seconds": 68.3,
         "result": "proved"
       }
     ],
@@ -2630,16 +2630,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: a Rust recursion needs an induction",
-    "first_error": "unsolved goals\ncase isTrue.isFalse\nm : Achates.Mem\nh_statics : StaticsReady m\npath : Achates.Agg\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : path.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\nright✝ : Region m w✝ ↑s_path\nh_len : (↑s_path).length < 18446744073709551616\n",
+    "proved": "tier 3",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 10397,
-        "seconds": 4.0,
-        "result": "unsolved goals"
+        "tier": 3,
+        "budget": 1000000,
+        "heartbeats": 73769,
+        "seconds": 21.2,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2769,15 +2769,15 @@
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\npath : Achates.Agg\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nleft✝² : path.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\nright✝ : Region m w✝ ↑s_path\nh_len : (↑s_path).length < 18446744073709551616\nx✝¹ : ℕ\n",
+    "open_reason": "loop: no invariant template fits the C loop: the C side also reads static objects",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n  right✝ : Region m w✝ ↑s_path\n  h_len : (↑s_path).length < 18446744073709551616\n  x✝¹ : ℕ\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 310735,
-        "seconds": 20.6,
-        "result": "unsolved goals"
+        "heartbeats": 58841,
+        "seconds": 6.9,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -2835,15 +2835,15 @@
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": "loop: a C loop needs a fuel bound and an invariant",
-    "first_error": "unsolved goals\ncase isTrue\nm : Achates.Mem\nhaystack : Achates.Agg\ns_haystack : Aeneas.Std.Slice Aeneas.Std.U8\nneedle : Achates.Ptr\ns_needle : Aeneas.Std.Slice Aeneas.Std.U8\nh_needle : IsCStr m needle s_needle\nleft✝² : haystack.bytes.size = 16\nw✝ : Achates.Ptr\nleft✝¹ : Achates.Agg.get Achates.Ptr haystack 0 = Except.ok w✝\nleft✝ : Achates.Agg.get Achates.U64 haystack 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_haystack).length)\n",
+    "open_reason": "loop: no invariant template fits the C loop: the loop is in a function the C function calls, not its own",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  haystack : Achates.Agg\n  s_haystack s_needle : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝³ : ℕ\n  w✝² : ℤ\n  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_needle 0#usize = Aeneas.Std.Result.ok w✝¹.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_needle { «end» := w✝¹.len } =\n      Aeneas.Std.Result.ok w✝¹\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 520396,
-        "seconds": 29.7,
-        "result": "unsolved goals"
+        "heartbeats": 68160,
+        "seconds": 7.8,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": false
@@ -2858,16 +2858,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "arithmetic or unfolding",
-    "first_error": "unsolved goals\nm : Achates.Mem\nx : Achates.U64\nk : Achates.I32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n⊢ Agree (fun r m' y => Unchanged m m' ∧ y.bv = r.bv)\n    (do\n      let p ←\n        do\n          let a ←\n            if k.bv.toInt < 0 ∨ k.bv.toInt ≥ ↑64 then\n",
+    "proved": "tier 1",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 129679,
-        "seconds": 8.9,
-        "result": "unsolved goals"
+        "heartbeats": 39446,
+        "seconds": 8.2,
+        "result": "proved"
       }
     ],
     "cached": false

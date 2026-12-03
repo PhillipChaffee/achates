@@ -1,5 +1,7 @@
 import Equiv.Tactic
 import Equiv.Lemmas
+import Equiv.Tables
+import Equiv.LoopTactic
 import Misc
 import MiscRec
 
@@ -21,6 +23,86 @@ theorem bstrcmp (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slic
       (rmpv_misc.bstr.bstrcmp s_str1 s_str2) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, rmpv_misc.bstr.bstrcmp, rmpv_misc.clib.memcmp]
 
+set_option maxHeartbeats 1000000 in
+/-- `Misc.Misc.Bstr_c.bstrchr` and `rmpv_misc.bstr.bstrchr`. Shape: bstr and scalar arguments, scalar result. -/
+theorem bstrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Bstr_c.bstrchr fuel str c) m
+      (rmpv_misc.bstr.bstrchr s_str (Equiv.i32 c)) := by
+  equiv_tier3 [Misc.Misc.Bstr_c.bstrchr, rmpv_misc.bstr.bstrchr, rmpv_misc.clib.memchr]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstrcspn` and `rmpv_misc.bstr.bstrcspn`. Shape: C string and bstr arguments, scalar result. -/
+theorem bstrcspn (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (reject : Achates.Ptr) (s_reject : Aeneas.Std.Slice Aeneas.Std.U8) (h_reject : Equiv.IsCStr m reject s_reject) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Bstr_c.bstrcspn fuel str reject) m
+      (rmpv_misc.bstr.bstrcspn s_str s_reject) := by
+  bstr_cases h_str
+  cstr_cases h_reject
+  loop_intro [Misc.Misc.Bstr_c.bstrcspn, rmpv_misc.bstr.bstrcspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr] (s_str.val.length + 1)
+  loop_run
+  loop_rule (rf := fun i => rmpv_misc.bstr.bstrcspn_loop s_str s_reject i)
+    (inv := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+    (post := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+    (measure := fun i => s_str.val.length - i.val.toNat) (start := 0#i32)
+    (eq := rmpv_misc.bstr.bstrcspn_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstrcspn, rmpv_misc.bstr.bstrcspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstrspn` and `rmpv_misc.bstr.bstrspn`. Shape: C string and bstr arguments, scalar result. -/
+theorem bstrspn (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (accept : Achates.Ptr) (s_accept : Aeneas.Std.Slice Aeneas.Std.U8) (h_accept : Equiv.IsCStr m accept s_accept) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Bstr_c.bstrspn fuel str accept) m
+      (rmpv_misc.bstr.bstrspn s_str s_accept) := by
+  bstr_cases h_str
+  cstr_cases h_accept
+  loop_intro [Misc.Misc.Bstr_c.bstrspn, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr] (s_str.val.length + 1)
+  loop_run
+  loop_rule (rf := fun i => rmpv_misc.bstr.bstrspn_loop s_str s_accept i)
+    (inv := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+    (post := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+    (measure := fun i => s_str.val.length - i.val.toNat) (start := 0#i32)
+    (eq := rmpv_misc.bstr.bstrspn_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstrspn, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstr_lstrip` and `rmpv_misc.bstr.bstr_lstrip`. Shape: bstr arguments, bstr view result. -/
+theorem bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_lstrip fuel str) m
+      (rmpv_misc.bstr.bstr_lstrip s_str) := by
+  bstr_cases h_str
+  loop_intro [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.ctype.mp_isspace] (s_str.val.length + 1)
+  loop_run
+  loop_rule (rf := fun i => rmpv_misc.bstr.bstr_lstrip_loop s_str i)
+    (inv := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d, m' = { m with blocks := m.blocks.push { data := d, align := 8, kind := .stack } } ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+    (post := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d, m' = { m with blocks := m.blocks.push { data := d, align := 8, kind := .stack } } ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+    (measure := fun i => s_str.val.length - i.val) (start := 0#usize)
+    (eq := rmpv_misc.bstr.bstr_lstrip_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.ctype.mp_isspace]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstr_strip` and `rmpv_misc.bstr.bstr_strip`. Shape: bstr arguments, bstr view result. -/
+theorem bstr_strip (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_strip fuel str) m
+      (rmpv_misc.bstr.bstr_strip s_str) := by
+  bstr_cases h_str
+  loop_intro [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Bstr_c.bstr_strip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.bstr.bstr_strip, rmpv_misc.ctype.mp_isspace] (s_str.val.length + 1)
+  loop_run
+  loop_rule (rf := fun i => rmpv_misc.bstr.bstr_lstrip_loop s_str i)
+    (inv := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d0 d, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d, align := 8, kind := .stack } } ∧ d0.size = 16 ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+    (post := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d0 d, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d, align := 8, kind := .stack } } ∧ d0.size = 16 ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+    (measure := fun i => s_str.val.length - i.val) (start := 0#usize)
+    (eq := rmpv_misc.bstr.bstr_lstrip_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Bstr_c.bstr_strip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.bstr.bstr_strip, rmpv_misc.ctype.mp_isspace]
+  loop_run
+  loop_rule (rf := fun n => rmpv_misc.bstr.bstr_strip_loop (s_str.drop y) n)
+    (inv := fun (_ : PUnit) m' (n : Aeneas.Std.Usize) => ∃ d0 d, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push (Equiv.kill { data := d, align := 8, kind := .stack }) } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b (h_str_o + y.val)) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 n.val) ∧ y.val + n.val ≤ s_str.val.length)
+    (post := fun (_ : PUnit) m' (n : Aeneas.Std.Usize) => ∃ d0 d, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push (Equiv.kill { data := d, align := 8, kind := .stack }) } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b (h_str_o + y.val)) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 n.val) ∧ y.val + n.val ≤ s_str.val.length)
+    (measure := fun n => n.val) (start := Aeneas.Std.Slice.len (s_str.drop y))
+    (eq := rmpv_misc.bstr.bstr_strip_loop.eq_1) (out := z) [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Bstr_c.bstr_strip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.bstr.bstr_strip, rmpv_misc.ctype.mp_isspace]
+  loop_run
+
 set_option maxHeartbeats 8000000 in
 /-- `Misc.Misc.Bstr_c.h_to_i` and `rmpv_misc.bstr.h_to_i`. Shape: scalar arguments, scalar result. -/
 theorem h_to_i (m : Achates.Mem) (c : Achates.U8) :
@@ -30,12 +112,28 @@ theorem h_to_i (m : Achates.Mem) (c : Achates.U8) :
   equiv_tier1 [Misc.Misc.Bstr_c.h_to_i, rmpv_misc.bstr.h_to_i]
 
 set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_h.bstr0` and `rmpv_misc.bstr.bstr0`. Shape: C string arguments, bstr view result. -/
+theorem bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m
+      (rmpv_misc.bstr.bstr0 s_s) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_h.bstr_startswith` and `rmpv_misc.bstr.bstr_startswith`. Shape: bstr arguments, scalar result. -/
 theorem bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
       (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m
       (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
+
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_h.bstrcmp0` and `rmpv_misc.bstr.bstrcmp0`. Shape: C string and bstr arguments, scalar result. -/
+theorem bstrcmp0 (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Bstr_h.bstrcmp0 fuel str1 str2) m
+      (rmpv_misc.bstr.bstrcmp0 s_str1 s_str2) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstrcmp0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstrcmp, rmpv_misc.bstr.bstrcmp0, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
 set_option maxHeartbeats 8000000 in
 /-- `Misc.Misc.Ctype_h.mp_isspace` and `rmpv_misc.ctype.mp_isspace`. Shape: scalar arguments, truth value result. -/
@@ -61,6 +159,30 @@ theorem mp_isupper (m : Achates.Mem) (c : Achates.I8) :
       (rmpv_misc.ctype.mp_isupper (Equiv.charU8 c)) := by
   equiv_tier1 [Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isupper]
 
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_h.bstr_startswith0` and `rmpv_misc.bstr.bstr_startswith0`. Shape: C string and bstr arguments, scalar result. -/
+theorem bstr_startswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Ptr) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsCStr m v_prefix s_v_prefix) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Bstr_h.bstr_startswith0 fuel str v_prefix) m
+      (rmpv_misc.bstr.bstr_startswith0 s_str s_v_prefix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Bstr_h.bstr_startswith0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_startswith, rmpv_misc.bstr.bstr_startswith0, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 8000000 in
+/-- `Misc.Misc.Codepoint_width_c.ucdLookup` and `rmpv_misc.codepoint_width.ucd_lookup`. Shape: scalar arguments, scalar result. -/
+theorem ucdLookup (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (cp : Achates.U32) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Codepoint_width_c.ucdLookup fuel cp) m
+      (rmpv_misc.codepoint_width.ucd_lookup (Equiv.u32 cp)) := by
+  equiv_tables_auto [Misc.Misc.Codepoint_width_c.ucdLookup, Misc.Statics.g_Misc_Codepoint_width_c_s_stage0, Misc.Statics.g_Misc_Codepoint_width_c_s_stage1, Misc.Statics.g_Misc_Codepoint_width_c_s_stage2, Misc.Statics.g_Misc_Codepoint_width_c_s_stage3, rmpv_misc.codepoint_width.tables.S_STAGE0, rmpv_misc.codepoint_width.tables.S_STAGE1, rmpv_misc.codepoint_width.tables.S_STAGE2, rmpv_misc.codepoint_width.tables.S_STAGE3, rmpv_misc.codepoint_width.ucd_lookup]
+
+set_option maxHeartbeats 8000000 in
+/-- `Misc.Misc.Codepoint_width_c.ucdGraphemeJoins` and `rmpv_misc.codepoint_width.ucd_grapheme_joins`. Shape: scalar arguments, scalar result. -/
+theorem ucdGraphemeJoins (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (state : Achates.I32) (lead : Achates.I32) (trail : Achates.I32) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Codepoint_width_c.ucdGraphemeJoins fuel state lead trail) m
+      (rmpv_misc.codepoint_width.ucd_grapheme_joins (Equiv.i32 state) (Equiv.i32 lead) (Equiv.i32 trail)) := by
+  equiv_tables_auto [Misc.Misc.Codepoint_width_c.ucdGraphemeJoins, Misc.Statics.g_Misc_Codepoint_width_c_s_joinRules, rmpv_misc.codepoint_width.tables.S_JOIN_RULES, rmpv_misc.codepoint_width.ucd_grapheme_joins]
+
 set_option maxHeartbeats 400000 in
 /-- `Misc.Misc.Codepoint_width_c.ucdGraphemeDone` and `rmpv_misc.codepoint_width.ucd_grapheme_done`. Shape: scalar arguments, scalar result. -/
 theorem ucdGraphemeDone (m : Achates.Mem) (state : Achates.I32) :
@@ -76,6 +198,14 @@ theorem ucdToCharacterWidth (m : Achates.Mem) (val : Achates.I32) :
       (fun fuel => Misc.Misc.Codepoint_width_c.ucdToCharacterWidth fuel val) m
       (rmpv_misc.codepoint_width.ucd_to_character_width (Equiv.i32 val)) := by
   equiv_tier1 [Misc.Misc.Codepoint_width_c.ucdToCharacterWidth, rmpv_misc.codepoint_width.ucd_to_character_width]
+
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Codepoint_width_c.is_valid_partial_sequence` and `rmpv_misc.codepoint_width.is_valid_partial_sequence`. Shape: bstr arguments, scalar result. -/
+theorem is_valid_partial_sequence (m : Achates.Mem) (seq : Achates.Agg) (s_seq : Aeneas.Std.Slice Aeneas.Std.U8) (h_seq : Equiv.IsBstr m seq s_seq) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Codepoint_width_c.is_valid_partial_sequence fuel seq) m
+      (rmpv_misc.codepoint_width.is_valid_partial_sequence s_seq) := by
+  equiv_tier2 [Misc.Misc.Codepoint_width_c.is_valid_partial_sequence, rmpv_misc.codepoint_width.is_valid_partial_sequence]
 
 set_option maxHeartbeats 8000000 in
 /-- `Misc.Misc.Ctype_h.mp_isalnum` and `rmpv_misc.ctype.mp_isalnum`. Shape: scalar arguments, truth value result. -/
@@ -110,6 +240,14 @@ theorem mp_islower (m : Achates.Mem) (c : Achates.I8) :
   equiv_tier1 [Misc.Misc.Ctype_h.mp_islower, rmpv_misc.ctype.mp_islower]
 
 set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_h.bstr_equals0` and `rmpv_misc.bstr.bstr_equals0`. Shape: C string and bstr arguments, scalar result. -/
+theorem bstr_equals0 [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Bstr_h.bstr_equals0 fuel str1 str2) m
+      (rmpv_misc.bstr.bstr_equals0 s_str1 s_str2) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_equals, Misc.Misc.Bstr_h.bstr_equals0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_equals, rmpv_misc.bstr.bstr_equals0, rmpv_misc.bstr.bstrcmp, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_h.bstr_equals` and `rmpv_misc.bstr.bstr_equals`. Shape: bstr arguments, scalar result. -/
 theorem bstr_equals [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsBstr m str2 s_str2) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
@@ -117,17 +255,61 @@ theorem bstr_equals [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (
       (rmpv_misc.bstr.bstr_equals s_str1 s_str2) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr_equals, rmpv_misc.bstr.bstr_equals, rmpv_misc.bstr.bstrcmp, rmpv_misc.clib.memcmp]
 
+set_option maxHeartbeats 1000000 in
+/-- `Misc.Misc.Path_utils_c.mp_path_is_absolute` and `rmpv_misc.path_utils.mp_path_is_absolute`. Shape: bstr arguments, scalar result. -/
+theorem mp_path_is_absolute (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (path : Achates.Agg) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsBstr m path s_path) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Path_utils_c.mp_path_is_absolute fuel path) m
+      (rmpv_misc.path_utils.mp_path_is_absolute s_path) := by
+  equiv_tier3 [Misc.Misc.Path_utils_c.mp_path_is_absolute, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.path_utils.MP_PATH_SEPARATORS, rmpv_misc.path_utils.mp_path_is_absolute]
+
+set_option maxHeartbeats 8000000 in
+/-- `Misc.Misc.Random_c.rotl_u64` and `rmpv_misc.random.rotl_u64`. Shape: scalar arguments, scalar result. -/
+theorem rotl_u64 (m : Achates.Mem) (x : Achates.U64) (k : Achates.I32) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u64 r))
+      (fun fuel => Misc.Misc.Random_c.rotl_u64 fuel x k) m
+      (rmpv_misc.random.rotl_u64 (Equiv.u64 x) (Equiv.i32 k)) := by
+  equiv_tier1 [Misc.Misc.Random_c.rotl_u64, rmpv_misc.random.rotl_u64]
+
 /-- info: 'Equiv.Gen.bstrcmp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstrcmp
+
+/-- info: 'Equiv.Gen.bstrchr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstrchr
+
+/-- info: 'Equiv.Gen.bstrcspn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstrcspn
+
+/-- info: 'Equiv.Gen.bstrspn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstrspn
+
+/-- info: 'Equiv.Gen.bstr_lstrip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_lstrip
+
+/-- info: 'Equiv.Gen.bstr_strip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_strip
 
 /-- info: 'Equiv.Gen.h_to_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.h_to_i
 
+/-- info: 'Equiv.Gen.bstr0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr0
+
 /-- info: 'Equiv.Gen.bstr_startswith' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstr_startswith
+
+/-- info: 'Equiv.Gen.bstrcmp0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstrcmp0
 
 /-- info: 'Equiv.Gen.mp_isspace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -141,6 +323,18 @@ theorem bstr_equals [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.mp_isupper
 
+/-- info: 'Equiv.Gen.bstr_startswith0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_startswith0
+
+/-- info: 'Equiv.Gen.ucdLookup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.ucdLookup
+
+/-- info: 'Equiv.Gen.ucdGraphemeJoins' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.ucdGraphemeJoins
+
 /-- info: 'Equiv.Gen.ucdGraphemeDone' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.ucdGraphemeDone
@@ -148,6 +342,10 @@ theorem bstr_equals [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (
 /-- info: 'Equiv.Gen.ucdToCharacterWidth' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.ucdToCharacterWidth
+
+/-- info: 'Equiv.Gen.is_valid_partial_sequence' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.is_valid_partial_sequence
 
 /-- info: 'Equiv.Gen.mp_isalnum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -165,8 +363,20 @@ theorem bstr_equals [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.mp_islower
 
+/-- info: 'Equiv.Gen.bstr_equals0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_equals0
+
 /-- info: 'Equiv.Gen.bstr_equals' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstr_equals
+
+/-- info: 'Equiv.Gen.mp_path_is_absolute' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.mp_path_is_absolute
+
+/-- info: 'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.rotl_u64
 
 end Equiv.Gen
