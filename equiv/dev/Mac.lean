@@ -70,7 +70,7 @@ elab "each_region " h:ident " => " t:tacticSeq : tactic => withMainContext do
       let s ← saveState
       try
         let hv ← Term.exprToSyntax d.toExpr
-        evalTactic (← `(tactic| (have $h := $hv; ($t))))
+        evalTactic (← `(tactic| (have $h := $hv; ($t); all_goals try clear $h)))
         return
       catch _ => s.restore
   throwError "each_region: no region hypothesis fits"
@@ -128,8 +128,9 @@ macro "sym_step_off" : tactic => `(tactic| first
          | (rw [Equiv.s_sub_in h ?f ?h0 ?hn]
             case f => frame
             case h0 => off_arith
-            case hn => off_arith)
-         clear h)
+            case hn => off_arith))
+    | ((repeat obj_region)
+       each_region h => (rw [Equiv.s_add_any h ?f]; case f => frame))
     | (rw [Equiv.run_memcmp (Equiv.region_frame ?ra ?fa) (Equiv.region_frame ?rb ?fb)]
        case ra => first | assumption | (each_region h => (refine Equiv.region_at h ?_ ?_ <;> off_arith))
        case rb => first | assumption | (each_region h => (refine Equiv.region_at h ?_ ?_ <;> off_arith))
@@ -158,6 +159,9 @@ macro "sym_step_slice" : tactic => `(tactic| first
        case hnb => off_arith)
     | (rw [Equiv.usub_ok]; on_goal 2 => off_arith)
     | (rw [Equiv.index_from_ok]; on_goal 2 => off_arith)
+    | (rw [Equiv.index_range_ok]
+       case h1 => off_arith
+       case h2 => off_arith)
     | fail_if_no_progress simp only [Equiv.index_from, Equiv.r_usub, Equiv.r_uadd, Equiv.result_ite_bind])
 
 open Lean Elab Tactic Meta in
@@ -169,6 +173,9 @@ elab "c_returned" : tactic => withMainContext do
   let c := (tgt.getArg! 3).consumeMData
   unless c.isAppOf ``Except.ok || c.isAppOf ``Pure.pure do
     throwError "c_returned: the C side has steps left"
+
+/-- Closes a goal whose C side has stopped at undefined behaviour. -/
+macro "sym_step_ub" : tactic => `(tactic| exact Equiv.agree_ub _ _ _)
 
 /-- A case split of the Rust side once the C side has returned, dropping
 each branch whose path condition contradicts the C side's. -/
@@ -182,23 +189,33 @@ members read back, and its bytes are the part of an argument's region that
 the Rust side returns. -/
 macro "leaf_view" : tactic => `(tactic| (
       simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok,
-        Equiv.drop_val]
+        Equiv.drop_val, Equiv.subslice_val]
       refine ⟨?_, ?_⟩
       · unchanged
       · refine Equiv.isBstr_lit ?_ ?_ ?_
         · simp only [Equiv.size_write, Array.size_replicate]
         · off_arith
         · each_region h =>
-            (refine Equiv.region_frame (Equiv.region_at' h _ ?_ ?_) ?_
-             · off_arith
-             · off_arith
-             · frame)))
+            first
+            | (refine Equiv.region_frame (Equiv.region_at' h _ ?_ ?_) ?_
+               · off_arith
+               · off_arith
+               · frame)
+            | (refine Equiv.region_frame (Equiv.region_sub h _ _ ?_ ?_) ?_
+               · off_arith
+               · off_arith
+               · frame)
+            | (refine Equiv.region_frame (Equiv.region_nil h ?_ ?_ ?_) ?_
+               · off_arith
+               · off_arith
+               · off_arith
+               · frame)))
 
 syntax "equiv_tier2x" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_tier2x [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*]
-      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_off | sym_step_prune | sym_step_mem | sym_step_slice)
+      repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_eq | sym_step_off | sym_step_prune | sym_step_mem | sym_step_slice)
       all_goals try leaf_view
       all_goals try simp only [Equiv.drop_val]
       all_goals try off_canon

@@ -288,4 +288,99 @@ theorem isBstr_lit {m : Mem} {d : Array MByte} {b : Nat} {o : Int} {x : U64}
     rw [extract_write_same _ _ _ 8 (size_encode_uint _) (by rw [size_write]; omega),
       decode_encode_u64, hx]
 
+/-- The `n` bytes of a region from an offset on, while they stay inside
+it: the C side of a Rust `&s[k..k + n]`. -/
+theorem region_sub {m : Mem} {b : Nat} {o o' : Int} {bs : List Aeneas.Std.U8}
+    (h : Region m (.obj b o) bs) (k n : Nat) (h0 : o' = o + k) (hn : k + n ≤ bs.length) :
+    Region m (.obj b o') ((bs.drop k).take n) := by
+  obtain ⟨_, _, blk, he, hb, hl, h0', hsz, hd⟩ := region_at' h k h0 (by omega)
+  cases he
+  rw [List.length_drop] at hsz
+  refine ⟨b, o', blk, rfl, hb, hl, h0', ?_, ?_⟩
+  · rw [List.length_take, List.length_drop]; omega
+  · intro i hi
+    rw [List.getElem_take]
+    exact hd i (by rw [List.length_take] at hi; omega)
+
+/-- The reason the undefined `p + i` gives when it leaves its object. -/
+def addMsg (m : Mem) (b : Nat) (o : Int) (es : Nat) (i : Int) : String :=
+  match (Ptr.add (.obj b o) es i).run m with
+  | .error (.ub s) => s
+  | _ => ""
+
+/-- The size of block `b` of `m`, 0 when there is none. -/
+def blockSize (m : Mem) (b : Nat) : Nat := (m.blocks[b]?.map (·.data.size)).getD 0
+
+/-- `p + i` for `p` into the block of a region of a caller's memory, with
+nothing known about where the result lies: it is the moved pointer when
+that is inside the block or at its end, and undefined otherwise. -/
+theorem s_add_any {m m' : Mem} {b : Nat} {o o' : Int} {bs : List Aeneas.Std.U8} {es : Nat} {i : Int}
+    (hr : Region m (.obj b o) bs) (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) :
+    (Ptr.add (.obj b o') es i).run m' =
+      if 0 ≤ o' + i * es ∧ o' + i * es ≤ blockSize m b then .ok (.obj b (o' + i * es), m')
+      else .error (.ub (addMsg m' b o' es i)) := by
+  obtain ⟨_, _, blk, he, hb, hl, -, -, -⟩ := hr
+  cases he
+  have hb' := hf b (Array.getElem?_eq_some_iff.mp hb).1
+  rw [hb] at hb'
+  have hsz : blockSize m b = blk.data.size := by simp only [blockSize, hb, Option.map_some, Option.getD_some]
+  rw [hsz]
+  by_cases hin : 0 ≤ o' + i * es ∧ o' + i * es ≤ blk.data.size
+  · rw [if_pos hin]
+    exact run_add hb' hl hin.1 hin.2
+  · rw [if_neg hin]
+    have he : ∃ s, (Ptr.add (.obj b o') es i).run m' = .error (.ub s) := by
+      unfold Ptr.add
+      simp only [StateT.run, bind, StateT.bind]
+      have := run_live (off := o') hb' hl
+      simp only [StateT.run] at this
+      rw [this]
+      simp only [Except.bind]
+      rw [if_pos (by omega)]
+      exact ⟨_, rfl⟩
+    obtain ⟨s, hs⟩ := he
+    rw [hs]
+    simp only [addMsg, hs]
+
+/-- A list with no elements is a region at any offset inside the block of a
+region, or at the block's end. -/
+theorem region_nil {m : Mem} {b : Nat} {o o' : Int} {bs ys : List Aeneas.Std.U8}
+    (h : Region m (.obj b o) bs) (h0 : 0 ≤ o') (hn : o' ≤ blockSize m b) (hy : ys.length = 0) :
+    Region m (.obj b o') ys := by
+  obtain ⟨_, _, blk, he, hb, hl, -, -, -⟩ := h
+  cases he
+  have hsz : blockSize m b = blk.data.size := by simp only [blockSize, hb, Option.map_some, Option.getD_some]
+  rw [hsz] at hn
+  rw [List.length_eq_zero_iff.mp hy]
+  exact ⟨b, o', blk, rfl, hb, hl, h0, by simpa using hn, by intro i hi; cases hi⟩
+
+/-- `&s[i..j]`. -/
+def subslice (s : Aeneas.Std.Slice Aeneas.Std.U8) (i j : Aeneas.Std.Usize) : Aeneas.Std.Slice Aeneas.Std.U8 :=
+  .from (s.val.slice i.val j.val) (by
+    have := s.property
+    simp only [List.slice, List.length_take, List.length_drop]
+    omega)
+
+theorem subslice_val (s : Aeneas.Std.Slice Aeneas.Std.U8) (i j : Aeneas.Std.Usize) :
+    (subslice s i j).val = (s.val.drop (Aeneas.Std.UScalar.bv i).toNat).take
+      ((Aeneas.Std.UScalar.bv j).toNat - (Aeneas.Std.UScalar.bv i).toNat) := by
+  simp only [subslice, Aeneas.Std.Slice.from_val, List.slice]
+  rfl
+
+/-- `&s[i..j]` with `i ≤ j` and `j` in range. -/
+theorem index_range_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) (i j : Aeneas.Std.Usize)
+    (h1 : (Aeneas.Std.UScalar.bv i).toNat ≤ (Aeneas.Std.UScalar.bv j).toNat)
+    (h2 : (Aeneas.Std.UScalar.bv j).toNat ≤ s.val.length) :
+    Aeneas.Std.core.slice.index.Slice.index
+      (Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice Aeneas.Std.U8) s { start := i, «end» := j } =
+      .ok (subslice s i j) := by
+  show (if i ≤ j ∧ j.val ≤ s.length then _ else _) = _
+  rw [if_pos ⟨h1, h2⟩]
+  rfl
+
+/-- Nothing is asked of the Rust side where the C side is undefined. -/
+theorem agree_ub {α β : Type} (R : α → Mem → β → Prop) (s : String) (r : Aeneas.Std.Result β) :
+    Agree R (.error (.ub s)) r :=
+  Or.inr (Or.inl ⟨_, rfl, trivial⟩)
+
 end Equiv
