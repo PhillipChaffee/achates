@@ -90,6 +90,36 @@ theorem pass_undef {e : Err} {r : Aeneas.Std.Result γ} (h : Undefined e) :
     Pass rf Inv μ Q bound (.error e) r :=
   Or.inr (Or.inr (Or.inl ⟨e, rfl, h⟩))
 
+/-- `pass_yield` for a Rust state of two parts, which unification does not
+find from `rf s'` alone. -/
+theorem pass_yield2 {σ₁ σ₂ : Type} {rf : σ₁ × σ₂ → Aeneas.Std.Result γ}
+    {Inv : β → Mem → σ₁ × σ₂ → Prop} {μ : σ₁ × σ₂ → Nat} {b' : β} {m' : Mem} (s₁ : σ₁) (s₂ : σ₂)
+    (h : Inv b' m' (s₁, s₂)) (hμ : μ (s₁, s₂) < bound) :
+    Pass rf Inv μ Q bound (.ok (.yield b', m')) (rf (s₁, s₂)) :=
+  pass_yield _ h hμ
+
+/-- The same for three parts. -/
+theorem pass_yield3 {σ₁ σ₂ σ₃ : Type} {rf : σ₁ × σ₂ × σ₃ → Aeneas.Std.Result γ}
+    {Inv : β → Mem → σ₁ × σ₂ × σ₃ → Prop} {μ : σ₁ × σ₂ × σ₃ → Nat} {b' : β} {m' : Mem}
+    (s₁ : σ₁) (s₂ : σ₂) (s₃ : σ₃)
+    (h : Inv b' m' (s₁, s₂, s₃)) (hμ : μ (s₁, s₂, s₃) < bound) :
+    Pass rf Inv μ Q bound (.ok (.yield b', m')) (rf (s₁, s₂, s₃)) :=
+  pass_yield _ h hμ
+
+/-- Sequencing inside one pass: a step of the body that agrees with a step
+of the Rust side by `Q'` (a loop nested in the body), then the rest of the
+pass from every pair of results `Q'` relates. -/
+theorem pass_bind {α δ : Type} {Q' : α → Mem → δ → Prop}
+    {x : Except Err (α × Mem)} {f : α × Mem → Except Err (ForInStep β × Mem)}
+    {r : Aeneas.Std.Result δ} {g : δ → Aeneas.Std.Result γ}
+    (h : Agree Q' x r) (hk : ∀ a m' y, Q' a m' y → Pass rf Inv μ Q bound (f (a, m')) (g y)) :
+    Pass rf Inv μ Q bound (x >>= f) (r >>= g) := by
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
+  · simpa only [except_bind_ok, result_bind_ok] using hk a m' y hq
+  · exact pass_undef hu
+  · rw [result_bind_fail]
+    exact pass_stop he
+
 theorem pass_done_iff {b' : β} {m' : Mem} {y : γ} :
     Pass rf Inv μ Q bound (.ok (.done b', m')) (.ok y) ↔ Q b' m' y := by
   simp [Pass]

@@ -5,6 +5,7 @@ import Equiv.LoopStore
 import Equiv.LoopRegion
 import Equiv.LoopCStr
 import Equiv.LoopLibc
+import Equiv.LoopWalk
 /-!
 The loop tier's script: symbolic execution as tier 2 does it, the loop rule
 (`Equiv.forIn_agree`) at every C loop with the invariant the generator
@@ -267,6 +268,25 @@ macro "loop_arith" : tactic => `(tactic| first
 /-- One step on a pointer into a region of the caller's memory, or of the
 Rust side's indexing and index arithmetic. -/
 macro "sym_step_rg" : tactic => `(tactic| first
+  | (rw [Equiv.Loop.walk_load ?r ?f _ ?h]
+     case r => assumption
+     case f => frame
+     case h => loop_arith)
+  | (rw [Equiv.Loop.walk_add0 ?r ?f _ ?h]
+     case r => assumption
+     case f => frame
+     case h => loop_arith)
+  | (rw [Equiv.Loop.walk_add1 ?r ?f _ ?h]
+     case r => assumption
+     case f => frame
+     case h => loop_arith)
+  | (rw [Equiv.Loop.walk_diff ?r ?f]
+     case r => assumption
+     case f => frame)
+  | (rw [Equiv.Loop.walk_lt ?r ?f]
+     case r => assumption
+     case f => frame)
+  | rw [Equiv.Loop.cstr_at_eq]
   | (rw [Equiv.Loop.rg_load ?r ?f _ ?h0 ?h1]
      case r => assumption
      case f => frame
@@ -389,6 +409,12 @@ macro "pass_leaf" : tactic => `(tactic| first
     | ((with_reducible refine Equiv.pass_yield _ ?_ ?_)
        · inv_close
        · loop_arith)
+    | ((with_reducible refine Equiv.pass_yield2 _ _ ?_ ?_)
+       · inv_close
+       · loop_arith)
+    | ((with_reducible refine Equiv.pass_yield3 _ _ _ ?_ ?_)
+       · inv_close
+       · loop_arith)
     | ((with_reducible refine Equiv.pass_stop ?_); simp only [Equiv.Stop])
     | ((with_reducible refine Equiv.pass_undef ?_); simp only [Equiv.Undefined])
     | path_contra)
@@ -398,8 +424,10 @@ open Lean Elab Tactic Meta in
 its chain of binds is `(forIn (Fuel.mk _) _ _).run _`. -/
 elab "at_loop" : tactic => withMainContext do
   let goal ← instantiateMVars (← getMainTarget)
-  unless goal.isAppOfArity ``Equiv.Agree 5 do throwError "at_loop: not an Agree goal"
-  let mut c := goal.getArg! 3
+  let mut c := goal
+  if goal.isAppOfArity ``Equiv.Agree 5 then c := goal.getArg! 3
+  else if goal.isAppOfArity ``Equiv.Pass 10 then c := goal.getArg! 8
+  else throwError "at_loop: not an Agree or Pass goal"
   for _ in [0:64] do
     if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
   unless c.isAppOfArity ``StateT.run 5 do throwError "at_loop: no"
@@ -462,7 +490,7 @@ macro "loop_leaf" : tactic => `(tactic| (
 the branches that ended; the goals left are at a loop. -/
 macro "loop_run" : tactic => `(tactic| (
     repeat' ((fail_if_success at_loop); sym_step_loop)
-    all_goals try ((fail_if_success at_loop); loop_leaf)))
+    all_goals try ((fail_if_success at_loop); first | (goal_has Equiv.Pass; pass_leaf) | (goal_lacks Equiv.Pass; loop_leaf))))
 
 /-- What the loop tier does first: names what the `bstr` hypotheses hold
 (`bstr_cases`, by the generator, comes before), adds the length bounds,
@@ -486,9 +514,14 @@ describes. -/
 syntax "loop_rule" "(" &"rf" ":=" term ")" "(" &"inv" ":=" term ")" "(" &"post" ":=" term ")"
   "(" &"measure" ":=" term ")" "(" &"start" ":=" term ")" "(" &"eq" ":=" term ")"
   "(" &"out" ":=" ident ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+
+/-- The loop rule applied, in a function (`Agree`) or inside a pass of an
+enclosing loop (`Pass`): leaves the goals `step`, `init`, `fuel`, `rest`. -/
+syntax "loop_apply" "(" &"rf" ":=" term ")" "(" &"inv" ":=" term ")" "(" &"post" ":=" term ")"
+  "(" &"measure" ":=" term ")" "(" &"start" ":=" term ")" : tactic
 macro_rules
-  | `(tactic| loop_rule (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
-      (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
+  | `(tactic| loop_apply (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
+      (start := $s0)) => `(tactic| (
       try simp only [bind_assoc, Aeneas.Std.bind_assoc_eq, Aeneas.Std.bind_assoc]
       first
         | (with_reducible_and_instances
@@ -499,6 +532,15 @@ macro_rules
             refine Equiv.agree_bind_left (Q := $post)
               (Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel)
               ?rest)
+        | (with_reducible_and_instances
+            refine Equiv.pass_bind (Q' := $post)
+              (Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel)
+              ?rest)))
+
+macro_rules
+  | `(tactic| loop_rule (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
+      (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
+      loop_apply (rf := $rf) (inv := $inv) (post := $post) (measure := $mu) (start := $s0)
       case step =>
         intro _ _ _ hinv
         casesm* ∃ _, _, _ ∧ _
@@ -513,6 +555,36 @@ macro_rules
         intro _ _ $out hpost
         casesm* ∃ _, _, _ ∧ _
         subst_vars))
+
+/-- The loop rule at a loop whose body has loops of its own: as `loop_rule`,
+but one pass is only run up to its first loop (`loop_run`), and the script
+goes on there: the goals of the pass come first, then the rest of the
+function. `names` are the parts of the Rust state, for the invariants of
+the loops inside. -/
+syntax "loop_nest" "(" &"rf" ":=" term ")" "(" &"inv" ":=" term ")" "(" &"post" ":=" term ")"
+  "(" &"measure" ":=" term ")" "(" &"start" ":=" term ")" "(" &"eq" ":=" term ")"
+  "(" &"names" ":=" ident+ ")" "(" &"out" ":=" ident ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| loop_nest (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
+      (start := $s0) (eq := $eq) (names := $ns*) (out := $out) [$xs,*]) => do
+    let intro ← if ns.size == 1 then `(tactic| intro _ _ $(ns[0]!):ident hinv)
+      else `(tactic| (intro _ _ s hinv; obtain ⟨$ns,*⟩ := s))
+    `(tactic| (
+      loop_apply (rf := $rf) (inv := $inv) (post := $post) (measure := $mu) (start := $s0)
+      case init => inv_close
+      case fuel => loop_arith
+      case' rest =>
+        intro _ _ $out hpost
+        casesm* ∃ _, _, _ ∧ _
+        subst_vars
+      case' step =>
+        $intro
+        try simp only [] at hinv
+        casesm* ∃ _, _, _ ∧ _
+        subst_vars
+        rw [$eq:term]
+        simp only [StateT.run_bind, Equiv.except_bind_ok, $xs,*]
+        loop_run))
 
 open Lean Elab Tactic Meta in
 /-- `bstr_cases` on every `IsBstr` hypothesis and `cstr_cases` on every
