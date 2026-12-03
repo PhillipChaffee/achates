@@ -333,9 +333,20 @@ impl Sides {
         };
         // A scalar tier's script, and the next one's where it stops.
         let tactic = match (tactic(first)?, first) {
-            (t, 0 | 1) => self
-                .steps(lean_name, &goal.unfold)
-                .unwrap_or(format!("first | {t} | {}", tactic(first + 1)?)),
+            (t, 0 | 1) => {
+                let tiers = format!("{t} | {}", tactic(first + 1)?);
+                self.steps(lean_name, &goal.unfold).map_or_else(
+                    || format!("first | {tiers}"),
+                    |(stated, run)| {
+                        // The callees' theorems do not say all a branch
+                        // may need (`mp_tolower`: that an upper-case
+                        // letter is one `- 'A' + 'a'` does not overflow
+                        // on), so the tiers come after.
+                        let run = run.join("\n     ");
+                        format!("{stated}first\n  | ({run}\n     done)\n  | {tiers}")
+                    },
+                )
+            }
             (t, _) => t,
         };
         // Everything the callee reaches stays folded in the caller.
@@ -376,7 +387,9 @@ impl Sides {
     /// functions it calls, if it calls any and each has one: far fewer
     /// cases than unfolding them all (`mp_isalnum`: 59 thousand heartbeats
     /// for 3 million). `unfold` is what the theorem's own proof unfolds.
-    fn steps(&self, lean_name: &str, unfold: &[String]) -> Option<String> {
+    /// Returns the callees' theorems as the script states them, and the
+    /// steps after them.
+    fn steps(&self, lean_name: &str, unfold: &[String]) -> Option<(String, Vec<String>)> {
         let c_def = self.c_defs.get(lean_name)?;
         let summaries: Vec<calls::Summary> = calls::callees(c_def, &self.c_defs)
             .iter()
@@ -388,7 +401,18 @@ impl Sides {
             .filter(|n| !summaries.iter().any(|h| h.unfold.contains(n)))
             .map(String::as_str)
             .collect();
-        Some(script.replace("UNFOLD", &own.join(", ")))
+        let script = script.replace("UNFOLD", &own.join(", "));
+        // The callees' theorems, and the steps that use them.
+        let mut stated = String::new();
+        let mut run = Vec::new();
+        for l in script.lines() {
+            if run.is_empty() && (l.starts_with("have h_") || l.starts_with(' ')) {
+                let _ = writeln!(stated, "{l}");
+            } else {
+                run.push(l.to_owned());
+            }
+        }
+        Some((stated, run))
     }
 
     /// The loop script of a theorem whose C side has a loop, if a
