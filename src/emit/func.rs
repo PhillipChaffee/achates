@@ -11,7 +11,7 @@ use std::fmt::Write as _;
 use crate::emit::names::{self, Sig};
 use crate::emit::order::{Assume, Classes, OrderCx, VarKey, Verdict, classify};
 use crate::emit::world::{BLOCK_ORDER, EXT_ORDER, EXT_READS, Unit, World, call_effect};
-use crate::ir::{Decl, Expr, Function, LocalVar, Stmt};
+use crate::ir::{Decl, Expr, Function, LocalVar, Param, Stmt};
 use crate::types::{QualType, Type};
 
 #[derive(Debug, Clone)]
@@ -311,28 +311,41 @@ impl<'a> FnEmitter<'a> {
         self.close_frame(start);
     }
 
+    /// The term that picks the section of a switch on `sw`: the first
+    /// whose label matches, else the default's, else past the last.
+    fn section_choice(&mut self, sw: &str, sections: &[Section<'_>]) -> String {
+        let mut default = sections.len();
+        let mut chain = String::new();
+        for (i, (labels, _)) in sections.iter().enumerate() {
+            let mut tests = Vec::new();
+            for l in labels {
+                let Some(e) = l else {
+                    default = i;
+                    continue;
+                };
+                let before = self.out.len();
+                let c = self.rv(e);
+                if self.out.len() != before {
+                    self.refuse("case label that is not a constant");
+                }
+                tests.push(format!("{sw} == {c}"));
+            }
+            if !tests.is_empty() {
+                let _ = write!(chain, "if {} then {i} else ", tests.join(" || "));
+            }
+        }
+        let _ = write!(chain, "{default}");
+        chain
+    }
+
     fn switch_stmt(&mut self, cond: &Expr, body: &Stmt) {
         let Stmt::Compound(items) = body else {
             self.refuse("switch whose body is not a block");
             return;
         };
-        let mut sections: Vec<(Vec<Option<&Expr>>, Vec<&Stmt>)> = Vec::new();
+        let mut sections: Vec<Section<'_>> = Vec::new();
         for s in items {
-            let mut labels = Vec::new();
-            let mut cur = s;
-            loop {
-                match cur {
-                    Stmt::Case { expr, body, .. } => {
-                        labels.push(Some(expr));
-                        cur = body;
-                    }
-                    Stmt::Default { body } => {
-                        labels.push(None);
-                        cur = body;
-                    }
-                    _ => break,
-                }
-            }
+            let (labels, cur) = case_labels(s);
             if !labels.is_empty() {
                 sections.push((labels, vec![cur]));
             } else if let Some(last) = sections.last_mut() {
@@ -344,29 +357,9 @@ impl<'a> FnEmitter<'a> {
         let v = self.full_rv(cond);
         let sw = self.fresh("t");
         self.line(format!("let {sw} := {v}"));
-        let mut default = sections.len();
-        let mut chain = String::new();
-        for (i, (labels, _)) in sections.iter().enumerate() {
-            let mut tests = Vec::new();
-            for l in labels {
-                match l {
-                    None => default = i,
-                    Some(e) => {
-                        let before = self.out.len();
-                        let c = self.rv(e);
-                        if self.out.len() != before {
-                            self.refuse("case label that is not a constant");
-                        }
-                        tests.push(format!("{sw} == {c}"));
-                    }
-                }
-            }
-            if !tests.is_empty() {
-                let _ = write!(chain, "if {} then {i} else ", tests.join(" || "));
-            }
-        }
+        let chain = self.section_choice(&sw, &sections);
         let sel = self.fresh("t");
-        self.line(format!("let {sel} : Nat := {chain}{default}"));
+        self.line(format!("let {sel} : Nat := {chain}"));
         let start = self.out.len() + 2;
         let fr = self.open_frame("for _ in Once.mk do");
         self.breaks.push(fr);
@@ -549,38 +542,50 @@ impl<'a> FnEmitter<'a> {
         self.effect(e);
     }
 
+    /// Declares the parameter `p`, the `i`th, under a name not in `used`,
+    /// and returns its binder.
+    fn param(
+        &mut self,
+        i: usize,
+        p: &Param,
+        classes: &Classes,
+        used: &mut BTreeSet<String>,
+    ) -> String {
+        let base = if p.name.is_empty() {
+            format!("arg{i}")
+        } else {
+            names::local(&p.name)
+        };
+        let arg = if used.insert(base.clone()) {
+            base
+        } else {
+            format!("{base}_{i}")
+        };
+        used.insert(arg.clone());
+        let ty = self.lty(&p.ty);
+        let key = VarKey::Param(i);
+        if classes.temps.contains(&key) {
+            let name = format!("{arg}_v");
+            used.insert(name.clone());
+            self.line(format!("let mut {name} : {ty} := {arg}"));
+            self.vars.insert(key, VarInfo::Temp(name));
+        } else if let Some((size, align)) = self.size_align(&p.ty) {
+            let ptr = format!("{arg}_p");
+            used.insert(ptr.clone());
+            self.frame_objs.push((ptr.clone(), size, align));
+            self.store_to(&ptr, 0, &p.ty, &arg);
+            self.vars.insert(key, VarInfo::Mem(ptr));
+        }
+        format!("({arg} : {ty})")
+    }
+
     /// Declares the function's variables: scalars that are never addressed
     /// become Lean values, everything else an object in memory.
     fn declare(&mut self, f: &Function, classes: &Classes) -> Vec<String> {
         let mut used = BTreeSet::new();
         let mut params = Vec::new();
         for (i, p) in f.params.iter().enumerate() {
-            let base = if p.name.is_empty() {
-                format!("arg{i}")
-            } else {
-                names::local(&p.name)
-            };
-            let arg = if used.insert(base.clone()) {
-                base
-            } else {
-                format!("{base}_{i}")
-            };
-            used.insert(arg.clone());
-            let ty = self.lty(&p.ty);
-            params.push(format!("({arg} : {ty})"));
-            let key = VarKey::Param(i);
-            if classes.temps.contains(&key) {
-                let name = format!("{arg}_v");
-                used.insert(name.clone());
-                self.line(format!("let mut {name} : {ty} := {arg}"));
-                self.vars.insert(key, VarInfo::Temp(name));
-            } else if let Some((size, align)) = self.size_align(&p.ty) {
-                let ptr = format!("{arg}_p");
-                used.insert(ptr.clone());
-                self.frame_objs.push((ptr.clone(), size, align));
-                self.store_to(&ptr, 0, &p.ty, &arg);
-                self.vars.insert(key, VarInfo::Mem(ptr));
-            }
+            params.push(self.param(i, p, classes, &mut used));
         }
         for (id, name, ty) in &classes.memory {
             let ptr = format!("{}_{id}", names::local(name));
@@ -592,19 +597,23 @@ impl<'a> FnEmitter<'a> {
         params
     }
 
+    fn collect_local(&mut self, v: &LocalVar, classes: &Classes) {
+        let key = VarKey::Local(v.id);
+        if classes.temps.contains(&key) {
+            let name = format!("{}_{}", names::local(&v.name), v.id);
+            self.vars.insert(key, VarInfo::Temp(name));
+        } else if classes.statics.contains(&v.id) {
+            self.static_local(v);
+        }
+    }
+
     fn collect_locals(&mut self, s: &Stmt, classes: &Classes) {
         match s {
             Stmt::Compound(v) => v.iter().for_each(|s| self.collect_locals(s, classes)),
             Stmt::Decl(ds) => {
                 for d in ds {
                     if let Decl::Var(v) = d {
-                        let key = VarKey::Local(v.id);
-                        if classes.temps.contains(&key) {
-                            let name = format!("{}_{}", names::local(&v.name), v.id);
-                            self.vars.insert(key, VarInfo::Temp(name));
-                        } else if classes.statics.contains(&v.id) {
-                            self.static_local(v);
-                        }
+                        self.collect_local(v, classes);
                     }
                 }
             }
@@ -791,4 +800,27 @@ fn uses_va_macros(f: &Function) -> bool {
         }
     });
     found
+}
+
+/// The case labels of one section of a switch (`None` for `default`), and
+/// the statements under them.
+type Section<'s> = (Vec<Option<&'s Expr>>, Vec<&'s Stmt>);
+
+/// The labels that start at `s`, and the statement they label.
+fn case_labels(s: &Stmt) -> (Vec<Option<&Expr>>, &Stmt) {
+    let mut labels = Vec::new();
+    let mut cur = s;
+    loop {
+        match cur {
+            Stmt::Case { expr, body, .. } => {
+                labels.push(Some(expr));
+                cur = body;
+            }
+            Stmt::Default { body } => {
+                labels.push(None);
+                cur = body;
+            }
+            _ => return (labels, cur),
+        }
+    }
 }

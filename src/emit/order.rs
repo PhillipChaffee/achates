@@ -85,6 +85,20 @@ struct Scan {
 }
 
 impl Scan {
+    fn local(&mut self, v: &crate::ir::LocalVar, labelled: bool) {
+        self.locals.push((
+            v.id,
+            v.name.clone(),
+            v.ty.clone(),
+            v.init.is_some(),
+            v.storage == Storage::Static,
+            labelled,
+        ));
+        if let Some(e) = &v.init {
+            self.expr(e);
+        }
+    }
+
     fn stmt(&mut self, s: &Stmt, labelled: bool) {
         match s {
             Stmt::Compound(v) => {
@@ -99,28 +113,15 @@ impl Scan {
                 }
             }
             Stmt::Decl(ds) => {
-                for d in ds {
-                    if let Decl::Var(v) = d {
-                        self.locals.push((
-                            v.id,
-                            v.name.clone(),
-                            v.ty.clone(),
-                            v.init.is_some(),
-                            v.storage == Storage::Static,
-                            labelled,
-                        ));
-                        if let Some(e) = &v.init {
-                            self.expr(e);
-                        }
-                    }
+                for v in ds.iter().filter_map(var) {
+                    self.local(v, labelled);
                 }
             }
             Stmt::Expr(e) | Stmt::Return(Some(e)) => self.expr(e),
             Stmt::If { cond, then, els } => {
                 self.expr(cond);
-                self.stmt(then, false);
-                if let Some(e) = els {
-                    self.stmt(e, false);
+                for s in std::iter::once(&**then).chain(els.as_deref()) {
+                    self.stmt(s, false);
                 }
             }
             Stmt::While { cond, body }
@@ -456,23 +457,28 @@ impl OrderCx<'_> {
         e
     }
 
+    /// Records what running `a` and `b` in either order refuses or assumes.
+    fn unsequenced_pair(a: &Effects, b: &Effects, bad: &mut Verdict) {
+        if a.interferes(b) {
+            bad.refused = true;
+            return;
+        }
+        if a.external_beside_read(b) {
+            bad.assumes.insert(Assume::ExternalOrder);
+        }
+        if a.both_allocate(b) {
+            bad.assumes.insert(Assume::BlockNumbering);
+        }
+        if (a.relies && b.touches_memory()) || (b.relies && a.touches_memory()) {
+            bad.assumes.insert(Assume::ExternalReads);
+        }
+    }
+
     fn unsequenced(parts: &[Effects], bad: &mut Verdict) -> Effects {
         let mut all = Effects::default();
         for (i, a) in parts.iter().enumerate() {
             for b in parts.iter().skip(i + 1) {
-                if a.interferes(b) {
-                    bad.refused = true;
-                    continue;
-                }
-                if a.external_beside_read(b) {
-                    bad.assumes.insert(Assume::ExternalOrder);
-                }
-                if a.both_allocate(b) {
-                    bad.assumes.insert(Assume::BlockNumbering);
-                }
-                if (a.relies && b.touches_memory()) || (b.relies && a.touches_memory()) {
-                    bad.assumes.insert(Assume::ExternalReads);
-                }
+                Self::unsequenced_pair(a, b, bad);
             }
             all.join(a);
         }
@@ -651,35 +657,33 @@ fn unrepresented(s: &Stmt) -> bool {
     }
 }
 
+/// The variable a declaration declares, if it is one.
+fn var(d: &Decl) -> Option<&crate::ir::LocalVar> {
+    match d {
+        Decl::Var(v) => Some(v),
+        Decl::Unsupported(_) => None,
+    }
+}
+
 /// Calls `f` on every local variable the statement declares.
 fn for_each_decl(s: &Stmt, f: &mut dyn FnMut(&crate::ir::LocalVar)) {
     match s {
         Stmt::Compound(v) => v.iter().for_each(|s| for_each_decl(s, f)),
-        Stmt::Decl(ds) => {
-            for d in ds {
-                if let Decl::Var(v) = d {
-                    f(v);
-                }
-            }
-        }
-        Stmt::If { then, els, .. } => {
-            for_each_decl(then, f);
-            if let Some(e) = els {
-                for_each_decl(e, f);
-            }
-        }
+        Stmt::Decl(ds) => ds.iter().filter_map(var).for_each(f),
+        Stmt::If { then, els, .. } => std::iter::once(&**then)
+            .chain(els.as_deref())
+            .for_each(|s| for_each_decl(s, f)),
         Stmt::While { body, .. }
         | Stmt::DoWhile { body, .. }
         | Stmt::Switch { body, .. }
         | Stmt::Case { body, .. }
         | Stmt::Default { body }
         | Stmt::Label { body, .. } => for_each_decl(body, f),
-        Stmt::For { init, body, .. } => {
-            if let Some(i) = init {
-                for_each_decl(i, f);
-            }
-            for_each_decl(body, f);
-        }
+        Stmt::For { init, body, .. } => init
+            .as_deref()
+            .into_iter()
+            .chain(std::iter::once(&**body))
+            .for_each(|s| for_each_decl(s, f)),
         _ => {}
     }
 }
@@ -735,21 +739,16 @@ pub(crate) fn for_each_expr(s: &Stmt, f: &mut dyn FnMut(&Expr)) {
     }
     match s {
         Stmt::Compound(v) => v.iter().for_each(|s| for_each_expr(s, f)),
-        Stmt::Decl(ds) => {
-            for d in ds {
-                if let Decl::Var(v) = d
-                    && let Some(e) = &v.init
-                {
-                    deep(e, f);
-                }
-            }
-        }
+        Stmt::Decl(ds) => ds
+            .iter()
+            .filter_map(var)
+            .filter_map(|v| v.init.as_ref())
+            .for_each(|e| deep(e, f)),
         Stmt::Expr(e) | Stmt::Return(Some(e)) => deep(e, f),
         Stmt::If { cond, then, els } => {
             deep(cond, f);
-            for_each_expr(then, f);
-            if let Some(e) = els {
-                for_each_expr(e, f);
+            for s in std::iter::once(&**then).chain(els.as_deref()) {
+                for_each_expr(s, f);
             }
         }
         Stmt::While { cond, body } | Stmt::DoWhile { body, cond } | Stmt::Switch { cond, body } => {

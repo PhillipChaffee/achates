@@ -342,7 +342,9 @@ fn tally<'a>(items: impl Iterator<Item = &'a String>) -> Vec<(usize, &'a str)> {
     v
 }
 
-pub(crate) fn summary(w: &World, rows: &[Row]) -> String {
+/// The summary's first part: each function's outcome, then the counts
+/// per file.
+fn per_file(rows: &[Row]) -> String {
     let mut o = String::new();
     let mut files: BTreeMap<(bool, &str), (usize, usize)> = BTreeMap::new();
     for r in rows {
@@ -377,6 +379,11 @@ pub(crate) fn summary(w: &World, rows: &[Row]) -> String {
         }
         let _ = writeln!(o, "  {ok:>4} / {n:<4} total");
     }
+    o
+}
+
+pub(crate) fn summary(w: &World, rows: &[Row]) -> String {
+    let mut o = per_file(rows);
     let closed = rows
         .iter()
         .filter(|r| emitted(r) && r.res.exts.iter().all(|e| !w.fns.contains_key(e)))

@@ -184,6 +184,17 @@ pub(crate) struct ClangArgs {
     pub(crate) stripped: Vec<String>,
 }
 
+/// An argument that names an output or dependency file, or that clang
+/// does not take.
+fn is_stripped(a: &str) -> bool {
+    let output_or_dep = matches!(a, "-c" | "-M" | "-MM" | "-MD" | "-MMD" | "-MP" | "-MG")
+        || a.starts_with("-Wp,-M")
+        || (a.starts_with("-o") && a.len() > 2);
+    output_or_dep
+        || GCC_ONLY_FLAGS.contains(&a)
+        || GCC_ONLY_PREFIXES.iter().any(|p| a.starts_with(p))
+}
+
 pub(crate) fn clang_args(entry: &Entry) -> Result<ClangArgs> {
     let mut flags = Vec::new();
     let mut stripped = Vec::new();
@@ -191,34 +202,21 @@ pub(crate) fn clang_args(entry: &Entry) -> Result<ClangArgs> {
     let mut it = entry.argv.iter().skip(1);
     while let Some(a) = it.next() {
         let a = a.as_str();
-        if matches!(a, "-o" | "-MF" | "-MT" | "-MQ") {
-            stripped.push(a.to_owned());
-            if let Some(v) = it.next() {
-                stripped.push(v.clone());
+        match a {
+            "-o" | "-MF" | "-MT" | "-MQ" => {
+                stripped.push(a.to_owned());
+                stripped.extend(it.next().cloned());
             }
-            continue;
-        }
-        let output_or_dep = matches!(a, "-c" | "-M" | "-MM" | "-MD" | "-MMD" | "-MP" | "-MG")
-            || a.starts_with("-Wp,-M")
-            || (a.starts_with("-o") && a.len() > 2);
-        let gcc_only =
-            GCC_ONLY_FLAGS.contains(&a) || GCC_ONLY_PREFIXES.iter().any(|p| a.starts_with(p));
-        if output_or_dep || gcc_only {
-            stripped.push(a.to_owned());
-            continue;
-        }
-        if TAKES_VALUE.contains(&a) {
-            flags.push(a.to_owned());
-            if let Some(v) = it.next() {
-                flags.push(v.clone());
+            _ if is_stripped(a) => stripped.push(a.to_owned()),
+            _ if TAKES_VALUE.contains(&a) => {
+                flags.push(a.to_owned());
+                flags.extend(it.next().cloned());
             }
-            continue;
+            _ if !a.starts_with('-') && normalize(&entry.directory.join(a)) == entry.path => {
+                found_source = true;
+            }
+            _ => flags.push(a.to_owned()),
         }
-        if !a.starts_with('-') && normalize(&entry.directory.join(a)) == entry.path {
-            found_source = true;
-            continue;
-        }
-        flags.push(a.to_owned());
     }
     if !found_source {
         bail!(
@@ -229,6 +227,39 @@ pub(crate) fn clang_args(entry: &Entry) -> Result<ClangArgs> {
     flags.push("-Wno-unknown-warning-option".to_owned());
     flags.push("-fno-color-diagnostics".to_owned());
     Ok(ClangArgs { flags, stripped })
+}
+
+/// Appends to `cur` the inside of a single-quoted string, up to and past
+/// the closing quote.
+fn single_quoted(chars: &mut std::str::Chars<'_>, cur: &mut String) -> Result<()> {
+    loop {
+        match chars.next() {
+            Some('\'') => return Ok(()),
+            Some(x) => cur.push(x),
+            None => bail!("unterminated single quote"),
+        }
+    }
+}
+
+/// Appends to `cur` the inside of a double-quoted string, with its escapes
+/// read, up to and past the closing quote.
+fn double_quoted(chars: &mut std::str::Chars<'_>, cur: &mut String) -> Result<()> {
+    loop {
+        match chars.next() {
+            Some('"') => return Ok(()),
+            Some('\\') => match chars.next() {
+                Some(x @ ('"' | '\\' | '$' | '`')) => cur.push(x),
+                Some('\n') => {}
+                Some(x) => {
+                    cur.push('\\');
+                    cur.push(x);
+                }
+                None => bail!("unterminated double quote"),
+            },
+            Some(x) => cur.push(x),
+            None => bail!("unterminated double quote"),
+        }
+    }
 }
 
 /// POSIX shell word splitting, enough for compilation databases: blanks,
@@ -248,32 +279,11 @@ pub(crate) fn shell_split(s: &str) -> Result<Vec<String>> {
             }
             '\'' => {
                 in_word = true;
-                loop {
-                    match chars.next() {
-                        Some('\'') => break,
-                        Some(x) => cur.push(x),
-                        None => bail!("unterminated single quote"),
-                    }
-                }
+                single_quoted(&mut chars, &mut cur)?;
             }
             '"' => {
                 in_word = true;
-                loop {
-                    match chars.next() {
-                        Some('"') => break,
-                        Some('\\') => match chars.next() {
-                            Some(x @ ('"' | '\\' | '$' | '`')) => cur.push(x),
-                            Some('\n') => {}
-                            Some(x) => {
-                                cur.push('\\');
-                                cur.push(x);
-                            }
-                            None => bail!("unterminated double quote"),
-                        },
-                        Some(x) => cur.push(x),
-                        None => bail!("unterminated double quote"),
-                    }
-                }
+                double_quoted(&mut chars, &mut cur)?;
             }
             '\\' => {
                 in_word = true;

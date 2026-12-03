@@ -33,6 +33,23 @@ impl Out {
         self.expr(depth + 1, e);
     }
 
+    fn optional_expr(&mut self, depth: usize, label: &str, e: Option<&Expr>) {
+        match e {
+            Some(e) => self.labelled_expr(depth, label, e),
+            None => self.line(depth, &format!("{label}: none")),
+        }
+    }
+
+    fn decls(&mut self, d: usize, ds: &[Decl]) {
+        self.line(d, "decl");
+        for x in ds {
+            match x {
+                Decl::Var(v) => self.local(d + 1, v),
+                Decl::Unsupported(u) => self.line(d + 1, &unsupported(u)),
+            }
+        }
+    }
+
     fn stmt(&mut self, d: usize, s: &Stmt) {
         match s {
             Stmt::Compound(v) => {
@@ -41,15 +58,7 @@ impl Out {
                     self.stmt(d + 1, s);
                 }
             }
-            Stmt::Decl(ds) => {
-                self.line(d, "decl");
-                for x in ds {
-                    match x {
-                        Decl::Var(v) => self.local(d + 1, v),
-                        Decl::Unsupported(u) => self.line(d + 1, &unsupported(u)),
-                    }
-                }
-            }
+            Stmt::Decl(ds) => self.decls(d, ds),
             Stmt::Expr(e) => self.expr(d, e),
             Stmt::If { cond, then, els } => {
                 self.line(d, "if");
@@ -80,14 +89,8 @@ impl Out {
                     Some(i) => self.labelled_stmt(d + 1, "init", i),
                     None => self.line(d + 1, "init: none"),
                 }
-                match cond {
-                    Some(c) => self.labelled_expr(d + 1, "cond", c),
-                    None => self.line(d + 1, "cond: none"),
-                }
-                match inc {
-                    Some(i) => self.labelled_expr(d + 1, "inc", i),
-                    None => self.line(d + 1, "inc: none"),
-                }
+                self.optional_expr(d + 1, "cond", cond.as_deref());
+                self.optional_expr(d + 1, "inc", inc.as_deref());
                 self.labelled_stmt(d + 1, "body", body);
             }
             Stmt::Switch { cond, body } => {
@@ -407,67 +410,77 @@ fn used(o: &mut Out, f: &Function, tu: &TranslationUnit) {
     for t in scan::types_of(f) {
         crate::convert::tags_in(t, &mut records, &mut enums);
     }
-    for k in &records {
-        let Some(r) = tu.records.get(k) else { continue };
-        match &r.fields {
-            None => o.line(
-                0,
-                &format!(
-                    "{} {} (no definition in this unit)",
-                    r.kind.keyword(),
-                    r.name
-                ),
-            ),
-            Some(fields) => {
-                let attrs = if r.attrs.is_empty() {
-                    String::new()
-                } else {
-                    format!(" attrs({})", r.attrs.join(", "))
-                };
-                o.line(0, &format!("{} {}{attrs}", r.kind.keyword(), r.name));
-                for fl in fields {
-                    let n = if fl.name.is_empty() {
-                        "<anonymous>"
-                    } else {
-                        &fl.name
-                    };
-                    let bits = fl
-                        .bit_width
-                        .map(|b| format!(" : {b} bits"))
-                        .unwrap_or_default();
-                    o.line(1, &format!("field {n} : {}{bits}", fl.ty));
-                }
-            }
-        }
+    for r in records.iter().filter_map(|k| tu.records.get(k)) {
+        record(o, r);
     }
     for n in &enums {
-        let Some(e) = tu.enums.get(n) else { continue };
-        let u = match &e.underlying {
-            Ok(t) => crate::types::Type::Int(*t).to_string(),
-            Err(why) => format!("unknown ({why})"),
-        };
-        o.line(0, &format!("enum {n} : {u}"));
-        for (c, v) in &e.constants {
-            o.line(1, &format!("{c} = {v}"));
+        if let Some(e) = tu.enums.get(n) {
+            enum_def(o, n, e);
         }
     }
-    for g in &f.globals {
-        let Some(g) = tu.globals.get(g) else { continue };
-        let storage = match g.storage {
-            Storage::None => "",
-            Storage::Static => " static",
-            Storage::Extern => " extern",
-            Storage::Register => " register",
-        };
-        let place = if g.in_main_file {
-            ""
+    for g in f.globals.iter().filter_map(|g| tu.globals.get(g)) {
+        global(o, g);
+    }
+}
+
+fn record(o: &mut Out, r: &crate::ir::RecordDef) {
+    let Some(fields) = &r.fields else {
+        o.line(
+            0,
+            &format!(
+                "{} {} (no definition in this unit)",
+                r.kind.keyword(),
+                r.name
+            ),
+        );
+        return;
+    };
+    let attrs = if r.attrs.is_empty() {
+        String::new()
+    } else {
+        format!(" attrs({})", r.attrs.join(", "))
+    };
+    o.line(0, &format!("{} {}{attrs}", r.kind.keyword(), r.name));
+    for fl in fields {
+        let n = if fl.name.is_empty() {
+            "<anonymous>"
         } else {
-            " (declared in a header)"
+            &fl.name
         };
-        o.line(0, &format!("global {} : {}{storage}{place}", g.name, g.ty));
-        if let Some(i) = &g.init {
-            o.labelled_expr(1, "init", i);
-        }
+        let bits = fl
+            .bit_width
+            .map(|b| format!(" : {b} bits"))
+            .unwrap_or_default();
+        o.line(1, &format!("field {n} : {}{bits}", fl.ty));
+    }
+}
+
+fn enum_def(o: &mut Out, n: &crate::types::TagName, e: &crate::ir::EnumDef) {
+    let u = match &e.underlying {
+        Ok(t) => crate::types::Type::Int(*t).to_string(),
+        Err(why) => format!("unknown ({why})"),
+    };
+    o.line(0, &format!("enum {n} : {u}"));
+    for (c, v) in &e.constants {
+        o.line(1, &format!("{c} = {v}"));
+    }
+}
+
+fn global(o: &mut Out, g: &crate::ir::Global) {
+    let storage = match g.storage {
+        Storage::None => "",
+        Storage::Static => " static",
+        Storage::Extern => " extern",
+        Storage::Register => " register",
+    };
+    let place = if g.in_main_file {
+        ""
+    } else {
+        " (declared in a header)"
+    };
+    o.line(0, &format!("global {} : {}{storage}{place}", g.name, g.ty));
+    if let Some(i) = &g.init {
+        o.labelled_expr(1, "init", i);
     }
 }
 

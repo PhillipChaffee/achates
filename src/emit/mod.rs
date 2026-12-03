@@ -293,14 +293,67 @@ fn prepare(sel: &Selection) -> World {
 /// cannot be circular, so such a file continues in numbered parts, each
 /// after the files its functions call.
 fn place(sel: &Selection, w: &mut World, resolve: &dyn Fn(usize, &str) -> Option<String>) {
+    let edges = call_edges(sel, resolve);
+    let modules: Vec<&str> = sel
+        .owned
+        .iter()
+        .map(|o| o.module.as_str())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let module_of: Vec<Option<usize>> = sel
+        .owned
+        .iter()
+        .map(|o| modules.iter().position(|m| *m == o.module))
+        .collect();
+    let at = |i: usize| module_of.get(i).copied().flatten();
+    let module_edges = module_edges(&edges, &module_of, modules.len());
+    let layer = layers(&edges, &module_of);
+    for group in graph::components(&module_edges) {
+        let lone = group.len() == 1;
+        let mut parts: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
+        for i in 0..sel.owned.len() {
+            if let Some(m) = at(i).filter(|m| group.contains(m)) {
+                let l = if lone {
+                    0
+                } else {
+                    layer.get(&i).copied().unwrap_or(0)
+                };
+                parts.entry((l, m)).or_default().push(i);
+            }
+        }
+        name_parts(sel, w, &modules, parts);
+    }
+}
+
+/// The calls between files, from the calls between functions.
+fn module_edges(edges: &[Vec<usize>], module_of: &[Option<usize>], n: usize) -> Vec<Vec<usize>> {
+    let at = |i: usize| module_of.get(i).copied().flatten();
+    let mut out = vec![Vec::new(); n];
+    for (i, c) in edges
+        .iter()
+        .enumerate()
+        .flat_map(|(i, cs)| cs.iter().map(move |c| (i, *c)))
+    {
+        if let (Some(a), Some(b)) = (at(i), at(c))
+            && a != b
+            && let Some(e) = out.get_mut(a)
+        {
+            e.push(b);
+        }
+    }
+    out
+}
+
+/// The calls between the selection's own functions, by their index.
+fn call_edges(sel: &Selection, resolve: &dyn Fn(usize, &str) -> Option<String>) -> Vec<Vec<usize>> {
     let index: BTreeMap<&str, usize> = sel
         .owned
         .iter()
         .enumerate()
         .map(|(i, o)| (o.key.as_str(), i))
         .collect();
-    let edges: Vec<Vec<usize>> = sel
-        .owned
+    sel.owned
         .iter()
         .map(|o| {
             sel.function(o).map_or_else(Vec::new, |f| {
@@ -311,38 +364,19 @@ fn place(sel: &Selection, w: &mut World, resolve: &dyn Fn(usize, &str) -> Option
                     .collect()
             })
         })
-        .collect();
-    let modules: Vec<&str> = sel
-        .owned
-        .iter()
-        .map(|o| o.module.as_str())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
-    let module_of = |i: usize| {
-        sel.owned
-            .get(i)
-            .and_then(|o| modules.iter().position(|m| *m == o.module))
-    };
-    let mut module_edges = vec![Vec::new(); modules.len()];
-    for (i, callees) in edges.iter().enumerate() {
-        for c in callees {
-            if let (Some(a), Some(b)) = (module_of(i), module_of(*c))
-                && a != b
-                && let Some(e) = module_edges.get_mut(a)
-            {
-                e.push(b);
-            }
-        }
-    }
-    // Within a group of files that call each other, a function's layer is
-    // the longest chain of calls below it that changes file; a file's
-    // part holds one layer, so every call goes to an earlier part.
+        .collect()
+}
+
+/// Within a group of files that call each other, a function's layer is the
+/// longest chain of calls below it that changes file; a file's part holds
+/// one layer, so every call goes to an earlier part.
+fn layers(edges: &[Vec<usize>], module_of: &[Option<usize>]) -> BTreeMap<usize, usize> {
+    let at = |i: usize| module_of.get(i).copied().flatten();
     let mut layer: BTreeMap<usize, usize> = BTreeMap::new();
-    for comp in graph::components(&edges) {
+    for comp in graph::components(edges) {
         let same_module = comp
             .iter()
-            .all(|i| module_of(*i) == comp.first().and_then(|f| module_of(*f)));
+            .all(|i| at(*i) == comp.first().and_then(|f| at(*f)));
         let groups: Vec<Vec<usize>> = if same_module {
             vec![comp]
         } else {
@@ -352,11 +386,7 @@ fn place(sel: &Selection, w: &mut World, resolve: &dyn Fn(usize, &str) -> Option
             let depth = group
                 .iter()
                 .flat_map(|i| edges.get(*i).into_iter().flatten().map(move |c| (*i, *c)))
-                .filter_map(|(i, c)| {
-                    layer
-                        .get(&c)
-                        .map(|l| l + usize::from(module_of(i) != module_of(c)))
-                })
+                .filter_map(|(i, c)| layer.get(&c).map(|l| l + usize::from(at(i) != at(c))))
                 .max()
                 .unwrap_or(0);
             for i in group {
@@ -364,32 +394,28 @@ fn place(sel: &Selection, w: &mut World, resolve: &dyn Fn(usize, &str) -> Option
             }
         }
     }
-    for group in graph::components(&module_edges) {
-        let lone = group.len() == 1;
-        let mut parts: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
-        for (i, _) in sel.owned.iter().enumerate() {
-            if let Some(m) = module_of(i).filter(|m| group.contains(m)) {
-                let l = if lone {
-                    0
-                } else {
-                    layer.get(&i).copied().unwrap_or(0)
-                };
-                parts.entry((l, m)).or_default().push(i);
-            }
-        }
-        let mut count: BTreeMap<usize, usize> = BTreeMap::new();
-        for ((_, m), members) in parts {
-            let n = count.entry(m).or_default();
-            *n += 1;
-            let name = modules.get(m).copied().unwrap_or("");
-            w.files.push(if *n == 1 {
-                name.to_owned()
-            } else {
-                format!("{name}.Part{n}")
-            });
-            for o in members.iter().filter_map(|i| sel.owned.get(*i)) {
-                w.place.insert(o.key.clone(), w.files.len() - 1);
-            }
+    layer
+}
+
+/// Adds a Lean file for each (layer, module) part, and places its members.
+fn name_parts(
+    sel: &Selection,
+    w: &mut World,
+    modules: &[&str],
+    parts: BTreeMap<(usize, usize), Vec<usize>>,
+) {
+    let mut count: BTreeMap<usize, usize> = BTreeMap::new();
+    for ((_, m), members) in parts {
+        let n = count.entry(m).or_default();
+        *n += 1;
+        let name = modules.get(m).copied().unwrap_or("");
+        w.files.push(if *n == 1 {
+            name.to_owned()
+        } else {
+            format!("{name}.Part{n}")
+        });
+        for o in members.iter().filter_map(|i| sel.owned.get(*i)) {
+            w.place.insert(o.key.clone(), w.files.len() - 1);
         }
     }
 }
@@ -403,21 +429,7 @@ fn addresses(sel: &Selection, w: &World) -> BTreeMap<usize, BTreeSet<String>> {
     for (ti, unit) in sel.units.iter().enumerate() {
         let mut found = BTreeSet::new();
         for f in &unit.tu.functions {
-            order::for_each_expr(&f.body, &mut |e| {
-                if let crate::ir::ExprKind::Call {
-                    callee,
-                    direct: None,
-                    ..
-                } = &e.kind
-                {
-                    order::addresses_taken(callee, &mut found);
-                }
-            });
-            let mut top = Vec::new();
-            collect_full(&f.body, &mut top);
-            for e in top {
-                order::addresses_taken(e, &mut found);
-            }
+            addresses_in(f, &mut found);
         }
         for g in unit.tu.globals.values() {
             if let Some(e) = &g.init {
@@ -438,27 +450,48 @@ fn addresses(sel: &Selection, w: &World) -> BTreeMap<usize, BTreeSet<String>> {
     out
 }
 
+/// Adds the functions whose address `f` takes, with their arity.
+fn addresses_in(f: &Function, found: &mut BTreeSet<(String, usize)>) {
+    order::for_each_expr(&f.body, &mut |e| {
+        if let crate::ir::ExprKind::Call {
+            callee,
+            direct: None,
+            ..
+        } = &e.kind
+        {
+            order::addresses_taken(callee, found);
+        }
+    });
+    let mut top = Vec::new();
+    collect_full(&f.body, &mut top);
+    for e in top {
+        order::addresses_taken(e, found);
+    }
+}
+
+/// [`collect_full`] of each statement.
+fn collect_each<'a>(
+    stmts: impl IntoIterator<Item = &'a crate::ir::Stmt>,
+    out: &mut Vec<&'a crate::ir::Expr>,
+) {
+    for s in stmts {
+        collect_full(s, out);
+    }
+}
+
 /// The full expressions of a statement, outermost only.
 fn collect_full<'a>(s: &'a crate::ir::Stmt, out: &mut Vec<&'a crate::ir::Expr>) {
     use crate::ir::{Decl, Stmt};
     match s {
         Stmt::Compound(v) => v.iter().for_each(|s| collect_full(s, out)),
-        Stmt::Decl(ds) => {
-            for d in ds {
-                if let Decl::Var(v) = d
-                    && let Some(e) = &v.init
-                {
-                    out.push(e);
-                }
-            }
-        }
+        Stmt::Decl(ds) => out.extend(ds.iter().filter_map(|d| match d {
+            Decl::Var(v) => v.init.as_ref(),
+            Decl::Unsupported(_) => None,
+        })),
         Stmt::Expr(e) | Stmt::Return(Some(e)) => out.push(e),
         Stmt::If { cond, then, els } => {
             out.push(cond);
-            collect_full(then, out);
-            if let Some(e) = els {
-                collect_full(e, out);
-            }
+            collect_each(std::iter::once(&**then).chain(els.as_deref()), out);
         }
         Stmt::While { cond, body } | Stmt::DoWhile { body, cond } | Stmt::Switch { cond, body } => {
             out.push(cond);
@@ -470,9 +503,7 @@ fn collect_full<'a>(s: &'a crate::ir::Stmt, out: &mut Vec<&'a crate::ir::Expr>) 
             inc,
             body,
         } => {
-            if let Some(i) = init {
-                collect_full(i, out);
-            }
+            collect_each(init.as_deref(), out);
             out.extend([cond, inc].into_iter().flatten().map(|b| &**b));
             collect_full(body, out);
         }

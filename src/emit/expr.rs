@@ -5,14 +5,15 @@
 //! so the order of effects is the order of the lines. Terms returned here
 //! are atomic: a name, or something in parentheses.
 
-use std::fmt::Write as _;
-
 use crate::emit::func::{FnEmitter, VarInfo};
 use crate::emit::names::{self, Sig, float_ty, int_ns, int_ty};
 use crate::emit::order::var_key;
 use crate::emit::world::{ATOMIC, SIGNED_ZERO, Target};
 use crate::ir::{BinOp, CastKind, Expr, ExprKind, LogicalOp, UnaryOp, VarRef};
 use crate::types::{FloatKind, FnType, IntType, QualType, RecordKind, TagName, Type};
+
+mod call;
+mod init;
 
 /// The term of a null pointer constant.
 const NULL: &str = "Ptr.null";
@@ -540,26 +541,11 @@ impl FnEmitter<'_> {
             BinOp::Eq => ("==", "eq"),
             _ => ("!=", "ne"),
         };
+        let equality = matches!(op, BinOp::Eq | BinOp::Ne);
         match (self.kind(&lhs.ty), self.kind(&rhs.ty)) {
-            // Equality with a null pointer constant never reaches the case
-            // the layout decides (`Ptr.eq_null`, `Ptr.null_eq`).
-            (K::Ptr, K::Ptr) if matches!(op, BinOp::Eq | BinOp::Ne) && (a == NULL || b == NULL) => {
-                let other = if a == NULL { &b } else { &a };
-                let t = self.bind("Bool", &format!("Ptr.isNull {other}"));
-                if op == BinOp::Eq {
-                    t
-                } else {
-                    format!("(!{t})")
-                }
-            }
-            (K::Ptr, K::Ptr) => {
-                if matches!(op, BinOp::Eq | BinOp::Ne) {
-                    self.res.adjacency = true;
-                }
-                self.bind("Bool", &format!("Ptr.{name} {a} {b}"))
-            }
+            (K::Ptr, K::Ptr) => self.compare_pointers(op, name, &a, &b),
             (x, y) if x == y && matches!(x, K::Int(_) | K::Float(_) | K::Bool) => {
-                if matches!(op, BinOp::Eq | BinOp::Ne) {
+                if equality {
                     format!("({a} {sym} {b})")
                 } else {
                     format!("(decide ({a} {sym} {b}))")
@@ -567,6 +553,26 @@ impl FnEmitter<'_> {
             }
             _ => self.refuse("comparison of operands of different types"),
         }
+    }
+
+    /// The comparison `name` (`lt`, `eq`, ...) of the pointers `a` and `b`.
+    fn compare_pointers(&mut self, op: BinOp, name: &str, a: &str, b: &str) -> String {
+        let equality = matches!(op, BinOp::Eq | BinOp::Ne);
+        // Equality with a null pointer constant never reaches the case the
+        // layout decides (`Ptr.eq_null`, `Ptr.null_eq`).
+        if equality && (a == NULL || b == NULL) {
+            let other = if a == NULL { b } else { a };
+            let t = self.bind("Bool", &format!("Ptr.isNull {other}"));
+            return if op == BinOp::Eq {
+                t
+            } else {
+                format!("(!{t})")
+            };
+        }
+        if equality {
+            self.res.adjacency = true;
+        }
+        self.bind("Bool", &format!("Ptr.{name} {a} {b}"))
     }
 
     fn pointer_arith(&mut self, e: &Expr, op: BinOp, lhs: &Expr, rhs: &Expr) -> String {
@@ -985,403 +991,6 @@ impl FnEmitter<'_> {
             _ => {
                 self.rv(e);
             }
-        }
-    }
-
-    fn init_array(
-        &mut self,
-        ptr: &str,
-        off: u64,
-        elem: &QualType,
-        len: u64,
-        elems: &[Expr],
-        filler: Option<&Expr>,
-    ) {
-        let Some((esize, _)) = self.size_align(elem) else {
-            return;
-        };
-        let scalar = !matches!(self.kind(elem), K::Agg | K::Void | K::Bad);
-        let mut batch: Vec<String> = Vec::new();
-        let mut batch_at = off;
-        let mut at = off;
-        for e in elems {
-            let direct = scalar
-                && !matches!(
-                    e.kind,
-                    ExprKind::InitList { .. } | ExprKind::ImplicitValueInit
-                );
-            if direct {
-                let (v, lines) = self.capture(0, |s| s.rv(e));
-                if !lines.is_empty() || batch.len() >= 64 {
-                    self.flush(ptr, batch_at, &mut batch);
-                    batch_at = at;
-                }
-                self.out.extend(lines);
-                batch.push(v);
-            } else {
-                self.flush(ptr, batch_at, &mut batch);
-                self.init_at(ptr, at, elem, e);
-                batch_at = at + esize;
-            }
-            at += esize;
-        }
-        self.flush(ptr, batch_at, &mut batch);
-        let rest = len.saturating_sub(elems.len() as u64);
-        match filler {
-            _ if rest == 0 => {}
-            Some(f) if matches!(f.kind, ExprKind::ImplicitValueInit) => {
-                let p = self.at(ptr, at);
-                self.line(format!("Mem.zero {p} {}", rest * esize));
-            }
-            Some(f) if rest <= 64 => {
-                for i in 0..rest {
-                    self.init_at(ptr, at + i * esize, elem, f);
-                }
-            }
-            _ => {
-                self.refuse("array initialiser with a long non-zero filler");
-            }
-        }
-    }
-
-    fn flush(&mut self, ptr: &str, off: u64, batch: &mut Vec<String>) {
-        if batch.is_empty() {
-            return;
-        }
-        let p = self.at(ptr, off);
-        self.line(format!("Mem.storeList {p} [{}]", batch.join(", ")));
-        batch.clear();
-    }
-
-    fn init_record(
-        &mut self,
-        ptr: &str,
-        off: u64,
-        t: &QualType,
-        elems: &[Expr],
-        union_field: Option<&str>,
-    ) {
-        let Some(key) = self.record_of(t) else { return };
-        let fields = self
-            .u
-            .tu
-            .records
-            .get(&key)
-            .and_then(|d| d.fields.clone())
-            .unwrap_or_default();
-        if fields.iter().any(|f| f.bit_width.is_some()) {
-            self.refuse("initialiser of a record with bit-fields");
-            return;
-        }
-        if key.0 == RecordKind::Union {
-            let f = union_field.and_then(|n| fields.iter().find(|f| f.name == n));
-            match (f, elems.first()) {
-                (Some(f), Some(e)) => {
-                    let field_off = self.field_offset(t, &f.name, &f.ty);
-                    self.init_at(ptr, off + field_off, &f.ty, e);
-                }
-                (None, None) => {}
-                _ => {
-                    self.refuse("union initialiser Achates cannot match to a member");
-                }
-            }
-            return;
-        }
-        if elems.len() > fields.len() {
-            self.refuse("more initialisers than members");
-        }
-        for (f, e) in fields.iter().zip(elems) {
-            let field_off = self.field_offset(t, &f.name, &f.ty);
-            self.init_at(ptr, off + field_off, &f.ty, e);
-        }
-    }
-
-    /// Initialises the object of type `t` at `ptr + off` from `e`.
-    pub(crate) fn init_at(&mut self, ptr: &str, off: u64, t: &QualType, e: &Expr) {
-        match (&e.kind, &t.ty) {
-            (ExprKind::InitList { elems, filler, .. }, Type::Array { elem, len: Some(n) }) => {
-                self.init_array(ptr, off, elem, *n, elems, filler.as_deref());
-            }
-            (
-                ExprKind::InitList {
-                    elems, union_field, ..
-                },
-                Type::Record { .. },
-            ) => {
-                self.init_record(ptr, off, t, elems, union_field.as_deref());
-            }
-            (ExprKind::InitList { elems, .. }, _) => match elems.first() {
-                Some(e) if elems.len() == 1 => self.init_at(ptr, off, t, e),
-                _ => {
-                    self.refuse("braced initialiser of a scalar");
-                }
-            },
-            (ExprKind::ImplicitValueInit, _) => {
-                if let Some((size, _)) = self.size_align(t) {
-                    let p = self.at(ptr, off);
-                    self.line(format!("Mem.zero {p} {size}"));
-                }
-            }
-            (ExprKind::StringLit(bytes), Type::Array { len: Some(n), .. }) => {
-                let p = self.at(ptr, off);
-                let keep: Vec<String> = bytes
-                    .iter()
-                    .take(usize::try_from(*n).unwrap_or(0))
-                    .map(u8::to_string)
-                    .collect();
-                self.line(format!("Mem.zero {p} {n}"));
-                if !keep.is_empty() {
-                    self.line(format!("Mem.storeRaw {p} [{}]", keep.join(", ")));
-                }
-            }
-            _ => {
-                let v = self.rv(e);
-                self.store_to(ptr, off, t, &v);
-            }
-        }
-    }
-
-    fn builtin(&mut self, e: &Expr, name: &str, args: &[Expr]) -> String {
-        match (name, args) {
-            ("__builtin_expect", [x, hint]) => {
-                let (_, lines) = self.capture(0, |s| s.rv(hint));
-                if !lines.is_empty() {
-                    self.refuse("__builtin_expect with a hint that has effects");
-                }
-                self.rv(x)
-            }
-            ("__builtin_unreachable", []) => {
-                self.line("ub \"__builtin_unreachable was reached\"");
-                "()".into()
-            }
-            ("__builtin_isfinite" | "__builtin_isnan", [x])
-                if matches!(self.kind(&x.ty), K::Float(_)) =>
-            {
-                let v = self.rv(x);
-                let f = if name == "__builtin_isnan" {
-                    "isNaN"
-                } else {
-                    "isFinite"
-                };
-                self.of_bool(&format!("({v}.{f})"), &e.ty)
-            }
-            ("__builtin_va_start", [list, _last]) => {
-                let p = self.rv(list);
-                match (self.va_args.clone(), self.va_call.clone()) {
-                    (Some(a), Some(c)) => self.line(format!("VaList.start {p} {a} {c}")),
-                    _ => {
-                        self.refuse("va_start outside a variadic function");
-                    }
-                }
-                "()".into()
-            }
-            ("__builtin_va_end", [list]) => {
-                let p = self.rv(list);
-                let c = self.va_call.clone().unwrap_or_default();
-                self.line(format!("VaList.end {p} {c}"));
-                "()".into()
-            }
-            ("__builtin_va_copy", [dst, src]) => {
-                let d = self.rv(dst);
-                let s = self.rv(src);
-                let c = self.va_call.clone().unwrap_or_default();
-                self.line(format!("VaList.copy {d} {s} {c}"));
-                "()".into()
-            }
-            _ => self.refuse(format!("compiler builtin `{name}` is not modelled")),
-        }
-    }
-
-    /// `va_arg(list, t)`: the next variadic argument, read as `t`, which
-    /// must be compatible with the argument's promoted type.
-    fn va_arg(&mut self, t: &QualType, list: &Expr) -> String {
-        let list = self.rv(list);
-        let ty = self.lty(t);
-        match (&t.ty, self.kind(t)) {
-            (_, K::Int(int)) => {
-                let read = if int.signed { "argS" } else { "argU" };
-                let rank = va_rank(int);
-                self.bind(
-                    &ty,
-                    &format!("VaList.{read} {list} {} \"{rank}\"", int.bits),
-                )
-            }
-            (Type::Bool { .. }, _) | (_, K::Float(FloatKind::Float)) => {
-                // The default argument promotions never pass these types.
-                let spelt = va_spelling(t);
-                self.bind(
-                    &ty,
-                    &format!("(do let a ← VaList.next {list}; VaList.mismatch \"{spelt}\" a.1)"),
-                )
-            }
-            (_, K::Float(FloatKind::Double)) => self.bind(&ty, &format!("VaList.argF64 {list}")),
-            (Type::Pointer(pointee), _) => {
-                let spelt = va_spelling(pointee);
-                self.bind(&ty, &format!("VaList.argPtr {list} \"{spelt}\""))
-            }
-            _ => self.refuse(format!("va_arg of type {t} is not modelled")),
-        }
-    }
-
-    fn var_arg(&mut self, v: &str, t: &QualType) -> String {
-        match (&t.ty, self.kind(t)) {
-            (_, K::Int(i)) if i.signed => format!("(VArg.sint \"{}\" {v})", va_rank(i)),
-            (_, K::Int(i)) => format!("(VArg.uint \"{}\" {v})", va_rank(i)),
-            (_, K::Float(FloatKind::Double)) => format!("(VArg.f64 {v})"),
-            (Type::Pointer(p), K::Ptr) => format!("(VArg.ptr \"{}\" {v})", va_spelling(p)),
-            (_, K::Agg) => format!("(VArg.agg \"{}\" {v})", va_spelling(t)),
-            _ => self.refuse(format!("argument of type {t} passed through `...`")),
-        }
-    }
-
-    /// The Lean application for a call to what `name` means here.
-    fn callee_text(&mut self, name: &str, sig: &Sig) -> Option<String> {
-        let (u, from) = (self.u, self.key.clone());
-        let target = match u.target(self.w, name, &from) {
-            Target::Emitted(meta) => Ok((
-                meta.key.clone(),
-                meta.module.clone(),
-                meta.name.clone(),
-                meta.sig.clone(),
-            )),
-            Target::Model(m) if m.sig == sig.arrow() => {
-                self.res.models.insert(m.name.to_owned());
-                self.res
-                    .assumptions
-                    .extend(m.assumes.iter().map(|a| (*a).to_owned()));
-                return Some(m.lean.to_owned());
-            }
-            Target::Model(m) => Err(m.name.to_owned()),
-            Target::Ext(n) => Err(n),
-        };
-        match target {
-            Ok((key, module, fname, Ok(def))) if def == *sig => {
-                self.res.callees.insert(key);
-                Some(format!("{module}.{} fuel", names::ident(&fname)))
-            }
-            Ok((key, ..)) | Err(key) => match self.w.ext(&key, sig) {
-                Ok(class) => {
-                    self.res.exts.insert(key);
-                    Some(format!("{class}.call"))
-                }
-                Err(e) => {
-                    self.refuse(e);
-                    None
-                }
-            },
-        }
-    }
-
-    fn indirect(&mut self, callee: &Expr, sig: &Sig) -> String {
-        let p = self.rv(callee);
-        let cands: Vec<String> = self
-            .w
-            .addressed
-            .iter()
-            .filter(|(_, s)| s.as_ref() == Some(sig))
-            .map(|(id, _)| id.clone())
-            .collect();
-        let mut text = format!("(match {p} with");
-        for id in cands {
-            // A key names a selection function; anything else is a C name.
-            let by_key = self
-                .w
-                .fns
-                .get(&id)
-                .map(|m| (m.key.clone(), m.module.clone(), m.name.clone()));
-            let app = match by_key {
-                Some((key, module, fname))
-                    if !self.w.refused.contains(&key) && self.w.importable(&self.key, &key) =>
-                {
-                    self.res.callees.insert(key);
-                    Some(format!("{module}.{} fuel", names::ident(&fname)))
-                }
-                Some((key, ..)) => self.w.ext(&key, sig).ok().map(|c| {
-                    self.res.exts.insert(key);
-                    format!("{c}.call")
-                }),
-                None => self.callee_text(&id, sig),
-            };
-            if let Some(app) = app {
-                let _ = write!(
-                    text,
-                    "\n{}  | Ptr.fn \"{id}\" => {app} ARGS",
-                    "  ".repeat(self.ind)
-                );
-            }
-        }
-        let pad = "  ".repeat(self.ind);
-        let _ = write!(
-            text,
-            "\n{pad}  | Ptr.null => ub \"call through a null pointer\"\n{pad}  | _ => unsupported \"call through a pointer to a function the selection does not know with this type\")"
-        );
-        text
-    }
-
-    fn call(&mut self, e: &Expr, callee: &Expr, args: &[Expr], direct: Option<&str>) -> String {
-        if let Some(name) = direct
-            && matches!(&callee.kind, ExprKind::Cast { operand, .. } if matches!(operand.kind, ExprKind::Func { builtin: true, .. }))
-        {
-            return self.builtin(e, name, args);
-        }
-        if self.in_static {
-            return self.refuse("function call in a static initialiser");
-        }
-        let ft = match &callee.ty.ty {
-            Type::Pointer(p) => match &p.ty {
-                Type::Function(ft) => Some((**ft).clone()),
-                _ => None,
-            },
-            _ => None,
-        };
-        let Some(sig) = ft.as_ref().and_then(|ft| self.sig_of(ft)) else {
-            return self.refuse("call of something that is not a function with a prototype");
-        };
-        if args.len() < sig.params.len() || (args.len() > sig.params.len() && !sig.variadic) {
-            return self.refuse("call with a number of arguments its prototype does not take");
-        }
-        // The callee of an indirect call is evaluated first, then the
-        // arguments left to right; `check_order` has refused the cases
-        // where another order could give another result.
-        let head = match direct {
-            Some(name) => self.callee_text(name, &sig).map(|h| format!("{h} ARGS")),
-            None => Some(self.indirect(callee, &sig)),
-        };
-        let mut fixed = Vec::new();
-        let mut extra = Vec::new();
-        let mut values = Vec::new();
-        for (i, a) in args.iter().enumerate() {
-            let v = self.rv(a);
-            values.push(v.clone());
-            if i < sig.params.len() {
-                fixed.push(v);
-            } else {
-                extra.push(self.var_arg(&v, &a.ty));
-            }
-        }
-        if sig.variadic {
-            fixed.push(format!("[{}]", extra.join(", ")));
-        }
-        let Some(head) = head else {
-            return "default".into();
-        };
-        let mut applied = String::new();
-        for a in &fixed {
-            applied.push(' ');
-            applied.push_str(a);
-        }
-        let mut app = head.replace(" ARGS", &applied);
-        // A `va_list` passed by value is a pointer to the caller's object.
-        for (a, v) in args.iter().zip(&values) {
-            if is_va_list_ptr(&a.ty) {
-                app = format!("VaList.passing {v} ({app})");
-            }
-        }
-        if sig.ret == "Unit" {
-            self.line(app);
-            "()".into()
-        } else {
-            self.bind(&sig.ret, &app)
         }
     }
 }

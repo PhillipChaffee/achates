@@ -164,92 +164,114 @@ fn is_param(e: &Expr, index: usize) -> bool {
     matches!(&strip(e).kind, ExprKind::Var(VarRef::Param { index: i, .. }) if *i == index)
 }
 
-fn uses(f: &Function, index: usize) -> Uses {
-    let mut u = Uses::default();
-    // The left sides of assignments, by identity: a dereference there is a
-    // write, anywhere else a read. The operand of `+=` or `++` is both.
-    let mut targets: HashSet<*const Expr> = HashSet::new();
-    let mut updated: HashSet<*const Expr> = HashSet::new();
-    for_each_expr(&f.body, &mut |e| match &e.kind {
-        ExprKind::Assign { lhs, .. } => {
-            targets.insert(std::ptr::from_ref::<Expr>(lhs));
-        }
-        ExprKind::CompoundAssign { lhs: x, .. }
-        | ExprKind::Unary {
-            op: UnaryOp::PreInc | UnaryOp::PreDec | UnaryOp::PostInc | UnaryOp::PostDec,
-            operand: x,
-        } => {
-            updated.insert(std::ptr::from_ref::<Expr>(x));
-        }
-        _ => {}
-    });
-    for_each_expr(&f.body, &mut |e| {
-        let here = std::ptr::from_ref::<Expr>(e);
-        let mut deref = || {
-            if updated.contains(&here) {
-                u.writes += 1;
-                u.reads += 1;
-            } else if targets.contains(&here) {
-                u.writes += 1;
-            } else {
-                u.reads += 1;
-            }
+/// The left sides of assignments in a function, by identity: a
+/// dereference there is a write, anywhere else a read. The operand of `+=`
+/// or `++` is both.
+struct Lhs {
+    targets: HashSet<*const Expr>,
+    updated: HashSet<*const Expr>,
+}
+
+impl Lhs {
+    fn of(f: &Function) -> Self {
+        let mut l = Self {
+            targets: HashSet::new(),
+            updated: HashSet::new(),
         };
+        for_each_expr(&f.body, &mut |e| match &e.kind {
+            ExprKind::Assign { lhs, .. } => {
+                l.targets.insert(std::ptr::from_ref::<Expr>(lhs));
+            }
+            ExprKind::CompoundAssign { lhs: x, .. }
+            | ExprKind::Unary {
+                op: UnaryOp::PreInc | UnaryOp::PreDec | UnaryOp::PostInc | UnaryOp::PostDec,
+                operand: x,
+            } => {
+                l.updated.insert(std::ptr::from_ref::<Expr>(x));
+            }
+            _ => {}
+        });
+        l
+    }
+}
+
+impl Uses {
+    /// Counts a dereference of the parameter at `e`.
+    fn deref(&mut self, e: &Expr, sides: &Lhs) {
+        let here = std::ptr::from_ref::<Expr>(e);
+        if sides.updated.contains(&here) {
+            self.writes += 1;
+            self.reads += 1;
+        } else if sides.targets.contains(&here) {
+            self.writes += 1;
+        } else {
+            self.reads += 1;
+        }
+    }
+
+    /// Counts what `e` does with the parameter at `index`.
+    fn note(&mut self, e: &Expr, index: usize, sides: &Lhs) {
         match &e.kind {
-            ExprKind::Var(VarRef::Param { index: i, .. }) if *i == index => u.total += 1,
+            ExprKind::Var(VarRef::Param { index: i, .. }) if *i == index => self.total += 1,
             ExprKind::Call { args, direct, .. } => {
                 for (pos, a) in args.iter().enumerate() {
                     if is_param(a, index) {
-                        u.args.push((direct.clone(), pos));
+                        self.args.push((direct.clone(), pos));
                     }
                 }
             }
             ExprKind::Unary {
                 op: UnaryOp::Deref,
                 operand,
-            } if is_param(operand, index) => deref(),
+            } if is_param(operand, index) => self.deref(e, sides),
             ExprKind::Index { lhs, rhs } if is_param(lhs, index) => {
                 if matches!(rhs.kind, ExprKind::IntLit(0)) {
-                    deref();
+                    self.deref(e, sides);
                 } else {
-                    u.arithmetic += 1;
+                    self.arithmetic += 1;
                 }
             }
             ExprKind::Member {
                 base, arrow: true, ..
-            } if is_param(base, index) => u.members += 1,
+            } if is_param(base, index) => self.members += 1,
             ExprKind::Cast {
                 kind: CastKind::PointerToBoolean,
                 operand,
                 ..
-            } if is_param(operand, index) => u.null_tests += 1,
+            } if is_param(operand, index) => self.null_tests += 1,
             ExprKind::Unary {
                 op: UnaryOp::Not,
                 operand,
-            } if is_param(operand, index) => u.null_tests += 1,
+            } if is_param(operand, index) => self.null_tests += 1,
             // `p && ...`: clang gives a logical operand no conversion node.
             ExprKind::Logical { lhs, rhs, .. } => {
-                u.null_tests +=
+                self.null_tests +=
                     usize::from(is_param(lhs, index)) + usize::from(is_param(rhs, index));
             }
             ExprKind::Binary {
                 op: BinOp::Eq | BinOp::Ne,
                 lhs,
                 rhs,
-            } if is_param(lhs, index) || is_param(rhs, index) => u.null_tests += 1,
+            } if is_param(lhs, index) || is_param(rhs, index) => self.null_tests += 1,
             ExprKind::Binary {
                 op: BinOp::Add | BinOp::Sub,
                 lhs,
                 rhs,
-            } if is_param(lhs, index) || is_param(rhs, index) => u.arithmetic += 1,
+            } if is_param(lhs, index) || is_param(rhs, index) => self.arithmetic += 1,
             ExprKind::Unary {
                 op: UnaryOp::PreInc | UnaryOp::PreDec | UnaryOp::PostInc | UnaryOp::PostDec,
                 operand,
-            } if is_param(operand, index) => u.arithmetic += 1,
-            ExprKind::CompoundAssign { lhs, .. } if is_param(lhs, index) => u.arithmetic += 1,
+            } if is_param(operand, index) => self.arithmetic += 1,
+            ExprKind::CompoundAssign { lhs, .. } if is_param(lhs, index) => self.arithmetic += 1,
             _ => {}
         }
-    });
+    }
+}
+
+fn uses(f: &Function, index: usize) -> Uses {
+    let sides = Lhs::of(f);
+    let mut u = Uses::default();
+    for_each_expr(&f.body, &mut |e| u.note(e, index, &sides));
     u
 }
 
