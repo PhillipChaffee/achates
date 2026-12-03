@@ -25,6 +25,50 @@ elab "add_usize_bounds" : tactic => withMainContext do
         let (_, g) ← g.intro1P
         return [g]
 
+open Lean Meta Simp in
+/-- `f (if c then a else b)` to `if c then f a else f b`, where `f` is a
+function of that one value (a projection, a conversion, an extension): the
+arithmetic of a value that a branch chose is then the arithmetic of each
+choice. -/
+simproc_decl Equiv.pushIte (_) := fun e => do
+  if let .proj sn idx a := e then
+    unless a.isAppOfArity ``ite 5 do return .continue
+    let c := a.getArg! 1
+    let x := a.getArg! 3
+    let y := a.getArg! 4
+    let ety ← inferType e
+    let lvl ← getLevel ety
+    let rhs := mkApp5 (mkConst ``ite [lvl]) ety c (a.getArg! 2) (.proj sn idx x) (.proj sn idx y)
+    let f ← withLocalDeclD `t (a.getArg! 0) fun t => mkLambdaFVars #[t] (.proj sn idx t)
+    let pf := mkApp7 (mkConst ``apply_ite [← getLevel (a.getArg! 0), lvl]) (a.getArg! 0) ety f c (a.getArg! 2) x y
+    return .visit { expr := rhs, proof? := pf }
+  unless e.isApp do return .continue
+  if e.isAppOf ``ite || e.isAppOf ``dite then return .continue
+  let args := e.getAppArgs
+  let f := e.getAppFn
+  unless f.isConst do return .continue
+  let i := args.size - 1
+  let a := args[i]!
+  unless a.isAppOfArity ``ite 5 do return .continue
+  let isVal (t : Expr) : Bool :=
+    let h := t.getAppFn
+    h.isConstOf ``BitVec || h.isConstOf ``Achates.SInt || h.isConstOf ``Achates.UInt ||
+      h.isConstOf ``Aeneas.Std.IScalar || h.isConstOf ``Aeneas.Std.UScalar
+  let ty := a.getArg! 0
+  unless isVal (← whnfR ty) do return .continue
+  for j in [0:i] do
+    let t ← whnfR (← inferType args[j]!)
+    if isVal t || t.isConstOf ``Int then return .continue
+  let c := a.getArg! 1
+  let x := a.getArg! 3
+  let y := a.getArg! 4
+  let ety ← inferType e
+  let lvl ← getLevel ety
+  let rhs := mkApp5 (mkConst ``ite [lvl]) ety c (a.getArg! 2) (mkAppN f (args.set! i x)) (mkAppN f (args.set! i y))
+  let pf := mkApp7 (mkConst ``apply_ite [← getLevel ty, lvl]) ty ety (mkAppN f (args.extract 0 i)) c
+    (a.getArg! 2) x y
+  return .visit { expr := rhs, proof? := pf }
+
 macro "off_simp" : tactic => `(tactic| 
   (try simp only [equiv_unfold, Achates.UInt.toInt, Achates.SInt.toInt, Achates.UInt.mk.injEq,
     Equiv.bv_eq_toNat, Aeneas.Std.core.num.Usize.wrapping_add, Aeneas.Std.UScalar.wrapping_add,
@@ -34,7 +78,8 @@ macro "off_simp" : tactic => `(tactic|
     Equiv.trunc32_sext_usize, Equiv.trunc32_ofNat_usize, Equiv.toNat_signExtend_32_64, Equiv.toNat_signExtend_32_usize, BitVec.sle_iff_toInt_le,
     BitVec.slt_iff_toInt_lt, Equiv.toInt_div8, Equiv.toInt_div16, Equiv.toInt_div32, Equiv.toInt_div64,
     bitvec_to_nat, decide_eq_true_eq, Nat.reducePow, Int.reducePow, Nat.reduceAdd, Nat.reduceSub,
-    Nat.cast_ofNat, Nat.cast_zero, Int.reduceBmod, Nat.zero_div, Int.zero_mul, Int.sub_zero, Int.add_zero] at *))
+    Nat.cast_ofNat, Nat.cast_zero, Int.reduceBmod, Nat.zero_div, Int.zero_mul, Int.sub_zero, Int.add_zero,
+    Equiv.pushIte] at *))
 
 open Lean Elab Tactic Meta in
 /-- `usize_cases t`: runs `t`, at each width of `usize` when the goal or a
@@ -51,13 +96,49 @@ elab "usize_cases " t:tacticSeq : tactic => withMainContext do
   else
     evalTactic t
 
+open Lean Elab Tactic Meta in
+/-- Names every `(a + b) % n` with a literal `n` in the goal and the
+hypotheses, keeping only that it is below `n`: a sum that wrapped is then a
+number of its own, the same one wherever both sides computed it. A
+bit-vector difference, which reads as such a sum, is left as it is. Fails
+when there is none. -/
+elab "wrapped_sums" : tactic => withMainContext do
+  let found ← IO.mkRef (#[] : Array Expr)
+  let visit (e : Expr) : MetaM Unit :=
+    Meta.forEachExpr e fun t => do
+      if t.isAppOfArity ``HMod.hMod 6 && !t.hasLooseBVars then
+        let x := t.getArg! 4
+        let n := t.getArg! 5
+        -- `x - y` on bit-vectors is the sum `2 ^ w - y + x`: a difference keeps its meaning.
+        let isDiff (y : Expr) : Bool := y.isAppOfArity ``HSub.hSub 6 && (y.getArg! 4).isAppOfArity ``OfNat.ofNat 3
+        if x.isAppOfArity ``HAdd.hAdd 6 && !isDiff (x.getArg! 4) && !isDiff (x.getArg! 5) &&
+            (n.isAppOfArity ``OfNat.ofNat 3 || n.isRawNatLit) &&
+            (t.getArg! 0).isConstOf ``Nat && !(← found.get).contains t then
+          found.modify (·.push t)
+  visit (← instantiateMVars (← getMainTarget))
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    visit (← instantiateMVars d.type)
+  let ts ← found.get
+  if ts.isEmpty then throwError "wrapped_sums: no sum that wrapped"
+  -- The larger terms first, so that a sum inside another is named with it.
+  let ts := ts.qsort (fun a b => a.approxDepth > b.approxDepth)
+  for t in ts do
+    let tstx ← Term.exprToSyntax t
+    let nstx ← Term.exprToSyntax (t.getArg! 5)
+    try
+      evalTactic (← `(tactic| (
+        have h_wrap : $tstx < $nstx := Nat.mod_lt _ (by decide)
+        generalize $tstx = r_wrap at *)))
+    catch _ => pure ()
+
 /-- Arithmetic side conditions about offsets and lengths: every bit-vector
 term becomes a number with no case split (the sign bit of a signed value
 or of a sign extension as a quotient), and `lia` decides; where a `usize`
 is involved, at each of its two widths. -/
 macro "off_arith" : tactic => `(tactic| (
   add_usize_bounds
-  off_simp <;> usize_cases lia))
+  off_simp <;> usize_cases ((try wrapped_sums); lia)))
 
 open Lean Elab Tactic Meta in
 /-- Runs `t h` for each region hypothesis `h` until one succeeds. -/
@@ -243,18 +324,38 @@ elab "bstr_leaf" : tactic => withMainContext do
   unless (tgt.find? (·.isConstOf ``Equiv.Region)).isSome do
     throwError "bstr_leaf: the result is not a view of bytes"
 
+open Lean Elab Tactic Meta in
+/-- Closes `a = a` where the two sides are written the same; nothing is
+unfolded to find out. -/
+elab "same_rfl" : tactic => withMainContext do
+  let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless tgt.isAppOfArity ``Eq 3 && tgt.getArg! 1 == tgt.getArg! 2 do
+    throwError "same_rfl: the sides are not written the same"
+  (← getMainGoal).assign (← mkEqRefl (tgt.getArg! 1))
+  replaceMainGoal []
+
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal is `Region _ _ ys` with `ys` written as an
+application of the named function (`List.drop`, `List.take`): which lemma
+gives the region is chosen on the syntax, since unifying a `take` with a
+`drop` evaluates their numbers. -/
+elab "region_of " n:ident : tactic => withMainContext do
+  let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless tgt.isAppOfArity ``Equiv.Region 3 &&
+      (tgt.getArg! 2).consumeMData.isAppOf (← realizeGlobalConstNoOverloadWithInfo n) do
+    throwError "region_of: the bytes are not written that way"
+
 /-- Closes a leaf whose result is a `struct bstr` argument, returned as it
 came: its members and its region are the hypotheses, in a memory that keeps
 the caller's blocks. -/
 macro "leaf_same" : tactic => `(tactic| (
       bstr_leaf
       simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok]
-      refine ⟨?_, ?_, _, ?_, ?_, Equiv.region_frame ?_ ?_⟩
-      on_goal 2 => assumption
-      on_goal 2 => assumption
-      on_goal 2 => assumption
-      on_goal 2 => assumption
-      on_goal 2 => frame
+      refine ⟨?u, ?sz, ?w, ?gp, ?gl, ?rg⟩
+      case gp => with_reducible assumption
+      case rg => each_region h => (with_reducible refine Equiv.region_frame h ?_; frame)
+      case gl => with_reducible assumption
+      case sz => with_reducible assumption
       first | unchanged_live | unchanged))
 
 /-- Closes a leaf whose result is a `struct bstr` the C side built: its two
@@ -270,23 +371,185 @@ macro "leaf_view" : tactic => `(tactic| (
           | with_reducible refine Equiv.isBstr_app ?_ ?_
           | (with_reducible refine Equiv.isBstr_lit ?_ ?_ ?_
              · first | (simp only [Equiv.size_write, Array.size_replicate]; done) | assumption)
-      on_goal 2 => first | (with_reducible rfl) | off_arith
+      on_goal 2 => first | same_rfl | off_arith
       on_goal 2 =>
         each_region h =>
             first
             | (with_reducible refine Equiv.region_frame h ?_
                frame)
-            | (refine Equiv.region_frame (Equiv.region_at' h _ ?_ ?_) ?_
+            | (region_of List.drop
+               with_reducible refine Equiv.region_frame (Equiv.region_at' h _ ?_ ?_) ?_
                · off_arith
                · off_arith
                · frame)
-            | (refine Equiv.region_frame (Equiv.region_sub h _ _ ?_ ?_) ?_
+            | (region_of List.take
+               with_reducible refine Equiv.region_frame (Equiv.region_sub h _ _ ?_ ?_) ?_
                · off_arith
                · off_arith
                · frame)
-            | (refine Equiv.region_frame (Equiv.region_nil h ?_ ?_ ?_) ?_
+            | (with_reducible refine Equiv.region_frame (Equiv.region_nil h ?_ ?_ ?_) ?_
                · off_arith
                · off_arith
                · off_arith
                · frame)
       first | unchanged_live | unchanged))
+
+/-! ## Branches that only assign a variable -/
+
+open Lean Elab Tactic Meta in
+elab "jp_hide" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let new ← Meta.transform tgt (pre := fun e => do
+    match e with
+    | .letE n t v b _ =>
+      if v.isLambda then
+        let k := Expr.lam n t b .default
+        let e' ← mkAppM ``Equiv.JP #[v, k]
+        return .visit e'
+      else return .continue
+    | _ => return .continue)
+  replaceMainGoal [← g.replaceTargetDefEq new]
+
+namespace Equiv.Merge
+open Lean Elab Tactic Meta
+
+/-- The step the C side of an `Agree` goal starts with. -/
+def cHead (tgt : Expr) : Option Expr := do
+  let tgt := tgt.consumeMData
+  guard (tgt.isAppOfArity ``Equiv.Agree 5)
+  let mut c := (tgt.getArg! 3).consumeMData
+  for _ in [0:64] do
+    if c.isAppOfArity ``Bind.bind 6 then c := (c.getArg! 4).consumeMData
+  return c
+
+def rHead (tgt : Expr) : Option Expr := do
+  let tgt := tgt.consumeMData
+  guard (tgt.isAppOfArity ``Equiv.Agree 5)
+  let mut c := (tgt.getArg! 4).consumeMData
+  for _ in [0:64] do
+    if c.isAppOfArity ``Bind.bind 6 then c := (c.getArg! 4).consumeMData
+    else if c.isAppOfArity ``Aeneas.Std.bind 4 then c := (c.getArg! 2).consumeMData
+  return c
+
+end Equiv.Merge
+
+open Lean Elab Tactic Meta Equiv.Merge in
+elab "jp_open" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some c := cHead tgt | throwError "jp_open: not an Agree goal"
+  unless c.isAppOfArity ``StateT.run 5 do throwError "jp_open: no join point"
+  let x := c.getArg! 3
+  unless x.isAppOfArity ``Equiv.JP 4 do throwError "jp_open: no join point"
+  let v := x.getArg! 2
+  let (_, g') ← g.generalize #[{ expr := v, xName? := `jp, hName? := `hjp }]
+  replaceMainGoal [g']
+  evalTactic (← `(tactic| simp only [Equiv.JP]))
+
+open Lean Elab Tactic Meta Equiv.Merge in
+elab "jp_merge" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some c := cHead tgt | throwError "jp_merge: not an Agree goal"
+  unless c.isAppOfArity ``ite 5 do throwError "jp_merge: no branch"
+  let x := (c.getArg! 3).consumeMData
+  let y := (c.getArg! 4).consumeMData
+  unless x.isAppOfArity ``StateT.run 5 && y.isAppOfArity ``StateT.run 5 && x.getArg! 4 == y.getArg! 4 do
+    throwError "jp_merge: the branches are not both at a join point in one memory"
+  let fa := x.getArg! 3
+  let fb := y.getArg! 3
+  unless fa.getAppFn.isFVar && fa.getAppFn == fb.getAppFn && fa.getAppNumArgs == fb.getAppNumArgs do
+    throwError "jp_merge: the branches are not at the same join point"
+  let xs := fa.getAppArgs
+  let ys := fb.getAppArgs
+  let mut args := #[]
+  for i in [0:xs.size] do
+    if xs[i]! == ys[i]! then args := args.push xs[i]!
+    else
+      let ty ← inferType xs[i]!
+      let lvl ← getLevel ty
+      args := args.push (mkApp5 (mkConst ``ite [lvl]) ty (c.getArg! 1) (c.getArg! 2) xs[i]! ys[i]!)
+  let merged := mkAppN x.getAppFn (x.getAppArgs.set! 3 (mkAppN fa.getAppFn args))
+  let pf ← mkFreshExprSyntheticOpaqueMVar (← mkEq c merged)
+  let saved ← getGoals
+  setGoals [pf.mvarId!]
+  let (pos, neg) ← pf.mvarId!.byCases (c.getArg! 1) `hc
+  setGoals [pos.mvarId]
+  evalTactic (← `(tactic| (rename_i hc; simp only [Equiv.ite_pos hc])))
+  unless (← getGoals).isEmpty do throwError "jp_merge: the merge is not proved"
+  setGoals [neg.mvarId]
+  evalTactic (← `(tactic| (rename_i hc; simp only [Equiv.ite_neg hc])))
+  unless (← getGoals).isEmpty do throwError "jp_merge: the merge is not proved"
+  setGoals saved
+  let r ← g.rewrite tgt pf
+  let g' ← g.replaceTargetEq r.eNew r.eqProof
+  replaceMainGoal (g' :: r.mvarIds)
+
+open Lean Elab Tactic Meta Equiv.Merge in
+elab "jp_close" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some c := cHead tgt | throwError "jp_close: not an Agree goal"
+  unless c.isAppOfArity ``StateT.run 5 && (c.getArg! 3).getAppFn.isFVar do
+    throwError "jp_close: not at a join point"
+  let f := (c.getArg! 3).getAppFn
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if ty.isAppOfArity ``Eq 3 && ty.getArg! 2 == f then
+      let g' ← subst g d.fvarId
+      replaceMainGoal [g']
+      evalTactic (← `(tactic| beta_reduce))
+      return
+  throwError "jp_close: no definition of the join point"
+
+open Lean Elab Tactic Meta Equiv.Merge in
+/-- A case split on the branch the C side is at, or, when the C side has
+returned, on the branch the Rust side is at. -/
+elab "ctl_split" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some c := cHead tgt | throwError "ctl_split: not an Agree goal"
+  let some r := rHead tgt | throwError "ctl_split: not an Agree goal"
+  let cond ←
+    if c.isAppOfArity ``ite 5 then pure (c.getArg! 1)
+    else if (c.isAppOf ``Except.ok || c.isAppOf ``Pure.pure) && r.isAppOfArity ``ite 5 then pure (r.getArg! 1)
+    else throwError "ctl_split: no branch to split on"
+  let (pos, neg) ← g.byCases cond `hsplit
+  replaceMainGoal [pos.mvarId, neg.mvarId]
+  evalTactic (← `(tactic| all_goals (rename_i hsplit; first | simp only [Equiv.ite_pos hsplit] | simp only [Equiv.ite_neg hsplit])))
+
+macro "sym_step_merge" : tactic => `(tactic| first
+  | jp_open
+  | jp_merge
+  | jp_close
+  | fail_if_no_progress simp only [Equiv.except_ite_ok, Equiv.result_ite_ok])
+
+macro "sym_step_split" : tactic => `(tactic| (
+  ctl_split <;> ((try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
+    try (exfalso; first | omega | off_arith)))
+
+macro "sym_step_mem_ns" : tactic => `(tactic| first
+    | (rw [Equiv.s_alloca]; on_goal 2 => (simp only [Achates.Mem.allocLimit]; decide))
+    | (rw [Equiv.s_storeBytes]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
+    | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
+    | (rw [Equiv.s_load]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
+    | (rw [Equiv.write_fresh']; on_goal 2 => assumption)
+    | (rw [Equiv.s_loadAgg]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
+    | (rw [Equiv.extract_all]; on_goal 2 => assumption)
+    | fail_if_no_progress simp only [StateT.run_bind, StateT.run_pure, Equiv.except_bind_ok,
+        Array.size_push, equiv_mem, Equiv.run_ite, Equiv.uofNat_bne_zero,
+        Aeneas.Std.core.slice.Slice.is_empty, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
+        Aeneas.Std.lift, Aeneas.Std.core.cmp.impls.OrdUsize.min, *])
+
+macro "tier2j_intro" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
+      cstr_intro
+      try unfold Equiv.IsBstr at *
+      try casesm* _ ∧ _, ∃ _, _
+      add_len_bounds
+      simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
+      refine ⟨0, fun _ _ => ?_⟩
+      simp -zeta only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]
+      jp_hide))
+

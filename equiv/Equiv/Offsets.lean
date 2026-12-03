@@ -435,4 +435,24 @@ theorem trunc32_sext_usize (x : BitVec 32) :
 theorem trunc32_ofNat_usize (n : Nat) :
     BitVec.setWidth 32 (BitVec.ofNat System.Platform.numBits n) = BitVec.ofNat 32 n := trunc32_ofNat le_numBits n
 
+/-! ## Branches that only assign a variable -/
+
+universe u v
+/-- A join point of a `do` block: the code after an `if` that assigns a
+variable, as a function of the variable. `have jp := v; k jp` written so
+that the simplifier does not copy `v` into both branches. -/
+def JP {α : Sort u} {β : Sort v} (v : α) (k : α → β) : β := k v
+
+theorem except_ite_ok {ε α σ} (c : Prop) [Decidable c] (a b : α) (m : σ) :
+    (if c then (Except.ok (a, m) : Except ε (α × σ)) else Except.ok (b, m)) =
+      Except.ok (if c then a else b, m) := by split <;> rfl
+theorem result_ite_ok {α} (c : Prop) [Decidable c] (a b : α) :
+    (if c then Aeneas.Std.Result.ok a else Aeneas.Std.Result.ok b) =
+      Aeneas.Std.Result.ok (if c then a else b) := by split <;> rfl
+theorem ite_pos {α : Sort u} {c : Prop} [Decidable c] (h : c) (a b : α) : (if c then a else b) = a := by
+  simp only [h, if_true]
+theorem ite_neg {α : Sort u} {c : Prop} [Decidable c] (h : ¬c) (a b : α) : (if c then a else b) = b := by
+  simp only [h, if_false]
+
+
 end Equiv
