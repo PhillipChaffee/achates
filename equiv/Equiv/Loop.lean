@@ -81,12 +81,12 @@ theorem unchanged_trans {m m' m'' : Mem} (h : Unchanged m m') (h' : Unchanged m'
     have := h2 i hi
     rw [Array.getElem?_eq_getElem (by omega)] at this
     exact this
-  · intro i hi hge
+  · intro i hi hdead
     by_cases hlt : i < m'.blocks.size
     · have := h2' i hlt
       rw [Array.getElem?_eq_getElem hi, Option.some.injEq] at this
       rw [this]
-      exact h3 i hlt hge
+      exact h3 i hlt hdead
     · exact h3' i hi (by omega)
 
 /-- The caller's blocks, read in a memory that left them unchanged. -/
