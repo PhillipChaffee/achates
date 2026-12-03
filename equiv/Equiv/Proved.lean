@@ -2,6 +2,7 @@ import Equiv.Tactic
 import Equiv.Lemmas
 import Equiv.Tables
 import Equiv.LoopTactic
+import Equiv.OffsetsCalls
 import Misc
 import MiscRec
 
@@ -66,6 +67,35 @@ theorem bstrspn (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice 
   loop_run
 
 set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `bstr_find`. -/
+theorem bstr_find.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_startswith`, for the proof of `bstr_find`. -/
+theorem bstr_find.callee_bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstr_find` and `rmpv_misc.bstr.bstr_find`. Shape: bstr arguments, scalar result. -/
+theorem bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Agg) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsBstr m needle s_needle) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Bstr_c.bstr_find fuel haystack needle) m
+      (rmpv_misc.bstr.bstr_find s_haystack s_needle) := by
+  have h_bstr_splice := @bstr_find.callee_bstr_splice
+  have h_bstr_startswith := @bstr_find.callee_bstr_startswith
+  bstr_cases h_haystack
+  bstr_cases h_needle
+  loop_intro [Misc.Misc.Bstr_c.bstr_find, rmpv_misc.bstr.bstr_find] (s_haystack.val.length + 1)
+  loop_run
+  loop_rule (rf := fun (i : Aeneas.Std.I32) => rmpv_misc.bstr.bstr_find_loop s_haystack s_needle i)
+    (inv := fun (b : Option Achates.I32 × Achates.I32) m' (i : Aeneas.Std.I32) => ∃ d0 d1, Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ d0.size = 16 ∧ d1.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_haystack_b h_haystack_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_haystack.val.length) ∧ Achates.Agg.get Achates.Ptr ⟨d1⟩ 0 = .ok (.obj h_needle_b h_needle_o) ∧ Achates.Agg.get Achates.U64 ⟨d1⟩ 8 = .ok (Achates.UInt.ofNat 64 s_needle.val.length) ∧ b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_haystack.val.length)
+    (post := fun (b : Option Achates.I32 × Achates.I32) m' (y : Aeneas.Std.I32) => ∃ (d0 d1 : Array Achates.MByte) (r : Option Achates.I32) (i : Aeneas.Std.I32), Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ b = (r, Equiv.Loop.cI32 i) ∧ (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (-1)#i32)))
+    (measure := fun i => s_haystack.val.length - i.val.toNat) (start := 0#i32)
+    (eq := rmpv_misc.bstr.bstr_find_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_find, rmpv_misc.bstr.bstr_find]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_lstrip` and `rmpv_misc.bstr.bstr_lstrip`. Shape: bstr arguments, bstr view result. -/
 theorem bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
@@ -110,6 +140,29 @@ theorem bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Sl
       (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m
       (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_endswith0`, for the proof of `bstr_strip_linebreaks`. -/
+theorem bstr_strip_linebreaks.callee_bstr_endswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Ptr) (s_suffix : Aeneas.Std.Slice Aeneas.Std.U8) (h_suffix : Equiv.IsCStr m suffix s_suffix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_endswith0 fuel str suffix) m (rmpv_misc.bstr.bstr_endswith0 s_str s_suffix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_endswith, Misc.Misc.Bstr_h.bstr_endswith0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_endswith, rmpv_misc.bstr.bstr_endswith0, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `bstr_strip_linebreaks`. -/
+theorem bstr_strip_linebreaks.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstr_strip_linebreaks` and `rmpv_misc.bstr.bstr_strip_linebreaks`. Shape: bstr arguments, bstr view result. -/
+theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_strip_linebreaks fuel str) m
+      (rmpv_misc.bstr.bstr_strip_linebreaks s_str) := by
+  have h_bstr_endswith0 := @bstr_strip_linebreaks.callee_bstr_endswith0
+  have h_bstr_splice := @bstr_strip_linebreaks.callee_bstr_splice
+  static_strings [Misc.Statics.str_19, Misc.Statics.str_20, rmpv_misc.bstr.bstr_strip_linebreaks]
+  bstr_cases h_str
+  ev_run [Misc.Misc.Bstr_c.bstr_strip_linebreaks, rmpv_misc.bstr.bstr_strip_linebreaks] 0
+  calls_run
 
 set_option maxHeartbeats 8000000 in
 /-- `Misc.Misc.Bstr_c.h_to_i` and `rmpv_misc.bstr.h_to_i`. Shape: scalar arguments, scalar result. -/
@@ -271,6 +324,72 @@ theorem mp_islower (m : Achates.Mem) (c : Achates.I8) :
       (rmpv_misc.ctype.mp_islower (Equiv.charU8 c)) := by
   equiv_tier1 [Misc.Misc.Ctype_h.mp_islower, rmpv_misc.ctype.mp_islower]
 
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_isdigit`, for the proof of `mp_natural_sort_cmp`. -/
+theorem mp_natural_sort_cmp.callee_mp_isdigit (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isdigit fuel c) m (rmpv_misc.ctype.mp_isdigit (Equiv.charU8 c)) := by
+  first | equiv_tier1 [Misc.Misc.Ctype_h.mp_isdigit, rmpv_misc.ctype.mp_isdigit] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isdigit, rmpv_misc.ctype.mp_isdigit]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_isupper`, for the proof of `mp_natural_sort_cmp`. -/
+theorem mp_natural_sort_cmp.callee_mp_isupper (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isupper fuel c) m (rmpv_misc.ctype.mp_isupper (Equiv.charU8 c)) := by
+  first | equiv_tier1 [Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isupper] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isupper]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_tolower`, for the proof of `mp_natural_sort_cmp`. -/
+theorem mp_natural_sort_cmp.callee_mp_tolower (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.charU8 r)) (fun fuel => Misc.Misc.Ctype_h.mp_tolower fuel c) m (rmpv_misc.ctype.mp_tolower (Equiv.charU8 c)) := by
+  have h_mp_isupper := @mp_natural_sort_cmp.callee_mp_isupper
+  first
+    | (ev_run [Misc.Misc.Ctype_h.mp_tolower, rmpv_misc.ctype.mp_tolower] 0
+       loop_run
+       done)
+    | equiv_tier1 [Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Ctype_h.mp_tolower, rmpv_misc.ctype.mp_isupper, rmpv_misc.ctype.mp_tolower] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Ctype_h.mp_tolower, rmpv_misc.ctype.mp_isupper, rmpv_misc.ctype.mp_tolower]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Natural_sort_c.mp_natural_sort_cmp` and `rmpv_misc.natural_sort.mp_natural_sort_cmp`. Shape: C string arguments, scalar result. -/
+theorem mp_natural_sort_cmp (m : Achates.Mem) (name1 : Achates.Ptr) (s_name1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_name1 : Equiv.IsCStr m name1 s_name1) (name2 : Achates.Ptr) (s_name2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_name2 : Equiv.IsCStr m name2 s_name2) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Natural_sort_c.mp_natural_sort_cmp fuel name1 name2) m
+      (rmpv_misc.natural_sort.mp_natural_sort_cmp s_name1 s_name2) := by
+  have h_mp_isdigit := @mp_natural_sort_cmp.callee_mp_isdigit
+  have h_mp_tolower := @mp_natural_sort_cmp.callee_mp_tolower
+  byte_test_facts rmpv_misc.ctype.mp_isdigit
+  cstr_cases h_name1
+  cstr_cases h_name2
+  loop_intro [Misc.Misc.Natural_sort_c.mp_natural_sort_cmp, rmpv_misc.natural_sort.cmp_digit_runs, rmpv_misc.natural_sort.mp_natural_sort_cmp, rmpv_misc.natural_sort.skip_digits, rmpv_misc.natural_sort.skip_zeros] (s_name1.val.length + s_name2.val.length + 1)
+  loop_run
+  loop_nest (rf := fun (s : Aeneas.Std.Usize × Aeneas.Std.Usize) => rmpv_misc.natural_sort.mp_natural_sort_cmp_loop s_name1 s_name2 s.1 s.2)
+    (inv := fun (b : Option Achates.I32 × Achates.Ptr × Achates.Ptr) m' ((i1, i2) : Aeneas.Std.Usize × Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ b = (none, Achates.Ptr.obj h_name1_b (h_name1_o + ((i1.val : Nat) : Int)), Achates.Ptr.obj h_name2_b (h_name2_o + ((i2.val : Nat) : Int))) ∧ i1.val ≤ s_name1.val.length ∧ i2.val ≤ s_name2.val.length)
+    (post := fun (b : Option Achates.I32 × Achates.Ptr × Achates.Ptr) m' (y : Aeneas.Std.I32) => ∃ (i1 i2 : Aeneas.Std.Usize) (r : Option Achates.I32), Equiv.Unchanged m m' ∧ b = (r, Achates.Ptr.obj h_name1_b (h_name1_o + ((i1.val : Nat) : Int)), Achates.Ptr.obj h_name2_b (h_name2_o + ((i2.val : Nat) : Int))) ∧ i1.val ≤ s_name1.val.length ∧ i2.val ≤ s_name2.val.length ∧ (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (if (Equiv.Loop.cat s_name2.val i2.val != 0#u8) = true then (-1)#i32 else if (Equiv.Loop.cat s_name1.val i1.val != 0#u8) = true then 1#i32 else 0#i32))))
+    (measure := fun s => s_name1.val.length - s.1.val) (start := (0#usize, 0#usize))
+    (eq := rmpv_misc.natural_sort.mp_natural_sort_cmp_loop.eq_1) (names := i1 i2) (out := y) [Misc.Misc.Natural_sort_c.mp_natural_sort_cmp, rmpv_misc.natural_sort.cmp_digit_runs, rmpv_misc.natural_sort.mp_natural_sort_cmp, rmpv_misc.natural_sort.skip_digits, rmpv_misc.natural_sort.skip_zeros]
+  loop_rule (rf := fun (i : Aeneas.Std.Usize) => rmpv_misc.natural_sort.skip_zeros_loop s_name1 i)
+    (inv := fun (p : Achates.Ptr) m' (i : Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ p = Achates.Ptr.obj h_name1_b (h_name1_o + ((i.val : Nat) : Int)) ∧ i1.val ≤ i.val ∧ i.val ≤ s_name1.val.length)
+    (post := fun (p : Achates.Ptr) m' (i : Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ p = Achates.Ptr.obj h_name1_b (h_name1_o + ((i.val : Nat) : Int)) ∧ i1.val ≤ i.val ∧ i.val ≤ s_name1.val.length)
+    (measure := fun i => s_name1.val.length - i.val) (start := i1)
+    (eq := rmpv_misc.natural_sort.skip_zeros_loop.eq_1) (out := i11) [Misc.Misc.Natural_sort_c.mp_natural_sort_cmp, rmpv_misc.natural_sort.cmp_digit_runs, rmpv_misc.natural_sort.mp_natural_sort_cmp, rmpv_misc.natural_sort.skip_digits, rmpv_misc.natural_sort.skip_zeros]
+  loop_rule (rf := fun (i : Aeneas.Std.Usize) => rmpv_misc.natural_sort.skip_zeros_loop s_name2 i)
+    (inv := fun (p : Achates.Ptr) m' (i : Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ p = Achates.Ptr.obj h_name2_b (h_name2_o + ((i.val : Nat) : Int)) ∧ i2.val ≤ i.val ∧ i.val ≤ s_name2.val.length)
+    (post := fun (p : Achates.Ptr) m' (i : Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ p = Achates.Ptr.obj h_name2_b (h_name2_o + ((i.val : Nat) : Int)) ∧ i2.val ≤ i.val ∧ i.val ≤ s_name2.val.length)
+    (measure := fun i => s_name2.val.length - i.val) (start := i2)
+    (eq := rmpv_misc.natural_sort.skip_zeros_loop.eq_1) (out := i21) [Misc.Misc.Natural_sort_c.mp_natural_sort_cmp, rmpv_misc.natural_sort.cmp_digit_runs, rmpv_misc.natural_sort.mp_natural_sort_cmp, rmpv_misc.natural_sort.skip_digits, rmpv_misc.natural_sort.skip_zeros]
+  loop_rule (rf := fun (i : Aeneas.Std.Usize) => rmpv_misc.natural_sort.skip_digits_loop s_name1 i)
+    (inv := fun (p : Achates.Ptr) m' (i : Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ p = Achates.Ptr.obj h_name1_b (h_name1_o + ((i.val : Nat) : Int)) ∧ i11.val ≤ i.val ∧ i.val ≤ s_name1.val.length ∧ (∀ k, i11.val ≤ k → k < i.val → rmpv_misc.ctype.mp_isdigit (Equiv.Loop.cat s_name1.val k) = .ok true))
+    (post := fun (p : Achates.Ptr) m' (i : Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ p = Achates.Ptr.obj h_name1_b (h_name1_o + ((i.val : Nat) : Int)) ∧ i11.val ≤ i.val ∧ i.val ≤ s_name1.val.length ∧ (∀ k, i11.val ≤ k → k < i.val → rmpv_misc.ctype.mp_isdigit (Equiv.Loop.cat s_name1.val k) = .ok true) ∧ rmpv_misc.ctype.mp_isdigit (Equiv.Loop.cat s_name1.val i.val) = .ok false)
+    (measure := fun i => s_name1.val.length - i.val) (start := i11)
+    (eq := rmpv_misc.natural_sort.skip_digits_loop.eq_1) (out := end1) [Misc.Misc.Natural_sort_c.mp_natural_sort_cmp, rmpv_misc.natural_sort.cmp_digit_runs, rmpv_misc.natural_sort.mp_natural_sort_cmp, rmpv_misc.natural_sort.skip_digits, rmpv_misc.natural_sort.skip_zeros]
+  loop_rule (rf := fun (i : Aeneas.Std.Usize) => rmpv_misc.natural_sort.skip_digits_loop s_name2 i)
+    (inv := fun (p : Achates.Ptr) m' (i : Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ p = Achates.Ptr.obj h_name2_b (h_name2_o + ((i.val : Nat) : Int)) ∧ i21.val ≤ i.val ∧ i.val ≤ s_name2.val.length ∧ (∀ k, i21.val ≤ k → k < i.val → rmpv_misc.ctype.mp_isdigit (Equiv.Loop.cat s_name2.val k) = .ok true))
+    (post := fun (p : Achates.Ptr) m' (i : Aeneas.Std.Usize) => Equiv.Unchanged m m' ∧ p = Achates.Ptr.obj h_name2_b (h_name2_o + ((i.val : Nat) : Int)) ∧ i21.val ≤ i.val ∧ i.val ≤ s_name2.val.length ∧ (∀ k, i21.val ≤ k → k < i.val → rmpv_misc.ctype.mp_isdigit (Equiv.Loop.cat s_name2.val k) = .ok true) ∧ rmpv_misc.ctype.mp_isdigit (Equiv.Loop.cat s_name2.val i.val) = .ok false)
+    (measure := fun i => s_name2.val.length - i.val) (start := i21)
+    (eq := rmpv_misc.natural_sort.skip_digits_loop.eq_1) (out := end2) [Misc.Misc.Natural_sort_c.mp_natural_sort_cmp, rmpv_misc.natural_sort.cmp_digit_runs, rmpv_misc.natural_sort.mp_natural_sort_cmp, rmpv_misc.natural_sort.skip_digits, rmpv_misc.natural_sort.skip_zeros]
+  loop_run
+  loop_rule (rf := fun (s : Aeneas.Std.Usize × Aeneas.Std.Usize × Aeneas.Std.I32) => rmpv_misc.natural_sort.cmp_digit_runs_loop s_name1 end1 s_name2 s.1 s.2.1 s.2.2)
+    (inv := fun (b : Option Achates.I32 × Achates.Ptr × Achates.Ptr) m' ((j1, j2, ret) : Aeneas.Std.Usize × Aeneas.Std.Usize × Aeneas.Std.I32) => Equiv.Unchanged m m' ∧ b = (none, Achates.Ptr.obj h_name1_b (h_name1_o + ((j1.val : Nat) : Int)), Achates.Ptr.obj h_name2_b (h_name2_o + ((j2.val : Nat) : Int))) ∧ ret = 0#i32 ∧ i11.val ≤ j1.val ∧ j1.val ≤ end1.val ∧ j2.val + i11.val = j1.val + i21.val)
+    (post := fun (b : Option Achates.I32 × Achates.Ptr × Achates.Ptr) m' (ret : Aeneas.Std.I32) => ∃ (j1 j2 : Aeneas.Std.Usize) (r : Option Achates.I32), Equiv.Unchanged m m' ∧ b = (r, Achates.Ptr.obj h_name1_b (h_name1_o + ((j1.val : Nat) : Int)), Achates.Ptr.obj h_name2_b (h_name2_o + ((j2.val : Nat) : Int))) ∧ j1.val ≤ s_name1.val.length ∧ j2.val ≤ s_name2.val.length ∧ ((r = some (Equiv.Loop.cI32 ret) ∧ ret ≠ 0#i32) ∨ (r = none ∧ ret = 0#i32 ∧ j1.val = end1.val ∧ j2.val = end2.val)))
+    (measure := fun s => end1.val - s.1.val) (start := (i11, i21, 0#i32))
+    (eq := rmpv_misc.natural_sort.cmp_digit_runs_loop.eq_1) (out := ret) [Misc.Misc.Natural_sort_c.mp_natural_sort_cmp, rmpv_misc.natural_sort.cmp_digit_runs, rmpv_misc.natural_sort.mp_natural_sort_cmp, rmpv_misc.natural_sort.skip_digits, rmpv_misc.natural_sort.skip_zeros]
+  loop_run
+
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_h.bstr_equals0` and `rmpv_misc.bstr.bstr_equals0`. Shape: C string and bstr arguments, scalar result. -/
 theorem bstr_equals0 [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) :
@@ -294,6 +413,156 @@ theorem mp_path_is_absolute (m : Achates.Mem) (h_statics : Equiv.StaticsReady m)
       (fun fuel => Misc.Misc.Path_utils_c.mp_path_is_absolute fuel path) m
       (rmpv_misc.path_utils.mp_path_is_absolute s_path) := by
   equiv_tier3 [Misc.Misc.Path_utils_c.mp_path_is_absolute, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.path_utils.MP_PATH_SEPARATORS, rmpv_misc.path_utils.mp_path_is_absolute]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr0`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_startswith`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_find`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Agg) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsBstr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_find fuel haystack needle) m (rmpv_misc.bstr.bstr_find s_haystack s_needle) := by
+  have h_bstr_splice := @mp_is_url.callee_bstr_splice
+  have h_bstr_startswith := @mp_is_url.callee_bstr_startswith
+  bstr_cases h_haystack
+  bstr_cases h_needle
+  loop_intro [Misc.Misc.Bstr_c.bstr_find, rmpv_misc.bstr.bstr_find] (s_haystack.val.length + 1)
+  loop_run
+  loop_rule (rf := fun (i : Aeneas.Std.I32) => rmpv_misc.bstr.bstr_find_loop s_haystack s_needle i)
+    (inv := fun (b : Option Achates.I32 × Achates.I32) m' (i : Aeneas.Std.I32) => ∃ d0 d1, Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ d0.size = 16 ∧ d1.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_haystack_b h_haystack_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_haystack.val.length) ∧ Achates.Agg.get Achates.Ptr ⟨d1⟩ 0 = .ok (.obj h_needle_b h_needle_o) ∧ Achates.Agg.get Achates.U64 ⟨d1⟩ 8 = .ok (Achates.UInt.ofNat 64 s_needle.val.length) ∧ b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_haystack.val.length)
+    (post := fun (b : Option Achates.I32 × Achates.I32) m' (y : Aeneas.Std.I32) => ∃ (d0 d1 : Array Achates.MByte) (r : Option Achates.I32) (i : Aeneas.Std.I32), Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ b = (r, Equiv.Loop.cI32 i) ∧ (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (-1)#i32)))
+    (measure := fun i => s_haystack.val.length - i.val.toNat) (start := 0#i32)
+    (eq := rmpv_misc.bstr.bstr_find_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_find, rmpv_misc.bstr.bstr_find]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_find0`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_h.bstr_find0 fuel haystack needle) m (rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
+  have h_bstr0 := @mp_is_url.callee_bstr0
+  have h_bstr_find := @mp_is_url.callee_bstr_find
+  bstr_cases h_haystack
+  cstr_cases h_needle
+  ev_run [Misc.Misc.Bstr_h.bstr_find0, rmpv_misc.bstr.bstr_find0] 0
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_isupper`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_mp_isupper (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isupper fuel c) m (rmpv_misc.ctype.mp_isupper (Equiv.charU8 c)) := by
+  first | equiv_tier1 [Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isupper] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isupper]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_islower`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_mp_islower (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_islower fuel c) m (rmpv_misc.ctype.mp_islower (Equiv.charU8 c)) := by
+  first | equiv_tier1 [Misc.Misc.Ctype_h.mp_islower, rmpv_misc.ctype.mp_islower] | equiv_tier2 [Misc.Misc.Ctype_h.mp_islower, rmpv_misc.ctype.mp_islower]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_isalpha`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isalpha fuel c) m (rmpv_misc.ctype.mp_isalpha (Equiv.charU8 c)) := by
+  have h_mp_isupper := @mp_is_url.callee_mp_isupper
+  have h_mp_islower := @mp_is_url.callee_mp_islower
+  first
+    | (ev_run [Misc.Misc.Ctype_h.mp_isalpha, rmpv_misc.ctype.mp_isalpha] 0
+       loop_run
+       done)
+    | equiv_tier1 [Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isalpha, rmpv_misc.ctype.mp_islower, rmpv_misc.ctype.mp_isupper] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isalpha, rmpv_misc.ctype.mp_islower, rmpv_misc.ctype.mp_isupper]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_isdigit`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_mp_isdigit (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isdigit fuel c) m (rmpv_misc.ctype.mp_isdigit (Equiv.charU8 c)) := by
+  first | equiv_tier1 [Misc.Misc.Ctype_h.mp_isdigit, rmpv_misc.ctype.mp_isdigit] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isdigit, rmpv_misc.ctype.mp_isdigit]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_isalnum`, for the proof of `mp_is_url`. -/
+theorem mp_is_url.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isalnum fuel c) m (rmpv_misc.ctype.mp_isalnum (Equiv.charU8 c)) := by
+  have h_mp_isalpha := @mp_is_url.callee_mp_isalpha
+  have h_mp_isdigit := @mp_is_url.callee_mp_isdigit
+  first
+    | (ev_run [Misc.Misc.Ctype_h.mp_isalnum, rmpv_misc.ctype.mp_isalnum] 0
+       loop_run
+       done)
+    | equiv_tier1 [Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isalnum, rmpv_misc.ctype.mp_isalpha, rmpv_misc.ctype.mp_isdigit, rmpv_misc.ctype.mp_islower, rmpv_misc.ctype.mp_isupper] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, rmpv_misc.ctype.mp_isalnum, rmpv_misc.ctype.mp_isalpha, rmpv_misc.ctype.mp_isdigit, rmpv_misc.ctype.mp_islower, rmpv_misc.ctype.mp_isupper]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Path_utils_c.mp_is_url` and `rmpv_misc.path_utils.mp_is_url`. Shape: bstr arguments, scalar result. -/
+theorem mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (path : Achates.Agg) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsBstr m path s_path) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Path_utils_c.mp_is_url fuel path) m
+      (rmpv_misc.path_utils.mp_is_url s_path) := by
+  have h_bstr_find0 := @mp_is_url.callee_bstr_find0
+  have h_mp_isalpha := @mp_is_url.callee_mp_isalpha
+  have h_mp_isalnum := @mp_is_url.callee_mp_isalnum
+  have h_count (s n : Aeneas.Std.Slice Aeneas.Std.U8) : ∀ (i : Aeneas.Std.I32), 0 ≤ i.val → ∀ p, rmpv_misc.bstr.bstr_find_loop s n i = .ok p → p.val < s.val.length := by
+    rust_count_below (rf := fun i => rmpv_misc.bstr.bstr_find_loop s n i) (len := s.val.length) (eq := rmpv_misc.bstr.bstr_find_loop.eq_1)
+  have h_below (s n : Aeneas.Std.Slice Aeneas.Std.U8) (p : Aeneas.Std.I32) (h : rmpv_misc.bstr.bstr_find0 s n = .ok p) : p.val < s.val.length := by
+    rust_last_call h [rmpv_misc.bstr.bstr_find0, rmpv_misc.bstr.bstr_find]
+    exact h_count _ _ _ (by decide) _ h
+  have h_literal : Equiv.IsCStr m Misc.Statics.str_142 (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 3#usize [ 58#u8, 47#u8, 47#u8 ])) := by
+    static_region h_statics
+  bstr_cases h_path
+  ev_run [Misc.Misc.Path_utils_c.mp_is_url, rmpv_misc.path_utils.mp_is_url] (s_path.val.length + 1)
+  have h_top := h_below _ _ _ (by assumption)
+  loop_run
+  rust_i32 r_bstr_find0 as top
+  loop_rule (rf := fun (i : Aeneas.Std.I32) => rmpv_misc.path_utils.mp_is_url_loop s_path top i)
+    (inv := fun (b : Option Bool × Achates.I32) m' (i : Aeneas.Std.I32) => ∃ d0, Equiv.Unchanged { m with blocks := m.blocks.push { data := d0, align := 8, kind := .stack } } m' ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_path_b h_path_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_path.val.length) ∧ b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ top.val)
+    (post := fun (b : Option Bool × Achates.I32) m' (y : Bool) => ∃ (d0 : Array Achates.MByte) (r : Option Bool) (i : Aeneas.Std.I32), Equiv.Unchanged { m with blocks := m.blocks.push { data := d0, align := 8, kind := .stack } } m' ∧ b = (r, Equiv.Loop.cI32 i) ∧ (r = some y ∨ (r = none ∧ y = true)))
+    (measure := fun i => (top.val - i.val).toNat) (start := 0#i32)
+    (eq := rmpv_misc.path_utils.mp_is_url_loop.eq_1) (out := y) [Misc.Misc.Path_utils_c.mp_is_url, rmpv_misc.path_utils.mp_is_url]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr0`, for the proof of `bstr_find0`. -/
+theorem bstr_find0.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `bstr_find0`. -/
+theorem bstr_find0.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_startswith`, for the proof of `bstr_find0`. -/
+theorem bstr_find0.callee_bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_find`, for the proof of `bstr_find0`. -/
+theorem bstr_find0.callee_bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Agg) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsBstr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_find fuel haystack needle) m (rmpv_misc.bstr.bstr_find s_haystack s_needle) := by
+  have h_bstr_splice := @bstr_find0.callee_bstr_splice
+  have h_bstr_startswith := @bstr_find0.callee_bstr_startswith
+  bstr_cases h_haystack
+  bstr_cases h_needle
+  loop_intro [Misc.Misc.Bstr_c.bstr_find, rmpv_misc.bstr.bstr_find] (s_haystack.val.length + 1)
+  loop_run
+  loop_rule (rf := fun (i : Aeneas.Std.I32) => rmpv_misc.bstr.bstr_find_loop s_haystack s_needle i)
+    (inv := fun (b : Option Achates.I32 × Achates.I32) m' (i : Aeneas.Std.I32) => ∃ d0 d1, Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ d0.size = 16 ∧ d1.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_haystack_b h_haystack_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_haystack.val.length) ∧ Achates.Agg.get Achates.Ptr ⟨d1⟩ 0 = .ok (.obj h_needle_b h_needle_o) ∧ Achates.Agg.get Achates.U64 ⟨d1⟩ 8 = .ok (Achates.UInt.ofNat 64 s_needle.val.length) ∧ b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_haystack.val.length)
+    (post := fun (b : Option Achates.I32 × Achates.I32) m' (y : Aeneas.Std.I32) => ∃ (d0 d1 : Array Achates.MByte) (r : Option Achates.I32) (i : Aeneas.Std.I32), Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ b = (r, Equiv.Loop.cI32 i) ∧ (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (-1)#i32)))
+    (measure := fun i => s_haystack.val.length - i.val.toNat) (start := 0#i32)
+    (eq := rmpv_misc.bstr.bstr_find_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_find, rmpv_misc.bstr.bstr_find]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_h.bstr_find0` and `rmpv_misc.bstr.bstr_find0`. Shape: C string and bstr arguments, scalar result. -/
+theorem bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Bstr_h.bstr_find0 fuel haystack needle) m
+      (rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
+  have h_bstr0 := @bstr_find0.callee_bstr0
+  have h_bstr_find := @bstr_find0.callee_bstr_find
+  bstr_cases h_haystack
+  cstr_cases h_needle
+  ev_run [Misc.Misc.Bstr_h.bstr_find0, rmpv_misc.bstr.bstr_find0] 0
+  loop_run
 
 set_option maxHeartbeats 8000000 in
 /-- `Misc.Misc.Random_c.rotl_u64` and `rmpv_misc.random.rotl_u64`. Shape: scalar arguments, scalar result. -/
@@ -319,6 +588,10 @@ theorem rotl_u64 (m : Achates.Mem) (x : Achates.U64) (k : Achates.I32) :
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstrspn
 
+/-- info: 'Equiv.Gen.bstr_find' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_find
+
 /-- info: 'Equiv.Gen.bstr_lstrip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstr_lstrip
@@ -330,6 +603,10 @@ theorem rotl_u64 (m : Achates.Mem) (x : Achates.U64) (k : Achates.I32) :
 /-- info: 'Equiv.Gen.bstr_splice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstr_splice
+
+/-- info: 'Equiv.Gen.bstr_strip_linebreaks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_strip_linebreaks
 
 /-- info: 'Equiv.Gen.h_to_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -411,6 +688,10 @@ theorem rotl_u64 (m : Achates.Mem) (x : Achates.U64) (k : Achates.I32) :
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.mp_islower
 
+/-- info: 'Equiv.Gen.mp_natural_sort_cmp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.mp_natural_sort_cmp
+
 /-- info: 'Equiv.Gen.bstr_equals0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstr_equals0
@@ -422,6 +703,14 @@ theorem rotl_u64 (m : Achates.Mem) (x : Achates.U64) (k : Achates.I32) :
 /-- info: 'Equiv.Gen.mp_path_is_absolute' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.mp_path_is_absolute
+
+/-- info: 'Equiv.Gen.mp_is_url' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.mp_is_url
+
+/-- info: 'Equiv.Gen.bstr_find0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_find0
 
 /-- info: 'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

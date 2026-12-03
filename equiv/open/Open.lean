@@ -5,6 +5,7 @@ import Equiv.Tactic
 import Equiv.Lemmas
 import Equiv.Tables
 import Equiv.LoopTactic
+import Equiv.OffsetsCalls
 import Misc
 import MiscRec
 
@@ -17,115 +18,5 @@ set_option linter.unusedVariables false
 set_option linter.concreteInstances false
 
 namespace Equiv.Gen
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  haystack : Achates.Agg
-  s_haystack : Aeneas.Std.Slice Aeneas.Std.U8
-  needle : Achates.Agg
-  s_needle : Aeneas.Std.Slice Aeneas.Std.U8
-  left✝⁵ : haystack.bytes.size = 16
-  left✝⁴ : needle.bytes.size = 16
-  w✝¹ w✝ : Achates.Ptr
-  left✝³ : Achates.Agg.get Achates.Ptr haystack 0 = Except.ok w✝¹
-  left✝² : Achates.Agg.get Achates.Ptr needle 0 = Except.ok w✝
-  left✝¹ : Achates.Agg.get Achates.U64 haystack 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_haystack).length)
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_c.bstr_find` and `rmpv_misc.bstr.bstr_find`. Shape: bstr arguments, scalar result. -/
-theorem bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Agg) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsBstr m needle s_needle) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
-      (fun fuel => Misc.Misc.Bstr_c.bstr_find fuel haystack needle) m
-      (rmpv_misc.bstr.bstr_find s_haystack s_needle) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_find, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady m
-  str : Achates.Agg
-  s_str : Aeneas.Std.Slice Aeneas.Std.U8
-  left✝² : str.bytes.size = 16
-  w✝ : Achates.Ptr
-  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝
-  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)
-  right✝ : Region m w✝ ↑s_str
-  h_len : (↑s_str).length < 18446744073709551616
-  x✝¹ : ℕ
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_c.bstr_strip_linebreaks` and `rmpv_misc.bstr.bstr_strip_linebreaks`. Shape: bstr arguments, bstr view result. -/
-theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
-      (fun fuel => Misc.Misc.Bstr_c.bstr_strip_linebreaks fuel str) m
-      (rmpv_misc.bstr.bstr_strip_linebreaks s_str) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_strip_linebreaks, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_endswith, Misc.Misc.Bstr_h.bstr_endswith0, Misc.Statics.str_19, Misc.Statics.str_20, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_endswith, rmpv_misc.bstr.bstr_endswith0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_strip_linebreaks, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  s_name1 s_name2 : Aeneas.Std.Slice Aeneas.Std.U8
-  w✝⁵ : ℕ
-  w✝⁴ : ℤ
-  w✝³ : Aeneas.Std.Slice Aeneas.Std.U8
-  h_len✝² : rmpv_misc.clib.strlen_loop s_name1 0#usize = Aeneas.Std.Result.ok w✝³.len
-  h_cut✝¹ :
-    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)
-        s_name1 { «end» := w✝³.len } =
-      Aeneas.Std.Result.ok w✝³
-  h_lt✝¹ : (↑w✝³).length < 18446744073709551616
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Natural_sort_c.mp_natural_sort_cmp` and `rmpv_misc.natural_sort.mp_natural_sort_cmp`. Shape: C string arguments, scalar result. -/
-theorem mp_natural_sort_cmp (m : Achates.Mem) (name1 : Achates.Ptr) (s_name1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_name1 : Equiv.IsCStr m name1 s_name1) (name2 : Achates.Ptr) (s_name2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_name2 : Equiv.IsCStr m name2 s_name2) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
-      (fun fuel => Misc.Misc.Natural_sort_c.mp_natural_sort_cmp fuel name1 name2) m
-      (rmpv_misc.natural_sort.mp_natural_sort_cmp s_name1 s_name2) := by
-  equiv_tier2 [Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Ctype_h.mp_tolower, Misc.Misc.Natural_sort_c.mp_natural_sort_cmp, rmpv_misc.clib.cstr_at, rmpv_misc.ctype.mp_isdigit, rmpv_misc.ctype.mp_isupper, rmpv_misc.ctype.mp_tolower, rmpv_misc.natural_sort.cmp_digit_runs, rmpv_misc.natural_sort.mp_natural_sort_cmp, rmpv_misc.natural_sort.skip_digits, rmpv_misc.natural_sort.skip_zeros]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady m
-  path : Achates.Agg
-  s_path : Aeneas.Std.Slice Aeneas.Std.U8
-  left✝² : path.bytes.size = 16
-  w✝ : Achates.Ptr
-  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝
-  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)
-  right✝ : Region m w✝ ↑s_path
-  h_len : (↑s_path).length < 18446744073709551616
-  x✝¹ : ℕ
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Path_utils_c.mp_is_url` and `rmpv_misc.path_utils.mp_is_url`. Shape: bstr arguments, scalar result. -/
-theorem mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (path : Achates.Agg) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsBstr m path s_path) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
-      (fun fuel => Misc.Misc.Path_utils_c.mp_is_url fuel path) m
-      (rmpv_misc.path_utils.mp_is_url s_path) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Statics.str_142, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_find, rmpv_misc.bstr.bstr_find0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen, rmpv_misc.ctype.mp_isalnum, rmpv_misc.ctype.mp_isalpha, rmpv_misc.ctype.mp_isdigit, rmpv_misc.ctype.mp_islower, rmpv_misc.ctype.mp_isupper, rmpv_misc.path_utils.mp_is_url]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  haystack : Achates.Agg
-  s_haystack s_needle : Aeneas.Std.Slice Aeneas.Std.U8
-  w✝³ : ℕ
-  w✝² : ℤ
-  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8
-  h_len✝¹ : rmpv_misc.clib.strlen_loop s_needle 0#usize = Aeneas.Std.Result.ok w✝¹.len
-  h_cut✝ :
-    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)
-        s_needle { «end» := w✝¹.len } =
-      Aeneas.Std.Result.ok w✝¹
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_h.bstr_find0` and `rmpv_misc.bstr.bstr_find0`. Shape: C string and bstr arguments, scalar result. -/
-theorem bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
-      (fun fuel => Misc.Misc.Bstr_h.bstr_find0 fuel haystack needle) m
-      (rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_find, rmpv_misc.bstr.bstr_find0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
 end Equiv.Gen

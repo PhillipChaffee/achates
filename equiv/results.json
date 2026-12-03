@@ -21,8 +21,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 248432,
-        "seconds": 23.2,
+        "heartbeats": 248429,
+        "seconds": 24.2,
         "result": "proved"
       }
     ],
@@ -63,8 +63,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 24554,
-        "seconds": 5.0,
+        "heartbeats": 37049,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -106,8 +106,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 123541,
-        "seconds": 11.9,
+        "heartbeats": 127966,
+        "seconds": 13.7,
         "result": "proved"
       }
     ],
@@ -133,8 +133,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 123654,
-        "seconds": 11.7,
+        "heartbeats": 128096,
+        "seconds": 13.0,
         "result": "proved"
       }
     ],
@@ -155,16 +155,16 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  haystack : Achates.Agg\n  s_haystack : Aeneas.Std.Slice Aeneas.Std.U8\n  needle : Achates.Agg\n  s_needle : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝⁵ : haystack.bytes.size = 16\n  left✝⁴ : needle.bytes.size = 16\n  w✝¹ w✝ : Achates.Ptr\n  left✝³ : Achates.Agg.get Achates.Ptr haystack 0 = Except.ok w✝¹\n  left✝² : Achates.Agg.get Achates.Ptr needle 0 = Except.ok w✝\n  left✝¹ : Achates.Agg.get Achates.U64 haystack 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_haystack).length)\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 25446,
-        "seconds": 3.9,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 545204,
+        "seconds": 48.5,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -188,8 +188,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 309856,
-        "seconds": 27.0,
+        "heartbeats": 353103,
+        "seconds": 29.9,
         "result": "proved"
       }
     ],
@@ -214,8 +214,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 801786,
-        "seconds": 60.7,
+        "heartbeats": 946512,
+        "seconds": 80.8,
         "result": "proved"
       }
     ],
@@ -272,17 +272,10 @@
     "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 4010063,
-        "seconds": 286.2,
-        "result": "out of heartbeats at `whnf`"
-      },
-      {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316501,
-        "seconds": 34.4,
+        "heartbeats": 316506,
+        "seconds": 31.3,
         "result": "proved"
       }
     ],
@@ -351,16 +344,16 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "memory: static tables against Aeneas constants",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady m\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  right✝ : Region m w✝ ↑s_str\n  h_len : (↑s_str).length < 18446744073709551616\n  x✝¹ : ℕ\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 228859,
-        "seconds": 17.2,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 722768,
+        "seconds": 91.1,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -666,8 +659,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 4186502,
-        "seconds": 342.3,
+        "heartbeats": 4186500,
+        "seconds": 321.4,
         "result": "proved"
       }
     ],
@@ -747,8 +740,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 6464,
-        "seconds": 6.6,
+        "heartbeats": 6480,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
@@ -773,8 +766,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196619,
-        "seconds": 26.8,
+        "heartbeats": 196624,
+        "seconds": 22.0,
         "result": "proved"
       }
     ],
@@ -802,8 +795,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52972,
-        "seconds": 9.6,
+        "heartbeats": 52973,
+        "seconds": 8.6,
         "result": "proved"
       }
     ],
@@ -831,8 +824,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 81772,
-        "seconds": 12.3,
+        "heartbeats": 82142,
+        "seconds": 10.3,
         "result": "proved"
       }
     ],
@@ -861,7 +854,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 30545,
-        "seconds": 6.7,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -905,8 +898,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 322469,
-        "seconds": 34.3,
+        "heartbeats": 325214,
+        "seconds": 31.5,
         "result": "proved"
       }
     ],
@@ -949,7 +942,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 24545,
-        "seconds": 5.7,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -972,8 +965,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 263681,
-        "seconds": 24.9,
+        "heartbeats": 263680,
+        "seconds": 22.3,
         "result": "proved"
       }
     ],
@@ -997,7 +990,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 29999,
-        "seconds": 6.1,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -1128,8 +1121,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 54907,
-        "seconds": 8.7,
+        "heartbeats": 55289,
+        "seconds": 7.7,
         "result": "proved"
       }
     ],
@@ -1155,7 +1148,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 188439,
-        "seconds": 41.6,
+        "seconds": 41.4,
         "result": "proved"
       }
     ],
@@ -1181,7 +1174,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 61898,
-        "seconds": 12.3,
+        "seconds": 11.8,
         "result": "proved"
       }
     ],
@@ -1205,7 +1198,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 364,
-        "seconds": 3.5,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
@@ -1229,7 +1222,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 1632,
-        "seconds": 3.8,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
@@ -1254,8 +1247,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130645,
-        "seconds": 15.5,
+        "heartbeats": 130641,
+        "seconds": 13.8,
         "result": "proved"
       }
     ],
@@ -2002,8 +1995,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 3070589,
-        "seconds": 251.9,
+        "heartbeats": 3070591,
+        "seconds": 228.4,
         "result": "proved"
       }
     ],
@@ -2027,7 +2020,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 409447,
-        "seconds": 37.7,
+        "seconds": 34.0,
         "result": "proved"
       }
     ],
@@ -2075,7 +2068,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 29994,
-        "seconds": 6.8,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
@@ -2178,16 +2171,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: the C function has 6 loops of its own, a template takes one",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  s_name1 s_name2 : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝⁵ : ℕ\n  w✝⁴ : ℤ\n  w✝³ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝² : rmpv_misc.clib.strlen_loop s_name1 0#usize = Aeneas.Std.Result.ok w✝³.len\n  h_cut✝¹ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_name1 { «end» := w✝³.len } =\n      Aeneas.Std.Result.ok w✝³\n  h_lt✝¹ : (↑w✝³).length < 18446744073709551616\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 6884,
-        "seconds": 4.9,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1577927,
+        "seconds": 114.3,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2457,8 +2450,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1145557,
-        "seconds": 97.3,
+        "heartbeats": 1155503,
+        "seconds": 84.5,
         "result": "proved"
       }
     ],
@@ -2487,7 +2480,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 854614,
-        "seconds": 77.9,
+        "seconds": 66.8,
         "result": "proved"
       }
     ],
@@ -2644,8 +2637,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 73769,
-        "seconds": 22.0,
+        "heartbeats": 84567,
+        "seconds": 22.8,
         "result": "proved"
       }
     ],
@@ -2775,16 +2768,16 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: the C side also reads static objects",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n  right✝ : Region m w✝ ↑s_path\n  h_len : (↑s_path).length < 18446744073709551616\n  x✝¹ : ℕ\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 58884,
-        "seconds": 6.9,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1967386,
+        "seconds": 221.3,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2841,16 +2834,16 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: the loop is in a function the C function calls, not its own",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  haystack : Achates.Agg\n  s_haystack s_needle : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝³ : ℕ\n  w✝² : ℤ\n  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_needle 0#usize = Aeneas.Std.Result.ok w✝¹.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_needle { «end» := w✝¹.len } =\n      Aeneas.Std.Result.ok w✝¹\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 71001,
-        "seconds": 7.0,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 561724,
+        "seconds": 52.6,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2873,7 +2866,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39446,
-        "seconds": 7.1,
+        "seconds": 7.3,
         "result": "proved"
       }
     ],

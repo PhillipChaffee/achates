@@ -83,15 +83,10 @@ proved at tier 1: 10
 proved at tier 2: 11
 proved at tier 3: 2
 proved at tables: 2
-proved at loop: 4
+proved at loop: 9
 proved at tier 2m: 1
 outcomes from the cache, not run again: 0
-tries this run: 37 (35 theorems with one, 1 with two)
-open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings
-open:   1  loop: no invariant template fits the C loop: the C function has 6 loops of its own, a template takes one
-open:   1  loop: no invariant template fits the C loop: the C side also reads static objects
-open:   1  loop: no invariant template fits the C loop: the loop is in a function the C function calls, not its own
-open:   1  memory: static tables against Aeneas constants
+tries this run: 36 (36 theorems with one, 0 with two)
 
 bstrcmp -> rmpv_misc.bstr.bstrcmp: generated, proved at tier 2, 1 try (tier 2)
 bstrcasecmp -> rmpv_misc.bstr.bstrcasecmp: not generated: the C side takes external functions as parameters (strncasecmp)
@@ -99,16 +94,16 @@ bstrchr -> rmpv_misc.bstr.bstrchr: generated, proved at tier 3, 1 try (tier 3)
 bstrrchr -> rmpv_misc.bstr.bstrrchr: not generated: the C side takes external functions as parameters (memrchr)
 bstrcspn -> rmpv_misc.bstr.bstrcspn: generated, proved at loop, 1 try (loop)
 bstrspn -> rmpv_misc.bstr.bstrspn: generated, proved at loop, 1 try (loop)
-bstr_find -> rmpv_misc.bstr.bstr_find: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings
+bstr_find -> rmpv_misc.bstr.bstr_find: generated, proved at loop, 1 try (loop)
 bstr_lstrip -> rmpv_misc.bstr.bstr_lstrip: generated, proved at loop, 1 try (loop)
 bstr_strip -> rmpv_misc.bstr.bstr_strip: generated, proved at loop, 1 try (loop)
 bstr_split -> rmpv_misc.bstr.bstr_split: no template yet: parameter lists differ: C has 3, Rust has 2
 bstr_split_tok -> rmpv_misc.bstr.bstr_split_tok: no template yet: parameter lists differ: C has 4, Rust has 2
-bstr_splice -> rmpv_misc.bstr.bstr_splice: generated, proved at tier 2m, 2 tries (tier 2, then tier 2m)
+bstr_splice -> rmpv_misc.bstr.bstr_splice: generated, proved at tier 2m, 1 try (tier 2m)
 bstrtoll -> rmpv_misc.bstr.bstrtoll: not generated: the C side takes external functions as parameters (strtoll)
 bstrtod -> -: not matched: no `rmpv_misc.bstr.bstrtod` in the Aeneas output
 bstr_splitchar -> rmpv_misc.bstr.bstr_splitchar: no template yet: parameter lists differ: C has 3, Rust has 2
-bstr_strip_linebreaks -> rmpv_misc.bstr.bstr_strip_linebreaks: generated, open after 1 try (tier 2): memory: static tables against Aeneas constants
+bstr_strip_linebreaks -> rmpv_misc.bstr.bstr_strip_linebreaks: generated, proved at loop, 1 try (loop)
 bstr_eatstart -> rmpv_misc.bstr.bstr_eatstart: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`
 bstr_eatend -> rmpv_misc.bstr.bstr_eatend: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`
 bstr_lower -> rmpv_misc.bstr.bstr_lower: no template yet: result `void` ↔ `Slice Std.U8`
@@ -202,7 +197,7 @@ canonicalize -> rmpv_misc.language.canonicalize: not generated: the C side takes
 mp_match_lang -> rmpv_misc.language.mp_match_lang: not generated: the C side takes external functions as parameters (Misc.Language_c.lang_compare, strncasecmp)
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: not generated: the C side takes external functions as parameters (memrchr, strncasecmp)
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
-mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: the C function has 6 loops of its own, a template takes one
+mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop)
 node_init -> rmpv_misc.node.node_init: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
 node_array_add -> rmpv_misc.node.node_array_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
 node_map_add -> rmpv_misc.node.node_map_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
@@ -233,10 +228,10 @@ mp_getcwd -> rmpv_misc.path_utils.mp_getcwd: not generated: the C side takes ext
 mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: not generated: the C side takes external functions as parameters (__errno_location, getcwd, getenv, realpath, stat, ta_asprintf, ta_talloc_strdup_append_buffer, ta_talloc_strndup_append_buffer)
 mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: not generated: the C side takes external functions as parameters (stat)
 mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: not generated: the C side takes external functions as parameters (stat)
-mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: the C side also reads static objects
+mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop)
 mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`
 mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: not generated: the C side takes external functions as parameters (mkdir, stat)
-bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: the loop is in a function the C function calls, not its own
+bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop)
 rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1)
 splitmix64 -> rmpv_misc.random.splitmix64: no template yet: argument `const ptr<unsigned long:u64>` ↔ `Std.U64`
 mp_rand_seed -> rmpv_misc.random.mp_rand_seed: not generated: the C side takes external functions as parameters (av_random_bytes, mp_raw_time_ns)
