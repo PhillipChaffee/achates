@@ -390,23 +390,39 @@ theorem s_lift {α : Type} (x : Except Err α) (m : Mem) :
       | .error e => .error e := by
   cases x <;> rfl
 
-/-- A signed subtraction: the wrapped difference when that is the
-difference, undefined otherwise. -/
+/-- A signed subtraction: the wrapped difference when the difference fits,
+undefined otherwise. The test is on the numbers, as `omega` reads it. -/
 theorem s_ssub {w : Nat} (a b : SInt w) (m : Mem) :
     (liftM (SInt.sub a b) : M (SInt w)).run m =
-      if a.bv.ssubOverflow b.bv then
-        .error (.ub s!"signed overflow in subtraction: {a.toInt - b.toInt} does not fit in {w} bits")
-      else .ok (⟨a.bv - b.bv⟩, m) := by
-  rw [s_lift, c_ssub]
-  by_cases h : a.bv.ssubOverflow b.bv <;> simp only [h, if_true, if_false, Bool.false_eq_true]
+      if -(2 ^ (w - 1) : Int) ≤ a.toInt - b.toInt ∧ a.toInt - b.toInt < (2 ^ (w - 1) : Int) then
+        .ok (⟨a.bv - b.bv⟩, m)
+      else .error (.ub s!"signed overflow in subtraction: {a.toInt - b.toInt} does not fit in {w} bits") := by
+  rw [s_lift]
+  unfold SInt.sub SInt.checked
+  by_cases h : -(2 ^ (w - 1) : Int) ≤ a.toInt - b.toInt ∧ a.toInt - b.toInt < (2 ^ (w - 1) : Int)
+  · rw [if_pos h, if_pos h]
+    show Except.ok (SInt.ofInt w _, m) = _
+    simp only [SInt.ofInt, SInt.toInt]
+    congr 3
+    simp only [Int.sub_eq_add_neg, BitVec.ofInt_add, BitVec.ofInt_neg, BitVec.ofInt_toInt, ← BitVec.sub_eq_add_neg]
+  · rw [if_neg h, if_neg h]
+    rfl
 
 /-- The same for an addition. -/
 theorem s_sadd {w : Nat} (a b : SInt w) (m : Mem) :
     (liftM (SInt.add a b) : M (SInt w)).run m =
-      if a.bv.saddOverflow b.bv then
-        .error (.ub s!"signed overflow in addition: {a.toInt + b.toInt} does not fit in {w} bits")
-      else .ok (⟨a.bv + b.bv⟩, m) := by
-  rw [s_lift, c_sadd]
-  by_cases h : a.bv.saddOverflow b.bv <;> simp only [h, if_true, if_false, Bool.false_eq_true]
+      if -(2 ^ (w - 1) : Int) ≤ a.toInt + b.toInt ∧ a.toInt + b.toInt < (2 ^ (w - 1) : Int) then
+        .ok (⟨a.bv + b.bv⟩, m)
+      else .error (.ub s!"signed overflow in addition: {a.toInt + b.toInt} does not fit in {w} bits") := by
+  rw [s_lift]
+  unfold SInt.add SInt.checked
+  by_cases h : -(2 ^ (w - 1) : Int) ≤ a.toInt + b.toInt ∧ a.toInt + b.toInt < (2 ^ (w - 1) : Int)
+  · rw [if_pos h, if_pos h]
+    show Except.ok (SInt.ofInt w _, m) = _
+    simp only [SInt.ofInt, SInt.toInt]
+    congr 3
+    simp only [BitVec.ofInt_add, BitVec.ofInt_toInt]
+  · rw [if_neg h, if_neg h]
+    rfl
 
 end Equiv

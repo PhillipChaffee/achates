@@ -25,7 +25,7 @@ elab "add_usize_bounds" : tactic => withMainContext do
         return [g]
 
 macro "off_simp" : tactic => `(tactic| 
-  (try simp only [equiv_unfold, Achates.UInt.toInt, Achates.UInt.mk.injEq,
+  (try simp only [equiv_unfold, Achates.UInt.toInt, Achates.SInt.toInt, Achates.UInt.mk.injEq,
     Equiv.bv_eq_toNat, Aeneas.Std.core.num.Usize.wrapping_add, Aeneas.Std.UScalar.wrapping_add,
     List.length_drop, List.length_take, Aeneas.Std.Slice.length, Equiv.drop_val, Equiv.len_bv,
     Nat.cast_one, Int.mul_one, Aeneas.Std.Usize.bv,
@@ -181,6 +181,10 @@ C side with steps left is not evaluated to find out. -/
 elab "sym_step_ub" : tactic => withMainContext do
   let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
   unless tgt.isAppOfArity ``Equiv.Agree 5 do throwError "sym_step_ub: not an Agree goal"
+  let c := (tgt.getArg! 3).consumeMData
+  if (c.find? (fun e => e.isAppOfArity ``Bind.bind 6 && (e.getArg! 4).isAppOfArity ``Except.error 3)).isSome then
+    evalTactic (← `(tactic| simp only [Equiv.except_bind_error]))
+  let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
   let c := (tgt.getArg! 3).consumeMData
   unless c.isAppOfArity ``Except.error 3 && (c.getArg! 2).consumeMData.isAppOfArity ``Achates.Err.ub 1 do
     throwError "sym_step_ub: the C side has not stopped at undefined behaviour"
