@@ -13,7 +13,12 @@ constant array the port reads.
   comparison of the two lists.
 * `Table.load_u`, `Table.load_s`, `Table.add`, `r_index*`: reading a table
   on either side, as an `if` over the index.
-* `equiv_tables`: the proof script for functions that read tables.
+* `use_table`, `equiv_tables`: the proof script for loop-free functions
+  with scalar arguments that read tables. `tab_split` follows the `if`s of
+  both sides one at a time, `tab_close` is `bvk` with the bounds of masked
+  values, `idx_unify1` reconciles the index of `t[a][b]`.
+* `equiv_tables_auto`: the same from a generated theorem's unfold list
+  alone; it finds the table pairs by name.
 -/
 open Achates
 namespace Equiv
@@ -375,7 +380,7 @@ theorem write_step_get (d : Array MByte) (off : Nat) (bs : Array MByte) (k : Nat
       by_cases h2 : off + k < d.size
       · simp [h2, Array.getElem?_eq_getElem (show k < bs.size by omega)]
       · simp [h2]
-    · simp only [h1, if_false]
+    · simp only [h1, ite_false]
       by_cases h3 : off ≤ j ∧ j < off + k ∧ j < d.size
       · rw [if_pos h3, if_pos (by omega)]
       · rw [if_neg h3, if_neg (by omega)]
@@ -389,7 +394,7 @@ theorem write_toList (d : Array MByte) (off : Nat) (bs : Array MByte) (h : off +
   rw [write_step_get d off bs bs.size (Nat.le_refl _) j]
   by_cases h1 : j < off
   · rw [if_neg (by omega), List.append_assoc, List.getElem?_append_left (by simp; omega)]
-    simp [List.getElem?_take, h1]
+    simp [h1]
   · by_cases h2 : j < off + bs.size
     · rw [if_pos (by omega), List.append_assoc, List.getElem?_append_right (by simp; omega),
         List.getElem?_append_left (by simp; omega)]
@@ -1118,9 +1123,9 @@ theorem result_ite_bind' {α β : Type} (c : Prop) [Decidable c] (x y : Aeneas.S
   split <;> rfl
 
 theorem ite_pos' {α : Sort _} {c : Prop} [Decidable c] (h : c) (a b : α) : ite c a b = a := by
-  simp only [h, if_true]
+  simp only [h, ite_true]
 theorem ite_neg' {α : Sort _} {c : Prop} [Decidable c] (h : ¬c) (a b : α) : ite c a b = b := by
-  simp only [h, if_false]
+  simp only [h, ite_false]
 
 theorem result_bind_fail' {α β : Type} (e : Aeneas.Std.Error) (f : α → Aeneas.Std.Result β) :
     Aeneas.Std.bind (.fail e) f = .fail e := Aeneas.Std.bind_fail e f
@@ -1222,9 +1227,9 @@ elab "tab_split" : tactic => withMainContext do
     | throwError "tab_split: no if"
   let cs ← Term.exprToSyntax c
   let pos ← `(tactic| (first | rw [Equiv.ite_pos' h_if]
-                              | simp only [h_if, ↓reduceIte, and_self, if_true]))
+                              | simp only [h_if, ↓reduceIte, and_self, ite_true]))
   let neg ← `(tactic| (first | rw [Equiv.ite_neg' h_if]
-                              | simp only [h_if, ↓reduceIte, if_false]))
+                              | simp only [h_if, ↓reduceIte, ite_false]))
   evalTactic (← `(tactic| first
     | (have h_if : $cs := by tab_close
        $pos; try clear h_if)

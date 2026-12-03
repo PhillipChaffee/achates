@@ -5,4 +5,5 @@ import Equiv.Mem
 import Equiv.Libc
 import Equiv.Port
 import Equiv.Lemmas
+import Equiv.Tables
 import Equiv.Proved
