@@ -1,0 +1,156 @@
+//! `tests/fixtures/constructs`: the C constructs `achates emit` represents
+//! and the ones it refuses, with the reason for each refusal. The emitted
+//! project must build, and every function must dump as text and JSON.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use crate::compdb;
+use crate::emit::{self, Options};
+use crate::{dump, frontend, survey, tools};
+
+const FILES: [(&str, &str, &str); 3] = [
+    (
+        "constructs.c",
+        include_str!("../../tests/fixtures/constructs/constructs.c"),
+        "-std=gnu11 -O1",
+    ),
+    (
+        "floats.c",
+        include_str!("../../tests/fixtures/constructs/floats.c"),
+        "-O1 -fno-signed-zeros",
+    ),
+    (
+        "fast.c",
+        include_str!("../../tests/fixtures/constructs/fast.c"),
+        "-O1 -ffast-math",
+    ),
+];
+
+fn fixture() -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("achates-constructs-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut units = Vec::new();
+    for (name, text, flags) in FILES {
+        std::fs::write(dir.join(name), text).unwrap();
+        units.push(format!(
+            r#"{{"directory": "{}", "file": "{name}", "command": "cc {flags} -c {name}"}}"#,
+            dir.display()
+        ));
+    }
+    std::fs::write(
+        dir.join("compile_commands.json"),
+        format!("[{}]", units.join(",")),
+    )
+    .unwrap();
+    dir
+}
+
+/// Each function's line of the summary, by name: `emitted`, or `not
+/// emitted:` and the reasons.
+fn outcomes(summary: &str) -> BTreeMap<String, String> {
+    summary
+        .lines()
+        .filter_map(|l| {
+            let (_, rest) = l.split_once(".c:")?;
+            let (_, rest) = rest.split_once(' ')?;
+            let (name, what) = rest.split_once(": ")?;
+            Some((name.to_owned(), what.to_owned()))
+        })
+        .collect()
+}
+
+const REFUSED: [(&str, &str); 10] = [
+    (
+        "nan_tests",
+        "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; compiler builtin `__builtin_isinf` is not modelled",
+    ),
+    (
+        "popcount",
+        "compiler builtin `__builtin_popcount` is not modelled",
+    ),
+    ("scalar_braces", "initialiser used as a value"),
+    (
+        "bits_init",
+        "initialiser of a record with bit-fields; member `a` of struct bits: bit-field or unnamed member",
+    ),
+    (
+        "sizeofs",
+        "layout: type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) has no size; UnaryExprOrTypeTraitExpr: operand type unsupported-type(`int[n > 0 && n < 5 ? n : 1]`: unexpected `>` in type) cannot be named at file scope, so its value cannot be asked of clang",
+    ),
+    (
+        "goto_loop",
+        "goto that is not a forward jump out to a label of an enclosing block; goto outside any statement it can leave",
+    ),
+    ("nested_switch", "CaseStmt: GNU case range `case a ... b`"),
+    (
+        "math_call",
+        "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
+    ),
+    (
+        "stmt_expr",
+        "StmtExpr: GNU statement expression `({ ... })`",
+    ),
+    (
+        "fast_scale",
+        "floating-point arithmetic compiled with -ffast-math",
+    ),
+];
+
+#[test]
+fn constructs_are_emitted_or_refused_with_their_reason() {
+    let dir = fixture();
+    let entries = compdb::load(&dir.join("compile_commands.json")).unwrap();
+    let picked = compdb::select(&entries, "*.c").unwrap();
+    let opts = Options {
+        out: dir.join("lean"),
+        name: "Fix".into(),
+        runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
+    };
+    let summary = emit::run(&picked, &opts).unwrap();
+    let got = outcomes(&summary);
+    assert_eq!(got.len(), 53, "{summary}");
+    for (name, what) in &got {
+        let want = REFUSED
+            .iter()
+            .find(|r| r.0 == name)
+            .map_or_else(|| "emitted".to_owned(), |r| format!("not emitted: {}", r.1));
+        assert_eq!(what, &want, "{name}");
+    }
+    for assumption in ["sequential-atomics: ", "signed-zeros: "] {
+        assert!(summary.contains(assumption), "{summary}");
+    }
+
+    tools::build_runtime(&opts.runtime).unwrap();
+    let out = Command::new(tools::lake())
+        .args(["build", "--wfail"])
+        .current_dir(&opts.out)
+        .env("PATH", tools::path_with_lean())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // Every function dumps, and the survey lists it.
+    let mut dumped = 0;
+    for e in &picked {
+        let loaded = frontend::load(e, true).unwrap();
+        for f in &loaded.tu.functions {
+            assert!(dump::function(f, &loaded.tu).contains(&f.name));
+            let json: serde_json::Value =
+                serde_json::from_str(&dump::json(f, &loaded.tu).unwrap()).unwrap();
+            assert!(json.is_object(), "{}", f.name);
+            dumped += 1;
+        }
+    }
+    assert!(dumped >= got.len());
+    let listed = survey::render(&survey::run(&picked, true).unwrap());
+    assert!(listed.contains("atomic_bump"), "{listed}");
+    let _ = std::fs::remove_dir_all(dir);
+}

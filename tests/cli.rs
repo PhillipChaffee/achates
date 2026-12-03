@@ -153,6 +153,10 @@ fn dump_prints_a_function_as_text_or_json_and_refuses_an_unknown_one() -> R<()> 
 #[test]
 fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
     let dir = project("check", "check.c", &check_c())?;
+    // The harness's compiler and linker arguments from files, as
+    // `make check-misc` passes mpv's.
+    std::fs::write(dir.join("cflags.rsp"), "-std=c11\n\n-O1\n")?;
+    std::fs::write(dir.join("link.rsp"), "-lm\n")?;
     let out = ok(&achates(
         &dir,
         &[
@@ -175,6 +179,10 @@ fn check_compares_a_function_with_the_compiled_c_and_writes_json() -> R<()> {
             "1",
             "--json",
             "check.json",
+            "--cflags-file",
+            "cflags.rsp",
+            "--link-file",
+            "link.rsp",
         ],
         &[],
     )?);

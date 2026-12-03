@@ -272,34 +272,70 @@ fn many_calls_do_not_make_the_model_quadratic() {
     assert!(f.seconds < 10.0, "{} s", f.seconds);
 }
 
-#[test]
-fn each_shape_of_argument_gets_inputs_or_a_reason() {
-    let r = match run("shapes", SHAPES, &[], 100, None) {
+fn shapes() -> &'static Report {
+    static RUN: OnceLock<Result<Report, String>> = OnceLock::new();
+    match RUN.get_or_init(|| run("shapes", SHAPES, &[], 100, None)) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
-    };
-    let checked = [
-        "bstr_size",
-        "bstr_rest",
-        "c_length",
-        "after_first",
-        "pair_sum",
-        "pair_set",
-        "read_through",
-        "next_color",
-        "half",
-        "scaled",
-        "both",
-        "widen",
-        "count_strings",
-        "skip_spaces",
-        "clear_slot",
-        "no_object",
-        "new_block",
-        "block_via",
-    ];
-    for name in checked {
-        let f = result(&r, name);
+    }
+}
+
+const SUPPORTED: [&str; 18] = [
+    "bstr_size",
+    "bstr_rest",
+    "c_length",
+    "after_first",
+    "pair_sum",
+    "pair_set",
+    "read_through",
+    "next_color",
+    "half",
+    "scaled",
+    "both",
+    "widen",
+    "count_strings",
+    "skip_spaces",
+    "clear_slot",
+    "no_object",
+    "new_block",
+    "block_via",
+];
+
+const REFUSED: [(&str, &str); 9] = [
+    ("union_value", "parameter type: union num: a union"),
+    ("call_it", "parameter type: a function pointer"),
+    (
+        "bytes_first",
+        "parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length",
+    ),
+    (
+        "raw_pointer",
+        "parameter type: a `void *` that is not only handed to talloc as a parent",
+    ),
+    (
+        "indexed",
+        "parameter type: ptr<int:i32>: a pointer used as an array without an evident length",
+    ),
+    (
+        "held",
+        "parameter type: struct holder: member `p` is a pointer member",
+    ),
+    (
+        "opaque_null",
+        "parameter type: a pointer to struct opaque: declared but not defined in this file",
+    ),
+    (
+        "pass_on",
+        "parameter type: ptr<ptr<int:i32>>: a pointer to a pointer that the function reads or passes on",
+    ),
+    ("copy_name", "needs external strcpy"),
+];
+
+#[test]
+fn each_supported_shape_of_argument_gets_inputs() {
+    let r = shapes();
+    for name in SUPPORTED {
+        let f = result(r, name);
         assert!(
             matches!(
                 f.status,
@@ -311,41 +347,17 @@ fn each_shape_of_argument_gets_inputs_or_a_reason() {
         assert_eq!(f.disagreements, 0, "{name}");
         assert!(f.compared > 0, "{name}: {f:?}");
     }
-    let refused = [
-        ("union_value", "parameter type: union num: a union"),
-        ("call_it", "parameter type: a function pointer"),
-        (
-            "bytes_first",
-            "parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length",
-        ),
-        (
-            "raw_pointer",
-            "parameter type: a `void *` that is not only handed to talloc as a parent",
-        ),
-        (
-            "indexed",
-            "parameter type: ptr<int:i32>: a pointer used as an array without an evident length",
-        ),
-        (
-            "held",
-            "parameter type: struct holder: member `p` is a pointer member",
-        ),
-        (
-            "opaque_null",
-            "parameter type: a pointer to struct opaque: declared but not defined in this file",
-        ),
-        (
-            "pass_on",
-            "parameter type: ptr<ptr<int:i32>>: a pointer to a pointer that the function reads or passes on",
-        ),
-        ("copy_name", "needs external strcpy"),
-    ];
-    for (name, why) in refused {
-        let f = result(&r, name);
+}
+
+#[test]
+fn each_refused_shape_of_argument_has_its_reason() {
+    let r = shapes();
+    for (name, why) in REFUSED {
+        let f = result(r, name);
         assert_eq!(f.status, Status::NotCheckable, "{name}: {f:?}");
         assert_eq!(f.reasons, vec![why.to_owned()], "{name}");
     }
-    let variadic = result(&r, "sum_args");
+    let variadic = result(r, "sum_args");
     assert!(
         variadic
             .reasons
@@ -353,7 +365,30 @@ fn each_shape_of_argument_gets_inputs_or_a_reason() {
             .any(|w| w.starts_with("variadic arguments:")),
         "{variadic:?}"
     );
-    assert_eq!(result(&r, "flag_on").status, Status::NotEmitted);
+    assert_eq!(result(r, "flag_on").status, Status::NotEmitted);
+}
+
+#[test]
+fn a_function_without_defined_inputs_or_with_a_dead_branch() {
+    let r = shapes();
+    let never = result(r, "never_defined");
+    assert_eq!(never.status, Status::NotCheckable, "{never:?}");
+    assert!(
+        never
+            .reasons
+            .iter()
+            .any(|w| w.starts_with("no generated input has a defined result in the model")),
+        "{never:?}"
+    );
+    // A change inside `#if 0` preprocesses to the same text.
+    let dead = result(r, "with_dead_branch");
+    let m = dead.mutants.as_ref().expect("mutants were run");
+    assert!(!m.equivalent.is_empty(), "{m:?}");
+}
+
+#[test]
+fn the_report_is_text_and_json() {
+    let r = shapes();
     let summary = r.summary();
     assert!(
         summary.contains("Reasons a function is not checkable, by number of functions:"),
@@ -367,4 +402,47 @@ fn each_shape_of_argument_gets_inputs_or_a_reason() {
         json.get("functions")
             .is_some_and(serde_json::Value::is_array)
     );
+}
+
+#[test]
+fn a_definition_the_driver_cannot_use_leaves_the_others_checked() {
+    // `twice` is no longer defined under its name: its module of the
+    // driver does not build, and the check goes on without it.
+    let tamper = |dir: &Path| -> Result<()> {
+        let path = dir.join("Fix/Check_c.lean");
+        let text = std::fs::read_to_string(&path).context("reading the emitted fixture")?;
+        let renamed = text.replacen("def twice ", "def twice_renamed ", 1);
+        anyhow::ensure!(renamed != text, "the definition of `twice` changed shape");
+        std::fs::write(&path, renamed).context("writing the changed fixture")
+    };
+    let r = match run("renamed", CHECK, &["twice", "clamp_add"], 20, Some(&tamper)) {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    let f = result(&r, "twice");
+    assert_eq!(f.status, Status::NotCheckable, "{f:?}");
+    assert!(
+        f.reasons
+            .iter()
+            .any(|w| w.starts_with("the generated Lean driver does not compile: ")),
+        "{f:?}"
+    );
+    assert_ne!(result(&r, "clamp_add").status, Status::NotCheckable);
+}
+
+#[test]
+fn a_driver_broken_outside_the_generated_modules_is_an_error() {
+    let tamper = |dir: &Path| -> Result<()> {
+        let path = dir.join("Fix/Check_c.lean");
+        let text = std::fs::read_to_string(&path).context("reading the emitted fixture")?;
+        std::fs::write(&path, format!("{text}\nthis is not Lean\n"))
+            .context("writing the broken fixture")
+    };
+    match run("broken", CHECK, &["twice"], 20, Some(&tamper)) {
+        Ok(r) => panic!("the check ran:\n{}", r.summary()),
+        Err(e) => assert!(
+            e.contains("the check driver does not build, and no generated module is to blame"),
+            "{e}"
+        ),
+    }
 }

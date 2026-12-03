@@ -112,3 +112,17 @@ char *copy_name(void *ctx, const char *name) { return ta_strdup(ctx, name); }
 void *new_block(void *ctx) { return ta_alloc_size(ctx, 16); }
 
 void *block_via(void *ctx) { return new_block(ctx); }
+
+int never_defined(int x)
+{
+    int zero = 0;
+    return x / zero;
+}
+
+int with_dead_branch(int x)
+{
+#if 0
+    return x * 3 + 4;
+#endif
+    return x + 1;
+}

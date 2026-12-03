@@ -11,6 +11,8 @@ pub(crate) mod project;
 pub(crate) mod world;
 
 #[cfg(test)]
+mod constructs_tests;
+#[cfg(test)]
 mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
