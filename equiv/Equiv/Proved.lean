@@ -103,6 +103,14 @@ theorem bstr_strip (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Sli
     (eq := rmpv_misc.bstr.bstr_strip_loop.eq_1) (out := z) [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Bstr_c.bstr_strip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.bstr.bstr_strip, rmpv_misc.ctype.mp_isspace]
   loop_run
 
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_c.bstr_splice` and `rmpv_misc.bstr.bstr_splice`. Shape: bstr and scalar arguments, bstr view result. -/
+theorem bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m
+      (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
 set_option maxHeartbeats 8000000 in
 /-- `Misc.Misc.Bstr_c.h_to_i` and `rmpv_misc.bstr.h_to_i`. Shape: scalar arguments, scalar result. -/
 theorem h_to_i (m : Achates.Mem) (c : Achates.U8) :
@@ -118,6 +126,30 @@ theorem bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas
       (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m
       (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_h.bstr_cut` and `rmpv_misc.bstr.bstr_cut`. Shape: bstr and scalar arguments, bstr view result. -/
+theorem bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m
+      (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
+
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_h.bstr_endswith` and `rmpv_misc.bstr.bstr_endswith`. Shape: bstr arguments, scalar result. -/
+theorem bstr_endswith (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Agg) (s_suffix : Aeneas.Std.Slice Aeneas.Std.U8) (h_suffix : Equiv.IsBstr m suffix s_suffix) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Bstr_h.bstr_endswith fuel str suffix) m
+      (rmpv_misc.bstr.bstr_endswith s_str s_suffix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_endswith, rmpv_misc.bstr.bstr_endswith, rmpv_misc.clib.memcmp]
+
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_h.bstr_endswith0` and `rmpv_misc.bstr.bstr_endswith0`. Shape: C string and bstr arguments, scalar result. -/
+theorem bstr_endswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Ptr) (s_suffix : Aeneas.Std.Slice Aeneas.Std.U8) (h_suffix : Equiv.IsCStr m suffix s_suffix) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Bstr_h.bstr_endswith0 fuel str suffix) m
+      (rmpv_misc.bstr.bstr_endswith0 s_str s_suffix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_endswith, Misc.Misc.Bstr_h.bstr_endswith0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_endswith, rmpv_misc.bstr.bstr_endswith0, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_h.bstr_startswith` and `rmpv_misc.bstr.bstr_startswith`. Shape: bstr arguments, scalar result. -/
@@ -295,6 +327,10 @@ theorem rotl_u64 (m : Achates.Mem) (x : Achates.U64) (k : Achates.I32) :
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstr_strip
 
+/-- info: 'Equiv.Gen.bstr_splice' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_splice
+
 /-- info: 'Equiv.Gen.h_to_i' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.h_to_i
@@ -302,6 +338,18 @@ theorem rotl_u64 (m : Achates.Mem) (x : Achates.U64) (k : Achates.I32) :
 /-- info: 'Equiv.Gen.bstr0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Equiv.Gen.bstr0
+
+/-- info: 'Equiv.Gen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_cut
+
+/-- info: 'Equiv.Gen.bstr_endswith' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_endswith
+
+/-- info: 'Equiv.Gen.bstr_endswith0' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Equiv.Gen.bstr_endswith0
 
 /-- info: 'Equiv.Gen.bstr_startswith' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

@@ -41,28 +41,6 @@ theorem bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aenea
   equiv_tier2 [Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_find, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
 
 /- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  case isFalse.isTrue.isTrue.isTrue.isTrue.isTrue.isFalse.isTrue.isTrue.isTrue.isTrue.isTrue.isTrue
-  m : Achates.Mem
-  str : Achates.Agg
-  s_str : Aeneas.Std.Slice Aeneas.Std.U8
-  start v_end : Achates.I32
-  left✝² : str.bytes.size = 16
-  w✝ : Achates.Ptr
-  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝
-  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)
-  right✝ : Region m w✝ ↑s_str
-  h_len : (↑s_str).length < 18446744073709551616
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_c.bstr_splice` and `rmpv_misc.bstr.bstr_splice`. Shape: bstr and scalar arguments, bstr view result. -/
-theorem bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
-      (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m
-      (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
-
-/- First error of tier 2:
 tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown
   m : Achates.Mem
   h_statics : StaticsReady m
@@ -83,72 +61,6 @@ theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady 
       (fun fuel => Misc.Misc.Bstr_c.bstr_strip_linebreaks fuel str) m
       (rmpv_misc.bstr.bstr_strip_linebreaks s_str) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_strip_linebreaks, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_endswith, Misc.Misc.Bstr_h.bstr_endswith0, Misc.Statics.str_19, Misc.Statics.str_20, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_endswith, rmpv_misc.bstr.bstr_endswith0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_strip_linebreaks, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown
-  case isTrue.isTrue.isFalse.isTrue.isTrue.isTrue
-  m : Achates.Mem
-  str : Achates.Agg
-  s_str : Aeneas.Std.Slice Aeneas.Std.U8
-  n : Achates.I32
-  left✝² : str.bytes.size = 16
-  left✝¹ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)
-  h_len : (↑s_str).length < 18446744073709551616
-  x✝¹ : ℕ
-  x✝ : 0 ≤ x✝¹
-  w✝¹ : ℕ
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_h.bstr_cut` and `rmpv_misc.bstr.bstr_cut`. Shape: bstr and scalar arguments, bstr view result. -/
-theorem bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
-      (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m
-      (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
-  equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  case isFalse.isFalse
-  m : Achates.Mem
-  str : Achates.Agg
-  s_str : Aeneas.Std.Slice Aeneas.Std.U8
-  suffix : Achates.Agg
-  s_suffix : Aeneas.Std.Slice Aeneas.Std.U8
-  left✝⁵ : str.bytes.size = 16
-  left✝⁴ : suffix.bytes.size = 16
-  w✝¹ w✝ : Achates.Ptr
-  left✝³ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝¹
-  left✝² : Achates.Agg.get Achates.Ptr suffix 0 = Except.ok w✝
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_h.bstr_endswith` and `rmpv_misc.bstr.bstr_endswith`. Shape: bstr arguments, scalar result. -/
-theorem bstr_endswith (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Agg) (s_suffix : Aeneas.Std.Slice Aeneas.Std.U8) (h_suffix : Equiv.IsBstr m suffix s_suffix) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
-      (fun fuel => Misc.Misc.Bstr_h.bstr_endswith fuel str suffix) m
-      (rmpv_misc.bstr.bstr_endswith s_str s_suffix) := by
-  equiv_tier2 [Misc.Misc.Bstr_h.bstr_endswith, rmpv_misc.bstr.bstr_endswith, rmpv_misc.clib.memcmp]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  case isFalse.isFalse
-  m : Achates.Mem
-  str : Achates.Agg
-  s_str s_suffix : Aeneas.Std.Slice Aeneas.Std.U8
-  w✝³ : ℕ
-  w✝² : ℤ
-  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8
-  h_len✝¹ : rmpv_misc.clib.strlen_loop s_suffix 0#usize = Aeneas.Std.Result.ok w✝¹.len
-  h_cut✝ :
-    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)
-        s_suffix { «end» := w✝¹.len } =
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_h.bstr_endswith0` and `rmpv_misc.bstr.bstr_endswith0`. Shape: C string and bstr arguments, scalar result. -/
-theorem bstr_endswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Ptr) (s_suffix : Aeneas.Std.Slice Aeneas.Std.U8) (h_suffix : Equiv.IsCStr m suffix s_suffix) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
-      (fun fuel => Misc.Misc.Bstr_h.bstr_endswith0 fuel str suffix) m
-      (rmpv_misc.bstr.bstr_endswith0 s_str s_suffix) := by
-  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_endswith, Misc.Misc.Bstr_h.bstr_endswith0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_endswith, rmpv_misc.bstr.bstr_endswith0, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown

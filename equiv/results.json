@@ -21,8 +21,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 211252,
-        "seconds": 26.0,
+        "heartbeats": 248432,
+        "seconds": 23.2,
         "result": "proved"
       }
     ],
@@ -64,7 +64,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 24554,
-        "seconds": 5.8,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
@@ -106,8 +106,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 123540,
-        "seconds": 15.1,
+        "heartbeats": 123541,
+        "seconds": 11.9,
         "result": "proved"
       }
     ],
@@ -133,8 +133,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 123640,
-        "seconds": 14.8,
+        "heartbeats": 123654,
+        "seconds": 11.7,
         "result": "proved"
       }
     ],
@@ -162,8 +162,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 23985,
-        "seconds": 5.7,
+        "heartbeats": 25446,
+        "seconds": 3.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -188,8 +188,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 309833,
-        "seconds": 34.0,
+        "heartbeats": 309856,
+        "seconds": 27.0,
         "result": "proved"
       }
     ],
@@ -214,8 +214,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 801738,
-        "seconds": 85.5,
+        "heartbeats": 801786,
+        "seconds": 60.7,
         "result": "proved"
       }
     ],
@@ -267,16 +267,23 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isTrue.isTrue.isTrue.isTrue.isTrue.isFalse.isTrue.isTrue.isTrue.isTrue.isTrue.isTrue\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  start v_end : Achates.I32\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  right✝ : Region m w✝ ↑s_str\n  h_len : (↑s_str).length < 18446744073709551616\n",
+    "proved": "tier 2m",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 190180,
-        "seconds": 18.0,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "heartbeats": 4010063,
+        "seconds": 286.2,
+        "result": "out of heartbeats at `whnf`"
+      },
+      {
+        "tier": 6,
+        "budget": 4000000,
+        "heartbeats": 316501,
+        "seconds": 34.4,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -351,8 +358,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 145973,
-        "seconds": 13.2,
+        "heartbeats": 228859,
+        "seconds": 17.2,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -659,8 +666,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 4186517,
-        "seconds": 368.9,
+        "heartbeats": 4186502,
+        "seconds": 342.3,
         "result": "proved"
       }
     ],
@@ -740,8 +747,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 5956,
-        "seconds": 3.6,
+        "heartbeats": 6464,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -759,16 +766,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown",
-    "first_error": "tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown\n  case isTrue.isTrue.isFalse.isTrue.isTrue.isTrue\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  n : Achates.I32\n  left✝² : str.bytes.size = 16\n  left✝¹ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  h_len : (↑s_str).length < 18446744073709551616\n  x✝¹ : ℕ\n  x✝ : 0 ≤ x✝¹\n  w✝¹ : ℕ\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 68960,
-        "seconds": 11.3,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown"
+        "heartbeats": 196619,
+        "seconds": 26.8,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -788,16 +795,16 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isFalse\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  suffix : Achates.Agg\n  s_suffix : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝⁵ : str.bytes.size = 16\n  left✝⁴ : suffix.bytes.size = 16\n  w✝¹ w✝ : Achates.Ptr\n  left✝³ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝¹\n  left✝² : Achates.Agg.get Achates.Ptr suffix 0 = Except.ok w✝\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 24716,
-        "seconds": 6.0,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "heartbeats": 52972,
+        "seconds": 9.6,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -817,16 +824,16 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isFalse\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str s_suffix : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝³ : ℕ\n  w✝² : ℤ\n  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_suffix 0#usize = Aeneas.Std.Result.ok w✝¹.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_suffix { «end» := w✝¹.len } =\n",
+    "proved": "tier 2",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 44522,
-        "seconds": 7.8,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "heartbeats": 81772,
+        "seconds": 12.3,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -853,8 +860,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 27433,
-        "seconds": 6.6,
+        "heartbeats": 30545,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
@@ -898,8 +905,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 277596,
-        "seconds": 29.2,
+        "heartbeats": 322469,
+        "seconds": 34.3,
         "result": "proved"
       }
     ],
@@ -942,7 +949,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 24545,
-        "seconds": 5.9,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -965,8 +972,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 263682,
-        "seconds": 29.7,
+        "heartbeats": 263681,
+        "seconds": 24.9,
         "result": "proved"
       }
     ],
@@ -990,7 +997,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 29999,
-        "seconds": 8.8,
+        "seconds": 6.1,
         "result": "proved"
       }
     ],
@@ -1121,8 +1128,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 50555,
-        "seconds": 7.9,
+        "heartbeats": 54907,
+        "seconds": 8.7,
         "result": "proved"
       }
     ],
@@ -1148,7 +1155,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 188439,
-        "seconds": 42.2,
+        "seconds": 41.6,
         "result": "proved"
       }
     ],
@@ -1174,7 +1181,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 61898,
-        "seconds": 13.5,
+        "seconds": 12.3,
         "result": "proved"
       }
     ],
@@ -1198,7 +1205,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 364,
-        "seconds": 3.7,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
@@ -1222,7 +1229,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 1632,
-        "seconds": 4.0,
+        "seconds": 3.8,
         "result": "proved"
       }
     ],
@@ -1247,8 +1254,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 120160,
-        "seconds": 15.1,
+        "heartbeats": 130645,
+        "seconds": 15.5,
         "result": "proved"
       }
     ],
@@ -1995,8 +2002,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 3070592,
-        "seconds": 278.0,
+        "heartbeats": 3070589,
+        "seconds": 251.9,
         "result": "proved"
       }
     ],
@@ -2019,8 +2026,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 409448,
-        "seconds": 43.7,
+        "heartbeats": 409447,
+        "seconds": 37.7,
         "result": "proved"
       }
     ],
@@ -2044,7 +2051,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 29986,
-        "seconds": 6.3,
+        "seconds": 6.5,
         "result": "proved"
       }
     ],
@@ -2068,7 +2075,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 29994,
-        "seconds": 7.2,
+        "seconds": 6.8,
         "result": "proved"
       }
     ],
@@ -2178,8 +2185,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 6217,
-        "seconds": 4.3,
+        "heartbeats": 6884,
+        "seconds": 4.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2450,8 +2457,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1068551,
-        "seconds": 92.7,
+        "heartbeats": 1145557,
+        "seconds": 97.3,
         "result": "proved"
       }
     ],
@@ -2479,8 +2486,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 796754,
-        "seconds": 68.3,
+        "heartbeats": 854614,
+        "seconds": 77.9,
         "result": "proved"
       }
     ],
@@ -2638,7 +2645,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 73769,
-        "seconds": 21.2,
+        "seconds": 22.0,
         "result": "proved"
       }
     ],
@@ -2775,7 +2782,7 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 58841,
+        "heartbeats": 58884,
         "seconds": 6.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
@@ -2841,8 +2848,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 68160,
-        "seconds": 7.8,
+        "heartbeats": 71001,
+        "seconds": 7.0,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2866,7 +2873,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39446,
-        "seconds": 8.2,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
