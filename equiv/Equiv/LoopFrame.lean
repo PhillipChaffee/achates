@@ -152,6 +152,16 @@ theorem agree_bind_eqr {Q : α → Mem → β → Prop} {R : α' → Mem → β'
   subst he
   exact agree_bind_eq h hk
 
+/-- `agree_bind_eqr` where the Rust side ends with the call. -/
+theorem agree_bind_eqr_tail {Q : α → Mem → β → Prop} {R : α' → Mem → β → Prop}
+    {x : Except Err (α × Mem)} {f : α × Mem → Except Err (α' × Mem)}
+    {r r' : Aeneas.Std.Result β}
+    (he : r = r') (h : Agree Q x r')
+    (hk : ∀ a m' y, r = .ok y → Q a m' y → Agree R (f (a, m')) (.ok y)) :
+    Agree R (x >>= f) r := by
+  have h' := agree_bind_eqr (g := Aeneas.Std.Result.ok) he h hk
+  rwa [show (r >>= Aeneas.Std.Result.ok) = r from bind_pure r] at h'
+
 theorem pass_bind_eqr {rf : σ → Aeneas.Std.Result γ} {Inv : β → Mem → σ → Prop}
     {μ : σ → Nat} {Q : β → Mem → γ → Prop} {bound : Nat} {Q' : α → Mem → δ → Prop}
     {x : Except Err (α × Mem)} {f : α × Mem → Except Err (ForInStep β × Mem)}
@@ -252,5 +262,56 @@ theorem ev_bind_fuel_left {Q : α → Mem → β → Prop} {R : α' → Mem → 
     simpa only [except_bind_ok] using hk fuel (by omega) a m' y rfl hq
   · rw [hx]; exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
   · rw [hx]; exact Or.inr (Or.inr ⟨e, rfl, he, f', rfl⟩)
+
+/-! ## What the port's result can be
+
+A caller may need a fact about a callee's result that the callee's theorem
+does not state: an index a search returns is below the length it searched,
+which the caller's own reads depend on. The fact is about the Rust function
+alone and is proved from its definition. -/
+
+open Aeneas.Std in
+/-- A fact `Q` of every result of a Rust loop `f`, by induction on a
+measure of its state: each turn either returns something `Q` holds of or
+goes on from a state with a smaller measure. Nothing is said of a state
+the loop does not return from. -/
+theorem result_range {α β : Type} (f : α → Result β) (μ : α → Nat) (I : α → Prop) (Q : β → Prop)
+    (step : ∀ a, I a → (∀ a', I a' → μ a' < μ a → ∀ y, f a' = .ok y → Q y) →
+      ∀ y, f a = .ok y → Q y) :
+    ∀ a, I a → ∀ y, f a = .ok y → Q y := by
+  intro a
+  induction h : μ a using Nat.strong_induction_on generalizing a with
+  | _ n ih =>
+    intro hI y hy
+    exact step a hI (fun a' hI' hlt => ih (μ a') (h ▸ hlt) a' rfl hI') y hy
+
+open Aeneas.Std in
+/-- A bind that returns: its first step returned, and the rest did. -/
+theorem bind_eq_ok {α β : Type} {x : Result α} {f : α → Result β} {y : β}
+    (h : (x >>= f) = .ok y) : ∃ a, x = .ok a ∧ f a = .ok y := by
+  cases hx : x.match with
+  | ok a =>
+    rw [Result.match.isOk] at hx; subst hx
+    exact ⟨a, rfl, by simpa only [bind_tc_ok] using h⟩
+  | vis e k =>
+    rw [Result.match.isVis] at hx; subst hx
+    rw [bind_tc_vis] at h
+    have := congrArg Result.match h
+    rw [Result.match.vis, Result.match.ok] at this
+    cases this
+  | div =>
+    rw [Result.match.isDiv] at hx; subst hx
+    rw [bind_tc_div] at h
+    have := congrArg Result.match h
+    rw [Result.match.div, Result.match.ok] at this
+    cases this
+
+open Aeneas.Std in
+/-- A checked signed addition that returns: the sum, as integers. -/
+theorem iadd_ok {ty} {x y z : IScalar ty} (h : (x + y : Result (IScalar ty)) = .ok z) :
+    z.val = x.val + y.val := by
+  have h' := @IScalar.add_equiv ty x y
+  rw [h, Result.match.ok] at h'
+  exact h'.2.1
 
 end Equiv

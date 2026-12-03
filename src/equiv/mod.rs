@@ -179,6 +179,9 @@ struct Sides {
     r_prefix: String,
     /// The `status.json` entry of each C function, by its Lean name.
     emitted: BTreeMap<String, Value>,
+    /// The tier that proved each theorem in the last search, by the
+    /// theorem's name, as the cache records it.
+    proved: BTreeMap<String, usize>,
 }
 
 impl Sides {
@@ -192,7 +195,17 @@ impl Sides {
             .and_then(|k| k.split('.').next())
             .unwrap_or("rmpv_misc")
             .to_owned();
+        let proved = if opts.no_cache {
+            BTreeMap::new()
+        } else {
+            cache::load(&opts.lake_dir.join("tiers.json"))
+                .theorems
+                .into_iter()
+                .filter_map(|(name, e)| Some((name, e.proved?)))
+                .collect()
+        };
         Ok(Self {
+            proved,
             c_defs: defs_of(&c_files)?,
             r_defs,
             protos: protos(entries)?,
@@ -300,7 +313,14 @@ impl Sides {
         }
         let rust = row.rust?;
         let tiers = search::tiers();
-        let first = search::predict(&reach);
+        // The tier that proved it last time, if the cache has one: a
+        // theorem can be proved above the tier its search starts at.
+        let known = self
+            .proved
+            .get(&goal.name)
+            .copied()
+            .filter(|&t| t < tiers.len() && (t != search::LOOP || goal.script.is_some()));
+        let first = known.unwrap_or_else(|| search::predict(&reach));
         let list = goal.unfold.join(", ");
         let tactic = |t: usize| {
             let script = goal.script.as_deref().unwrap_or("skip");
@@ -313,7 +333,9 @@ impl Sides {
         };
         // A scalar tier's script, and the next one's where it stops.
         let tactic = match (tactic(first)?, first) {
-            (t, 0 | 1) => format!("first | {t} | {}", tactic(first + 1)?),
+            (t, 0 | 1) => self
+                .steps(lean_name, &goal.unfold)
+                .unwrap_or(format!("first | {t} | {}", tactic(first + 1)?)),
             (t, _) => t,
         };
         // Everything the callee reaches stays folded in the caller.
@@ -350,6 +372,25 @@ impl Sides {
         Some((script, folded))
     }
 
+    /// The proof of a scalar function's theorem by the theorems of the
+    /// functions it calls, if it calls any and each has one: far fewer
+    /// cases than unfolding them all (`mp_isalnum`: 59 thousand heartbeats
+    /// for 3 million). `unfold` is what the theorem's own proof unfolds.
+    fn steps(&self, lean_name: &str, unfold: &[String]) -> Option<String> {
+        let c_def = self.c_defs.get(lean_name)?;
+        let summaries: Vec<calls::Summary> = calls::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| self.summary(n))
+            .collect();
+        let script = calls::chain(c_def, &[], &summaries, &self.c_defs).ok()?;
+        let own: Vec<&str> = unfold
+            .iter()
+            .filter(|n| !summaries.iter().any(|h| h.unfold.contains(n)))
+            .map(String::as_str)
+            .collect();
+        Some(script.replace("UNFOLD", &own.join(", ")))
+    }
+
     /// The loop script of a theorem whose C side has a loop, if a
     /// template fits, and the definitions it leaves folded; `reach` then
     /// says so, or why none does.
@@ -379,7 +420,7 @@ impl Sides {
             }
             Err(why) => why,
         };
-        if special.is_some() {
+        if row.adjacency {
             reach.c_loop = CLoop::NoTemplate(why);
             return None;
         }
@@ -390,6 +431,22 @@ impl Sides {
             .collect();
         let mut folded: BTreeSet<String> =
             summaries.iter().flat_map(|h| h.unfold.clone()).collect();
+        if reach.reads_statics {
+            // The one template that reads a static object.
+            let scan = calls::scan(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs);
+            return match scan {
+                Ok((s, object)) => {
+                    reach.c_loop = CLoop::Template;
+                    folded.insert(object);
+                    Some((s, folded))
+                }
+                Err(scan) => {
+                    reach.c_loop =
+                        CLoop::NoTemplate(format!("{why}; below a search's result: {scan}"));
+                    None
+                }
+            };
+        }
         if let Ok(s) = calls::chain(c_def, passed, &summaries, &self.c_defs) {
             reach.c_loop = CLoop::Template;
             return Some((s, folded));
