@@ -81,6 +81,7 @@ def cI32 (i : I32) : Achates.I32 := ⟨i.bv⟩
 
 @[equiv_loop] theorem i32_cI32 (i : I32) : Equiv.i32 (cI32 i) = i := rfl
 @[equiv_loop] theorem toInt_cI32 (i : I32) : Achates.SInt.toInt (cI32 i) = i.val := rfl
+theorem i32_zero_val : (0#i32 : I32).val = 0 := rfl
 @[equiv_loop] theorem cI32_zero : cI32 0#i32 = (0 : Achates.I32) := rfl
 
 theorem i32_toNat_lt (i : I32) : i.val.toNat < 2 ^ UScalarTy.Usize.numBits := by
@@ -243,18 +244,22 @@ macro "loop_arith" : tactic => `(tactic| first
   | omega
   | (simp only [equiv_nat] at *; first | omega | bvk)
   | ((try simp only [Equiv.Loop.val_succ _ (by assumption)] at *)
+     try simp only [Equiv.Loop.i32_zero_val] at *
      try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
         Equiv.Loop.slice_drop_val_length, Equiv.Loop.slice_from_length, Equiv.Loop.slice_from_val,
-        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length] at *
+        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length,
+        Equiv.Loop.i32_zero_val] at *
      try simp only [equiv_unfold, equiv_nat, Equiv.Loop.slice_len_toNat] at *
-     first | omega | bvk)
+     first | done | omega | bvk)
   | ((try simp only [Equiv.Loop.val_succ _ (by assumption)] at *)
+     try simp only [Equiv.Loop.i32_zero_val] at *
      try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
         Equiv.Loop.slice_drop_val_length, Equiv.Loop.slice_from_length, Equiv.Loop.slice_from_val,
-        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length] at *
+        Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length,
+        Equiv.Loop.i32_zero_val] at *
      (try simp only [equiv_unfold, equiv_nat, Equiv.Loop.slice_len_toNat] at *)
      (try simp only [Aeneas.Std.UScalar.bv_toNat, Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
-     omega)
+     first | done | omega)
   | bvk)
 
 /-- One step on a pointer into a region of the caller's memory, or of the
