@@ -14,9 +14,11 @@ pub(crate) const TIER3: usize = 3;
 pub(crate) const TABLES: usize = 4;
 /// The index of the loop tier in [`tiers`].
 pub(crate) const LOOP: usize = 5;
+/// The index of tier 2 with branches merged in [`tiers`].
+pub(crate) const MERGED: usize = 6;
 
-/// The tiers, by index: 0, 1, 2, 3, then the tables tier and the loop
-/// tier.
+/// The tiers, by index: 0, 1, 2, 3, then the tables tier, the loop tier
+/// and tier 2 with branches merged.
 ///
 /// Each has its own heartbeat budget, the most a try at that tier is
 /// allowed, set from measurement (`docs/equiv-report.md`, "Budgets"), in
@@ -37,7 +39,12 @@ pub(crate) const LOOP: usize = 5;
 /// * the loop tier, 3 million (about 4 min): the largest proof,
 ///   `bstr_strip` with two loops, needs 770 thousand. Its script is the
 ///   theorem's own (`SCRIPT`), written from the invariant template; a
-///   theorem without one never runs at this tier.
+///   theorem without one never runs at this tier;
+/// * tier 2 with branches merged, 4 million as tier 2: its one proof,
+///   `bstr_splice`, needs 320 thousand, where tier 2 runs out of 4 million
+///   on the paths that three assignments under an `if` make. A theorem
+///   comes here only when tier 2 ran out: the proofs tier 2 finds cost
+///   less there.
 pub(crate) fn tiers() -> Vec<Tier> {
     let t = |label: &str, tactic: &str, budget: u64| Tier {
         label: label.to_owned(),
@@ -51,6 +58,7 @@ pub(crate) fn tiers() -> Vec<Tier> {
         t("tier 3", "equiv_tier3 [UNFOLD]", 1_000_000),
         t("tables", "equiv_tables_auto [UNFOLD]", 8_000_000),
         t("loop", "SCRIPT", 3_000_000),
+        t("tier 2m", "equiv_tier2m [UNFOLD]", 4_000_000),
     ]
 }
 
@@ -251,7 +259,9 @@ pub(crate) const ARITH: &str = "arithmetic or unfolding";
 ///
 /// * out of heartbeats at tier 0, which does not split: tier 1, whose
 ///   leaves are smaller (tier 2 with a `bstr` or C string argument); at
-///   tier 1 with such an argument: tier 2; otherwise this was the top
+///   tier 1 with such an argument: tier 2; at tier 2: tier 2 with
+///   branches merged, which runs the code after an `if` that assigns a
+///   variable once, not once for each branch; otherwise this was the top
 ///   tier for the theorem's shape;
 /// * goals left that mention memory: tier 2 if there is a `bstr` or C
 ///   string argument and it was not tried; else a C string, or a memory
@@ -326,10 +336,22 @@ pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
     if r.reads_statics || residual.is_some_and(|res| res.statics) {
         return stop(STATICS);
     }
+    if tier == MERGED {
+        return match failure {
+            Failure::Budget { .. } => stop(BUDGET),
+            Failure::Script(line) => Next::Stop(format!("tier 2m's script does not apply: {line}")),
+            Failure::Unsolved(res) if res.memory == Left::CString || r.args == Args::CStrings => {
+                stop(CSTR)
+            }
+            Failure::Unsolved(res) if res.memory != Left::Nothing => stop(MEMORY),
+            _ => stop(ARITH),
+        };
+    }
     match failure {
         Failure::Budget { .. } => match (tier, bstr) {
             (0, true) => up(2),
             (0, false) | (1, true) => up(tier + 1),
+            (2, true) => Next::Tier(MERGED),
             _ => stop(BUDGET),
         },
         Failure::Unsolved(res) if res.memory != Left::Nothing => {
@@ -430,7 +452,9 @@ mod tests {
                 }
             }
         }
-        assert_eq!(decide(2, &budget, &bstr()), Next::Stop(BUDGET.into()));
+        // Tier 2 that ran out goes on with branches merged, once.
+        assert_eq!(decide(2, &budget, &bstr()), Next::Tier(MERGED));
+        assert_eq!(decide(MERGED, &budget, &bstr()), Next::Stop(BUDGET.into()));
     }
 
     /// First errors of the measured run (`lean --json`, the theorem's
@@ -483,7 +507,8 @@ mod tests {
             // Out of heartbeats at tier 1 with scalars only: the top tier
             // for the shape.
             ("h_to_i", 1, scalar(true), Next::Stop(BUDGET.into())),
-            ("bstr_splice", 2, bstr(), Next::Stop(BUDGET.into())),
+            // Out of heartbeats at tier 2: once more with branches merged.
+            ("bstr_splice", 2, bstr(), Next::Tier(MERGED)),
             // An arithmetic goal tier 1's closer leaves.
             ("rotl_u64", 1, scalar(true), Next::Stop(ARITH.into())),
             (
