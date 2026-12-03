@@ -41,6 +41,7 @@ bundled clang breaks C builds if found first).
 ## Machine limits (important)
 
 4 cores and 15 GB RAM shared by six agents.
+
 - Run at most ONE Lean process at a time yourself.
 - Wrap every Lean run in a timeout and an RSS watchdog that kills it above
   2 GB (do not use `ulimit -v`; it breaks Mathlib's olean mmaps). A stuck
@@ -76,6 +77,7 @@ automatically. A hand-written proof per theorem is acceptable only where
 you show the general route is not feasible, and then say so.
 
 To keep six branches mergeable:
+
 - Put new lemmas in NEW files named for your group (e.g.
   `equiv/Equiv/CStr.lean`), imported where needed. Keep edits to shared
   files (`Lemmas.lean`, `Tactic.lean`, `Mem.lean`, `Libc.lean`,

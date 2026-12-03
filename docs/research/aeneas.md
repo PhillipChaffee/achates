@@ -770,7 +770,7 @@ Mathlib, so iteration is slow.
 Concrete evaluation also works, which is useful for differential testing
 against C (`lean/Probes/Eval.lean`):
 
-```
+```lean
 #eval probes.p06_strcmp (bs [104,105,0]) (bs [104,106,0])  -- ok 0xffffffff#32  (-1)
 #eval probes.p17_splitmix 0#u64      -- ok (0xe220a8397b1dcdaf, 0x9e3779b97f4a7c15)
 #eval probes.p16_gcd 12#u64 18#u64   -- ok 6

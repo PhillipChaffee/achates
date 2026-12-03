@@ -16,7 +16,7 @@ Source: mpv commit d11ffba253def00b5172c4b8b47e6b2eb765cae1. Work directory: `/h
 ## Versions and commands
 
 | item | version |
-|---|---|
+| --- | --- |
 | c2rust | 0.22.1 (crates.io), `c2rust-transpile` 0.22.1 |
 | c2rust-analyze, c2rust-refactor | from git tag `v0.22.1`, commit e9ccd715597f7d63e8635629f4450e040a230118 |
 | LLVM / clang used by c2rust | 18.1.3 (Ubuntu `llvm-18-dev`, `libclang-18-dev`) |
@@ -64,7 +64,7 @@ How to read the table:
 - Extern items count per-module `extern "C"` declarations (functions, statics and opaque types), split by origin. "mpv-misc" means a function defined in another `misc/` module of this same crate. c2rust does not link modules: it declares the function again as an extern.
 
 | file | transpiled | compiles | C lines | Rust lines | C fns | Rust fns (header copies) | unsafe fns | unsafe blocks | `*mut` | `*const` | extern items libc / talloc / FFmpeg / mpv-misc / mpv-other | `static mut` | unions mpv / libc | variadic fns | nightly features hit |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | bstr.c | yes | yes | 496 | 920 | 36 | 48 (12) | 48 | 1 | 92 | 56 | 14 / 7 / 0 / 0 / 2 | 0 | 0 / 0 | 2 | c_variadic, raw_ref_op |
 | charset_conv.c | yes | yes | 235 | 203 | 5 | 8 (3) | 8 | 0 | 8 | 60 | 4 / 0 / 0 / 3 / 2 | 2 | 0 / 0 | 0 | extern_types |
 | codepoint_width.c | yes | yes | 788 | 5879 | 6 | 9 (3) | 9 | 1 | 8 | 15 | 2 / 0 / 0 / 3 / 0 | 6 | 0 / 0 | 0 | raw_ref_op |
@@ -127,7 +127,7 @@ Method:
 Results for seed 1. Seeds 2 and 3 give the same pattern: 0 differences everywhere except the `0b` row (874 and 829 differences).
 
 | function | comparisons | differences | first difference |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | mp_natural_sort_cmp | 100000 | 0 | none |
 | mp_rand_seed (seed != 0) | 100000 | 0 | none |
 | mp_rand_next | 800000 | 0 | none |
@@ -203,12 +203,12 @@ The classes:
 Counts:
 
 | scope | A as is | B mechanical | C structural | total |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | functions from the `.c` files | 4 | 8 | 129 | 141 |
 | all emitted functions (with header copies) | 23 | 18 | 182 | 223 |
 
 | file | A | B | C |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | bstr.c | 1 | 1 | 34 |
 | charset_conv.c | 0 | 0 | 5 |
 | codepoint_width.c | 2 | 3 | 1 |
@@ -230,7 +230,7 @@ The A functions are `rotl_u64`, `h_to_i`, `ucdGraphemeDone` and `ucdToCharacterW
 Reasons for class C. One function can have several reasons. "Only via callee" means the function is C only because it calls a C function.
 
 | reason | functions |
-|---|---|
+| --- | --- |
 | FFI call (libc/pthread/talloc/FFmpeg) | 68 |
 | pointer arithmetic (walking) | 47 |
 | `void*` cast | 40 |

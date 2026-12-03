@@ -416,7 +416,6 @@ Mutants: caught / compiled (generated, set aside as equivalent).
 | `mp_rand_next_double` | misc/random.c:85 | sensitive | 10000 | 9158 | 0 | 842 | 0 | 8.4% | 24 / 24 (24, 0) | 0 |
 | `mp_rand_in_range32` | misc/random.c:92 | sensitive | 10000 | 4437 | 5143 | 420 | 0 | 55.6% | 24 / 24 (24, 0) | 0 |
 
-
 The high out-of-contract shares have one cause each, read from the model's
 reasons: `ucdGraphemeJoins` (92.5%) indexes `s_joinRules[state]` with any `int`
 `state`, while its caller passes only the 0 to 3 its own tables give;
