@@ -11,8 +11,6 @@ namespace Equiv.Loop
 /-- A C byte, from the Rust byte it corresponds to. -/
 def cU8 (x : Aeneas.Std.U8) : Achates.U8 := ⟨x.bv⟩
 
-attribute [equiv_unfold] cU8
-
 theorem region_blk {m m' : Mem} {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
     (hr : Region m (.obj b o) bs) (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) :
     ∃ blk, m'.blocks[b]? = some blk ∧ blk.live = true ∧ 0 ≤ o ∧ o + bs.length ≤ blk.data.size ∧

@@ -1,4 +1,5 @@
 import Equiv.Lemmas
+import Equiv.Tables
 import Equiv.Loop
 import Equiv.LoopStore
 import Equiv.LoopRegion
@@ -82,6 +83,7 @@ def cI32 (i : I32) : Achates.I32 := ⟨i.bv⟩
 @[equiv_loop] theorem i32_cI32 (i : I32) : Equiv.i32 (cI32 i) = i := rfl
 @[equiv_loop] theorem toInt_cI32 (i : I32) : Achates.SInt.toInt (cI32 i) = i.val := rfl
 theorem i32_zero_val : (0#i32 : I32).val = 0 := rfl
+@[equiv_loop] theorem usize_zero_val : (0#usize : Usize).val = 0 := rfl
 @[equiv_loop] theorem cI32_zero : cI32 0#i32 = (0 : Achates.I32) := rfl
 
 theorem i32_toNat_lt (i : I32) : i.val.toNat < 2 ^ UScalarTy.Usize.numBits := by
@@ -199,7 +201,7 @@ theorem unchanged_push {m : Mem} {bs : Array Block} {b : Block} {va : Array VaAr
       subst this
       simpa using hb
 
-attribute [equiv_nat] ofNatCore_toNat usize_zero_toNat Nat.cast_ofNat Int.toNat_natCast
+attribute [equiv_loop_nat] ofNatCore_toNat usize_zero_toNat Nat.cast_ofNat Int.toNat_natCast
   Int.natCast_nonneg
 
 end Equiv.Loop
@@ -242,22 +244,22 @@ elab "add_usize_bounds" : tactic => do
 the path conditions and the invariant. -/
 macro "loop_arith" : tactic => `(tactic| first
   | omega
-  | (simp only [equiv_nat] at *; first | omega | bvk)
+  | (simp only [equiv_nat, equiv_loop_nat] at *; first | omega | bvk)
   | ((try simp only [Equiv.Loop.val_succ _ (by assumption)] at *)
      try simp only [Equiv.Loop.i32_zero_val] at *
-     try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
+     try simp only [equiv_nat, equiv_loop_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
         Equiv.Loop.slice_drop_val_length, Equiv.Loop.slice_from_length, Equiv.Loop.slice_from_val,
         Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length,
         Equiv.Loop.i32_zero_val] at *
-     try simp only [equiv_unfold, equiv_nat, Equiv.Loop.slice_len_toNat] at *
+     try simp only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat, Equiv.Loop.slice_len_toNat] at *
      first | done | omega | bvk)
   | ((try simp only [Equiv.Loop.val_succ _ (by assumption)] at *)
      try simp only [Equiv.Loop.i32_zero_val] at *
-     try simp only [equiv_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
+     try simp only [equiv_nat, equiv_loop_nat, Equiv.Loop.slice_len_val, Equiv.Loop.slice_drop_length,
         Equiv.Loop.slice_drop_val_length, Equiv.Loop.slice_from_length, Equiv.Loop.slice_from_val,
         Equiv.Loop.list_slice_zero, List.length_take, List.length_drop, Aeneas.Std.Slice.length,
         Equiv.Loop.i32_zero_val] at *
-     (try simp only [equiv_unfold, equiv_nat, Equiv.Loop.slice_len_toNat] at *)
+     (try simp only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat, Equiv.Loop.slice_len_toNat] at *)
      (try simp only [Aeneas.Std.UScalar.bv_toNat, Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
      first | done | omega)
   | bvk)
@@ -348,7 +350,7 @@ macro "sym_step_loop" : tactic => `(tactic| first
         Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice.index,
         Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index,
         Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index, *]
-    | (split <;> (rename_i hsplit; (try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
+    | (split <;> (rename_i hsplit; (try simp only [equiv_nat, equiv_loop_nat] at hsplit); try subst_var_eq hsplit) <;>
         try (exfalso; loop_arith)))
 
 /-- One fact of an invariant. -/
@@ -374,7 +376,7 @@ macro "inv_close" : tactic => `(tactic| (
 and the Rust side tested the same byte and took different branches. -/
 macro "path_contra" : tactic => `(tactic| first
     | (exfalso
-       simp_all only [equiv_unfold, equiv_nat, Equiv.Loop.char_toNat_eq, Equiv.Loop.toNat_add_cast,
+       simp_all only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat, Equiv.Loop.char_toNat_eq, Equiv.Loop.toNat_add_cast,
          List.getElem_drop, Nat.reduceLT, ↓reduceIte,
          decide_true, decide_false, true_or, or_true, or_false, false_or, one_ne_zero,
          Nat.one_ne_zero, Nat.reduceEqDiff]
@@ -450,8 +452,9 @@ macro "loop_leaf" : tactic => `(tactic| (
            | bstr_result
            | (simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_ofInt]; done)
            | rfl
-           | (simp only [equiv_unfold]; with_reducible rfl)
-           | (simp_all only [equiv_unfold, equiv_nat]; done)
+           | (simp only [equiv_unfold, Equiv.Loop.cU8]; with_reducible rfl)
+           | ((try simp only [Bool.not_eq_true] at *); simp only [*]; first | done | rfl | decide)
+           | (simp_all only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat]; done)
            | loop_arith)
       | path_contra))
 
@@ -532,8 +535,45 @@ of its own (`memchr`, `strchr` and pointer difference over regions, against
 the port's loops). A theorem with a C loop takes `loop_rule` and an
 invariant after `loop_run`. -/
 syntax "equiv_tier3" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
-macro_rules
-  | `(tactic| equiv_tier3 [$xs,*]) => `(tactic| (
+open Lean Elab Tactic Meta in
+elab_rules : tactic
+  | `(tactic| equiv_tier3 [$xs,*]) => withMainContext do
+    -- The static strings: with `h_statics`, each C object of the unfold
+    -- list (a constant of type `Achates.Ptr`) is tried against each Aeneas
+    -- slice constant; a pair `static_region` proves gives the region of
+    -- the C object, and the slice constant then stays folded.
+    let mut ps : Array Ident := #[]
+    let mut ss : Array Ident := #[]
+    for x in xs.getElems do
+      let t := x.raw[2]
+      if t.isIdent then
+        let n ← realizeGlobalConstNoOverload t
+        let ty := (← getConstInfo n).type
+        if ty.isConstOf ``Achates.Ptr then ps := ps.push ⟨t⟩
+        else if ty.isAppOf ``Aeneas.Std.Slice then ss := ss.push ⟨t⟩
+    let mut folded : Array Syntax := #[]
+    if let some hd := (← getLCtx).findFromUserName? `h_statics then
+      let hty ← whnfR (← instantiateMVars hd.type)
+      if hty.isAppOfArity ``Equiv.StaticsReady 1 then
+        let m ← Term.exprToSyntax (hty.getArg! 0)
+        let h := mkIdent `h_statics
+        let mut k := 0
+        for p in ps do
+          for c in ss do
+            let hn := mkIdent (Name.mkSimple s!"h_static_{k}")
+            let saved ← saveState
+            try
+              evalTactic (← `(tactic|
+                have $hn : Equiv.IsCStr $m $p $c := by static_region $h))
+              evalTactic (← `(tactic| simp only [Equiv.IsCStr, $p:ident] at $hn:ident))
+              folded := folded.push c.raw
+              k := k + 1
+            catch e =>
+              if e.isRuntime then throw e
+              saved.restore
+    let keep := xs.getElems.filter fun x => !folded.contains x.raw[2]
+    let kept : Syntax.TSepArray `Lean.Parser.Tactic.simpLemma "," := .ofElems keep
+    evalTactic (← `(tactic| (
       loop_cases
-      loop_intro [$xs,*] 0
-      loop_run))
+      loop_intro [$kept,*] 0
+      loop_run)))
