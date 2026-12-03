@@ -114,24 +114,50 @@ elab "off_canon" : tactic => withMainContext do
         dead := dead.push names[j]!
       catch _ => s.restore
 
+open Lean Elab Tactic Meta in
+/-- Succeeds when the operation the C side runs next is one of those named.
+The test is on the syntax: the first `_.run _` of the C side, the way
+`sym_stuck_abort` names what is stuck. A step with this guard costs one
+pass over the goal where it does not apply. -/
+elab "c_at " ns:(ppSpace colGt ident)+ : tactic => withMainContext do
+  let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless tgt.isAppOfArity ``Equiv.Agree 5 do throwError "c_at: not an Agree goal"
+  let some e := (tgt.getArg! 3).find? (·.isAppOfArity ``StateT.run 5)
+    | throwError "c_at: the C side has nothing to run"
+  let x := e.getArg! 3
+  let op := if (x.isAppOf ``liftM || x.isAppOf ``monadLift || x.isAppOf ``MonadLift.monadLift) &&
+      x.getAppNumArgs > 0 then x.appArg!.getAppFn else x.getAppFn
+  let some n := op.constName? | throwError "c_at: the C side is not at a named operation"
+  for i in ns do
+    if (← realizeGlobalConstNoOverloadWithInfo i) == n then return
+  throwError "c_at: the C side is at another operation"
+
 /-- One step of the C side at an offset into a region, or in a block the
 call wrote to in parts: pointer arithmetic inside a region, `memcmp` on part
-of a region, a store of one member, and the accesses after it. -/
+of a region, a store of one member, and the accesses after it. Each rule is
+tried only where the C side is at its operation. -/
 macro "sym_step_off" : tactic => `(tactic| first
-    | ((repeat obj_region)
-       each_region h =>
-         first
-         | (rw [Equiv.s_add_in h ?f ?h0 ?hn]
-            case f => frame
-            case h0 => off_arith
-            case hn => off_arith)
-         | (rw [Equiv.s_sub_in h ?f ?h0 ?hn]
-            case f => frame
-            case h0 => off_arith
-            case hn => off_arith))
-    | ((repeat obj_region)
-       each_region h => (rw [Equiv.s_add_any h ?f]; case f => frame))
-    | (rw [Equiv.run_memcmp (Equiv.region_frame ?ra ?fa) (Equiv.region_frame ?rb ?fb)]
+    | (c_at Achates.Ptr.add Achates.Ptr.sub
+       first
+       | ((repeat obj_region)
+          each_region h =>
+            first
+            | (rw [Equiv.s_add_in h ?f ?h0 ?hn]
+               case f => frame
+               case h0 => off_arith
+               case hn => off_arith)
+            | (rw [Equiv.s_sub_in h ?f ?h0 ?hn]
+               case f => frame
+               case h0 => off_arith
+               case hn => off_arith))
+       | ((repeat obj_region)
+          each_region h => (rw [Equiv.s_add_any h ?f]; case f => frame))
+       | (rw [Equiv.s_add]
+          on_goal 2 => first
+            | (simp only [equiv_mem, *] <;> omega)
+            | (simp only [equiv_mem, Equiv.size_write, *] <;> omega)))
+    | (c_at Achates.Libc.memcmp
+       rw [Equiv.run_memcmp (Equiv.region_frame ?ra ?fa) (Equiv.region_frame ?rb ?fb)]
        case ra => first | assumption | (each_region h => (refine Equiv.region_at h ?_ ?_ <;> off_arith))
        case rb => first | assumption | (each_region h => (refine Equiv.region_at h ?_ ?_ <;> off_arith))
        case fa => frame
@@ -139,18 +165,28 @@ macro "sym_step_off" : tactic => `(tactic| first
        case hna => off_arith
        case hnb => off_arith
        case hn => off_arith)
-    | (rw [Equiv.s_storeBytes]
-       on_goal 2 => (simp only [equiv_mem, Equiv.CStr.size_encode_ptr, Equiv.CStr.size_encode_uint,
-         Equiv.CStr.size_encode_sint, Equiv.size_write, *] <;> omega))
-    | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
-    | (rw [Equiv.s_load]; on_goal 2 => (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
-    | (rw [Equiv.s_loadAgg]; on_goal 2 => (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
+    | (c_at Achates.Mem.storeBytes
+       rw [Equiv.s_storeBytes]
+       on_goal 2 => first
+         | (simp only [equiv_mem, *] <;> omega)
+         | (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
+    | (c_at Achates.Mem.load
+       rw [Equiv.s_load]
+       on_goal 2 => first
+         | (simp only [equiv_mem, *] <;> omega)
+         | (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
+    | (c_at Achates.Mem.loadAgg
+       rw [Equiv.s_loadAgg]
+       on_goal 2 => first
+         | (simp only [equiv_mem, *] <;> omega)
+         | (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
     | (rw [Equiv.extract_all]
        on_goal 2 => (simp only [Equiv.size_write, Array.size_replicate, *]; done))
-    | rw [Equiv.s_ssub]
-    | rw [Equiv.s_sadd]
-    | fail_if_no_progress simp only [Equiv.store_ptr, Equiv.store_uint, Equiv.store_sint,
-        Achates.Mem.undefine, Achates.Mem.fill])
+    | (c_at Achates.SInt.sub; rw [Equiv.s_ssub])
+    | (c_at Achates.SInt.add; rw [Equiv.s_sadd])
+    | (c_at Achates.Mem.store Achates.Mem.undefine Achates.Mem.fill
+       fail_if_no_progress simp only [Equiv.store_ptr, Equiv.store_uint, Equiv.store_sint,
+        Achates.Mem.undefine, Achates.Mem.fill]))
 
 /-- One step of the Rust side at an offset into a slice: a `usize`
 subtraction that does not wrap, `&s[i..]` in range, the port's `memcmp` on
@@ -197,36 +233,49 @@ each branch whose path condition contradicts the C side's. -/
 macro "sym_step_prune" : tactic => `(tactic| (
     c_returned
     split <;> (rename_i hsplit; (try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
-      try (exfalso; off_arith)))
+      try (exfalso; first | omega | off_arith)))
+
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal relates a `struct bstr` result to a slice: it
+asks for a region. On any other leaf the two closers below are not tried. -/
+elab "bstr_leaf" : tactic => withMainContext do
+  let tgt ← instantiateMVars (← getMainTarget)
+  unless (tgt.find? (·.isConstOf ``Equiv.Region)).isSome do
+    throwError "bstr_leaf: the result is not a view of bytes"
 
 /-- Closes a leaf whose result is a `struct bstr` argument, returned as it
 came: its members and its region are the hypotheses, in a memory that keeps
 the caller's blocks. -/
 macro "leaf_same" : tactic => `(tactic| (
+      bstr_leaf
       simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok]
       refine ⟨?_, ?_, _, ?_, ?_, Equiv.region_frame ?_ ?_⟩
-      · unchanged
-      · assumption
-      · assumption
-      · assumption
-      · assumption
-      · frame))
+      on_goal 2 => assumption
+      on_goal 2 => assumption
+      on_goal 2 => assumption
+      on_goal 2 => assumption
+      on_goal 2 => frame
+      first | unchanged_live | unchanged))
 
 /-- Closes a leaf whose result is a `struct bstr` the C side built: its two
 members read back, and its bytes are the part of an argument's region that
 the Rust side returns. -/
 macro "leaf_view" : tactic => `(tactic| (
+      bstr_leaf
       simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok,
         Equiv.drop_val, Equiv.subslice_val]
       refine ⟨?_, ?_⟩
-      · unchanged
-      · first
+      on_goal 2 =>
+        first
           | with_reducible refine Equiv.isBstr_app ?_ ?_
           | (with_reducible refine Equiv.isBstr_lit ?_ ?_ ?_
              · first | (simp only [Equiv.size_write, Array.size_replicate]; done) | assumption)
-        · off_arith
-        · each_region h =>
+      on_goal 2 => first | (with_reducible rfl) | off_arith
+      on_goal 2 =>
+        each_region h =>
             first
+            | (with_reducible refine Equiv.region_frame h ?_
+               frame)
             | (refine Equiv.region_frame (Equiv.region_at' h _ ?_ ?_) ?_
                · off_arith
                · off_arith
@@ -239,4 +288,5 @@ macro "leaf_view" : tactic => `(tactic| (
                · off_arith
                · off_arith
                · off_arith
-               · frame)))
+               · frame)
+      first | unchanged_live | unchanged))

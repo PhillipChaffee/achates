@@ -18,8 +18,8 @@ syntax "equiv_tier2" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_tier2 [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*]
-      repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_off |
-        sym_step_byte | sym_step_prune | sym_step_mem | sym_step_slice | sym_stuck_abort)
+      repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_byte |
+        sym_step_off | sym_step_prune | sym_step_mem | sym_step_slice | sym_stuck_abort)
       all_goals try (first | leaf_same | leaf_view)
       all_goals try simp only [Equiv.drop_val]
       all_goals try off_canon
