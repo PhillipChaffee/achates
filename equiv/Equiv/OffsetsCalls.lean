@@ -124,7 +124,7 @@ each other constant is a Rust function, whose slice literals
 context. -/
 elab "static_strings" "[" xs:ident,* "]" : tactic => withMainContext do
   let mut ps : Array Ident := #[]
-  let mut lits : Array Expr := #[]
+  let mut strs : Array Expr := #[]
   for x in xs.getElems do
     let n ← realizeGlobalConstNoOverload x
     let info ← getConstInfo n
@@ -143,7 +143,7 @@ elab "static_strings" "[" xs:ident,* "]" : tactic => withMainContext do
           | .proj _ _ b => go b acc
           | _ => acc
       for e in go v acc do
-        unless lits.contains e do lits := lits.push e
+        unless strs.contains e do strs := strs.push e
   let some hd := (← getLCtx).findFromUserName? `h_statics
     | throwError "static_strings: no `h_statics`"
   let hty ← whnfR (← instantiateMVars hd.type)
@@ -153,7 +153,7 @@ elab "static_strings" "[" xs:ident,* "]" : tactic => withMainContext do
   let h := mkIdent `h_statics
   let mut k := 0
   for p in ps do
-    for c in lits do
+    for c in strs do
       let hn := mkIdent (Name.mkSimple s!"h_static_{k}")
       let cs ← Term.exprToSyntax c
       let saved ← saveState

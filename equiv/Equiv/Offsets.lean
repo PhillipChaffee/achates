@@ -499,10 +499,10 @@ theorem IsBstr.move {m m1 m2 : Mem} {args : List Agg} {r : Agg}
   have hlt : b' < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb0).1
   obtain ⟨hsz, p, hp, hl, hR⟩ := hr
   refine ⟨hsz, p, hp, hl, ?_⟩
-  have hpe : p = .obj b' o' := by
+  have hptr : p = .obj b' o' := by
     have := hp.symm.trans hrp
     injection this
-  subst hpe
+  subst hptr
   obtain ⟨_, _, blk, he, hb1, rest⟩ := hR
   cases he
   exact ⟨b', o', blk, rfl, by rw [f2 b' hlt, ← f1 b' hlt, hb1], rest⟩
