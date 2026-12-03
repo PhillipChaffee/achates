@@ -852,10 +852,10 @@ fn search_all(
 
 /// The budget line and the statement with `tier`'s script.
 fn with_budget(goal: &Goal, tier: &Tier) -> String {
-    format!(
-        "set_option maxHeartbeats {} in\n{}",
-        tier.budget,
-        prove::proof(goal, tier)
+    prove::proof(
+        goal,
+        tier,
+        &format!("set_option maxHeartbeats {} in\n", tier.budget),
     )
 }
 
