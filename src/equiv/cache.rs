@@ -74,10 +74,10 @@ pub(crate) fn load(path: &Path) -> Cache {
         return Cache::default();
     };
     serde_json::from_str(&text).unwrap_or_else(|e| {
-        eprintln!(
+        super::progress(format_args!(
             "achates equiv: ignoring {}: {e}; every theorem is searched",
             path.display()
-        );
+        ));
         Cache::default()
     })
 }

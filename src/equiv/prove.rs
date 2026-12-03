@@ -441,10 +441,10 @@ fn report(goal: &Goal, tier: &Tier, t: &Try) {
             t.first_error.lines().next().unwrap_or("no error")
         ),
     };
-    eprintln!(
+    super::progress(format_args!(
         "achates equiv: {}: {}: {what} ({:.1} s{hb})",
         goal.name, tier.label, t.seconds
-    );
+    ));
 }
 
 /// The first lines of an error, for the report.

@@ -105,7 +105,7 @@ pub(crate) struct Reach {
     /// a step that can fail, which the rewriting turns into an `if`).
     pub(crate) branches: bool,
     pub(crate) args: Args,
-    /// [`Def::merges`] of the C function itself.
+    /// [`Def::merges`](super::lean::Def::merges) of the C function itself.
     pub(crate) merges: usize,
 }
 

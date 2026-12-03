@@ -229,7 +229,7 @@ fn run(cli: Cli) -> Result<String> {
             }
             let summary = report.summary();
             if report.any_disagreement() {
-                print!("{summary}");
+                write_stdout(&summary)?;
                 bail!("the emitted Lean and the compiled C disagree; see above");
             }
             Ok(summary)
@@ -284,14 +284,23 @@ fn run_equiv(a: EquivArgs) -> Result<String> {
     )
 }
 
+/// Writes `text` to stdout. A closed pipe is an error to report, not a
+/// panic, which is what `print!` does.
+fn write_stdout(text: &str) -> Result<()> {
+    use std::io::Write as _;
+    let mut out = std::io::stdout().lock();
+    out.write_all(text.as_bytes())
+        .and_then(|()| out.flush())
+        .context("writing to stdout")
+}
+
 fn main() -> ExitCode {
-    match run(Cli::parse()) {
-        Ok(out) => {
-            print!("{out}");
-            ExitCode::SUCCESS
-        }
+    match run(Cli::parse()).and_then(|out| write_stdout(&out)) {
+        Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("achates: {e:#}");
+            use std::io::Write as _;
+            // Nothing is left to report a failure to stderr to.
+            let _ = writeln!(std::io::stderr(), "achates: {e:#}");
             ExitCode::FAILURE
         }
     }

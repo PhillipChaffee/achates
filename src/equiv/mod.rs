@@ -814,12 +814,12 @@ fn search_all(
     }
     first.sort_by(|a, b| b.0.total_cmp(&a.0));
     let first: Vec<Job> = first.into_iter().map(|(_, j)| j).collect();
-    eprintln!(
+    progress(format_args!(
         "achates equiv: {} theorems, {} from the cache, {} to search",
         goals.len(),
         goals.len() - first.len(),
         first.len()
-    );
+    ));
     let work = opts.lake_dir.join("attempts");
     if let Ok(dir) = std::fs::read_dir(&work) {
         for e in dir.flatten() {
@@ -1078,6 +1078,12 @@ fn summary(rows: &[Row], tiers: &[Tier]) -> String {
         );
     }
     s
+}
+
+/// A progress line on stderr. The search goes on if stderr is closed.
+fn progress(line: std::fmt::Arguments<'_>) {
+    use std::io::Write as _;
+    let _ = writeln!(std::io::stderr(), "{line}");
 }
 
 #[cfg(test)]

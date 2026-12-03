@@ -107,7 +107,7 @@ impl Sha256 {
         self.len = self.len.wrapping_add(data.len() as u64);
         self.buf.extend_from_slice(data);
         let full = self.buf.len() / 64 * 64;
-        for block in self.buf.get(..full).unwrap_or_default().chunks_exact(64) {
+        for block in self.buf.get(..full).unwrap_or_default().as_chunks::<64>().0 {
             compress(&mut self.state, block);
         }
         self.buf.drain(..full);
@@ -124,7 +124,7 @@ impl Sha256 {
         // `update` would count the padding into the length; it is already
         // taken.
         self.buf.extend_from_slice(&pad);
-        for block in self.buf.chunks_exact(64) {
+        for block in self.buf.as_chunks::<64>().0 {
             compress(&mut self.state, block);
         }
         self.state.iter().fold(String::new(), |mut s, w| {
@@ -141,12 +141,10 @@ pub(crate) fn hex(data: &[u8]) -> String {
     h.hex()
 }
 
-fn compress(state: &mut [u32; 8], block: &[u8]) {
+fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
     let mut sched = [0u32; 64];
-    for (i, c) in block.chunks_exact(4).enumerate().take(16) {
-        if let (Some(slot), Ok(b)) = (sched.get_mut(i), <[u8; 4]>::try_from(c)) {
-            *slot = u32::from_be_bytes(b);
-        }
+    for (slot, c) in sched.iter_mut().zip(block.as_chunks::<4>().0) {
+        *slot = u32::from_be_bytes(*c);
     }
     for i in 16..64 {
         let at = |k: usize| sched.get(k).copied().unwrap_or(0);
