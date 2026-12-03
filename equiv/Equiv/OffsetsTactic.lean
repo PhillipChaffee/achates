@@ -212,6 +212,19 @@ macro "sym_step_prune" : tactic => `(tactic| (
     split <;> (rename_i hsplit; (try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
       try (exfalso; off_arith)))
 
+/-- Closes a leaf whose result is a `struct bstr` argument, returned as it
+came: its members and its region are the hypotheses, in a memory that keeps
+the caller's blocks. -/
+macro "leaf_same" : tactic => `(tactic| (
+      simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok]
+      refine ⟨?_, ?_, _, ?_, ?_, Equiv.region_frame ?_ ?_⟩
+      · unchanged
+      · assumption
+      · assumption
+      · assumption
+      · assumption
+      · frame))
+
 /-- Closes a leaf whose result is a `struct bstr` the C side built: its two
 members read back, and its bytes are the part of an argument's region that
 the Rust side returns. -/
@@ -221,7 +234,7 @@ macro "leaf_view" : tactic => `(tactic| (
       refine ⟨?_, ?_⟩
       · unchanged
       · with_reducible refine Equiv.isBstr_lit ?_ ?_ ?_
-        · simp only [Equiv.size_write, Array.size_replicate]
+        · first | (simp only [Equiv.size_write, Array.size_replicate]; done) | assumption
         · off_arith
         · each_region h =>
             first
@@ -248,7 +261,7 @@ macro_rules
   | `(tactic| equiv_tier2 [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*]
       repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_eq | sym_step_off | sym_step_prune | sym_step_mem | sym_step_slice)
-      all_goals try leaf_view
+      all_goals try (first | leaf_same | leaf_view)
       all_goals try simp only [Equiv.drop_val]
       all_goals try off_canon
       leaf_close
