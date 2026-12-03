@@ -1018,4 +1018,89 @@ pub(crate) mod tests {
             assert_eq!(c.parse(&back), t, "{s} -> {back}");
         }
     }
+
+    /// The reason a spelling is refused, or the type it reads as.
+    fn reason(ctx: &mut TypeCtx, s: &str) -> String {
+        match ctx.parse(s).ty {
+            Type::Unsupported { reason, .. } => reason,
+            t => format!("read as {t}"),
+        }
+    }
+
+    #[test]
+    fn names_every_spelling_it_reads() {
+        let mut c = TypeCtx::new(x86_64());
+        assert_eq!(show(&mut c, "__int128"), "__int128:i128");
+        assert_eq!(show(&mut c, "unsigned __int128"), "unsigned __int128:u128");
+        assert_eq!(show(&mut c, "int[]"), "array<int:i32; ?>");
+        assert_eq!(show(&mut c, "int (...)"), "fn(...) -> int:i32");
+        for s in [
+            "volatile int *restrict",
+            "_Bool",
+            "double",
+            "_Atomic(int)",
+            "int (*)(int, ...)",
+        ] {
+            let t = c.parse(s);
+            let back = to_c(&t).unwrap();
+            assert_eq!(c.parse(&back), t, "{s} -> {back}");
+        }
+        assert_eq!(TagKind::from_keyword("class"), None);
+    }
+
+    #[test]
+    fn typedefs_that_conflict_or_loop_are_refused() {
+        let mut c = TypeCtx::new(x86_64());
+        c.add_typedef("same_t", "int");
+        c.add_typedef("same_t", "int");
+        assert_eq!(show(&mut c, "same_t"), "int:i32");
+        for spelling in ["int", "long", "short"] {
+            c.add_typedef("two_t", spelling);
+        }
+        assert_eq!(
+            reason(&mut c, "two_t"),
+            "typedef `two_t` has conflicting definitions: int / long / short"
+        );
+        c.add_typedef("loop_t", "loop_t *");
+        assert_eq!(
+            reason(&mut c, "loop_t"),
+            "typedef `loop_t`: typedef `loop_t` refers to itself"
+        );
+        c.add_tag(TagKind::Struct, "both");
+        c.add_typedef_tag(TagKind::Struct, "both");
+        assert_eq!(
+            reason(&mut c, "struct both"),
+            "`both` names both a tag and a typedef'd anonymous tag"
+        );
+        let mut narrow = TypeCtx::new(Target {
+            int128_bits: None,
+            ..x86_64()
+        });
+        assert_eq!(reason(&mut narrow, "__int128"), "__int128 on a target without it");
+    }
+
+    #[test]
+    fn malformed_spellings_say_why() {
+        let mut c = TypeCtx::new(x86_64());
+        c.add_typedef("size_t", "unsigned long");
+        for (s, why) in [
+            ("int)", "unexpected RParen after type"),
+            ("_Atomic int", "expected LParen, found Some(Ident(\"int\"))"),
+            ("_Complex double", "`_Complex` types are not represented"),
+            ("size_t int", "type specifiers mixed with a named type"),
+            ("const", "no type specifier"),
+            ("*", "no type specifier"),
+            ("struct *", "expected a tag name after `struct`, found Some(Star)"),
+            ("signed unsigned", "unrecognised builtin type `signed unsigned`"),
+            ("short long", "unrecognised builtin type `short long`"),
+            ("void int", "unrecognised builtin type `void int`"),
+            ("int x", "unexpected Ident(\"x\") after type"),
+            ("int (*)(int; ", "unexpected `;` in type"),
+            ("int (*)(int x)", "expected `,` or `)` in parameters, found Some(Ident(\"x\"))"),
+            ("int __attribute__((packed))", "type attribute `packed`"),
+            ("int __attribute__((x)", "unbalanced attribute"),
+        ] {
+            assert_eq!(reason(&mut c, s), why, "{s}");
+        }
+    }
 }
