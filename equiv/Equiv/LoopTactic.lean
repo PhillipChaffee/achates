@@ -861,3 +861,20 @@ elab_rules : tactic
       loop_cases
       loop_intro [$kept,*] 0
       loop_run)))
+
+/-- Two facts about a test of one byte that a walk of a C string needs,
+added where they hold: the terminator fails the test (so a byte that
+passes it is inside the string), and a byte that passes it is ASCII (so
+its comparison as `char` and as `u8` agree). -/
+syntax "byte_test_facts" ident : tactic
+macro_rules
+  | `(tactic| byte_test_facts $f) => `(tactic| (
+      try (
+        have h_test_nul : $f 0#u8 = .ok false := by simp [$f:ident])
+      try (
+        have h_test_ascii : ∀ c, $f c = .ok true → c.val < 128 := by
+          intro c h
+          simp only [$f:ident] at h
+          repeat' (split at h)
+          all_goals (try simp at h)
+          all_goals (try scalar_tac))))

@@ -16,6 +16,7 @@ mod prove;
 mod search;
 mod sha256;
 mod shape;
+mod walks;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -175,10 +176,12 @@ struct Sides {
     r_defs: BTreeMap<String, Def>,
     protos: BTreeMap<(String, String), Proto>,
     r_prefix: String,
+    /// The C file and name of each emitted function, by its Lean name.
+    emitted: BTreeMap<String, (String, String)>,
 }
 
 impl Sides {
-    fn load(entries: &[&Entry], opts: &Options) -> Result<Self> {
+    fn load(entries: &[&Entry], opts: &Options, status: &[Value]) -> Result<Self> {
         let mut c_files = Vec::new();
         lean_files(&opts.c_project.join("Misc"), &mut c_files)?;
         let r_defs = defs_of(std::slice::from_ref(&opts.rust_lean))?;
@@ -193,6 +196,13 @@ impl Sides {
             r_defs,
             protos: protos(entries)?,
             r_prefix,
+            emitted: status
+                .iter()
+                .filter_map(|e| {
+                    let get = |k: &str| e.get(k).and_then(Value::as_str).map(str::to_owned);
+                    Some((get("lean")?, (get("file")?, get("function")?)))
+                })
+                .collect(),
         })
     }
 
@@ -276,8 +286,32 @@ impl Sides {
         unfold.into_iter().collect()
     }
 
+    /// The theorem of the emitted C function `lean_name`, to use as a
+    /// step where a caller calls it: only for a function of scalars
+    /// without loops, static objects or axioms on the Rust side, which
+    /// the tiers for such functions prove where it is stated.
+    fn summary(&self, lean_name: &str) -> Option<walks::Summary> {
+        let (file, c_name) = self.emitted.get(lean_name)?;
+        let rust = format!("{}.{}.{}", self.r_prefix, stem(file), snake(c_name));
+        let base = file.rsplit('/').next().unwrap_or(file).to_owned();
+        let c_def = self.c_defs.get(lean_name)?;
+        let proto = self.protos.get(&(base, c_name.clone()))?;
+        let r_def = self.r_defs.get(&rust).filter(|d| !d.axiom)?;
+        let Reached { c, r, reach, .. } = self.reached(lean_name, &rust);
+        if reach.c_loop != CLoop::None || reach.reads_statics || !reach.axioms.is_empty() {
+            return None;
+        }
+        let thm = lean_name.rsplit('.').next().unwrap_or(lean_name);
+        let st = shape::statement(thm, c_def, proto, r_def, false, false, "TACTIC").ok()?;
+        if st.bstr_arg || st.cstr_arg {
+            return None;
+        }
+        walks::Summary::of(thm, &st.text, self.unfold(&c, &r), &rust)
+    }
+
     /// The loop script of a theorem whose C side has a loop, if a
-    /// template fits; `reach` then says so, or why none does.
+    /// template fits, and the definitions it leaves folded; `reach` then
+    /// says so, or why none does.
     fn loop_script(
         &self,
         c_def: &Def,
@@ -285,7 +319,7 @@ impl Sides {
         passed: &[(String, shape::Passed)],
         row: &Row,
         reach: &mut Reach,
-    ) -> Option<String> {
+    ) -> Option<(String, BTreeSet<String>)> {
         if reach.c_loop == CLoop::None {
             return None;
         }
@@ -297,13 +331,33 @@ impl Sides {
         } else {
             None
         };
-        match loops::script(c_def, rust, passed, special, &self.c_defs, &self.r_defs) {
+        let why = match loops::script(c_def, rust, passed, special, &self.c_defs, &self.r_defs) {
             Ok(s) => {
                 reach.c_loop = CLoop::Template;
-                Some(s)
+                return Some((s, BTreeSet::new()));
             }
-            Err(why) => {
-                reach.c_loop = CLoop::NoTemplate(why);
+            Err(why) => why,
+        };
+        // A loop with loops inside it: the functions it calls stay folded
+        // and their theorems are steps.
+        let summaries: Vec<walks::Summary> = walks::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| self.summary(n))
+            .collect();
+        let walk = special.map_or_else(
+            || walks::script(c_def, rust, passed, &summaries, &self.r_defs),
+            |what| Err(what.to_owned()),
+        );
+        match walk {
+            Ok(s) => {
+                reach.c_loop = CLoop::Template;
+                let mut folded: BTreeSet<String> =
+                    summaries.into_iter().flat_map(|h| h.unfold).collect();
+                folded.insert(format!("{}.clib.cstr_at", self.r_prefix));
+                Some((s, folded))
+            }
+            Err(nested) => {
+                reach.c_loop = CLoop::NoTemplate(format!("{why}; with loops inside: {nested}"));
                 None
             }
         }
@@ -396,11 +450,15 @@ impl Sides {
                 };
                 row.shape = Some(st.shape);
                 row.preconditions = st.preconditions;
-                let script = self.loop_script(c_def, &rust, &st.passed, &row, &mut reach);
+                let (script, folded) = self
+                    .loop_script(c_def, &rust, &st.passed, &row, &mut reach)
+                    .unzip();
+                let mut unfold = self.unfold(&c_reach, &r_reach);
+                unfold.retain(|n| folded.as_ref().is_none_or(|f| !f.contains(n)));
                 let goal = Goal {
                     name: thm,
                     text: st.text,
-                    unfold: self.unfold(&c_reach, &r_reach),
+                    unfold,
                     sources,
                     script,
                 };
@@ -419,7 +477,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
         &std::fs::read_to_string(opts.c_project.join("status.json"))
             .context("reading status.json")?,
     )?;
-    let sides = Sides::load(entries, opts)?;
+    let sides = Sides::load(entries, opts, &status)?;
     let mut rows = Vec::new();
     let mut goals = Vec::new();
     let mut reach = Vec::new();
