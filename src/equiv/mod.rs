@@ -11,6 +11,7 @@
 
 mod cache;
 mod lean;
+mod loops;
 mod prove;
 mod search;
 mod sha256;
@@ -29,7 +30,7 @@ use crate::frontend;
 use cache::TryRecord;
 use lean::Def;
 use prove::{Goal, Job, Tier, Try};
-use search::{Args, Failure, Next, Reach};
+use search::{Args, CLoop, Failure, Next, Reach};
 use shape::Proto;
 
 #[derive(Debug)]
@@ -46,6 +47,9 @@ pub(crate) struct Options {
     pub(crate) jobs: usize,
     /// Do not read `tiers.json`: search every theorem.
     pub(crate) no_cache: bool,
+    /// Search only these theorems, without the cache, and write no
+    /// output but the report of their tries.
+    pub(crate) only: Vec<String>,
 }
 
 /// What became of one C function.
@@ -216,7 +220,13 @@ impl Sides {
         let c_bodies = || c_reach.iter().filter_map(|n| self.c_defs.get(n));
         let r_bodies = || r_reach.iter().filter_map(|n| self.r_defs.get(n));
         let reach = Reach {
-            c_loops: c_bodies().any(|d| d.recursive() || d.body.contains("Fuel.mk")),
+            // Whether a template takes the loop is known with the
+            // statement.
+            c_loop: if c_bodies().any(|d| d.recursive() || d.body.contains("Fuel.mk")) {
+                CLoop::NoTemplate(String::new())
+            } else {
+                CLoop::None
+            },
             reads_statics: c_bodies().any(|d| d.body.contains("Statics.")),
             axioms: r_reach
                 .iter()
@@ -262,6 +272,39 @@ impl Sides {
         });
         let unfold: BTreeSet<String> = c_unfold.chain(r_unfold).cloned().collect();
         unfold.into_iter().collect()
+    }
+
+    /// The loop script of a theorem whose C side has a loop, if a
+    /// template fits; `reach` then says so, or why none does.
+    fn loop_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        passed: &[(String, shape::Passed)],
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<String> {
+        if reach.c_loop == CLoop::None {
+            return None;
+        }
+        // The templates were checked without these.
+        let special = if reach.reads_statics {
+            Some("the C side also reads static objects")
+        } else if row.adjacency {
+            Some("the C side also compares pointers the layout may make equal")
+        } else {
+            None
+        };
+        match loops::script(c_def, rust, passed, special, &self.c_defs, &self.r_defs) {
+            Ok(s) => {
+                reach.c_loop = CLoop::Template;
+                Some(s)
+            }
+            Err(why) => {
+                reach.c_loop = CLoop::NoTemplate(why);
+                None
+            }
+        }
     }
 
     /// The row of one `status.json` entry, and its goal if a template applies.
@@ -351,11 +394,13 @@ impl Sides {
                 };
                 row.shape = Some(st.shape);
                 row.preconditions = st.preconditions;
+                let script = self.loop_script(c_def, &rust, &st.passed, &row, &mut reach);
                 let goal = Goal {
                     name: thm,
                     text: st.text,
                     unfold: self.unfold(&c_reach, &r_reach),
                     sources,
+                    script,
                 };
                 (row, Some((goal, reach)))
             }
@@ -385,6 +430,9 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
         }
     }
     let tiers = search::tiers();
+    if !opts.only.is_empty() {
+        return search_only(opts, &goals, &reach, &tiers);
+    }
     let outcomes = if opts.prove {
         Some(search_all(opts, &goals, &reach, &tiers)?)
     } else {
@@ -459,6 +507,60 @@ fn open_reason(tries: &[Try], r: &Reach, tiers: &[Tier]) -> String {
             tiers.get(t).map_or("another tier", |t| t.label.as_str())
         ),
     }
+}
+
+/// The search of the theorems `opts.only` names alone, each from its
+/// predicted tier, with neither the cache nor any output file: a report
+/// of the tries.
+fn search_only(opts: &Options, goals: &[Goal], reach: &[Reach], tiers: &[Tier]) -> Result<String> {
+    let mut first = Vec::new();
+    for name in &opts.only {
+        let Some(i) = goals.iter().position(|g| &g.name == name) else {
+            anyhow::bail!("--only {name}: no theorem of that name is generated");
+        };
+        let tier = reach.get(i).map_or(0, search::predict);
+        first.push(Job { goal: i, tier });
+    }
+    prove::build_imports(&opts.lake_dir)?;
+    let next = |g: usize, tries: &[Try]| next_tier(tries, reach.get(g)?);
+    let work = opts.lake_dir.join("attempts");
+    let tries = prove::run(
+        goals,
+        tiers,
+        &first,
+        &next,
+        &opts.lake_dir,
+        &work,
+        opts.jobs,
+    )?;
+    let mut s = String::new();
+    for job in &first {
+        let (Some(g), Some(r), Some(ts)) = (
+            goals.get(job.goal),
+            reach.get(job.goal),
+            tries.get(job.goal),
+        ) else {
+            continue;
+        };
+        let label = |t: usize| tiers.get(t).map_or("?", |t| t.label.as_str());
+        for t in ts {
+            let _ = writeln!(
+                s,
+                "{}: {}: {} ({:.1} s, {} of {} heartbeats)",
+                g.name,
+                label(t.tier),
+                record(t).result,
+                t.seconds,
+                t.heartbeats
+                    .map_or_else(|| "?".to_owned(), |h| h.to_string()),
+                t.budget
+            );
+        }
+        if ts.last().is_some_and(|t| t.failure.is_some()) {
+            let _ = writeln!(s, "{}: open: {}", g.name, open_reason(ts, r, tiers));
+        }
+    }
+    Ok(s)
 }
 
 /// The search: theorems whose cache entry holds for their key now are
@@ -650,13 +752,17 @@ fn write_outputs(
 
 /// How a row's outcome was reached, for the summary: the tiers tried and
 /// whether the cache supplied it.
-fn tried(r: &Row) -> String {
-    let tiers: Vec<String> = r.tries.iter().map(|t| t.tier.to_string()).collect();
+fn tried(r: &Row, tiers: &[Tier]) -> String {
+    let labels: Vec<&str> = r
+        .tries
+        .iter()
+        .map(|t| tiers.get(t.tier).map_or("?", |t| t.label.as_str()))
+        .collect();
     let n = r.tries.len();
     format!(
-        "{n} {} (tier {}){}",
+        "{n} {} ({}){}",
         if n == 1 { "try" } else { "tries" },
-        tiers.join(", then "),
+        labels.join(", then "),
         if r.cached { ", cached" } else { "" }
     )
 }
@@ -749,11 +855,11 @@ fn summary(rows: &[Row], tiers: &[Tier]) -> String {
             r.status,
             r.proved
                 .as_ref()
-                .map(|p| format!(", proved at {p}, {}", tried(r)))
+                .map(|p| format!(", proved at {p}, {}", tried(r, tiers)))
                 .or_else(|| r
                     .open_reason
                     .as_ref()
-                    .map(|o| format!(", open after {}: {o}", tried(r))))
+                    .map(|o| format!(", open after {}: {o}", tried(r, tiers))))
                 .unwrap_or_default()
         );
     }
