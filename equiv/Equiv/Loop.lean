@@ -1,0 +1,154 @@
+import Equiv.Simp
+/-!
+The loop rule: a C loop (`Achates.Fuel.loop`, fuel-bounded) against a Rust
+loop as Aeneas translates it with `-loops-to-rec` (a tail-recursive
+function), proved once by induction on a measure.
+
+The per-theorem work is one pass of the C body from a state the invariant
+describes (`Pass`): it leaves the loop where the Rust function returns,
+or reaches the invariant again where the Rust function calls itself, with a
+smaller measure, or both sides stop.
+-/
+namespace Equiv
+open Achates
+
+/-- Sequencing: the C side runs `x` and then `f`, the Rust side `r` and then
+`g`; they agree when `x` and `r` agree by `Q` and the rest agrees from every
+pair of results `Q` relates. -/
+theorem agree_bind {α α' β β' : Type} {Q : α → Mem → β → Prop} {R : α' → Mem → β' → Prop}
+    {x : Except Err (α × Mem)} {f : α × Mem → Except Err (α' × Mem)}
+    {r : Aeneas.Std.Result β} {g : β → Aeneas.Std.Result β'}
+    (h : Agree Q x r) (hk : ∀ a m' y, Q a m' y → Agree R (f (a, m')) (g y)) :
+    Agree R (x >>= f) (r >>= g) := by
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
+  · simpa only [except_bind_ok, result_bind_ok] using hk a m' y hq
+  · exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · exact Or.inr (Or.inr ⟨e, rfl, he, f', result_bind_fail _ _⟩)
+
+/-- `agree_bind` where the Rust side ends with `r`. -/
+theorem agree_bind_left {α α' β : Type} {Q : α → Mem → β → Prop} {R : α' → Mem → β → Prop}
+    {x : Except Err (α × Mem)} {f : α × Mem → Except Err (α' × Mem)}
+    {r : Aeneas.Std.Result β}
+    (h : Agree Q x r) (hk : ∀ a m' y, Q a m' y → Agree R (f (a, m')) (.ok y)) :
+    Agree R (x >>= f) r := by
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
+  · exact hk a m' y hq
+  · exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · exact Or.inr (Or.inr ⟨e, rfl, he, f', rfl⟩)
+
+/-- `agree_bind` where the C side ends with `x`. -/
+theorem agree_bind_right {α β β' : Type} {Q : α → Mem → β → Prop} {R : α → Mem → β' → Prop}
+    {x : Except Err (α × Mem)} {r : Aeneas.Std.Result β} {g : β → Aeneas.Std.Result β'}
+    (h : Agree Q x r) (hk : ∀ a m' y, Q a m' y → Agree R (.ok (a, m')) (g y)) :
+    Agree R x (r >>= g) := by
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
+  · simpa only [result_bind_ok] using hk a m' y hq
+  · exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · exact Or.inr (Or.inr ⟨e, rfl, he, f', result_bind_fail _ _⟩)
+
+theorem agree_mono {α β : Type} {Q R : α → Mem → β → Prop}
+    {x : Except Err (α × Mem)} {r : Aeneas.Std.Result β}
+    (h : Agree Q x r) (hk : ∀ a m' y, Q a m' y → R a m' y) : Agree R x r := by
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
+  · exact Or.inl ⟨a, m', rfl, y, rfl, hk a m' y hq⟩
+  · exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · exact Or.inr (Or.inr ⟨e, rfl, he, f', rfl⟩)
+
+/-- What one pass of a C loop body gave (`c`), against what the Rust loop
+function `rf` unfolds to from the corresponding state (`r`):
+
+* the body left the loop, the Rust side returned, and `Q` relates the two;
+* the body goes round again, the Rust side is `rf s'` for a state `s'`
+  that `Inv` relates to the C state, and whose measure is below `bound`;
+* the C is undefined;
+* both sides stopped. -/
+def Pass {β γ σ : Type} (rf : σ → Aeneas.Std.Result γ) (Inv : β → Mem → σ → Prop)
+    (μ : σ → Nat) (Q : β → Mem → γ → Prop) (bound : Nat)
+    (c : Except Err (ForInStep β × Mem)) (r : Aeneas.Std.Result γ) : Prop :=
+  (∃ b' m', c = .ok (.done b', m') ∧ ∃ y, r = .ok y ∧ Q b' m' y) ∨
+  (∃ b' m' s', c = .ok (.yield b', m') ∧ r = rf s' ∧ Inv b' m' s' ∧ μ s' < bound) ∨
+  (∃ e, c = .error e ∧ Undefined e) ∨
+  (∃ e, c = .error e ∧ Stop e ∧ ∃ f, r = .fail f)
+
+section
+variable {β γ σ : Type} {rf : σ → Aeneas.Std.Result γ} {Inv : β → Mem → σ → Prop}
+  {μ : σ → Nat} {Q : β → Mem → γ → Prop} {bound : Nat}
+
+theorem pass_done {b' : β} {m' : Mem} {y : γ} (h : Q b' m' y) :
+    Pass rf Inv μ Q bound (.ok (.done b', m')) (.ok y) :=
+  Or.inl ⟨b', m', rfl, y, rfl, h⟩
+
+theorem pass_yield {b' : β} {m' : Mem} (s' : σ) (h : Inv b' m' s') (hμ : μ s' < bound) :
+    Pass rf Inv μ Q bound (.ok (.yield b', m')) (rf s') :=
+  Or.inr (Or.inl ⟨b', m', s', rfl, rfl, h, hμ⟩)
+
+theorem pass_stop {e : Err} {f : Aeneas.Std.Error} (h : Stop e) :
+    Pass rf Inv μ Q bound (.error e) (.fail f : Aeneas.Std.Result γ) :=
+  Or.inr (Or.inr (Or.inr ⟨e, rfl, h, f, rfl⟩))
+
+theorem pass_undef {e : Err} {r : Aeneas.Std.Result γ} (h : Undefined e) :
+    Pass rf Inv μ Q bound (.error e) r :=
+  Or.inr (Or.inr (Or.inl ⟨e, rfl, h⟩))
+
+theorem pass_done_iff {b' : β} {m' : Mem} {y : γ} :
+    Pass rf Inv μ Q bound (.ok (.done b', m')) (.ok y) ↔ Q b' m' y := by
+  simp [Pass]
+
+theorem pass_stop_iff {e : Err} {f : Aeneas.Std.Error} :
+    Pass rf Inv μ Q bound (.error e) (.fail f : Aeneas.Std.Result γ) ↔ Stop e := by
+  cases e <;> simp [Pass, Stop, Undefined]
+
+theorem pass_done_fail {b' : β} {m' : Mem} {f : Aeneas.Std.Error} :
+    Pass rf Inv μ Q bound (.ok (.done b', m')) (.fail f : Aeneas.Std.Result γ) ↔ False := by
+  simp [Pass]
+
+theorem pass_err_ok {e : Err} {y : γ} :
+    Pass rf Inv μ Q bound (.error e) (.ok y) ↔ Undefined e := by
+  simp [Pass]
+
+/-- The loop rule. From a state `Inv` describes, with more fuel than the
+measure, the C loop and the Rust loop function agree by `Q`. -/
+theorem loop_agree (body : β → M (ForInStep β))
+    (step : ∀ b m s, Inv b m s → Pass rf Inv μ Q (μ s) ((body b).run m) (rf s)) :
+    ∀ n b m s, Inv b m s → μ s < n → Agree Q ((Fuel.loop body n b).run m) (rf s) := by
+  intro n
+  induction n with
+  | zero => intro b m s _ h; exact absurd h (Nat.not_lt_zero _)
+  | succ n ih =>
+    intro b m s hinv hμ
+    unfold Fuel.loop
+    simp only [StateT.run_bind]
+    rcases step b m s hinv with ⟨b', m', hc, y, hr, hq⟩ | ⟨b', m', s', hc, hr, hinv', hμ'⟩ |
+      ⟨e, hc, hu⟩ | ⟨e, hc, he, f, hr⟩
+    · rw [hc, hr]
+      exact Or.inl ⟨b', m', rfl, y, rfl, hq⟩
+    · rw [hc, hr]
+      exact ih b' m' s' hinv' (by omega)
+    · rw [hc]
+      exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+    · rw [hc, hr]
+      exact Or.inr (Or.inr ⟨e, rfl, he, f, rfl⟩)
+
+/-- The same for the loop as the emitted code writes it. -/
+theorem forIn_agree (f : Unit → β → M (ForInStep β))
+    (step : ∀ b m s, Inv b m s → Pass rf Inv μ Q (μ s) ((f () b).run m) (rf s))
+    (n : Nat) (b : β) (m : Mem) (s : σ) (hinv : Inv b m s) (hμ : μ s < n) :
+    Agree Q ((forIn (Fuel.mk n) b f).run m) (rf s) :=
+  loop_agree (f ()) step n b m s hinv hμ
+
+end
+
+/-- `for _ in Once.mk do ..`: the body, once. -/
+theorem once_run {β : Type} (b : β) (f : Unit → β → M (ForInStep β)) (m : Mem) :
+    (forIn Once.mk b f).run m =
+      ((f () b).run m >>= fun p => match p.1 with
+        | .done b => .ok (b, p.2)
+        | .yield b => .ok (b, p.2)) := by
+  change (f () b >>= _).run m = _
+  rw [StateT.run_bind]
+  congr 1
+  funext p
+  rcases p with ⟨a, m'⟩
+  cases a <;> rfl
+
+end Equiv

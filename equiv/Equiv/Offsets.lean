@@ -303,7 +303,7 @@ theorem region_sub {m : Mem} {b : Nat} {o o' : Int} {bs : List Aeneas.Std.U8}
     exact hd i (by rw [List.length_take] at hi; omega)
 
 /-- The reason the undefined `p + i` gives when it leaves its object. -/
-def addMsg (m : Mem) (b : Nat) (o : Int) (es : Nat) (i : Int) : String :=
+def addReason (m : Mem) (b : Nat) (o : Int) (es : Nat) (i : Int) : String :=
   match (Ptr.add (.obj b o) es i).run m with
   | .error (.ub s) => s
   | _ => ""
@@ -318,7 +318,7 @@ theorem s_add_any {m m' : Mem} {b : Nat} {o o' : Int} {bs : List Aeneas.Std.U8} 
     (hr : Region m (.obj b o) bs) (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) :
     (Ptr.add (.obj b o') es i).run m' =
       if 0 ≤ o' + i * es ∧ o' + i * es ≤ blockSize m b then .ok (.obj b (o' + i * es), m')
-      else .error (.ub (addMsg m' b o' es i)) := by
+      else .error (.ub (addReason m' b o' es i)) := by
   obtain ⟨_, _, blk, he, hb, hl, -, -, -⟩ := hr
   cases he
   have hb' := hf b (Array.getElem?_eq_some_iff.mp hb).1
@@ -340,7 +340,7 @@ theorem s_add_any {m m' : Mem} {b : Nat} {o o' : Int} {bs : List Aeneas.Std.U8} 
       exact ⟨_, rfl⟩
     obtain ⟨s, hs⟩ := he
     rw [hs]
-    simp only [addMsg, hs]
+    simp only [addReason, hs]
 
 /-- A list with no elements is a region at any offset inside the block of a
 region, or at the block's end. -/
@@ -377,11 +377,6 @@ theorem index_range_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) (i j : Aeneas.Std.Us
   show (if i ≤ j ∧ j.val ≤ s.length then _ else _) = _
   rw [if_pos ⟨h1, h2⟩]
   rfl
-
-/-- Nothing is asked of the Rust side where the C side is undefined. -/
-theorem agree_ub {α β : Type} (R : α → Mem → β → Prop) (s : String) (r : Aeneas.Std.Result β) :
-    Agree R (.error (.ub s)) r :=
-  Or.inr (Or.inl ⟨_, rfl, trivial⟩)
 
 /-- A step of the C side that reads no memory, run from `m`. -/
 theorem s_lift {α : Type} (x : Except Err α) (m : Mem) :

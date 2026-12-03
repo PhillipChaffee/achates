@@ -1,4 +1,5 @@
 import Equiv.Lemmas
+import Equiv.Tables
 import Equiv.Offsets
 /-!
 Tier 2 at offsets: the steps and leaf closers that use `Equiv.Offsets`, and
@@ -237,18 +238,3 @@ macro "leaf_view" : tactic => `(tactic| (
                · off_arith
                · off_arith
                · frame)))
-
-/-- Tier 2 with offsets: the steps of `Equiv.Lemmas`, and with them pointer
-arithmetic into a region, the Rust side's sub-slices, the stop at undefined
-behaviour and the pruning of the Rust side's branches; then the leaves
-whose result is a `struct bstr` the C side built. The arithmetic left over
-goes to `off_arith`. -/
-macro_rules
-  | `(tactic| equiv_tier2 [$xs,*]) => `(tactic| (
-      tier2_intro [$xs,*]
-      repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_eq | sym_step_off | sym_step_prune | sym_step_mem | sym_step_slice)
-      all_goals try (first | leaf_same | leaf_view)
-      all_goals try simp only [Equiv.drop_val]
-      all_goals try off_canon
-      leaf_close
-      all_goals off_arith))

@@ -149,6 +149,11 @@ struct EquivArgs {
     /// written afterwards).
     #[arg(long)]
     no_cache: bool,
+    /// Search only these theorems (names separated by commas), without
+    /// the cache; prints their tries and writes no output file. Without
+    /// `--prove`, prints the tier each would start at.
+    #[arg(long, value_delimiter = ',')]
+    only: Vec<String>,
 }
 
 #[derive(Debug, clap::Args)]
@@ -274,6 +279,7 @@ fn run_equiv(a: EquivArgs) -> Result<String> {
             prove: a.prove,
             jobs: a.jobs,
             no_cache: a.no_cache,
+            only: a.only,
         },
     )
 }

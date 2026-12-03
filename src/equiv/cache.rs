@@ -17,7 +17,7 @@ use crate::equiv::sha256::Sha256;
 
 /// Bumped when the search itself (the prediction, the failure mapping,
 /// the try limit) changes, which the hashed files do not show.
-const SEARCH_VERSION: &str = "equiv-search 1";
+const SEARCH_VERSION: &str = "equiv-search 2";
 
 /// One try, as recorded.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -206,7 +206,8 @@ pub(crate) fn global_key(lake_dir: &Path, tiers: &[Tier], toolchain: &str) -> Re
 }
 
 /// The key of one theorem: the global part, the statement, the unfold
-/// list its scripts get, and the digest of the definitions it reaches.
+/// list its scripts get, its own loop script if it has one, and the
+/// digest of the definitions it reaches.
 pub(crate) fn key(global: &str, goal: &Goal) -> String {
     let mut h = Sha256::default();
     feed(&mut h, global.as_bytes());
@@ -216,6 +217,9 @@ pub(crate) fn key(global: &str, goal: &Goal) -> String {
         feed(&mut h, u.as_bytes());
     }
     feed(&mut h, goal.sources.as_bytes());
+    if let Some(s) = &goal.script {
+        feed(&mut h, s.as_bytes());
+    }
     h.hex()
 }
 

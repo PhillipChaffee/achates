@@ -26,6 +26,14 @@ enum Arg {
     CStr,
 }
 
+/// How an argument passes, for the scripts that depend on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Passed {
+    Scalar,
+    Bstr,
+    CStr,
+}
+
 /// How the result corresponds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Res {
@@ -48,6 +56,9 @@ pub(crate) struct Statement {
     pub(crate) bstr_arg: bool,
     /// Some argument is a C string (`IsCStr` hypothesis).
     pub(crate) cstr_arg: bool,
+    /// The C parameters by their Lean names, in order, and how each
+    /// passes.
+    pub(crate) passed: Vec<(String, Passed)>,
 }
 
 /// The C prototype as the front end reads it, for what the Lean types do
@@ -255,6 +266,17 @@ pub(crate) fn statement(
         preconditions: pre,
         bstr_arg: params.iter().any(|p| p.arg == Arg::Bstr),
         cstr_arg: params.iter().any(|p| p.arg == Arg::CStr),
+        passed: params
+            .iter()
+            .map(|p| {
+                let how = match p.arg {
+                    Arg::Scalar(_) => Passed::Scalar,
+                    Arg::Bstr => Passed::Bstr,
+                    Arg::CStr => Passed::CStr,
+                };
+                (p.name.to_owned(), how)
+            })
+            .collect(),
     })
 }
 
@@ -305,6 +327,11 @@ mod tests {
         assert!(s.text.contains("(R.bstrcmp s_a s_b)"));
         assert_eq!(s.preconditions.len(), 2);
         assert!(s.bstr_arg && !s.cstr_arg);
+        let passed = vec![
+            ("a".to_owned(), Passed::Bstr),
+            ("b".to_owned(), Passed::Bstr),
+        ];
+        assert_eq!(s.passed, passed);
     }
 
     #[test]
