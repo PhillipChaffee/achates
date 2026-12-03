@@ -80,19 +80,18 @@ theorems for every `Adjacency` (the C side compares pointers the layout may make
     1  not matched: no `rmpv_misc.threads_posix.mp_thread_set_name` in the Aeneas output
 proved at tier 0: 1
 proved at tier 1: 10
-proved at tier 2: 8
+proved at tier 2: 11
 proved at tier 3: 2
 proved at tables: 2
 proved at loop: 4
+proved at tier 2m: 1
 outcomes from the cache, not run again: 0
-tries this run: 36 (36 theorems with one, 0 with two)
+tries this run: 37 (35 theorems with one, 1 with two)
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings
 open:   1  loop: no invariant template fits the C loop: the C function has 6 loops of its own, a template takes one
 open:   1  loop: no invariant template fits the C loop: the C side also reads static objects
 open:   1  loop: no invariant template fits the C loop: the loop is in a function the C function calls, not its own
 open:   1  memory: static tables against Aeneas constants
-open:   1  tier 2's script does not apply: tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown
-open:   3  tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown
 
 bstrcmp -> rmpv_misc.bstr.bstrcmp: generated, proved at tier 2, 1 try (tier 2)
 bstrcasecmp -> rmpv_misc.bstr.bstrcasecmp: not generated: the C side takes external functions as parameters (strncasecmp)
@@ -105,7 +104,7 @@ bstr_lstrip -> rmpv_misc.bstr.bstr_lstrip: generated, proved at loop, 1 try (loo
 bstr_strip -> rmpv_misc.bstr.bstr_strip: generated, proved at loop, 1 try (loop)
 bstr_split -> rmpv_misc.bstr.bstr_split: no template yet: parameter lists differ: C has 3, Rust has 2
 bstr_split_tok -> rmpv_misc.bstr.bstr_split_tok: no template yet: parameter lists differ: C has 4, Rust has 2
-bstr_splice -> rmpv_misc.bstr.bstr_splice: generated, open after 1 try (tier 2): tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown
+bstr_splice -> rmpv_misc.bstr.bstr_splice: generated, proved at tier 2m, 2 tries (tier 2, then tier 2m)
 bstrtoll -> rmpv_misc.bstr.bstrtoll: not generated: the C side takes external functions as parameters (strtoll)
 bstrtod -> -: not matched: no `rmpv_misc.bstr.bstrtod` in the Aeneas output
 bstr_splitchar -> rmpv_misc.bstr.bstr_splitchar: no template yet: parameter lists differ: C has 3, Rust has 2
@@ -131,9 +130,9 @@ bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: no template yet: allocation: 
 bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: not generated: the C side takes external functions as parameters (strncasecmp)
 bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: not generated: the C side takes external functions as parameters (strncasecmp)
 bstr0 -> rmpv_misc.bstr.bstr0: generated, proved at tier 2, 1 try (tier 2)
-bstr_cut -> rmpv_misc.bstr.bstr_cut: generated, open after 1 try (tier 2): tier 2's script does not apply: tier 2: symbolic execution stopped at `@Aeneas.Std.core.slice.index.Slice.index` on the Rust side: no rule applies to it, or its rule's side condition could not be shown
-bstr_endswith -> rmpv_misc.bstr.bstr_endswith: generated, open after 1 try (tier 2): tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown
-bstr_endswith0 -> rmpv_misc.bstr.bstr_endswith0: generated, open after 1 try (tier 2): tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Ptr.add` on the C side: no rule applies to it, or its rule's side condition could not be shown
+bstr_cut -> rmpv_misc.bstr.bstr_cut: generated, proved at tier 2, 1 try (tier 2)
+bstr_endswith -> rmpv_misc.bstr.bstr_endswith: generated, proved at tier 2, 1 try (tier 2)
+bstr_endswith0 -> rmpv_misc.bstr.bstr_endswith0: generated, proved at tier 2, 1 try (tier 2)
 bstr_startswith -> rmpv_misc.bstr.bstr_startswith: generated, proved at tier 2, 1 try (tier 2)
 bstrcasecmp0 -> rmpv_misc.bstr.bstrcasecmp0: not generated: the C side takes external functions as parameters (strncasecmp)
 bstrcmp0 -> rmpv_misc.bstr.bstrcmp0: generated, proved at tier 2, 1 try (tier 2)
