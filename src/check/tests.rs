@@ -12,18 +12,44 @@ use anyhow::{Context as _, Result};
 use crate::check::{self, FnResult, Options, Report, Status};
 use crate::compdb;
 
-fn fixture_dir(tag: &str) -> Result<PathBuf> {
+/// The files of a fixture: (path in its directory, text). The first is
+/// the one compiled.
+type Files = [(&'static str, &'static str)];
+
+const CHECK: &Files = &[("check.c", include_str!("../../tests/fixtures/check.c"))];
+
+/// A function per kind of parameter and result, with stand-ins for mpv's
+/// `bstr` and `ta` headers.
+const SHAPES: &Files = &[
+    (
+        "shapes.c",
+        include_str!("../../tests/fixtures/check_shapes/shapes.c"),
+    ),
+    (
+        "misc/bstr.h",
+        include_str!("../../tests/fixtures/check_shapes/misc/bstr.h"),
+    ),
+    (
+        "ta/ta.h",
+        include_str!("../../tests/fixtures/check_shapes/ta/ta.h"),
+    ),
+];
+
+fn fixture_dir(tag: &str, files: &Files) -> Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("achates-check-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir)?;
-    std::fs::write(
-        dir.join("check.c"),
-        include_str!("../../tests/fixtures/check.c"),
-    )?;
+    for (name, text) in files {
+        let path = dir.join(name);
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(path, text)?;
+    }
+    let main = files.first().map_or("", |f| f.0);
     std::fs::write(
         dir.join("compile_commands.json"),
         format!(
-            r#"[{{"directory": "{}", "file": "check.c", "command": "cc -std=c11 -O1 -c check.c"}}]"#,
+            r#"[{{"directory": "{}", "file": "{main}", "command": "cc -std=c11 -O1 -I. -c {main}"}}]"#,
             dir.display()
         ),
     )?;
@@ -32,14 +58,15 @@ fn fixture_dir(tag: &str) -> Result<PathBuf> {
 
 fn run(
     tag: &str,
+    files: &Files,
     functions: &[&str],
     count: usize,
     tamper: Option<&check::Tamper>,
 ) -> Result<Report, String> {
     let go = || -> Result<Report> {
-        let dir = fixture_dir(tag)?;
+        let dir = fixture_dir(tag, files)?;
         let entries = compdb::load(&dir.join("compile_commands.json"))?;
-        let picked = compdb::select(&entries, "check.c")?;
+        let picked = compdb::select(&entries, files.first().map_or("", |f| f.0))?;
         let opts = Options {
             name: "Fix".into(),
             runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
@@ -75,7 +102,7 @@ fn honest() -> &'static Report {
         "scan_into",
         "follows",
     ];
-    match RUN.get_or_init(|| run("honest", &all, 400, None)) {
+    match RUN.get_or_init(|| run("honest", CHECK, &all, 400, None)) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     }
@@ -212,7 +239,7 @@ fn a_corrupted_definition_disagrees_on_a_reported_input() {
         );
         std::fs::write(&path, fixed).context("writing the corrupted fixture")
     };
-    let r = match run("tampered", &["twice"], 400, Some(&tamper)) {
+    let r = match run("tampered", CHECK, &["twice"], 400, Some(&tamper)) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     };
@@ -236,11 +263,108 @@ fn a_corrupted_definition_disagrees_on_a_reported_input() {
 fn many_calls_do_not_make_the_model_quadratic() {
     // Before `Mem.alloc` stopped copying the block array, the 90,000 calls
     // took about 14 s per input; now they take well under one.
-    let r = match run("calls", &["many_calls"], 2, None) {
+    let r = match run("calls", CHECK, &["many_calls"], 2, None) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     };
     let f = result(&r, "many_calls");
     assert_eq!(f.compared, 2, "{}", r.summary());
     assert!(f.seconds < 10.0, "{} s", f.seconds);
+}
+
+#[test]
+fn each_shape_of_argument_gets_inputs_or_a_reason() {
+    let r = match run("shapes", SHAPES, &[], 100, None) {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    let checked = [
+        "bstr_size",
+        "bstr_rest",
+        "c_length",
+        "after_first",
+        "pair_sum",
+        "pair_set",
+        "read_through",
+        "next_color",
+        "half",
+        "scaled",
+        "both",
+        "widen",
+        "count_strings",
+        "skip_spaces",
+        "clear_slot",
+        "no_object",
+        "new_block",
+        "block_via",
+    ];
+    for name in checked {
+        let f = result(&r, name);
+        assert!(
+            matches!(
+                f.status,
+                Status::CheckedSensitive | Status::CheckedNotShownSensitive
+            ),
+            "{name}:\n{}",
+            r.summary()
+        );
+        assert_eq!(f.disagreements, 0, "{name}");
+        assert!(f.compared > 0, "{name}: {f:?}");
+    }
+    let refused = [
+        ("union_value", "parameter type: union num: a union"),
+        ("call_it", "parameter type: a function pointer"),
+        (
+            "bytes_first",
+            "parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length",
+        ),
+        (
+            "raw_pointer",
+            "parameter type: a `void *` that is not only handed to talloc as a parent",
+        ),
+        (
+            "indexed",
+            "parameter type: ptr<int:i32>: a pointer used as an array without an evident length",
+        ),
+        (
+            "held",
+            "parameter type: struct holder: member `p` is a pointer member",
+        ),
+        (
+            "opaque_null",
+            "parameter type: a pointer to struct opaque: declared but not defined in this file",
+        ),
+        (
+            "pass_on",
+            "parameter type: ptr<ptr<int:i32>>: a pointer to a pointer that the function reads or passes on",
+        ),
+        ("copy_name", "needs external strcpy"),
+    ];
+    for (name, why) in refused {
+        let f = result(&r, name);
+        assert_eq!(f.status, Status::NotCheckable, "{name}: {f:?}");
+        assert_eq!(f.reasons, vec![why.to_owned()], "{name}");
+    }
+    let variadic = result(&r, "sum_args");
+    assert!(
+        variadic
+            .reasons
+            .iter()
+            .any(|w| w.starts_with("variadic arguments:")),
+        "{variadic:?}"
+    );
+    assert_eq!(result(&r, "flag_on").status, Status::NotEmitted);
+    let summary = r.summary();
+    assert!(
+        summary.contains("Reasons a function is not checkable, by number of functions:"),
+        "{summary}"
+    );
+    let json: serde_json::Value = match r.json().map(|j| serde_json::from_str(&j)) {
+        Ok(Ok(v)) => v,
+        other => panic!("{other:?}"),
+    };
+    assert!(
+        json.get("functions")
+            .is_some_and(serde_json::Value::is_array)
+    );
 }
