@@ -179,6 +179,9 @@ struct Sides {
     r_prefix: String,
     /// The `status.json` entry of each C function, by its Lean name.
     emitted: BTreeMap<String, Value>,
+    /// The tier that proved each theorem in the last search, by the
+    /// theorem's name, as the cache records it.
+    proved: BTreeMap<String, usize>,
 }
 
 impl Sides {
@@ -192,7 +195,17 @@ impl Sides {
             .and_then(|k| k.split('.').next())
             .unwrap_or("rmpv_misc")
             .to_owned();
+        let proved = if opts.no_cache {
+            BTreeMap::new()
+        } else {
+            cache::load(&opts.lake_dir.join("tiers.json"))
+                .theorems
+                .into_iter()
+                .filter_map(|(name, e)| Some((name, e.proved?)))
+                .collect()
+        };
         Ok(Self {
+            proved,
             c_defs: defs_of(&c_files)?,
             r_defs,
             protos: protos(entries)?,
@@ -299,7 +312,14 @@ impl Sides {
         }
         let rust = row.rust?;
         let tiers = search::tiers();
-        let first = search::predict(&reach);
+        // The tier that proved it last time, if the cache has one: a
+        // theorem can be proved above the tier its search starts at.
+        let known = self
+            .proved
+            .get(&goal.name)
+            .copied()
+            .filter(|&t| t < tiers.len() && (t != search::LOOP || goal.script.is_some()));
+        let first = known.unwrap_or_else(|| search::predict(&reach));
         let list = goal.unfold.join(", ");
         let tactic = |t: usize| {
             let script = goal.script.as_deref().unwrap_or("skip");
