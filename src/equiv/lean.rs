@@ -124,78 +124,13 @@ pub(crate) fn parse(text: &str) -> Vec<Def> {
     let mut defs = Vec::new();
     let mut i = 0;
     while let Some(line) = lines.get(i) {
-        if let Some(n) = line.strip_prefix("namespace ") {
-            ns.push(n.trim().to_owned());
-            i += 1;
-            continue;
-        }
-        if line.starts_with("end ") && !ns.is_empty() {
-            ns.pop();
-            i += 1;
-            continue;
-        }
-        let kw = if line.starts_with("def ") {
-            Some(false)
-        } else if line.starts_with("axiom ") {
-            Some(true)
-        } else {
-            None
-        };
-        let Some(axiom) = kw else {
+        let Some(axiom) = declaration(line, &mut ns) else {
             i += 1;
             continue;
         };
-        let mut header = String::new();
-        let mut j = i;
-        while let Some(l) = lines.get(j) {
-            header.push(' ');
-            header.push_str(l.trim());
-            j += 1;
-            let next_starts = lines
-                .get(j)
-                .is_none_or(|n| !n.starts_with(' ') || n.trim_start().starts_with("--"));
-            if (!axiom && header_end(l)) || (axiom && next_starts) {
-                break;
-            }
-        }
-        let mut body = String::new();
-        while let Some(l) = lines.get(j) {
-            if l.starts_with("/--")
-                || l.starts_with("def ")
-                || l.starts_with("axiom ")
-                || l.starts_with("@[")
-                || l.starts_with("end ")
-                || l.starts_with("structure ")
-                || l.starts_with("inductive ")
-                || l.starts_with("theorem ")
-            {
-                break;
-            }
-            body.push_str(l);
-            body.push('\n');
-            j += 1;
-        }
-        let head = header.trim();
-        let head = head
-            .strip_prefix(if axiom { "axiom " } else { "def " })
-            .unwrap_or(head);
-        let head = head.split(" := ").next().unwrap_or(head);
-        let head = head.strip_suffix(":= do").unwrap_or(head);
-        let head = head.strip_suffix(":=").unwrap_or(head).trim();
-        let (short, sig) = head.split_once(' ').unwrap_or((head, ""));
-        let (gs, ret) = groups(sig);
-        let mut params = Vec::new();
-        for g in gs {
-            // Instance arguments (`[Ext.x]`) are skipped: `status.json` lists
-            // the externals.
-            if let Some(inner) = g.strip_prefix('(').and_then(|g| g.strip_suffix(')'))
-                && let Some((n, t)) = inner.split_once(" : ")
-            {
-                for n in n.split_whitespace() {
-                    params.push((n.to_owned(), t.trim().to_owned()));
-                }
-            }
-        }
+        let (header, body_start) = header_of(&lines, i, axiom);
+        let (body, j) = body_of(&lines, body_start);
+        let (short, params, ret) = signature(&header, axiom);
         let mut full = ns.join(".");
         if !full.is_empty() {
             full.push('.');
@@ -213,6 +148,94 @@ pub(crate) fn parse(text: &str) -> Vec<Def> {
         i = j;
     }
     defs
+}
+
+/// Whether `line` starts an axiom (`Some(true)`) or a definition
+/// (`Some(false)`); a line that opens or closes a namespace updates `ns`.
+fn declaration(line: &str, ns: &mut Vec<String>) -> Option<bool> {
+    if let Some(n) = line.strip_prefix("namespace ") {
+        ns.push(n.trim().to_owned());
+        None
+    } else if line.starts_with("end ") && !ns.is_empty() {
+        ns.pop();
+        None
+    } else if line.starts_with("def ") {
+        Some(false)
+    } else if line.starts_with("axiom ") {
+        Some(true)
+    } else {
+        None
+    }
+}
+
+/// The header of the definition at line `i`, its lines joined, and the
+/// line after it.
+fn header_of(lines: &[&str], i: usize, axiom: bool) -> (String, usize) {
+    let mut header = String::new();
+    let mut j = i;
+    while let Some(l) = lines.get(j) {
+        header.push(' ');
+        header.push_str(l.trim());
+        j += 1;
+        let next_starts = lines
+            .get(j)
+            .is_none_or(|n| !n.starts_with(' ') || n.trim_start().starts_with("--"));
+        if (!axiom && header_end(l)) || (axiom && next_starts) {
+            break;
+        }
+    }
+    (header, j)
+}
+
+/// The lines from `j` up to the next declaration, and the line after them.
+fn body_of(lines: &[&str], mut j: usize) -> (String, usize) {
+    const STARTS: &[&str] = &[
+        "/--",
+        "def ",
+        "axiom ",
+        "@[",
+        "end ",
+        "structure ",
+        "inductive ",
+        "theorem ",
+    ];
+    let mut body = String::new();
+    while let Some(l) = lines.get(j) {
+        if STARTS.iter().any(|p| l.starts_with(p)) {
+            break;
+        }
+        body.push_str(l);
+        body.push('\n');
+        j += 1;
+    }
+    (body, j)
+}
+
+/// The short name, the explicit parameters and the return type a header
+/// gives.
+fn signature(header: &str, axiom: bool) -> (&str, Vec<(String, String)>, String) {
+    let head = header.trim();
+    let head = head
+        .strip_prefix(if axiom { "axiom " } else { "def " })
+        .unwrap_or(head);
+    let head = head.split(" := ").next().unwrap_or(head);
+    let head = head.strip_suffix(":= do").unwrap_or(head);
+    let head = head.strip_suffix(":=").unwrap_or(head).trim();
+    let (short, sig) = head.split_once(' ').unwrap_or((head, ""));
+    let (gs, ret) = groups(sig);
+    let mut params = Vec::new();
+    for g in gs {
+        // Instance arguments (`[Ext.x]`) are skipped: `status.json` lists
+        // the externals.
+        if let Some(inner) = g.strip_prefix('(').and_then(|g| g.strip_suffix(')'))
+            && let Some((n, t)) = inner.split_once(" : ")
+        {
+            for n in n.split_whitespace() {
+                params.push((n.to_owned(), t.trim().to_owned()));
+            }
+        }
+    }
+    (short, params, ret)
 }
 
 /// The definitions of `defs` that `name` reaches through its body,

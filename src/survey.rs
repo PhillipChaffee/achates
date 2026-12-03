@@ -89,6 +89,61 @@ struct Pending {
     sites: usize,
 }
 
+/// Adds the function `f` of the unit `tu`: its row, if it is one of the
+/// unit's own, and the references it makes.
+fn add_function(
+    s: &mut Survey,
+    e: &Entry,
+    tu: &crate::ir::TranslationUnit,
+    f: &crate::ir::Function,
+    header_ids: &BTreeMap<&str, Id>,
+    fresh: &BTreeSet<Id>,
+    pending: &mut Vec<Pending>,
+) {
+    let id = (f.def_file.clone(), f.name.clone());
+    let from_header = f.origin != Origin::MainFile;
+    // A header function's references are counted in the first unit
+    // that defines it only, since every unit sees the same body.
+    if from_header && !fresh.contains(&id) {
+        return;
+    }
+    for (callee, n) in scan::refs_of(f) {
+        match header_ids
+            .get(callee.as_str())
+            .and_then(|h| s.headers.get_mut(h))
+        {
+            Some(h) if from_header => h.sites_from_headers += n,
+            Some(h) => h.sites_from_selected += n,
+            None => pending.push(Pending {
+                callee,
+                caller: id.clone(),
+                from_header,
+                sites: n,
+            }),
+        }
+    }
+    if from_header {
+        return;
+    }
+    let reaches: Vec<Id> = scan::reaches(f, tu)
+        .iter()
+        .map(|h| (h.def_file.clone(), h.name.clone()))
+        .collect();
+    for r in &reaches {
+        if let Some(h) = s.headers.get_mut(r) {
+            h.reached_by += 1;
+        }
+    }
+    s.rows.push(FunctionRow {
+        file: e.file.clone(),
+        name: f.name.clone(),
+        lines: f.lines,
+        counts: counts_of(f, tu),
+        builtins: scan::builtins_of(f),
+        reaches,
+    });
+}
+
 /// Adds one translation unit's functions; references it cannot resolve go
 /// to `pending`.
 fn add_unit(
@@ -132,48 +187,7 @@ fn add_unit(
         );
     }
     for f in &tu.functions {
-        let id = (f.def_file.clone(), f.name.clone());
-        let from_header = f.origin != Origin::MainFile;
-        // A header function's references are counted in the first unit
-        // that defines it only, since every unit sees the same body.
-        if from_header && !fresh.contains(&id) {
-            continue;
-        }
-        for (callee, n) in scan::refs_of(f) {
-            match header_ids
-                .get(callee.as_str())
-                .and_then(|h| s.headers.get_mut(h))
-            {
-                Some(h) if from_header => h.sites_from_headers += n,
-                Some(h) => h.sites_from_selected += n,
-                None => pending.push(Pending {
-                    callee,
-                    caller: id.clone(),
-                    from_header,
-                    sites: n,
-                }),
-            }
-        }
-        if from_header {
-            continue;
-        }
-        let reaches: Vec<Id> = scan::reaches(f, tu)
-            .iter()
-            .map(|h| (h.def_file.clone(), h.name.clone()))
-            .collect();
-        for r in &reaches {
-            if let Some(h) = s.headers.get_mut(r) {
-                h.reached_by += 1;
-            }
-        }
-        s.rows.push(FunctionRow {
-            file: e.file.clone(),
-            name: f.name.clone(),
-            lines: f.lines,
-            counts: counts_of(f, tu),
-            builtins: scan::builtins_of(f),
-            reaches,
-        });
+        add_function(s, e, tu, f, &header_ids, &fresh, pending);
     }
     Ok(())
 }

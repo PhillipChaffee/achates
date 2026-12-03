@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context as _, Result, bail};
@@ -53,28 +53,29 @@ fn enum_expr(name: &TagName) -> Option<String> {
     ))
 }
 
+/// The probe of the type trait `v`, as the converter will key it.
+fn trait_key(unit: &mut Unit<'_>, v: &Value) -> Option<String> {
+    let t = match text(v, "name") {
+        Some("sizeof") => TypeTrait::Size,
+        Some("alignof") => TypeTrait::Align,
+        Some("__alignof") => TypeTrait::PreferredAlign,
+        _ => return None,
+    };
+    let ty_obj = v.get("argType").or_else(|| {
+        let mut e = inner(v).first()?;
+        while matches!(kind(e), "ParenExpr" | "ConstantExpr") {
+            e = inner(e).first()?;
+        }
+        e.get("type")
+    });
+    let q = type_of(&mut unit.types, ty_obj);
+    probe_key(t, &q)
+}
+
 /// Collects the type traits under `v`, as the converter will key them.
 fn collect(unit: &mut Unit<'_>, v: &Value, out: &mut BTreeSet<String>) {
     if kind(v) == "UnaryExprOrTypeTraitExpr" {
-        let t = match text(v, "name") {
-            Some("sizeof") => Some(TypeTrait::Size),
-            Some("alignof") => Some(TypeTrait::Align),
-            Some("__alignof") => Some(TypeTrait::PreferredAlign),
-            _ => None,
-        };
-        let ty_obj = v.get("argType").or_else(|| {
-            let mut e = inner(v).first()?;
-            while matches!(kind(e), "ParenExpr" | "ConstantExpr") {
-                e = inner(e).first()?;
-            }
-            e.get("type")
-        });
-        if let Some(t) = t {
-            let q = type_of(&mut unit.types, ty_obj);
-            if let Some(k) = probe_key(t, &q) {
-                out.insert(k);
-            }
-        }
+        out.extend(trait_key(unit, v));
     }
     for c in inner(v) {
         collect(unit, c, out);
@@ -159,6 +160,31 @@ pub(crate) fn ask(
         .collect())
 }
 
+/// Records each error clang reports on a probe's line as that probe's
+/// answer; false when it reported none.
+fn blame(
+    err: &str,
+    path: &Path,
+    line_of: &HashMap<usize, usize>,
+    answers: &mut [Option<Result<u64, String>>],
+) -> bool {
+    let marker = format!("{}:", path.display());
+    let mut blamed = false;
+    for rest in err.lines().filter_map(|l| l.strip_prefix(&marker)) {
+        let mut parts = rest.splitn(3, ':');
+        let line = parts.next().and_then(|n| n.parse::<usize>().ok());
+        let msg = parts.nth(1).unwrap_or("").trim();
+        if let Some(i) = line.and_then(|n| line_of.get(&n))
+            && msg.starts_with("error")
+            && let Some(slot) = answers.get_mut(*i)
+        {
+            *slot = Some(Err(msg.trim_start_matches("error:").trim().to_owned()));
+            blamed = true;
+        }
+    }
+    blamed
+}
+
 fn ask_in(
     entry: &Entry,
     args: &ClangArgs,
@@ -198,24 +224,7 @@ fn ask_in(
             return Ok(());
         }
         let err = String::from_utf8_lossy(&out.stderr);
-        let marker = format!("{}:", path.display());
-        let mut blamed = false;
-        for l in err.lines() {
-            let Some(rest) = l.strip_prefix(&marker) else {
-                continue;
-            };
-            let mut parts = rest.splitn(3, ':');
-            let line = parts.next().and_then(|n| n.parse::<usize>().ok());
-            let msg = parts.nth(1).unwrap_or("").trim();
-            if let Some(i) = line.and_then(|n| line_of.get(&n))
-                && msg.starts_with("error")
-                && let Some(slot) = answers.get_mut(*i)
-            {
-                *slot = Some(Err(msg.trim_start_matches("error:").trim().to_owned()));
-                blamed = true;
-            }
-        }
-        if !blamed {
+        if !blame(&err, path, &line_of, answers) {
             bail!(
                 "{} failed on the probes for {}:\n{err}",
                 clang.display(),

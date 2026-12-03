@@ -195,6 +195,32 @@ impl fmt::Display for QualType {
     }
 }
 
+impl fmt::Display for FnType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("fn(")?;
+        if self.prototyped {
+            let mut first = true;
+            for p in &self.params {
+                if !first {
+                    f.write_str(", ")?;
+                }
+                first = false;
+                write!(f, "{p}")?;
+            }
+            if self.variadic {
+                f.write_str(if first { "..." } else { ", ..." })?;
+            }
+        } else {
+            f.write_str("?")?;
+        }
+        write!(f, ") -> {}", self.ret)?;
+        if self.noreturn {
+            f.write_str(" noreturn")?;
+        }
+        Ok(())
+    }
+}
+
 impl fmt::Display for Type {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -222,29 +248,7 @@ impl fmt::Display for Type {
             Self::Array { elem, len: None } => write!(f, "array<{elem}; ?>"),
             Self::Record { kind, name } => write!(f, "{} {name}", kind.keyword()),
             Self::Enum(name) => write!(f, "enum {name}"),
-            Self::Function(ft) => {
-                f.write_str("fn(")?;
-                if ft.prototyped {
-                    let mut first = true;
-                    for p in &ft.params {
-                        if !first {
-                            f.write_str(", ")?;
-                        }
-                        first = false;
-                        write!(f, "{p}")?;
-                    }
-                    if ft.variadic {
-                        f.write_str(if first { "..." } else { ", ..." })?;
-                    }
-                } else {
-                    f.write_str("?")?;
-                }
-                write!(f, ") -> {}", ft.ret)?;
-                if ft.noreturn {
-                    f.write_str(" noreturn")?;
-                }
-                Ok(())
-            }
+            Self::Function(ft) => fmt::Display::fmt(ft, f),
             Self::Atomic(t) => write!(f, "_Atomic<{t}>"),
             Self::Unsupported { spelling, reason } => {
                 write!(f, "unsupported-type(`{spelling}`: {reason})")
@@ -524,73 +528,95 @@ fn tokenize(s: &str) -> Result<Vec<Tok>, String> {
     let mut i = 0;
     while let Some(c) = s.get(i..).and_then(|r| r.chars().next()) {
         let rest = s.get(i..).unwrap_or("");
-        if c.is_whitespace() {
-            i += c.len_utf8();
-        } else if c.is_ascii_alphabetic() || c == '_' {
-            let len = rest
-                .find(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_'))
-                .unwrap_or(rest.len());
-            let word = rest.get(..len).unwrap_or("");
-            i += len;
-            if s.get(i..).is_some_and(|r| r.starts_with("::")) {
-                // `struct outer::(anonymous at ...)`: the qualifier adds nothing
-                // beyond the location that follows.
-                i += 2;
-            } else if word == "__attribute__" {
-                let open = s
-                    .get(i..)
-                    .and_then(|r| r.find('('))
-                    .map(|o| o + i)
-                    .ok_or("bad attribute")?;
-                let close = matching_paren(s, open).ok_or("unbalanced attribute")?;
-                let body = s.get(open + 1..close).unwrap_or("");
-                let body = body
-                    .trim()
-                    .trim_start_matches('(')
-                    .trim_end_matches(')')
-                    .trim();
-                toks.push(Tok::Attr(body.to_owned()));
-                i = close + 1;
-            } else {
-                toks.push(Tok::Ident(word.to_owned()));
+        i = match c {
+            _ if c.is_whitespace() => i + c.len_utf8(),
+            _ if c.is_ascii_alphabetic() || c == '_' => word(s, i, &mut toks)?,
+            _ if c.is_ascii_digit() => {
+                let len = rest
+                    .find(|ch: char| !ch.is_ascii_digit())
+                    .unwrap_or(rest.len());
+                toks.push(Tok::Num(
+                    rest.get(..len)
+                        .unwrap_or("")
+                        .parse::<u64>()
+                        .map_err(|e| e.to_string())?,
+                ));
+                i + len
             }
-        } else if c.is_ascii_digit() {
-            let len = rest
-                .find(|ch: char| !ch.is_ascii_digit())
-                .unwrap_or(rest.len());
-            let n = rest
-                .get(..len)
-                .unwrap_or("")
-                .parse::<u64>()
-                .map_err(|e| e.to_string())?;
-            toks.push(Tok::Num(n));
-            i += len;
-        } else if c == '(' && (rest.starts_with("(unnamed") || rest.starts_with("(anonymous")) {
-            let close = matching_paren(s, i).ok_or("unbalanced anonymous tag")?;
-            let body = s.get(i + 1..close).unwrap_or("");
-            let loc = body
-                .split_once(" at ")
-                .map(|(_, l)| l)
-                .ok_or("anonymous tag without location")?;
-            toks.push(Tok::Anon(loc.to_owned()));
-            i = close + 1;
-        } else if rest.starts_with("...") {
-            toks.push(Tok::Ellipsis);
-            i += 3;
-        } else {
-            toks.push(match c {
-                '*' => Tok::Star,
-                '(' => Tok::LParen,
-                ')' => Tok::RParen,
-                '[' => Tok::LBracket,
-                ']' => Tok::RBracket,
-                ',' => Tok::Comma,
-                other => return Err(format!("unexpected `{other}` in type")),
-            });
-            i += 1;
-        }
+            '(' if rest.starts_with("(unnamed") || rest.starts_with("(anonymous") => {
+                anon(s, i, &mut toks)?
+            }
+            _ if rest.starts_with("...") => {
+                toks.push(Tok::Ellipsis);
+                i + 3
+            }
+            _ => {
+                toks.push(punct(c)?);
+                i + 1
+            }
+        };
     }
     Ok(toks)
+}
+
+/// Reads the anonymous tag whose `(` is at byte `i` of `s`, and returns
+/// where the next token starts.
+fn anon(s: &str, i: usize, toks: &mut Vec<Tok>) -> Result<usize, String> {
+    let close = matching_paren(s, i).ok_or("unbalanced anonymous tag")?;
+    let body = s.get(i + 1..close).unwrap_or("");
+    let loc = body
+        .split_once(" at ")
+        .map(|(_, l)| l)
+        .ok_or("anonymous tag without location")?;
+    toks.push(Tok::Anon(loc.to_owned()));
+    Ok(close + 1)
+}
+
+/// The token of one punctuation character.
+fn punct(c: char) -> Result<Tok, String> {
+    Ok(match c {
+        '*' => Tok::Star,
+        '(' => Tok::LParen,
+        ')' => Tok::RParen,
+        '[' => Tok::LBracket,
+        ']' => Tok::RBracket,
+        ',' => Tok::Comma,
+        other => return Err(format!("unexpected `{other}` in type")),
+    })
+}
+
+/// Reads the word at byte `i` of `s`, and returns where the next token
+/// starts.
+fn word(s: &str, i: usize, toks: &mut Vec<Tok>) -> Result<usize, String> {
+    let rest = s.get(i..).unwrap_or("");
+    let len = rest
+        .find(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '_'))
+        .unwrap_or(rest.len());
+    let word = rest.get(..len).unwrap_or("");
+    let i = i + len;
+    if s.get(i..).is_some_and(|r| r.starts_with("::")) {
+        // `struct outer::(anonymous at ...)`: the qualifier adds nothing
+        // beyond the location that follows.
+        return Ok(i + 2);
+    }
+    if word != "__attribute__" {
+        toks.push(Tok::Ident(word.to_owned()));
+        return Ok(i);
+    }
+    let open = s
+        .get(i..)
+        .and_then(|r| r.find('('))
+        .map(|o| o + i)
+        .ok_or("bad attribute")?;
+    let close = matching_paren(s, open).ok_or("unbalanced attribute")?;
+    let body = s.get(open + 1..close).unwrap_or("");
+    let body = body
+        .trim()
+        .trim_start_matches('(')
+        .trim_end_matches(')')
+        .trim();
+    toks.push(Tok::Attr(body.to_owned()));
+    Ok(close + 1)
 }
 
 #[derive(Debug)]
@@ -791,17 +817,36 @@ impl Parser<'_> {
         self.ctx.int(kind)
     }
 
+    /// The qualifiers after a `*`.
+    fn pointer_quals(&mut self) -> Quals {
+        let mut q = Quals::default();
+        while let Some(Tok::Ident(w)) = self.peek().cloned() {
+            if !Self::qualifier(&w, &mut q) {
+                break;
+            }
+            self.bump();
+        }
+        q
+    }
+
+    /// `[N]` or `[]`.
+    fn array(&mut self) -> Result<Suffix, String> {
+        self.bump();
+        match self.bump() {
+            Some(Tok::RBracket) => Ok(Suffix::Array(None)),
+            Some(Tok::Num(n)) => {
+                self.expect(&Tok::RBracket)?;
+                Ok(Suffix::Array(Some(n)))
+            }
+            _ => Err("variable length array type".into()),
+        }
+    }
+
     fn declarator(&mut self) -> Result<Declarator, String> {
         let mut d = Declarator::default();
         while self.peek() == Some(&Tok::Star) {
             self.bump();
-            let mut q = Quals::default();
-            while let Some(Tok::Ident(w)) = self.peek().cloned() {
-                if !Self::qualifier(&w, &mut q) {
-                    break;
-                }
-                self.bump();
-            }
+            let q = self.pointer_quals();
             d.ptrs.push(q);
         }
         if self.peek() == Some(&Tok::LParen) && self.peek_at(1) == Some(&Tok::Star) {
@@ -812,15 +857,8 @@ impl Parser<'_> {
         loop {
             match self.peek().cloned() {
                 Some(Tok::LBracket) => {
-                    self.bump();
-                    match self.bump() {
-                        Some(Tok::RBracket) => d.suffixes.push(Suffix::Array(None)),
-                        Some(Tok::Num(n)) => {
-                            self.expect(&Tok::RBracket)?;
-                            d.suffixes.push(Suffix::Array(Some(n)));
-                        }
-                        _ => return Err("variable length array type".into()),
-                    }
+                    let s = self.array()?;
+                    d.suffixes.push(s);
                 }
                 Some(Tok::LParen) => {
                     let s = self.params()?;
@@ -932,187 +970,4 @@ pub(crate) fn walk(t: &QualType, f: &mut impl FnMut(&QualType)) {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
-    use super::*;
-
-    pub(crate) fn x86_64() -> Target {
-        Target {
-            char_bits: 8,
-            char_signed: true,
-            short_bits: 16,
-            int_bits: 32,
-            long_bits: 64,
-            long_long_bits: 64,
-            int128_bits: Some(128),
-            bool_bits: 8,
-            pointer_bits: 64,
-            float_bits: 32,
-            double_bits: 64,
-        }
-    }
-
-    fn show(ctx: &mut TypeCtx, s: &str) -> String {
-        ctx.parse(s).to_string()
-    }
-
-    #[test]
-    fn parses_declarators() {
-        let mut c = TypeCtx::new(x86_64());
-        c.add_typedef("size_t", "unsigned long");
-        c.add_typedef("va_list", "struct __va_list_tag[1]");
-        c.add_tag(TagKind::Struct, "bstr");
-        assert_eq!(show(&mut c, "unsigned char"), "unsigned char:u8");
-        assert_eq!(show(&mut c, "char"), "char:i8");
-        assert_eq!(show(&mut c, "long long"), "long long:i64");
-        assert_eq!(
-            show(&mut c, "const size_t *"),
-            "ptr<const unsigned long:u64>"
-        );
-        assert_eq!(
-            show(&mut c, "char *const[3]"),
-            "array<const ptr<char:i8>; 3>"
-        );
-        assert_eq!(show(&mut c, "int (*)[4]"), "ptr<array<int:i32; 4>>");
-        assert_eq!(
-            show(&mut c, "struct bstr (*)(struct bstr, int, ...)"),
-            "ptr<fn(struct bstr, int:i32, ...) -> struct bstr>"
-        );
-        assert_eq!(
-            show(&mut c, "void (*(*)(int))(void)"),
-            "ptr<fn(int:i32) -> ptr<fn() -> void>>"
-        );
-        assert_eq!(show(&mut c, "int ()"), "fn(?) -> int:i32");
-        assert_eq!(
-            show(&mut c, "void (*)(void) __attribute__((noreturn))"),
-            "ptr<fn() -> void noreturn>"
-        );
-        assert_eq!(
-            show(
-                &mut c,
-                "const union mpv_node::(unnamed at ../x/client.h:765:5) *"
-            ),
-            "ptr<const union (anonymous at ../x/client.h:765:5)>"
-        );
-        assert_eq!(show(&mut c, "va_list"), "array<struct __va_list_tag; 1>");
-        assert_eq!(show(&mut c, "_Atomic(bool)"), "_Atomic<_Bool:u8>");
-        assert!(matches!(c.parse("int[n]").ty, Type::Unsupported { .. }));
-        assert!(matches!(
-            c.parse("long double").ty,
-            Type::Unsupported { .. }
-        ));
-        assert!(matches!(c.parse("mystery_t").ty, Type::Unsupported { .. }));
-    }
-
-    #[test]
-    fn prints_c_type_names() {
-        let mut c = TypeCtx::new(x86_64());
-        for s in [
-            "int (*)[4]",
-            "char *const[3]",
-            "void (*(*)(int))(void)",
-            "const char *",
-            "int",
-        ] {
-            let t = c.parse(s);
-            let back = to_c(&t).unwrap();
-            assert_eq!(c.parse(&back), t, "{s} -> {back}");
-        }
-    }
-
-    /// The reason a spelling is refused, or the type it reads as.
-    fn reason(ctx: &mut TypeCtx, s: &str) -> String {
-        match ctx.parse(s).ty {
-            Type::Unsupported { reason, .. } => reason,
-            t => format!("read as {t}"),
-        }
-    }
-
-    #[test]
-    fn names_every_spelling_it_reads() {
-        let mut c = TypeCtx::new(x86_64());
-        assert_eq!(show(&mut c, "__int128"), "__int128:i128");
-        assert_eq!(show(&mut c, "unsigned __int128"), "unsigned __int128:u128");
-        assert_eq!(show(&mut c, "int[]"), "array<int:i32; ?>");
-        assert_eq!(show(&mut c, "int (...)"), "fn(...) -> int:i32");
-        for s in [
-            "volatile int *restrict",
-            "_Bool",
-            "double",
-            "_Atomic(int)",
-            "int (*)(int, ...)",
-        ] {
-            let t = c.parse(s);
-            let back = to_c(&t).unwrap();
-            assert_eq!(c.parse(&back), t, "{s} -> {back}");
-        }
-        assert_eq!(TagKind::from_keyword("class"), None);
-    }
-
-    #[test]
-    fn typedefs_that_conflict_or_loop_are_refused() {
-        let mut c = TypeCtx::new(x86_64());
-        c.add_typedef("same_t", "int");
-        c.add_typedef("same_t", "int");
-        assert_eq!(show(&mut c, "same_t"), "int:i32");
-        for spelling in ["int", "long", "short"] {
-            c.add_typedef("two_t", spelling);
-        }
-        assert_eq!(
-            reason(&mut c, "two_t"),
-            "typedef `two_t` has conflicting definitions: int / long / short"
-        );
-        c.add_typedef("loop_t", "loop_t *");
-        assert_eq!(
-            reason(&mut c, "loop_t"),
-            "typedef `loop_t`: typedef `loop_t` refers to itself"
-        );
-        c.add_tag(TagKind::Struct, "both");
-        c.add_typedef_tag(TagKind::Struct, "both");
-        assert_eq!(
-            reason(&mut c, "struct both"),
-            "`both` names both a tag and a typedef'd anonymous tag"
-        );
-        let mut narrow = TypeCtx::new(Target {
-            int128_bits: None,
-            ..x86_64()
-        });
-        assert_eq!(
-            reason(&mut narrow, "__int128"),
-            "__int128 on a target without it"
-        );
-    }
-
-    #[test]
-    fn malformed_spellings_say_why() {
-        let mut c = TypeCtx::new(x86_64());
-        c.add_typedef("size_t", "unsigned long");
-        for (s, why) in [
-            ("int)", "unexpected RParen after type"),
-            ("_Atomic int", "expected LParen, found Some(Ident(\"int\"))"),
-            ("_Complex double", "`_Complex` types are not represented"),
-            ("size_t int", "type specifiers mixed with a named type"),
-            ("const", "no type specifier"),
-            ("*", "no type specifier"),
-            (
-                "struct *",
-                "expected a tag name after `struct`, found Some(Star)",
-            ),
-            (
-                "signed unsigned",
-                "unrecognised builtin type `signed unsigned`",
-            ),
-            ("short long", "unrecognised builtin type `short long`"),
-            ("void int", "unrecognised builtin type `void int`"),
-            ("int x", "unexpected Ident(\"x\") after type"),
-            ("int (*)(int; ", "unexpected `;` in type"),
-            (
-                "int (*)(int x)",
-                "expected `,` or `)` in parameters, found Some(Ident(\"x\"))",
-            ),
-            ("int __attribute__((packed))", "type attribute `packed`"),
-            ("int __attribute__((x)", "unbalanced attribute"),
-        ] {
-            assert_eq!(reason(&mut c, s), why, "{s}");
-        }
-    }
-}
+pub(crate) mod tests;

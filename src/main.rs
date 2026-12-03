@@ -222,17 +222,7 @@ fn run(cli: Cli) -> Result<String> {
                 cflags_file,
                 link_file,
             };
-            let report = check::run(&picked, &opts, None)?;
-            if let Some(path) = json {
-                std::fs::write(&path, report.json()?)
-                    .with_context(|| format!("writing {}", path.display()))?;
-            }
-            let summary = report.summary();
-            if report.any_disagreement() {
-                write_stdout(&summary)?;
-                bail!("the emitted Lean and the compiled C disagree; see above");
-            }
-            Ok(summary)
+            check_report(&check::run(&picked, &opts, None)?, json.as_deref())
         }
         Command::Dump {
             compile_commands,
@@ -243,28 +233,54 @@ fn run(cli: Cli) -> Result<String> {
         } => {
             let entries = compdb::load(&compile_commands)?;
             let picked = compdb::select(&entries, &select)?;
-            let mut out = String::new();
-            // A header function reached from several files is printed once.
-            let mut printed = std::collections::BTreeSet::new();
-            for e in picked {
-                let loaded = frontend::load(e, !inlines.no_reachable_inlines)?;
-                for f in loaded.tu.functions.iter().filter(|f| f.name == function) {
-                    if !printed.insert((f.def_file.clone(), f.name.clone())) {
-                        continue;
-                    }
-                    if json {
-                        out.push_str(&dump::json(f, &loaded.tu)?);
-                    } else {
-                        out.push_str(&dump::function(f, &loaded.tu));
-                    }
-                }
-            }
-            if out.is_empty() {
-                bail!("no function named `{function}` is defined in the selected files");
-            }
-            Ok(out)
+            run_dump(&picked, &function, !inlines.no_reachable_inlines, json)
         }
     }
+}
+
+/// Writes the check's report as JSON to `json`, if given, and returns its
+/// summary; an error, after printing the summary, when any function
+/// disagrees.
+fn check_report(report: &check::Report, json: Option<&std::path::Path>) -> Result<String> {
+    if let Some(path) = json {
+        std::fs::write(path, report.json()?)
+            .with_context(|| format!("writing {}", path.display()))?;
+    }
+    let summary = report.summary();
+    if report.any_disagreement() {
+        write_stdout(&summary)?;
+        bail!("the emitted Lean and the compiled C disagree; see above");
+    }
+    Ok(summary)
+}
+
+/// Each definition of `function` in `picked`, as text or JSON.
+fn run_dump(
+    picked: &[&compdb::Entry],
+    function: &str,
+    with_inlines: bool,
+    json: bool,
+) -> Result<String> {
+    let mut out = String::new();
+    // A header function reached from several files is printed once.
+    let mut printed = std::collections::BTreeSet::new();
+    for e in picked {
+        let loaded = frontend::load(e, with_inlines)?;
+        for f in loaded.tu.functions.iter().filter(|f| f.name == function) {
+            if !printed.insert((f.def_file.clone(), f.name.clone())) {
+                continue;
+            }
+            if json {
+                out.push_str(&dump::json(f, &loaded.tu)?);
+            } else {
+                out.push_str(&dump::function(f, &loaded.tu));
+            }
+        }
+    }
+    if out.is_empty() {
+        bail!("no function named `{function}` is defined in the selected files");
+    }
+    Ok(out)
 }
 
 fn run_equiv(a: EquivArgs) -> Result<String> {

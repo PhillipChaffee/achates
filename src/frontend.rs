@@ -12,7 +12,7 @@ use crate::ir::{Function, Origin, RecordDef, TranslationUnit};
 use crate::probe;
 use crate::scan;
 use crate::target;
-use crate::types::{RecordKind, TagName, TypeCtx};
+use crate::types::{IntType, RecordKind, TagName, TypeCtx};
 
 #[derive(Debug)]
 pub(crate) struct Loaded {
@@ -73,6 +73,42 @@ fn record_closure(
     records
 }
 
+/// The records, enums and globals the functions use.
+fn used_names(
+    functions: &[Function],
+) -> (
+    BTreeSet<(RecordKind, TagName)>,
+    BTreeSet<TagName>,
+    BTreeSet<String>,
+) {
+    let mut record_keys = BTreeSet::new();
+    let mut enum_names = BTreeSet::new();
+    let mut global_names = BTreeSet::new();
+    for f in functions {
+        for t in scan::types_of(f) {
+            tags_in(t, &mut record_keys, &mut enum_names);
+        }
+        global_names.extend(f.globals.iter().cloned());
+    }
+    (record_keys, enum_names, global_names)
+}
+
+/// The integer type of the enum `n`, as the probes found it, or why there
+/// is none.
+fn underlying(
+    probed: &HashMap<TagName, Result<IntType, String>>,
+    n: &TagName,
+) -> Result<IntType, String> {
+    probed.get(n).cloned().unwrap_or_else(|| {
+        Err(match n {
+            TagName::Anon(_) => {
+                "anonymous enum: clang cannot be asked about a type without a name".into()
+            }
+            _ => "enum never defined in this unit".into(),
+        })
+    })
+}
+
 pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
     let args = compdb::clang_args(entry)?;
     let target = target::query(entry, &args)?;
@@ -122,15 +158,7 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
         functions.push(unit.function(h, origin, file));
     }
 
-    let mut record_keys = BTreeSet::new();
-    let mut enum_names = BTreeSet::new();
-    let mut global_names = BTreeSet::new();
-    for f in &functions {
-        for t in scan::types_of(f) {
-            tags_in(t, &mut record_keys, &mut enum_names);
-        }
-        global_names.extend(f.globals.iter().cloned());
-    }
+    let (mut record_keys, mut enum_names, global_names) = used_names(&functions);
     let mut globals = BTreeMap::new();
     for g in &global_names {
         if let Some(g) = unit.global(g, &is_main) {
@@ -142,15 +170,7 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
     let enums = enum_names
         .into_iter()
         .map(|n| {
-            let u = enum_types.get(&n).cloned().unwrap_or_else(|| {
-                Err(match &n {
-                    TagName::Anon(_) => {
-                        "anonymous enum: clang cannot be asked about a type without a name".into()
-                    }
-                    _ => "enum never defined in this unit".into(),
-                })
-            });
-            let def = unit.enum_def(&n, u);
+            let def = unit.enum_def(&n, underlying(&enum_types, &n));
             (n, def)
         })
         .collect();

@@ -273,6 +273,36 @@ fn messages(stdout: &str, name: &str) -> Messages {
     msgs
 }
 
+/// Why a try with the messages `msgs` and the errors `errors` failed, if
+/// it did.
+fn failure(
+    msgs: &Messages,
+    errors: &[String],
+    tier: &Tier,
+    out: &std::process::Output,
+) -> Option<Failure> {
+    if !errors.is_empty() {
+        return Some(Failure::read(errors));
+    }
+    if msgs.axioms.as_deref().is_some_and(clean_axioms) {
+        None
+    } else if msgs.heartbeats.is_some_and(|h| h > tier.budget) {
+        // Each of the theorems was within the budget; together they are
+        // one proof, and that is not.
+        Some(Failure::Budget {
+            at: "the callees' theorems and the theorem together".into(),
+        })
+    } else if msgs.axioms.is_none() && !out.status.success() {
+        Some(Failure::Stopped(format!(
+            "lean exited with {} and no report: {}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr).trim()
+        )))
+    } else {
+        Some(Failure::Axioms(msgs.axioms.clone().unwrap_or_default()))
+    }
+}
+
 /// One try: `goal` at tier `t`, its file in `work`, Lean run in
 /// `lake_dir`.
 fn attempt(goal: &Goal, t: usize, tier: &Tier, lake_dir: &Path, work: &Path) -> Result<Try> {
@@ -298,25 +328,7 @@ fn attempt(goal: &Goal, t: usize, tier: &Tier, lake_dir: &Path, work: &Path) -> 
         );
     }
     let errors: Vec<String> = msgs.errors.iter().map(|(_, e)| e.clone()).collect();
-    let failure = if errors.is_empty() && msgs.axioms.as_deref().is_some_and(clean_axioms) {
-        None
-    } else if errors.is_empty() && msgs.heartbeats.is_some_and(|h| h > tier.budget) {
-        // Each of the theorems was within the budget; together they are
-        // one proof, and that is not.
-        Some(Failure::Budget {
-            at: "the callees' theorems and the theorem together".into(),
-        })
-    } else if errors.is_empty() && msgs.axioms.is_none() && !out.status.success() {
-        Some(Failure::Stopped(format!(
-            "lean exited with {} and no report: {}",
-            out.status,
-            String::from_utf8_lossy(&out.stderr).trim()
-        )))
-    } else if errors.is_empty() {
-        Some(Failure::Axioms(msgs.axioms.clone().unwrap_or_default()))
-    } else {
-        Some(Failure::read(&errors))
-    };
+    let failure = failure(&msgs, &errors, tier, &out);
     Ok(Try {
         tier: t,
         budget: tier.budget,
@@ -361,71 +373,105 @@ pub(crate) fn run(
     std::fs::create_dir_all(work)?;
     // Lean runs in `lake_dir`, so the files are named absolutely.
     let work = &work.canonicalize()?;
-    let pool = Mutex::new(Pool {
-        queue: first.iter().copied().collect(),
-        running: 0,
-        tries: vec![Vec::new(); goals.len()],
-        error: None,
-    });
-    let wake = Condvar::new();
-    let lock = || pool.lock().unwrap_or_else(PoisonError::into_inner);
+    let shared = Shared {
+        pool: Mutex::new(Pool {
+            queue: first.iter().copied().collect(),
+            running: 0,
+            tries: vec![Vec::new(); goals.len()],
+            error: None,
+        }),
+        wake: Condvar::new(),
+        goals,
+        tiers,
+        next,
+        lake_dir,
+        work,
+    };
     std::thread::scope(|s| {
         for _ in 0..jobs.max(1) {
-            s.spawn(|| {
-                loop {
-                    let job = {
-                        let mut p = lock();
-                        loop {
-                            if p.error.is_some() {
-                                return;
-                            }
-                            if let Some(j) = p.queue.pop_front() {
-                                p.running += 1;
-                                break j;
-                            }
-                            if p.running == 0 {
-                                return;
-                            }
-                            p = wake.wait(p).unwrap_or_else(PoisonError::into_inner);
-                        }
-                    };
-                    let (Some(goal), Some(tier)) = (goals.get(job.goal), tiers.get(job.tier))
-                    else {
-                        lock().running -= 1;
-                        wake.notify_all();
-                        continue;
-                    };
-                    let result = attempt(goal, job.tier, tier, lake_dir, work);
-                    let mut p = lock();
-                    p.running -= 1;
-                    match result {
-                        Ok(t) => {
-                            report(goal, tier, &t);
-                            if let Some(list) = p.tries.get_mut(job.goal) {
-                                list.push(t);
-                                if let Some(n) = next(job.goal, list) {
-                                    // A second try goes first: its theorem
-                                    // has already waited once.
-                                    p.queue.push_front(Job {
-                                        goal: job.goal,
-                                        tier: n,
-                                    });
-                                }
-                            }
-                        }
-                        Err(e) => p.error = Some(e),
-                    }
-                    drop(p);
-                    wake.notify_all();
-                }
-            });
+            s.spawn(|| shared.serve());
         }
     });
-    let p = pool.into_inner().unwrap_or_else(PoisonError::into_inner);
+    let p = shared
+        .pool
+        .into_inner()
+        .unwrap_or_else(PoisonError::into_inner);
     if let Some(e) = p.error {
         return Err(e);
     }
     Ok(p.tries)
+}
+
+/// What the workers of [`run`] share.
+struct Shared<'a> {
+    pool: Mutex<Pool>,
+    wake: Condvar,
+    goals: &'a [Goal],
+    tiers: &'a [Tier],
+    next: &'a (dyn Fn(usize, &[Try]) -> Option<usize> + Sync),
+    lake_dir: &'a Path,
+    work: &'a Path,
+}
+
+impl Shared<'_> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Pool> {
+        self.pool.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// One worker: runs jobs until the queue is empty and nothing runs
+    /// that could add to it, or a try fails.
+    fn serve(&self) {
+        while let Some(job) = self.take() {
+            let (Some(goal), Some(tier)) = (self.goals.get(job.goal), self.tiers.get(job.tier))
+            else {
+                self.lock().running -= 1;
+                self.wake.notify_all();
+                continue;
+            };
+            let result = attempt(goal, job.tier, tier, self.lake_dir, self.work);
+            let mut p = self.lock();
+            p.running -= 1;
+            match result {
+                Ok(t) => {
+                    report(goal, tier, &t);
+                    self.record(&mut p, job.goal, t);
+                }
+                Err(e) => p.error = Some(e),
+            }
+            drop(p);
+            self.wake.notify_all();
+        }
+    }
+
+    /// The next job, once there is one; `None` when the work is over.
+    fn take(&self) -> Option<Job> {
+        let mut p = self.lock();
+        loop {
+            if p.error.is_some() {
+                return None;
+            }
+            if let Some(j) = p.queue.pop_front() {
+                p.running += 1;
+                return Some(j);
+            }
+            if p.running == 0 {
+                return None;
+            }
+            p = self.wake.wait(p).unwrap_or_else(PoisonError::into_inner);
+        }
+    }
+
+    /// Adds the try `t` of the goal `goal`, and queues the next it asks for.
+    fn record(&self, p: &mut Pool, goal: usize, t: Try) {
+        let Some(list) = p.tries.get_mut(goal) else {
+            return;
+        };
+        list.push(t);
+        if let Some(n) = (self.next)(goal, list) {
+            // A second try goes first: its theorem has already waited once.
+            p.queue.push_front(Job { goal, tier: n });
+        }
+    }
 }
 
 fn report(goal: &Goal, tier: &Tier, t: &Try) {

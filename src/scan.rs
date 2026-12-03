@@ -18,22 +18,22 @@ struct Found<'a> {
 }
 
 impl<'a> Found<'a> {
+    fn decl(&mut self, d: &'a Decl) {
+        match d {
+            Decl::Var(v) => {
+                self.types.push(&v.ty);
+                if let Some(e) = &v.init {
+                    self.expr(e);
+                }
+            }
+            Decl::Unsupported(u) => self.unsupported.push(u),
+        }
+    }
+
     fn stmt(&mut self, s: &'a Stmt) {
         match s {
             Stmt::Compound(v) => v.iter().for_each(|s| self.stmt(s)),
-            Stmt::Decl(ds) => {
-                for d in ds {
-                    match d {
-                        Decl::Var(v) => {
-                            self.types.push(&v.ty);
-                            if let Some(e) = &v.init {
-                                self.expr(e);
-                            }
-                        }
-                        Decl::Unsupported(u) => self.unsupported.push(u),
-                    }
-                }
-            }
+            Stmt::Decl(ds) => ds.iter().for_each(|d| self.decl(d)),
             Stmt::Expr(e) | Stmt::Return(Some(e)) => self.expr(e),
             Stmt::If { cond, then, els } => {
                 self.expr(cond);

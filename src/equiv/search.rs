@@ -278,47 +278,8 @@ pub(crate) const ARITH: &str = "arithmetic or unfolding";
 /// * anything else: arithmetic tier 1's closer does not finish, or a
 ///   script step that does not apply.
 pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
-    let stop = |s: &str| Next::Stop(s.to_owned());
-    let bstr = r.args != Args::Scalars;
-    let up = |t: usize| {
-        if t > tier {
-            Next::Tier(t)
-        } else {
-            stop(BUDGET)
-        }
-    };
-    if !r.axioms.is_empty() {
-        return stop(AXIOM);
-    }
-    if let Failure::Axioms(a) = failure {
-        return Next::Stop(format!(
-            "no error, but the theorem's axioms are not Lean's own (or were never reported){}",
-            if a.is_empty() {
-                String::new()
-            } else {
-                format!(": {a}")
-            }
-        ));
-    }
-    if let Failure::Stopped(why) = failure {
-        return Next::Stop(why.clone());
-    }
-    if let CLoop::NoTemplate(why) = &r.c_loop {
-        return Next::Stop(format!("{C_LOOP}: {why}"));
-    }
-    if tier == LOOP || r.c_loop == CLoop::Template {
-        return stop(if matches!(failure, Failure::Budget { .. }) {
-            BUDGET
-        } else {
-            LOOP_SCRIPT
-        });
-    }
-    if tier == TABLES {
-        return stop(if matches!(failure, Failure::Budget { .. }) {
-            BUDGET
-        } else {
-            STATICS
-        });
+    if let Some(n) = final_stop(tier, failure, r) {
+        return n;
     }
     let residual = match failure {
         Failure::Unsolved(res) => Some(res),
@@ -355,6 +316,70 @@ pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
             _ => stop(ARITH),
         };
     }
+    climb(tier, failure, r)
+}
+
+fn stop(s: &str) -> Next {
+    Next::Stop(s.to_owned())
+}
+
+/// The stops that no tier could change: an axiom the theorem rests on, a
+/// run that reported nothing usable, a loop with no template, and the
+/// last tiers of the loop and table shapes.
+fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
+    if !r.axioms.is_empty() {
+        return Some(stop(AXIOM));
+    }
+    match failure {
+        Failure::Axioms(a) => {
+            return Some(Next::Stop(format!(
+                "no error, but the theorem's axioms are not Lean's own (or were never reported){}",
+                if a.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {a}")
+                }
+            )));
+        }
+        Failure::Stopped(why) => return Some(Next::Stop(why.clone())),
+        _ => {}
+    }
+    if let CLoop::NoTemplate(why) = &r.c_loop {
+        return Some(Next::Stop(format!("{C_LOOP}: {why}")));
+    }
+    let budget = matches!(failure, Failure::Budget { .. });
+    if tier == LOOP || r.c_loop == CLoop::Template {
+        return Some(stop(if budget { BUDGET } else { LOOP_SCRIPT }));
+    }
+    if tier == TABLES {
+        return Some(stop(if budget { BUDGET } else { STATICS }));
+    }
+    None
+}
+
+/// The next step when goals that mention memory are left: tier 2 for a
+/// `bstr` or C string argument below it, else a stop that says which
+/// memory.
+fn memory_left(tier: usize, res: &Residual, r: &Reach) -> Next {
+    if r.args != Args::Scalars && tier < 2 {
+        Next::Tier(2)
+    } else if res.memory == Left::CString || r.args == Args::CStrings {
+        stop(CSTR)
+    } else {
+        stop(MEMORY)
+    }
+}
+
+/// The next tier of the plain shapes, from tier 0, 1 or 2.
+fn climb(tier: usize, failure: &Failure, r: &Reach) -> Next {
+    let bstr = r.args != Args::Scalars;
+    let up = |t: usize| {
+        if t > tier {
+            Next::Tier(t)
+        } else {
+            stop(BUDGET)
+        }
+    };
     match failure {
         Failure::Budget { .. } => match (tier, bstr) {
             (0, true) => up(2),
@@ -362,15 +387,7 @@ pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
             (2, true) => Next::Tier(MERGED),
             _ => stop(BUDGET),
         },
-        Failure::Unsolved(res) if res.memory != Left::Nothing => {
-            if bstr && tier < 2 {
-                up(2)
-            } else if res.memory == Left::CString || r.args == Args::CStrings {
-                stop(CSTR)
-            } else {
-                stop(MEMORY)
-            }
-        }
+        Failure::Unsolved(res) if res.memory != Left::Nothing => memory_left(tier, res, r),
         Failure::Unsolved(res) if res.branch && tier == 0 => up(1),
         Failure::Script(_) if bstr && tier < 2 => up(2),
         Failure::Script(line) => Next::Stop(format!("tier {tier}'s script does not apply: {line}")),
