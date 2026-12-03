@@ -344,6 +344,15 @@ elab "call_step" : tactic => withMainContext do
     return
   throwError "call_step: no theorem in the context applies"
 
+/-- A byte of a C string is below 128: it is in a range every byte of which
+passed a test only such bytes pass. -/
+macro "ascii_fact" : tactic => `(tactic| (
+    refine Equiv.Loop.ascii_of_range (f := ?f) (a := ?a) (e := ?e) ?hf ?hr ?h1 ?h2
+    case hr => assumption
+    case hf => assumption
+    case h1 => omega
+    case h2 => omega))
+
 /-- One step on a pointer into a region of the caller's memory, or of the
 Rust side's indexing and index arithmetic. -/
 macro "sym_step_rg" : tactic => `(tactic| first
@@ -390,6 +399,9 @@ macro "sym_step_rg" : tactic => `(tactic| first
   | (rw [Equiv.Loop.usize_pred]; on_goal 2 => loop_arith)
   | (rw [Equiv.Loop.usize_sub _ _ ?h]
      case h => loop_arith)
+  | (rw [Equiv.Loop.toS_cI8_lt _ _ ?ha ?hb]
+     case ha => ascii_fact
+     case hb => ascii_fact)
   | (rw [Equiv.Loop.ofInt64_lt _ _ ?hx0 ?hx1 ?hy0 ?hy1]
      case hx0 => loop_arith
      case hx1 => loop_arith
@@ -491,10 +503,12 @@ elab "head_split" : tactic => withMainContext do
     all_goals (
       try simp only [Bool.not_eq_true, Bool.not_eq_false, Bool.not_eq_eq_eq_not, Bool.not_true,
         Bool.not_false, decide_eq_true_eq, decide_eq_false_iff_not, Equiv.Loop.toS_cI8_beq_lit,
-        Equiv.Loop.u8_eq_ofNat, Nat.reduceLT] at hsplit
+        Equiv.Loop.u8_eq_ofNat, Nat.reduceLT, gt_iff_lt, Aeneas.Std.UScalar.lt_equiv,
+        Aeneas.Std.UScalar.ofNatCore_val_eq, Classical.not_not] at hsplit
       simp only [hsplit, ↓reduceIte, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true,
         if_false, decide_true, decide_false, Equiv.Loop.toS_cI8_beq_lit, Equiv.Loop.u8_eq_ofNat,
-        Nat.reduceLT]
+        Nat.reduceLT, gt_iff_lt, Aeneas.Std.UScalar.lt_equiv, Aeneas.Std.UScalar.ofNatCore_val_eq,
+        eq_self]
       try (have hlt := Equiv.Loop.cat_lt_of_bne hsplit)
       try (have hlt := Equiv.Loop.cat_lt_of_val hsplit (by decide))
       try subst hsplit
@@ -503,6 +517,7 @@ elab "head_split" : tactic => withMainContext do
 /-- One step of the loop tier's symbolic execution: tier 2's, with stores
 to locals kept in normal form (`equiv_loop`) and the region steps. -/
 macro "sym_step_loop" : tactic => `(tactic| first
+    | ((casesm _ ∨ _) <;> (try casesm* _ ∧ _) <;> subst_vars)
     | call_step
     | sym_step_rg
     | (goal_has Equiv.Loop.midx
@@ -656,7 +671,11 @@ macro "loop_leaf" : tactic => `(tactic| (
 /-- Symbolic execution up to the function's end or its next loop. Closes
 the branches that ended; the goals left are at a loop. -/
 macro "loop_run" : tactic => `(tactic| (
-    repeat' ((fail_if_success at_loop); sym_step_loop)
+    repeat' (first
+      | ((fail_if_success at_loop); sym_step_loop)
+      -- At a loop on the C side, with a test the C side took before still
+      -- ahead on the Rust side.
+      | (at_loop; head_split <;> try (exfalso; loop_arith)))
     all_goals try ((fail_if_success at_loop); first | (goal_has Equiv.Pass; pass_leaf) | (goal_lacks Equiv.Pass; loop_leaf))))
 
 /-- What the loop tier does first: names what the `bstr` hypotheses hold
@@ -670,6 +689,22 @@ macro_rules
       simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
       refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩
       simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))
+
+open Lean Elab Tactic Meta in
+/-- Names the parts of a Rust loop state that is a tuple. -/
+elab "destruct_prod" x:ident : tactic => withMainContext do
+  let mut fv ← getFVarId x
+  for _ in [0:8] do
+    let ty ← withMainContext do whnfR (← inferType (.fvar fv))
+    unless ty.isAppOfArity ``Prod 2 do break
+    let g ← getMainGoal
+    let alts ← g.cases fv
+    let some alt := alts[0]? | throwError "destruct_prod: no case"
+    replaceMainGoal [alt.mvarId]
+    let fields : Array Expr := alt.fields
+    match fields[1]? with
+    | some (Expr.fvar f2) => fv := f2
+    | _ => break
 
 /-- The loop rule at the loop the goal's C side starts with: `rf` is the
 Rust loop function of its state, `inv` relates the C loop state and memory
@@ -709,11 +744,13 @@ macro_rules
       (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
       loop_apply (rf := $rf) (inv := $inv) (post := $post) (measure := $mu) (start := $s0)
       case step =>
-        intro _ _ _ hinv
+        intro _ _ s hinv
+        destruct_prod s
+        try simp only [] at hinv
         casesm* ∃ _, _, _ ∧ _
         subst_vars
         rw [$eq:term]
-        simp only [StateT.run_bind, Equiv.except_bind_ok, $xs,*]
+        simp only [StateT.run_bind, Equiv.except_bind_ok, eq_self, ↓reduceIte, $xs,*]
         repeat' sym_step_loop
         all_goals first
           | pass_leaf
