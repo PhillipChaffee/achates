@@ -16,7 +16,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-equiv_budget 4000000 in
+equiv_budget 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_strip_linebreaks` and `rmpv_misc.bstr.bstr_strip_linebreaks`. Shape: bstr arguments, bstr view result. -/
 theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
