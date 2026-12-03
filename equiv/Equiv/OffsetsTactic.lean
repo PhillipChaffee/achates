@@ -140,8 +140,8 @@ macro "sym_step_off" : tactic => `(tactic| first
        case hnb => off_arith
        case hn => off_arith)
     | (rw [Equiv.s_storeBytes]
-       on_goal 2 => (simp only [equiv_mem, Equiv.size_encode_ptr, Equiv.size_encode_uint,
-         Equiv.size_encode_sint, Equiv.size_write, *] <;> omega))
+       on_goal 2 => (simp only [equiv_mem, Equiv.CStr.size_encode_ptr, Equiv.CStr.size_encode_uint,
+         Equiv.CStr.size_encode_sint, Equiv.size_write, *] <;> omega))
     | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
     | (rw [Equiv.s_load]; on_goal 2 => (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
     | (rw [Equiv.s_loadAgg]; on_goal 2 => (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
@@ -220,8 +220,10 @@ macro "leaf_view" : tactic => `(tactic| (
         Equiv.drop_val, Equiv.subslice_val]
       refine ⟨?_, ?_⟩
       · unchanged
-      · with_reducible refine Equiv.isBstr_lit ?_ ?_ ?_
-        · first | (simp only [Equiv.size_write, Array.size_replicate]; done) | assumption
+      · first
+          | with_reducible refine Equiv.isBstr_app ?_ ?_
+          | (with_reducible refine Equiv.isBstr_lit ?_ ?_ ?_
+             · first | (simp only [Equiv.size_write, Array.size_replicate]; done) | assumption)
         · off_arith
         · each_region h =>
             first

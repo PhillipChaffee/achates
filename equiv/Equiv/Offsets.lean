@@ -1,5 +1,6 @@
 import Equiv.Libc
 import Equiv.Port
+import Equiv.CStr
 /-!
 Tier 2: offsets into regions. Pointer arithmetic that stays inside a
 region of the caller's memory, the part of a region from an offset on
@@ -218,52 +219,7 @@ theorem extract_write_other (d : Array MByte) (off : Nat) (bs : Array MByte) (a 
   · rw [getElem?_write, if_neg (by omega)]
   · rfl
 
-theorem size_encode_ptr (p : Ptr) : (CVal.encode p).size = 8 := by
-  cases p <;> simp [CVal.encode, leBytes]
-
-theorem size_encode_uint {w : Nat} (a : UInt w) : (CVal.encode a).size = w / 8 := by
-  simp [CVal.encode, leBytes]
-
-theorem size_encode_sint {w : Nat} (a : SInt w) : (CVal.encode a).size = w / 8 := by
-  simp [CVal.encode, leBytes]
-
-/-- A stored object pointer reads back. -/
-theorem decode_encode_obj (b : Nat) (o : Int) :
-    CVal.decode (α := Ptr) (CVal.encode (Ptr.obj b o)) = .ok (Ptr.obj b o) := by
-  simp [CVal.decode, CVal.encode, Ptr.decode, List.range, List.range.loop]
-  rfl
-
-theorem leBytes_8 (v : Nat) : leBytes 8 v =
-    #[.byte (UInt8.ofNat (v >>> 0)), .byte (UInt8.ofNat (v >>> 8)), .byte (UInt8.ofNat (v >>> 16)),
-      .byte (UInt8.ofNat (v >>> 24)), .byte (UInt8.ofNat (v >>> 32)), .byte (UInt8.ofNat (v >>> 40)),
-      .byte (UInt8.ofNat (v >>> 48)), .byte (UInt8.ofNat (v >>> 56))] := by
-  apply Array.ext
-  · simp [leBytes]
-  · intro i h1 h2
-    simp only [leBytes, Array.size_ofFn] at h1
-    simp only [leBytes, Array.getElem_ofFn]
-    have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
-    rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-
-theorem leNat_8 (b0 b1 b2 b3 b4 b5 b6 b7 : UInt8) :
-    leNat #[.byte b0, .byte b1, .byte b2, .byte b3, .byte b4, .byte b5, .byte b6, .byte b7] =
-      .ok ((((((((0 * 256 + b7.toNat) * 256 + b6.toNat) * 256 + b5.toNat) * 256 + b4.toNat) * 256 +
-        b3.toNat) * 256 + b2.toNat) * 256 + b1.toNat) * 256 + b0.toNat) := rfl
-
-/-- A stored `size_t` reads back. -/
-theorem decode_encode_u64 (a : U64) : CVal.decode (α := U64) (CVal.encode a) = .ok a := by
-  have h : leNat (leBytes 8 a.toNat) = .ok a.toNat := by
-    have := a.bv.isLt
-    rw [leBytes_8, leNat_8]
-    simp only [UInt.toNat, UInt8.toNat_ofNat', Nat.shiftRight_eq_div_pow]
-    congr 1
-    omega
-  change (do pure (UInt.ofNat 64 (← leNat (leBytes 8 a.toNat)))) = _
-  rw [h]
-  change Except.ok (UInt.ofNat 64 a.toNat) = _
-  congr 1
-  cases a
-  simp [UInt.ofNat, UInt.toNat]
+open CStr (size_encode_ptr size_encode_uint size_encode_sint decode_encode_obj decode_encode_u64)
 
 theorem store_ptr (p : Ptr) (v : Ptr) : Mem.store p v = Mem.storeBytes p (CVal.encode v) 8 := rfl
 theorem store_uint {w : Nat} (p : Ptr) (v : UInt w) :
@@ -287,6 +243,23 @@ theorem isBstr_lit {m : Mem} {d : Array MByte} {b : Nat} {o : Int} {x : U64}
   · show CVal.decode (Array.extract _ 8 (8 + 8)) = _
     rw [extract_write_same _ _ _ 8 (size_encode_uint _) (by rw [size_write]; omega),
       decode_encode_u64, hx]
+
+/-- The `bstr` a compound literal builds, once the simplifier has joined
+its two member stores into one run of bytes: a pointer into a region and
+a length that equals the number of bytes viewed. -/
+theorem isBstr_app {m : Mem} {b : Nat} {o : Int} {x : U64}
+    {ys : List Aeneas.Std.U8} (hx : x = UInt.ofNat 64 ys.length)
+    (hr : Region m (.obj b o) ys) :
+    (CVal.encode (Ptr.obj b o) ++ CVal.encode x).size = 16 ∧
+      ∃ p, Agg.get Ptr ⟨CVal.encode (Ptr.obj b o) ++ CVal.encode x⟩ 0 = .ok p ∧
+        Agg.get U64 ⟨CVal.encode (Ptr.obj b o) ++ CVal.encode x⟩ 8 =
+          .ok (UInt.ofNat 64 ys.length) ∧ Region m p ys := by
+  refine ⟨by simp [size_encode_ptr, size_encode_uint], .obj b o, ?_, ?_, hr⟩
+  · show CVal.decode (α := Ptr) ((CVal.encode (Ptr.obj b o) ++ CVal.encode x).extract 0 (0 + 8)) = _
+    rw [CStr.extract_append_left _ _ _ (size_encode_ptr _), decode_encode_obj]
+  · show CVal.decode (α := U64) ((CVal.encode (Ptr.obj b o) ++ CVal.encode x).extract 8 (8 + 8)) = _
+    rw [CStr.extract_append_right _ _ _ _ (size_encode_ptr _)
+      (by rw [size_encode_ptr, size_encode_uint]), decode_encode_u64, hx]
 
 /-- The `n` bytes of a region from an offset on, while they stay inside
 it: the C side of a Rust `&s[k..k + n]`. -/
