@@ -220,7 +220,7 @@ macro "leaf_view" : tactic => `(tactic| (
         Equiv.drop_val, Equiv.subslice_val]
       refine ⟨?_, ?_⟩
       · unchanged
-      · refine Equiv.isBstr_lit ?_ ?_ ?_
+      · with_reducible refine Equiv.isBstr_lit ?_ ?_ ?_
         · simp only [Equiv.size_write, Array.size_replicate]
         · off_arith
         · each_region h =>
