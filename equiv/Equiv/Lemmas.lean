@@ -2,6 +2,7 @@ import Equiv.Tactic
 import Equiv.Libc
 import Equiv.Port
 import Equiv.Budget
+import Equiv.CStr
 import Misc
 /-!
 Tier 2: general lemmas, each proved once, and the tactic that uses them.
@@ -67,7 +68,18 @@ elab "subst_var_eq " h:ident : tactic => withMainContext do
     if a.isFVar && b.isFVar then
       liftMetaTactic fun g => do return [(← substCore g d.fvarId (symm := true)).2]
 
-macro "frame" : tactic => `(tactic| (intro i hi; simp (disch := first | omega | (simp only [Array.size_push, Array.size_modify]; omega)) only [Array.getElem?_modify, Equiv.ite_of_not, Option.some.injEq, Array.getElem?_eq_getElem, Array.getElem_push_lt, Array.getElem_modify]))
+/-- The caller's blocks are kept by the pushes and the changes to later
+blocks that made the current memory (`Equiv.CStr.Kept`), one lemma for each. -/
+macro "frame_kept" : tactic => `(tactic| (
+  refine Equiv.CStr.kept_frame ?_
+  try dsimp only
+  repeat' (first
+    | (with_reducible apply Equiv.CStr.kept_push)
+    | ((with_reducible apply Equiv.CStr.kept_modify); on_goal 2 => omega)
+    | (with_reducible exact Equiv.CStr.kept_refl _))
+  done))
+
+macro "frame" : tactic => `(tactic| first | frame_kept | (intro i hi; simp (disch := first | omega | (simp only [Array.size_push, Array.size_modify]; omega)) only [Array.getElem?_modify, Equiv.ite_of_not, Option.some.injEq, Array.getElem?_eq_getElem, Array.getElem_push_lt, Array.getElem_modify]))
 
 macro "len_omega" : tactic => `(tactic| ((try simp only [Aeneas.Std.Slice.length] at *) <;> omega))
 
@@ -96,6 +108,7 @@ elab "region_facts" : tactic => withMainContext do
       let b ← Term.exprToSyntax regions[j]!
       evalTactic (← `(tactic| try have := Equiv.region_same' $a $b (by place) (by place) (by len_omega)))
       evalTactic (← `(tactic| try have := Equiv.region_end_or $a $b (by len_omega) (by assumption)))
+      evalTactic (← `(tactic| try have := Equiv.region_end_or $b $a (by len_omega) (by assumption)))
 
 macro "unchanged" : tactic => `(tactic| (
   refine ⟨?_, ?_, ?_⟩
@@ -108,6 +121,22 @@ macro "unchanged" : tactic => `(tactic| (
     simp only [Array.size_modify, Array.size_push] at hi
     simp only [Array.getElem_modify]
     split_ifs <;> simp_all [Equiv.kill] <;> omega))
+
+/-- `unchanged` in one pass over the final memory, with one lemma for each
+push, store and `kill` (`Equiv.CStr.Fr`); its cost does not grow with what
+the stores wrote. -/
+macro "unchanged_live" : tactic => `(tactic| (
+  apply Equiv.CStr.unchanged_of_fr
+  · try dsimp only
+    repeat' (first
+      | (with_reducible apply Equiv.CStr.fr_push)
+      | ((with_reducible apply Equiv.CStr.fr_kill); on_goal 2 => omega)
+      | ((with_reducible apply Equiv.CStr.fr_modify)
+         on_goal 2 => omega
+         on_goal 2 => (intro _; rfl))
+      | (with_reducible exact Equiv.CStr.fr_refl _))
+  · try simp only [Nat.add_assoc, Nat.reduceAdd, Nat.add_sub_cancel_left, Nat.sub_self, Nat.zero_add]
+    first | rfl | decide))
 
 /-- One step of symbolic execution of the C side's memory operations on
 the caller's memory extended by the call's locals, or of the Rust side's
@@ -245,6 +274,19 @@ macro "leaf_bool" : tactic => `(tactic| (
       rw [Bool.eq_iff_iff]
       simp only [decide_eq_true_eq]
       constructor <;> intro _ <;> (try simp only [equiv_nat] at *) <;> bvk))
+/-- One use of the `strlen` lemma: the C model's at a C string of the
+caller's memory (`cstr_intro` gave its content). -/
+macro "sym_step_cstr" : tactic => `(tactic| (
+    rw [Equiv.run_strlen (Equiv.nulAt_frame ?hn ?f)]
+    case hn => assumption
+    case f => frame))
+
+/-- A `bstr` result the C side built in a local from the pointer and the
+length of a region of the caller's memory. -/
+macro "bstr_result" : tactic => `(tactic| (
+    refine Equiv.CStr.isBstr_mk (Equiv.region_frame (m := ?m0) ?r ?f)
+    case r => assumption
+    case f => frame))
 
 /-- Closes the leaves symbolic execution leaves: both sides returned, or
 both stopped. `rfl` is tried at reducible transparency only: at default
@@ -255,7 +297,9 @@ macro "leaf_close" : tactic => `(tactic| (
       all_goals simp only [Equiv.agree_ok_ok, Equiv.agree_ok_fail, Equiv.agree_err_ok,
         Equiv.agree_err_fail, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok, Equiv.Stop, Equiv.Undefined]
       all_goals try refine ⟨?_, ?_⟩
+      all_goals try unchanged_live
       all_goals try unchanged
+      all_goals try bstr_result
       all_goals try simp only [Aeneas.Std.Slice.len_val, Equiv.len_bv, Aeneas.Std.Slice.length,
         Aeneas.Std.UScalar.val] at *
       all_goals try simp only [equiv_unfold]
@@ -267,8 +311,9 @@ macro "leaf_close" : tactic => `(tactic| (
 /-- What tier 2 does first: take the representation hypotheses apart, add
 the length bounds, take fuel 0 and unfold both sides. -/
 macro "tier2_intro" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
-      unfold Equiv.IsBstr at *
-      casesm* _ ∧ _, ∃ _, _
+      cstr_intro
+      try unfold Equiv.IsBstr at *
+      try casesm* _ ∧ _, ∃ _, _
       add_len_bounds
       simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
       refine ⟨0, fun _ _ => ?_⟩
@@ -282,5 +327,5 @@ syntax "equiv_tier2" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_tier2 [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*]
-      repeat' (first | sym_step_memcmp | sym_step_eq | sym_step_byte | sym_step_mem | sym_stuck_abort)
+      repeat' (first | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_byte | sym_step_mem | sym_stuck_abort)
       leaf_close))

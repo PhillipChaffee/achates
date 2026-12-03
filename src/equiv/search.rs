@@ -42,7 +42,7 @@ pub(crate) enum Args {
     /// Scalars only, in and out.
     #[default]
     Scalars,
-    /// C strings, no `bstr` argument; no script takes `IsCStr` apart.
+    /// C strings, no `bstr` argument; tier 2's script takes `IsCStr` apart.
     CStrings,
     /// A `bstr` argument, which tier 2's script takes apart.
     Bstrs,
@@ -66,18 +66,16 @@ pub(crate) struct Reach {
 
 /// The tier a theorem's first try runs at.
 ///
-/// * A `bstr` argument: tier 2, the only script that takes `IsBstr` apart
-///   and executes the C side's memory.
+/// * A `bstr` or C string argument: tier 2, the only script that takes
+///   `IsBstr` and `IsCStr` apart and executes the C side's memory.
 /// * Only scalars, and no `if`, `match` or bind on either side: tier 0,
 ///   since there is nothing to split.
-/// * Otherwise tier 1: scalars with branches, and the C-string-only
-///   shapes, where tier 2's script cannot start (it needs a `bstr`
-///   hypothesis) and tier 1 gets furthest.
+/// * Otherwise tier 1: scalars with branches.
 pub(crate) fn predict(r: &Reach) -> usize {
     match r.args {
-        Args::Bstrs => 2,
+        Args::Bstrs | Args::CStrings => 2,
         Args::Scalars if !r.branches => 0,
-        Args::Scalars | Args::CStrings => 1,
+        Args::Scalars => 1,
     }
 }
 
@@ -184,7 +182,7 @@ pub(crate) const C_LOOP: &str = "loop: a C loop needs a fuel bound and an invari
 pub(crate) const RUST_LOOP: &str = "loop: a Rust recursion needs an induction";
 pub(crate) const STATICS: &str = "memory: static tables against Aeneas constants";
 pub(crate) const CSTR: &str =
-    "memory: a C string argument (no script takes `IsCStr` apart; `strlen` has no lemma)";
+    "memory: a C string argument (a use of it tier 2's C string rules do not cover)";
 pub(crate) const MEMORY: &str = "memory correspondence";
 pub(crate) const BUDGET: &str = "budget: out of heartbeats at the top tier for its shape";
 pub(crate) const ARITH: &str = "arithmetic or unfolding";
@@ -196,18 +194,18 @@ pub(crate) const ARITH: &str = "arithmetic or unfolding";
 /// a static table. Then the failure itself:
 ///
 /// * out of heartbeats at tier 0, which does not split: tier 1, whose
-///   leaves are smaller (tier 2 with a `bstr` argument); at tier 1 with a
-///   `bstr` argument: tier 2; otherwise this was the top tier for the
-///   theorem's shape;
-/// * goals left that mention memory: tier 2 if there is a `bstr`
-///   argument and it was not tried; else a C string, or a memory form
-///   tier 2 does not cover;
+///   leaves are smaller (tier 2 with a `bstr` or C string argument); at
+///   tier 1 with such an argument: tier 2; otherwise this was the top
+///   tier for the theorem's shape;
+/// * goals left that mention memory: tier 2 if there is a `bstr` or C
+///   string argument and it was not tried; else a C string, or a memory
+///   form tier 2 does not cover;
 /// * goals left with an `if` or `match` after tier 0: tier 1;
 /// * anything else: arithmetic tier 1's closer does not finish, or a
 ///   script step that does not apply.
 pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
     let stop = |s: &str| Next::Stop(s.to_owned());
-    let bstr = r.args == Args::Bstrs;
+    let bstr = r.args != Args::Scalars;
     let up = |t: usize| {
         if t > tier {
             Next::Tier(t)
@@ -303,7 +301,7 @@ mod tests {
         // `bstrcmp`, `bstr_startswith`.
         assert_eq!(predict(&bstr()), 2);
         // C strings only (`bstr0`, `mp_natural_sort_cmp`).
-        assert_eq!(predict(&cstr_only()), 1);
+        assert_eq!(predict(&cstr_only()), 2);
         // A loop does not change the start: the first try is what tells.
         let looping = Reach {
             c_loops: true,
@@ -382,8 +380,8 @@ mod tests {
             ("bstrcspn", 2, bstr_loop, Next::Stop(C_LOOP.into())),
             // Only `memcmp_loop`, which tier 2 has: another memory form.
             ("bstr_endswith", 2, bstr(), Next::Stop(MEMORY.into())),
-            // A C string and no `bstr`: tier 2 cannot start.
-            ("bstr0", 1, cstr_only(), Next::Stop(CSTR.into())),
+            // A C string left by tier 1: tier 2 takes `IsCStr` apart.
+            ("bstr0", 1, cstr_only(), Next::Tier(2)),
         ];
         for (thm, tier, r, want) in cases {
             assert_eq!(decide(tier, &failure(thm, tier), &r), want, "{thm}");
