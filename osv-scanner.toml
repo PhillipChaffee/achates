@@ -1,0 +1,9 @@
+# foldhash (a hashbrown dependency, reached through serde_json's
+# preserve_order) is under Zlib, a permissive license that full-lint's
+# shared allow-list does not name. deny.toml allows Zlib, and its
+# deny-licenses gate still checks this crate.
+[[PackageOverrides]]
+name = "foldhash"
+ecosystem = "crates.io"
+license.ignore = true
+reason = "Zlib is permissive; deny.toml allows it and cargo-deny checks it"
