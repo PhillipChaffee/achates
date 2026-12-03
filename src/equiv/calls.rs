@@ -68,10 +68,12 @@ impl Summary {
             ..
         } = self;
         let mut s = format!("have h_{name} {binders} : {statement} := by\n");
+        // A name the statement binds again already hides the caller's.
         let own: Vec<String> = passed
             .iter()
             .filter(|(_, k)| *k != Passed::Scalar)
             .map(|(n, _)| format!("h_{n}"))
+            .filter(|h| !binders.contains(&format!("({h} : ")))
             .collect();
         if !own.is_empty() {
             let _ = writeln!(s, "  clear {}", own.join(" "));
@@ -221,6 +223,56 @@ pub(crate) fn count(
     Ok(s)
 }
 
+/// The script of a function with no loop of its own whose work is calls
+/// of functions that have theorems (`summaries`), one of them with a loop
+/// (`bstr_find0`): the steps between the calls are run on the C side
+/// alone, and the fuel that suffices is chosen at each call, where the
+/// callee's arguments are known.
+pub(crate) fn chain(
+    c: &Def,
+    passed: &[(String, Passed)],
+    summaries: &[Summary],
+    c_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
+    if c.recursive() || c.body.contains("Fuel.mk") {
+        return Err("the function has a loop of its own".to_owned());
+    }
+    let called = callees(c, c_defs);
+    let missing: Vec<&str> = called
+        .iter()
+        .filter(|n| {
+            !summaries
+                .iter()
+                .any(|s| n.ends_with(&format!(".{}", s.name)))
+        })
+        .map(String::as_str)
+        .collect();
+    if called.is_empty() || !missing.is_empty() {
+        return Err(if called.is_empty() {
+            "the function calls no function".to_owned()
+        } else {
+            format!("no theorem to use as a step for `{}`", missing.join("`, `"))
+        });
+    }
+    let mut s = String::new();
+    for h in summaries {
+        s.push_str(&h.have(passed));
+    }
+    for (n, k) in passed {
+        match k {
+            Passed::Bstr => {
+                let _ = writeln!(s, "bstr_cases h_{n}");
+            }
+            Passed::CStr => {
+                let _ = writeln!(s, "cstr_cases h_{n}");
+            }
+            Passed::Scalar => {}
+        }
+    }
+    s.push_str("ev_run [UNFOLD] 0\nloop_run");
+    Ok(s)
+}
+
 /// The script of [`count`] after the callee theorems: the loop rule with
 /// its invariant.
 fn count_rule(first: &str, passed: &[(String, Passed)], r_loop: &str) -> String {
@@ -363,6 +415,93 @@ mod tests {
         assert!(e.contains("not the copies of the `bstr` arguments"), "{e}");
         let e = script_of(&[("haystack", Passed::Bstr), ("needle", Passed::CStr)], &hs);
         assert!(e.unwrap_err().contains("only `bstr` arguments"));
+    }
+
+    /// A function without a loop that calls two functions.
+    const CHAIN: &str = "namespace Misc.Misc.Bstr_h\n\n\
+        def bstr0 (fuel : Nat) (s : Ptr) : M Agg := do\n  pure s\n\n\
+        def bstr_find (fuel : Nat) (haystack : Agg) (needle : Agg) : M I32 := do\n  \
+        pure (0 : I32)\n\n\
+        def bstr_find0 (fuel : Nat) (haystack : Agg) (needle : Ptr) : M I32 := do\n  \
+        let t2 : Agg ← Misc.Bstr_h.bstr0 fuel needle\n  \
+        let t3 : I32 ← Misc.Bstr_h.bstr_find fuel haystack t2\n  \
+        return t3\n\n\
+        end Misc.Misc.Bstr_h\n";
+
+    fn chain_of(hs: &[Summary]) -> Result<String, String> {
+        let c_defs = defs(CHAIN);
+        let c = c_defs
+            .get("Misc.Misc.Bstr_h.bstr_find0")
+            .ok_or("no C definition")?;
+        let passed = [
+            ("haystack".to_owned(), Passed::Bstr),
+            ("needle".to_owned(), Passed::CStr),
+        ];
+        chain(c, &passed, hs, &c_defs)
+    }
+
+    fn chain_summaries() -> Vec<Summary> {
+        let theorem = |name: &str, binders: &str| {
+            let text = format!(
+                "theorem {name} (m : Achates.Mem) {binders} :\n    Equiv.Equal R\n      \
+                 (fun fuel => C) m\n      (R) := by\n  TACTIC\n"
+            );
+            Summary::of(name, &text, "prove_it".to_owned(), Vec::new(), "r")
+        };
+        [
+            theorem("bstr0", "(s : Achates.Ptr) (h_s : Equiv.IsCStr m s s_s)"),
+            theorem(
+                "bstr_find",
+                "(h_haystack : Equiv.IsBstr m haystack s_haystack) (h_needle : Equiv.IsBstr m \
+                 needle s_needle)",
+            ),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    }
+
+    #[test]
+    fn a_function_of_calls_alone_runs_them_as_steps() {
+        let s = chain_of(&chain_summaries()).unwrap_or_default();
+        let lines: Vec<&str> = s.lines().collect();
+        // The first theorem does not bind the caller's names, the second
+        // hides them.
+        assert_eq!(
+            lines.get(1..3),
+            Some(["  clear h_haystack h_needle", "  prove_it"].as_slice())
+        );
+        assert_eq!(
+            lines.get(3..),
+            Some(
+                [
+                    "have h_bstr_find (m : Achates.Mem) (h_haystack : Equiv.IsBstr m haystack \
+                     s_haystack) (h_needle : Equiv.IsBstr m needle s_needle) : Equiv.Equal R (fun \
+                     fuel => C) m (R) := by",
+                    "  prove_it",
+                    "bstr_cases h_haystack",
+                    "cstr_cases h_needle",
+                    "ev_run [UNFOLD] 0",
+                    "loop_run"
+                ]
+                .as_slice()
+            )
+        );
+    }
+
+    #[test]
+    fn a_chain_needs_a_theorem_for_every_call_and_no_loop_of_its_own() {
+        let hs = chain_summaries();
+        let e = chain_of(hs.get(..1).unwrap_or_default()).unwrap_err();
+        assert!(e.contains("no theorem to use as a step for"), "{e}");
+        let c_defs = defs(C);
+        let e = c_defs
+            .get("Misc.Misc.Bstr_c.bstr_find")
+            .map(|c| chain(c, &[], &summaries(), &c_defs));
+        assert_eq!(
+            e,
+            Some(Err("the function has a loop of its own".to_owned()))
+        );
     }
 
     #[test]

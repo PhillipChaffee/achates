@@ -360,6 +360,10 @@ impl Sides {
             .collect();
         let mut folded: BTreeSet<String> =
             summaries.iter().flat_map(|h| h.unfold.clone()).collect();
+        if let Ok(s) = calls::chain(c_def, passed, &summaries, &self.c_defs) {
+            reach.c_loop = CLoop::Template;
+            return Some((s, folded));
+        }
         let nested = match walks::script(c_def, rust, passed, &summaries, &self.r_defs) {
             Ok(s) => {
                 reach.c_loop = CLoop::Template;
