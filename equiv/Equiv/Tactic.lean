@@ -1,4 +1,5 @@
 import Equiv.Simp
+import Equiv.Rotl
 /-!
 The fixed tactic scripts of the proof tiers. The generator writes one of
 these as the proof of every theorem, with the names of the definitions to
