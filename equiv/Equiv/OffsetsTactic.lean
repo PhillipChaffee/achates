@@ -59,20 +59,6 @@ macro "off_arith" : tactic => `(tactic| (
   off_simp <;> usize_cases lia))
 
 open Lean Elab Tactic Meta in
-/-- Runs `t` with at most `n` thousand heartbeats, and fails as any tactic
-fails when they run out: a decision procedure asked a question whose answer
-may be no can then give up at a known cost. -/
-elab "within " n:num " => " t:tacticSeq : tactic => do
-  let init ← IO.getNumHeartbeats
-  let s ← saveState
-  try
-    withTheReader Core.Context
-      (fun c => { c with maxHeartbeats := n.getNat * 1000 * 1000, initHeartbeats := init }) (evalTactic t)
-  catch e =>
-    s.restore
-    throwError "within: failed or out of budget: {e.toMessageData}"
-
-open Lean Elab Tactic Meta in
 /-- Runs `t h` for each region hypothesis `h` until one succeeds. -/
 elab "each_region " h:ident " => " t:tacticSeq : tactic => withMainContext do
   let lctx ← getLCtx
