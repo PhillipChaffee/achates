@@ -10,6 +10,7 @@
 //! is reported, never guessed.
 
 mod cache;
+mod calls;
 mod lean;
 mod loops;
 mod prove;
@@ -176,8 +177,8 @@ struct Sides {
     r_defs: BTreeMap<String, Def>,
     protos: BTreeMap<(String, String), Proto>,
     r_prefix: String,
-    /// The C file and name of each emitted function, by its Lean name.
-    emitted: BTreeMap<String, (String, String)>,
+    /// The `status.json` entry of each C function, by its Lean name.
+    emitted: BTreeMap<String, Value>,
 }
 
 impl Sides {
@@ -198,10 +199,7 @@ impl Sides {
             r_prefix,
             emitted: status
                 .iter()
-                .filter_map(|e| {
-                    let get = |k: &str| e.get(k).and_then(Value::as_str).map(str::to_owned);
-                    Some((get("lean")?, (get("file")?, get("function")?)))
-                })
+                .filter_map(|e| Some((e.get("lean")?.as_str()?.to_owned(), e.clone())))
                 .collect(),
         })
     }
@@ -287,26 +285,39 @@ impl Sides {
     }
 
     /// The theorem of the emitted C function `lean_name`, to use as a
-    /// step where a caller calls it: only for a function of scalars
-    /// without loops, static objects or axioms on the Rust side, which
-    /// the tiers for such functions prove where it is stated.
-    fn summary(&self, lean_name: &str) -> Option<walks::Summary> {
-        let (file, c_name) = self.emitted.get(lean_name)?;
-        let rust = format!("{}.{}.{}", self.r_prefix, stem(file), snake(c_name));
-        let base = file.rsplit('/').next().unwrap_or(file).to_owned();
-        let c_def = self.c_defs.get(lean_name)?;
-        let proto = self.protos.get(&(base, c_name.clone()))?;
-        let r_def = self.r_defs.get(&rust).filter(|d| !d.axiom)?;
-        let Reached { c, r, reach, .. } = self.reached(lean_name, &rust);
-        if reach.c_loop != CLoop::None || reach.reads_statics || !reach.axioms.is_empty() {
+    /// step where a caller calls it, with the tactic that proves it: the
+    /// one its own search would start with. None for a function without
+    /// a theorem, or with one that takes more than its arguments (static
+    /// objects, the layout's answers, axioms of the Rust side), or whose
+    /// loop no template takes.
+    fn summary(&self, lean_name: &str) -> Option<calls::Summary> {
+        let (row, goal) = self.pair(self.emitted.get(lean_name)?);
+        let (goal, reach) = goal?;
+        let plain = !reach.reads_statics && reach.axioms.is_empty() && !row.adjacency;
+        if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_)) {
             return None;
         }
-        let thm = lean_name.rsplit('.').next().unwrap_or(lean_name);
-        let st = shape::statement(thm, c_def, proto, r_def, false, false, "TACTIC").ok()?;
-        if st.bstr_arg || st.cstr_arg {
-            return None;
-        }
-        walks::Summary::of(thm, &st.text, self.unfold(&c, &r), &rust)
+        let rust = row.rust?;
+        let tiers = search::tiers();
+        let first = search::predict(&reach);
+        let list = goal.unfold.join(", ");
+        let tactic = |t: usize| {
+            let script = goal.script.as_deref().unwrap_or("skip");
+            let tier = tiers.get(t)?;
+            Some(
+                tier.tactic
+                    .replace("SCRIPT", script)
+                    .replace("UNFOLD", &list),
+            )
+        };
+        // A scalar tier's script, and the next one's where it stops.
+        let tactic = match (tactic(first)?, first) {
+            (t, 0 | 1) => format!("first | {t} | {}", tactic(first + 1)?),
+            (t, _) => t,
+        };
+        // Everything the callee reaches stays folded in the caller.
+        let Reached { c, r, .. } = self.reached(lean_name, &rust);
+        calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)
     }
 
     /// The loop script of a theorem whose C side has a loop, if a
@@ -338,26 +349,34 @@ impl Sides {
             }
             Err(why) => why,
         };
-        // A loop with loops inside it: the functions it calls stay folded
-        // and their theorems are steps.
-        let summaries: Vec<walks::Summary> = walks::callees(c_def, &self.c_defs)
+        if special.is_some() {
+            reach.c_loop = CLoop::NoTemplate(why);
+            return None;
+        }
+        // The functions it calls stay folded and their theorems are steps.
+        let summaries: Vec<calls::Summary> = calls::callees(c_def, &self.c_defs)
             .iter()
             .filter_map(|n| self.summary(n))
             .collect();
-        let walk = special.map_or_else(
-            || walks::script(c_def, rust, passed, &summaries, &self.r_defs),
-            |what| Err(what.to_owned()),
-        );
-        match walk {
+        let mut folded: BTreeSet<String> =
+            summaries.iter().flat_map(|h| h.unfold.clone()).collect();
+        let nested = match walks::script(c_def, rust, passed, &summaries, &self.r_defs) {
             Ok(s) => {
                 reach.c_loop = CLoop::Template;
-                let mut folded: BTreeSet<String> =
-                    summaries.into_iter().flat_map(|h| h.unfold).collect();
                 folded.insert(format!("{}.clib.cstr_at", self.r_prefix));
+                return Some((s, folded));
+            }
+            Err(nested) => nested,
+        };
+        match calls::count(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs) {
+            Ok(s) => {
+                reach.c_loop = CLoop::Template;
                 Some((s, folded))
             }
-            Err(nested) => {
-                reach.c_loop = CLoop::NoTemplate(format!("{why}; with loops inside: {nested}"));
+            Err(called) => {
+                reach.c_loop = CLoop::NoTemplate(format!(
+                    "{why}; with loops inside: {nested}; with calls as steps: {called}"
+                ));
                 None
             }
         }

@@ -6,6 +6,7 @@ import Equiv.LoopRegion
 import Equiv.LoopCStr
 import Equiv.LoopLibc
 import Equiv.LoopWalk
+import Equiv.LoopFrame
 /-!
 The loop tier's script: symbolic execution as tier 2 does it, the loop rule
 (`Equiv.forIn_agree`) at every C loop with the invariant the generator
@@ -241,7 +242,7 @@ macro "cstr_cases" h:ident : tactic => do
 
 open Lean Elab Tactic Meta in
 /-- Adds `s.val.length < 2 ^ usize bits` for every slice `s` in the context. -/
-elab "add_usize_bounds" : tactic => do
+elab "add_usize_bounds" : tactic => withMainContext do
   let lctx ← getLCtx
   for d in lctx do
     if d.isImplementationDetail then continue
@@ -277,11 +278,36 @@ macro "loop_arith" : tactic => `(tactic| first
      first | done | omega)
   | bvk)
 
+open Lean Elab Tactic Meta in
+/-- Closes `Unchanged m₀ m'` with the hypothesis that says so for a memory
+`m₀` in normal form (the caller's memory and the function's locals), where
+the context also has hypotheses about the memories in between. -/
+elab "unchanged_from_start" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t ← instantiateMVars (← g.getType)
+  let mut found : Option Expr := none
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty := (← instantiateMVars d.type).consumeMData
+    unless ty.isAppOfArity ``Equiv.Unchanged 2 do continue
+    if (ty.getArg! 0).isFVar then continue
+    if ← withReducible (isDefEq t ty) then found := some d.toExpr
+  match found with
+  | some e => g.assign e; replaceMainGoal []
+  | none => throwError "unchanged_from_start: no hypothesis"
+
 /-- The caller's blocks in the current memory: by its normal form, or from
 `Unchanged`. -/
 macro "loop_frame" : tactic => `(tactic| first
   | (exact Equiv.unchanged_frame (by assumption))
-  | (frame; done))
+  | (frame; done)
+  | (refine' Equiv.Loop.frame_unchanged ?hU ?hf
+     case hU => unchanged_from_start
+     case hf => frame))
+
+/-- An argument of a callee is a `bstr`: a local's value, whose bytes are a
+region of the caller's memory. -/
+syntax "bstr_arg" : tactic
 
 open Lean Elab Tactic Meta in
 /-- A step at a call of a function that has a theorem in the context (a
@@ -320,7 +346,34 @@ elab "call_step" : tactic => withMainContext do
     let both := (body.getArg! 5).getAppFn.constName? == rf && rf.isSome
     let h := mkIdent d.userName
     let holes : Array (TSyntax `term) := Array.replicate n (← `(_))
-    if both then
+    -- The theorem's hypotheses about its arguments (`IsBstr`, `IsCStr`)
+    -- are goals of their own.
+    let props ← forallTelescope ty fun xs _ => xs.mapM fun x => do
+      return (← inferType (← inferType x)).isProp
+    if both && props.any id then
+      let mut args : Array (TSyntax `term) := #[]
+      let mut names : Array Ident := #[]
+      for p in props do
+        if p then
+          let nm := mkIdent (Name.mkSimple s!"harg{names.size}")
+          names := names.push nm
+          args := args.push (← `(?$nm))
+        else args := args.push (← `(_))
+      evalTactic (← `(tactic|
+        first
+          | refine' Equiv.pass_bind_eqr ?he
+              (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?hk
+          | refine' Equiv.agree_bind_eqr ?he
+              (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?hk))
+      -- The Rust call is the theorem's: this fixes the slices.
+      evalTactic (← `(tactic|
+        case he =>
+          try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
+          rfl))
+      for nm in names do
+        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg))
+      evalTactic (← `(tactic| case' hk => intro _ _ _ hreq hq))
+    else if both then
       evalTactic (← `(tactic|
         first
           | refine Equiv.pass_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _) ?_
@@ -377,21 +430,21 @@ macro "sym_step_rg" : tactic => `(tactic| first
   | rw [Equiv.Loop.cstr_at_eq]
   | (rw [Equiv.Loop.rg_load ?r ?f _ ?h0 ?h1]
      case r => assumption
-     case f => frame
+     case f => loop_frame
      case h0 => loop_arith
      case h1 => loop_arith)
   | (rw [Equiv.Loop.rg_load0 ?r ?f ?h1]
      case r => assumption
-     case f => frame
+     case f => loop_frame
      case h1 => loop_arith)
   | (rw [Equiv.Loop.rg_add ?r ?f _ _ _ ?h0 ?h1]
      case r => assumption
-     case f => frame
+     case f => loop_frame
      case h0 => loop_arith
      case h1 => loop_arith)
   | (rw [Equiv.Loop.rg_add0 ?r ?f _ _ ?h0 ?h1]
      case r => assumption
-     case f => frame
+     case f => loop_frame
      case h0 => loop_arith
      case h1 => loop_arith)
   | (rw [Equiv.index_ok]; on_goal 2 => loop_arith)
@@ -412,18 +465,18 @@ macro "sym_step_rg" : tactic => `(tactic| first
      case h1 => loop_arith)
   | (rw [Equiv.Loop.run_strchr ?r ?f]
      case r => assumption
-     case f => frame)
+     case f => loop_frame)
   | (rw [Equiv.Loop.hcast_usize _ ?h]
      case h => loop_arith)
   | (rw [Equiv.Loop.toU64_cI32 _ ?h]
      case h => loop_arith)
   | (rw [Equiv.Loop.run_memchr ?r ?f _ _ ?hn]
      case r => assumption
-     case f => frame
+     case f => loop_frame
      case hn => loop_arith)
   | (rw [Equiv.Loop.run_diff_rg ?r ?f]
      case r => assumption
-     case f => frame)
+     case f => loop_frame)
   | rw [Equiv.Loop.memchr_loop_zero]
   | rw [Equiv.Loop.sadd_cI32]
   | rw [Equiv.Loop.iadd_one])
@@ -519,6 +572,7 @@ to locals kept in normal form (`equiv_loop`) and the region steps. -/
 macro "sym_step_loop" : tactic => `(tactic| first
     | ((casesm _ ∨ _) <;> (try casesm* _ ∧ _) <;> subst_vars)
     | call_step
+    | (simp only [bind_assoc]; call_step)
     | sym_step_rg
     | (goal_has Equiv.Loop.midx
        goal_lacks Achates.Libc.memchr
@@ -532,6 +586,15 @@ macro "sym_step_loop" : tactic => `(tactic| first
     | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
     | (rw [Equiv.s_load]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
     | (rw [Equiv.s_loadAgg]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
+    | (rw [Equiv.Loop.u_add ?hU ?ha]
+       case hU => unchanged_from_start
+       case ha => (simp only [equiv_mem, equiv_loop, *] <;> omega))
+    | (rw [Equiv.Loop.u_load ?hU ?ha]
+       case hU => unchanged_from_start
+       case ha => (simp only [equiv_mem, equiv_loop, *] <;> omega))
+    | (rw [Equiv.Loop.u_loadAgg ?hU ?ha]
+       case hU => unchanged_from_start
+       case ha => (simp only [equiv_mem, equiv_loop, *] <;> omega))
     | (rw [Equiv.extract_all]; on_goal 2 => (with_reducible assumption))
     | fail_if_no_progress simp only [StateT.run_bind, StateT.run_pure, Equiv.except_bind_ok,
         Array.size_push, equiv_mem, equiv_loop, Equiv.run_ite, Equiv.uofNat_bne_zero,
@@ -635,7 +698,7 @@ macro "region_close" : tactic => `(tactic| (
          first
          | assumption
          | (refine Equiv.Loop.region_drop ?_ _ ?_ <;> first | assumption | loop_arith))
-    · frame))
+    · loop_frame))
 
 /-- A `bstr` result: its members as the locals hold them, its bytes a part
 of an argument's region. -/
@@ -649,6 +712,9 @@ macro "bstr_result" : tactic => `(tactic| (
       · (first | inv_fact | (simp only [equiv_mem, equiv_loop, Except.ok.injEq, *]; congr 1; loop_arith))
       · region_close))
 
+macro_rules
+  | `(tactic| bstr_arg) => `(tactic| bstr_result)
+
 /-- Closes a leaf of the whole function: both sides returned, or both stopped. -/
 macro "loop_leaf" : tactic => `(tactic| (
     simp only [Equiv.agree_ok_ok, Equiv.agree_ok_fail, Equiv.agree_err_ok,
@@ -657,7 +723,12 @@ macro "loop_leaf" : tactic => `(tactic| (
     first
       | done
       | (refine ⟨?_, ?_⟩
-         · first | unchanged_loop | assumption | exact Equiv.unchanged_refl _
+         · first
+           | unchanged_loop
+           | assumption
+           | exact Equiv.unchanged_refl _
+           | exact Equiv.Loop.unchanged_pop1 (by unchanged_from_start)
+           | exact Equiv.Loop.unchanged_pop2 (by unchanged_from_start)
          · first
            | bstr_result
            | (simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_ofInt]; done)

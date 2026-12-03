@@ -1,8 +1,8 @@
-have h_mp_isdigit : ∀ (m : Achates.Mem) (c : Achates.I8), Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isdigit fuel c) m (rmpv_misc.ctype.mp_isdigit (Equiv.charU8 c)) := by
-  intros
+have h_mp_isdigit (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isdigit fuel c) m (rmpv_misc.ctype.mp_isdigit (Equiv.charU8 c)) := by
+  clear h_name1 h_name2
   first | equiv_tier1 [Misc.Misc.Ctype_h.mp_isdigit, rmpv_misc.ctype.mp_isdigit] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isdigit, rmpv_misc.ctype.mp_isdigit]
-have h_mp_tolower : ∀ (m : Achates.Mem) (c : Achates.I8), Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.charU8 r)) (fun fuel => Misc.Misc.Ctype_h.mp_tolower fuel c) m (rmpv_misc.ctype.mp_tolower (Equiv.charU8 c)) := by
-  intros
+have h_mp_tolower (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.charU8 r)) (fun fuel => Misc.Misc.Ctype_h.mp_tolower fuel c) m (rmpv_misc.ctype.mp_tolower (Equiv.charU8 c)) := by
+  clear h_name1 h_name2
   first | equiv_tier1 [Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Ctype_h.mp_tolower, rmpv_misc.ctype.mp_isupper, rmpv_misc.ctype.mp_tolower] | equiv_tier2 [Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Ctype_h.mp_tolower, rmpv_misc.ctype.mp_isupper, rmpv_misc.ctype.mp_tolower]
 byte_test_facts rmpv_misc.ctype.mp_isdigit
 cstr_cases h_name1

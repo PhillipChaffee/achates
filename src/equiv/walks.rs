@@ -16,84 +16,9 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use crate::equiv::calls::Summary;
 use crate::equiv::lean::Def;
 use crate::equiv::shape::Passed;
-
-/// The theorem of a C function the caller calls, for use as a step: the
-/// call stays folded on both sides and the theorem relates the results.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Summary {
-    /// The theorem's name, which is the C function's.
-    pub(crate) name: String,
-    /// The binders of the statement, as the generator writes them.
-    pub(crate) binders: String,
-    /// The statement after the binders.
-    pub(crate) statement: String,
-    /// The definitions the callee's own proof unfolds.
-    pub(crate) unfold: Vec<String>,
-    /// The Rust function.
-    pub(crate) rust: String,
-}
-
-impl Summary {
-    /// Reads the binders and the statement out of a generated theorem
-    /// whose proof is `TACTIC`.
-    pub(crate) fn of(name: &str, text: &str, unfold: Vec<String>, rust: &str) -> Option<Self> {
-        let after = text.split_once(&format!("theorem {name} "))?.1;
-        let (binders, after) = after.split_once(" :\n")?;
-        let (statement, _) = after.split_once(" := by\n")?;
-        Some(Self {
-            name: name.to_owned(),
-            binders: binders.trim().to_owned(),
-            statement: statement.split_whitespace().collect::<Vec<_>>().join(" "),
-            unfold,
-            rust: rust.to_owned(),
-        })
-    }
-
-    /// The theorem as a hypothesis `h_<name>` of the caller's script,
-    /// proved where it is stated by the tiers for functions without
-    /// loops.
-    fn have(&self) -> String {
-        let Self {
-            name,
-            binders,
-            statement,
-            unfold,
-            ..
-        } = self;
-        let list = unfold.join(", ");
-        format!(
-            "have h_{name} : ∀ {binders}, {statement} := by\n  intros\n  \
-             first | equiv_tier1 [{list}] | equiv_tier2 [{list}]\n"
-        )
-    }
-}
-
-/// The C functions `c` calls by name that are among `c_defs`, in the
-/// order of their first call.
-pub(crate) fn callees(c: &Def, c_defs: &BTreeMap<String, Def>) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for l in c.body.lines() {
-        let mut words = l.split_whitespace().peekable();
-        while let Some(w) = words.next() {
-            if words.peek() != Some(&"fuel") {
-                continue;
-            }
-            let w = w.trim_start_matches('(');
-            let found = c_defs
-                .keys()
-                .find(|n| n.as_str() == w || n.ends_with(&format!(".{w}")));
-            if let Some(n) = found
-                && n != &c.name
-                && !out.contains(n)
-            {
-                out.push(n.clone());
-            }
-        }
-    }
-    out
-}
 
 /// A Rust loop over a C string, by what its body does.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -331,7 +256,7 @@ pub(crate) fn script(
     }
     let mut s = String::new();
     for h in summaries {
-        s.push_str(&h.have());
+        s.push_str(&h.have(passed));
     }
     let _ = writeln!(s, "byte_test_facts {test}");
     let _ = writeln!(s, "cstr_cases h_{first}\ncstr_cases h_{second}");
@@ -395,7 +320,10 @@ mod tests {
             let c = reached.iter().map(|f| format!("Misc.Misc.Ctype_h.{f}"));
             let r = reached.iter().map(|f| format!("rmpv_misc.ctype.{f}"));
             let rust = format!("rmpv_misc.ctype.{n}");
-            Summary::of(n, &text(n, rel), c.chain(r).collect(), &rust)
+            let unfold: Vec<String> = c.chain(r).collect();
+            let list = unfold.join(", ");
+            let tactic = format!("first | equiv_tier1 [{list}] | equiv_tier2 [{list}]");
+            Summary::of(n, &text(n, rel), tactic, unfold, &rust)
         })
         .collect()
     }
@@ -422,18 +350,20 @@ mod tests {
     fn a_callee_is_read_from_its_theorem() {
         let hs = summaries();
         assert_eq!(hs.len(), 2);
-        let h = hs.first().map(Summary::have).unwrap_or_default();
+        let h = hs.first().map(|h| h.have(&[])).unwrap_or_default();
         assert!(
             h.starts_with(
-                "have h_mp_isdigit : ∀ (m : Achates.Mem) (c : Achates.I8), Equiv.Equal (fun r m' y \
-                 => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => \
+                "have h_mp_isdigit (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => \
+                 Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => \
                  Misc.Misc.Ctype_h.mp_isdigit fuel c) m (rmpv_misc.ctype.mp_isdigit (Equiv.charU8 \
-                 c)) := by\n  intros\n"
+                 c)) := by\n  first | equiv_tier1"
             ),
             "{h}"
         );
         let c_defs = defs(C);
-        let calls = c_defs.get(NAME).map(|c| callees(c, &c_defs));
+        let calls = c_defs
+            .get(NAME)
+            .map(|c| crate::equiv::calls::callees(c, &c_defs));
         assert_eq!(
             calls,
             Some(vec![
