@@ -1292,6 +1292,45 @@ macro_rules
       all_goals try simp only [equiv_unfold, Equiv.unchanged_refl, and_true, true_and]
       all_goals try first | rfl | tab_close | ((repeat idx_unify1) <;> first | rfl | (simp_all; done) | tab_close)))
 
+/-! ## Static byte strings -/
+
+namespace Equiv
+
+/-- A static block whose data starts with the bytes `bs` is a `Region` of
+them, in every memory that extends the initial one. -/
+theorem Region.of_block {m0 m : Achates.Mem} {b : Nat} {d : Array Achates.MByte} {al ro kd par dt}
+    {bs : List Aeneas.Std.U8}
+    (hb : m0.blocks[b]? = some ⟨d, al, true, ro, kd, par, dt⟩) (hx : Extends m0 m)
+    (hd : d.toList.take bs.length = bs.map byte) : Region m (.obj b 0) bs := by
+  have hlt : b < m0.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
+  have hm : m.blocks[b]? = some ⟨d, al, true, ro, kd, par, dt⟩ := by
+    rw [hx.2 b hlt, ← hb, Array.getElem?_eq_getElem hlt]
+  have hlen : bs.length ≤ d.size := by
+    have := congrArg List.length hd
+    simp only [List.length_take, List.length_map, Array.length_toList] at this
+    omega
+  refine ⟨b, 0, _, rfl, hm, rfl, Int.le_refl 0, ?_, ?_⟩
+  · show (0 : Int) + (bs.length : Int) ≤ (d.size : Int)
+    omega
+  · intro i hi
+    show d[(0 : Int).toNat + i]? = some (byte bs[i])
+    have h1 := congrArg (fun l => l[i]?) hd
+    simp only [List.getElem?_take, hi, ite_true, List.getElem?_map, List.getElem?_eq_getElem hi,
+      Option.map_some, Array.getElem?_toList] at h1
+    simpa using h1
+
+end Equiv
+
+/-- Proves `Region m p bs` (or `IsCStr m p s`) for a static object `p` (a
+string literal or a `static const char` array) from `h : StaticsReady m`:
+follows `Statics.init` on the block of `p` (`eff_run`) and has the kernel
+compare the block's first bytes with `bs`. -/
+macro "static_region " h:ident : tactic => `(tactic| (
+  obtain ⟨m0, h0, hx⟩ := $h
+  try unfold Equiv.IsCStr
+  refine Equiv.Region.of_block (Equiv.Eff.init (by eff_run) h0) hx ?_
+  decide +kernel))
+
 /-- The fixed script for a generated theorem that reads static tables. From
 the theorem's unfold list it pairs each C object (a constant of type
 `Achates.Ptr`) with the Aeneas array constant of the same name (compared
