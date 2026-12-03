@@ -5,4 +5,6 @@ import Equiv.Mem
 import Equiv.Libc
 import Equiv.Port
 import Equiv.Lemmas
+import Equiv.Offsets
+import Equiv.OffsetsTactic
 import Equiv.Proved
