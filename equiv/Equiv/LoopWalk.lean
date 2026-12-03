@@ -116,11 +116,14 @@ theorem walk_add1 (hr : Region m (.obj b o) (s ++ [(⟨0⟩ : Aeneas.Std.U8)]))
   simp only [Ptr.obj.injEq, true_and]
   omega
 
-/-- `p - q` for two places of one string. -/
+/-- `p - q` for two places of one string: undefined where the difference
+does not fit `ptrdiff_t`. -/
 theorem walk_diff (hr : Region m (.obj b o) (s ++ [(⟨0⟩ : Aeneas.Std.U8)]))
     (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) (i j : Nat) :
     (Ptr.diff (.obj b (o + (i : Int))) (.obj b (o + (j : Int))) 1).run m' =
-      .ok (SInt.ofInt 64 ((i : Int) - (j : Int)), m') := by
+      if (i : Int) - (j : Int) < -9223372036854775808 ∨ (i : Int) - (j : Int) ≥ 9223372036854775808 then
+        .error (.ub "pointer difference not representable in ptrdiff_t")
+      else .ok (SInt.ofInt 64 ((i : Int) - (j : Int)), m') := by
   obtain ⟨blk, hb, hl, -⟩ := region_blk hr hf
   unfold Ptr.diff
   simp only [StateT.run_bind]
@@ -128,9 +131,27 @@ theorem walk_diff (hr : Region m (.obj b o) (s ++ [(⟨0⟩ : Aeneas.Std.U8)]))
   simp only [Equiv.except_bind_ok]
   rw [run_live (off := o + j) hb hl]
   simp only [Equiv.except_bind_ok, ↓reduceIte, StateT.run_pure, Equiv.except_pure]
-  rw [show o + (i : Int) - (o + (j : Int)) = (i : Int) - (j : Int) by omega]
-  simp
-  rfl
+  rw [show o + (i : Int) - (o + (j : Int)) = (i : Int) - (j : Int) by omega, Int.natCast_one,
+    Int.ediv_one]
+  by_cases h : (i : Int) - (j : Int) < -9223372036854775808 ∨ (i : Int) - (j : Int) ≥ 9223372036854775808
+  · simp [h]
+    rfl
+  · simp [h]
+    rfl
+
+/-- `<` on two `ptrdiff_t` values that did not wrap. -/
+theorem ofInt64_lt (x y : Int) (hx0 : -9223372036854775808 ≤ x) (hx1 : x < 9223372036854775808)
+    (hy0 : -9223372036854775808 ≤ y) (hy1 : y < 9223372036854775808) :
+    decide (SInt.ofInt 64 x < SInt.ofInt 64 y) = decide (x < y) := by
+  have e : ∀ z : Int, -9223372036854775808 ≤ z → z < 9223372036854775808 → (SInt.ofInt 64 z).bv.toInt = z := by
+    intro z h0 h1
+    simp only [SInt.ofInt, BitVec.toInt_ofInt, Int.bmod]
+    omega
+  have h : (SInt.ofInt 64 x < SInt.ofInt 64 y) = (x < y) := by
+    apply propext
+    change (SInt.ofInt 64 x).bv.toInt < (SInt.ofInt 64 y).bv.toInt ↔ _
+    rw [e x hx0 hx1, e y hy0 hy1]
+  simp only [h]
 
 /-- `p < q` for two places of one string. -/
 theorem walk_lt (hr : Region m (.obj b o) (s ++ [(⟨0⟩ : Aeneas.Std.U8)]))

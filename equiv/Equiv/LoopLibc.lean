@@ -79,11 +79,15 @@ theorem run_memchr {m m' : Mem} {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
   rw [hn, memchr_go hb hl h0 hsz hd _ _ 0 (by omega)]
   simp [midx]
 
-/-- `p - q` where `p` is `i` bytes into the region `q` starts. -/
+/-- `p - q` where `p` is `i` bytes into the region `q` starts: undefined
+where `i` does not fit `ptrdiff_t`. -/
 theorem run_diff_rg {m m' : Mem} {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
     (hr : Region m (.obj b o) bs) (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?)
     (i : Nat) :
-    (Ptr.diff (.obj b (o + i)) (.obj b o) 1).run m' = .ok (SInt.ofInt 64 i, m') := by
+    (Ptr.diff (.obj b (o + i)) (.obj b o) 1).run m' =
+      if (i : Int) ≥ 9223372036854775808 then
+        .error (.ub "pointer difference not representable in ptrdiff_t")
+      else .ok (SInt.ofInt 64 i, m') := by
   obtain ⟨blk, hb, hl, -⟩ := region_blk hr hf
   unfold Ptr.diff
   simp only [StateT.run_bind]
@@ -92,8 +96,17 @@ theorem run_diff_rg {m m' : Mem} {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
   rw [run_live (off := o) hb hl]
   simp only [Equiv.except_bind_ok, ↓reduceIte, StateT.run_pure, Equiv.except_pure]
   rw [show o + (i : Int) - o = (i : Int) by omega]
-  simp
-  rfl
+  by_cases h : (i : Int) ≥ 9223372036854775808
+  · have h' : (i : Int) / ((1 : Nat) : Int) < -9223372036854775808 ∨
+        (i : Int) / ((1 : Nat) : Int) ≥ 9223372036854775808 := by
+      rw [Int.natCast_one, Int.ediv_one]; exact Or.inr h
+    simp [h, h']
+    rfl
+  · have h' : ¬ ((i : Int) / ((1 : Nat) : Int) < -9223372036854775808 ∨
+        (i : Int) / ((1 : Nat) : Int) ≥ 9223372036854775808) := by
+      rw [Int.natCast_one, Int.ediv_one]; omega
+    simp [h, h']
+    rfl
 
 /-- A `usize` from a number: the port's index for a C offset. -/
 def uszOf (i : Nat) : Aeneas.Std.Usize := ⟨BitVec.ofNat _ i⟩

@@ -39,6 +39,18 @@ theorem usize_zero_toNat : (0#usize).bv.toNat = 0 := rfl
 theorem usize_pred_lt (i : Usize) : i.val - 1 < 2 ^ UScalarTy.Usize.numBits :=
   Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.hBounds
 
+theorem usize_sub_lt (a b : Usize) : a.val - b.val < 2 ^ UScalarTy.Usize.numBits :=
+  Nat.lt_of_le_of_lt (Nat.sub_le _ _) a.hBounds
+
+/-- `a - b` on `usize` with `b ≤ a`. -/
+theorem usize_sub (a b : Usize) (h : b.val ≤ a.val) :
+    (a - b : Result Usize) = .ok (UScalar.ofNatCore (a.val - b.val) (usize_sub_lt a b)) := by
+  obtain ⟨j, hj, hjv⟩ := spec_exists (UScalar.sub_spec (x := a) (y := b) h)
+  rw [hj]
+  congr 1
+  apply UScalar.eq_of_val_eq
+  rw [hjv.1, UScalar.ofNatCore_val_eq]
+
 /-- `i - 1` on a `usize` that is not 0. -/
 theorem usize_pred (i : Usize) (h : i.val ≠ 0) :
     (i - 1#usize : Result Usize) = .ok (UScalar.ofNatCore (i.val - 1) (usize_pred_lt i)) := by
@@ -376,6 +388,13 @@ macro "sym_step_rg" : tactic => `(tactic| first
   | (rw [Equiv.index_ok]; on_goal 2 => loop_arith)
   | (rw [Equiv.Loop.usize_succ]; on_goal 2 => loop_arith)
   | (rw [Equiv.Loop.usize_pred]; on_goal 2 => loop_arith)
+  | (rw [Equiv.Loop.usize_sub _ _ ?h]
+     case h => loop_arith)
+  | (rw [Equiv.Loop.ofInt64_lt _ _ ?hx0 ?hx1 ?hy0 ?hy1]
+     case hx0 => loop_arith
+     case hx1 => loop_arith
+     case hy0 => loop_arith
+     case hy1 => loop_arith)
   | (rw [Equiv.Loop.uint_pred_toInt _ ?h0 ?h1]
      case h0 => loop_arith
      case h1 => loop_arith)
