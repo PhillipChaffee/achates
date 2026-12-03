@@ -383,4 +383,30 @@ theorem agree_ub {α β : Type} (R : α → Mem → β → Prop) (s : String) (r
     Agree R (.error (.ub s)) r :=
   Or.inr (Or.inl ⟨_, rfl, trivial⟩)
 
+/-- A step of the C side that reads no memory, run from `m`. -/
+theorem s_lift {α : Type} (x : Except Err α) (m : Mem) :
+    (liftM x : M α).run m = match x with
+      | .ok a => .ok (a, m)
+      | .error e => .error e := by
+  cases x <;> rfl
+
+/-- A signed subtraction: the wrapped difference when that is the
+difference, undefined otherwise. -/
+theorem s_ssub {w : Nat} (a b : SInt w) (m : Mem) :
+    (liftM (SInt.sub a b) : M (SInt w)).run m =
+      if a.bv.ssubOverflow b.bv then
+        .error (.ub s!"signed overflow in subtraction: {a.toInt - b.toInt} does not fit in {w} bits")
+      else .ok (⟨a.bv - b.bv⟩, m) := by
+  rw [s_lift, c_ssub]
+  by_cases h : a.bv.ssubOverflow b.bv <;> simp only [h, if_true, if_false, Bool.false_eq_true]
+
+/-- The same for an addition. -/
+theorem s_sadd {w : Nat} (a b : SInt w) (m : Mem) :
+    (liftM (SInt.add a b) : M (SInt w)).run m =
+      if a.bv.saddOverflow b.bv then
+        .error (.ub s!"signed overflow in addition: {a.toInt + b.toInt} does not fit in {w} bits")
+      else .ok (⟨a.bv + b.bv⟩, m) := by
+  rw [s_lift, c_sadd]
+  by_cases h : a.bv.saddOverflow b.bv <;> simp only [h, if_true, if_false, Bool.false_eq_true]
+
 end Equiv

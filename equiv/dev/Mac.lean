@@ -147,6 +147,8 @@ macro "sym_step_off" : tactic => `(tactic| first
     | (rw [Equiv.s_loadAgg]; on_goal 2 => (simp only [equiv_mem, Equiv.size_write, *] <;> omega))
     | (rw [Equiv.extract_all]
        on_goal 2 => (simp only [Equiv.size_write, Array.size_replicate, *]; done))
+    | rw [Equiv.s_ssub]
+    | rw [Equiv.s_sadd]
     | fail_if_no_progress simp only [Equiv.store_ptr, Equiv.store_uint, Equiv.store_sint,
         Achates.Mem.undefine, Achates.Mem.fill])
 
@@ -174,8 +176,17 @@ elab "c_returned" : tactic => withMainContext do
   unless c.isAppOf ``Except.ok || c.isAppOf ``Pure.pure do
     throwError "c_returned: the C side has steps left"
 
-/-- Closes a goal whose C side has stopped at undefined behaviour. -/
-macro "sym_step_ub" : tactic => `(tactic| exact Equiv.agree_ub _ _ _)
+open Lean Elab Tactic Meta in
+/-- Closes a goal whose C side has stopped at undefined behaviour: it is
+written as `Except.error (Err.ub _)`. The test is on the syntax, so that a
+C side with steps left is not evaluated to find out. -/
+elab "sym_step_ub" : tactic => withMainContext do
+  let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless tgt.isAppOfArity ``Equiv.Agree 5 do throwError "sym_step_ub: not an Agree goal"
+  let c := (tgt.getArg! 3).consumeMData
+  unless c.isAppOfArity ``Except.error 3 && (c.getArg! 2).consumeMData.isAppOfArity ``Achates.Err.ub 1 do
+    throwError "sym_step_ub: the C side has not stopped at undefined behaviour"
+  evalTactic (← `(tactic| exact Equiv.agree_ub _ _ _))
 
 /-- A case split of the Rust side once the C side has returned, dropping
 each branch whose path condition contradicts the C side's. -/
