@@ -25,3 +25,21 @@ macro_rules
       all_goals try off_canon
       leaf_close
       all_goals off_arith))
+
+/-- Tier 2 with branches merged: as `equiv_tier2`, but the code after an
+`if` that only assigns a variable (a join point of the C side's `do` block,
+a bind over an `if` on the Rust side) runs once, on a value written as an
+`if`, where `equiv_tier2` runs it once for each branch. The cases that
+remain are those where the two sides do different things: a return, an
+operation that can be undefined, an index that can fail. -/
+syntax "equiv_tier2m" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| equiv_tier2m [$xs,*]) => `(tactic| (
+      tier2j_intro [$xs,*]
+      repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_byte |
+        sym_step_off | sym_step_merge | sym_step_mem_run | sym_step_split | sym_step_slice | sym_stuck_abort)
+      all_goals try (first | leaf_same | leaf_view)
+      all_goals try simp only [Equiv.drop_val]
+      all_goals try off_canon
+      leaf_close
+      all_goals off_arith))

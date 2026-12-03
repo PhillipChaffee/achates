@@ -530,19 +530,6 @@ macro "sym_step_split" : tactic => `(tactic| (
   ctl_split <;> ((try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
     try (exfalso; first | omega | off_arith)))
 
-macro "sym_step_mem_ns" : tactic => `(tactic| first
-    | (rw [Equiv.s_alloca]; on_goal 2 => (simp only [Achates.Mem.allocLimit]; decide))
-    | (rw [Equiv.s_storeBytes]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
-    | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
-    | (rw [Equiv.s_load]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
-    | (rw [Equiv.write_fresh']; on_goal 2 => assumption)
-    | (rw [Equiv.s_loadAgg]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
-    | (rw [Equiv.extract_all]; on_goal 2 => assumption)
-    | fail_if_no_progress simp only [StateT.run_bind, StateT.run_pure, Equiv.except_bind_ok,
-        Array.size_push, equiv_mem, Equiv.run_ite, Equiv.uofNat_bne_zero,
-        Aeneas.Std.core.slice.Slice.is_empty, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
-        Aeneas.Std.lift, Aeneas.Std.core.cmp.impls.OrdUsize.min, *])
-
 macro "tier2j_intro" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
       cstr_intro
       try unfold Equiv.IsBstr at *
