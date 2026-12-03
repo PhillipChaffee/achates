@@ -162,4 +162,95 @@ theorem pass_bind_eqr {rf : σ → Aeneas.Std.Result γ} {Inv : β → Mem → �
   subst he
   exact pass_bind_eq h hk
 
+/-! ## A callee that has a loop
+
+Its theorem holds from a fuel the caller cannot name before it knows the
+callee's arguments, and those come out of the steps before the call. So
+the steps before such a call are taken under the caller's own
+`∃ n, ∀ fuel ≥ n`, and the caller's bound is chosen at the call: the
+callee's, and what the rest of the function needs (`N`). -/
+
+/-- A term the steps must not look into: the right side of the equation
+`ev_congr` asks for is not known until the steps on the left side are
+done, and no step may close the equation before. -/
+@[irreducible] def Hold {α : Type} (x : α) : α := x
+
+theorem hold_rfl {α : Type} (x : α) : x = Hold x := by
+  unfold Hold
+  rfl
+
+/-- Steps of the C side that do not depend on the Rust side, under the
+fuel bound. -/
+theorem ev_congr {R : α → Mem → β → Prop} {C C' : Nat → Except Err (α × Mem)}
+    {r : Aeneas.Std.Result β} (h : ∀ fuel, C fuel = Hold (C' fuel))
+    (h' : ∃ n, ∀ fuel, n ≤ fuel → Agree R (C' fuel) r) :
+    ∃ n, ∀ fuel, n ≤ fuel → Agree R (C fuel) r := by
+  obtain ⟨n, hn⟩ := h'
+  exact ⟨n, fun fuel hf => by rw [h fuel, ← hold_rfl]; exact hn fuel hf⟩
+
+/-- A call of a function without a loop, under the fuel bound. -/
+theorem ev_bind_any {Q : α → Mem → β → Prop} {R : α' → Mem → β' → Prop} {c : Nat → M α}
+    {m₁ : Mem} {f : Nat → α × Mem → Except Err (α' × Mem)}
+    {r r' : Aeneas.Std.Result β} {g : β → Aeneas.Std.Result β'}
+    (hc : ∀ a b, c a = c b) (he : r = r') (h : Equal Q c m₁ r')
+    (hk : ∀ a m' y, r = .ok y → Q a m' y →
+      ∃ n, ∀ fuel, n ≤ fuel → Agree R (f fuel (a, m')) (g y)) :
+    ∃ n, ∀ fuel, n ≤ fuel → Agree R ((c fuel).run m₁ >>= f fuel) (r >>= g) := by
+  subst he
+  rcases equal_any_fuel hc h 0 with ⟨a, m', hx, y, rfl, hq⟩ | ⟨e, hx, hu⟩ | ⟨e, hx, he, f', rfl⟩
+  · obtain ⟨n, hn⟩ := hk a m' y rfl hq
+    refine ⟨n, fun fuel hf => ?_⟩
+    rw [hc fuel 0, hx]
+    simpa only [except_bind_ok, result_bind_ok] using hn fuel hf
+  · exact ⟨0, fun fuel _ => by rw [hc fuel 0, hx]; exact Or.inr (Or.inl ⟨e, rfl, hu⟩)⟩
+  · exact ⟨0, fun fuel _ => by
+      rw [hc fuel 0, hx]; exact Or.inr (Or.inr ⟨e, rfl, he, f', result_bind_fail _ _⟩)⟩
+
+/-- A call of a function with a loop: the caller's bound is the callee's
+and `N`, which the rest of the caller needs. -/
+theorem ev_bind_fuel {Q : α → Mem → β → Prop} {R : α' → Mem → β' → Prop} {c : Nat → M α}
+    {m₁ : Mem} {f : Nat → α × Mem → Except Err (α' × Mem)}
+    {r r' : Aeneas.Std.Result β} {g : β → Aeneas.Std.Result β'}
+    (N : Nat) (he : r = r') (h : Equal Q c m₁ r')
+    (hk : ∀ fuel, N ≤ fuel → ∀ a m' y, r = .ok y → Q a m' y →
+      Agree R (f fuel (a, m')) (g y)) :
+    ∃ n, ∀ fuel, n ≤ fuel → Agree R ((c fuel).run m₁ >>= f fuel) (r >>= g) := by
+  subst he
+  obtain ⟨n, hn⟩ := h
+  exact ⟨max n N, fun fuel hf =>
+    agree_bind_eq (hn fuel (by omega)) (hk fuel (by omega))⟩
+
+/-- `ev_bind_any` where the Rust side ends with the call. -/
+theorem ev_bind_any_left {Q : α → Mem → β → Prop} {R : α' → Mem → β → Prop} {c : Nat → M α}
+    {m₁ : Mem} {f : Nat → α × Mem → Except Err (α' × Mem)} {r r' : Aeneas.Std.Result β}
+    (hc : ∀ a b, c a = c b) (he : r = r') (h : Equal Q c m₁ r')
+    (hk : ∀ a m' y, r = .ok y → Q a m' y →
+      ∃ n, ∀ fuel, n ≤ fuel → Agree R (f fuel (a, m')) (.ok y)) :
+    ∃ n, ∀ fuel, n ≤ fuel → Agree R ((c fuel).run m₁ >>= f fuel) r := by
+  subst he
+  rcases equal_any_fuel hc h 0 with ⟨a, m', hx, y, rfl, hq⟩ | ⟨e, hx, hu⟩ | ⟨e, hx, he, f', rfl⟩
+  · obtain ⟨n, hn⟩ := hk a m' y rfl hq
+    refine ⟨n, fun fuel hf => ?_⟩
+    rw [hc fuel 0, hx]
+    simpa only [except_bind_ok] using hn fuel hf
+  · exact ⟨0, fun fuel _ => by rw [hc fuel 0, hx]; exact Or.inr (Or.inl ⟨e, rfl, hu⟩)⟩
+  · exact ⟨0, fun fuel _ => by
+      rw [hc fuel 0, hx]; exact Or.inr (Or.inr ⟨e, rfl, he, f', rfl⟩)⟩
+
+/-- `ev_bind_fuel` where the Rust side ends with the call. -/
+theorem ev_bind_fuel_left {Q : α → Mem → β → Prop} {R : α' → Mem → β → Prop} {c : Nat → M α}
+    {m₁ : Mem} {f : Nat → α × Mem → Except Err (α' × Mem)} {r r' : Aeneas.Std.Result β}
+    (N : Nat) (he : r = r') (h : Equal Q c m₁ r')
+    (hk : ∀ fuel, N ≤ fuel → ∀ a m' y, r = .ok y → Q a m' y →
+      Agree R (f fuel (a, m')) (.ok y)) :
+    ∃ n, ∀ fuel, n ≤ fuel → Agree R ((c fuel).run m₁ >>= f fuel) r := by
+  subst he
+  obtain ⟨n, hn⟩ := h
+  refine ⟨max n N, fun fuel hf => ?_⟩
+  rcases hn fuel (by omega) with ⟨a, m', hx, y, rfl, hq⟩ | ⟨e, hx, hu⟩ | ⟨e, hx, he, f', rfl⟩
+  · rw [hx]
+    simpa only [except_bind_ok] using hk fuel (by omega) a m' y rfl hq
+  · rw [hx]; exact Or.inr (Or.inl ⟨e, rfl, hu⟩)
+  · rw [hx]; exact Or.inr (Or.inr ⟨e, rfl, he, f', rfl⟩)
+
 end Equiv

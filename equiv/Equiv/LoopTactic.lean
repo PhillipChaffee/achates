@@ -305,9 +305,25 @@ macro "loop_frame" : tactic => `(tactic| first
      case hU => unchanged_from_start
      case hf => frame))
 
+open Lean Elab Tactic Meta in
+/-- What a callee's theorem says after its call (`hq`): `Unchanged`,
+composed with what was known, and the result relation, used as a rewrite
+where it is an equation. -/
+def Equiv.Loop.callTail : TacticM Unit := do
+  evalTactic (← `(tactic| (
+    obtain ⟨hU, hres⟩ := hq
+    try (have hU' := Equiv.unchanged_trans (by assumption) hU)
+    first
+      | subst hres
+      | (simp only [Equiv.Loop.charU8_inj] at hres; subst hres)
+      | skip)))
+
 /-- An argument of a callee is a `bstr`: a local's value, whose bytes are a
 region of the caller's memory. -/
 syntax "bstr_arg" : tactic
+
+/-- An argument of a callee is a C string of the caller's memory. -/
+syntax "cstr_arg" : tactic
 
 open Lean Elab Tactic Meta in
 /-- A step at a call of a function that has a theorem in the context (a
@@ -371,7 +387,7 @@ elab "call_step" : tactic => withMainContext do
           try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
           rfl))
       for nm in names do
-        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg))
+        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg))
       evalTactic (← `(tactic| case' hk => intro _ _ _ hreq hq))
     else if both then
       evalTactic (← `(tactic|
@@ -387,13 +403,7 @@ elab "call_step" : tactic => withMainContext do
           | refine Equiv.agree_call (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _)
               (by assumption) ?_))
       evalTactic (← `(tactic| intro _ _ hq))
-    evalTactic (← `(tactic| (
-      obtain ⟨hU, hres⟩ := hq
-      try (have hU' := Equiv.unchanged_trans (by assumption) hU)
-      first
-        | subst hres
-        | (simp only [Equiv.Loop.charU8_inj] at hres; subst hres)
-        | skip)))
+    Equiv.Loop.callTail
     return
   throwError "call_step: no theorem in the context applies"
 
@@ -567,20 +577,10 @@ elab "head_split" : tactic => withMainContext do
       try subst hsplit
       cat_facts))))
 
-/-- One step of the loop tier's symbolic execution: tier 2's, with stores
-to locals kept in normal form (`equiv_loop`) and the region steps. -/
-macro "sym_step_loop" : tactic => `(tactic| first
-    | ((casesm _ ∨ _) <;> (try casesm* _ ∧ _) <;> subst_vars)
-    | call_step
-    | (simp only [bind_assoc]; call_step)
-    | sym_step_rg
-    | (goal_has Equiv.Loop.midx
-       goal_lacks Achates.Libc.memchr
-       goal_lacks rmpv_misc.clib.memchr_loop
-       try simp only [Equiv.Loop.toU8_hcast]
-       generalize hmidx : Equiv.Loop.midx _ _ = om at *
-       cases om
-       all_goals first | (have hmlt := Equiv.Loop.midx_lt hmidx) | skip)
+/-- One step of the C side on its own memory: a local made, written or
+read, in a memory in normal form or one that is `Unchanged` from such a
+one; or the simp set that keeps the result in normal form. -/
+macro "sym_step_mem" : tactic => `(tactic| first
     | (rw [Equiv.s_alloca]; on_goal 2 => (simp only [Achates.Mem.allocLimit]; decide))
     | (rw [Equiv.s_storeBytes]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
     | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, equiv_loop, *] <;> omega))
@@ -604,10 +604,129 @@ macro "sym_step_loop" : tactic => `(tactic| first
         Aeneas.Std.core.slice.index.Slice.index,
         Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice.index,
         Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index,
-        Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index, *]
+        Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index, *])
+
+/-- One step of the loop tier's symbolic execution: tier 2's, with stores
+to locals kept in normal form (`equiv_loop`) and the region steps. -/
+macro "sym_step_loop" : tactic => `(tactic| first
+    | ((casesm _ ∨ _) <;> (try casesm* _ ∧ _) <;> subst_vars)
+    | call_step
+    | (simp only [bind_assoc]; call_step)
+    | sym_step_rg
+    | (goal_has Equiv.Loop.midx
+       goal_lacks Achates.Libc.memchr
+       goal_lacks rmpv_misc.clib.memchr_loop
+       try simp only [Equiv.Loop.toU8_hcast]
+       generalize hmidx : Equiv.Loop.midx _ _ = om at *
+       cases om
+       all_goals first | (have hmlt := Equiv.Loop.midx_lt hmidx) | skip)
+    | sym_step_mem
     | ((goal_has Equiv.Loop.cat) <;> head_split)
     | (split <;> (rename_i hsplit; (try simp only [equiv_nat, equiv_loop_nat] at hsplit); try subst_var_eq hsplit) <;>
         try (exfalso; loop_arith)))
+
+/-- The theorem starts as `∃ n, ∀ fuel ≥ n, Agree ..`, both sides unfolded:
+for a function that calls one with a loop, whose bound is chosen at the
+call (`ev_call`). -/
+syntax "ev_intro" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| ev_intro [$xs,*]) => `(tactic| (
+      add_len_bounds
+      add_usize_bounds
+      simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
+      unfold Equiv.Equal
+      simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))
+
+/-- The C side's own steps up to its next call, under the fuel bound. -/
+macro "ev_steps" : tactic => `(tactic| (
+    refine' Equiv.ev_congr (fun $(Lean.mkIdent `fuel) => ?hstep) ?hrest
+    case hstep =>
+      repeat (first | sym_step_rg | sym_step_mem)
+      exact Equiv.hold_rfl _
+    try simp only [bind_assoc]))
+
+open Lean Elab Tactic Meta in
+/-- `call_step` under the fuel bound: at a call of a function that has a
+theorem in the context. A callee without a loop leaves the goal under the
+bound; one with a loop fixes the bound (its own, and `N` for the rest of
+the caller) and leaves the rest of the function at a fuel `fuel ≥ N`. -/
+elab "ev_call" n:term : tactic => withMainContext do
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
+  -- ∃ n, ∀ fuel, n ≤ fuel → Agree R (C fuel) r
+  unless goal.isAppOfArity ``Exists 2 do throwError "ev_call: not under a fuel bound"
+  let mut body := goal.getArg! 1
+  for _ in [0:3] do
+    if body.isLambda || body.isForall then body := body.bindingBody!
+  body := body.consumeMData
+  unless body.isAppOfArity ``Equiv.Agree 5 do throwError "ev_call: not an Agree goal"
+  let mut c := body.getArg! 3
+  let r := body.getArg! 4
+  let left := !(r.isAppOfArity ``Bind.bind 6 || r.isAppOfArity ``Aeneas.Std.bind 4)
+  for _ in [0:64] do
+    if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
+  unless c.isAppOfArity ``StateT.run 5 do throwError "ev_call: no call"
+  let some cf := (c.getArg! 3).getAppFn.constName? | throwError "ev_call: no call"
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    let stmt := ty.getForallBody
+    unless stmt.isAppOfArity ``Equiv.Equal 6 do continue
+    let hc := stmt.getArg! 3
+    unless hc.isLambda && hc.bindingBody!.getAppFn.constName? == some cf do continue
+    let h := mkIdent d.userName
+    let props ← forallTelescope ty fun xs _ => xs.mapM fun x => do
+      return (← inferType (← inferType x)).isProp
+    let mut args : Array (TSyntax `term) := #[]
+    let mut names : Array Ident := #[]
+    for p in props do
+      if p then
+        let nm := mkIdent (Name.mkSimple s!"harg{names.size}")
+        names := names.push nm
+        args := args.push (← `(?$nm))
+      else args := args.push (← `(_))
+    -- Without a loop first: the callee then takes any fuel.
+    let saved ← saveState
+    let mut any := true
+    try
+      if left then
+        withoutRecover <| evalTactic (← `(tactic|
+          refine' Equiv.ev_bind_any_left (by intros; rfl) ?he ($h $args*) ?hk))
+      else
+        withoutRecover <| evalTactic (← `(tactic|
+          refine' Equiv.ev_bind_any (by intros; rfl) ?he ($h $args*) ?hk))
+    catch e =>
+      if e.isRuntime then throw e
+      saved.restore
+      any := false
+      if left then
+        evalTactic (← `(tactic| refine' Equiv.ev_bind_fuel_left $n ?he ($h $args*) ?hk))
+      else
+        evalTactic (← `(tactic| refine' Equiv.ev_bind_fuel $n ?he ($h $args*) ?hk))
+    evalTactic (← `(tactic|
+      case he =>
+        try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
+        rfl))
+    for nm in names do
+      evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg))
+    if any then
+      evalTactic (← `(tactic| case' hk => intro _ _ _ hreq hq))
+    else
+      evalTactic (← `(tactic|
+        case' hk => intro $(mkIdent `fuel) $(mkIdent `hfuel) _ _ _ hreq hq))
+    Equiv.Loop.callTail
+    return
+  throwError "ev_call: no theorem in the context applies to {cf}: {c}"
+
+/-- A function that calls one with a loop and may have a loop of its own
+after it: both sides unfolded, the steps and calls up to and with the
+first call of a function with a loop, and from there a fuel `fuel ≥ N`. If
+no callee has a loop, the bound is `N`. -/
+syntax "ev_run" "[" Lean.Parser.Tactic.simpLemma,* "]" term : tactic
+macro_rules
+  | `(tactic| ev_run [$xs,*] $n) => `(tactic| (
+      ev_intro [$xs,*]
+      repeat (ev_steps; ev_call $n)
+      try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
 
 /-- One fact of an invariant. -/
 syntax "inv_fact" : tactic
@@ -714,6 +833,12 @@ macro "bstr_result" : tactic => `(tactic| (
 
 macro_rules
   | `(tactic| bstr_arg) => `(tactic| bstr_result)
+
+macro_rules
+  | `(tactic| cstr_arg) => `(tactic| (
+      unfold Equiv.IsCStr
+      refine Equiv.region_frame (by assumption) ?_
+      loop_frame))
 
 /-- Closes a leaf of the whole function: both sides returned, or both stopped. -/
 macro "loop_leaf" : tactic => `(tactic| (
