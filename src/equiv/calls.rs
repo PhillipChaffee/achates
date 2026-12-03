@@ -918,6 +918,55 @@ mod tests {
     }
 
     #[test]
+    fn a_search_that_counts_from_0_or_ends_by_calling_one_is_below_the_length() {
+        let caller = "namespace rmpv_misc\n\ndef bstr.bstr_find0\n  \
+            (haystack : Slice Std.U8) (needle : Slice Std.U8) : Result Std.I32 := do\n  \
+            let s ← bstr.bstr0 needle\n  bstr.bstr_find haystack s\n\n\
+            def bstr.other\n  \
+            (haystack : Slice Std.U8) (needle : Slice Std.U8) : Result Std.I32 := do\n  \
+            bstr.bstr_find needle haystack\n\nend rmpv_misc\n";
+        let mut r_defs = defs(RUST);
+        r_defs.extend(defs(caller));
+        let found = below("rmpv_misc.bstr.bstr_find0", &r_defs).expect("a search");
+        assert_eq!(
+            found.chain,
+            ["rmpv_misc.bstr.bstr_find0", "rmpv_misc.bstr.bstr_find"]
+        );
+        assert_eq!(found.r_loop, "rmpv_misc.bstr.bstr_find_loop");
+        // Not on its own first argument: the bound would be the other's.
+        assert!(below("rmpv_misc.bstr.other", &r_defs).is_none());
+        // A loop that does not return the count.
+        let other = RUST.replace("then ok i\n", "then ok 0#i32\n");
+        assert!(below("rmpv_misc.bstr.bstr_find", &defs(&other)).is_none());
+    }
+
+    #[test]
+    fn the_static_string_of_a_search_is_read_on_both_sides() {
+        let body = "  let s ← lift (Array.to_slice (Array.make 3#usize [ 58#u8, 47#u8, 47#u8 ]))\n  \
+            let proto ← bstr.bstr_find0 path s";
+        assert_eq!(
+            slice_literal(body),
+            Some((
+                "s".to_owned(),
+                "Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 3#usize [ 58#u8, 47#u8, 47#u8 ])"
+                    .to_owned()
+            ))
+        );
+        assert_eq!(slice_literal("  let proto ← bstr.bstr_find0 path s"), None);
+        let before = [
+            "    let t1 : Agg ← Mem.loadAgg path_p 16 8",
+            "    let t2 : I32 ← Misc.Bstr_h.bstr_find0 fuel t1 Statics.str_142",
+        ];
+        assert_eq!(
+            search_call(&before),
+            Some(("Misc.Bstr_h.bstr_find0", "Statics.str_142"))
+        );
+        // A second argument that is not a static object.
+        let local = ["    let t2 : I32 ← Misc.Bstr_h.bstr_find0 fuel t1 t0"];
+        assert_eq!(search_call(&local), None);
+    }
+
+    #[test]
     fn the_calls_are_read_in_order() {
         let c_defs = defs(C);
         let calls = c_defs

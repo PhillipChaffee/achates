@@ -82,8 +82,11 @@ pub(crate) const HEADER: &str = "import Equiv.Tactic\nimport Equiv.Lemmas\nimpor
     set_option linter.concreteInstances false\n\n\
     namespace Equiv.Gen\n\n";
 
-/// The theorem with `tier`'s script as its proof.
-pub(crate) fn proof(goal: &Goal, tier: &Tier) -> String {
+/// The theorem with `tier`'s script as its proof, `budget` (a line that
+/// sets one) before it. The theorems of its callees that the script
+/// states and proves on the way come first, each under `budget` too:
+/// see [`hoist`].
+pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
     // The statement has `TACTIC` two spaces in: a script's further lines
     // go under it.
     let script = goal.script.as_deref().unwrap_or("skip");
@@ -91,7 +94,78 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier) -> String {
         .tactic
         .replace("SCRIPT", &script.replace('\n', "\n  "))
         .replace("UNFOLD", &goal.unfold.join(", "));
-    goal.text.replace("TACTIC", &tac)
+    let text = goal.text.replace("TACTIC", &tac);
+    let lines: Vec<&str> = text.lines().collect();
+    let mut callees = Vec::new();
+    let own = hoist(&lines, &goal.name, &mut callees);
+    let mut out = String::new();
+    for (name, theorem) in &callees {
+        let _ = writeln!(
+            out,
+            "{budget}/-- The theorem of `{name}`, for the proof of `{}`. -/\n{theorem}",
+            goal.name
+        );
+    }
+    let _ = writeln!(out, "{budget}{}", own.join("\n"));
+    out
+}
+
+/// Moves the theorems of callees out of a script: `have h_<callee> .. :
+/// Equiv.Equal .. := by` and the lines under it become a theorem
+/// `<main>.callee_<callee>` of their own (in `callees`, once for each
+/// callee, a callee's own callees before it), and the script takes it by
+/// name. Lean keeps what a proof made until the theorem ends, so a caller
+/// proved under its callees' proofs needs their memory on top of its own
+/// (`mp_is_url`: over 3 GB, for 2.4 GB apart).
+fn hoist(lines: &[&str], main: &str, callees: &mut Vec<(String, String)>) -> Vec<String> {
+    let indent = |l: &str| l.len() - l.trim_start().len();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while let Some(line) = lines.get(i) {
+        i += 1;
+        let t = line.trim_start();
+        let stated = t
+            .strip_prefix("have h_")
+            .and_then(|r| r.strip_suffix(":= by"))
+            .filter(|r| r.contains(" : Equiv.Equal ("))
+            .and_then(|r| r.split_once(' '));
+        let Some((name, statement)) = stated else {
+            out.push((*line).to_owned());
+            continue;
+        };
+        let k = indent(line);
+        let under = lines
+            .get(i..)
+            .unwrap_or_default()
+            .iter()
+            .take_while(|l| indent(l) > k)
+            .count();
+        let block: Vec<&str> = lines
+            .get(i..i + under)
+            .unwrap_or_default()
+            .iter()
+            .enumerate()
+            // The caller's hypotheses are not there to be in the way.
+            .filter(|(j, l)| *j > 0 || !l.trim_start().starts_with("clear h_"))
+            .map(|(_, l)| l.get(k..).unwrap_or(l))
+            .collect();
+        i += under;
+        let body = hoist(&block, main, callees);
+        if !callees.iter().any(|(n, _)| n == name) {
+            callees.push((
+                name.to_owned(),
+                format!(
+                    "theorem {main}.callee_{name} {statement}:= by\n{}\n",
+                    body.join("\n")
+                ),
+            ));
+        }
+        out.push(format!(
+            "{}have h_{name} := @{main}.callee_{name}",
+            " ".repeat(k)
+        ));
+    }
+    out
 }
 
 /// The text of one try's file, and the first and last line of the
@@ -104,8 +178,11 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier) -> String {
 fn attempt_file(goal: &Goal, tier: &Tier) -> (String, usize, usize) {
     let mut text = String::from(HEADER);
     let start = text.lines().count() + 1;
-    let _ = writeln!(text, "equiv_budget {} in", tier.budget);
-    text.push_str(&proof(goal, tier));
+    text.push_str(&proof(
+        goal,
+        tier,
+        &format!("equiv_budget {} in\n", tier.budget),
+    ));
     let _ = writeln!(text, "#print axioms Equiv.Gen.{}", goal.name);
     let end = text.lines().count();
     text.push_str("\nend Equiv.Gen\n");
@@ -180,7 +257,9 @@ fn messages(stdout: &str, name: &str) -> Messages {
             if data.starts_with(&ours) && data.contains("axioms") {
                 msgs.axioms = Some(data);
             } else if let Some(n) = data.strip_prefix("heartbeats used: ") {
-                msgs.heartbeats = n.trim().parse().ok();
+                // A theorem and its callees' report one by one.
+                let n: Option<u64> = n.trim().parse().ok();
+                msgs.heartbeats = n.map(|n| n + msgs.heartbeats.unwrap_or(0));
             }
             continue;
         }
@@ -221,6 +300,12 @@ fn attempt(goal: &Goal, t: usize, tier: &Tier, lake_dir: &Path, work: &Path) -> 
     let errors: Vec<String> = msgs.errors.iter().map(|(_, e)| e.clone()).collect();
     let failure = if errors.is_empty() && msgs.axioms.as_deref().is_some_and(clean_axioms) {
         None
+    } else if errors.is_empty() && msgs.heartbeats.is_some_and(|h| h > tier.budget) {
+        // Each of the theorems was within the budget; together they are
+        // one proof, and that is not.
+        Some(Failure::Budget {
+            at: "the callees' theorems and the theorem together".into(),
+        })
     } else if errors.is_empty() && msgs.axioms.is_none() && !out.status.success() {
         Some(Failure::Stopped(format!(
             "lean exited with {} and no report: {}",
@@ -411,7 +496,7 @@ mod tests {
             tactic: "SCRIPT".into(),
             budget: 7,
         };
-        assert!(proof(&goal, &own).ends_with(":= by\n  first [A.f]\n    second\n  third\n"));
+        assert!(proof(&goal, &own, "").ends_with(":= by\n  first [A.f]\n    second\n  third\n"));
         let tier = Tier {
             label: "tier 0".into(),
             tactic: "equiv_tier0 [UNFOLD]".into(),
@@ -423,6 +508,60 @@ mod tests {
         assert_eq!(lines.get(start), Some(&"/-- doc -/"));
         assert_eq!(lines.get(end - 2), Some(&"  equiv_tier0 [A.f]"));
         assert_eq!(lines.get(end - 1), Some(&"#print axioms Equiv.Gen.f"));
+    }
+
+    #[test]
+    fn a_callee_theorem_stated_in_a_script_becomes_a_theorem_of_its_own() {
+        let script = [
+            "have h_g (m : M) : Equiv.Equal (R) (g) := by",
+            "  clear h_p",
+            "  have h_k (m : M) : Equiv.Equal (R) (k) := by",
+            "    clear h_q",
+            "    tier [k]",
+            "  run [g]",
+            "have h_k (m : M) : Equiv.Equal (R) (k) := by",
+            "  clear h_p",
+            "  tier [k]",
+            "have h_count (s : S) : s < 2 := by",
+            "  clear h_p",
+            "  count",
+            "run [f]",
+        ]
+        .join("\n");
+        let goal = Goal {
+            name: "f".into(),
+            text: "/-- doc -/\ntheorem f : True := by\n  TACTIC\n".into(),
+            unfold: Vec::new(),
+            sources: String::new(),
+            script: Some(script),
+        };
+        let own = Tier {
+            label: "loop".into(),
+            tactic: "SCRIPT".into(),
+            budget: 7,
+        };
+        assert_eq!(
+            proof(&goal, &own, "B\n"),
+            "B\n/-- The theorem of `k`, for the proof of `f`. -/\n\
+             theorem f.callee_k (m : M) : Equiv.Equal (R) (k) := by\n  tier [k]\n\n\
+             B\n/-- The theorem of `g`, for the proof of `f`. -/\n\
+             theorem f.callee_g (m : M) : Equiv.Equal (R) (g) := by\n  \
+             have h_k := @f.callee_k\n  run [g]\n\n\
+             B\n/-- doc -/\ntheorem f : True := by\n  have h_g := @f.callee_g\n  \
+             have h_k := @f.callee_k\n  have h_count (s : S) : s < 2 := by\n    clear h_p\n    \
+             count\n  run [f]\n"
+        );
+    }
+
+    #[test]
+    fn the_callees_and_the_theorem_report_their_heartbeats_one_by_one() {
+        let out = concat!(
+            r#"{"data":"heartbeats used: 812","pos":{"line":15},"severity":"information"}"#,
+            "\n",
+            r#"{"data":"heartbeats used: 100","pos":{"line":25},"severity":"information"}"#,
+            "\n"
+        );
+        assert_eq!(messages(out, "f").heartbeats, Some(912));
     }
 
     #[test]
