@@ -124,13 +124,13 @@ fn run_all() -> Result<Outcome, String> {
     tools::build_runtime(&Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"))
         .map_err(|e| format!("{e:#}"))?;
     sh(
-        Command::new("lake")
+        Command::new(tools::lake())
             .args(["build", "--wfail"])
             .current_dir(&project),
         "lake build of the emitted fixture",
     )?;
     let out = sh(
-        Command::new("lake")
+        Command::new(tools::lake())
             .args(["env", "lean", "--run", "Run.lean"])
             .current_dir(&project),
         "running the emitted fixture",
@@ -146,10 +146,7 @@ fn run_all() -> Result<Outcome, String> {
     }
 
     let mut main = String::from("#include <stdio.h>\n#include \"fidelity.c\"\nint main(void) {\n");
-    for (name, _) in CASES
-        .iter()
-        .filter(|c| matches!(c.1, SameAsC | OneLayout))
-    {
+    for (name, _) in CASES.iter().filter(|c| matches!(c.1, SameAsC | OneLayout)) {
         let _ = writeln!(main, "    printf(\"{name} ok %lld\\n\", {name}());");
     }
     main.push_str("    return 0;\n}\n");

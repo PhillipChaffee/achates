@@ -650,7 +650,7 @@ struct Outcome {
 
 /// `lean --version`, as `lake env` finds it in `lake_dir`.
 fn toolchain(lake_dir: &Path) -> Result<String> {
-    let out = std::process::Command::new("lake")
+    let out = std::process::Command::new(crate::tools::lake())
         .args(["env", "lean", "--version"])
         .current_dir(lake_dir)
         .output()

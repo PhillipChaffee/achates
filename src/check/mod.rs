@@ -809,7 +809,7 @@ impl Ctx<'_> {
 }
 
 fn lake(dir: &Path, args: &[&str]) -> Result<Ran> {
-    let mut cmd = Command::new("lake");
+    let mut cmd = Command::new(tools::lake());
     cmd.args(args)
         .current_dir(dir)
         .env("PATH", tools::path_with_lean());

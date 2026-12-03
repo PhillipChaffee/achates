@@ -215,7 +215,8 @@ make check-misc-fast   # six functions, 2,000 inputs, 8 mutants each; part of ma
 Lean driver); `make ci` runs it whenever the mpv build is present, and
 passes with Lean's bundled `clang` first or last on `PATH` (Achates
 resolves `clang` and `cc` to absolute paths and tries each on a small
-program; `ACHATES_CLANG` and `ACHATES_CC` override the choice). The
+program; `ACHATES_CLANG` and `ACHATES_CC` override the choice, and
+`ACHATES_LAKE` names the `lake` to run). The
 command exits non-zero when any function disagrees. The JSON has no
 times in it, so two runs with the same seed and inputs give the same file.
 

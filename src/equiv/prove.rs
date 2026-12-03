@@ -213,7 +213,7 @@ fn clean_axioms(text: &str) -> bool {
 /// `.olean` files there are, built or not from the sources the cache key
 /// hashes; building first makes the two agree.
 pub(crate) fn build_imports(lake_dir: &Path) -> Result<()> {
-    let out = Command::new("lake")
+    let out = Command::new(crate::tools::lake())
         .arg("build")
         .args(IMPORTS)
         .current_dir(lake_dir)
@@ -280,7 +280,7 @@ fn attempt(goal: &Goal, t: usize, tier: &Tier, lake_dir: &Path, work: &Path) -> 
     let file = work.join(format!("{}_T{t}.lean", goal.name));
     std::fs::write(&file, text).with_context(|| format!("writing {}", file.display()))?;
     let clock = Instant::now();
-    let out = Command::new("lake")
+    let out = Command::new(crate::tools::lake())
         .args(["env", "lean", "--json"])
         .arg(&file)
         .current_dir(lake_dir)

@@ -160,6 +160,14 @@ pub(crate) fn path_with_lean() -> String {
     format!("{}:{lean}", std::env::var("PATH").unwrap_or_default())
 }
 
+/// The `lake` to run: the program `ACHATES_LAKE` names if it is set, else
+/// `lake` as `PATH` finds it.
+pub(crate) fn lake() -> std::ffi::OsString {
+    std::env::var_os("ACHATES_LAKE")
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "lake".into())
+}
+
 /// Builds the Lean runtime at `runtime` (`lake build` there) while holding
 /// an exclusive lock on `runtime/.lake/achates-build.lock`. Projects that
 /// require the runtime by path build it in place, in its own `.lake`, so two
@@ -177,7 +185,7 @@ pub(crate) fn build_runtime(runtime: &Path) -> Result<()> {
         .with_context(|| format!("locking {}", lock_path.display()))?;
     // The static libraries too: an executable that links the runtime needs
     // its native objects, which the default targets leave out.
-    let out = Command::new("lake")
+    let out = Command::new(lake())
         .args([
             "build",
             "Achates",
