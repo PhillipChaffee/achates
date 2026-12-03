@@ -18,3 +18,11 @@ register_simp_attr equiv_mem
 /-- Turns comparisons of C `size_t` values and Rust `usize` values made
 from lengths into comparisons of the lengths, for `omega`. -/
 register_simp_attr equiv_nat
+
+/-- Rewrites the Rust side's array indexing into an `if` over the index,
+before `equiv_unfold` takes the index's conversion to `usize` apart. -/
+register_simp_attr equiv_tab
+
+/-- Normal forms of a table read on either side: the element as the Rust
+side names it, and the index as a plain natural number. -/
+register_simp_attr equiv_tabn
