@@ -425,4 +425,46 @@ theorem s_sadd {w : Nat} (a b : SInt w) (m : Mem) :
   · rw [if_neg h, if_neg h]
     rfl
 
+/-! ## Truncation to 32 bits before the numbers are read
+
+A sum that is computed at 64 bits (or at the width of `usize`) and then
+truncated to 32 is the sum of the truncated operands. Rewriting it so
+leaves `omega` one remainder where reading the bits as written leaves a
+chain of them. -/
+
+theorem trunc32_add {w : Nat} (h : 32 ≤ w) (x y : BitVec w) :
+    BitVec.setWidth 32 (x + y) = BitVec.setWidth 32 x + BitVec.setWidth 32 y :=
+  BitVec.setWidth_add x y h
+
+theorem trunc32_sext {w : Nat} (h : 32 ≤ w) (x : BitVec 32) :
+    BitVec.setWidth 32 (BitVec.signExtend w x) = x := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_signExtend]
+  have : i < w := by omega
+  simp [hi, this]
+
+theorem trunc32_ofNat {w : Nat} (h : 32 ≤ w) (n : Nat) :
+    BitVec.setWidth 32 (BitVec.ofNat w n) = BitVec.ofNat 32 n := by
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  exact Nat.mod_mod_of_dvd n (Nat.pow_dvd_pow 2 h)
+
+theorem trunc32_add_64 (x y : BitVec 64) :
+    BitVec.setWidth 32 (x + y) = BitVec.setWidth 32 x + BitVec.setWidth 32 y := trunc32_add (by decide) x y
+theorem trunc32_sext_64 (x : BitVec 32) : BitVec.setWidth 32 (BitVec.signExtend 64 x) = x :=
+  trunc32_sext (by decide) x
+theorem trunc32_ofNat_64 (n : Nat) : BitVec.setWidth 32 (BitVec.ofNat 64 n) = BitVec.ofNat 32 n :=
+  trunc32_ofNat (by decide) n
+
+theorem le_numBits : 32 ≤ System.Platform.numBits := by
+  rcases System.Platform.numBits_eq with h | h <;> rw [h] <;> decide
+
+theorem trunc32_add_usize (x y : BitVec System.Platform.numBits) :
+    BitVec.setWidth 32 (x + y) = BitVec.setWidth 32 x + BitVec.setWidth 32 y := trunc32_add le_numBits x y
+theorem trunc32_sext_usize (x : BitVec 32) :
+    BitVec.setWidth 32 (BitVec.signExtend System.Platform.numBits x) = x := trunc32_sext le_numBits x
+theorem trunc32_ofNat_usize (n : Nat) :
+    BitVec.setWidth 32 (BitVec.ofNat System.Platform.numBits n) = BitVec.ofNat 32 n := trunc32_ofNat le_numBits n
+
 end Equiv

@@ -29,10 +29,11 @@ macro "off_simp" : tactic => `(tactic|
     Equiv.bv_eq_toNat, Aeneas.Std.core.num.Usize.wrapping_add, Aeneas.Std.UScalar.wrapping_add,
     List.length_drop, List.length_take, Aeneas.Std.Slice.length, Equiv.drop_val, Equiv.len_bv,
     Nat.cast_one, Int.mul_one, Aeneas.Std.Usize.bv,
-    Equiv.toNat_signExtend_32_64, Equiv.toNat_signExtend_32_usize, BitVec.sle_iff_toInt_le,
+    Equiv.trunc32_add_64, Equiv.trunc32_sext_64, Equiv.trunc32_ofNat_64, Equiv.trunc32_add_usize,
+    Equiv.trunc32_sext_usize, Equiv.trunc32_ofNat_usize, Equiv.toNat_signExtend_32_64, Equiv.toNat_signExtend_32_usize, BitVec.sle_iff_toInt_le,
     BitVec.slt_iff_toInt_lt, Equiv.toInt_div8, Equiv.toInt_div16, Equiv.toInt_div32, Equiv.toInt_div64,
     bitvec_to_nat, decide_eq_true_eq, Nat.reducePow, Int.reducePow, Nat.reduceAdd, Nat.reduceSub,
-    Nat.cast_ofNat, Nat.cast_zero, Int.reduceBmod] at *))
+    Nat.cast_ofNat, Nat.cast_zero, Int.reduceBmod, Nat.zero_div, Int.zero_mul, Int.sub_zero, Int.add_zero] at *))
 
 open Lean Elab Tactic Meta in
 /-- `usize_cases t`: runs `t`, at each width of `usize` when the goal or a
@@ -56,6 +57,20 @@ is involved, at each of its two widths. -/
 macro "off_arith" : tactic => `(tactic| (
   add_usize_bounds
   off_simp <;> usize_cases omega))
+
+open Lean Elab Tactic Meta in
+/-- Runs `t` with at most `n` thousand heartbeats, and fails as any tactic
+fails when they run out: a decision procedure asked a question whose answer
+may be no can then give up at a known cost. -/
+elab "within " n:num " => " t:tacticSeq : tactic => do
+  let init ← IO.getNumHeartbeats
+  let s ← saveState
+  try
+    withTheReader Core.Context
+      (fun c => { c with maxHeartbeats := n.getNat * 1000 * 1000, initHeartbeats := init }) (evalTactic t)
+  catch e =>
+    s.restore
+    throwError "within: failed or out of budget: {e.toMessageData}"
 
 open Lean Elab Tactic Meta in
 /-- Runs `t h` for each region hypothesis `h` until one succeeds. -/
