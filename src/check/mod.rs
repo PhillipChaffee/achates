@@ -891,6 +891,7 @@ fn build_driver(
         ),
     )?;
     put(&dir.join("lean-toolchain"), "leanprover/lean4:v4.36.0\n")?;
+    tools::build_runtime(&opts.runtime)?;
     let inst = instances(root, targets);
     put(&check.join("Instances.lean"), &inst)?;
     for t in targets.iter() {

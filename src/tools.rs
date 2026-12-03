@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
-use anyhow::{Result, anyhow};
+use anyhow::{Context as _, Result, anyhow, bail};
 
 /// A compiler Achates needs, how to override the search, and how to tell
 /// whether a candidate can be used.
@@ -158,6 +158,47 @@ pub(crate) fn path_with_lean() -> String {
         .map(|h| format!("{h}/.local/lean/bin"))
         .unwrap_or_default();
     format!("{}:{lean}", std::env::var("PATH").unwrap_or_default())
+}
+
+/// Builds the Lean runtime at `runtime` (`lake build` there) while holding
+/// an exclusive lock on `runtime/.lake/achates-build.lock`. Projects that
+/// require the runtime by path build it in place, in its own `.lake`, so two
+/// of them building at once (two `achates check` runs, or the test suite
+/// beside a coverage run) would write the same files. Built first under the
+/// lock, the runtime is up to date when they reach it and they only read it.
+pub(crate) fn build_runtime(runtime: &Path) -> Result<()> {
+    let lake_dir = runtime.join(".lake");
+    std::fs::create_dir_all(&lake_dir)
+        .with_context(|| format!("creating {}", lake_dir.display()))?;
+    let lock_path = lake_dir.join("achates-build.lock");
+    let lock = std::fs::File::create(&lock_path)
+        .with_context(|| format!("creating {}", lock_path.display()))?;
+    lock.lock()
+        .with_context(|| format!("locking {}", lock_path.display()))?;
+    // The static libraries too: an executable that links the runtime needs
+    // its native objects, which the default targets leave out.
+    let out = Command::new("lake")
+        .args([
+            "build",
+            "Achates",
+            "AchatesCheck",
+            "Achates:static",
+            "AchatesCheck:static",
+        ])
+        .current_dir(runtime)
+        .env("PATH", path_with_lean())
+        .stdin(Stdio::null())
+        .output()
+        .with_context(|| format!("starting `lake build` in {}", runtime.display()))?;
+    if !out.status.success() {
+        bail!(
+            "the Lean runtime in {} does not build:\n{}{}",
+            runtime.display(),
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]

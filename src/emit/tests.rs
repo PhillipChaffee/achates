@@ -121,6 +121,8 @@ fn run_all() -> Result<Outcome, String> {
     }
     let project = dir.join("lean");
     std::fs::write(project.join("Run.lean"), runner).map_err(|e| e.to_string())?;
+    tools::build_runtime(&Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"))
+        .map_err(|e| format!("{e:#}"))?;
     sh(
         Command::new("lake")
             .args(["build", "--wfail"])
@@ -146,7 +148,7 @@ fn run_all() -> Result<Outcome, String> {
     let mut main = String::from("#include <stdio.h>\n#include \"fidelity.c\"\nint main(void) {\n");
     for (name, _) in CASES
         .iter()
-        .filter(|c| matches!(c.1, Expect::SameAsC | Expect::OneLayout))
+        .filter(|c| matches!(c.1, SameAsC | OneLayout))
     {
         let _ = writeln!(main, "    printf(\"{name} ok %lld\\n\", {name}());");
     }
@@ -180,7 +182,7 @@ fn check(name: &str) {
             (f.as_str(), t.as_str())
         });
     let c = outcome.c.get(name).map_or("no result", String::as_str);
-    if matches!(expect, Expect::OneLayout) {
+    if matches!(expect, OneLayout) {
         assert_ne!(
             never, always,
             "{name}: the Lean result does not depend on `Adjacency`"
@@ -193,15 +195,15 @@ fn check(name: &str) {
     }
     for lean in [never, always] {
         match expect {
-            Expect::SameAsC | Expect::OneLayout => assert_eq!(
+            SameAsC | OneLayout => assert_eq!(
                 lean, c,
                 "{name}: Lean (left) and compiled C (right) disagree"
             ),
-            Expect::Ub(text) => assert!(
+            Ub(text) => assert!(
                 lean.starts_with("ub ") && lean.contains(text),
                 "{name}: expected undefined behaviour mentioning `{text}`, got `{lean}`"
             ),
-            Expect::Stops(text) => assert!(
+            Stops(text) => assert!(
                 lean.starts_with(text),
                 "{name}: expected `{text}`, got `{lean}`"
             ),
