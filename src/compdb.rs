@@ -358,4 +358,78 @@ mod tests {
             ]
         );
     }
+
+    #[test]
+    fn splitting_reads_every_escape_and_refuses_an_open_quote() {
+        let w = shell_split("a\\\nb \"x\\\ny\\q\" c\\").unwrap();
+        assert_eq!(w, ["ab", "xy\\q", "c"]);
+        for (open, why) in [
+            ("cc 'a", "unterminated single quote"),
+            ("cc \"a", "unterminated double quote"),
+            ("cc \"a\\", "unterminated double quote"),
+        ] {
+            assert_eq!(shell_split(open).unwrap_err().to_string(), why, "{open}");
+        }
+    }
+
+    #[test]
+    fn normalizes_lexically() {
+        assert_eq!(normalize(Path::new("./a/../../b/./c")), Path::new("../b/c"));
+        assert_eq!(normalize(Path::new("/x/./y/../z")), Path::new("/x/z"));
+    }
+
+    #[test]
+    fn loads_arguments_or_a_command_once_per_file_and_says_what_is_wrong() {
+        let dir = std::env::temp_dir().join(format!("achates-compdb-{}", std::process::id()));
+        crate::fsx::create_dir_all(&dir).unwrap();
+        let db = dir.join("compile_commands.json");
+        let write = |text: &str| crate::fsx::write(&db, text.as_bytes()).unwrap();
+        write(
+            r#"[{"directory": "b", "file": "a.c", "arguments": ["cc", "-I", "inc", "-c", "a.c"]},
+                {"directory": "b", "file": "./a.c", "command": "cc -O2 a.c"},
+                {"directory": "b", "file": "c.c", "command": "cc -c c.c"}]"#,
+        );
+        let entries = load(&db).unwrap();
+        assert_eq!(entries.len(), 2);
+        let a = entries.first().unwrap();
+        assert_eq!(a.path, dir.join("b/a.c"));
+        assert_eq!(
+            clang_args(a).unwrap().flags,
+            [
+                "-I",
+                "inc",
+                "-Wno-unknown-warning-option",
+                "-fno-color-diagnostics"
+            ]
+        );
+        assert_eq!(select(&entries, "b/c.c").unwrap().len(), 1);
+        assert_eq!(
+            select(&entries, "nowhere/").unwrap_err().to_string(),
+            "selector `nowhere/` matches no file in the compilation database"
+        );
+        let other = Entry {
+            argv: vec!["cc".into(), "-c".into(), "other.c".into()],
+            ..entries.first().unwrap().clone()
+        };
+        assert_eq!(
+            clang_args(&other).unwrap_err().to_string(),
+            "the command for a.c does not name the file itself"
+        );
+        let error = |text: &str| {
+            write(text);
+            format!("{:#}", load(&db).unwrap_err())
+        };
+        assert_eq!(
+            error(r#"[{"directory": ".", "file": "a.c"}]"#),
+            "entry for a.c has neither `arguments` nor `command`"
+        );
+        assert_eq!(
+            error(r#"[{"directory": ".", "file": "a.c", "command": "cc 'a.c"}]"#),
+            "splitting the command for a.c: unterminated single quote"
+        );
+        assert!(error("{").starts_with("parsing compilation database"));
+        let missing = format!("{:#}", load(&dir.join("missing.json")).unwrap_err());
+        assert!(missing.starts_with("reading compilation database"));
+        crate::fsx::remove_dir_all(&dir).unwrap();
+    }
 }

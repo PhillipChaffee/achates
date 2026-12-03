@@ -219,11 +219,16 @@ fn equiv_project(tag: &str) -> R<PathBuf> {
     std::fs::create_dir_all(lake.join("Equiv"))?;
     std::fs::create_dir_all(lake.join("runtime"))?;
     std::fs::write(lake.join("Equiv/Tactic.lean"), "-- tactics\n")?;
+    // The cache key reads the library's files at every depth, but not a
+    // build directory.
+    std::fs::create_dir_all(lake.join("Equiv/Sub/.lake"))?;
+    std::fs::write(lake.join("Equiv/Sub/More.lean"), "-- more\n")?;
+    std::fs::write(lake.join("Equiv/Sub/.lake/Built.lean"), "-- built\n")?;
     std::fs::write(lake.join("lakefile.toml"), "name = \"equiv\"\n")?;
     std::fs::write(lake.join("lean-toolchain"), "leanprover/lean4:v4.36.0\n")?;
     std::fs::write(
         lake.join("lake-manifest.json"),
-        r#"{"packages": [{"type": "path", "dir": "runtime"}, {"type": "git"}]}"#,
+        r#"{"packages": [{"type": "path", "dir": "runtime"}, {"type": "path"}, {"type": "git"}]}"#,
     )?;
     std::fs::write(lake.join("runtime/lakefile.toml"), "name = \"runtime\"\n")?;
     Ok(dir)
@@ -325,6 +330,16 @@ fn equiv_prove_searches_caches_and_reports_each_outcome() -> R<()> {
         "{again}"
     );
     assert!(again.contains("1 try (tier 1), cached"), "{again}");
+
+    // A stale entry is searched again; its time orders the queue.
+    let tiers = dir.join("lake/tiers.json");
+    let stale = std::fs::read_to_string(&tiers)?.replacen("\"key\": \"", "\"key\": \"0", 1);
+    std::fs::write(&tiers, stale)?;
+    let rerun = ok(&achates(&dir, &prove, &env)?);
+    assert!(
+        rerun.contains("outcomes from the cache, not run again: 5"),
+        "{rerun}"
+    );
     let fresh = ok(&achates(
         &dir,
         &[&prove[..], &["--no-cache"]].concat(),

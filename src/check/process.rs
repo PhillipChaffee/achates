@@ -237,3 +237,67 @@ pub(super) fn c_runner(bin: &Path) -> Runner<'_> {
         slowest: std::cell::Cell::new(0),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Answers each input line `i w` with `i ok w`, except the words that
+    /// make it fail one way or another.
+    const SCRIPT: &str = r#"while read -r i w; do
+  case "$w" in
+    exit) echo "warning: first" >&2; echo "an error here" >&2; exit 3 ;;
+    kill) kill -9 $$ ;;
+    hang) sleep 30 ;;
+    *) echo "$i ok $w" ;;
+  esac
+done < "$1"
+echo ck_max_ms=7 >&2"#;
+
+    fn input(words: &[&str]) -> Vec<(usize, String)> {
+        words
+            .iter()
+            .enumerate()
+            .map(|(i, w)| (i, (*w).to_owned()))
+            .collect()
+    }
+
+    #[test]
+    fn each_way_a_run_stops_is_recorded_on_its_input_and_the_rest_continue() {
+        let dir = std::env::temp_dir().join(format!("achates-process-{}", std::process::id()));
+        crate::fsx::create_dir_all(&dir).unwrap();
+        let runner = Runner {
+            tag: "t",
+            prog: Path::new("/bin/sh"),
+            args: &["-c", SCRIPT, "sh"],
+            slowest: std::cell::Cell::new(0),
+        };
+        let words = ["a", "exit", "b", "kill", "c", "hang", "d"];
+        let limit = Duration::from_secs(20);
+        let idle = Duration::from_secs(1);
+        let got = runner
+            .run(&dir, &input(&words), limit, idle, false)
+            .unwrap();
+        let want = [
+            "ok a",
+            "crash: the t program exited with status 3: an error here",
+            "ok b",
+            "crash: the t program was killed by signal 9",
+            "ok c",
+            "timeout: the t program printed nothing for 1 s or ran past 20 s",
+            "ok d",
+        ];
+        assert_eq!(got.values().map(String::as_str).collect::<Vec<_>>(), want);
+        assert_eq!(runner.slowest.get(), 7);
+        let first = runner.run(&dir, &input(&words), limit, idle, true).unwrap();
+        assert_eq!(first.len(), 2);
+        crate::fsx::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_first_error_is_the_line_that_says_so_or_else_the_first() {
+        assert_eq!(first_error("a\n x: error: y \n"), "x: error: y");
+        assert_eq!(first_error("\n  note: z\n"), "note: z");
+        assert_eq!(first_error(""), "no diagnostic");
+    }
+}
