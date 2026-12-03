@@ -268,8 +268,8 @@ macro "loop_arith" : tactic => `(tactic| first
 /-- The caller's blocks in the current memory: by its normal form, or from
 `Unchanged`. -/
 macro "loop_frame" : tactic => `(tactic| first
-  | frame
-  | (exact Equiv.unchanged_frame (by assumption)))
+  | (exact Equiv.unchanged_frame (by assumption))
+  | (frame; done))
 
 open Lean Elab Tactic Meta in
 /-- A step at a call of a function that has a theorem in the context (a
@@ -278,43 +278,58 @@ Rust side is at the port's call too, both step, and the theorem relates
 the results; where the Rust side called it before with the same argument,
 the C side steps alone. The memory after is `Unchanged` from the caller's. -/
 elab "call_step" : tactic => withMainContext do
-  let goal ← getMainGoal
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
+  let mut c := goal
+  let mut r := goal
+  if goal.isAppOfArity ``Equiv.Agree 5 then
+    c := goal.getArg! 3
+    r := goal.getArg! 4
+  else if goal.isAppOfArity ``Equiv.Pass 10 then
+    c := goal.getArg! 8
+    r := goal.getArg! 9
+  else throwError "call_step: not an Agree or Pass goal"
+  -- The step each side starts with.
+  for _ in [0:64] do
+    if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
+  if r.isAppOfArity ``Bind.bind 6 then r := r.getArg! 4
+  else if r.isAppOfArity ``Aeneas.Std.bind 4 then r := r.getArg! 2
+  unless c.isAppOfArity ``StateT.run 5 do throwError "call_step: no call"
+  let some cf := (c.getArg! 3).getAppFn.constName? | throwError "call_step: no call"
+  let rf := r.getAppFn.constName?
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty ← instantiateMVars d.type
     let n := ty.getForallBinderNames.length
-    unless (ty.getForallBody.isAppOf ``Equiv.Equal) do continue
+    let body := ty.getForallBody
+    unless body.isAppOfArity ``Equiv.Equal 6 do continue
+    -- The theorem's C function is the one called here.
+    let hc := body.getArg! 3
+    unless hc.isLambda && hc.bindingBody!.getAppFn.constName? == some cf do continue
+    let both := (body.getArg! 5).getAppFn.constName? == rf && rf.isSome
     let h := mkIdent d.userName
     let holes : Array (TSyntax `term) := Array.replicate n (← `(_))
-    let saved ← saveState
-    for both in [true, false] do
-      try
-        if both then
-          evalTactic (← `(tactic|
-            first
-              | refine Equiv.pass_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*)) ?_
-              | refine Equiv.agree_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*)) ?_))
-          evalTactic (← `(tactic| intro _ _ _ hreq hq))
-        else
-          evalTactic (← `(tactic|
-            first
-              | refine Equiv.pass_call (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*))
-                  (by assumption) ?_
-              | refine Equiv.agree_call (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*))
-                  (by assumption) ?_))
-          evalTactic (← `(tactic| intro _ _ hq))
-        evalTactic (← `(tactic| (
-          obtain ⟨hU, hres⟩ := hq
-          try (have hU' := Equiv.unchanged_trans (by assumption) hU)
-          first
-            | subst hres
-            | (simp only [Equiv.Loop.charU8_inj] at hres; subst hres)
-            | skip)))
-        return
-      catch e =>
-        if e.isRuntime then throw e
-        saved.restore
-  let _ := goal
+    if both then
+      evalTactic (← `(tactic|
+        first
+          | refine Equiv.pass_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _) ?_
+          | refine Equiv.agree_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _) ?_))
+      evalTactic (← `(tactic| intro _ _ _ hreq hq))
+    else
+      evalTactic (← `(tactic|
+        first
+          | refine Equiv.pass_call (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _)
+              (by assumption) ?_
+          | refine Equiv.agree_call (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _)
+              (by assumption) ?_))
+      evalTactic (← `(tactic| intro _ _ hq))
+    evalTactic (← `(tactic| (
+      obtain ⟨hU, hres⟩ := hq
+      try (have hU' := Equiv.unchanged_trans (by assumption) hU)
+      first
+        | subst hres
+        | (simp only [Equiv.Loop.charU8_inj] at hres; subst hres)
+        | skip)))
+    return
   throwError "call_step: no theorem in the context applies"
 
 /-- One step on a pointer into a region of the caller's memory, or of the
@@ -396,6 +411,29 @@ elab "goal_lacks" c:ident : tactic => withMainContext do
   let t ← instantiateMVars (← getMainTarget)
   if (t.find? (·.isConstOf n)).isSome then throwError "goal_lacks: no"
 
+open Lean Elab Tactic Meta in
+/-- Splits on the test the C side starts with, and puts its value in place
+of the test on both sides. For a pass too large for `split`. -/
+elab "head_split" : tactic => withMainContext do
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
+  let mut c := goal
+  if goal.isAppOfArity ``Equiv.Agree 5 then c := goal.getArg! 3
+  else if goal.isAppOfArity ``Equiv.Pass 10 then c := goal.getArg! 8
+  else throwError "head_split: not an Agree or Pass goal"
+  unless c.isAppOfArity ``ite 5 do
+    -- The C side ended or is at a step: the test the Rust side starts with.
+    c := goal.getArg! (if goal.isAppOfArity ``Equiv.Agree 5 then 4 else 9)
+  unless c.isAppOfArity ``ite 5 do throwError "head_split: no test"
+  let cond ← Term.exprToSyntax (c.getArg! 1)
+  evalTactic (← `(tactic| (
+    by_cases hsplit : $cond
+    all_goals (
+      try simp only [Bool.not_eq_true, Bool.not_eq_false, Bool.not_eq_eq_eq_not, Bool.not_true,
+        Bool.not_false, decide_eq_true_eq, decide_eq_false_iff_not] at hsplit
+      simp only [hsplit, ↓reduceIte, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true,
+        if_false, decide_true, decide_false]
+      try (have hlt := Equiv.Loop.cat_lt_of_bne hsplit)))))
+
 /-- One step of the loop tier's symbolic execution: tier 2's, with stores
 to locals kept in normal form (`equiv_loop`) and the region steps. -/
 macro "sym_step_loop" : tactic => `(tactic| first
@@ -423,19 +461,25 @@ macro "sym_step_loop" : tactic => `(tactic| first
         Aeneas.Std.core.slice.index.SliceIndexRangeFromUsizeSlice.index,
         Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index,
         Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index, *]
+    | ((goal_has Equiv.Loop.cat) <;> head_split)
     | (split <;> (rename_i hsplit; (try simp only [equiv_nat, equiv_loop_nat] at hsplit); try subst_var_eq hsplit) <;>
         try (exfalso; loop_arith)))
 
 /-- One fact of an invariant. -/
-macro "inv_fact" : tactic => `(tactic| first
+syntax "inv_fact" : tactic
+macro_rules
+  | `(tactic| inv_fact) => `(tactic| first
     | (with_reducible assumption)
+    | (refine Or.inl ?_; inv_fact)
+    | (refine Or.inr ?_; repeat' (apply And.intro); all_goals inv_fact)
     | (simp only [equiv_mem, equiv_loop, *]; done)
     | (rw [Equiv.Loop.agg_get_write_other]
        on_goal 2 => first | (simp only [equiv_mem, equiv_loop]; done) | (simp only [equiv_mem, equiv_loop]; omega) | omega
        first | (with_reducible assumption) | (simp only [equiv_mem, equiv_loop, *]; done))
     | (simp only [equiv_mem, equiv_loop, Except.ok.injEq, Achates.Ptr.obj.injEq, true_and, *]
        loop_arith)
-    | loop_arith)
+    | loop_arith
+    | rfl)
 
 /-- Proves an invariant, or a loop's result relation, of the form
 `∃ d.., m' = (the caller's memory and the locals' blocks) ∧ facts`. -/
@@ -476,7 +520,7 @@ open Lean Elab Tactic Meta in
 /-- Succeeds when the goal's C side starts with a loop: the first step of
 its chain of binds is `(forIn (Fuel.mk _) _ _).run _`. -/
 elab "at_loop" : tactic => withMainContext do
-  let goal ← instantiateMVars (← getMainTarget)
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
   let mut c := goal
   if goal.isAppOfArity ``Equiv.Agree 5 then c := goal.getArg! 3
   else if goal.isAppOfArity ``Equiv.Pass 10 then c := goal.getArg! 8

@@ -148,6 +148,78 @@ theorem walk_lt (hr : Region m (.obj b o) (s ++ [(⟨0⟩ : Aeneas.Std.U8)]))
 
 end
 
+theorem toS_cI8_eq (x : Aeneas.Std.U8) (n : Nat) (hn : n < 128) :
+    (SInt.toS 32 (cI8 x) = SInt.ofInt 32 (n : Int)) = (x.val = n) := by
+  apply propext
+  have hx : x.bv.toNat < 256 := x.bv.isLt
+  have h1 : (SInt.toS 32 (cI8 x)).bv.toInt = x.bv.toInt := by
+    simp only [SInt.toS, SInt.ofInt, cI8, SInt.toInt, BitVec.toInt_ofInt]
+    have := @BitVec.toInt_lt 8 x.bv
+    have := @BitVec.le_toInt 8 x.bv
+    simp only [Int.bmod]; omega
+  have h2 : (SInt.ofInt 32 (n : Int)).bv.toInt = n := by
+    simp only [SInt.ofInt, BitVec.toInt_ofInt, Int.bmod]; omega
+  constructor
+  · intro h
+    rw [h, h2] at h1
+    simp only [BitVec.toInt_eq_toNat_cond] at h1
+    change x.bv.toNat = n
+    split_ifs at h1 <;> omega
+  · intro h
+    have h3 : x.bv.toInt = n := by
+      change x.bv.toNat = n at h
+      simp only [BitVec.toInt_eq_toNat_cond]; split_ifs <;> omega
+    have : (SInt.toS 32 (cI8 x)).bv = (SInt.ofInt 32 (n : Int)).bv := BitVec.eq_of_toInt_eq (by rw [h1, h2, h3])
+    cases hh : SInt.toS 32 (cI8 x); cases hh2 : SInt.ofInt 32 (n : Int); simp_all
+theorem u8_eq_lit (x : Aeneas.Std.U8) (n : Nat) (hn : n < 256) :
+    (x.bv = BitVec.ofNat 8 n) = (x.val = n) := by
+  apply propext
+  constructor
+  · intro h; change x.bv.toNat = n; rw [h, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt hn
+  · intro h; change x.bv.toNat = n at h; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]; exact h
+@[equiv_loop] theorem toS_cI8_bne0 (x : Aeneas.Std.U8) : (SInt.toS 32 (cI8 x) != 0) = (x != 0#u8) := by
+  have h := toS_cI8_eq x 0 (by decide)
+  have e := u8_eq_lit x 0 (by decide)
+  change (!decide (SInt.toS 32 (cI8 x) = SInt.ofInt 32 ((0:Nat):Int))) = !decide (x.bv = BitVec.ofNat 8 0)
+  simp only [h, e]
+theorem toS_cI8_beq (x : Aeneas.Std.U8) (n : Nat) (hn : n < 128) :
+    (SInt.toS 32 (cI8 x) == SInt.ofInt 32 (n : Int)) = decide (x.val = n) := by
+  change decide (SInt.toS 32 (cI8 x) = SInt.ofInt 32 (n:Int)) = _
+  simp only [toS_cI8_eq x n hn]
+@[equiv_loop] theorem cI8_bne0 (x : Aeneas.Std.U8) : (cI8 x != 0) = (x != 0#u8) := by
+  have e := u8_eq_lit x 0 (by decide)
+  have h : (cI8 x = 0) = (x.bv = BitVec.ofNat 8 0) := by
+    apply propext
+    constructor
+    · intro h; exact congrArg SInt.bv h
+    · intro h; cases x; simp only [cI8] at *; rw [h]; rfl
+  change (!decide (cI8 x = 0)) = !decide (x.bv = BitVec.ofNat 8 0)
+  simp only [h]
+@[equiv_loop] theorem ofBool_bne0 (b : Bool) : (Equiv.ofBool b != 0) = b := by cases b <;> rfl
+
+theorem toU8_bv (a : Achates.I8) : (SInt.toU 8 a).bv = a.bv := by
+  simp only [SInt.toU, UInt.ofInt, SInt.toInt]
+  exact BitVec.ofInt_toInt
+@[equiv_loop] theorem toS_toU_lt (a b : Achates.I8) :
+    decide (UInt.toS 32 (SInt.toU 8 a) < UInt.toS 32 (SInt.toU 8 b)) = decide (Equiv.charU8 a < Equiv.charU8 b) := by
+  have h : (UInt.toS 32 (SInt.toU 8 a) < UInt.toS 32 (SInt.toU 8 b)) = (Equiv.charU8 a < Equiv.charU8 b) := by
+    apply propext
+    change (UInt.toS 32 (SInt.toU 8 a)).bv.toInt < (UInt.toS 32 (SInt.toU 8 b)).bv.toInt ↔ a.bv.toNat < b.bv.toNat
+    simp only [UInt.toS, toU8_bv]
+    have ha := a.bv.isLt
+    have hb := b.bv.isLt
+    simp only [BitVec.toInt_eq_toNat_cond, BitVec.toNat_setWidth]
+    split_ifs <;> omega
+  simp only [h]
+
+/-- A byte that is not the NUL is before the string's end. -/
+theorem cat_lt_of_bne {s : List Aeneas.Std.U8} {i : Nat} (h : (cat s i != 0#u8) = true) :
+    i < s.length := by
+  apply cat_lt_of_ne
+  intro h0
+  rw [h0] at h
+  exact absurd h (by decide)
+
 /-- A fact about every place of a range, one place on. -/
 theorem range_succ {P : Nat → Prop} {a i : Nat} (h : ∀ k, a ≤ k → k < i → P k) (hi : P i) :
     ∀ k, a ≤ k → k < i + 1 → P k := by
