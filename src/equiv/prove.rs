@@ -308,7 +308,7 @@ fn failure(
 fn attempt(goal: &Goal, t: usize, tier: &Tier, lake_dir: &Path, work: &Path) -> Result<Try> {
     let (text, start, end) = attempt_file(goal, tier);
     let file = work.join(format!("{}_T{t}.lean", goal.name));
-    std::fs::write(&file, text).with_context(|| format!("writing {}", file.display()))?;
+    crate::fsx::write(&file, text.as_bytes())?;
     let clock = Instant::now();
     let out = Command::new(crate::tools::lake())
         .args(["env", "lean", "--json"])

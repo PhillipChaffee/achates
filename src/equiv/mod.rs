@@ -111,7 +111,7 @@ fn stem(file: &str) -> String {
 }
 
 fn lean_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
-    for e in std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
+    for e in crate::fsx::read_dir(dir)? {
         let p = e?.path();
         if p.is_dir() {
             lean_files(&p, out)?;
@@ -125,8 +125,7 @@ fn lean_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
 fn defs_of(files: &[PathBuf]) -> Result<BTreeMap<String, Def>> {
     let mut m = BTreeMap::new();
     for f in files {
-        let text =
-            std::fs::read_to_string(f).with_context(|| format!("reading {}", f.display()))?;
+        let text = crate::fsx::read_to_string(f)?;
         for d in lean::parse(&text) {
             m.insert(d.name.clone(), d);
         }

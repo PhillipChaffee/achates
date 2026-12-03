@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -85,8 +85,7 @@ pub(crate) fn load(path: &Path) -> Cache {
 pub(crate) fn save(path: &Path, cache: &Cache) -> Result<()> {
     let mut c = cache.clone();
     ABOUT.clone_into(&mut c.about);
-    std::fs::write(path, serde_json::to_string_pretty(&c)? + "\n")
-        .with_context(|| format!("writing {}", path.display()))
+    crate::fsx::write(path, (serde_json::to_string_pretty(&c)? + "\n").as_bytes())
 }
 
 /// Feeds `part` with its length first, so that no two lists of parts
@@ -118,7 +117,7 @@ pub(crate) fn defs_digest<'a>(
 /// Every file under `dir` whose name satisfies `keep`, skipping `.lake`,
 /// sorted.
 fn files(dir: &Path, keep: &dyn Fn(&Path) -> bool, out: &mut Vec<PathBuf>) -> Result<()> {
-    for e in std::fs::read_dir(dir).with_context(|| format!("reading {}", dir.display()))? {
+    for e in crate::fsx::read_dir(dir)? {
         let p = e?.path();
         if p.file_name().is_some_and(|n| n == ".lake" || n == ".git") {
             continue;
@@ -195,7 +194,7 @@ pub(crate) fn global_key(lake_dir: &Path, tiers: &[Tier], toolchain: &str) -> Re
         paths.extend(pkg);
     }
     for p in paths {
-        let text = std::fs::read(&p).with_context(|| format!("reading {}", p.display()))?;
+        let text = crate::fsx::read(&p)?;
         // The path relative to the Lake project, so the key does not
         // depend on where the checkout is.
         let rel = p.strip_prefix(lake_dir).unwrap_or(&p);

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
-use anyhow::{Context as _, Result};
+use anyhow::Result;
 
 use crate::emit::world::{StaticBlock, World};
 use crate::emit::{Options, Row, graph, names};
@@ -231,12 +231,7 @@ fn externals_text(root: &str, w: &World, used: &BTreeSet<String>) -> String {
     s
 }
 
-fn put(path: &Path, text: &str) -> Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
-    }
-    std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
-}
+use crate::fsx::put;
 
 fn relative(from: &Path, to: &Path) -> String {
     let (Ok(from), Ok(to)) = (std::fs::canonicalize(from), std::fs::canonicalize(to)) else {
@@ -278,10 +273,10 @@ struct Status<'a> {
 pub(crate) fn write(opts: &Options, w: &World, rows: &[Row]) -> Result<()> {
     let root = &opts.name;
     let out = &opts.out;
-    std::fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
+    crate::fsx::create_dir_all(out)?;
     let src = out.join(root);
     if src.exists() {
-        std::fs::remove_dir_all(&src).with_context(|| format!("clearing {}", src.display()))?;
+        crate::fsx::remove_dir_all(&src)?;
     }
     let mut by_module: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
     for r in rows.iter().filter(|r| emitted(r)) {

@@ -3,7 +3,6 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::fs::File;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -44,10 +43,8 @@ pub(super) fn run_limited(
         scratch.with_extension("stdout"),
         scratch.with_extension("stderr"),
     );
-    let out =
-        File::create(&out_path).with_context(|| format!("creating {}", out_path.display()))?;
-    let err =
-        File::create(&err_path).with_context(|| format!("creating {}", err_path.display()))?;
+    let out = crate::fsx::create_file(&out_path)?;
+    let err = crate::fsx::create_file(&err_path)?;
     let mut child = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::from(out))

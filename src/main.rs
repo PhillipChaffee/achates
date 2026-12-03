@@ -8,6 +8,7 @@ mod dump;
 mod emit;
 mod equiv;
 mod frontend;
+mod fsx;
 mod ir;
 mod probe;
 mod scan;
@@ -243,8 +244,7 @@ fn run(cli: Cli) -> Result<String> {
 /// disagrees.
 fn check_report(report: &check::Report, json: Option<&std::path::Path>) -> Result<String> {
     if let Some(path) = json {
-        std::fs::write(path, report.json()?)
-            .with_context(|| format!("writing {}", path.display()))?;
+        fsx::write(path, report.json()?.as_bytes())?;
     }
     let summary = report.summary();
     if report.any_disagreement() {

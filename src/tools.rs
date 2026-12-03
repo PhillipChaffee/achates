@@ -176,11 +176,9 @@ pub(crate) fn lake() -> std::ffi::OsString {
 /// lock, the runtime is up to date when they reach it and they only read it.
 pub(crate) fn build_runtime(runtime: &Path) -> Result<()> {
     let lake_dir = runtime.join(".lake");
-    std::fs::create_dir_all(&lake_dir)
-        .with_context(|| format!("creating {}", lake_dir.display()))?;
+    crate::fsx::create_dir_all(&lake_dir)?;
     let lock_path = lake_dir.join("achates-build.lock");
-    let lock = std::fs::File::create(&lock_path)
-        .with_context(|| format!("creating {}", lock_path.display()))?;
+    let lock = crate::fsx::create_file(&lock_path)?;
     lock.lock()
         .with_context(|| format!("locking {}", lock_path.display()))?;
     // The static libraries too: an executable that links the runtime needs

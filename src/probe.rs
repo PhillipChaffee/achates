@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use anyhow::{Context as _, Result, bail};
@@ -150,7 +150,7 @@ pub(crate) fn ask(
         std::process::id(),
         COUNTER.fetch_add(1, Ordering::Relaxed)
     ));
-    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    crate::fsx::create_dir_all(&dir)?;
     let result = ask_in(entry, args, questions, &mut answers, &dir.join("probe.c"));
     let _ = std::fs::remove_dir_all(&dir);
     result?;
@@ -190,7 +190,7 @@ fn ask_in(
     args: &ClangArgs,
     questions: &[String],
     answers: &mut [Option<Result<u64, String>>],
-    path: &PathBuf,
+    path: &Path,
 ) -> Result<()> {
     for _attempt in 0..4 {
         let mut src = format!("#include \"{}\"\n", entry.path.display());
@@ -204,7 +204,7 @@ fn ask_in(
         if line_of.is_empty() {
             return Ok(());
         }
-        std::fs::write(path, &src).with_context(|| format!("writing {}", path.display()))?;
+        crate::fsx::write(path, src.as_bytes())?;
         let mut cmd = args.flags.clone();
         cmd.extend(["-fsyntax-only", "-Xclang", "-ast-dump=json", "-Xclang"].map(String::from));
         cmd.push(format!("-ast-dump-filter={PREFIX}"));

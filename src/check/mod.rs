@@ -22,7 +22,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Result, bail};
 
 use crate::compdb::Entry;
 use crate::emit::order::for_each_expr;
@@ -149,16 +149,10 @@ struct Target<'a> {
     cwd: PathBuf,
 }
 
-fn put(path: &Path, text: &str) -> Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
-    }
-    std::fs::write(path, text).with_context(|| format!("writing {}", path.display()))
-}
+use crate::fsx::put;
 
 fn rsp(path: &Path) -> Result<Vec<String>> {
-    Ok(std::fs::read_to_string(path)
-        .with_context(|| format!("reading {}", path.display()))?
+    Ok(crate::fsx::read_to_string(path)?
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty())
@@ -404,9 +398,9 @@ impl Ctx<'_> {
         let dir = self.run_dir(t);
         // Nothing from an earlier run may stand in for this one's files.
         if dir.exists() {
-            std::fs::remove_dir_all(&dir).with_context(|| format!("clearing {}", dir.display()))?;
+            crate::fsx::remove_dir_all(&dir)?;
         }
-        std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+        crate::fsx::create_dir_all(&dir)?;
         let mut generator = Gen::new(self.opts.seed, &t.row.key, &t.dict);
         let cases: Vec<String> = (0..self.opts.count)
             .map(|_| generator.case(&t.plan.params))
@@ -555,8 +549,7 @@ impl Ctx<'_> {
             if room == 0 {
                 break;
             }
-            let src = std::fs::read_to_string(&r.file)
-                .with_context(|| format!("reading {}", r.file.display()))?;
+            let src = crate::fsx::read_to_string(&r.file)?;
             let (candidates, ms) =
                 mutate::mutants(&src, r.first_line, r.lines, room, self.opts.seed);
             out.candidates += candidates;
@@ -761,14 +754,10 @@ fn build_driver(
     let root = &opts.name;
     let check = dir.join("Check");
     if check.exists() {
-        std::fs::remove_dir_all(&check).with_context(|| format!("clearing {}", check.display()))?;
+        crate::fsx::remove_dir_all(&check)?;
     }
-    let rel = |to: &Path| -> Result<String> {
-        Ok(std::fs::canonicalize(to)
-            .with_context(|| format!("resolving {}", to.display()))?
-            .display()
-            .to_string())
-    };
+    let rel =
+        |to: &Path| -> Result<String> { Ok(crate::fsx::canonicalize(to)?.display().to_string()) };
     put(
         &dir.join("lakefile.toml"),
         &format!(
@@ -976,10 +965,8 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
     // The harnesses are compiled in each unit's own directory, so every
     // path the check writes must not depend on the current one.
     let opts = &Options {
-        work: std::path::absolute(&opts.work)
-            .with_context(|| format!("resolving {}", opts.work.display()))?,
-        runtime: std::path::absolute(&opts.runtime)
-            .with_context(|| format!("resolving {}", opts.runtime.display()))?,
+        work: crate::fsx::absolute(&opts.work)?,
+        runtime: crate::fsx::absolute(&opts.runtime)?,
         ..opts.clone()
     };
     let a = emit::analyse(entries)?;
