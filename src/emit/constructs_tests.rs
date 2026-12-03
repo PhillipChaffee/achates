@@ -62,7 +62,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 10] = [
+const REFUSED: [(&str, &str); 19] = [
     (
         "nan_tests",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; compiler builtin `__builtin_isinf` is not modelled",
@@ -94,6 +94,33 @@ const REFUSED: [(&str, &str); 10] = [
         "StmtExpr: GNU statement expression `({ ... })`",
     ),
     (
+        "wide_string",
+        "expression used as an object that Achates does not treat as one",
+    ),
+    ("choose", "ChooseExpr: `__builtin_choose_expr`"),
+    (
+        "thread_counter",
+        "VarDecl: thread-local variable; expression used as an object that Achates does not treat as one",
+    ),
+    (
+        "block_extern",
+        "VarDecl: clang attribute `parentDeclContextId` is not understood; expression used as an object that Achates does not treat as one",
+    ),
+    (
+        "real_part",
+        "type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no Lean counterpart; layout: type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no size; type unsupported-type(``: function without a function type) has no Lean counterpart; expression used as an object that Achates does not treat as one",
+    ),
+    (
+        "label_address",
+        "AddrLabelExpr: address of a label (`&&label`); IndirectGotoStmt: computed goto (`goto *p`)",
+    ),
+    (
+        "member_offset",
+        "OffsetOfExpr: `offsetof` (clang does not print its value)",
+    ),
+    ("generic", "GenericSelectionExpr: `_Generic` selection"),
+    ("inline_asm", "GCCAsmStmt: inline assembly"),
+    (
         "fast_scale",
         "floating-point arithmetic compiled with -ffast-math",
     ),
@@ -111,7 +138,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 53, "{summary}");
+    assert_eq!(got.len(), 75, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()

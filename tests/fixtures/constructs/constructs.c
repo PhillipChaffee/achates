@@ -276,3 +276,105 @@ int local_union(float f) {
     w.f = f;
     return w.bytes[0];
 }
+
+int escapes(int i) { return "\t\r\a\b\f\v\e\\\'\"\?\x41\101"[i & 15]; }
+
+int wide_string(int i) { return L"ab"[i & 1]; }
+
+int alignments(void) { return __alignof__(double) + _Alignof(int); }
+
+int choose(void) { return __builtin_choose_expr(1, 2, 3.0); }
+
+int falls(int x) {
+    switch (x) {
+    case 1:
+        x++;
+        __attribute__((fallthrough));
+    case 2:
+        return x;
+    default:
+        return 0;
+    }
+}
+
+int registers(int x) {
+    register int r = x;
+    return r + 1;
+}
+
+int thread_counter(void) {
+    static _Thread_local int n;
+    return ++n;
+}
+
+int block_extern(void) {
+    extern int counter_elsewhere;
+    return counter_elsewhere;
+}
+
+double real_part(_Complex double z) { return __real__ z; }
+
+int label_address(void) {
+    void *p = &&done;
+    goto *p;
+done:
+    return 1;
+}
+
+size_t member_offset(void) { return __builtin_offsetof(struct with_array, v); }
+
+int generic(int x) { return _Generic(x, int: 1, default: 2); }
+
+int inline_asm(int x) {
+    __asm__("" : "+r"(x));
+    return x;
+}
+
+int unsigned_wrap(unsigned a, unsigned b) { return (int)(a - b) + (int)(a * b) + (int)(a / (b | 1)) + (int)(a % (b | 1)); }
+
+long long mixed_widths(char c, short s, long l) { return c * s + l - (c >> 1) + (s << 2); }
+
+int pointer_compare(int *a, int *b) { return (a < b) + (a >= b) + (a == 0) + (b != 0); }
+
+int nested_ternary(int a) { return a > 2 ? a > 5 ? 3 : 2 : a < 0 ? -1 : 0; }
+
+void out_params(int *a, double *d, char *c) {
+    *a = 1;
+    *d = 2.5;
+    *c = 'x';
+}
+
+int use_out(void) {
+    int a;
+    double d;
+    char c;
+    out_params(&a, &d, &c);
+    return a + (int)d + c;
+}
+
+struct point make_point(int x) {
+    struct point p = {x, -x};
+    return p;
+}
+
+int point_sum(void) {
+    struct point p = make_point(3);
+    struct point q;
+    q = p;
+    return q.x + make_point(1).y;
+}
+
+int loop_kinds(int n) {
+    int s = 0;
+    while (1) {
+        if (s > n)
+            break;
+        s++;
+    }
+    for (;;) {
+        s--;
+        if (s < 0)
+            break;
+    }
+    return s;
+}
