@@ -46,9 +46,14 @@ section). Branch `phillip/happy-ptolemy-n7uzzt`.
   tried first; the tiers are the fallback.
 - A `do` block that assigns under `if` doubles the paths each time. Tier 2m
   merges them; it is predicted at 4 or more such merges (`MERGES`).
-- Bump `SEARCH_VERSION` in `src/equiv/search.rs` when a script changes, or
+- Bump `SEARCH_VERSION` in `src/equiv/cache.rs` when a script changes, or
   the cache hides the change.
 - `typos` runs in `make ci` over Lean files too; short hypothesis names failed it.
+- A Rust branch moved into a helper (rmpv's complexity splits) changes the
+  Aeneas side only: the walk template follows loop-free helpers to the loops
+  they start (`inner` in `walks.rs`), `let (a, b) ← f ..` is
+  `Aeneas.Std.uncurry` (`sym_step_loop` applies `uncurry_apply_pair`), and
+  `head_split` finds the Rust side's test under the binds of the rest.
 
 ## Open
 

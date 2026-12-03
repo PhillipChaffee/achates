@@ -70,30 +70,69 @@ struct Inner {
     slice: String,
 }
 
-/// The loops the Rust loop `outer` runs, in order.
+/// How deep [`inner`] follows helpers that run no loop of their own.
+const HELPER_DEPTH: usize = 3;
+
+/// The loops the Rust loop `outer` runs, in order: those its body starts,
+/// and those of the helpers it calls that start loops themselves (a branch
+/// of the loop body moved into a function of its own).
 fn inner(outer: &Def, r_defs: &BTreeMap<String, Def>, prefix: &str) -> Vec<Inner> {
     let mut out = Vec::new();
-    for l in outer.body.lines() {
+    inner_of(
+        &outer.body,
+        &BTreeMap::new(),
+        r_defs,
+        prefix,
+        HELPER_DEPTH,
+        &mut out,
+    );
+    out
+}
+
+/// [`inner`] over one body, whose names `rename` maps to the caller's.
+fn inner_of(
+    body: &str,
+    rename: &BTreeMap<&str, String>,
+    r_defs: &BTreeMap<String, Def>,
+    prefix: &str,
+    depth: usize,
+    out: &mut Vec<Inner>,
+) {
+    for l in body.lines() {
         let Some((_, call)) = l.split_once(" ← ") else {
             continue;
         };
         let mut words = call.split_whitespace();
-        let (Some(f), Some(slice)) = (words.next(), words.next()) else {
+        let Some(f) = words.next() else {
+            continue;
+        };
+        let args: Vec<String> = words
+            .map(|w| rename.get(w).cloned().unwrap_or_else(|| w.to_owned()))
+            .collect();
+        let Some(d) = r_defs
+            .get(&format!("{prefix}.{f}"))
+            .filter(|d| !d.recursive())
+        else {
             continue;
         };
         let r_loop = format!("{prefix}.{f}_loop");
-        let starts = r_defs
-            .get(&format!("{prefix}.{f}"))
-            .is_some_and(|d| !d.recursive());
-        if let (true, Some(k)) = (starts, r_defs.get(&r_loop).and_then(|d| kind(d, prefix))) {
-            out.push(Inner {
-                kind: k,
-                r_loop,
-                slice: slice.to_owned(),
-            });
+        match (r_defs.get(&r_loop), args.first()) {
+            (Some(l), Some(slice)) => {
+                if let Some(kind) = kind(l, prefix) {
+                    out.push(Inner {
+                        kind,
+                        r_loop,
+                        slice: slice.clone(),
+                    });
+                }
+            }
+            (None, _) if depth > 0 && d.params.len() == args.len() => {
+                let names = d.params.iter().map(|(n, _)| n.as_str()).zip(args).collect();
+                inner_of(&d.body, &names, r_defs, prefix, depth - 1, out);
+            }
+            _ => {}
         }
     }
-    out
 }
 
 const STATE: &str = "Option Achates.I32 × Achates.Ptr × Achates.Ptr";
@@ -287,6 +326,8 @@ mod tests {
 
     const C: &str = include_str!("testdata/walks_c.lean");
     const RUST: &str = include_str!("testdata/walks_rust.lean");
+    /// The same port after its digit and byte branches moved into helpers.
+    const SPLIT: &str = include_str!("testdata/walks_split_rust.lean");
     /// The script the checked file `equiv/wip/loops/mp_natural_sort_cmp.lean`
     /// holds.
     const SCRIPT: &str = include_str!("testdata/walks_script.txt");
@@ -332,7 +373,11 @@ mod tests {
     const R_NAME: &str = "rmpv_misc.natural_sort.mp_natural_sort_cmp";
 
     fn script_of(passed: &[(&str, Passed)], rust: &str) -> Result<String, String> {
-        let (c_defs, r_defs) = (defs(C), defs(RUST));
+        script_over(passed, rust, RUST)
+    }
+
+    fn script_over(passed: &[(&str, Passed)], rust: &str, text: &str) -> Result<String, String> {
+        let (c_defs, r_defs) = (defs(C), defs(text));
         let passed: Vec<(String, Passed)> =
             passed.iter().map(|(n, k)| ((*n).to_owned(), *k)).collect();
         let c = c_defs.get(NAME).ok_or("no C definition")?;
@@ -344,6 +389,20 @@ mod tests {
     #[test]
     fn the_row_writes_the_script_that_was_checked() {
         assert_eq!(script_of(&TWO, R_NAME).as_deref(), Ok(SCRIPT.trim_end()));
+    }
+
+    #[test]
+    fn the_loops_of_a_helper_are_the_loops_of_its_caller() {
+        assert_eq!(
+            script_over(&TWO, R_NAME, SPLIT).as_deref(),
+            Ok(SCRIPT.trim_end())
+        );
+        let r_defs = defs(SPLIT);
+        let outer = r_defs.get(&format!("{R_NAME}_loop")).expect("the loop");
+        let loops = inner(outer, &r_defs, "rmpv_misc");
+        let slices: Vec<&str> = loops.iter().map(|l| l.slice.as_str()).collect();
+        assert_eq!(slices, ["name1", "name2", "name1", "name2", "name1"]);
+        assert!(inner(outer, &r_defs, "other").is_empty());
     }
 
     #[test]

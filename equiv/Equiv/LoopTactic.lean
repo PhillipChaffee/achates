@@ -584,8 +584,12 @@ elab "head_split" : tactic => withMainContext do
   else if goal.isAppOfArity ``Equiv.Pass 10 then c := goal.getArg! 8
   else throwError "head_split: not an Agree or Pass goal"
   unless c.isAppOfArity ``ite 5 do
-    -- The C side ended or is at a step: the test the Rust side starts with.
+    -- The C side ended or is at a step: the test the Rust side starts with,
+    -- also when it is the test of a helper whose result the rest binds.
     c := goal.getArg! (if goal.isAppOfArity ``Equiv.Agree 5 then 4 else 9)
+    for _ in [0:64] do
+      if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
+      else if c.isAppOfArity ``Aeneas.Std.bind 4 then c := c.getArg! 2
   unless c.isAppOfArity ``ite 5 do throwError "head_split: no test"
   let cond ← Term.exprToSyntax (c.getArg! 1)
   evalTactic (← `(tactic| (
@@ -676,6 +680,10 @@ macro "sym_step_loop" : tactic => `(tactic| first
        all_goals first | (have hmlt := Equiv.Loop.midx_lt hmidx) | skip)
     | sym_step_mem
     | ((goal_has Equiv.Loop.cat) <;> head_split)
+    -- A tuple a helper returned, taken apart (`let (a, b) ← f ..` after
+    -- `f` returned `ok (x, y)`).
+    | (goal_has Aeneas.Std.uncurry
+       simp only [Aeneas.Std.uncurry_apply_pair])
     | (split <;> (rename_i hsplit; (try simp only [equiv_nat, equiv_loop_nat] at hsplit); try subst_var_eq hsplit) <;>
         try (exfalso; first | split_contra | loop_arith)))
 
