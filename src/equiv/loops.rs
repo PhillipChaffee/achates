@@ -53,10 +53,14 @@ fn cut(c: &Def) -> Result<Cut<'_>, String> {
         .map(|(i, _)| i)
         .collect();
     let &[head] = heads.as_slice() else {
-        return Err(format!(
-            "the C function has {} loops of its own, a template takes one",
-            heads.len()
-        ));
+        return Err(if heads.is_empty() {
+            "the loop is in a function the C function calls, not its own".to_owned()
+        } else {
+            format!(
+                "the C function has {} loops of its own, a template takes one",
+                heads.len()
+            )
+        });
     };
     let depth = lines.get(head).map_or(0, |l| indent(l));
     let mut allocas = Vec::new();
