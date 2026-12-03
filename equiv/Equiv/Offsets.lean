@@ -315,6 +315,14 @@ theorem s_add_any {m m' : Mem} {b : Nat} {o o' : Int} {bs : List Aeneas.Std.U8} 
     rw [hs]
     simp only [addReason, hs]
 
+/-- The empty region at a place inside a region or at its end. -/
+theorem region_in {m : Mem} {b : Nat} {o o' : Int} {bs ys : List Aeneas.Std.U8}
+    (h : Region m (.obj b o) bs) (h0 : o ≤ o') (hn : o' ≤ o + bs.length) (hy : ys.length = 0) :
+    Region m (.obj b o') ys := by
+  have := region_sub (o' := o') h (o' - o).toNat 0 (by omega) (by omega)
+  rw [List.length_eq_zero_iff.mp hy]
+  simpa using this
+
 /-- A list with no elements is a region at any offset inside the block of a
 region, or at the block's end. -/
 theorem region_nil {m : Mem} {b : Nat} {o o' : Int} {bs ys : List Aeneas.Std.U8}
@@ -434,6 +442,70 @@ theorem trunc32_sext_usize (x : BitVec 32) :
     BitVec.setWidth 32 (BitVec.signExtend System.Platform.numBits x) = x := trunc32_sext le_numBits x
 theorem trunc32_ofNat_usize (n : Nat) :
     BitVec.setWidth 32 (BitVec.ofNat System.Platform.numBits n) = BitVec.ofNat 32 n := trunc32_ofNat le_numBits n
+
+/-! ## A result that is a view of an argument -/
+
+/-- The `bstr` value `r` points into the block that one of the `bstr`
+values `args` points into: the result of a function that returns a part of
+an argument. A caller needs this where it uses the result after its own
+locals have died: the result's bytes are then known not to be in them. -/
+def SameBlock (args : List Agg) (r : Agg) : Prop :=
+  ∃ a ∈ args, ∃ b o o', Agg.get Ptr a 0 = .ok (.obj b o) ∧ Agg.get Ptr r 0 = .ok (.obj b o')
+
+/-- The last of four facts apart from the first three. -/
+theorem and_last {a b c d : Prop} (h : a ∧ b ∧ c) (hd : d) : a ∧ b ∧ c ∧ d :=
+  ⟨h.1, h.2.1, h.2.2, hd⟩
+
+theorem sameBlock_mk {args : List Agg} {a r : Agg} {b : Nat} {o o' : Int} (hm : a ∈ args)
+    (ha : Agg.get Ptr a 0 = .ok (.obj b o)) (hr : Agg.get Ptr r 0 = .ok (.obj b o')) :
+    SameBlock args r := ⟨a, hm, b, o, o', ha, hr⟩
+
+/-- An argument returned as it came. -/
+theorem sameBlock_same {args : List Agg} {a r : Agg} {p : Ptr} {m : Mem}
+    {s : List Aeneas.Std.U8} (hm : a ∈ args) (ha : Agg.get Ptr a 0 = .ok p)
+    (hreg : Region m p s) (hr : Agg.get Ptr r 0 = .ok p) : SameBlock args r := by
+  obtain ⟨b, off, _, rfl, -⟩ := hreg
+  exact ⟨a, hm, b, off, off, ha, hr⟩
+
+theorem get_ptr_app (b : Nat) (o : Int) (x : U64) :
+    Agg.get Ptr ⟨CVal.encode (Ptr.obj b o) ++ CVal.encode x⟩ 0 = .ok (.obj b o) := by
+  show CVal.decode (α := Ptr) ((CVal.encode (Ptr.obj b o) ++ CVal.encode x).extract 0 (0 + 8)) = _
+  rw [CStr.extract_append_left _ _ _ (size_encode_ptr _), decode_encode_obj]
+
+theorem get_ptr_lit {d : Array MByte} (hd : d.size = 16) (b : Nat) (o : Int) (x : U64) :
+    Agg.get Ptr ⟨write (write d 0 (CVal.encode (Ptr.obj b o))) 8 (CVal.encode x)⟩ 0 =
+      .ok (.obj b o) := by
+  show CVal.decode (Array.extract _ 0 (0 + 8)) = _
+  rw [extract_write_other _ _ _ _ _ (Or.inl (by omega)),
+    extract_write_same _ _ _ 8 (size_encode_ptr _) (by omega), decode_encode_obj]
+
+/-- A `bstr` a callee returned, in a later memory of the caller: the
+callee's memory `m1` and the later one `m2` both keep the blocks of `m`,
+in which the arguments' regions are. -/
+theorem IsBstr.move {m m1 m2 : Mem} {args : List Agg} {r : Agg}
+    {y : Aeneas.Std.Slice Aeneas.Std.U8} (hs : SameBlock args r) (hr : IsBstr m1 r y)
+    (hargs : ∀ a ∈ args, ∃ b o s, Agg.get Ptr a 0 = .ok (.obj b o) ∧ Region m (.obj b o) s)
+    (f1 : ∀ i, i < m.blocks.size → m1.blocks[i]? = m.blocks[i]?)
+    (f2 : ∀ i, i < m.blocks.size → m2.blocks[i]? = m.blocks[i]?) : IsBstr m2 r y := by
+  obtain ⟨a, hm, b, o, o', ha, hrp⟩ := hs
+  obtain ⟨b', o1, s, ha', hreg⟩ := hargs a hm
+  have hb : b' = b := by
+    have := ha'.symm.trans ha
+    injection this with this
+    injection this
+  subst hb
+  obtain ⟨_, _, blk0, he0, hb0, -⟩ := hreg
+  cases he0
+  have hlt : b' < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb0).1
+  obtain ⟨hsz, p, hp, hl, hR⟩ := hr
+  refine ⟨hsz, p, hp, hl, ?_⟩
+  have hpe : p = .obj b' o' := by
+    have := hp.symm.trans hrp
+    injection this
+  subst hpe
+  obtain ⟨_, _, blk, he, hb1, rest⟩ := hR
+  cases he
+  exact ⟨b', o', blk, rfl, by rw [f2 b' hlt, ← f1 b' hlt, hb1], rest⟩
 
 /-! ## Branches that only assign a variable -/
 
