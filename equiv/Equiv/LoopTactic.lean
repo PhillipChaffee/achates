@@ -1,4 +1,5 @@
 import Equiv.Lemmas
+import Equiv.Tier2
 import Equiv.Tables
 import Equiv.Loop
 import Equiv.LoopStore

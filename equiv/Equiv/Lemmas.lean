@@ -140,8 +140,8 @@ macro "unchanged_live" : tactic => `(tactic| (
 
 /-- One step of symbolic execution of the C side's memory operations on
 the caller's memory extended by the call's locals, or of the Rust side's
-library calls, or one case split whose infeasible branch is dropped. -/
-macro "sym_step_mem" : tactic => `(tactic| first
+library calls. No case split. -/
+macro "sym_step_mem_run" : tactic => `(tactic| first
     | (rw [Equiv.s_alloca]; on_goal 2 => (simp only [Achates.Mem.allocLimit]; decide))
     | (rw [Equiv.s_storeBytes]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
     | (rw [Equiv.s_add]; on_goal 2 => (simp only [equiv_mem, *] <;> omega))
@@ -152,7 +152,12 @@ macro "sym_step_mem" : tactic => `(tactic| first
     | fail_if_no_progress simp only [StateT.run_bind, StateT.run_pure, Equiv.except_bind_ok,
         Array.size_push, equiv_mem, Equiv.run_ite, Equiv.uofNat_bne_zero,
         Aeneas.Std.core.slice.Slice.is_empty, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
-        Aeneas.Std.lift, Aeneas.Std.core.cmp.impls.OrdUsize.min, *]
+        Aeneas.Std.lift, Aeneas.Std.core.cmp.impls.OrdUsize.min, *])
+
+/-- `sym_step_mem_run`, or one case split whose infeasible branch is
+dropped. -/
+macro "sym_step_mem" : tactic => `(tactic| first
+    | sym_step_mem_run
     | (split <;> (rename_i hsplit; (try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
         try (exfalso; omega)))
 
@@ -318,14 +323,3 @@ macro "tier2_intro" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tact
       simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
       refine ⟨0, fun _ _ => ?_⟩
       simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))
-
-/-- Tier 2: symbolic execution of the C side's locals and loads through the
-`Equiv.Mem` lemmas, of pointer equality through `s_eq_frame` and `s_eq`
-(a case for each answer, the layout's included), and of `memcmp` on both
-sides through the `memcmp` lemmas. Loop-free C only (fuel bound 0). -/
-syntax "equiv_tier2" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
-macro_rules
-  | `(tactic| equiv_tier2 [$xs,*]) => `(tactic| (
-      tier2_intro [$xs,*]
-      repeat' (first | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_byte | sym_step_mem | sym_stuck_abort)
-      leaf_close))

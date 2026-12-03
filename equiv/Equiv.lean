@@ -7,5 +7,8 @@ import Equiv.Port
 import Equiv.Budget
 import Equiv.Lemmas
 import Equiv.Tables
+import Equiv.Offsets
+import Equiv.OffsetsTactic
+import Equiv.Tier2
 import Equiv.Proved
 import Equiv.LoopTactic
