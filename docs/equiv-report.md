@@ -19,7 +19,62 @@ make equiv-build   # only check the committed proofs and their axioms (about 6 m
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 174 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Result in one paragraph
+## Status now: 36 of 36 proved
+
+The sections after this one describe the first run (13 of 36) and are kept
+as the record of how the search, budgets and cache were set. What changed
+since:
+
+**All 36 generated theorems are proved without a person**, each on its
+first try, from an empty cache, with `propext`, `Classical.choice` and
+`Quot.sound` only. `equiv/open/Open.lean` is empty. `make ci` passes.
+
+| Tier | Script | Budget | Proved |
+| --- | --- | ---: | --- |
+| 0 | `equiv_tier0` | 4M | `ucdGraphemeDone` |
+| 1 | `equiv_tier1` | 8M | `h_to_i`, `mp_isalnum`, `mp_isalpha`, `mp_isdigit`, `mp_islower`, `mp_isspace`, `mp_isupper`, `mp_tolower`, `rotl_u64`, `ucdToCharacterWidth` |
+| 2 | `equiv_tier2` (one step list, `Equiv/Tier2.lean`) | 4M | `bstr0`, `bstr_cut`, `bstr_endswith`, `bstr_endswith0`, `bstr_equals`, `bstr_equals0`, `bstr_startswith`, `bstr_startswith0`, `bstrcmp`, `bstrcmp0`, `is_valid_partial_sequence` |
+| 2m | `equiv_tier2m`: tier 2 with the branches of an `if` that only assigns merged | 4M | `bstr_splice` |
+| 3 | `equiv_tier3`: C calls `memchr`/`strchr`, no C loop | 1M | `bstrchr`, `mp_path_is_absolute` |
+| tables | `equiv_tables_auto`: static integer tables, one `decide +kernel` per table | 8M | `ucdLookup`, `ucdGraphemeJoins` |
+| loop | the theorem's own script: the loop rule with a generated invariant, and callee theorems as steps | 3M | `bstrspn`, `bstrcspn`, `bstr_lstrip`, `bstr_strip`, `bstr_find`, `bstr_find0`, `bstr_strip_linebreaks`, `mp_is_url`, `mp_natural_sort_cmp` |
+
+What made the difference, in the order it was added:
+
+* **Undefined C agrees with anything.** `Agree` has a third case: where the
+  C side is `ub`, the Rust side may return anything (`Undefined` in
+  `Equiv/Basic.lean`). `assertFail` and `abort` must still meet a Rust
+  failure; `unsupported` and `outOfFuel` agree with nothing. This is a
+  change of what "equal" means and was the user's decision. It is what
+  makes `bstr_splice` true (start past the length).
+* **C strings, byte reads, offsets** (`CStr.lean`, `Budget.lean`,
+  `Offsets*.lean`): tier 2 steps, each tried only at its own C operation.
+* **Static tables and strings** (`Tables.lean`, `static_region`,
+  `static_strings`).
+* **The loop rule** (`Loop.lean`, `forIn_agree`): one induction on a
+  measure, with an invariant from a template in `src/equiv/loops.rs`
+  (`walks.rs` for C-string walks). Nested loops use the rule inside a pass.
+* **Callee theorems as steps** (`call_step`, `calls_run`,
+  `src/equiv/calls.rs`): a caller does not unfold a proved callee. Each
+  callee theorem is written before the main one as
+  `<main>.callee_<callee>`, so `Proved.lean` holds 57 theorems: 36 main
+  ones, each with an axiom check, and 21 callee copies. A theorem's
+  reported heartbeats are the sum over these, checked against the tier's
+  budget.
+* **The C model:** `Ptr.diff` is `ub` when the difference does not fit
+  `ptrdiff_t` (it wrapped; `mp_natural_sort_cmp` was false in the model).
+
+Two theorems were reported false by agents and were not:
+`bstr_strip_linebreaks`, twice, from not reading the C call
+(`docs/research/splice-check/t.c` is the compiled check). No port bug was
+found.
+
+Not covered: the paired functions with no theorem template (52 of them
+take an external function as a parameter). 36 is the number generated, not
+the number of functions in `misc/`. Notes for whoever continues are in
+`docs/equiv-handoff.md`.
+
+## Result in one paragraph (first run)
 
 Of the 174 C functions of the emitted project (141 of `misc/`, 33 header
 helpers), **120 pair** by the naming rule with a function that has a body in

@@ -26,6 +26,13 @@ because both of their Lake packages are called `misc`. Neither is edited.
 | `Equiv/OffsetsTactic.lean` | Tier 2: the offset steps (`sym_step_off`, `sym_step_slice`, `sym_step_ub`, `sym_step_prune`), the arithmetic closer `off_arith`, the `bstr` leaf closers, and the steps that merge branches (`sym_step_merge`, `sym_step_split`) |
 | `Equiv/OffsetsCalls.lean` | A function without a loop whose callees stay folded (`calls_run`): the callee theorems as steps, the string literals it passes (`static_strings`), a store into a local after a call (`store_under`), and a `bstr` a callee returned moved to the caller's last memory (`SameBlock`, `IsBstr.move` in `Offsets.lean`) |
 | `Equiv/Tier2.lean` | The tier 2 script `equiv_tier2`, one list of steps from the files above, and `equiv_tier2m`, the same with branches merged: the code after an `if` that only assigns a variable runs once |
+| `Equiv/Attr.lean`, `Equiv/LoopAttr.lean` | The simp sets, declared apart from their lemmas |
+| `Equiv/Rotl.lean` | The simproc that repairs the `Decidable` instance of an `if` whose condition was rewritten |
+| `Equiv/Tables.lean` | The tables tier: a C `static const` integer array against the Aeneas constant array, and `static_region` for string literals |
+| `Equiv/Loop.lean` | The loop rule `forIn_agree`: a fuel-bounded C loop against the Aeneas recursive function, by one induction on a measure |
+| `Equiv/LoopStore.lean`, `LoopRegion.lean`, `LoopFrame.lean` | Loop tier memory: locals stored more than once, a pointer walking a caller's region, bodies whose callees have frames |
+| `Equiv/LoopCStr.lean`, `LoopLibc.lean`, `LoopWalk.lean` | Loop tier: `strchr`, `memchr` and pointer difference, walks over C strings |
+| `Equiv/LoopTactic.lean` | The loop tier's script (`loop_rule`, `call_step`, `split_contra`) and `equiv_tier3` |
 | `Equiv/Proved.lean` | Generated: the theorems some tier proved, each with that tier's script and budget, and a check of its axioms |
 | `open/Open.lean` | Generated, not built: the theorems no tier proved, each with its first error |
 | `results.json`, `summary.txt` | Generated: per function, what happened, with each theorem's tries |

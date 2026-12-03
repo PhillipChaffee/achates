@@ -284,7 +284,7 @@ why none needs the same treatment:
 | Where | What it decides | Verdict |
 | --- | --- | --- |
 | `Ptr.cmp` (`lt`, `le`, `gt`, `ge`) | ordering | `ub` across blocks, as C says |
-| `Ptr.diff` | `p - q` | `ub` across blocks, as C says |
+| `Ptr.diff` | `p - q` | `ub` across blocks, and `ub` within a block when the difference does not fit `ptrdiff_t` (C17 6.5.6p9; it wrapped before, which made `mp_natural_sort_cmp` false in the model) |
 | `Ptr.add`, `Ptr.sub` | arithmetic | stays within a block or one past its end; no comparison |
 | `Ptr.eq` fallback (`p == q` on non-object pointers) | `null`, function and `addr` pointers | fixed by C or by the integer (see above for `addr` against an object) |
 | `x == .null` in `Libc` (`checkRange`, `memset`, `memchr`, `strncmp`), `Talloc` (`ta_set_destructor`, `ta_xstrdup`, `ta_xstrndup`), `AchatesCheck` models | null tests | never layout-dependent |

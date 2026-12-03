@@ -1,2 +1,3 @@
 /.lake
 /attempts
+*.lean.out
