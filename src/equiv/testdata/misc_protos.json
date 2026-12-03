@@ -1,0 +1,1564 @@
+[
+  {
+    "file": "bstr.c",
+    "function": "bstr_case_endswith",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_case_startswith",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_decode_hex",
+    "params": [
+      "ptr<void>",
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_decode_partial_utf8",
+    "params": [
+      "ptr<struct bstr>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_decode_utf8",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_eatend",
+    "params": [
+      "ptr<struct bstr>",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_eatstart",
+    "params": [
+      "ptr<struct bstr>",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_find",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_find_in_list0",
+    "params": [
+      "struct bstr",
+      "ptr<ptr<char:i8>>",
+      "_Bool:u8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_in_list0",
+    "params": [
+      "struct bstr",
+      "ptr<ptr<char:i8>>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_lower",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_lstrip",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_parse_utf8_code_length",
+    "params": [
+      "unsigned char:u8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_sanitize_utf8_latin1",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_splice",
+    "params": [
+      "struct bstr",
+      "int:i32",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_split",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>",
+      "ptr<struct bstr>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_split_tok",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>",
+      "ptr<struct bstr>",
+      "ptr<struct bstr>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_split_utf8",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_splitchar",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>",
+      "const char:i8"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_sscanf",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_strip",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_strip_linebreaks",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_validate_utf8",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_xappend",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "struct bstr"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_xappend_asprintf",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_xappend_vasprintf",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "ptr<const char:i8>",
+      "ptr<struct __va_list_tag>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstrcasecmp",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstrchr",
+    "params": [
+      "struct bstr",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstrcmp",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstrcspn",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstrrchr",
+    "params": [
+      "struct bstr",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstrspn",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstrtod",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "double:f64"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstrtoll",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>",
+      "int:i32"
+    ],
+    "ret": "long long:i64"
+  },
+  {
+    "file": "bstr.c",
+    "function": "h_to_i",
+    "params": [
+      "unsigned char:u8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "resize_append",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "unsigned long:u64"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr0",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_cut",
+    "params": [
+      "struct bstr",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_eatstart0",
+    "params": [
+      "ptr<struct bstr>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_endswith",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_endswith0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_equals",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_equals0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_find0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_startswith",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_startswith0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstrcasecmp0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstrcmp0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstrdup0",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstrto0",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "charset_conv.c",
+    "function": "mp_charset_guess",
+    "params": [
+      "ptr<void>",
+      "ptr<struct mp_log>",
+      "struct bstr",
+      "ptr<const char:i8>",
+      "int:i32"
+    ],
+    "ret": "ptr<const char:i8>"
+  },
+  {
+    "file": "charset_conv.c",
+    "function": "mp_charset_is_utf16",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "charset_conv.c",
+    "function": "mp_charset_is_utf8",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "charset_conv.c",
+    "function": "mp_iconv_to_utf8",
+    "params": [
+      "ptr<struct mp_log>",
+      "struct bstr",
+      "ptr<const char:i8>",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "charset_conv.c",
+    "function": "ms_bom_guess",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "ptr<const char:i8>"
+  },
+  {
+    "file": "codepoint_width.c",
+    "function": "is_valid_partial_sequence",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "codepoint_width.c",
+    "function": "term_disp_width",
+    "params": [
+      "struct bstr",
+      "int:i32",
+      "ptr<ptr<const unsigned char:u8>>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "codepoint_width.c",
+    "function": "ucdGraphemeDone",
+    "params": [
+      "const int:i32"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "codepoint_width.c",
+    "function": "ucdGraphemeJoins",
+    "params": [
+      "const int:i32",
+      "const int:i32",
+      "const int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "codepoint_width.c",
+    "function": "ucdLookup",
+    "params": [
+      "const unsigned int:u32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "codepoint_width.c",
+    "function": "ucdToCharacterWidth",
+    "params": [
+      "const int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isalnum",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isalpha",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isdigit",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_islower",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isspace",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isupper",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_tolower",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "char:i8"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_adjust_timeout",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "long:i64"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_append",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "ptr<struct mp_dispatch_item>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_cancel_fn",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_create",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "ptr<struct mp_dispatch_queue>"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_enqueue",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_enqueue_autofree",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_enqueue_notify",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_interrupt",
+    "params": [
+      "ptr<struct mp_dispatch_queue>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_lock",
+    "params": [
+      "ptr<struct mp_dispatch_queue>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_queue_process",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "double:f64"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_run",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_set_onlock_fn",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_set_wakeup_fn",
+    "params": [
+      "ptr<struct mp_dispatch_queue>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "mp_dispatch_unlock",
+    "params": [
+      "ptr<struct mp_dispatch_queue>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "dispatch.c",
+    "function": "queue_dtor",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "hash.c",
+    "function": "mp_hash_to_bstr",
+    "params": [
+      "ptr<void>",
+      "ptr<const unsigned char:u8>",
+      "unsigned long:u64",
+      "ptr<const char:i8>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "io_utils.c",
+    "function": "mp_mkostemps",
+    "params": [
+      "ptr<char:i8>",
+      "int:i32",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "io_utils.c",
+    "function": "mp_save_to_file",
+    "params": [
+      "ptr<const char:i8>",
+      "ptr<const void>",
+      "unsigned long:u64"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "json.c",
+    "function": "add_indent",
+    "params": [
+      "ptr<struct bstr>",
+      "int:i32"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "json.c",
+    "function": "eat_c",
+    "params": [
+      "ptr<ptr<char:i8>>",
+      "char:i8"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "json.c",
+    "function": "eat_ws",
+    "params": [
+      "ptr<ptr<char:i8>>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "json.c",
+    "function": "json_append",
+    "params": [
+      "ptr<struct bstr>",
+      "ptr<const struct mpv_node>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "json.c",
+    "function": "json_append_str",
+    "params": [
+      "ptr<ptr<char:i8>>",
+      "ptr<struct mpv_node>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "json.c",
+    "function": "json_parse",
+    "params": [
+      "ptr<void>",
+      "ptr<struct mpv_node>",
+      "ptr<ptr<char:i8>>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "json.c",
+    "function": "json_skip_whitespace",
+    "params": [
+      "ptr<ptr<char:i8>>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "json.c",
+    "function": "json_write",
+    "params": [
+      "ptr<ptr<char:i8>>",
+      "ptr<struct mpv_node>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "json.c",
+    "function": "json_write_pretty",
+    "params": [
+      "ptr<ptr<char:i8>>",
+      "ptr<struct mpv_node>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "json.c",
+    "function": "read_id",
+    "params": [
+      "ptr<void>",
+      "ptr<struct mpv_node>",
+      "ptr<ptr<char:i8>>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "json.c",
+    "function": "read_str",
+    "params": [
+      "ptr<void>",
+      "ptr<struct mpv_node>",
+      "ptr<ptr<char:i8>>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "json.c",
+    "function": "read_sub",
+    "params": [
+      "ptr<void>",
+      "ptr<struct mpv_node>",
+      "ptr<ptr<char:i8>>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "json.c",
+    "function": "write_json_str",
+    "params": [
+      "ptr<struct bstr>",
+      "ptr<unsigned char:u8>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "language.c",
+    "function": "canonicalize",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "language.c",
+    "function": "lang_compare",
+    "params": [
+      "ptr<const void>",
+      "ptr<const void>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "language.c",
+    "function": "mp_guess_lang_from_filename",
+    "params": [
+      "struct bstr",
+      "ptr<int:i32>",
+      "ptr<enum track_flags>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "language.c",
+    "function": "mp_match_lang",
+    "params": [
+      "ptr<ptr<char:i8>>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "natural_sort.c",
+    "function": "mp_natural_sort_cmp",
+    "params": [
+      "ptr<const char:i8>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "node.c",
+    "function": "equal_mpv_node",
+    "params": [
+      "ptr<const struct mpv_node>",
+      "ptr<const struct mpv_node>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "node.c",
+    "function": "equal_mpv_value",
+    "params": [
+      "ptr<const void>",
+      "ptr<const void>",
+      "int:i32"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "node.c",
+    "function": "node_array_add",
+    "params": [
+      "ptr<struct mpv_node>",
+      "int:i32"
+    ],
+    "ret": "ptr<struct mpv_node>"
+  },
+  {
+    "file": "node.c",
+    "function": "node_init",
+    "params": [
+      "ptr<struct mpv_node>",
+      "int:i32",
+      "ptr<struct mpv_node>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_add",
+    "params": [
+      "ptr<struct mpv_node>",
+      "ptr<const char:i8>",
+      "int:i32"
+    ],
+    "ret": "ptr<struct mpv_node>"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_add_bstr",
+    "params": [
+      "ptr<struct mpv_node>",
+      "ptr<const char:i8>",
+      "struct bstr"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_add_double",
+    "params": [
+      "ptr<struct mpv_node>",
+      "ptr<const char:i8>",
+      "double:f64"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_add_flag",
+    "params": [
+      "ptr<struct mpv_node>",
+      "ptr<const char:i8>",
+      "_Bool:u8"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_add_int64",
+    "params": [
+      "ptr<struct mpv_node>",
+      "ptr<const char:i8>",
+      "long:i64"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_add_string",
+    "params": [
+      "ptr<struct mpv_node>",
+      "ptr<const char:i8>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_badd",
+    "params": [
+      "ptr<struct mpv_node>",
+      "struct bstr",
+      "int:i32"
+    ],
+    "ret": "ptr<struct mpv_node>"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_bget",
+    "params": [
+      "ptr<struct mpv_node>",
+      "struct bstr"
+    ],
+    "ret": "ptr<struct mpv_node>"
+  },
+  {
+    "file": "node.c",
+    "function": "node_map_get",
+    "params": [
+      "ptr<struct mpv_node>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<struct mpv_node>"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_basename",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<const char:i8>"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_basename_bstr",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_dirname",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_get_ext",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_getcwd",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_is_url",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_mkdirp",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_normalize_path",
+    "params": [
+      "ptr<void>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_path_exists",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_path_is_absolute",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_path_isdir",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_path_join",
+    "params": [
+      "ptr<void>",
+      "ptr<const char:i8>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_path_join_bstr",
+    "params": [
+      "ptr<void>",
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_path_strip_trailing_separator",
+    "params": [
+      "ptr<char:i8>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_split_proto",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_strip_ext",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "split_ext",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "random.c",
+    "function": "mp_rand_in_range32",
+    "params": [
+      "ptr<struct mp_rand_state>",
+      "unsigned int:u32",
+      "unsigned int:u32"
+    ],
+    "ret": "unsigned int:u32"
+  },
+  {
+    "file": "random.c",
+    "function": "mp_rand_next",
+    "params": [
+      "ptr<struct mp_rand_state>"
+    ],
+    "ret": "unsigned long:u64"
+  },
+  {
+    "file": "random.c",
+    "function": "mp_rand_next_double",
+    "params": [
+      "ptr<struct mp_rand_state>"
+    ],
+    "ret": "double:f64"
+  },
+  {
+    "file": "random.c",
+    "function": "mp_rand_seed",
+    "params": [
+      "unsigned long:u64"
+    ],
+    "ret": "struct mp_rand_state"
+  },
+  {
+    "file": "random.c",
+    "function": "rotl_u64",
+    "params": [
+      "const unsigned long:u64",
+      "const int:i32"
+    ],
+    "ret": "unsigned long:u64"
+  },
+  {
+    "file": "random.c",
+    "function": "splitmix64",
+    "params": [
+      "const ptr<unsigned long:u64>"
+    ],
+    "ret": "unsigned long:u64"
+  },
+  {
+    "file": "rendezvous.c",
+    "function": "mp_rendezvous",
+    "params": [
+      "ptr<void>",
+      "long:i64"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stdlib-bsearch.h",
+    "function": "bsearch",
+    "params": [
+      "ptr<const void>",
+      "ptr<const void>",
+      "unsigned long:u64",
+      "unsigned long:u64",
+      "ptr<fn(ptr<const void>, ptr<const void>) -> int:i32>"
+    ],
+    "ret": "ptr<void>"
+  },
+  {
+    "file": "ta.h",
+    "function": "ta_oom_p",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "ptr<void>"
+  },
+  {
+    "file": "ta.h",
+    "function": "ta_oom_s",
+    "params": [
+      "ptr<char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "thread_pool.c",
+    "function": "add_thread",
+    "params": [
+      "ptr<struct mp_thread_pool>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "thread_pool.c",
+    "function": "mp_thread_pool_create",
+    "params": [
+      "ptr<void>",
+      "int:i32",
+      "int:i32",
+      "int:i32"
+    ],
+    "ret": "ptr<struct mp_thread_pool>"
+  },
+  {
+    "file": "thread_pool.c",
+    "function": "mp_thread_pool_queue",
+    "params": [
+      "ptr<struct mp_thread_pool>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "thread_pool.c",
+    "function": "mp_thread_pool_run",
+    "params": [
+      "ptr<struct mp_thread_pool>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "thread_pool.c",
+    "function": "thread_pool_add",
+    "params": [
+      "ptr<struct mp_thread_pool>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>",
+      "_Bool:u8"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "thread_pool.c",
+    "function": "thread_pool_dtor",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "thread_pool.c",
+    "function": "worker_thread",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "ptr<void>"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "cancel_destroy",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_cancel_get_fd",
+    "params": [
+      "ptr<struct mp_cancel>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_cancel_new",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "ptr<struct mp_cancel>"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_cancel_reset",
+    "params": [
+      "ptr<struct mp_cancel>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_cancel_set_cb",
+    "params": [
+      "ptr<struct mp_cancel>",
+      "ptr<fn(ptr<void>) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_cancel_set_parent",
+    "params": [
+      "ptr<struct mp_cancel>",
+      "ptr<struct mp_cancel>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_cancel_test",
+    "params": [
+      "ptr<struct mp_cancel>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_cancel_trigger",
+    "params": [
+      "ptr<struct mp_cancel>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_cancel_wait",
+    "params": [
+      "ptr<struct mp_cancel>",
+      "double:f64"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_waiter_poll",
+    "params": [
+      "ptr<struct mp_waiter>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_waiter_wait",
+    "params": [
+      "ptr<struct mp_waiter>"
+    ],
+    "ret": "unsigned long:u64"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "mp_waiter_wakeup",
+    "params": [
+      "ptr<struct mp_waiter>",
+      "unsigned long:u64"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "retrigger_locked",
+    "params": [
+      "ptr<struct mp_cancel>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "thread_tools.c",
+    "function": "trigger_locked",
+    "params": [
+      "ptr<struct mp_cancel>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_cond_broadcast",
+    "params": [
+      "ptr<struct (typedef mp_cond)>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_cond_destroy",
+    "params": [
+      "ptr<struct (typedef mp_cond)>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_cond_init",
+    "params": [
+      "ptr<struct (typedef mp_cond)>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_cond_signal",
+    "params": [
+      "ptr<struct (typedef mp_cond)>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_cond_timedwait",
+    "params": [
+      "ptr<struct (typedef mp_cond)>",
+      "ptr<union (typedef pthread_mutex_t)>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_cond_timedwait_until",
+    "params": [
+      "ptr<struct (typedef mp_cond)>",
+      "ptr<union (typedef pthread_mutex_t)>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_cond_wait",
+    "params": [
+      "ptr<struct (typedef mp_cond)>",
+      "ptr<union (typedef pthread_mutex_t)>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_mutex_init",
+    "params": [
+      "ptr<union (typedef pthread_mutex_t)>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "threads-posix.h",
+    "function": "mp_thread_set_name",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "void"
+  }
+]

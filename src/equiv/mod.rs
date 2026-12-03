@@ -19,6 +19,9 @@ mod sha256;
 mod shape;
 mod walks;
 
+#[cfg(test)]
+mod pilot_tests;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -185,7 +188,11 @@ struct Sides {
 }
 
 impl Sides {
-    fn load(entries: &[&Entry], opts: &Options, status: &[Value]) -> Result<Self> {
+    fn load(
+        protos: BTreeMap<(String, String), Proto>,
+        opts: &Options,
+        status: &[Value],
+    ) -> Result<Self> {
         let mut c_files = Vec::new();
         lean_files(&opts.c_project.join("Misc"), &mut c_files)?;
         let r_defs = defs_of(std::slice::from_ref(&opts.rust_lean))?;
@@ -208,7 +215,7 @@ impl Sides {
             proved,
             c_defs: defs_of(&c_files)?,
             r_defs,
-            protos: protos(entries)?,
+            protos,
             r_prefix,
             emitted: status
                 .iter()
@@ -616,7 +623,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
         &std::fs::read_to_string(opts.c_project.join("status.json"))
             .context("reading status.json")?,
     )?;
-    let sides = Sides::load(entries, opts, &status)?;
+    let sides = Sides::load(protos(entries)?, opts, &status)?;
     let mut rows = Vec::new();
     let mut goals = Vec::new();
     let mut reach = Vec::new();
