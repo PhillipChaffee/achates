@@ -96,6 +96,8 @@ def cI32 (i : I32) : Achates.I32 := ⟨i.bv⟩
 
 @[equiv_loop] theorem i32_cI32 (i : I32) : Equiv.i32 (cI32 i) = i := rfl
 @[equiv_loop] theorem toInt_cI32 (i : I32) : Achates.SInt.toInt (cI32 i) = i.val := rfl
+@[equiv_loop_nat] theorem cI32_bv (i : I32) : (cI32 i).bv = i.bv := rfl
+@[equiv_loop] theorem cI32_lt (i j : I32) : (cI32 i < cI32 j) ↔ (i.val < j.val) := Iff.rfl
 theorem i32_zero_val : (0#i32 : I32).val = 0 := rfl
 @[equiv_loop] theorem usize_zero_val : (0#usize : Usize).val = 0 := rfl
 @[equiv_loop] theorem cI32_zero : cI32 0#i32 = (0 : Achates.I32) := rfl
@@ -276,6 +278,8 @@ macro "loop_arith" : tactic => `(tactic| first
      (try simp only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat, Equiv.Loop.slice_len_toNat] at *)
      (try simp only [Aeneas.Std.UScalar.bv_toNat, Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
      first | done | omega)
+  -- A count that went up by one, with its bounds as the invariant has them.
+  | (simp only [Equiv.Loop.val_succ _ (by assumption)] at *; omega)
   | bvk)
 
 open Lean Elab Tactic Meta in
@@ -345,8 +349,14 @@ elab "call_step" : tactic => withMainContext do
   -- The step each side starts with.
   for _ in [0:64] do
     if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
-  if r.isAppOfArity ``Bind.bind 6 then r := r.getArg! 4
-  else if r.isAppOfArity ``Aeneas.Std.bind 4 then r := r.getArg! 2
+  let mut tail := true
+  for _ in [0:64] do
+    if r.isAppOfArity ``Bind.bind 6 then
+      r := r.getArg! 4
+      tail := false
+    else if r.isAppOfArity ``Aeneas.Std.bind 4 then
+      r := r.getArg! 2
+      tail := false
   unless c.isAppOfArity ``StateT.run 5 do throwError "call_step: no call"
   let some cf := (c.getArg! 3).getAppFn.constName? | throwError "call_step: no call"
   let rf := r.getAppFn.constName?
@@ -366,7 +376,23 @@ elab "call_step" : tactic => withMainContext do
     -- are goals of their own.
     let props ← forallTelescope ty fun xs _ => xs.mapM fun x => do
       return (← inferType (← inferType x)).isProp
-    if both && props.any id then
+    -- Where the Rust call is the theorem's as written, both step at once.
+    let mut direct := false
+    if both && !(tail || props.any id) then
+      let saved ← saveState
+      try
+        withoutRecover <| evalTactic (← `(tactic|
+          first
+            | refine Equiv.pass_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _) ?_
+            | refine Equiv.agree_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _) ?_))
+        evalTactic (← `(tactic| intro _ _ _ hreq hq))
+        direct := true
+      catch e =>
+        if e.isRuntime then throw e
+        saved.restore
+    if direct then
+      pure ()
+    else if both then
       let mut args : Array (TSyntax `term) := #[]
       let mut names : Array Ident := #[]
       for p in props do
@@ -375,26 +401,26 @@ elab "call_step" : tactic => withMainContext do
           names := names.push nm
           args := args.push (← `(?$nm))
         else args := args.push (← `(_))
-      evalTactic (← `(tactic|
-        first
-          | refine' Equiv.pass_bind_eqr ?he
-              (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?hk
-          | refine' Equiv.agree_bind_eqr ?he
-              (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?hk))
+      if tail then
+        -- The Rust side ends with the call.
+        evalTactic (← `(tactic|
+          refine' Equiv.agree_bind_eqr_tail ?he
+            (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?hk))
+      else
+        evalTactic (← `(tactic|
+          first
+            | refine' Equiv.pass_bind_eqr ?he
+                (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?hk
+            | refine' Equiv.agree_bind_eqr ?he
+                (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?hk))
       -- The Rust call is the theorem's: this fixes the slices.
       evalTactic (← `(tactic|
         case he =>
           try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
-          rfl))
+          first | done | rfl))
       for nm in names do
         evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg))
       evalTactic (← `(tactic| case' hk => intro _ _ _ hreq hq))
-    else if both then
-      evalTactic (← `(tactic|
-        first
-          | refine Equiv.pass_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _) ?_
-          | refine Equiv.agree_bind_eq (Equiv.equal_any_fuel (by intros; rfl) ($h $holes*) _) ?_))
-      evalTactic (← `(tactic| intro _ _ _ hreq hq))
     else
       evalTactic (← `(tactic|
         first
@@ -611,7 +637,7 @@ to locals kept in normal form (`equiv_loop`) and the region steps. -/
 macro "sym_step_loop" : tactic => `(tactic| first
     | ((casesm _ ∨ _) <;> (try casesm* _ ∧ _) <;> subst_vars)
     | call_step
-    | (simp only [bind_assoc]; call_step)
+    | (simp only [bind_assoc, Aeneas.Std.bind_assoc_eq, Aeneas.Std.bind_assoc]; call_step)
     | sym_step_rg
     | (goal_has Equiv.Loop.midx
        goal_lacks Achates.Libc.memchr
@@ -633,7 +659,7 @@ macro_rules
   | `(tactic| ev_intro [$xs,*]) => `(tactic| (
       add_len_bounds
       add_usize_bounds
-      simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
+      try simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
       unfold Equiv.Equal
       simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))
 
@@ -643,7 +669,28 @@ macro "ev_steps" : tactic => `(tactic| (
     case hstep =>
       repeat (first | sym_step_rg | sym_step_mem)
       exact Equiv.hold_rfl _
-    try simp only [bind_assoc]))
+    -- The Rust side's steps that cannot fail.
+    try simp only [bind_assoc, Aeneas.Std.lift, Equiv.result_bind_ok, Aeneas.Std.bind_ok,
+      Aeneas.Std.bind_tc_ok]))
+
+open Lean Meta in
+/-- Whether the C function `n`, or one it calls, has a loop: a definition
+of the same generated library that it reaches mentions `Fuel.mk`. -/
+partial def Equiv.Loop.hasLoop (n : Name) : MetaM Bool := do
+  let root := n.getRoot
+  let env ← getEnv
+  let mut seen : NameSet := {}
+  let mut todo : Array Name := #[n]
+  while !todo.isEmpty do
+    let c := todo.back!
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    let some v := (env.find? c).bind (·.value?) | continue
+    for u in v.getUsedConstants do
+      if u == ``Achates.Fuel.mk then return true
+      if u.getRoot == root && !seen.contains u then todo := todo.push u
+  return false
 
 open Lean Elab Tactic Meta in
 /-- `call_step` under the fuel bound: at a call of a function that has a
@@ -684,20 +731,16 @@ elab "ev_call" n:term : tactic => withMainContext do
         names := names.push nm
         args := args.push (← `(?$nm))
       else args := args.push (← `(_))
-    -- Without a loop first: the callee then takes any fuel.
-    let saved ← saveState
-    let mut any := true
-    try
+    -- A callee without a loop takes any fuel.
+    let any := !(← Equiv.Loop.hasLoop cf)
+    if any then
       if left then
-        withoutRecover <| evalTactic (← `(tactic|
+        evalTactic (← `(tactic|
           refine' Equiv.ev_bind_any_left (by intros; rfl) ?he ($h $args*) ?hk))
       else
-        withoutRecover <| evalTactic (← `(tactic|
+        evalTactic (← `(tactic|
           refine' Equiv.ev_bind_any (by intros; rfl) ?he ($h $args*) ?hk))
-    catch e =>
-      if e.isRuntime then throw e
-      saved.restore
-      any := false
+    else
       if left then
         evalTactic (← `(tactic| refine' Equiv.ev_bind_fuel_left $n ?he ($h $args*) ?hk))
       else
@@ -705,17 +748,63 @@ elab "ev_call" n:term : tactic => withMainContext do
     evalTactic (← `(tactic|
       case he =>
         try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
-        rfl))
+        first | done | rfl))
     for nm in names do
       evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg))
+    -- The C result has a name the script can use: `r_<function>`.
+    let res := mkIdent (Name.mkSimple s!"r_{cf.getString!}")
     if any then
-      evalTactic (← `(tactic| case' hk => intro _ _ _ hreq hq))
+      evalTactic (← `(tactic| case' hk => intro $res:ident _ _ hreq hq))
     else
       evalTactic (← `(tactic|
-        case' hk => intro $(mkIdent `fuel) $(mkIdent `hfuel) _ _ _ hreq hq))
+        case' hk => intro $(mkIdent `fuel) $(mkIdent `hfuel) $res:ident _ _ hreq hq))
     Equiv.Loop.callTail
     return
   throwError "ev_call: no theorem in the context applies to {cf}: {c}"
+
+/-- The C `int` `c` (a callee's result, which its theorem relates to the
+port's) is from here on written as the Rust `i32` `r` it converts from. -/
+macro "rust_i32 " c:ident " as " r:ident : tactic => `(tactic| (
+    have hex : ∃ p, $c = Equiv.Loop.cI32 p := ⟨Equiv.i32 $c, rfl⟩
+    obtain ⟨$r, hex⟩ := hex
+    subst hex
+    try simp only [Equiv.Loop.i32_cI32] at *))
+
+/-- The result of a Rust search that counts an `i32` from a non-negative
+start by 1 while it is below a length, and returns the count or -1, is
+below that length. The goal is
+`∀ i, 0 ≤ i.val → ∀ p, rf i = .ok p → p.val < len`; `eq` unfolds `rf` once.
+What the loop calls stays folded: nothing is needed of it. -/
+syntax "rust_count_below" "(" &"rf" ":=" term ")" "(" &"len" ":=" term ")"
+  "(" &"eq" ":=" term ")" : tactic
+macro_rules
+  | `(tactic| rust_count_below (rf := $rf) (len := $len) (eq := $eq)) => `(tactic| (
+      refine Equiv.result_range $rf (fun i => $len - i.val.toNat) (fun i => 0 ≤ i.val) _ ?_
+      intro i hi ih p h
+      rw [$eq:term] at h
+      simp only [Aeneas.Std.lift] at h
+      have hc := (Equiv.hcast_usize_val i (by decide)).1 hi
+      repeat' first
+        | (simp only [Aeneas.Std.bind_ok, Aeneas.Std.Result.ok.injEq] at h; done)
+        | (obtain ⟨_, hx, h⟩ := Equiv.bind_eq_ok h)
+        | split at h
+      all_goals simp only [Aeneas.Std.Result.ok.injEq] at *
+      all_goals subst_vars
+      all_goals (try have hadd := Equiv.iadd_ok (by assumption))
+      all_goals first
+        | scalar_tac
+        | (have : ((-1)#i32 : Aeneas.Std.I32).val = -1 := by decide
+           omega)
+        | (refine ih _ ?_ ?_ _ (by assumption) <;> scalar_tac)))
+
+/-- `h : f .. = .ok p`, for a Rust function `f` that ends by calling
+another: unfolds the definitions `xs` in `h` and drops the steps before the
+last call, so that `h` says the last call returned `p`. -/
+syntax "rust_last_call " ident " [" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| rust_last_call $h:ident [$xs,*]) => `(tactic| (
+      simp only [$xs,*] at $h:ident
+      repeat (obtain ⟨_, _, $h⟩ := Equiv.bind_eq_ok $h)))
 
 /-- A function that calls one with a loop and may have a loop of its own
 after it: both sides unfolded, the steps and calls up to and with the
@@ -781,7 +870,10 @@ macro "pass_leaf" : tactic => `(tactic| first
        · loop_arith)
     | ((with_reducible refine Equiv.pass_stop ?_); simp only [Equiv.Stop])
     | ((with_reducible refine Equiv.pass_undef ?_); simp only [Equiv.Undefined])
-    | path_contra)
+    | path_contra
+    -- The two sides tested the same truth values and took different
+    -- branches.
+    | (exfalso; simp_all [Equiv.Loop.cU8]; done))
 
 open Lean Elab Tactic Meta in
 /-- Succeeds when the goal's C side starts with a loop: the first step of

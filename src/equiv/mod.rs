@@ -312,12 +312,33 @@ impl Sides {
         };
         // A scalar tier's script, and the next one's where it stops.
         let tactic = match (tactic(first)?, first) {
-            (t, 0 | 1) => format!("first | {t} | {}", tactic(first + 1)?),
+            (t, 0 | 1) => self
+                .steps(lean_name, &goal.unfold)
+                .unwrap_or(format!("first | {t} | {}", tactic(first + 1)?)),
             (t, _) => t,
         };
         // Everything the callee reaches stays folded in the caller.
         let Reached { c, r, .. } = self.reached(lean_name, &rust);
         calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)
+    }
+
+    /// The proof of a scalar function's theorem by the theorems of the
+    /// functions it calls, if it calls any and each has one: far fewer
+    /// cases than unfolding them all (`mp_isalnum`: 59 thousand heartbeats
+    /// for 3 million). `unfold` is what the theorem's own proof unfolds.
+    fn steps(&self, lean_name: &str, unfold: &[String]) -> Option<String> {
+        let c_def = self.c_defs.get(lean_name)?;
+        let summaries: Vec<calls::Summary> = calls::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| self.summary(n))
+            .collect();
+        let script = calls::chain(c_def, &[], &summaries, &self.c_defs).ok()?;
+        let own: Vec<&str> = unfold
+            .iter()
+            .filter(|n| !summaries.iter().any(|h| h.unfold.contains(n)))
+            .map(String::as_str)
+            .collect();
+        Some(script.replace("UNFOLD", &own.join(", ")))
     }
 
     /// The loop script of a theorem whose C side has a loop, if a
@@ -349,7 +370,7 @@ impl Sides {
             }
             Err(why) => why,
         };
-        if special.is_some() {
+        if row.adjacency {
             reach.c_loop = CLoop::NoTemplate(why);
             return None;
         }
@@ -360,6 +381,22 @@ impl Sides {
             .collect();
         let mut folded: BTreeSet<String> =
             summaries.iter().flat_map(|h| h.unfold.clone()).collect();
+        if reach.reads_statics {
+            // The one template that reads a static object.
+            let scan = calls::scan(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs);
+            return match scan {
+                Ok((s, object)) => {
+                    reach.c_loop = CLoop::Template;
+                    folded.insert(object);
+                    Some((s, folded))
+                }
+                Err(scan) => {
+                    reach.c_loop =
+                        CLoop::NoTemplate(format!("{why}; below a search's result: {scan}"));
+                    None
+                }
+            };
+        }
         if let Ok(s) = calls::chain(c_def, passed, &summaries, &self.c_defs) {
             reach.c_loop = CLoop::Template;
             return Some((s, folded));

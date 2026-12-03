@@ -110,6 +110,34 @@ pub(crate) fn callees(c: &Def, c_defs: &BTreeMap<String, Def>) -> Vec<String> {
     out
 }
 
+/// Fails unless every function `c` calls has a theorem among `summaries`;
+/// `none` is what to say where it calls none, if that is a failure too.
+fn all_have_theorems(
+    c: &Def,
+    summaries: &[Summary],
+    c_defs: &BTreeMap<String, Def>,
+    none: Option<&str>,
+) -> Result<(), String> {
+    let called = callees(c, c_defs);
+    let missing: Vec<&str> = called
+        .iter()
+        .filter(|n| {
+            !summaries
+                .iter()
+                .any(|s| n.ends_with(&format!(".{}", s.name)))
+        })
+        .map(String::as_str)
+        .collect();
+    match none {
+        Some(none) if called.is_empty() => Err(none.to_owned()),
+        _ if missing.is_empty() => Ok(()),
+        _ => Err(format!(
+            "no theorem to use as a step for `{}`",
+            missing.join("`, `")
+        )),
+    }
+}
+
 /// The memory at the start of a loop in a function whose locals are
 /// copies of its `bstr` arguments: the caller's blocks and one block for
 /// each, with the bytes `d0`, `d1`, ..
@@ -183,23 +211,7 @@ pub(crate) fn count(
                 .to_owned(),
         );
     }
-    let called = callees(c, c_defs);
-    let missing: Vec<&str> = called
-        .iter()
-        .filter(|n| {
-            !summaries
-                .iter()
-                .any(|s| n.ends_with(&format!(".{}", s.name)))
-        })
-        .map(String::as_str)
-        .collect();
-    if called.is_empty() || !missing.is_empty() {
-        return Err(if called.is_empty() {
-            "the loop calls no function".to_owned()
-        } else {
-            format!("no theorem to use as a step for `{}`", missing.join("`, `"))
-        });
-    }
+    all_have_theorems(c, summaries, c_defs, Some("the loop calls no function"))?;
     let r_loop = rust_loop(r_defs, rust, passed.len(), "Std.I32")?;
     let starts = r_defs.get(rust).is_some_and(|d| {
         let names: Vec<&str> = d.params.iter().map(|(n, _)| n.as_str()).collect();
@@ -237,23 +249,7 @@ pub(crate) fn chain(
     if c.recursive() || c.body.contains("Fuel.mk") {
         return Err("the function has a loop of its own".to_owned());
     }
-    let called = callees(c, c_defs);
-    let missing: Vec<&str> = called
-        .iter()
-        .filter(|n| {
-            !summaries
-                .iter()
-                .any(|s| n.ends_with(&format!(".{}", s.name)))
-        })
-        .map(String::as_str)
-        .collect();
-    if called.is_empty() || !missing.is_empty() {
-        return Err(if called.is_empty() {
-            "the function calls no function".to_owned()
-        } else {
-            format!("no theorem to use as a step for `{}`", missing.join("`, `"))
-        });
-    }
+    all_have_theorems(c, summaries, c_defs, Some("the function calls no function"))?;
     let mut s = String::new();
     for h in summaries {
         s.push_str(&h.have(passed));
@@ -271,6 +267,263 @@ pub(crate) fn chain(
     }
     s.push_str("ev_run [UNFOLD] 0\nloop_run");
     Ok(s)
+}
+
+/// A Rust search whose result is below the length of its first argument:
+/// the functions from the one called down to the one that starts the
+/// loop, and the loop.
+struct Below {
+    chain: Vec<String>,
+    r_loop: String,
+}
+
+/// Whether `rust` is such a search: it takes two byte slices and its last
+/// step, or that of the function it ends by calling on the same first
+/// argument, starts a loop at 0 that counts an `i32` by 1 while it is
+/// below the first slice's length and returns the count or -1.
+fn below(rust: &str, r_defs: &BTreeMap<String, Def>) -> Option<Below> {
+    let mut chain = Vec::new();
+    let mut cur = rust.to_owned();
+    for _ in 0..4 {
+        let d = r_defs.get(&cur)?;
+        if d.params.len() != 2 || d.params.iter().any(|(_, t)| t != "Slice Std.U8") {
+            return None;
+        }
+        chain.push(cur.clone());
+        if let Ok(r_loop) = rust_loop(r_defs, &cur, 2, "Std.I32") {
+            let names: Vec<&str> = d.params.iter().map(|(n, _)| n.as_str()).collect();
+            let starts = d
+                .body
+                .contains(&format!("{} {} 0#i32", short(&r_loop), names.join(" ")));
+            let ld = r_defs.get(&r_loop)?;
+            let i = &ld.params.last()?.0;
+            let counts = [
+                format!("lift (IScalar.hcast .Usize {i})"),
+                format!("then ok {i}"),
+                format!("← {i} + 1#i32"),
+                "else ok (-1)#i32".to_owned(),
+            ]
+            .iter()
+            .all(|what| ld.body.contains(what));
+            return (starts && counts).then_some(Below { chain, r_loop });
+        }
+        let first = &d.params.first()?.0;
+        let last = d
+            .body
+            .lines()
+            .rev()
+            .map(str::trim)
+            .find(|l| !l.is_empty())?;
+        let mut words = last.split_whitespace();
+        let (f, a) = (words.next()?, words.next()?);
+        if a != first {
+            return None;
+        }
+        cur = r_defs.keys().find(|n| short(n) == f)?.clone();
+    }
+    None
+}
+
+/// The byte-slice literal a Rust body binds with
+/// `let <name> ← lift (Array.to_slice (Array.make ..))`: the name and the
+/// literal as a Lean term.
+fn slice_literal(body: &str) -> Option<(String, String)> {
+    let line = body
+        .lines()
+        .find(|l| l.contains("← lift (Array.to_slice (Array.make "))?;
+    let (head, lit) = line.trim().split_once(" ← lift (")?;
+    let name = head.strip_prefix("let ")?;
+    let lit = lit.strip_suffix(')')?;
+    let lit = lit
+        .replace("Array.to_slice", "Aeneas.Std.Array.to_slice")
+        .replace("Array.make", "Aeneas.Std.Array.make");
+    Some((name.to_owned(), lit))
+}
+
+/// The search a scan starts with, as the C side calls it on a `bstr` and
+/// a static string, an `int` result: the name written and the static
+/// object.
+fn search_call<'a>(before: &[&'a str]) -> Option<(&'a str, &'a str)> {
+    let line = before
+        .iter()
+        .find(|l| l.contains(" fuel ") && l.contains("Statics.") && l.contains(": I32 ←"))?;
+    let words: Vec<&str> = line.split_whitespace().collect();
+    let at = words.iter().position(|w| *w == "fuel")?;
+    let object = *words.last()?;
+    (at > 0 && words.len() == at + 3 && object.starts_with("Statics."))
+        .then(|| (*words.get(at - 1).unwrap_or(&""), object))
+}
+
+/// The script of a scan below a search's result (`mp_is_url`): the one
+/// local is the copy of the `bstr` argument; a function with a theorem
+/// searches it for a static string; unless the result is below 1, an
+/// `int` counts from 0 by 1 while it is below the result, each pass reads
+/// the byte at the count and calls functions that have theorems, and
+/// returns false where they say so; after the loop the result is true.
+/// The Rust side makes the string a literal and has the same loop.
+///
+/// The bytes the loop reads are the argument's only if the search's
+/// result is below its length. The callee's theorem does not say so; the
+/// script proves it of the Rust search (`below`), from its definition.
+///
+/// Gives the script and the static object, which stays folded.
+pub(crate) fn scan(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    summaries: &[Summary],
+    c_defs: &BTreeMap<String, Def>,
+    r_defs: &BTreeMap<String, Def>,
+) -> Result<(String, String), String> {
+    let cut = cut(c)?;
+    let [(p, Passed::Bstr)] = passed else {
+        return Err("a scan below a search's result takes one `bstr`".to_owned());
+    };
+    let copy = Alloca {
+        name: format!("{p}_p"),
+        size: 16,
+        align: 8,
+    };
+    let lines: Vec<&str> = c.body.lines().collect();
+    let stores = lines
+        .iter()
+        .filter(|l| l.trim().starts_with("Mem.store"))
+        .count();
+    if cut.allocas != [copy]
+        || !has(&cut.before, &format!("Mem.storeAgg {p}_p {p} 8"))
+        || stores != 1
+    {
+        return Err("the local is not the copy of the `bstr` argument, written once".to_owned());
+    }
+    let Some((written, object)) = search_call(&cut.before) else {
+        return Err("no search of the `bstr` for a static string before the loop".to_owned());
+    };
+    let callee = summaries
+        .iter()
+        .find(|h| written == h.name || written.ends_with(&format!(".{}", h.name)));
+    let object = c_defs.keys().find(|n| n.ends_with(&format!(".{object}")));
+    let (Some(callee), Some(object)) = (callee, object) else {
+        return Err(format!("no theorem to use as a step for `{written}`"));
+    };
+    let scans = has(&cut.before, "< (1 : I32))) then")
+        && has(&cut.before, "return ((0 : I32) != 0)")
+        && has(&cut.before, ": I32 := (0 : I32)")
+        && has(&cut.body, "then break")
+        && has(&cut.body, &format!("Mem.load Ptr {p}_p"))
+        && has(&cut.body, "(SInt.toInt ")
+        && has(&cut.body, "Mem.load U8 ")
+        && has(&cut.body, "← SInt.add ")
+        && has(&lines, "return ((1 : I32) != 0)");
+    if !scans {
+        return Err(
+            "the loop does not read the byte at an `int` that counts from 0 by 1 below the              search's result, with false below 1 and true after it"
+                .to_owned(),
+        );
+    }
+    all_have_theorems(c, summaries, c_defs, None)?;
+    let (r_loop, literal) = scan_rust(rust, &callee.rust, r_defs)?;
+    let Some(found) = below(&callee.rust, r_defs) else {
+        return Err(format!(
+            "`{}` is not a search whose result is below the length",
+            callee.rust
+        ));
+    };
+    let mut script = String::new();
+    for h in summaries {
+        script.push_str(&h.have(passed));
+    }
+    script.push_str(&below_haves(&callee.rust, &found));
+    let _ = writeln!(
+        script,
+        "have h_literal : Equiv.IsCStr m {object} ({literal}) := by\n  static_region h_statics"
+    );
+    script.push_str(&scan_rule(p, &callee.name, &r_loop));
+    Ok((script, object.clone()))
+}
+
+/// The Rust side of [`scan`]: `rust` makes a byte-slice literal, calls
+/// the search `callee` on its argument and the literal, returns false if
+/// the result is below 1 and else starts its loop at 0 with the result;
+/// the loop ends with true. Gives the loop and the literal.
+fn scan_rust(
+    rust: &str,
+    callee: &str,
+    r_defs: &BTreeMap<String, Def>,
+) -> Result<(String, String), String> {
+    let r_loop = format!("{rust}_loop");
+    let types = |d: &Def| -> Vec<String> { d.params.iter().map(|(_, t)| t.clone()).collect() };
+    let (Some(r), Some(ld)) = (r_defs.get(rust), r_defs.get(&r_loop)) else {
+        return Err(format!("the Rust side has no `{r_loop}`"));
+    };
+    let literal = slice_literal(&r.body);
+    let arg = r.params.first().map(|(n, _)| n.as_str());
+    let (Some((s, literal)), Some(arg)) = (literal, arg) else {
+        return Err(format!("`{rust}` makes no byte-slice literal"));
+    };
+    let top = r
+        .body
+        .lines()
+        .find_map(|l| {
+            l.trim()
+                .strip_suffix(&format!(" ← {} {arg} {s}", short(callee)))
+        })
+        .and_then(|l| l.strip_prefix("let "));
+    let same = top.is_some_and(|top| {
+        r.body.contains(&format!("if {top} < 1#i32"))
+            && r.body.contains("then ok false")
+            && r.body
+                .contains(&format!("else {} {arg} {top} 0#i32", short(&r_loop)))
+    }) && types(ld) == ["Slice Std.U8", "Std.I32", "Std.I32"]
+        && ld.body.contains("else ok true");
+    if !same {
+        return Err(format!(
+            "`{rust}` does not search for the literal and start `{r_loop}` at 0 below the result"
+        ));
+    }
+    Ok((r_loop, literal))
+}
+
+/// The fact that the Rust search `rust` returns less than its first
+/// argument's length: of its loop, then of the function.
+fn below_haves(rust: &str, found: &Below) -> String {
+    let Below { chain, r_loop } = found;
+    let slices = "(s n : Aeneas.Std.Slice Aeneas.Std.U8)";
+    format!(
+        "have h_count {slices} : ∀ (i : Aeneas.Std.I32), 0 ≤ i.val → ∀ p, {r_loop} s n i = .ok p \
+         → p.val < s.val.length := by\n  \
+         rust_count_below (rf := fun i => {r_loop} s n i) (len := s.val.length) (eq := \
+         {r_loop}.eq_1)\n\
+         have h_below {slices} (p : Aeneas.Std.I32) (h : {rust} s n = .ok p) : p.val < \
+         s.val.length := by\n  \
+         rust_last_call h [{}]\n  \
+         exact h_count _ _ _ (by decide) _ h\n",
+        chain.join(", ")
+    )
+}
+
+/// The script of [`scan`] after the facts it needs: up to the loop, and
+/// the loop rule with its invariant.
+fn scan_rule(p: &str, callee: &str, r_loop: &str) -> String {
+    let len = format!("s_{p}.val.length");
+    let state = "(b : Option Bool × Achates.I32) m'";
+    let start = format!("Equiv.Unchanged {} m'", start_memory(1));
+    let local = bstr_local("d0", p, &format!("h_{p}_o"), &len);
+    format!(
+        "bstr_cases h_{p}\n\
+         ev_run [UNFOLD] ({len} + 1)\n\
+         have h_top := h_below _ _ _ (by assumption)\n\
+         loop_run\n\
+         rust_i32 r_{callee} as top\n\
+         loop_rule (rf := fun (i : Aeneas.Std.I32) => {r_loop} s_{p} top i)\n  \
+         (inv := fun {state} (i : Aeneas.Std.I32) => ∃ d0, {start} ∧ d0.size = 16 ∧ {local} ∧ \
+         b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ top.val)\n  \
+         (post := fun {state} (y : Bool) => ∃ (d0 : Array Achates.MByte) (r : Option Bool) \
+         (i : Aeneas.Std.I32), {start} ∧ b = (r, Equiv.Loop.cI32 i) ∧ \
+         (r = some y ∨ (r = none ∧ y = true)))\n  \
+         (measure := fun i => (top.val - i.val).toNat) (start := 0#i32)\n  \
+         (eq := {r_loop}.eq_1) (out := y) [UNFOLD]\n\
+         loop_run"
+    )
 }
 
 /// The script of [`count`] after the callee theorems: the loop rule with
