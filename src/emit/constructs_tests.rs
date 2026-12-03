@@ -10,7 +10,7 @@ use crate::compdb;
 use crate::emit::{self, Options};
 use crate::{dump, frontend, survey, tools};
 
-const FILES: [(&str, &str, &str); 3] = [
+const FILES: [(&str, &str, &str); 4] = [
     (
         "constructs.c",
         include_str!("../../tests/fixtures/constructs/constructs.c"),
@@ -25,6 +25,11 @@ const FILES: [(&str, &str, &str); 3] = [
         "fast.c",
         include_str!("../../tests/fixtures/constructs/fast.c"),
         "-O1 -ffast-math",
+    ),
+    (
+        "edges.c",
+        include_str!("../../tests/fixtures/constructs/edges.c"),
+        "-std=c11 -O1",
     ),
 ];
 
@@ -62,7 +67,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 19] = [
+const REFUSED: [(&str, &str); 25] = [
     (
         "nan_tests",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; compiler builtin `__builtin_isinf` is not modelled",
@@ -124,6 +129,24 @@ const REFUSED: [(&str, &str); 19] = [
         "fast_scale",
         "floating-point arithmetic compiled with -ffast-math",
     ),
+    ("switch_no_block", "switch whose body is not a block"),
+    (
+        "switch_stmt_first",
+        "statement before the first case label of a switch",
+    ),
+    (
+        "nested_case",
+        "case label nested inside a statement of its switch",
+    ),
+    (
+        "label_in_if",
+        "label that is not directly in a block; goto that is not a forward jump out to a label of an enclosing block; goto outside any statement it can leave",
+    ),
+    ("aligned_local", "attribute on local `a`"),
+    (
+        "two_externals",
+        "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
+    ),
 ];
 
 #[test]
@@ -138,7 +161,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 75, "{summary}");
+    assert_eq!(got.len(), 97, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()
