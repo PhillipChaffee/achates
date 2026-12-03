@@ -14,20 +14,20 @@ use crate::equiv::shape::Passed;
 /// One `Mem.alloca` of a C function: the local's name, size and
 /// alignment.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Alloca {
-    name: String,
-    size: u32,
-    align: u32,
+pub(super) struct Alloca {
+    pub(super) name: String,
+    pub(super) size: u32,
+    pub(super) align: u32,
 }
 
 /// A C function with one loop of its own, cut at the loop.
 #[derive(Debug)]
-struct Cut<'a> {
-    allocas: Vec<Alloca>,
+pub(super) struct Cut<'a> {
+    pub(super) allocas: Vec<Alloca>,
     /// The lines before the loop.
-    before: Vec<&'a str>,
+    pub(super) before: Vec<&'a str>,
     /// The lines of the loop's body.
-    body: Vec<&'a str>,
+    pub(super) body: Vec<&'a str>,
 }
 
 const FUEL_LOOP: &str = "for _ in Fuel.mk fuel do";
@@ -41,7 +41,7 @@ fn loops(d: &Def) -> bool {
     d.recursive() || d.body.contains("Fuel.mk")
 }
 
-fn cut(c: &Def) -> Result<Cut<'_>, String> {
+pub(super) fn cut(c: &Def) -> Result<Cut<'_>, String> {
     if c.recursive() {
         return Err("the C function is recursive".to_owned());
     }
@@ -96,7 +96,7 @@ fn cut(c: &Def) -> Result<Cut<'_>, String> {
     })
 }
 
-fn has(lines: &[&str], what: &str) -> bool {
+pub(super) fn has(lines: &[&str], what: &str) -> bool {
     lines.iter().any(|l| l.contains(what))
 }
 
@@ -125,7 +125,7 @@ fn looping_calls(lines: &[&str], own: &str, c_defs: &BTreeMap<String, Def>) -> V
 /// The Rust loop function of `rust` (Aeneas names it `rust_loop`), if its
 /// parameters are `slices` slices of bytes and then a state of type
 /// `state`.
-fn rust_loop(
+pub(super) fn rust_loop(
     r_defs: &BTreeMap<String, Def>,
     rust: &str,
     slices: usize,
@@ -151,7 +151,7 @@ fn rust_loop(
 }
 
 /// The name a Rust body writes for `full`: without the crate's prefix.
-fn short(full: &str) -> &str {
+pub(super) fn short(full: &str) -> &str {
     full.split_once('.').map_or(full, |(_, s)| s)
 }
 
@@ -204,12 +204,12 @@ fn frames(blocks: &[String]) -> String {
     format!("m' = {{ m with blocks := {mem} }}")
 }
 
-fn block(data: &str, align: u32) -> String {
+pub(super) fn block(data: &str, align: u32) -> String {
     format!("{{ data := {data}, align := {align}, kind := .stack }}")
 }
 
 /// A `bstr` local in the bytes `d`: its pointer and its length.
-fn bstr_local(d: &str, p: &str, offset: &str, len: &str) -> String {
+pub(super) fn bstr_local(d: &str, p: &str, offset: &str, len: &str) -> String {
     format!(
         "Achates.Agg.get Achates.Ptr ⟨{d}⟩ 0 = .ok (.obj h_{p}_b {offset}) ∧ \
          Achates.Agg.get Achates.U64 ⟨{d}⟩ 8 = .ok (Achates.UInt.ofNat 64 {len})"

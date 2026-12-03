@@ -105,7 +105,14 @@ pub(crate) struct Reach {
     /// a step that can fail, which the rewriting turns into an `if`).
     pub(crate) branches: bool,
     pub(crate) args: Args,
+    /// [`Def::merges`] of the C function itself.
+    pub(crate) merges: usize,
 }
+
+/// From this many merges on, tier 2 with branches merged is the first
+/// try: tier 2 runs what follows a merge once for each path, sixteen times
+/// and more here.
+pub(crate) const MERGES: usize = 4;
 
 /// The tier a theorem's first try runs at.
 ///
@@ -131,6 +138,7 @@ pub(crate) fn predict(r: &Reach) -> usize {
         return TIER3;
     }
     match r.args {
+        Args::Bstrs | Args::CStrings if r.merges >= MERGES => MERGED,
         Args::Bstrs | Args::CStrings => 2,
         Args::Scalars if !r.branches => 0,
         Args::Scalars => 1,
@@ -415,6 +423,18 @@ mod tests {
             ..bstr()
         };
         assert_eq!(predict(&looping), 2);
+        // `bstr_splice`: four places where paths meet or more start
+        // with the branches merged; `bstr_cut` has three and does not.
+        let merging = |merges| Reach { merges, ..bstr() };
+        assert_eq!(predict(&merging(MERGES)), MERGED);
+        assert_eq!(predict(&merging(MERGES - 1)), 2);
+        assert_eq!(
+            predict(&Reach {
+                merges: MERGES,
+                ..scalar(true)
+            }),
+            1
+        );
         // `bstrspn`: a loop with a script starts at the loop tier.
         let template = Reach {
             c_loop: CLoop::Template,

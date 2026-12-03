@@ -10,12 +10,14 @@
 //! is reported, never guessed.
 
 mod cache;
+mod calls;
 mod lean;
 mod loops;
 mod prove;
 mod search;
 mod sha256;
 mod shape;
+mod walks;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -175,10 +177,15 @@ struct Sides {
     r_defs: BTreeMap<String, Def>,
     protos: BTreeMap<(String, String), Proto>,
     r_prefix: String,
+    /// The `status.json` entry of each C function, by its Lean name.
+    emitted: BTreeMap<String, Value>,
+    /// The tier that proved each theorem in the last search, by the
+    /// theorem's name, as the cache records it.
+    proved: BTreeMap<String, usize>,
 }
 
 impl Sides {
-    fn load(entries: &[&Entry], opts: &Options) -> Result<Self> {
+    fn load(entries: &[&Entry], opts: &Options, status: &[Value]) -> Result<Self> {
         let mut c_files = Vec::new();
         lean_files(&opts.c_project.join("Misc"), &mut c_files)?;
         let r_defs = defs_of(std::slice::from_ref(&opts.rust_lean))?;
@@ -188,11 +195,25 @@ impl Sides {
             .and_then(|k| k.split('.').next())
             .unwrap_or("rmpv_misc")
             .to_owned();
+        let proved = if opts.no_cache {
+            BTreeMap::new()
+        } else {
+            cache::load(&opts.lake_dir.join("tiers.json"))
+                .theorems
+                .into_iter()
+                .filter_map(|(name, e)| Some((name, e.proved?)))
+                .collect()
+        };
         Ok(Self {
+            proved,
             c_defs: defs_of(&c_files)?,
             r_defs,
             protos: protos(entries)?,
             r_prefix,
+            emitted: status
+                .iter()
+                .filter_map(|e| Some((e.get("lean")?.as_str()?.to_owned(), e.clone())))
+                .collect(),
         })
     }
 
@@ -237,6 +258,7 @@ impl Sides {
                 .collect(),
             branches: c_bodies().chain(r_bodies()).any(Def::branches),
             args: Args::Scalars,
+            merges: self.c_defs.get(c).map_or(0, Def::merges),
         };
         // What the result depends on, of the two generated sides: every
         // definition either side reaches and, for a theorem that assumes
@@ -276,8 +298,102 @@ impl Sides {
         unfold.into_iter().collect()
     }
 
+    /// The theorem of the emitted C function `lean_name`, to use as a
+    /// step where a caller calls it, with the tactic that proves it: the
+    /// one its own search would start with. None for a function without
+    /// a theorem, or with one that takes more than its arguments (static
+    /// objects, the layout's answers, axioms of the Rust side), or whose
+    /// loop no template takes.
+    fn summary(&self, lean_name: &str) -> Option<calls::Summary> {
+        let (row, goal) = self.pair(self.emitted.get(lean_name)?);
+        let (goal, reach) = goal?;
+        let plain = !reach.reads_statics && reach.axioms.is_empty() && !row.adjacency;
+        if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_)) {
+            return None;
+        }
+        let rust = row.rust?;
+        let tiers = search::tiers();
+        // The tier that proved it last time, if the cache has one: a
+        // theorem can be proved above the tier its search starts at.
+        let known = self
+            .proved
+            .get(&goal.name)
+            .copied()
+            .filter(|&t| t < tiers.len() && (t != search::LOOP || goal.script.is_some()));
+        let first = known.unwrap_or_else(|| search::predict(&reach));
+        let list = goal.unfold.join(", ");
+        let tactic = |t: usize| {
+            let script = goal.script.as_deref().unwrap_or("skip");
+            let tier = tiers.get(t)?;
+            Some(
+                tier.tactic
+                    .replace("SCRIPT", script)
+                    .replace("UNFOLD", &list),
+            )
+        };
+        // A scalar tier's script, and the next one's where it stops.
+        let tactic = match (tactic(first)?, first) {
+            (t, 0 | 1) => self
+                .steps(lean_name, &goal.unfold)
+                .unwrap_or(format!("first | {t} | {}", tactic(first + 1)?)),
+            (t, _) => t,
+        };
+        // Everything the callee reaches stays folded in the caller.
+        let Reached { c, r, .. } = self.reached(lean_name, &rust);
+        calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)
+    }
+
+    /// The script of a theorem without a loop whose callees stay folded
+    /// ([`calls::steps`]), and the definitions it leaves folded: what the
+    /// callees reach and the static objects.
+    fn steps_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        passed: &[(String, shape::Passed)],
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<(String, BTreeSet<String>)> {
+        if row.adjacency || !reach.axioms.is_empty() {
+            return None;
+        }
+        let called = calls::callees(c_def, &self.c_defs);
+        let summaries: Vec<calls::Summary> =
+            called.iter().filter_map(|n| self.summary(n)).collect();
+        let statics: Vec<String> = lean::reach(&self.c_defs, &c_def.name, &[])
+            .into_iter()
+            .filter(|n| n.contains(".Statics.") && c_def.body.contains(short_name(n)))
+            .collect();
+        let script = calls::steps(c_def, rust, passed, &summaries, &statics, &self.c_defs).ok()?;
+        let mut folded: BTreeSet<String> =
+            summaries.iter().flat_map(|h| h.unfold.clone()).collect();
+        folded.extend(statics);
+        reach.c_loop = CLoop::Template;
+        Some((script, folded))
+    }
+
+    /// The proof of a scalar function's theorem by the theorems of the
+    /// functions it calls, if it calls any and each has one: far fewer
+    /// cases than unfolding them all (`mp_isalnum`: 59 thousand heartbeats
+    /// for 3 million). `unfold` is what the theorem's own proof unfolds.
+    fn steps(&self, lean_name: &str, unfold: &[String]) -> Option<String> {
+        let c_def = self.c_defs.get(lean_name)?;
+        let summaries: Vec<calls::Summary> = calls::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| self.summary(n))
+            .collect();
+        let script = calls::chain(c_def, &[], &summaries, &self.c_defs).ok()?;
+        let own: Vec<&str> = unfold
+            .iter()
+            .filter(|n| !summaries.iter().any(|h| h.unfold.contains(n)))
+            .map(String::as_str)
+            .collect();
+        Some(script.replace("UNFOLD", &own.join(", ")))
+    }
+
     /// The loop script of a theorem whose C side has a loop, if a
-    /// template fits; `reach` then says so, or why none does.
+    /// template fits, and the definitions it leaves folded; `reach` then
+    /// says so, or why none does.
     fn loop_script(
         &self,
         c_def: &Def,
@@ -285,9 +401,9 @@ impl Sides {
         passed: &[(String, shape::Passed)],
         row: &Row,
         reach: &mut Reach,
-    ) -> Option<String> {
+    ) -> Option<(String, BTreeSet<String>)> {
         if reach.c_loop == CLoop::None {
-            return None;
+            return self.steps_script(c_def, rust, passed, row, reach);
         }
         // The templates were checked without these.
         let special = if reach.reads_statics {
@@ -297,13 +413,61 @@ impl Sides {
         } else {
             None
         };
-        match loops::script(c_def, rust, passed, special, &self.c_defs, &self.r_defs) {
+        let why = match loops::script(c_def, rust, passed, special, &self.c_defs, &self.r_defs) {
             Ok(s) => {
                 reach.c_loop = CLoop::Template;
-                Some(s)
+                return Some((s, BTreeSet::new()));
             }
-            Err(why) => {
-                reach.c_loop = CLoop::NoTemplate(why);
+            Err(why) => why,
+        };
+        if row.adjacency {
+            reach.c_loop = CLoop::NoTemplate(why);
+            return None;
+        }
+        // The functions it calls stay folded and their theorems are steps.
+        let summaries: Vec<calls::Summary> = calls::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| self.summary(n))
+            .collect();
+        let mut folded: BTreeSet<String> =
+            summaries.iter().flat_map(|h| h.unfold.clone()).collect();
+        if reach.reads_statics {
+            // The one template that reads a static object.
+            let scan = calls::scan(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs);
+            return match scan {
+                Ok((s, object)) => {
+                    reach.c_loop = CLoop::Template;
+                    folded.insert(object);
+                    Some((s, folded))
+                }
+                Err(scan) => {
+                    reach.c_loop =
+                        CLoop::NoTemplate(format!("{why}; below a search's result: {scan}"));
+                    None
+                }
+            };
+        }
+        if let Ok(s) = calls::chain(c_def, passed, &summaries, &self.c_defs) {
+            reach.c_loop = CLoop::Template;
+            return Some((s, folded));
+        }
+        let nested = match walks::script(c_def, rust, passed, &summaries, &self.r_defs) {
+            Ok(s) => {
+                reach.c_loop = CLoop::Template;
+                folded.insert(format!("{}.clib.cstr_at", self.r_prefix));
+                return Some((s, folded));
+            }
+            Err(nested) => nested,
+        };
+        match calls::count(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs) {
+            Ok(s) => {
+                reach.c_loop = CLoop::Template;
+                Some((s, folded))
+            }
+            Err(called) => {
+                reach.c_loop = CLoop::NoTemplate(format!(
+                    "{why}; with loops inside: {nested}; with calls as steps: {called}"
+                ));
                 None
             }
         }
@@ -396,11 +560,15 @@ impl Sides {
                 };
                 row.shape = Some(st.shape);
                 row.preconditions = st.preconditions;
-                let script = self.loop_script(c_def, &rust, &st.passed, &row, &mut reach);
+                let (script, folded) = self
+                    .loop_script(c_def, &rust, &st.passed, &row, &mut reach)
+                    .unzip();
+                let mut unfold = self.unfold(&c_reach, &r_reach);
+                unfold.retain(|n| folded.as_ref().is_none_or(|f| !f.contains(n)));
                 let goal = Goal {
                     name: thm,
                     text: st.text,
-                    unfold: self.unfold(&c_reach, &r_reach),
+                    unfold,
                     sources,
                     script,
                 };
@@ -408,6 +576,11 @@ impl Sides {
             }
         }
     }
+}
+
+/// The last part of a dotted name.
+fn short_name(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
 }
 
 /// The definition that builds the static objects, which `StaticsReady`
@@ -419,7 +592,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
         &std::fs::read_to_string(opts.c_project.join("status.json"))
             .context("reading status.json")?,
     )?;
-    let sides = Sides::load(entries, opts)?;
+    let sides = Sides::load(entries, opts, &status)?;
     let mut rows = Vec::new();
     let mut goals = Vec::new();
     let mut reach = Vec::new();

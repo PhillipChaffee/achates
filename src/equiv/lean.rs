@@ -36,6 +36,38 @@ impl Def {
     pub(crate) fn branches(&self) -> bool {
         self.body.contains('←') || tokens(&self.body).any(|t| t == "if" || t == "match")
     }
+
+    /// The places where two paths of the body meet with a variable set
+    /// differently: an `if` statement with an assignment (`x := ..`)
+    /// directly under it, and an `if` that is a value (`:= (if ..`). A
+    /// script that runs each path apart runs what follows once for each,
+    /// so the count is the exponent of its work.
+    pub(crate) fn merges(&self) -> usize {
+        let lines: Vec<(usize, &str)> = self
+            .body
+            .lines()
+            .map(|l| (l.len() - l.trim_start().len(), l.trim()))
+            .filter(|(_, l)| !l.is_empty())
+            .collect();
+        let assigns = |l: &str| {
+            l.split_once(" := ").is_some_and(|(v, _)| {
+                !v.is_empty() && v.chars().all(|c| c.is_alphanumeric() || c == '_')
+            })
+        };
+        let mut n = 0;
+        for (i, (ind, l)) in lines.iter().enumerate() {
+            n += l.matches(":= (if ").count();
+            if !(l.starts_with("if ") && l.ends_with("then")) {
+                continue;
+            }
+            let under = lines
+                .iter()
+                .skip(i + 1)
+                .take_while(|(j, m)| j > ind || (j == ind && m.starts_with("else")));
+            n += usize::from(under.into_iter().any(|(j, m)| *j == ind + 2 && assigns(m)));
+        }
+        n
+    }
 }
 
 /// The identifiers of `text`, with their dots.
@@ -222,6 +254,25 @@ pub(crate) fn reach(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn counts_the_places_where_paths_meet() {
+        let defs = parse(include_str!("testdata/calls_c.lean"));
+        let merges = |name: &str| {
+            defs.iter()
+                .find(|d| d.name.ends_with(name))
+                .map(Def::merges)
+        };
+        // Two `if`s that set a variable, one with an `else`, and two
+        // `if`s that are values.
+        assert_eq!(merges(".bstr_splice"), Some(5));
+        assert_eq!(merges(".bstr_startswith"), Some(0));
+        // An `if` that only returns or only stores is not counted.
+        let text = "namespace N\n\ndef f (fuel : Nat) (p : Ptr) : M I32 := do\n  \
+            let t1 : Bool ← g fuel p\n  if t1 then\n    Mem.storeAgg p t1 8\n  \
+            return 0\n\nend N\n";
+        assert_eq!(parse(text).first().map(Def::merges), Some(0));
+    }
 
     #[test]
     fn reads_an_emitted_c_definition() {

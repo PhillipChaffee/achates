@@ -26,7 +26,7 @@ end Equiv
 open Lean Elab Tactic Meta in
 /-- Adds `s.val.length < 2 ^ 64` for every byte slice `s` in the context:
 `omega` relates C `size_t` lengths to slice lengths only with it. -/
-elab "add_len_bounds" : tactic => do
+elab "add_len_bounds" : tactic => withMainContext do
   let lctx ← getLCtx
   for d in lctx do
     if d.isImplementationDetail then continue

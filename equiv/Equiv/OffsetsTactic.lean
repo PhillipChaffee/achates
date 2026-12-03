@@ -346,18 +346,24 @@ elab "region_of " n:ident : tactic => withMainContext do
       (tgt.getArg! 2).consumeMData.isAppOf (← realizeGlobalConstNoOverloadWithInfo n) do
     throwError "region_of: the bytes are not written that way"
 
-/-- Closes a leaf whose result is a `struct bstr` argument, returned as it
-came: its members and its region are the hypotheses, in a memory that keeps
-the caller's blocks. -/
-macro "leaf_same" : tactic => `(tactic| (
-      bstr_leaf
-      simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok]
+syntax "leaf_view_core" : tactic
+
+/-- `leaf_same` once the leaf is the relation of the two results. -/
+macro "leaf_same_core" : tactic => `(tactic| (
       refine ⟨?u, ?sz, ?w, ?gp, ?gl, ?rg⟩
       case gp => with_reducible assumption
       case rg => each_region h => (with_reducible refine Equiv.region_frame h ?_; frame)
       case gl => with_reducible assumption
       case sz => with_reducible assumption
       first | unchanged_live | unchanged))
+
+/-- Closes a leaf whose result is a `struct bstr` argument, returned as it
+came: its members and its region are the hypotheses, in a memory that keeps
+the caller's blocks. -/
+macro "leaf_same" : tactic => `(tactic| (
+      bstr_leaf
+      simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok]
+      leaf_same_core))
 
 /-- Closes a leaf whose result is a `struct bstr` the C side built: its two
 members read back, and its bytes are the part of an argument's region that
@@ -366,6 +372,10 @@ macro "leaf_view" : tactic => `(tactic| (
       bstr_leaf
       simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok,
         Equiv.drop_val, Equiv.subslice_val]
+      leaf_view_core))
+
+/-- `leaf_view` once the leaf is the relation of the two results. -/
+macro_rules | `(tactic| leaf_view_core) => `(tactic| (
       refine ⟨?_, ?_⟩
       on_goal 2 =>
         first
@@ -394,6 +404,42 @@ macro "leaf_view" : tactic => `(tactic| (
                · off_arith
                · frame)
       first | unchanged_live | unchanged))
+
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal says which block the result points into
+(`SameBlock`). -/
+elab "block_leaf" : tactic => withMainContext do
+  let tgt ← instantiateMVars (← getMainTarget)
+  unless (tgt.find? (·.isConstOf ``Equiv.SameBlock)).isSome do
+    throwError "block_leaf: the goal has no `SameBlock`"
+
+/-- `SameBlock`: the result is an argument as it came, or a `struct bstr`
+the C side built with a pointer into an argument's block. -/
+macro "same_block" : tactic => `(tactic| first
+      | (refine' Equiv.sameBlock_same ?hm ?ha ?hreg ?hr
+         case hr => with_reducible assumption
+         case ha => with_reducible assumption
+         case hreg => with_reducible assumption
+         case hm => simp only [List.mem_cons, eq_self, true_or, or_true])
+      | (refine' Equiv.sameBlock_mk ?hm ?ha ?hr
+         case hr =>
+           first
+             | (with_reducible exact Equiv.get_ptr_app _ _ _)
+             | (with_reducible refine Equiv.get_ptr_lit ?_ _ _ _
+                first | (simp only [Equiv.size_write, Array.size_replicate]; done) | assumption)
+         case ha => with_reducible assumption
+         case hm => simp only [List.mem_cons, eq_self, true_or, or_true]))
+
+/-- Closes a leaf of a theorem stated for use as a step of a caller: what
+`leaf_same` and `leaf_view` close, and that the result points into an
+argument's block (`SameBlock`). -/
+macro "leaf_any" : tactic => `(tactic| (
+      block_leaf
+      simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok,
+        Equiv.drop_val, Equiv.subslice_val, and_assoc]
+      refine Equiv.and_last ?_ ?blk
+      case blk => same_block
+      first | leaf_same_core | leaf_view_core))
 
 /-! ## Branches that only assign a variable -/
 

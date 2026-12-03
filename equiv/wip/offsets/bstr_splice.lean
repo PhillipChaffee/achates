@@ -2,6 +2,7 @@ import Equiv.Tactic
 import Equiv.Lemmas
 import Equiv.Tables
 import Equiv.LoopTactic
+import Equiv.OffsetsCalls
 import Misc
 import MiscRec
 
