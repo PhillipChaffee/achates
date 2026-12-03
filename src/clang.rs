@@ -341,3 +341,66 @@ fn line_marker(line: &str) -> Option<(String, &str)> {
     }
     None
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry() -> Entry {
+        Entry {
+            directory: PathBuf::from("/b"),
+            file: "a.c".into(),
+            path: PathBuf::from("/b/a.c"),
+            argv: vec!["cc".into(), "a.c".into()],
+        }
+    }
+
+    #[test]
+    fn keeps_main_file_functions_and_declarations() {
+        let json = br#"{"id": "0", "kind": "TranslationUnitDecl", "inner": [
+            {"kind": "FunctionDecl", "id": "1", "storageClass": "static",
+             "loc": {"offset": 1, "file": "a.c", "line": 1, "col": 1},
+             "inner": [{"kind": "CompoundStmt"}]},
+            {"kind": "FunctionDecl", "id": "2", "previousDecl": "1",
+             "loc": {"offset": 2, "file": "h.h", "line": 3, "col": 1},
+             "inner": [{"kind": "CompoundStmt"}]},
+            {"kind": "FunctionDecl", "id": "3", "loc": {"offset": 3, "line": 4, "col": 1},
+             "inner": [{"kind": "CompoundStmt"}]},
+            {"kind": "FunctionDecl", "loc": {"offset": 4}},
+            {"kind": "VarDecl"},
+            {"kind": "StaticAssertDecl"}
+        ]}"#;
+        let tu = parse_ast(&entry(), json).unwrap();
+        assert_eq!(tu.functions.len(), 1);
+        assert_eq!(tu.header_functions.len(), 2);
+        assert_eq!(tu.decls.len(), 1);
+        assert!(tu.fn_decls["1"].is_static);
+        assert_eq!(tu.fn_decls["2"].previous.as_deref(), Some("1"));
+        assert_eq!(tu.fn_decls.len(), 3);
+    }
+
+    #[test]
+    fn names_the_file_when_the_dump_is_unreadable() {
+        let err = |json: &[u8]| format!("{:#}", parse_ast(&entry(), json).unwrap_err());
+        assert!(err(b"[]").contains("a TranslationUnitDecl object"));
+        assert!(err(br#"{"inner": {}}"#).contains("the top-level declarations"));
+        assert!(err(br#"{"inner": []} {}"#).starts_with("trailing data in clang's output for a.c"));
+        assert!(err(b"{").starts_with("reading clang's syntax tree for a.c"));
+        assert!(parse_many(b"{} [").is_err());
+        assert_eq!(parse_many(b"{} {}").unwrap().len(), 2);
+    }
+
+    #[test]
+    fn reads_line_markers() {
+        assert_eq!(
+            line_marker(r#"# 1 "/usr/include/a\"b.h" 1 3 4"#),
+            Some((r#"/usr/include/a"b.h"#.to_owned(), " 1 3 4"))
+        );
+        assert_eq!(line_marker(r#"# 12 "x.c""#), Some(("x.c".to_owned(), "")));
+        assert_eq!(line_marker("int x;"), None);
+        assert_eq!(line_marker("# x \"a\""), None);
+        assert_eq!(line_marker("# 1 a"), None);
+        assert_eq!(line_marker(r#"# 1 "open"#), None);
+        assert_eq!(line_marker(r#"# 1 "end\"#), None);
+    }
+}

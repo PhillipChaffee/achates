@@ -301,7 +301,25 @@ const SUPPORTED: [&str; 18] = [
     "block_via",
 ];
 
-const REFUSED: [(&str, &str); 9] = [
+const REFUSED: [(&str, &str); 15] = [
+    ("pick_fn", "result type: a function pointer"),
+    ("make_num", "result type: union num: a union"),
+    (
+        "nest_first",
+        "parameter type: struct nest: member `ps` is array<struct pair; 2>: an array whose elements are not scalars",
+    ),
+    (
+        "anon_a",
+        "parameter type: struct anon: has an anonymous member or a bit-field",
+    ),
+    (
+        "atom_read",
+        "parameter type: a pointer to struct atom: member `a` is an atomic member",
+    ),
+    (
+        "list_first",
+        "variadic arguments: the check makes them only for a format just before `...` or a `va_list` that reaches vsnprintf or vsscanf",
+    ),
     ("union_value", "parameter type: union num: a union"),
     ("call_it", "parameter type: a function pointer"),
     (

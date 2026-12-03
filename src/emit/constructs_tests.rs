@@ -67,7 +67,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 25] = [
+const REFUSED: [(&str, &str); 30] = [
     (
         "nan_tests",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; compiler builtin `__builtin_isinf` is not modelled",
@@ -143,6 +143,20 @@ const REFUSED: [(&str, &str); 25] = [
         "label that is not directly in a block; goto that is not a forward jump out to a label of an enclosing block; goto outside any statement it can leave",
     ),
     ("aligned_local", "attribute on local `a`"),
+    ("atomic_swap", "atomic operation __c11_atomic_exchange"),
+    ("atomic_add", "atomic operation __atomic_fetch_add"),
+    (
+        "complex_add",
+        "layout: type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no size; ImplicitCastExpr: cast kind FloatingRealToComplex; type unsupported-type(`_Complex double`: `_Complex` types are not represented) has no Lean counterpart; store of a value without a type; load of a value without a type; operator on unsupported-type(`_Complex double`: `_Complex` types are not represented); expression used as an object that Achates does not treat as one",
+    ),
+    (
+        "long_double_inc",
+        "type unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) has no Lean counterpart; layout: type unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) has no size; type unsupported-type(``: function without a function type) has no Lean counterpart; parameter `x` without storage; load of a value without a type; increment of unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented); store of a value without a type; conversion from unsupported-type(`long double`: `long double` (x87 80-bit extended format) is not represented) to int:i32",
+    ),
+    (
+        "no_prototype",
+        "call through a function type without a prototype; call of something that is not a function with a prototype",
+    ),
     (
         "two_externals",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
@@ -161,7 +175,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 97, "{summary}");
+    assert_eq!(got.len(), 102, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()

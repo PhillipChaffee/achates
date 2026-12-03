@@ -1,5 +1,6 @@
 /* Test data for `achates check`: one function per kind of parameter and
    result the check makes inputs for, and one per kind it refuses. */
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -31,6 +32,21 @@ struct holder {
 };
 
 struct opaque;
+
+struct nest {
+    struct pair ps[2];
+};
+
+struct anon {
+    int a;
+    struct {
+        int b;
+    };
+};
+
+struct atom {
+    _Atomic int a;
+};
 
 size_t bstr_size(struct bstr s) { return s.len; }
 
@@ -125,4 +141,23 @@ int with_dead_branch(int x)
     return x * 3 + 4;
 #endif
     return x + 1;
+}
+
+int (*pick_fn(int x))(int) { return x ? NULL : NULL; }
+
+union num make_num(int x) {
+    union num n;
+    n.i = x;
+    return n;
+}
+
+int nest_first(struct nest n) { return n.ps[0].a; }
+
+int anon_a(struct anon a) { return a.a; }
+
+int atom_read(struct atom *a) { return a->a; }
+
+int list_first(va_list ap, int n) {
+    (void)ap;
+    return n;
 }

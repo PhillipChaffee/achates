@@ -128,3 +128,23 @@ int while_break(int n) {
     }
     return i;
 }
+
+int atomic_swap(_Atomic int *p) { return __c11_atomic_exchange(p, 1, 5); }
+
+int atomic_add(int *p) { return __atomic_fetch_add(p, 1, 5); }
+
+int complex_add(double x) {
+    _Complex double z = x;
+    z = z + z;
+    return (int)__real__ z;
+}
+
+int long_double_inc(long double x) {
+    x++;
+    return (int)x;
+}
+
+int no_prototype(void) {
+    int (*f)() = (int (*)())rand;
+    return f();
+}
