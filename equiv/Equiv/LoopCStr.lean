@@ -1,4 +1,5 @@
 import Equiv.Libc
+import Equiv.CStr
 import Equiv.Port
 import Equiv.LoopRegion
 /-!
@@ -76,49 +77,6 @@ theorem take_cnt (s : List Aeneas.Std.U8) :
         simp only [bne_iff_ne, ne_eq, not_not] at h
         exact h
       subst this
-      simp
-      rfl
-
-/-- `Libc.cstr.go` over a block that holds `c`, none of it NUL, and a NUL. -/
-theorem cstr_go {m : Mem} {b : Nat} {off : Int} {blk : Block} {c : List Aeneas.Std.U8}
-    (hb : m.blocks[b]? = some blk) (hl : blk.live = true) (h0 : 0 ≤ off)
-    (hsz : off + (c ++ [(⟨0⟩ : Aeneas.Std.U8)]).length ≤ blk.data.size)
-    (hd : ∀ i (h : i < (c ++ [(⟨0⟩ : Aeneas.Std.U8)]).length),
-      blk.data[off.toNat + i]? = some (byte (c ++ [⟨0⟩])[i]))
-    (hz : ∀ x ∈ c, toU8 x ≠ 0) :
-    ∀ k i acc, i ≤ c.length → c.length - i < k →
-      (Libc.cstr.go (.obj b off) k i acc).run m =
-        .ok (acc.reverse ++ (c.drop i).map toU8, m) := by
-  simp only [List.length_append, List.length_singleton] at hsz hd
-  intro k
-  induction k with
-  | zero => intro i acc _ h; omega
-  | succ k ih =>
-    intro i acc hi hk
-    rw [Libc.cstr.go]
-    simp only [StateT.run_bind]
-    have hadd := run_add (off := off) (es := 1) (i := (i : Int)) hb hl (by push_cast; omega)
-      (by push_cast; omega)
-    rw [hadd]
-    simp only [Equiv.except_bind_ok]
-    have hx := hd i (by omega)
-    have hlt' : i < (c ++ [(⟨0⟩ : Aeneas.Std.U8)]).length := by simp; omega
-    have ht : (off + (i : Int) * ((1 : Nat) : Int)).toNat = off.toNat + i := by push_cast; omega
-    rw [run_loadByte (off := off + (i : Int) * ((1 : Nat) : Int)) hb hl (by push_cast; omega)
-      (by push_cast; omega) (by rw [ht]; exact hx)]
-    simp only [Equiv.except_bind_ok]
-    by_cases hlt : i < c.length
-    · have hne : toU8 ((c ++ [(⟨0⟩ : Aeneas.Std.U8)])[i]'hlt') ≠ 0 := by
-        rw [List.getElem_append_left hlt]; exact hz _ (List.getElem_mem hlt)
-      rw [if_neg hne, ih (i + 1) _ (by omega) (by omega)]
-      rw [List.drop_eq_getElem_cons hlt]
-      simp only [List.getElem_append_left hlt, List.map_cons, List.reverse_cons,
-        List.append_assoc, List.singleton_append]
-    · have hi' : i = c.length := by omega
-      subst hi'
-      have he : toU8 ((c ++ [(⟨0⟩ : Aeneas.Std.U8)])[c.length]'hlt') = 0 := by
-        simp; rfl
-      rw [if_pos he]
       simp
       rfl
 
