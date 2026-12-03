@@ -66,6 +66,10 @@ pub(crate) enum Args {
     Bstrs,
 }
 
+/// The library scans only tier 3 has a rule for, as the C side names
+/// them.
+pub(crate) const SCANS: [&str; 2] = ["Libc.memchr", "Libc.strchr"];
+
 /// The C side's own loops, and whether the invariant template takes them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) enum CLoop {
@@ -83,6 +87,8 @@ pub(crate) enum CLoop {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Reach {
     pub(crate) c_loop: CLoop,
+    /// The C side calls a library scan ([`SCANS`]).
+    pub(crate) c_scans: bool,
     /// The C side reads objects with static storage.
     pub(crate) reads_statics: bool,
     /// Aeneas declarations without a body the Rust side reaches.
@@ -99,6 +105,8 @@ pub(crate) struct Reach {
 ///   with a loop rule.
 /// * Only scalars, static objects read and no C loop: the tables tier,
 ///   the only one that relates static tables to the Aeneas constants.
+/// * A library scan (`memchr`, `strchr`) and no C loop: tier 3, the only
+///   one with their rules against the port's loops.
 /// * A `bstr` or C string argument: tier 2, the only script that takes
 ///   `IsBstr` and `IsCStr` apart and executes the C side's memory.
 /// * Only scalars, and no `if`, `match` or bind on either side: tier 0,
@@ -110,6 +118,9 @@ pub(crate) fn predict(r: &Reach) -> usize {
     }
     if r.args == Args::Scalars && r.reads_statics && r.c_loop == CLoop::None {
         return TABLES;
+    }
+    if r.c_scans && r.c_loop == CLoop::None {
+        return TIER3;
     }
     match r.args {
         Args::Bstrs | Args::CStrings => 2,
@@ -394,13 +405,19 @@ mod tests {
             ..scalar(true)
         };
         assert_eq!(predict(&tables), TABLES);
-        // `mp_path_is_absolute`: a `bstr` and a static string start at
-        // tier 2; the Rust recursion it leaves points to tier 3.
+        // `bstr_strip_linebreaks`: a `bstr` and static strings, no scan.
         let bstr_statics = Reach {
             reads_statics: true,
             ..bstr()
         };
         assert_eq!(predict(&bstr_statics), 2);
+        // `bstrchr` (`memchr`) and `mp_path_is_absolute` (`strchr` on a
+        // static string).
+        let scan = Reach {
+            c_scans: true,
+            ..bstr_statics
+        };
+        assert_eq!(predict(&scan), TIER3);
     }
 
     #[test]

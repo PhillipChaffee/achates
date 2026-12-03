@@ -48,7 +48,8 @@ pub(crate) struct Options {
     /// Do not read `tiers.json`: search every theorem.
     pub(crate) no_cache: bool,
     /// Search only these theorems, without the cache, and write no
-    /// output but the report of their tries.
+    /// output but the report of their tries (without `prove`, of the
+    /// tier each would start at).
     pub(crate) only: Vec<String>,
 }
 
@@ -227,6 +228,7 @@ impl Sides {
             } else {
                 CLoop::None
             },
+            c_scans: c_bodies().any(|d| search::SCANS.iter().any(|s| d.body.contains(s))),
             reads_statics: c_bodies().any(|d| d.body.contains("Statics.")),
             axioms: r_reach
                 .iter()
@@ -511,7 +513,8 @@ fn open_reason(tries: &[Try], r: &Reach, tiers: &[Tier]) -> String {
 
 /// The search of the theorems `opts.only` names alone, each from its
 /// predicted tier, with neither the cache nor any output file: a report
-/// of the tries.
+/// of the tries. Without `--prove`, only the tier each would start at
+/// and, for a C loop no template takes, the reason.
 fn search_only(opts: &Options, goals: &[Goal], reach: &[Reach], tiers: &[Tier]) -> Result<String> {
     let mut first = Vec::new();
     for name in &opts.only {
@@ -520,6 +523,20 @@ fn search_only(opts: &Options, goals: &[Goal], reach: &[Reach], tiers: &[Tier]) 
         };
         let tier = reach.get(i).map_or(0, search::predict);
         first.push(Job { goal: i, tier });
+    }
+    if !opts.prove {
+        let mut s = String::new();
+        for job in &first {
+            let (Some(g), Some(r)) = (goals.get(job.goal), reach.get(job.goal)) else {
+                continue;
+            };
+            let label = tiers.get(job.tier).map_or("?", |t| t.label.as_str());
+            let _ = writeln!(s, "{}: starts at {label}", g.name);
+            if let CLoop::NoTemplate(why) = &r.c_loop {
+                let _ = writeln!(s, "{}: {}: {why}", g.name, search::C_LOOP);
+            }
+        }
+        return Ok(s);
     }
     prove::build_imports(&opts.lake_dir)?;
     let next = |g: usize, tries: &[Try]| next_tier(tries, reach.get(g)?);

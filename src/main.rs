@@ -150,7 +150,8 @@ struct EquivArgs {
     #[arg(long)]
     no_cache: bool,
     /// Search only these theorems (names separated by commas), without
-    /// the cache; prints their tries and writes no output file.
+    /// the cache; prints their tries and writes no output file. Without
+    /// `--prove`, prints the tier each would start at.
     #[arg(long, value_delimiter = ',')]
     only: Vec<String>,
 }
