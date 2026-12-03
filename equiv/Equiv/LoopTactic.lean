@@ -412,6 +412,48 @@ elab "goal_lacks" c:ident : tactic => withMainContext do
   if (t.find? (·.isConstOf n)).isSome then throwError "goal_lacks: no"
 
 open Lean Elab Tactic Meta in
+/-- Facts about places in C strings, from what the path tested there: a
+byte that passed a test the NUL fails is before the string's end
+(`h : f (cat s i) = ok true`, with `f 0 = ok false` in the context), and a
+place that passed a test is not a place that failed it. -/
+elab "cat_facts" : tactic => withMainContext do
+  let mut yes : Array (Ident × Expr) := #[]
+  let mut no : Array (Ident × Expr) := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty := (← instantiateMVars d.type).consumeMData
+    unless ty.isAppOfArity ``Eq 3 do continue
+    let lhs := ty.getArg! 1
+    let rhs := ty.getArg! 2
+    unless rhs.isAppOfArity ``Aeneas.Std.Result.ok 2 do continue
+    unless lhs.isApp && lhs.appArg!.isAppOfArity ``Equiv.Loop.cat 2 do continue
+    let v := rhs.getArg! 1
+    if v.isConstOf ``Bool.true then yes := yes.push (mkIdent d.userName, d.toExpr)
+    else if v.isConstOf ``Bool.false then no := no.push (mkIdent d.userName, d.toExpr)
+  let add (stx : TSyntax `term) : TacticM Unit := do
+    let saved ← saveState
+    try
+      let e ← Term.withSynthesize (elabTerm stx none)
+      let t ← instantiateMVars (← inferType e)
+      if t.hasExprMVar then throwError "cat_facts: not determined"
+      for d in ← getLCtx do
+        if (← instantiateMVars d.type) == t then throwError "cat_facts: known"
+      let g ← getMainGoal
+      let g' ← (← g.assert `hcat t e).intro1P
+      replaceMainGoal [g'.2]
+    catch e =>
+      if e.isRuntime then throw e
+      saved.restore
+  for (_, h) in yes do
+    let hs ← Term.exprToSyntax h
+    add (← `(Equiv.Loop.cat_lt_of_test (by assumption) $hs))
+  for (_, h1) in yes do
+    for (_, h2) in no do
+      let s1 ← Term.exprToSyntax h1
+      let s2 ← Term.exprToSyntax h2
+      add (← `(Equiv.Loop.ne_of_test $s1 $s2))
+
+open Lean Elab Tactic Meta in
 /-- Splits on the test the C side starts with, and puts its value in place
 of the test on both sides. For a pass too large for `split`. -/
 elab "head_split" : tactic => withMainContext do
@@ -429,10 +471,15 @@ elab "head_split" : tactic => withMainContext do
     by_cases hsplit : $cond
     all_goals (
       try simp only [Bool.not_eq_true, Bool.not_eq_false, Bool.not_eq_eq_eq_not, Bool.not_true,
-        Bool.not_false, decide_eq_true_eq, decide_eq_false_iff_not] at hsplit
+        Bool.not_false, decide_eq_true_eq, decide_eq_false_iff_not, Equiv.Loop.toS_cI8_beq_lit,
+        Equiv.Loop.u8_eq_ofNat, Nat.reduceLT] at hsplit
       simp only [hsplit, ↓reduceIte, Bool.not_true, Bool.not_false, Bool.false_eq_true, if_true,
-        if_false, decide_true, decide_false]
-      try (have hlt := Equiv.Loop.cat_lt_of_bne hsplit)))))
+        if_false, decide_true, decide_false, Equiv.Loop.toS_cI8_beq_lit, Equiv.Loop.u8_eq_ofNat,
+        Nat.reduceLT]
+      try (have hlt := Equiv.Loop.cat_lt_of_bne hsplit)
+      try (have hlt := Equiv.Loop.cat_lt_of_val hsplit (by decide))
+      try subst hsplit
+      cat_facts))))
 
 /-- One step of the loop tier's symbolic execution: tier 2's, with stores
 to locals kept in normal form (`equiv_loop`) and the region steps. -/
@@ -478,8 +525,12 @@ macro_rules
        first | (with_reducible assumption) | (simp only [equiv_mem, equiv_loop, *]; done))
     | (simp only [equiv_mem, equiv_loop, Except.ok.injEq, Achates.Ptr.obj.injEq, true_and, *]
        loop_arith)
+    | (simp only [Aeneas.Std.UScalar.ofNatCore_val_eq]
+       exact Equiv.Loop.range_succ (by assumption) (by assumption))
+    | exact Equiv.Loop.range_nil _
     | loop_arith
-    | rfl)
+    | rfl
+    | decide)
 
 /-- Proves an invariant, or a loop's result relation, of the form
 `∃ d.., m' = (the caller's memory and the locals' blocks) ∧ facts`. -/
@@ -645,13 +696,21 @@ macro_rules
         rw [$eq:term]
         simp only [StateT.run_bind, Equiv.except_bind_ok, $xs,*]
         repeat' sym_step_loop
-        all_goals pass_leaf
+        all_goals first
+          | pass_leaf
+          -- The C side left the loop where the Rust side takes one more
+          -- turn to return.
+          | (rw [$eq:term]
+             simp (config := { decide := true }) only [↓reduceIte, $xs,*]
+             repeat' sym_step_loop
+             all_goals pass_leaf)
       case init => inv_close
       case fuel => loop_arith
       case' rest =>
         intro _ _ $out hpost
         casesm* ∃ _, _, _ ∧ _
-        subst_vars))
+        subst_vars
+        cat_facts))
 
 /-- The loop rule at a loop whose body has loops of its own: as `loop_rule`,
 but one pass is only run up to its first loop (`loop_run`), and the script

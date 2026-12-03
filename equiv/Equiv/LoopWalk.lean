@@ -220,6 +220,51 @@ theorem cat_lt_of_bne {s : List Aeneas.Std.U8} {i : Nat} (h : (cat s i != 0#u8) 
   rw [h0] at h
   exact absurd h (by decide)
 
+theorem toS_cI8_beq_lit (x : Aeneas.Std.U8) (n : Nat) (hn : n < 128) :
+    (SInt.toS 32 (cI8 x) == (no_index (OfNat.ofNat n) : Achates.I32)) = decide (x.val = n) :=
+  toS_cI8_beq x n hn
+theorem u8_eq_ofNat (x : Aeneas.Std.U8) (n : Nat) (h) :
+    (x = Aeneas.Std.UScalar.ofNat n h) = (x.val = n) := by
+  apply propext
+  constructor
+  · intro e; rw [e]; rfl
+  · intro e; apply Aeneas.Std.UScalar.eq_of_val_eq; rw [e]; rfl
+theorem cat_lt_of_val {s : List Aeneas.Std.U8} {i n : Nat} (h : (cat s i).val = n) (hn : n ≠ 0) :
+    i < s.length := by
+  apply cat_lt_of_ne
+  intro h0
+  rw [h0] at h
+  exact hn h.symm
+theorem cat_lt_of_test {f : Aeneas.Std.U8 → Aeneas.Std.Result Bool} {s : List Aeneas.Std.U8} {i : Nat}
+    (h0 : f 0#u8 = .ok false) (h : f (cat s i) = .ok true) : i < s.length := by
+  apply cat_lt_of_ne
+  intro hz
+  rw [hz, h0] at h
+  simp at h
+theorem ne_of_test {f : Aeneas.Std.U8 → Aeneas.Std.Result Bool} {s : List Aeneas.Std.U8} {i e : Nat}
+    (h1 : f (cat s i) = .ok true) (h2 : f (cat s e) = .ok false) : i ≠ e := by
+  intro he
+  rw [he, h2] at h1
+  simp at h1
+theorem ascii_of_range {f : Aeneas.Std.U8 → Aeneas.Std.Result Bool} {s : List Aeneas.Std.U8} {a e i : Nat}
+    (hf : ∀ c, f c = .ok true → c.val < 128)
+    (hr : ∀ k, a ≤ k → k < e → f (cat s k) = .ok true) (h1 : a ≤ i) (h2 : i < e) :
+    (cat s i).val < 128 := hf _ (hr i h1 h2)
+theorem toS_cI8_lt (a b : Aeneas.Std.U8) (ha : a.val < 128) (hb : b.val < 128) :
+    decide (SInt.toS 32 (cI8 a) < SInt.toS 32 (cI8 b)) = decide (a < b) := by
+  have h : (SInt.toS 32 (cI8 a) < SInt.toS 32 (cI8 b)) = (a < b) := by
+    apply propext
+    change (SInt.toS 32 (cI8 a)).bv.toInt < (SInt.toS 32 (cI8 b)).bv.toInt ↔ a.bv.toNat < b.bv.toNat
+    have e : ∀ x : Aeneas.Std.U8, x.val < 128 → (SInt.toS 32 (cI8 x)).bv.toInt = x.bv.toNat := by
+      intro x hx
+      change x.bv.toNat < 128 at hx
+      simp only [SInt.toS, SInt.ofInt, cI8, SInt.toInt, BitVec.toInt_ofInt]
+      simp only [BitVec.toInt_eq_toNat_cond, Int.bmod]
+      split_ifs <;> omega
+    rw [e a ha, e b hb]
+    omega
+  simp only [h]
+
 /-- A fact about every place of a range, one place on. -/
 theorem range_succ {P : Nat → Prop} {a i : Nat} (h : ∀ k, a ≤ k → k < i → P k) (hi : P i) :
     ∀ k, a ≤ k → k < i + 1 → P k := by
