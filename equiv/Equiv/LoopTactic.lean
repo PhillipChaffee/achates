@@ -633,6 +633,33 @@ macro "sym_step_mem" : tactic => `(tactic| first
         Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index,
         Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index, *])
 
+open Lean Elab Tactic Meta in
+/-- Closes the goal when the tests the two sides took so far contradict each
+other: the two sides test the same values in their own forms, and a path
+that takes one side's test one way and the other's the other way is not a
+path. Looks at the tests alone (the `hsplit` hypotheses), so it costs little
+at every split, and a pass does not go on down a path that cannot be. -/
+elab "split_contra" : tactic => withMainContext do
+  let goal ← getMainGoal
+  let mut hs : Array Expr := #[]
+  let mut props : Array FVarId := #[]
+  for d in (← getLCtx) do
+    if d.isImplementationDetail then continue
+    if (← isProp d.type) then
+      props := props.push d.fvarId
+      if d.userName.eraseMacroScopes == `hsplit then hs := hs.push d.toExpr
+  if hs.size < 2 then throwError "split_contra: fewer than two tests"
+  let mut ty := mkConst ``False
+  for h in hs.reverse do
+    ty := mkForall `h .default (← inferType h) ty
+  let aux ← mkFreshExprSyntheticOpaqueMVar ty
+  let auxGoal ← aux.mvarId!.tryClearMany props
+  setGoals [auxGoal]
+  evalTactic (← `(tactic| (intros; simp_all [Equiv.Loop.cU8])))
+  unless (← getGoals).isEmpty do throwError "split_contra: the tests agree"
+  goal.assign (mkAppN aux hs)
+  setGoals []
+
 /-- One step of the loop tier's symbolic execution: tier 2's, with stores
 to locals kept in normal form (`equiv_loop`) and the region steps. -/
 macro "sym_step_loop" : tactic => `(tactic| first
@@ -650,7 +677,7 @@ macro "sym_step_loop" : tactic => `(tactic| first
     | sym_step_mem
     | ((goal_has Equiv.Loop.cat) <;> head_split)
     | (split <;> (rename_i hsplit; (try simp only [equiv_nat, equiv_loop_nat] at hsplit); try subst_var_eq hsplit) <;>
-        try (exfalso; loop_arith)))
+        try (exfalso; first | split_contra | loop_arith)))
 
 /-- The theorem starts as `∃ n, ∀ fuel ≥ n, Agree ..`, both sides unfolded:
 for a function that calls one with a loop, whose bound is chosen at the
