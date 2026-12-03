@@ -21,7 +21,10 @@ because both of their Lake packages are called `misc`. Neither is edited.
 | `Equiv/Port.lean` | Tier 2: the port's `memcmp` loop, by induction |
 | `Equiv/Budget.lean` | Tier 2: one byte of a caller's region read on both sides (`s_add_frame`, `s_load_u8_frame`), and the integer facts for its bounds |
 | `Equiv/CStr.lean` | Tier 2: C strings (`strlen` of the C model, the port's `strlen` loop and `cstr`, what `IsCStr` gives a script), a local built member by member (a compound literal), and a call's blocks kept and dead in one pass (`Kept`, `Fr`) |
-| `Equiv/Lemmas.lean` | The tier 2 script (with `sym_step_eq`, `sym_step_cstr`, `sym_step_byte`, `region_facts`, and `sym_stuck_abort`, which stops a run at an operation no rule covers), `StaticsReady` |
+| `Equiv/Lemmas.lean` | The steps of the tier 2 script (`sym_step_mem`, `sym_step_eq`, `sym_step_cstr`, `sym_step_byte`, `region_facts`, and `sym_stuck_abort`, which stops a run at an operation no rule covers), its leaf closer, `StaticsReady` |
+| `Equiv/Offsets.lean` | Tier 2: pointer arithmetic inside a region and past it (undefined), part of a region as the port's sub-slice, signed subtraction that can overflow, a `bstr` built over part of a region, join points of a `do` block (`JP`) |
+| `Equiv/OffsetsTactic.lean` | Tier 2: the offset steps (`sym_step_off`, `sym_step_slice`, `sym_step_ub`, `sym_step_prune`), the arithmetic closer `off_arith`, the `bstr` leaf closers, and the steps that merge branches (`sym_step_merge`, `sym_step_split`) |
+| `Equiv/Tier2.lean` | The tier 2 script `equiv_tier2`, one list of steps from the files above, and `equiv_tier2m`, the same with branches merged: the code after an `if` that only assigns a variable runs once |
 | `Equiv/Proved.lean` | Generated: the theorems some tier proved, each with that tier's script and budget, and a check of its axioms |
 | `open/Open.lean` | Generated, not built: the theorems no tier proved, each with its first error |
 | `results.json`, `summary.txt` | Generated: per function, what happened, with each theorem's tries |

@@ -2,8 +2,9 @@ import Equiv.Lemmas
 import Equiv.Tables
 import Equiv.Offsets
 /-!
-Tier 2 at offsets: the steps and leaf closers that use `Equiv.Offsets`, and
-the tier-2 script with them added.
+Tier 2 at offsets: the steps and leaf closers that use `Equiv.Offsets`, the
+arithmetic closer, and the steps that merge branches. The scripts that list
+these steps are in `Equiv/Tier2.lean`.
 -/
 
 set_option linter.unusedSimpArgs false
