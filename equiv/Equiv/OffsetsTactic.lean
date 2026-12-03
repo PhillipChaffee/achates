@@ -52,11 +52,11 @@ elab "usize_cases " t:tacticSeq : tactic => withMainContext do
 
 /-- Arithmetic side conditions about offsets and lengths: every bit-vector
 term becomes a number with no case split (the sign bit of a signed value
-or of a sign extension as a quotient), and `omega` decides; where a `usize`
+or of a sign extension as a quotient), and `lia` decides; where a `usize`
 is involved, at each of its two widths. -/
 macro "off_arith" : tactic => `(tactic| (
   add_usize_bounds
-  off_simp <;> usize_cases omega))
+  off_simp <;> usize_cases lia))
 
 open Lean Elab Tactic Meta in
 /-- Runs `t` with at most `n` thousand heartbeats, and fails as any tactic
@@ -210,7 +210,7 @@ each branch whose path condition contradicts the C side's. -/
 macro "sym_step_prune" : tactic => `(tactic| (
     c_returned
     split <;> (rename_i hsplit; (try simp only [equiv_nat] at hsplit); try subst_var_eq hsplit) <;>
-      try (exfalso; first | omega | off_arith)))
+      try (exfalso; off_arith)))
 
 /-- Closes a leaf whose result is a `struct bstr` the C side built: its two
 members read back, and its bytes are the part of an argument's region that
