@@ -274,14 +274,31 @@ def add (p : Ptr) (esize : Nat) (i : Int) : M Ptr := do
 
 def sub (p : Ptr) (esize : Nat) (i : Int) : M Ptr := add p esize (-i)
 
-/-- `p - q` in elements of `esize` bytes. -/
+/-- `p - q` in elements of `esize` bytes. The result has type `ptrdiff_t`
+(64 bits, signed); where the difference is not representable in it the
+behaviour is undefined (C17 6.5.6p9), so it is `ub` here and never a wrapped
+value. Only an object of more than `PTRDIFF_MAX` bytes can get there. -/
 def diff (p q : Ptr) (esize : Nat) : M I64 := do
   match ← p.live, ← q.live with
   | some (b, o, _), some (b', o', _) =>
     if b != b' then ub "subtraction of pointers into different objects"
     if esize = 0 ∨ (o - o') % esize != 0 then ub "subtraction of misaligned pointers"
-    pure (SInt.ofInt 64 ((o - o') / esize))
+    let d := (o - o') / esize
+    if d < -9223372036854775808 ∨ d ≥ 9223372036854775808 then
+      ub "pointer difference not representable in ptrdiff_t"
+    pure (SInt.ofInt 64 d)
   | _, _ => ub "subtraction of pointers that designate no object"
+
+/- The largest and smallest differences `ptrdiff_t` holds, and one past each.
+No compiled C reaches the last two: it takes an object of more than
+`PTRDIFF_MAX` bytes. `diff` reads only the offsets, so a one-byte block and
+offsets written by hand show it. -/
+private def diffOf (o o' : Int) : Except Err Int :=
+  (do let _ ← Mem.alloca 1 1; let d ← diff (.obj 0 o) (.obj 0 o') 1; pure d.toInt : M Int).eval
+#guard diffOf 9223372036854775807 0 matches .ok 9223372036854775807
+#guard diffOf 0 9223372036854775808 matches .ok (-9223372036854775808)
+#guard diffOf 9223372036854775808 0 matches .error (.ub _)
+#guard diffOf 0 9223372036854775809 matches .error (.ub _)
 
 /-- `p == q`. Pointers into different objects are unequal, except that a
 pointer one past the end of an object may equal a pointer into another

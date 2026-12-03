@@ -1,0 +1,16 @@
+have h_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  clear h_haystack h_needle
+  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+have h_bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
+  clear h_haystack h_needle
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
+bstr_cases h_haystack
+bstr_cases h_needle
+loop_intro [UNFOLD] (s_haystack.val.length + 1)
+loop_run
+loop_rule (rf := fun (i : Aeneas.Std.I32) => rmpv_misc.bstr.bstr_find_loop s_haystack s_needle i)
+  (inv := fun (b : Option Achates.I32 × Achates.I32) m' (i : Aeneas.Std.I32) => ∃ d0 d1, Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ d0.size = 16 ∧ d1.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_haystack_b h_haystack_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_haystack.val.length) ∧ Achates.Agg.get Achates.Ptr ⟨d1⟩ 0 = .ok (.obj h_needle_b h_needle_o) ∧ Achates.Agg.get Achates.U64 ⟨d1⟩ 8 = .ok (Achates.UInt.ofNat 64 s_needle.val.length) ∧ b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_haystack.val.length)
+  (post := fun (b : Option Achates.I32 × Achates.I32) m' (y : Aeneas.Std.I32) => ∃ (d0 d1 : Array Achates.MByte) (r : Option Achates.I32) (i : Aeneas.Std.I32), Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ b = (r, Equiv.Loop.cI32 i) ∧ (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (-1)#i32)))
+  (measure := fun i => s_haystack.val.length - i.val.toNat) (start := 0#i32)
+  (eq := rmpv_misc.bstr.bstr_find_loop.eq_1) (out := y) [UNFOLD]
+loop_run
