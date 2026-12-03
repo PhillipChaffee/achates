@@ -269,6 +269,96 @@ pub(crate) fn chain(
     Ok(s)
 }
 
+/// The theorem of a callee that returns a `bstr`, with what a caller
+/// that returns the result itself needs added: the result points into the
+/// block one of the callee's `bstr` arguments points into (`SameBlock`),
+/// so it is not in the caller's locals, which die before the caller
+/// returns.
+fn with_block(h: &Summary) -> Summary {
+    const VIEW: &str = "Equiv.IsBstr m' r y)";
+    let args: Vec<&str> = h
+        .binders
+        .split(" : Equiv.IsBstr m ")
+        .skip(1)
+        .filter_map(|after| after.split_whitespace().next())
+        .collect();
+    let mut h = h.clone();
+    if !args.is_empty() && h.statement.contains(VIEW) {
+        let block = format!(
+            "Equiv.IsBstr m' r y ∧ Equiv.SameBlock [{}] r)",
+            args.join(", ")
+        );
+        h.statement = h.statement.replacen(VIEW, &block, 1);
+    }
+    h
+}
+
+/// The script of a function without a loop, on either side or in a
+/// callee, whose work is calls of functions that have theorems
+/// (`summaries`), where unfolding the callees is not the way: one of them
+/// takes the tier with branches merged (`bstr_strip_linebreaks` calls
+/// `bstr_splice`). The callees stay folded and their theorems are the
+/// steps; `statics` are the C string literals the function passes, which
+/// `static_strings` relates to the literals of `rust`. A `bstr` a callee
+/// returned may be stored in a local and returned.
+pub(crate) fn steps(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    summaries: &[Summary],
+    statics: &[String],
+    c_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
+    if c.recursive() || c.body.contains("Fuel.mk") {
+        return Err("the function has a loop of its own".to_owned());
+    }
+    let called = callees(c, c_defs);
+    let missing: Vec<&str> = called
+        .iter()
+        .filter(|n| {
+            !summaries
+                .iter()
+                .any(|s| n.ends_with(&format!(".{}", s.name)))
+        })
+        .map(String::as_str)
+        .collect();
+    if called.is_empty() {
+        return Err("the function calls no function".to_owned());
+    }
+    if !missing.is_empty() {
+        return Err(format!(
+            "no theorem to use as a step for `{}`",
+            missing.join("`, `")
+        ));
+    }
+    if !summaries
+        .iter()
+        .any(|h| h.tactic.starts_with("equiv_tier2m "))
+    {
+        return Err("no callee takes the tier with branches merged".to_owned());
+    }
+    let mut s = String::new();
+    for h in summaries {
+        s.push_str(&with_block(h).have(passed));
+    }
+    if !statics.is_empty() {
+        let _ = writeln!(s, "static_strings [{}, {rust}]", statics.join(", "));
+    }
+    for (n, k) in passed {
+        match k {
+            Passed::Bstr => {
+                let _ = writeln!(s, "bstr_cases h_{n}");
+            }
+            Passed::CStr => {
+                let _ = writeln!(s, "cstr_cases h_{n}");
+            }
+            Passed::Scalar => {}
+        }
+    }
+    s.push_str("ev_run [UNFOLD] 0\ncalls_run");
+    Ok(s)
+}
+
 /// A Rust search whose result is below the length of its first argument:
 /// the functions from the one called down to the one that starts the
 /// loop, and the loop.
@@ -755,6 +845,76 @@ mod tests {
             e,
             Some(Err("the function has a loop of its own".to_owned()))
         );
+    }
+
+    /// A function without a loop that keeps the `bstr` a callee
+    /// returned in a local, as `bstr_strip_linebreaks` does.
+    const STEPS: &str = "namespace Misc.Misc.Bstr_c\n\n\
+        def bstr_splice (fuel : Nat) (str : Agg) (start : I32) (v_end : I32) : M Agg := do\n  \
+        return str\n\n\
+        def strip (fuel : Nat) (str : Agg) : M Agg := do\n  \
+        let str_p ← Mem.alloca 16 8\n  \
+        let result : Agg ← (do\n    \
+        Mem.storeAgg str_p str 8\n    \
+        let t1 : Agg ← Misc.Bstr_c.bstr_splice fuel str (0 : I32) (1 : I32)\n    \
+        Mem.storeAgg str_p t1 8\n    \
+        let t2 : Agg ← Mem.loadAgg str_p 16 8\n    \
+        return t2\n    \
+        : M Agg)\n  \
+        Mem.popFrame [str_p]\n  \
+        pure result\n\n\
+        end Misc.Misc.Bstr_c\n";
+
+    fn steps_of(hs: &[Summary], statics: &[String]) -> Result<String, String> {
+        let c_defs = defs(STEPS);
+        let c = c_defs
+            .get("Misc.Misc.Bstr_c.strip")
+            .ok_or("no C definition")?;
+        let passed = [("str".to_owned(), Passed::Bstr)];
+        steps(c, "rmpv_misc.bstr.strip", &passed, hs, statics, &c_defs)
+    }
+
+    fn merged(mut h: Summary) -> Summary {
+        h.tactic = h.tactic.replacen("equiv_tier2 ", "equiv_tier2m ", 1);
+        h
+    }
+
+    #[test]
+    fn folded_callees_are_steps_and_a_returned_bstr_names_its_block() {
+        let splice: Vec<Summary> = summaries().into_iter().take(1).map(merged).collect();
+        let statics = ["Misc.Statics.str_19".to_owned()];
+        let s = steps_of(&splice, &statics).unwrap_or_default();
+        let lines: Vec<&str> = s.lines().collect();
+        assert!(lines.first().is_some_and(|l| {
+            l.starts_with("have h_bstr_splice ")
+                && l.contains("Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r)")
+        }));
+        assert_eq!(
+            lines.get(lines.len().saturating_sub(4)..),
+            Some(
+                [
+                    "static_strings [Misc.Statics.str_19, rmpv_misc.bstr.strip]",
+                    "bstr_cases h_str",
+                    "ev_run [UNFOLD] 0",
+                    "calls_run"
+                ]
+                .as_slice()
+            )
+        );
+        assert!(
+            !steps_of(&splice, &[])
+                .unwrap_or_default()
+                .contains("static_strings")
+        );
+    }
+
+    #[test]
+    fn steps_are_for_a_callee_that_merges_and_need_every_theorem() {
+        // Unfolding is the way when no callee needs its branches merged.
+        let plain: Vec<Summary> = summaries().into_iter().take(1).collect();
+        assert!(steps_of(&plain, &[]).unwrap_err().contains("merged"));
+        let other: Vec<Summary> = summaries().into_iter().skip(1).map(merged).collect();
+        assert!(steps_of(&other, &[]).unwrap_err().contains("bstr_splice"));
     }
 
     #[test]

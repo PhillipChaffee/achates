@@ -258,6 +258,7 @@ impl Sides {
                 .collect(),
             branches: c_bodies().chain(r_bodies()).any(Def::branches),
             args: Args::Scalars,
+            merges: self.c_defs.get(c).map_or(0, Def::merges),
         };
         // What the result depends on, of the two generated sides: every
         // definition either side reaches and, for a theorem that assumes
@@ -342,6 +343,35 @@ impl Sides {
         calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)
     }
 
+    /// The script of a theorem without a loop whose callees stay folded
+    /// ([`calls::steps`]), and the definitions it leaves folded: what the
+    /// callees reach and the static objects.
+    fn steps_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        passed: &[(String, shape::Passed)],
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<(String, BTreeSet<String>)> {
+        if row.adjacency || !reach.axioms.is_empty() {
+            return None;
+        }
+        let called = calls::callees(c_def, &self.c_defs);
+        let summaries: Vec<calls::Summary> =
+            called.iter().filter_map(|n| self.summary(n)).collect();
+        let statics: Vec<String> = lean::reach(&self.c_defs, &c_def.name, &[])
+            .into_iter()
+            .filter(|n| n.contains(".Statics.") && c_def.body.contains(short_name(n)))
+            .collect();
+        let script = calls::steps(c_def, rust, passed, &summaries, &statics, &self.c_defs).ok()?;
+        let mut folded: BTreeSet<String> =
+            summaries.iter().flat_map(|h| h.unfold.clone()).collect();
+        folded.extend(statics);
+        reach.c_loop = CLoop::Template;
+        Some((script, folded))
+    }
+
     /// The proof of a scalar function's theorem by the theorems of the
     /// functions it calls, if it calls any and each has one: far fewer
     /// cases than unfolding them all (`mp_isalnum`: 59 thousand heartbeats
@@ -373,7 +403,7 @@ impl Sides {
         reach: &mut Reach,
     ) -> Option<(String, BTreeSet<String>)> {
         if reach.c_loop == CLoop::None {
-            return None;
+            return self.steps_script(c_def, rust, passed, row, reach);
         }
         // The templates were checked without these.
         let special = if reach.reads_statics {
@@ -546,6 +576,11 @@ impl Sides {
             }
         }
     }
+}
+
+/// The last part of a dotted name.
+fn short_name(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
 }
 
 /// The definition that builds the static objects, which `StaticsReady`

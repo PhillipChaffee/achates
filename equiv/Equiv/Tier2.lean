@@ -20,7 +20,7 @@ macro_rules
       tier2_intro [$xs,*]
       repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_byte |
         sym_step_off | sym_step_prune | sym_step_mem | sym_step_slice | sym_stuck_abort)
-      all_goals try (first | leaf_same | leaf_view)
+      all_goals try (first | leaf_same | leaf_view | leaf_any)
       all_goals try simp only [Equiv.drop_val]
       all_goals try off_canon
       leaf_close
@@ -38,7 +38,7 @@ macro_rules
       tier2j_intro [$xs,*]
       repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_byte |
         sym_step_off | sym_step_merge | sym_step_mem_run | sym_step_split | sym_step_slice | sym_stuck_abort)
-      all_goals try (first | leaf_same | leaf_view)
+      all_goals try (first | leaf_same | leaf_view | leaf_any)
       all_goals try simp only [Equiv.drop_val]
       all_goals try off_canon
       leaf_close
