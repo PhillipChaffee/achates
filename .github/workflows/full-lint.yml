@@ -24,7 +24,10 @@ jobs:
   # build the Lean runtime and emitted projects with lake, and the reusable
   # workflow has no step to install Lean.
   code:
-    runs-on: ubuntu-latest
+    # The committed emitted Lean and proofs were produced with Ubuntu 24.04's
+    # clang 18, and the tests compare against them; clang 21 (Ubuntu 26.04)
+    # writes a different AST (ExprWithCleanups around struct values).
+    runs-on: ubuntu-24.04
     timeout-minutes: 45  # tests and coverage each build the Lean projects
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4

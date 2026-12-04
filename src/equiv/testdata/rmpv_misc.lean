@@ -57,25 +57,25 @@ axiom alloc.vec.Vec.truncate
   alloc.vec.Vec T → Std.Usize → Result (alloc.vec.Vec T)
 
 /-- [rmpv_misc::bstr::BSTR_DECODE_OUT_OF_RANGE]
-    Source: 'crates/misc/src/bstr.rs', lines 15:0-15:45
+    Source: 'crates/misc/src/bstr.rs', lines 17:0-17:45
     Visibility: public -/
 @[global_simps, irreducible]
 def bstr.BSTR_DECODE_OUT_OF_RANGE : Std.I32 := (-1)#i32
 
 /-- [rmpv_misc::bstr::BSTR_DECODE_TRUNCATED_SEQUENCE]
-    Source: 'crates/misc/src/bstr.rs', lines 16:0-16:51
+    Source: 'crates/misc/src/bstr.rs', lines 20:0-20:51
     Visibility: public -/
 @[global_simps, irreducible]
 def bstr.BSTR_DECODE_TRUNCATED_SEQUENCE : Std.I32 := (-2)#i32
 
 /-- [rmpv_misc::bstr::BSTR_DECODE_OVERLONG_ENCODING]
-    Source: 'crates/misc/src/bstr.rs', lines 17:0-17:50
+    Source: 'crates/misc/src/bstr.rs', lines 23:0-23:50
     Visibility: public -/
 @[global_simps, irreducible]
 def bstr.BSTR_DECODE_OVERLONG_ENCODING : Std.I32 := (-3)#i32
 
 /-- [rmpv_misc::bstr::WHITESPACE]
-    Source: 'crates/misc/src/bstr.rs', lines 20:0-20:49
+    Source: 'crates/misc/src/bstr.rs', lines 26:0-26:49
     Visibility: public -/
 @[global_simps, irreducible]
 def bstr.WHITESPACE : Slice Std.U8 :=
@@ -114,20 +114,20 @@ def clib.strndup
   alloc.slice.Slice.to_vec core.clone.CloneU8 s1
 
 /-- [rmpv_misc::bstr::bstrdup0]:
-    Source: 'crates/misc/src/bstr.rs', lines 24:0-26:1
+    Source: 'crates/misc/src/bstr.rs', lines 30:0-32:1
     Visibility: public -/
 def bstr.bstrdup0 (s : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   let i := Slice.len s
   clib.strndup s i
 
 /-- [rmpv_misc::bstr::bstrto0]:
-    Source: 'crates/misc/src/bstr.rs', lines 30:0-32:1
+    Source: 'crates/misc/src/bstr.rs', lines 36:0-38:1
     Visibility: public -/
 def bstr.bstrto0 (s : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   bstr.bstrdup0 s
 
 /-- [rmpv_misc::bstr::bstrdup]:
-    Source: 'crates/misc/src/bstr.rs', lines 36:0-38:1
+    Source: 'crates/misc/src/bstr.rs', lines 42:0-44:1
     Visibility: public -/
 def bstr.bstrdup (s : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   alloc.slice.Slice.to_vec core.clone.CloneU8 s
@@ -165,7 +165,7 @@ def clib.cstr (s : Slice Std.U8) : Result (Slice Std.U8) := do
     Std.U8) s { «end» := i }
 
 /-- [rmpv_misc::bstr::bstr0]:
-    Source: 'crates/misc/src/bstr.rs', lines 42:0-44:1
+    Source: 'crates/misc/src/bstr.rs', lines 48:0-50:1
     Visibility: public -/
 def bstr.bstr0 (s : Slice Std.U8) : Result (Slice Std.U8) := do
   clib.cstr s
@@ -201,7 +201,7 @@ def clib.memcmp
   clib.memcmp_loop a b n 0#usize
 
 /-- [rmpv_misc::bstr::bstrcmp]:
-    Source: 'crates/misc/src/bstr.rs', lines 49:0-64:1
+    Source: 'crates/misc/src/bstr.rs', lines 55:0-70:1
     Visibility: public -/
 def bstr.bstrcmp
   (str1 : Slice Std.U8) (str2 : Slice Std.U8) : Result Std.I32 := do
@@ -288,7 +288,7 @@ def clib.strncasecmp
   clib.strncasecmp_loop a b n 0#usize
 
 /-- [rmpv_misc::bstr::bstrcasecmp]:
-    Source: 'crates/misc/src/bstr.rs', lines 69:0-84:1
+    Source: 'crates/misc/src/bstr.rs', lines 75:0-90:1
     Visibility: public -/
 def bstr.bstrcasecmp
   (str1 : Slice Std.U8) (str2 : Slice Std.U8) : Result Std.I32 := do
@@ -349,7 +349,7 @@ def clib.memchr
   clib.memchr_loop s c n 0#usize
 
 /-- [rmpv_misc::bstr::bstrchr]:
-    Source: 'crates/misc/src/bstr.rs', lines 88:0-96:1
+    Source: 'crates/misc/src/bstr.rs', lines 94:0-102:1
     Visibility: public -/
 def bstr.bstrchr (s : Slice Std.U8) (c : Std.I32) : Result Std.I32 := do
   let b ← core.slice.Slice.is_empty s
@@ -392,7 +392,7 @@ def clib.memrchr
   clib.memrchr_loop s c n
 
 /-- [rmpv_misc::bstr::bstrrchr]:
-    Source: 'crates/misc/src/bstr.rs', lines 100:0-108:1
+    Source: 'crates/misc/src/bstr.rs', lines 106:0-114:1
     Visibility: public -/
 def bstr.bstrrchr (s : Slice Std.U8) (c : Std.I32) : Result Std.I32 := do
   let b ← core.slice.Slice.is_empty s
@@ -433,7 +433,7 @@ def clib.strchr
   clib.strchr_loop s c 0#usize
 
 /-- [rmpv_misc::bstr::bstrcspn]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 115:4-120:5
+    Source: 'crates/misc/src/bstr.rs', lines 121:4-126:5
     Visibility: public -/
 @[rust_loop]
 def bstr.bstrcspn_loop
@@ -456,7 +456,7 @@ def bstr.bstrcspn_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstrcspn]:
-    Source: 'crates/misc/src/bstr.rs', lines 113:0-122:1
+    Source: 'crates/misc/src/bstr.rs', lines 119:0-128:1
     Visibility: public -/
 @[reducible]
 def bstr.bstrcspn
@@ -464,7 +464,7 @@ def bstr.bstrcspn
   bstr.bstrcspn_loop s reject 0#i32
 
 /-- [rmpv_misc::bstr::bstrspn]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 128:4-133:5
+    Source: 'crates/misc/src/bstr.rs', lines 134:4-139:5
     Visibility: public -/
 @[rust_loop]
 def bstr.bstrspn_loop
@@ -487,7 +487,7 @@ def bstr.bstrspn_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstrspn]:
-    Source: 'crates/misc/src/bstr.rs', lines 126:0-135:1
+    Source: 'crates/misc/src/bstr.rs', lines 132:0-141:1
     Visibility: public -/
 @[reducible]
 def bstr.bstrspn
@@ -495,7 +495,7 @@ def bstr.bstrspn
   bstr.bstrspn_loop s accept 0#i32
 
 /-- [rmpv_misc::bstr::bstr_startswith]:
-    Source: 'crates/misc/src/bstr.rs', lines 647:0-652:1
+    Source: 'crates/misc/src/bstr.rs', lines 669:0-674:1
     Visibility: public -/
 def bstr.bstr_startswith
   (s : Slice Std.U8) («prefix» : Slice Std.U8) : Result Bool := do
@@ -509,7 +509,7 @@ def bstr.bstr_startswith
     ok (i3 = 0#i32)
 
 /-- [rmpv_misc::bstr::bstr_splice]:
-    Source: 'crates/misc/src/bstr.rs', lines 206:0-232:1
+    Source: 'crates/misc/src/bstr.rs', lines 212:0-238:1
     Visibility: public -/
 def bstr.bstr_splice
   (s : Slice Std.U8) (start : Std.I32) («end» : Std.I32) :
@@ -565,7 +565,7 @@ def bstr.bstr_splice
         Std.U8) s { start := i4, «end» := i5 }
 
 /-- [rmpv_misc::bstr::bstr_find]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 141:4-148:1
+    Source: 'crates/misc/src/bstr.rs', lines 147:4-154:1
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_find_loop
@@ -588,7 +588,7 @@ def bstr.bstr_find_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_find]:
-    Source: 'crates/misc/src/bstr.rs', lines 139:0-148:1
+    Source: 'crates/misc/src/bstr.rs', lines 145:0-154:1
     Visibility: public -/
 @[reducible]
 def bstr.bstr_find
@@ -596,7 +596,7 @@ def bstr.bstr_find
   bstr.bstr_find_loop haystack needle 0#i32
 
 /-- [rmpv_misc::ctype::mp_isspace]:
-    Source: 'crates/misc/src/ctype.rs', lines 13:0-15:1
+    Source: 'crates/misc/src/ctype.rs', lines 15:0-17:1
     Visibility: public -/
 def ctype.mp_isspace (c : Std.U8) : Result Bool := do
   if c = 32#u8
@@ -615,7 +615,7 @@ def ctype.mp_isspace (c : Std.U8) : Result Bool := do
              else ok (c = 11#u8)
 
 /-- [rmpv_misc::bstr::bstr_lstrip]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 154:4-156:5
+    Source: 'crates/misc/src/bstr.rs', lines 160:4-162:5
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_lstrip_loop
@@ -633,7 +633,7 @@ def bstr.bstr_lstrip_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_lstrip]:
-    Source: 'crates/misc/src/bstr.rs', lines 152:0-158:1
+    Source: 'crates/misc/src/bstr.rs', lines 158:0-164:1
     Visibility: public -/
 def bstr.bstr_lstrip (s : Slice Std.U8) : Result (Slice Std.U8) := do
   let i ← bstr.bstr_lstrip_loop s 0#usize
@@ -641,7 +641,7 @@ def bstr.bstr_lstrip (s : Slice Std.U8) : Result (Slice Std.U8) := do
     Std.U8) s { start := i }
 
 /-- [rmpv_misc::bstr::bstr_strip]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 165:4-167:5
+    Source: 'crates/misc/src/bstr.rs', lines 171:4-173:5
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_strip_loop
@@ -658,7 +658,7 @@ def bstr.bstr_strip_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_strip]:
-    Source: 'crates/misc/src/bstr.rs', lines 162:0-169:1
+    Source: 'crates/misc/src/bstr.rs', lines 168:0-175:1
     Visibility: public -/
 def bstr.bstr_strip (s : Slice Std.U8) : Result (Slice Std.U8) := do
   let s1 ← bstr.bstr_lstrip s
@@ -668,7 +668,7 @@ def bstr.bstr_strip (s : Slice Std.U8) : Result (Slice Std.U8) := do
     Std.U8) s1 { «end» := len1 }
 
 /-- [rmpv_misc::bstr::bstr_cut]:
-    Source: 'crates/misc/src/bstr.rs', lines 631:0-643:1
+    Source: 'crates/misc/src/bstr.rs', lines 653:0-665:1
     Visibility: public -/
 def bstr.bstr_cut
   (s : Slice Std.U8) (n : Std.I32) : Result (Slice Std.U8) := do
@@ -696,7 +696,7 @@ def bstr.bstr_cut
     Std.U8) s { start := i2 }
 
 /-- [rmpv_misc::bstr::bstr_split]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 176:4-181:5
+    Source: 'crates/misc/src/bstr.rs', lines 182:4-187:5
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_split_loop
@@ -719,7 +719,7 @@ def bstr.bstr_split_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_split]:
-    Source: 'crates/misc/src/bstr.rs', lines 174:0-186:1
+    Source: 'crates/misc/src/bstr.rs', lines 180:0-192:1
     Visibility: public -/
 def bstr.bstr_split
   (s : Slice Std.U8) (sep : Slice Std.U8) :
@@ -733,7 +733,7 @@ def bstr.bstr_split
   ok (s2, rest)
 
 /-- [rmpv_misc::bstr::bstr_split_tok]:
-    Source: 'crates/misc/src/bstr.rs', lines 190:0-199:1
+    Source: 'crates/misc/src/bstr.rs', lines 196:0-205:1
     Visibility: public -/
 def bstr.bstr_split_tok
   (s : Slice Std.U8) (tok : Slice Std.U8) :
@@ -755,6 +755,88 @@ def bstr.bstr_split_tok
   let i4 ← lift (IScalar.hcast .Usize pos1)
   let i5 := Slice.len s
   ok (i4 != i5, out_left, out_right)
+
+/-- [rmpv_misc::clib::is_prefix]:
+    Source: 'crates/misc/src/clib.rs', lines 233:0-235:1 -/
+def clib.is_prefix
+  (next : Std.U8) (lower : Std.U8) (base : Std.I32) (prefix_base : Std.I32) :
+  Result Bool
+  := do
+  if base = 0#i32
+  then let i ← clib.tolower next
+       ok (i = lower)
+  else
+    if base = prefix_base
+    then let i ← clib.tolower next
+         ok (i = lower)
+    else ok false
+
+/-- [rmpv_misc::clib::scan_base_prefix]:
+    Source: 'crates/misc/src/clib.rs', lines 239:0-251:1 -/
+def clib.scan_base_prefix
+  (s : Slice Std.U8) (i : Std.Usize) (base : Std.I32) (binary_prefix : Bool) :
+  Result (Std.I32 × Std.Usize × Bool)
+  := do
+  let i1 ← clib.cstr_at s i
+  if i1 != 48#u8
+  then if base = 0#i32
+       then ok (10#i32, i, false)
+       else ok (base, i, false)
+  else
+    let i2 ← i + 1#usize
+    let next ← clib.cstr_at s i2
+    let b ← clib.is_prefix next 120#u8 base 16#i32
+    if b
+    then let i3 ← i + 2#usize
+         ok (16#i32, i3, true)
+    else
+      if binary_prefix
+      then
+        let b1 ← clib.is_prefix next 98#u8 base 2#i32
+        if b1
+        then let i3 ← i + 2#usize
+             ok (2#i32, i3, true)
+        else if base = 0#i32
+             then ok (8#i32, i, false)
+             else ok (base, i, false)
+      else if base = 0#i32
+           then ok (8#i32, i, false)
+           else ok (base, i, false)
+
+/-- [rmpv_misc::clib::isspace]:
+    Source: 'crates/misc/src/clib.rs', lines 164:0-166:1
+    Visibility: public -/
+def clib.isspace (c : Std.U8) : Result Bool := do
+  if c = 32#u8
+  then ok true
+  else if c >= 9#u8
+       then ok (c <= 13#u8)
+       else ok false
+
+/-- [rmpv_misc::clib::scan_sign]: loop 0:
+    Source: 'crates/misc/src/clib.rs', lines 221:4-223:5 -/
+@[rust_loop]
+def clib.scan_sign_loop
+  (s : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
+  let i1 ← clib.cstr_at s i
+  let b ← clib.isspace i1
+  if b
+  then let i2 ← i + 1#usize
+       clib.scan_sign_loop s i2
+  else ok i
+partial_fixpoint
+
+/-- [rmpv_misc::clib::scan_sign]:
+    Source: 'crates/misc/src/clib.rs', lines 219:0-229:1 -/
+def clib.scan_sign (s : Slice Std.U8) : Result (Bool × Std.Usize) := do
+  let i ← clib.scan_sign_loop s 0#usize
+  let i1 ← clib.cstr_at s i
+  match i1 with
+  | 45#uscalar => let i2 ← i + 1#usize
+                  ok (true, i2)
+  | 43#uscalar => let i2 ← i + 1#usize
+                  ok (false, i2)
+  | _ => ok (false, i)
 
 /-- [rmpv_misc::clib::digit_value]:
     Source: 'crates/misc/src/clib.rs', lines 169:0-179:1 -/
@@ -822,7 +904,7 @@ def clib.digit_value (c : Std.U8) : Result Std.U32 := do
       else ok 36#u32
 
 /-- [rmpv_misc::clib::scan_digits]: loop 0:
-    Source: 'crates/misc/src/clib.rs', lines 199:4-210:5 -/
+    Source: 'crates/misc/src/clib.rs', lines 202:4-213:5 -/
 @[rust_loop]
 def clib.scan_digits_loop
   (s : Slice Std.U8) (base : Std.U32) (cutoff : Std.U64) (cutlim : Std.U64)
@@ -862,7 +944,7 @@ def clib.scan_digits_loop
 partial_fixpoint
 
 /-- [rmpv_misc::clib::scan_digits]:
-    Source: 'crates/misc/src/clib.rs', lines 193:0-212:1 -/
+    Source: 'crates/misc/src/clib.rs', lines 196:0-215:1 -/
 def clib.scan_digits
   (s : Slice Std.U8) (start : Std.Usize) (base : Std.U32) :
   Result (Std.U64 × Std.Usize × Bool)
@@ -873,217 +955,26 @@ def clib.scan_digits
   let cutlim ← core.num.U64.MAX % i1
   clib.scan_digits_loop s base cutoff cutlim start 0#u64 false
 
-/-- [rmpv_misc::clib::isspace]:
-    Source: 'crates/misc/src/clib.rs', lines 164:0-166:1
-    Visibility: public -/
-def clib.isspace (c : Std.U8) : Result Bool := do
-  if c = 32#u8
-  then ok true
-  else if c >= 9#u8
-       then ok (c <= 13#u8)
-       else ok false
-
-/-- [rmpv_misc::clib::scan_integer]: loop 0:
-    Source: 'crates/misc/src/clib.rs', lines 218:4-220:5 -/
-@[rust_loop]
-def clib.scan_integer_loop
-  (s : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
-  let i1 ← clib.cstr_at s i
-  let b ← clib.isspace i1
-  if b
-  then let i2 ← i + 1#usize
-       clib.scan_integer_loop s i2
-  else ok i
-partial_fixpoint
-
 /-- [rmpv_misc::clib::scan_integer]:
-    Source: 'crates/misc/src/clib.rs', lines 216:0-254:1 -/
+    Source: 'crates/misc/src/clib.rs', lines 255:0-266:1 -/
 def clib.scan_integer
   (s : Slice Std.U8) (base : Std.I32) (binary_prefix : Bool) :
   Result (Bool × Std.U64 × Std.Usize × Bool)
   := do
-  let i ← clib.scan_integer_loop s 0#usize
-  let i1 ← clib.cstr_at s i
-  let (i2, negative) ←
-    if i1 = 45#u8
-    then do
-         let i3 ← i + 1#usize
-         ok (i3, true)
-    else do
-         let i3 ← if i1 = 43#u8
-                    then i + 1#usize
-                    else ok i
-         ok (i3, false)
-  let i3 ← clib.cstr_at s i2
-  let (i4, base1, prefixed) ←
-    if i3 = 48#u8
-    then
-      do
-      let i5 ← i2 + 1#usize
-      let next ← clib.cstr_at s i5
-      if base = 0#i32
-      then
-        if next = 120#u8
-        then let i6 ← i2 + 2#usize
-             ok (i6, 16#i32, true)
-        else
-          if next = 88#u8
-          then let i6 ← i2 + 2#usize
-               ok (i6, 16#i32, true)
-          else
-            if binary_prefix
-            then
-              if base = 0#i32
-              then
-                if next = 98#u8
-                then let i6 ← i2 + 2#usize
-                     ok (i6, 2#i32, true)
-                else
-                  if next = 66#u8
-                  then let i6 ← i2 + 2#usize
-                       ok (i6, 2#i32, true)
-                  else
-                    let i6 ← if base = 0#i32
-                               then ok 8#i32
-                               else ok base
-                    ok (i2, i6, false)
-              else
-                if base = 2#i32
-                then
-                  if next = 98#u8
-                  then let i6 ← i2 + 2#usize
-                       ok (i6, 2#i32, true)
-                  else
-                    if next = 66#u8
-                    then let i6 ← i2 + 2#usize
-                         ok (i6, 2#i32, true)
-                    else
-                      let i6 ← if base = 0#i32
-                                 then ok 8#i32
-                                 else ok base
-                      ok (i2, i6, false)
-                else
-                  let i6 ← if base = 0#i32
-                             then ok 8#i32
-                             else ok base
-                  ok (i2, i6, false)
-            else
-              let i6 ← if base = 0#i32
-                         then ok 8#i32
-                         else ok base
-              ok (i2, i6, false)
-      else
-        if base = 16#i32
-        then
-          if next = 120#u8
-          then let i6 ← i2 + 2#usize
-               ok (i6, 16#i32, true)
-          else
-            if next = 88#u8
-            then let i6 ← i2 + 2#usize
-                 ok (i6, 16#i32, true)
-            else
-              if binary_prefix
-              then
-                if base = 0#i32
-                then
-                  if next = 98#u8
-                  then let i6 ← i2 + 2#usize
-                       ok (i6, 2#i32, true)
-                  else
-                    if next = 66#u8
-                    then let i6 ← i2 + 2#usize
-                         ok (i6, 2#i32, true)
-                    else
-                      let i6 ← if base = 0#i32
-                                 then ok 8#i32
-                                 else ok base
-                      ok (i2, i6, false)
-                else
-                  if base = 2#i32
-                  then
-                    if next = 98#u8
-                    then let i6 ← i2 + 2#usize
-                         ok (i6, 2#i32, true)
-                    else
-                      if next = 66#u8
-                      then let i6 ← i2 + 2#usize
-                           ok (i6, 2#i32, true)
-                      else
-                        let i6 ← if base = 0#i32
-                                   then ok 8#i32
-                                   else ok base
-                        ok (i2, i6, false)
-                  else
-                    let i6 ← if base = 0#i32
-                               then ok 8#i32
-                               else ok base
-                    ok (i2, i6, false)
-              else
-                let i6 ← if base = 0#i32
-                           then ok 8#i32
-                           else ok base
-                ok (i2, i6, false)
-        else
-          if binary_prefix
-          then
-            if base = 0#i32
-            then
-              if next = 98#u8
-              then let i6 ← i2 + 2#usize
-                   ok (i6, 2#i32, true)
-              else
-                if next = 66#u8
-                then let i6 ← i2 + 2#usize
-                     ok (i6, 2#i32, true)
-                else
-                  let i6 ← if base = 0#i32
-                             then ok 8#i32
-                             else ok base
-                  ok (i2, i6, false)
-            else
-              if base = 2#i32
-              then
-                if next = 98#u8
-                then let i6 ← i2 + 2#usize
-                     ok (i6, 2#i32, true)
-                else
-                  if next = 66#u8
-                  then let i6 ← i2 + 2#usize
-                       ok (i6, 2#i32, true)
-                  else
-                    let i6 ← if base = 0#i32
-                               then ok 8#i32
-                               else ok base
-                    ok (i2, i6, false)
-              else
-                let i6 ← if base = 0#i32
-                           then ok 8#i32
-                           else ok base
-                ok (i2, i6, false)
-          else
-            let i6 ← if base = 0#i32
-                       then ok 8#i32
-                       else ok base
-            ok (i2, i6, false)
-    else
-      do
-      let i5 ← if base = 0#i32
-                 then ok 10#i32
-                 else ok base
-      ok (i2, i5, false)
-  let i5 ← lift (IScalar.hcast .U32 base1)
-  let (acc, «end», overflow) ← clib.scan_digits s i4 i5
-  if «end» = i4
+  let (negative, i) ← clib.scan_sign s
+  let (base1, i1, prefixed) ← clib.scan_base_prefix s i base binary_prefix
+  let i2 ← lift (IScalar.hcast .U32 base1)
+  let (acc, «end», overflow) ← clib.scan_digits s i1 i2
+  if «end» = i1
   then
     if prefixed
-    then let consumed ← i4 - 1#usize
+    then let consumed ← i1 - 1#usize
          ok (negative, 0#u64, consumed, false)
     else ok (negative, 0#u64, 0#usize, false)
   else ok (negative, acc, «end», overflow)
 
 /-- [rmpv_misc::clib::Strtoll]
-    Source: 'crates/misc/src/clib.rs', lines 185:0-189:1
+    Source: 'crates/misc/src/clib.rs', lines 185:0-192:1
     Visibility: public -/
 structure clib.Strtoll where
   value : Std.I64
@@ -1091,7 +982,7 @@ structure clib.Strtoll where
   erange : Bool
 
 /-- [rmpv_misc::clib::strtoll]:
-    Source: 'crates/misc/src/clib.rs', lines 261:0-289:1
+    Source: 'crates/misc/src/clib.rs', lines 273:0-301:1
     Visibility: public -/
 def clib.strtoll
   (s : Slice Std.U8) (base : Std.I32) : Result clib.Strtoll := do
@@ -1134,7 +1025,7 @@ def clib.strtoll
               ok { value, consumed, erange := false }
 
 /-- [rmpv_misc::bstr::bstrtoll]:
-    Source: 'crates/misc/src/bstr.rs', lines 240:0-245:1
+    Source: 'crates/misc/src/bstr.rs', lines 246:0-251:1
     Visibility: public -/
 def bstr.bstrtoll
   (s : Slice Std.U8) (base : Std.I32) :
@@ -1152,7 +1043,7 @@ def bstr.bstrtoll
   ok (r.value, s3)
 
 /-- [rmpv_misc::bstr::bstr_splitchar]:
-    Source: 'crates/misc/src/bstr.rs', lines 261:0-270:1
+    Source: 'crates/misc/src/bstr.rs', lines 267:0-276:1
     Visibility: public -/
 def bstr.bstr_splitchar
   (s : Slice Std.U8) (c : Std.U8) :
@@ -1172,14 +1063,14 @@ def bstr.bstr_splitchar
   ok (s1, rest)
 
 /-- [rmpv_misc::bstr::bstr_getline]:
-    Source: 'crates/misc/src/bstr.rs', lines 274:0-276:1
+    Source: 'crates/misc/src/bstr.rs', lines 280:0-282:1
     Visibility: public -/
 def bstr.bstr_getline
   (s : Slice Std.U8) : Result ((Slice Std.U8) × (Slice Std.U8)) := do
   bstr.bstr_splitchar s 10#u8
 
 /-- [rmpv_misc::bstr::bstr_endswith]:
-    Source: 'crates/misc/src/bstr.rs', lines 662:0-667:1
+    Source: 'crates/misc/src/bstr.rs', lines 684:0-689:1
     Visibility: public -/
 def bstr.bstr_endswith
   (s : Slice Std.U8) (suffix : Slice Std.U8) : Result Bool := do
@@ -1200,7 +1091,7 @@ def bstr.bstr_endswith
     ok (i6 = 0#i32)
 
 /-- [rmpv_misc::bstr::bstr_endswith0]:
-    Source: 'crates/misc/src/bstr.rs', lines 671:0-673:1
+    Source: 'crates/misc/src/bstr.rs', lines 693:0-695:1
     Visibility: public -/
 def bstr.bstr_endswith0
   (s : Slice Std.U8) (suffix : Slice Std.U8) : Result Bool := do
@@ -1208,7 +1099,7 @@ def bstr.bstr_endswith0
   bstr.bstr_endswith s s1
 
 /-- [rmpv_misc::bstr::bstr_strip_linebreaks]:
-    Source: 'crates/misc/src/bstr.rs', lines 280:0-288:1
+    Source: 'crates/misc/src/bstr.rs', lines 286:0-294:1
     Visibility: public -/
 def bstr.bstr_strip_linebreaks (s : Slice Std.U8) : Result (Slice Std.U8) := do
   let s1 ← lift (Array.to_slice (Array.make 2#usize [ 13#u8, 10#u8 ]))
@@ -1231,7 +1122,7 @@ def bstr.bstr_strip_linebreaks (s : Slice Std.U8) : Result (Slice Std.U8) := do
     else ok s
 
 /-- [rmpv_misc::bstr::bstr_eatstart]:
-    Source: 'crates/misc/src/bstr.rs', lines 293:0-298:1
+    Source: 'crates/misc/src/bstr.rs', lines 299:0-304:1
     Visibility: public -/
 def bstr.bstr_eatstart
   (s : Slice Std.U8) («prefix» : Slice Std.U8) :
@@ -1247,7 +1138,7 @@ def bstr.bstr_eatstart
   else ok (false, s)
 
 /-- [rmpv_misc::bstr::bstr_eatend]:
-    Source: 'crates/misc/src/bstr.rs', lines 302:0-307:1
+    Source: 'crates/misc/src/bstr.rs', lines 308:0-313:1
     Visibility: public -/
 def bstr.bstr_eatend
   (s : Slice Std.U8) («prefix» : Slice Std.U8) :
@@ -1267,7 +1158,7 @@ def bstr.bstr_eatend
   else ok (false, s)
 
 /-- [rmpv_misc::ctype::mp_isupper]:
-    Source: 'crates/misc/src/ctype.rs', lines 18:0-20:1
+    Source: 'crates/misc/src/ctype.rs', lines 21:0-23:1
     Visibility: public -/
 def ctype.mp_isupper (c : Std.U8) : Result Bool := do
   if c >= 65#u8
@@ -1275,7 +1166,7 @@ def ctype.mp_isupper (c : Std.U8) : Result Bool := do
   else ok false
 
 /-- [rmpv_misc::ctype::mp_tolower]:
-    Source: 'crates/misc/src/ctype.rs', lines 43:0-45:1
+    Source: 'crates/misc/src/ctype.rs', lines 51:0-53:1
     Visibility: public -/
 def ctype.mp_tolower (c : Std.U8) : Result Std.U8 := do
   let b ← ctype.mp_isupper c
@@ -1285,7 +1176,7 @@ def ctype.mp_tolower (c : Std.U8) : Result Std.U8 := do
   else ok c
 
 /-- [rmpv_misc::bstr::bstr_lower]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 312:4-315:5
+    Source: 'crates/misc/src/bstr.rs', lines 318:4-321:5
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_lower_loop
@@ -1305,7 +1196,7 @@ def bstr.bstr_lower_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_lower]:
-    Source: 'crates/misc/src/bstr.rs', lines 310:0-316:1
+    Source: 'crates/misc/src/bstr.rs', lines 316:0-322:1
     Visibility: public -/
 @[reducible]
 def bstr.bstr_lower (s : Slice Std.U8) : Result (Slice Std.U8) := do
@@ -1321,7 +1212,7 @@ def common.mp_log2 (v : Std.U32) : Result Std.U32 := do
        31#u32 - i
 
 /-- [rmpv_misc::bstr::bstr_parse_utf8_code_length]:
-    Source: 'crates/misc/src/bstr.rs', lines 331:0-337:1
+    Source: 'crates/misc/src/bstr.rs', lines 337:0-343:1
     Visibility: public -/
 def bstr.bstr_parse_utf8_code_length (b : Std.U8) : Result Std.I32 := do
   if b < 128#u8
@@ -1338,84 +1229,17 @@ def bstr.bstr_parse_utf8_code_length (b : Std.U8) : Result Std.I32 := do
          else ok (-1)#i32
     else ok (-1)#i32
 
-/-- [rmpv_misc::bstr::bstr_decode_partial_utf8]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 356:8-382:1
-    Visibility: public -/
-@[rust_loop]
-def bstr.bstr_decode_partial_utf8_loop
-  (s : Slice Std.U8) (codepoint : Std.U32) (pos : Std.Usize) (bytes : Std.I32)
-  (n : Std.I32) :
-  Result (Std.I32 × (Slice Std.U8))
-  := do
-  if n < bytes
-  then
-    let i := Slice.len s
-    if pos = i
-    then
-      let s1 ←
-        core.slice.index.Slice.index
-          (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-          { start := pos }
-      ok (bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, s1)
-    else
-      let i1 ← Slice.index_usize s pos
-      let tmp ← lift (UScalar.cast .U32 i1)
-      let i2 ← lift (tmp &&& 192#u32)
-      if i2 != 128#u32
-      then
-        let s1 ←
-          core.slice.index.Slice.index
-            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-            { start := pos }
-        ok (bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, s1)
-      else
-        let i3 ← codepoint <<< 6#i32
-        let i4 ← lift (~~~ 192#u32)
-        let i5 ← lift (tmp &&& i4)
-        let codepoint1 ← lift (i3 ||| i5)
-        let pos1 ← pos + 1#usize
-        let n1 ← n + 1#i32
-        bstr.bstr_decode_partial_utf8_loop s codepoint1 pos1 bytes n1
+/-- [rmpv_misc::bstr::check_decoded_utf8]:
+    Source: 'crates/misc/src/bstr.rs', lines 390:0-404:1 -/
+def bstr.check_decoded_utf8
+  (codepoint : Std.U32) (bytes : Std.I32) : Result Std.I32 := do
+  if codepoint > 1114111#u32
+  then ok bstr.BSTR_DECODE_OUT_OF_RANGE
   else
-    if codepoint > 1114111#u32
+    if codepoint >= 55296#u32
     then
-      let s1 ←
-        core.slice.index.Slice.index
-          (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-          { start := pos }
-      ok (bstr.BSTR_DECODE_OUT_OF_RANGE, s1)
-    else
-      if codepoint >= 55296#u32
-      then
-        if codepoint <= 57343#u32
-        then
-          let s1 ←
-            core.slice.index.Slice.index
-              (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-              { start := pos }
-          ok (bstr.BSTR_DECODE_OUT_OF_RANGE, s1)
-        else
-          let min ←
-            if bytes = 2#i32
-            then ok 128#u32
-            else do
-                 let i ← 5#i32 * bytes
-                 let i1 ← i - 4#i32
-                 1#u32 <<< i1
-          if codepoint < min
-          then
-            let s1 ←
-              core.slice.index.Slice.index
-                (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-                { start := pos }
-            ok (bstr.BSTR_DECODE_OVERLONG_ENCODING, s1)
-          else
-            let i ← lift (UScalar.hcast .I32 codepoint)
-            let s1 ←
-              core.slice.index.Slice.index
-                (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-                { start := pos }
-            ok (i, s1)
+      if codepoint <= 57343#u32
+      then ok bstr.BSTR_DECODE_OUT_OF_RANGE
       else
         let min ←
           if bytes = 2#i32
@@ -1425,23 +1249,74 @@ def bstr.bstr_decode_partial_utf8_loop
                let i1 ← i - 4#i32
                1#u32 <<< i1
         if codepoint < min
-        then
-          let s1 ←
-            core.slice.index.Slice.index
-              (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-              { start := pos }
-          ok (bstr.BSTR_DECODE_OVERLONG_ENCODING, s1)
+        then ok bstr.BSTR_DECODE_OVERLONG_ENCODING
+        else ok (UScalar.hcast .I32 codepoint)
+    else
+      let min ←
+        if bytes = 2#i32
+        then ok 128#u32
+        else do
+             let i ← 5#i32 * bytes
+             let i1 ← i - 4#i32
+             1#u32 <<< i1
+      if codepoint < min
+      then ok bstr.BSTR_DECODE_OVERLONG_ENCODING
+      else ok (UScalar.hcast .I32 codepoint)
+
+/-- [rmpv_misc::bstr::decode_utf8_sequence]: loop 0:
+    Source: 'crates/misc/src/bstr.rs', lines 373:4-381:5 -/
+@[rust_loop]
+def bstr.decode_utf8_sequence_loop
+  (s : Slice Std.U8) (bytes : Std.I32) (codepoint : Std.U32) (pos : Std.Usize)
+  (n : Std.I32) (truncated : Bool) :
+  Result (Std.U32 × Std.Usize × Bool)
+  := do
+  if truncated
+  then ok (codepoint, pos, truncated)
+  else
+    if n < bytes
+    then
+      let i := Slice.len s
+      if pos = i
+      then bstr.decode_utf8_sequence_loop s bytes codepoint pos n true
+      else
+        let i1 ← Slice.index_usize s pos
+        let i2 ← lift (UScalar.cast .U32 i1)
+        let i3 ← lift (i2 &&& 192#u32)
+        if i3 != 128#u32
+        then bstr.decode_utf8_sequence_loop s bytes codepoint pos n true
         else
-          let i ← lift (UScalar.hcast .I32 codepoint)
-          let s1 ←
-            core.slice.index.Slice.index
-              (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-              { start := pos }
-          ok (i, s1)
+          let i4 ← codepoint <<< 6#i32
+          let i5 ← lift (UScalar.cast .U32 i1)
+          let i6 ← lift (~~~ 192#u32)
+          let i7 ← lift (i5 &&& i6)
+          let codepoint1 ← lift (i4 ||| i7)
+          let pos1 ← pos + 1#usize
+          let n1 ← n + 1#i32
+          bstr.decode_utf8_sequence_loop s bytes codepoint1 pos1 n1 truncated
+    else ok (codepoint, pos, truncated)
 partial_fixpoint
 
+/-- [rmpv_misc::bstr::decode_utf8_sequence]:
+    Source: 'crates/misc/src/bstr.rs', lines 364:0-386:1 -/
+def bstr.decode_utf8_sequence
+  (s : Slice Std.U8) (first : Std.U32) : Result (Std.I32 × Std.Usize) := do
+  let i ← lift (UScalar.cast .U8 first)
+  let bytes ← bstr.bstr_parse_utf8_code_length i
+  if bytes < 1#i32
+  then ok (bstr.BSTR_DECODE_OUT_OF_RANGE, 1#usize)
+  else
+    let i1 ← 127#u32 >>> bytes
+    let codepoint ← lift (first &&& i1)
+    let (codepoint1, pos, truncated) ←
+      bstr.decode_utf8_sequence_loop s bytes codepoint 1#usize 1#i32 false
+    if truncated
+    then ok (bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, pos)
+    else let i2 ← bstr.check_decoded_utf8 codepoint1 bytes
+         ok (i2, pos)
+
 /-- [rmpv_misc::bstr::bstr_decode_partial_utf8]:
-    Source: 'crates/misc/src/bstr.rs', lines 343:0-382:1
+    Source: 'crates/misc/src/bstr.rs', lines 349:0-359:1
     Visibility: public -/
 def bstr.bstr_decode_partial_utf8
   (s : Slice Std.U8) : Result (Std.I32 × (Slice Std.U8)) := do
@@ -1450,32 +1325,25 @@ def bstr.bstr_decode_partial_utf8
   then ok ((-1)#i32, s)
   else
     let i ← Slice.index_usize s 0#usize
-    let codepoint ← lift (UScalar.cast .U32 i)
-    if codepoint >= 128#u32
+    let first ← lift (UScalar.cast .U32 i)
+    if first < 128#u32
     then
-      let i1 ← lift (UScalar.cast .U8 codepoint)
-      let bytes ← bstr.bstr_parse_utf8_code_length i1
-      if bytes < 1#i32
-      then
-        let s1 ←
-          core.slice.index.Slice.index
-            (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
-            { start := 1#usize }
-        ok (bstr.BSTR_DECODE_OUT_OF_RANGE, s1)
-      else
-        let i2 ← 127#u32 >>> bytes
-        let codepoint1 ← lift (codepoint &&& i2)
-        bstr.bstr_decode_partial_utf8_loop s codepoint1 1#usize bytes 1#i32
-    else
-      let i1 ← lift (UScalar.hcast .I32 codepoint)
+      let i1 ← lift (UScalar.hcast .I32 first)
       let s1 ←
         core.slice.index.Slice.index
           (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
           { start := 1#usize }
       ok (i1, s1)
+    else
+      let (res, pos) ← bstr.decode_utf8_sequence s first
+      let s1 ←
+        core.slice.index.Slice.index
+          (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) s
+          { start := pos }
+      ok (res, s1)
 
 /-- [rmpv_misc::bstr::bstr_decode_utf8]:
-    Source: 'crates/misc/src/bstr.rs', lines 391:0-397:1
+    Source: 'crates/misc/src/bstr.rs', lines 413:0-419:1
     Visibility: public -/
 def bstr.bstr_decode_utf8
   (s : Slice Std.U8) : Result (Std.I32 × (Slice Std.U8)) := do
@@ -1485,7 +1353,7 @@ def bstr.bstr_decode_utf8
   else ok (res, s)
 
 /-- [rmpv_misc::bstr::bstr_split_utf8]:
-    Source: 'crates/misc/src/bstr.rs', lines 403:0-409:1
+    Source: 'crates/misc/src/bstr.rs', lines 425:0-431:1
     Visibility: public -/
 def bstr.bstr_split_utf8
   (s : Slice Std.U8) : Result ((Slice Std.U8) × (Slice Std.U8)) := do
@@ -1506,7 +1374,7 @@ def bstr.bstr_split_utf8
     ok (s1, rest)
 
 /-- [rmpv_misc::bstr::validate_cutoff]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 415:4-426:1 -/
+    Source: 'crates/misc/src/bstr.rs', lines 437:4-448:1 -/
 @[rust_loop]
 def bstr.validate_cutoff_loop
   (s : Slice Std.U8) (bytes : Std.I32) (n : Std.I32) : Result Std.I32 := do
@@ -1534,14 +1402,14 @@ def bstr.validate_cutoff_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::validate_cutoff]:
-    Source: 'crates/misc/src/bstr.rs', lines 413:0-426:1 -/
+    Source: 'crates/misc/src/bstr.rs', lines 435:0-448:1 -/
 @[reducible]
 def bstr.validate_cutoff
   (s : Slice Std.U8) (bytes : Std.I32) : Result Std.I32 := do
   bstr.validate_cutoff_loop s bytes 1#i32
 
 /-- [rmpv_misc::bstr::bstr_validate_utf8]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 432:4-448:1
+    Source: 'crates/misc/src/bstr.rs', lines 454:4-470:1
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_validate_utf8_loop (s : Slice Std.U8) : Result Std.I32 := do
@@ -1571,14 +1439,14 @@ def bstr.bstr_validate_utf8_loop (s : Slice Std.U8) : Result Std.I32 := do
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_validate_utf8]:
-    Source: 'crates/misc/src/bstr.rs', lines 430:0-448:1
+    Source: 'crates/misc/src/bstr.rs', lines 452:0-470:1
     Visibility: public -/
 @[reducible]
 def bstr.bstr_validate_utf8 (s : Slice Std.U8) : Result Std.I32 := do
   bstr.bstr_validate_utf8_loop s
 
 /-- [rmpv_misc::bstr::resize_append]:
-    Source: 'crates/misc/src/bstr.rs', lines 482:0-494:1 -/
+    Source: 'crates/misc/src/bstr.rs', lines 504:0-516:1 -/
 def bstr.resize_append
   (s : alloc.vec.Vec Std.U8) (append_min : Std.Usize) :
   Result (alloc.vec.Vec Std.U8)
@@ -1603,7 +1471,7 @@ def bstr.resize_append
   else ok s
 
 /-- [rmpv_misc::bstr::bstr_xappend]:
-    Source: 'crates/misc/src/bstr.rs', lines 498:0-504:1
+    Source: 'crates/misc/src/bstr.rs', lines 520:0-526:1
     Visibility: public -/
 def bstr.bstr_xappend
   (s : alloc.vec.Vec Std.U8) (append : Slice Std.U8) :
@@ -1680,7 +1548,7 @@ def common.mp_append_utf8_bstr
     bstr.bstr_xappend buf s
 
 /-- [rmpv_misc::bstr::bstr_sanitize_utf8_latin1]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 458:4-469:5
+    Source: 'crates/misc/src/bstr.rs', lines 480:4-491:5
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_sanitize_utf8_latin1_loop
@@ -1716,7 +1584,7 @@ def bstr.bstr_sanitize_utf8_latin1_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_sanitize_utf8_latin1]:
-    Source: 'crates/misc/src/bstr.rs', lines 453:0-477:1
+    Source: 'crates/misc/src/bstr.rs', lines 475:0-499:1
     Visibility: public -/
 def bstr.bstr_sanitize_utf8_latin1
   (s : Slice Std.U8) : Result (Option (alloc.vec.Vec Std.U8)) := do
@@ -1738,7 +1606,7 @@ def bstr.bstr_sanitize_utf8_latin1
   else ok none
 
 /-- [rmpv_misc::bstr::bstr_xappend0]:
-    Source: 'crates/misc/src/bstr.rs', lines 507:0-509:1
+    Source: 'crates/misc/src/bstr.rs', lines 529:0-531:1
     Visibility: public -/
 def bstr.bstr_xappend0
   (s : alloc.vec.Vec Std.U8) (append : Slice Std.U8) :
@@ -1766,7 +1634,7 @@ axiom cprintf.vsnprintf
     (alloc.vec.Vec Std.U8) cprintf.PrintfError)
 
 /-- [rmpv_misc::bstr::bstr_xappend_vasprintf]:
-    Source: 'crates/misc/src/bstr.rs', lines 533:0-549:1
+    Source: 'crates/misc/src/bstr.rs', lines 555:0-571:1
     Visibility: public -/
 def bstr.bstr_xappend_vasprintf
   (s : alloc.vec.Vec Std.U8) (fmt : Slice Std.U8) (args : Slice cprintf.CArg) :
@@ -1791,7 +1659,7 @@ def bstr.bstr_xappend_vasprintf
     ok (r1, s)
 
 /-- [rmpv_misc::bstr::bstr_xappend_asprintf]:
-    Source: 'crates/misc/src/bstr.rs', lines 517:0-523:1
+    Source: 'crates/misc/src/bstr.rs', lines 539:0-545:1
     Visibility: public -/
 def bstr.bstr_xappend_asprintf
   (s : alloc.vec.Vec Std.U8) (fmt : Slice Std.U8) (args : Slice cprintf.CArg) :
@@ -1801,7 +1669,7 @@ def bstr.bstr_xappend_asprintf
   bstr.bstr_xappend_vasprintf s fmt args
 
 /-- [rmpv_misc::bstr::bstr_case_startswith]:
-    Source: 'crates/misc/src/bstr.rs', lines 553:0-556:1
+    Source: 'crates/misc/src/bstr.rs', lines 575:0-578:1
     Visibility: public -/
 def bstr.bstr_case_startswith
   (s : Slice Std.U8) («prefix» : Slice Std.U8) : Result Bool := do
@@ -1816,7 +1684,7 @@ def bstr.bstr_case_startswith
   else ok false
 
 /-- [rmpv_misc::bstr::bstr_case_endswith]:
-    Source: 'crates/misc/src/bstr.rs', lines 561:0-564:1
+    Source: 'crates/misc/src/bstr.rs', lines 583:0-586:1
     Visibility: public -/
 def bstr.bstr_case_endswith
   (s : Slice Std.U8) (suffix : Slice Std.U8) : Result Bool := do
@@ -1832,7 +1700,7 @@ def bstr.bstr_case_endswith
   else ok false
 
 /-- [rmpv_misc::bstr::h_to_i]:
-    Source: 'crates/misc/src/bstr.rs', lines 568:0-580:1
+    Source: 'crates/misc/src/bstr.rs', lines 590:0-602:1
     Visibility: public -/
 def bstr.h_to_i (c : Std.U8) : Result Std.I32 := do
   if c >= 48#u8
@@ -1898,7 +1766,7 @@ def bstr.h_to_i (c : Std.U8) : Result Std.I32 := do
       else ok (-1)#i32
 
 /-- [rmpv_misc::bstr::bstr_decode_hex]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 589:4-602:1
+    Source: 'crates/misc/src/bstr.rs', lines 611:4-624:1
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_decode_hex_loop
@@ -1930,7 +1798,7 @@ def bstr.bstr_decode_hex_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_decode_hex]:
-    Source: 'crates/misc/src/bstr.rs', lines 585:0-602:1
+    Source: 'crates/misc/src/bstr.rs', lines 607:0-624:1
     Visibility: public -/
 def bstr.bstr_decode_hex
   (hex : Slice Std.U8) : Result (Option (alloc.vec.Vec Std.U8)) := do
@@ -1940,7 +1808,7 @@ def bstr.bstr_decode_hex
   bstr.bstr_decode_hex_loop hex arr
 
 /-- [rmpv_misc::bstr::bstrcasecmp0]:
-    Source: 'crates/misc/src/bstr.rs', lines 700:0-702:1
+    Source: 'crates/misc/src/bstr.rs', lines 722:0-724:1
     Visibility: public -/
 def bstr.bstrcasecmp0
   (str1 : Slice Std.U8) (str2 : Slice Std.U8) : Result Std.I32 := do
@@ -1948,7 +1816,7 @@ def bstr.bstrcasecmp0
   bstr.bstrcasecmp str1 s
 
 /-- [rmpv_misc::bstr::bstrcmp0]:
-    Source: 'crates/misc/src/bstr.rs', lines 677:0-679:1
+    Source: 'crates/misc/src/bstr.rs', lines 699:0-701:1
     Visibility: public -/
 def bstr.bstrcmp0
   (str1 : Slice Std.U8) (str2 : Slice Std.U8) : Result Std.I32 := do
@@ -1956,7 +1824,7 @@ def bstr.bstrcmp0
   bstr.bstrcmp str1 s
 
 /-- [rmpv_misc::bstr::bstr_find_in_list0]: loop 0:
-    Source: 'crates/misc/src/bstr.rs', lines 608:4-621:1
+    Source: 'crates/misc/src/bstr.rs', lines 630:4-643:1
     Visibility: public -/
 @[rust_loop]
 def bstr.bstr_find_in_list0_loop
@@ -1991,7 +1859,7 @@ def bstr.bstr_find_in_list0_loop
 partial_fixpoint
 
 /-- [rmpv_misc::bstr::bstr_find_in_list0]:
-    Source: 'crates/misc/src/bstr.rs', lines 606:0-621:1
+    Source: 'crates/misc/src/bstr.rs', lines 628:0-643:1
     Visibility: public -/
 @[reducible]
 def bstr.bstr_find_in_list0
@@ -2002,7 +1870,7 @@ def bstr.bstr_find_in_list0
   bstr.bstr_find_in_list0_loop s strings case_sensitive 0#i32
 
 /-- [rmpv_misc::bstr::bstr_in_list0]:
-    Source: 'crates/misc/src/bstr.rs', lines 625:0-627:1
+    Source: 'crates/misc/src/bstr.rs', lines 647:0-649:1
     Visibility: public -/
 def bstr.bstr_in_list0
   (s : Slice Std.U8) (strings : Slice (alloc.vec.Vec Std.U8)) :
@@ -2012,7 +1880,7 @@ def bstr.bstr_in_list0
   ok (i != (-1)#i32)
 
 /-- [rmpv_misc::bstr::bstr_startswith0]:
-    Source: 'crates/misc/src/bstr.rs', lines 656:0-658:1
+    Source: 'crates/misc/src/bstr.rs', lines 678:0-680:1
     Visibility: public -/
 def bstr.bstr_startswith0
   (s : Slice Std.U8) («prefix» : Slice Std.U8) : Result Bool := do
@@ -2020,7 +1888,7 @@ def bstr.bstr_startswith0
   bstr.bstr_startswith s s1
 
 /-- [rmpv_misc::bstr::bstr_equals]:
-    Source: 'crates/misc/src/bstr.rs', lines 684:0-690:1
+    Source: 'crates/misc/src/bstr.rs', lines 706:0-712:1
     Visibility: public -/
 def bstr.bstr_equals
   (str1 : Slice Std.U8) (str2 : Slice Std.U8) : Result Bool := do
@@ -2032,7 +1900,7 @@ def bstr.bstr_equals
        ok (i2 = 0#i32)
 
 /-- [rmpv_misc::bstr::bstr_equals0]:
-    Source: 'crates/misc/src/bstr.rs', lines 694:0-696:1
+    Source: 'crates/misc/src/bstr.rs', lines 716:0-718:1
     Visibility: public -/
 def bstr.bstr_equals0
   (str1 : Slice Std.U8) (str2 : Slice Std.U8) : Result Bool := do
@@ -2040,7 +1908,7 @@ def bstr.bstr_equals0
   bstr.bstr_equals str1 s
 
 /-- [rmpv_misc::bstr::bstr_find0]:
-    Source: 'crates/misc/src/bstr.rs', lines 706:0-708:1
+    Source: 'crates/misc/src/bstr.rs', lines 728:0-730:1
     Visibility: public -/
 def bstr.bstr_find0
   (haystack : Slice Std.U8) (needle : Slice Std.U8) : Result Std.I32 := do
@@ -2048,7 +1916,7 @@ def bstr.bstr_find0
   bstr.bstr_find haystack s
 
 /-- [rmpv_misc::bstr::bstr_eatstart0]:
-    Source: 'crates/misc/src/bstr.rs', lines 712:0-714:1
+    Source: 'crates/misc/src/bstr.rs', lines 734:0-736:1
     Visibility: public -/
 def bstr.bstr_eatstart0
   (s : Slice Std.U8) («prefix» : Slice Std.U8) :
@@ -2058,7 +1926,7 @@ def bstr.bstr_eatstart0
   bstr.bstr_eatstart s s1
 
 /-- [rmpv_misc::bstr::bstr_eatend0]:
-    Source: 'crates/misc/src/bstr.rs', lines 718:0-720:1
+    Source: 'crates/misc/src/bstr.rs', lines 740:0-742:1
     Visibility: public -/
 def bstr.bstr_eatend0
   (s : Slice Std.U8) («prefix» : Slice Std.U8) :
@@ -2106,43 +1974,59 @@ axiom cfloat.cmp_decimal_binary
   : Slice Std.U8 → Std.I64 → Std.U64 → Std.I64 → Result Ordering
 
 /-- [rmpv_misc::cfloat::round_binary]:
-    Source: 'crates/misc/src/cfloat.rs', lines 112:0-153:1 -/
+    Source: 'crates/misc/src/cfloat.rs', lines 112:0-137:1 -/
 axiom cfloat.round_binary
   : Std.U64 → Std.I64 → Bool → Result (Std.U64 × Bool)
 
+/-- [rmpv_misc::cfloat::round_to_53_bits]:
+    Source: 'crates/misc/src/cfloat.rs', lines 141:0-149:1 -/
+axiom cfloat.round_to_53_bits : Std.U64 → Bool → Result Std.U64
+
+/-- [rmpv_misc::cfloat::round_subnormal]:
+    Source: 'crates/misc/src/cfloat.rs', lines 154:0-168:1 -/
+axiom cfloat.round_subnormal
+  : Std.U64 → Std.I64 → Bool → Bool → Result (Std.U64 × Bool)
+
 /-- [rmpv_misc::cfloat::scan_hex_mantissa]:
-    Source: 'crates/misc/src/cfloat.rs', lines 158:0-194:1 -/
+    Source: 'crates/misc/src/cfloat.rs', lines 173:0-202:1 -/
 axiom cfloat.scan_hex_mantissa
   :
   Slice Std.U8 → Std.Usize → Result (Std.U64 × Std.I64 × Bool ×
     Std.Usize × Std.Usize)
 
+/-- [rmpv_misc::cfloat::push_hex_digit]:
+    Source: 'crates/misc/src/cfloat.rs', lines 206:0-220:1 -/
+axiom cfloat.push_hex_digit
+  :
+  Std.U64 → Std.I64 → Bool → Std.U64 → Bool → Result (Std.U64 ×
+    Std.I64 × Bool)
+
 /-- [rmpv_misc::cfloat::scan_exponent]:
-    Source: 'crates/misc/src/cfloat.rs', lines 199:0-224:1 -/
+    Source: 'crates/misc/src/cfloat.rs', lines 225:0-250:1 -/
 axiom cfloat.scan_exponent
   : Slice Std.U8 → Std.Usize → Std.U8 → Result (Std.I64 × Std.Usize)
 
 /-- [rmpv_misc::cfloat::scan_decimal_mantissa]:
-    Source: 'crates/misc/src/cfloat.rs', lines 228:0-252:1 -/
+    Source: 'crates/misc/src/cfloat.rs', lines 254:0-278:1 -/
 axiom cfloat.scan_decimal_mantissa
   :
   Slice Std.U8 → Std.Usize → Result ((alloc.vec.Vec Std.U8) × Std.I64 ×
     Std.Usize)
 
 /-- [rmpv_misc::cfloat::round_decimal]:
-    Source: 'crates/misc/src/cfloat.rs', lines 255:0-284:1 -/
+    Source: 'crates/misc/src/cfloat.rs', lines 281:0-310:1 -/
 axiom cfloat.round_decimal
   : Slice Std.U8 → Std.I64 → Result (Std.U64 × Bool)
 
 /-- [rmpv_misc::cfloat::nan_payload]:
-    Source: 'crates/misc/src/cfloat.rs', lines 289:0-303:1 -/
+    Source: 'crates/misc/src/cfloat.rs', lines 315:0-329:1 -/
 axiom cfloat.nan_payload
   :
   Slice Std.U8 → Std.Usize → Std.Usize → Result ((Option Std.U64) ×
     Bool)
 
 /-- [rmpv_misc::clib::Strtod]
-    Source: 'crates/misc/src/clib.rs', lines 294:0-298:1
+    Source: 'crates/misc/src/clib.rs', lines 306:0-313:1
     Visibility: public -/
 structure clib.Strtod where
   bits : Std.U64
@@ -2150,43 +2034,58 @@ structure clib.Strtod where
   erange : Bool
 
 /-- [rmpv_misc::cfloat::strtod]:
-    Source: 'crates/misc/src/cfloat.rs', lines 308:0-392:1
+    Source: 'crates/misc/src/cfloat.rs', lines 334:0-362:1
     Visibility: public -/
 axiom cfloat.strtod : Slice Std.U8 → Result clib.Strtod
 
+/-- [rmpv_misc::cfloat::strtod_word]:
+    Source: 'crates/misc/src/cfloat.rs', lines 366:0-387:1 -/
+axiom cfloat.strtod_word
+  : Slice Std.U8 → Std.Usize → Std.U64 → Result clib.Strtod
+
+/-- [rmpv_misc::cfloat::strtod_nan]:
+    Source: 'crates/misc/src/cfloat.rs', lines 391:0-413:1 -/
+axiom cfloat.strtod_nan
+  : Slice Std.U8 → Std.Usize → Std.U64 → Result clib.Strtod
+
+/-- [rmpv_misc::cfloat::strtod_hex]:
+    Source: 'crates/misc/src/cfloat.rs', lines 416:0-434:1 -/
+axiom cfloat.strtod_hex
+  : Slice Std.U8 → Std.Usize → Std.U64 → Result clib.Strtod
+
 /-- [rmpv_misc::cfloat::round_binary_f32]:
-    Source: 'crates/misc/src/cfloat.rs', lines 396:0-436:1 -/
+    Source: 'crates/misc/src/cfloat.rs', lines 438:0-478:1 -/
 axiom cfloat.round_binary_f32 : Std.U64 → Std.I64 → Bool → Result Std.U32
 
 /-- [rmpv_misc::cfloat::strtof]:
-    Source: 'crates/misc/src/cfloat.rs', lines 444:0-492:1
+    Source: 'crates/misc/src/cfloat.rs', lines 486:0-534:1
     Visibility: public -/
 axiom cfloat.strtof : Slice Std.U8 → Result (Std.U32 × Std.Usize)
 
 /-- [rmpv_misc::cfloat::format_f]:
-    Source: 'crates/misc/src/cfloat.rs', lines 496:0-512:1
+    Source: 'crates/misc/src/cfloat.rs', lines 538:0-554:1
     Visibility: public -/
 axiom cfloat.format_f : Std.U64 → Result (alloc.vec.Vec Std.U8)
 
 /-- [rmpv_misc::cfloat::format_d]:
-    Source: 'crates/misc/src/cfloat.rs', lines 516:0-537:1
+    Source: 'crates/misc/src/cfloat.rs', lines 558:0-579:1
     Visibility: public -/
 axiom cfloat.format_d : Std.I64 → Result (alloc.vec.Vec Std.U8)
 
 /-- [rmpv_misc::charset_conv::MP_ICONV_VERBOSE]
-    Source: 'crates/misc/src/charset_conv.rs', lines 10:0-10:36
+    Source: 'crates/misc/src/charset_conv.rs', lines 12:0-12:36
     Visibility: public -/
 @[global_simps, irreducible]
 def charset_conv.MP_ICONV_VERBOSE : Std.I32 := 1#i32
 
 /-- [rmpv_misc::charset_conv::MP_ICONV_ALLOW_CUTOFF]
-    Source: 'crates/misc/src/charset_conv.rs', lines 11:0-11:41
+    Source: 'crates/misc/src/charset_conv.rs', lines 14:0-14:41
     Visibility: public -/
 @[global_simps, irreducible]
 def charset_conv.MP_ICONV_ALLOW_CUTOFF : Std.I32 := 2#i32
 
 /-- [rmpv_misc::charset_conv::MP_NO_LATIN1_FALLBACK]
-    Source: 'crates/misc/src/charset_conv.rs', lines 12:0-12:41
+    Source: 'crates/misc/src/charset_conv.rs', lines 16:0-16:41
     Visibility: public -/
 @[global_simps, irreducible]
 def charset_conv.MP_NO_LATIN1_FALLBACK : Std.I32 := 8#i32
@@ -2199,7 +2098,7 @@ def clib.strcasecmp
   clib.strncasecmp a b core.num.Usize.MAX
 
 /-- [rmpv_misc::charset_conv::mp_charset_is_utf8]:
-    Source: 'crates/misc/src/charset_conv.rs', lines 17:0-19:1
+    Source: 'crates/misc/src/charset_conv.rs', lines 21:0-23:1
     Visibility: public -/
 def charset_conv.mp_charset_is_utf8
   (user_cp : Slice Std.U8) : Result Bool := do
@@ -2217,7 +2116,7 @@ def charset_conv.mp_charset_is_utf8
     ok (i1 = 0#i32)
 
 /-- [rmpv_misc::charset_conv::mp_charset_is_utf16]:
-    Source: 'crates/misc/src/charset_conv.rs', lines 23:0-26:1
+    Source: 'crates/misc/src/charset_conv.rs', lines 27:0-30:1
     Visibility: public -/
 def charset_conv.mp_charset_is_utf16
   (user_cp : Slice Std.U8) : Result Bool := do
@@ -2235,31 +2134,31 @@ def charset_conv.mp_charset_is_utf16
     bstr.bstr_case_startswith s s2
 
 /-- [rmpv_misc::charset_conv::BOM_UTF8]
-    Source: 'crates/misc/src/charset_conv.rs', lines 31:0-31:46 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 35:0-35:46 -/
 @[global_simps, irreducible]
 def charset_conv.BOM_UTF8 : Array Std.U8 3#usize :=
   Array.make 3#usize [ 239#u8, 187#u8, 191#u8 ]
 
 /-- [rmpv_misc::charset_conv::BOM_UTF16LE]
-    Source: 'crates/misc/src/charset_conv.rs', lines 32:0-32:43 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 36:0-36:43 -/
 @[global_simps, irreducible]
 def charset_conv.BOM_UTF16LE : Array Std.U8 2#usize :=
   Array.make 2#usize [ 255#u8, 254#u8 ]
 
 /-- [rmpv_misc::charset_conv::BOM_UTF16BE]
-    Source: 'crates/misc/src/charset_conv.rs', lines 33:0-33:43 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 37:0-37:43 -/
 @[global_simps, irreducible]
 def charset_conv.BOM_UTF16BE : Array Std.U8 2#usize :=
   Array.make 2#usize [ 254#u8, 255#u8 ]
 
 /-- [rmpv_misc::charset_conv::ENC_UTF8]
-    Source: 'crates/misc/src/charset_conv.rs', lines 34:0-34:37 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 38:0-38:37 -/
 @[global_simps, irreducible]
 def charset_conv.ENC_UTF8 : Array Std.U8 5#usize :=
   Array.make 5#usize [ 117#u8, 116#u8, 102#u8, 45#u8, 56#u8 ]
 
 /-- [rmpv_misc::charset_conv::ENC_UTF16LE]
-    Source: 'crates/misc/src/charset_conv.rs', lines 35:0-35:43 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 39:0-39:43 -/
 @[global_simps, irreducible]
 def charset_conv.ENC_UTF16LE : Array Std.U8 8#usize :=
   Array.make 8#usize [
@@ -2267,7 +2166,7 @@ def charset_conv.ENC_UTF16LE : Array Std.U8 8#usize :=
     ]
 
 /-- [rmpv_misc::charset_conv::ENC_UTF16BE]
-    Source: 'crates/misc/src/charset_conv.rs', lines 36:0-36:43 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 40:0-40:43 -/
 @[global_simps, irreducible]
 def charset_conv.ENC_UTF16BE : Array Std.U8 8#usize :=
   Array.make 8#usize [
@@ -2275,7 +2174,7 @@ def charset_conv.ENC_UTF16BE : Array Std.U8 8#usize :=
     ]
 
 /-- [rmpv_misc::charset_conv::ENC_UTF8_BROKEN]
-    Source: 'crates/misc/src/charset_conv.rs', lines 37:0-37:52 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 41:0-41:52 -/
 @[global_simps, irreducible]
 def charset_conv.ENC_UTF8_BROKEN : Array Std.U8 12#usize :=
   Array.make 12#usize [
@@ -2284,7 +2183,7 @@ def charset_conv.ENC_UTF8_BROKEN : Array Std.U8 12#usize :=
     ]
 
 /-- [rmpv_misc::charset_conv::utf_bom]:
-    Source: 'crates/misc/src/charset_conv.rs', lines 40:0-48:1 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 44:0-52:1 -/
 def charset_conv.utf_bom (n : Std.Usize) : Result (Slice Std.U8) := do
   if n = 0#usize
   then ok (Array.to_slice charset_conv.BOM_UTF8)
@@ -2294,7 +2193,7 @@ def charset_conv.utf_bom (n : Std.Usize) : Result (Slice Std.U8) := do
     else ok (Array.to_slice charset_conv.BOM_UTF16BE)
 
 /-- [rmpv_misc::charset_conv::utf_enc]:
-    Source: 'crates/misc/src/charset_conv.rs', lines 51:0-59:1 -/
+    Source: 'crates/misc/src/charset_conv.rs', lines 55:0-63:1 -/
 def charset_conv.utf_enc (n : Std.Usize) : Result (Slice Std.U8) := do
   if n = 0#usize
   then ok (Array.to_slice charset_conv.ENC_UTF8)
@@ -2304,7 +2203,7 @@ def charset_conv.utf_enc (n : Std.Usize) : Result (Slice Std.U8) := do
     else ok (Array.to_slice charset_conv.ENC_UTF16BE)
 
 /-- [rmpv_misc::charset_conv::ms_bom_guess]: loop 0:
-    Source: 'crates/misc/src/charset_conv.rs', lines 66:4-73:1
+    Source: 'crates/misc/src/charset_conv.rs', lines 70:4-77:1
     Visibility: public -/
 @[rust_loop]
 def charset_conv.ms_bom_guess_loop
@@ -2322,7 +2221,7 @@ def charset_conv.ms_bom_guess_loop
 partial_fixpoint
 
 /-- [rmpv_misc::charset_conv::ms_bom_guess]:
-    Source: 'crates/misc/src/charset_conv.rs', lines 64:0-73:1
+    Source: 'crates/misc/src/charset_conv.rs', lines 68:0-77:1
     Visibility: public -/
 @[reducible]
 def charset_conv.ms_bom_guess
@@ -2330,7 +2229,7 @@ def charset_conv.ms_bom_guess
   charset_conv.ms_bom_guess_loop buf 0#usize
 
 /-- [rmpv_misc::charset_conv::mp_charset_guess]:
-    Source: 'crates/misc/src/charset_conv.rs', lines 79:0-98:1
+    Source: 'crates/misc/src/charset_conv.rs', lines 83:0-102:1
     Visibility: public -/
 def charset_conv.mp_charset_guess
   (buf : Slice Std.U8) (user_cp : Slice Std.U8) (flags : Std.I32) :
@@ -2375,7 +2274,7 @@ def charset_conv.mp_charset_guess
     | some bom_cp => ok bom_cp
 
 /-- [rmpv_misc::charset_conv::mp_iconv_to_utf8]:
-    Source: 'crates/misc/src/charset_conv.rs', lines 104:0-111:1
+    Source: 'crates/misc/src/charset_conv.rs', lines 108:0-115:1
     Visibility: public -/
 def charset_conv.mp_iconv_to_utf8
   (buf : Slice Std.U8) (cp : Slice Std.U8) (flags : Std.I32) :
@@ -2426,24 +2325,24 @@ def clib.strcmp (a : Slice Std.U8) (b : Slice Std.U8) : Result Std.I32 := do
   clib.strncmp a b core.num.Usize.MAX
 
 /-- [rmpv_misc::clib::SIGN_BIT]
-    Source: 'crates/misc/src/clib.rs', lines 300:0-300:30 -/
+    Source: 'crates/misc/src/clib.rs', lines 315:0-315:30 -/
 @[global_simps, irreducible]
 def clib.SIGN_BIT : Result Std.U64 := 1#u64 <<< 63#i32
 
 /-- [rmpv_misc::clib::INF_BITS]
-    Source: 'crates/misc/src/clib.rs', lines 301:0-301:44 -/
+    Source: 'crates/misc/src/clib.rs', lines 316:0-316:44 -/
 @[global_simps, irreducible]
 def clib.INF_BITS : Std.U64 := 9218868437227405312#u64
 
 /-- [rmpv_misc::clib::isfinite]:
-    Source: 'crates/misc/src/clib.rs', lines 305:0-307:1
+    Source: 'crates/misc/src/clib.rs', lines 320:0-322:1
     Visibility: public -/
 def clib.isfinite (bits : Std.U64) : Result Bool := do
   let i ← lift (bits &&& clib.INF_BITS)
   ok (i != clib.INF_BITS)
 
 /-- [rmpv_misc::clib::double_eq]:
-    Source: 'crates/misc/src/clib.rs', lines 312:0-319:1
+    Source: 'crates/misc/src/clib.rs', lines 327:0-334:1
     Visibility: public -/
 def clib.double_eq (a : Std.U64) (b : Std.U64) : Result Bool := do
   let i ← clib.SIGN_BIT
@@ -3426,8 +3325,114 @@ def common.mp_round_next_power_of_2 (v : Std.U32) : Result Std.U32 := do
       then ok 0#u32
       else 1#u32 <<< l
 
+/-- [rmpv_misc::common::simple_escape]:
+    Source: 'crates/misc/src/common.rs', lines 51:0-65:1 -/
+def common.simple_escape (c : Std.U8) : Result Std.U8 := do
+  match c with
+  | 34#uscalar => ok 34#u8
+  | 92#uscalar => ok 92#u8
+  | 47#uscalar => ok 47#u8
+  | 98#uscalar => ok 8#u8
+  | 102#uscalar => ok 12#u8
+  | 110#uscalar => ok 10#u8
+  | 114#uscalar => ok 13#u8
+  | 116#uscalar => ok 9#u8
+  | 101#uscalar => ok 27#u8
+  | 39#uscalar => ok 39#u8
+  | _ => ok 0#u8
+
+/-- [rmpv_misc::common::parse_surrogate_pair]:
+    Source: 'crates/misc/src/common.rs', lines 115:0-128:1 -/
+def common.parse_surrogate_pair
+  (dst : alloc.vec.Vec Std.U8) (code : Slice Std.U8) (c : Std.U32) :
+  Result ((Bool × (Slice Std.U8)) × (alloc.vec.Vec Std.U8))
+  := do
+  let i := Slice.len code
+  let i1 ← 5#usize + 6#usize
+  if i < i1
+  then ok ((false, code), dst)
+  else
+    let i2 ← Slice.index_usize code 5#usize
+    if i2 != 92#u8
+    then ok ((false, code), dst)
+    else
+      let i3 ← Slice.index_usize code 6#usize
+      if i3 != 117#u8
+      then ok ((false, code), dst)
+      else
+        let i4 ← 5#i32 + 1#i32
+        let code1 ← bstr.bstr_cut code i4
+        let s ← bstr.bstr_splice code1 1#i32 5#i32
+        let (value2, num2) ← bstr.bstrtoll s 16#i32
+        let c2 ← lift (IScalar.hcast .U32 value2)
+        let b ← core.slice.Slice.is_empty num2
+        if b
+        then
+          if c2 < 56320#u32
+          then ok ((false, code1), dst)
+          else
+            if c2 > 57343#u32
+            then ok ((false, code1), dst)
+            else
+              let i5 ← c - 55296#u32
+              let i6 ← i5 <<< 10#i32
+              let i7 ← i6 + 65536#u32
+              let i8 ← c2 - 56320#u32
+              let c1 ← i7 + i8
+              let dst1 ← common.mp_append_utf8_bstr dst c1
+              let s1 ← bstr.bstr_cut code1 5#i32
+              ok ((true, s1), dst1)
+        else ok ((false, code1), dst)
+
+/-- [rmpv_misc::common::parse_unicode_escape]:
+    Source: 'crates/misc/src/common.rs', lines 99:0-110:1 -/
+def common.parse_unicode_escape
+  (dst : alloc.vec.Vec Std.U8) (code : Slice Std.U8) :
+  Result ((Bool × (Slice Std.U8)) × (alloc.vec.Vec Std.U8))
+  := do
+  let s ← bstr.bstr_splice code 1#i32 5#i32
+  let (value, num) ← bstr.bstrtoll s 16#i32
+  let c ← lift (IScalar.hcast .U32 value)
+  let b ← core.slice.Slice.is_empty num
+  if b
+  then
+    if c > 1114111#u32
+    then ok ((false, code), dst)
+    else
+      if c >= 55296#u32
+      then
+        if c <= 56319#u32
+        then common.parse_surrogate_pair dst code c
+        else
+          let dst1 ← common.mp_append_utf8_bstr dst c
+          let s1 ← bstr.bstr_cut code 5#i32
+          ok ((true, s1), dst1)
+      else
+        let dst1 ← common.mp_append_utf8_bstr dst c
+        let s1 ← bstr.bstr_cut code 5#i32
+        ok ((true, s1), dst1)
+  else ok ((false, code), dst)
+
+/-- [rmpv_misc::common::parse_hex_escape]:
+    Source: 'crates/misc/src/common.rs', lines 88:0-96:1 -/
+def common.parse_hex_escape
+  (dst : alloc.vec.Vec Std.U8) (code : Slice Std.U8) :
+  Result ((Bool × (Slice Std.U8)) × (alloc.vec.Vec Std.U8))
+  := do
+  let s ← bstr.bstr_splice code 1#i32 3#i32
+  let (value, num) ← bstr.bstrtoll s 16#i32
+  let c ← lift (IScalar.hcast .U8 value)
+  let b ← core.slice.Slice.is_empty num
+  if b
+  then
+    let s1 ← lift (Array.to_slice (Array.make 1#usize [ c ]))
+    let dst1 ← bstr.bstr_xappend dst s1
+    let s2 ← bstr.bstr_cut code 3#i32
+    ok ((true, s2), dst1)
+  else ok ((false, code), dst)
+
 /-- [rmpv_misc::common::mp_parse_escape]:
-    Source: 'crates/misc/src/common.rs', lines 52:0-105:1
+    Source: 'crates/misc/src/common.rs', lines 69:0-85:1
     Visibility: public -/
 def common.mp_parse_escape
   (dst : alloc.vec.Vec Std.U8) (code : Slice Std.U8) :
@@ -3438,19 +3443,7 @@ def common.mp_parse_escape
   then ok ((false, code), dst)
   else
     let i ← Slice.index_usize code 0#usize
-    let replace ←
-      match i with
-      | 34#uscalar => ok 34#u8
-      | 92#uscalar => ok 92#u8
-      | 47#uscalar => ok 47#u8
-      | 98#uscalar => ok 8#u8
-      | 102#uscalar => ok 12#u8
-      | 110#uscalar => ok 10#u8
-      | 114#uscalar => ok 13#u8
-      | 116#uscalar => ok 9#u8
-      | 101#uscalar => ok 27#u8
-      | 39#uscalar => ok 39#u8
-      | _ => ok 0#u8
+    let replace ← common.simple_escape i
     if replace != 0#u8
     then
       let s ← lift (Array.to_slice (Array.make 1#usize [ replace ]))
@@ -3462,83 +3455,13 @@ def common.mp_parse_escape
       then
         let i1 := Slice.len code
         if i1 >= 3#usize
-        then
-          let s ← bstr.bstr_splice code 1#i32 3#i32
-          let (value, num) ← bstr.bstrtoll s 16#i32
-          let c ← lift (IScalar.hcast .U8 value)
-          let b1 ← core.slice.Slice.is_empty num
-          if b1
-          then
-            let s1 ← lift (Array.to_slice (Array.make 1#usize [ c ]))
-            let dst1 ← bstr.bstr_xappend dst s1
-            let s2 ← bstr.bstr_cut code 3#i32
-            ok ((true, s2), dst1)
-          else ok ((false, code), dst)
+        then common.parse_hex_escape dst code
         else
           if i = 117#u8
           then
             let i2 := Slice.len code
             if i2 >= 5#usize
-            then
-              let s ← bstr.bstr_splice code 1#i32 5#i32
-              let (value, num) ← bstr.bstrtoll s 16#i32
-              let c ← lift (IScalar.hcast .U32 value)
-              let b1 ← core.slice.Slice.is_empty num
-              if b1
-              then
-                if c > 1114111#u32
-                then ok ((false, code), dst)
-                else
-                  if c >= 55296#u32
-                  then
-                    if c <= 56319#u32
-                    then
-                      let i3 := Slice.len code
-                      let i4 ← 5#usize + 6#usize
-                      if i3 < i4
-                      then ok ((false, code), dst)
-                      else
-                        let i5 ← Slice.index_usize code 5#usize
-                        if i5 != 92#u8
-                        then ok ((false, code), dst)
-                        else
-                          let i6 ← Slice.index_usize code 6#usize
-                          if i6 != 117#u8
-                          then ok ((false, code), dst)
-                          else
-                            let i7 ← 5#i32 + 1#i32
-                            let code1 ← bstr.bstr_cut code i7
-                            let s1 ← bstr.bstr_splice code1 1#i32 5#i32
-                            let (value2, num2) ← bstr.bstrtoll s1 16#i32
-                            let c2 ← lift (IScalar.hcast .U32 value2)
-                            let b2 ← core.slice.Slice.is_empty num2
-                            if b2
-                            then
-                              if c2 < 56320#u32
-                              then ok ((false, code1), dst)
-                              else
-                                if c2 > 57343#u32
-                                then ok ((false, code1), dst)
-                                else
-                                  let i8 ← c - 55296#u32
-                                  let i9 ← i8 <<< 10#i32
-                                  let i10 ← i9 + 65536#u32
-                                  let i11 ← c2 - 56320#u32
-                                  let c1 ← i10 + i11
-                                  let dst1 ←
-                                    common.mp_append_utf8_bstr dst c1
-                                  let s2 ← bstr.bstr_cut code1 5#i32
-                                  ok ((true, s2), dst1)
-                            else ok ((false, code1), dst)
-                    else
-                      let dst1 ← common.mp_append_utf8_bstr dst c
-                      let s1 ← bstr.bstr_cut code 5#i32
-                      ok ((true, s1), dst1)
-                  else
-                    let dst1 ← common.mp_append_utf8_bstr dst c
-                    let s1 ← bstr.bstr_cut code 5#i32
-                    ok ((true, s1), dst1)
-              else ok ((false, code), dst)
+            then common.parse_unicode_escape dst code
             else ok ((false, code), dst)
           else ok ((false, code), dst)
       else
@@ -3546,70 +3469,12 @@ def common.mp_parse_escape
         then
           let i1 := Slice.len code
           if i1 >= 5#usize
-          then
-            let s ← bstr.bstr_splice code 1#i32 5#i32
-            let (value, num) ← bstr.bstrtoll s 16#i32
-            let c ← lift (IScalar.hcast .U32 value)
-            let b1 ← core.slice.Slice.is_empty num
-            if b1
-            then
-              if c > 1114111#u32
-              then ok ((false, code), dst)
-              else
-                if c >= 55296#u32
-                then
-                  if c <= 56319#u32
-                  then
-                    let i2 := Slice.len code
-                    let i3 ← 5#usize + 6#usize
-                    if i2 < i3
-                    then ok ((false, code), dst)
-                    else
-                      let i4 ← Slice.index_usize code 5#usize
-                      if i4 != 92#u8
-                      then ok ((false, code), dst)
-                      else
-                        let i5 ← Slice.index_usize code 6#usize
-                        if i5 != 117#u8
-                        then ok ((false, code), dst)
-                        else
-                          let i6 ← 5#i32 + 1#i32
-                          let code1 ← bstr.bstr_cut code i6
-                          let s1 ← bstr.bstr_splice code1 1#i32 5#i32
-                          let (value2, num2) ← bstr.bstrtoll s1 16#i32
-                          let c2 ← lift (IScalar.hcast .U32 value2)
-                          let b2 ← core.slice.Slice.is_empty num2
-                          if b2
-                          then
-                            if c2 < 56320#u32
-                            then ok ((false, code1), dst)
-                            else
-                              if c2 > 57343#u32
-                              then ok ((false, code1), dst)
-                              else
-                                let i7 ← c - 55296#u32
-                                let i8 ← i7 <<< 10#i32
-                                let i9 ← i8 + 65536#u32
-                                let i10 ← c2 - 56320#u32
-                                let c1 ← i9 + i10
-                                let dst1 ← common.mp_append_utf8_bstr dst c1
-                                let s2 ← bstr.bstr_cut code1 5#i32
-                                ok ((true, s2), dst1)
-                          else ok ((false, code1), dst)
-                  else
-                    let dst1 ← common.mp_append_utf8_bstr dst c
-                    let s1 ← bstr.bstr_cut code 5#i32
-                    ok ((true, s1), dst1)
-                else
-                  let dst1 ← common.mp_append_utf8_bstr dst c
-                  let s1 ← bstr.bstr_cut code 5#i32
-                  ok ((true, s1), dst1)
-            else ok ((false, code), dst)
+          then common.parse_unicode_escape dst code
           else ok ((false, code), dst)
         else ok ((false, code), dst)
 
 /-- [rmpv_misc::common::mp_append_escaped_string]: loop 0:
-    Source: 'crates/misc/src/common.rs', lines 119:4-135:5
+    Source: 'crates/misc/src/common.rs', lines 142:4-158:5
     Visibility: public -/
 @[rust_loop]
 def common.mp_append_escaped_string_loop
@@ -3647,7 +3512,7 @@ def common.mp_append_escaped_string_loop
 partial_fixpoint
 
 /-- [rmpv_misc::common::mp_append_escaped_string]:
-    Source: 'crates/misc/src/common.rs', lines 112:0-142:1
+    Source: 'crates/misc/src/common.rs', lines 135:0-165:1
     Visibility: public -/
 def common.mp_append_escaped_string
   (dst : alloc.vec.Vec Std.U8) (src : Slice Std.U8) :
@@ -3799,117 +3664,247 @@ axiom cprintf.is_digit : Std.U8 → Result Bool
 axiom cprintf.Args : Type
 
 /-- [rmpv_misc::cprintf::parse_spec]:
-    Source: 'crates/misc/src/cprintf.rs', lines 342:0-434:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 342:0-362:1 -/
 axiom cprintf.parse_spec
   :
   Slice Std.U8 → Std.Usize → Std.Usize → cprintf.Args → Result
     ((core.result.Result cprintf.Spec cprintf.PrintfError) × Std.Usize ×
     cprintf.Args)
 
+/-- [rmpv_misc::cprintf::parse_flags]:
+    Source: 'crates/misc/src/cprintf.rs', lines 365:0-383:1 -/
+axiom cprintf.parse_flags
+  :
+  Slice Std.U8 → Std.Usize → Std.Usize → cprintf.Spec → Result
+    ((core.result.Result Unit cprintf.PrintfError) × Std.Usize ×
+    cprintf.Spec)
+
+/-- [rmpv_misc::cprintf::star_digits]:
+    Source: 'crates/misc/src/cprintf.rs', lines 387:0-393:1 -/
+axiom cprintf.star_digits
+  : Slice Std.U8 → Std.Usize → Std.Usize → Result cprintf.PrintfError
+
+/-- [rmpv_misc::cprintf::parse_width]:
+    Source: 'crates/misc/src/cprintf.rs', lines 396:0-425:1 -/
+axiom cprintf.parse_width
+  :
+  Slice Std.U8 → Std.Usize → Std.Usize → cprintf.Args → cprintf.Spec
+    → Result ((core.result.Result Unit cprintf.PrintfError) × Std.Usize ×
+    cprintf.Args × cprintf.Spec)
+
+/-- [rmpv_misc::cprintf::parse_precision]:
+    Source: 'crates/misc/src/cprintf.rs', lines 429:0-453:1 -/
+axiom cprintf.parse_precision
+  :
+  Slice Std.U8 → Std.Usize → Std.Usize → cprintf.Args → cprintf.Spec
+    → Result ((core.result.Result Unit cprintf.PrintfError) × Std.Usize ×
+    cprintf.Args × cprintf.Spec)
+
 /-- [rmpv_misc::cprintf::parse_length]:
-    Source: 'crates/misc/src/cprintf.rs', lines 439:0-479:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 458:0-498:1 -/
 axiom cprintf.parse_length
   :
   Slice Std.U8 → Std.Usize → Std.Usize → Result ((core.result.Result
     (cprintf.Length × Std.U8) cprintf.PrintfError) × Std.Usize)
 
 /-- [rmpv_misc::cprintf::conversion]:
-    Source: 'crates/misc/src/cprintf.rs', lines 483:0-584:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 502:0-567:1 -/
 axiom cprintf.conversion
   :
   Slice Std.U8 → Std.Usize → Std.Usize → cprintf.Args → cprintf.Out →
     Result ((core.result.Result Unit cprintf.PrintfError) × Std.Usize ×
     cprintf.Args × cprintf.Out)
 
+/-- [rmpv_misc::cprintf::admit]:
+    Source: 'crates/misc/src/cprintf.rs', lines 571:0-586:1 -/
+axiom cprintf.admit
+  :
+  Std.U8 → Std.U8 → Std.Usize → Result (core.result.Result Unit
+    cprintf.PrintfError)
+
+/-- [rmpv_misc::cprintf::pointer]:
+    Source: 'crates/misc/src/cprintf.rs', lines 589:0-602:1 -/
+axiom cprintf.pointer
+  : cprintf.Out → cprintf.Spec → Std.Usize → Result cprintf.Out
+
+/-- [rmpv_misc::cprintf::character]:
+    Source: 'crates/misc/src/cprintf.rs', lines 605:0-614:1 -/
+axiom cprintf.character
+  : cprintf.Out → cprintf.Spec → Std.U8 → Result cprintf.Out
+
 /-- [rmpv_misc::cprintf::itoa]:
-    Source: 'crates/misc/src/cprintf.rs', lines 587:0-603:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 617:0-633:1 -/
 axiom cprintf.itoa
   : Std.U64 → Std.U64 → Bool → Result (alloc.vec.Vec Std.U8)
 
+/-- [rmpv_misc::cprintf::sign_char]:
+    Source: 'crates/misc/src/cprintf.rs', lines 637:0-647:1 -/
+axiom cprintf.sign_char : cprintf.Spec → Bool → Result (Option Std.U8)
+
+/-- [rmpv_misc::cprintf::Number]
+    Source: 'crates/misc/src/cprintf.rs', lines 650:0-659:1 -/
+axiom cprintf.Number : Type
+
 /-- [rmpv_misc::cprintf::integer]:
-    Source: 'crates/misc/src/cprintf.rs', lines 607:0-687:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 663:0-693:1 -/
 axiom cprintf.integer
   :
   cprintf.Out → cprintf.Spec → Std.U64 → Bool → Std.U64 → Result
     cprintf.Out
 
+/-- [rmpv_misc::cprintf::integer_left]:
+    Source: 'crates/misc/src/cprintf.rs', lines 696:0-717:1 -/
+axiom cprintf.integer_left
+  : cprintf.Out → cprintf.Spec → cprintf.Number → Result cprintf.Out
+
+/-- [rmpv_misc::cprintf::integer_right]:
+    Source: 'crates/misc/src/cprintf.rs', lines 720:0-748:1 -/
+axiom cprintf.integer_right
+  : cprintf.Out → cprintf.Spec → cprintf.Number → Result cprintf.Out
+
 /-- [rmpv_misc::cprintf::string]:
-    Source: 'crates/misc/src/cprintf.rs', lines 690:0-715:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 751:0-776:1 -/
 axiom cprintf.string
   :
   cprintf.Out → cprintf.Spec → Option (Slice Std.U8) → Result cprintf.Out
 
 /-- [rmpv_misc::cprintf::SIGN_BIT]
-    Source: 'crates/misc/src/cprintf.rs', lines 717:0-717:30 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 778:0-778:30 -/
 axiom cprintf.SIGN_BIT : Result Std.U64
 
 /-- [rmpv_misc::cprintf::EXP_MASK]
-    Source: 'crates/misc/src/cprintf.rs', lines 718:0-718:44 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 779:0-779:44 -/
 axiom cprintf.EXP_MASK : Result Std.U64
 
 /-- [rmpv_misc::cprintf::MANT_MASK]
-    Source: 'crates/misc/src/cprintf.rs', lines 719:0-719:37 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 780:0-780:37 -/
 axiom cprintf.MANT_MASK : Result Std.U64
 
 /-- [rmpv_misc::cprintf::MAX_FRAC_DIGITS]
-    Source: 'crates/misc/src/cprintf.rs', lines 723:0-723:34 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 784:0-784:34 -/
 axiom cprintf.MAX_FRAC_DIGITS : Result Std.I64
 
 /-- [rmpv_misc::cprintf::MAX_SIG_DIGITS]
-    Source: 'crates/misc/src/cprintf.rs', lines 725:0-725:32 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 786:0-786:32 -/
 axiom cprintf.MAX_SIG_DIGITS : Result Std.I64
 
 /-- [rmpv_misc::cprintf::special]:
-    Source: 'crates/misc/src/cprintf.rs', lines 729:0-749:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 790:0-807:1 -/
 axiom cprintf.special
   :
   cprintf.Out → cprintf.Spec → Bool → Array Std.U8 3#usize → Result
     cprintf.Out
 
 /-- [rmpv_misc::cprintf::special_word]:
-    Source: 'crates/misc/src/cprintf.rs', lines 751:0-761:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 809:0-819:1 -/
 axiom cprintf.special_word
   : cprintf.Spec → Std.U64 → Result (Option (Array Std.U8 3#usize))
 
 /-- [rmpv_misc::cprintf::fixed_digits]:
-    Source: 'crates/misc/src/cprintf.rs', lines 767:0-772:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 825:0-830:1 -/
 axiom cprintf.fixed_digits
   : Std.U64 → Std.I64 → Result ((alloc.vec.Vec Std.U8) × Std.I64)
 
 /-- [rmpv_misc::cprintf::exp_digits]:
-    Source: 'crates/misc/src/cprintf.rs', lines 777:0-785:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 835:0-843:1 -/
 axiom cprintf.exp_digits
   :
   Std.U64 → Std.I64 → Result ((alloc.vec.Vec Std.U8) × Std.I64 × Std.I64)
 
 /-- [rmpv_misc::cprintf::exponent_text]:
-    Source: 'crates/misc/src/cprintf.rs', lines 788:0-796:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 846:0-854:1 -/
 axiom cprintf.exponent_text
   : Std.U8 → Std.I64 → Result (alloc.vec.Vec Std.U8)
 
+/-- [rmpv_misc::cprintf::FloatText]
+    Source: 'crates/misc/src/cprintf.rs', lines 858:0-862:1 -/
+axiom cprintf.FloatText : Type
+
 /-- [rmpv_misc::cprintf::float]:
-    Source: 'crates/misc/src/cprintf.rs', lines 799:0-901:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 865:0-879:1 -/
 axiom cprintf.float
   : cprintf.Out → cprintf.Spec → Std.U64 → Result cprintf.Out
 
+/-- [rmpv_misc::cprintf::float_fixed]:
+    Source: 'crates/misc/src/cprintf.rs', lines 882:0-893:1 -/
+axiom cprintf.float_fixed
+  : cprintf.Spec → Std.U64 → Result cprintf.FloatText
+
+/-- [rmpv_misc::cprintf::float_exp]:
+    Source: 'crates/misc/src/cprintf.rs', lines 896:0-909:1 -/
+axiom cprintf.float_exp : cprintf.Spec → Std.U64 → Result cprintf.FloatText
+
+/-- [rmpv_misc::cprintf::float_general]:
+    Source: 'crates/misc/src/cprintf.rs', lines 913:0-946:1 -/
+axiom cprintf.float_general
+  : cprintf.Spec → Std.U64 → Result cprintf.FloatText
+
+/-- [rmpv_misc::cprintf::general_alt]:
+    Source: 'crates/misc/src/cprintf.rs', lines 949:0-961:1 -/
+axiom cprintf.general_alt
+  :
+  cprintf.FloatText → Std.U64 → Std.I64 → Std.I64 → Result
+    cprintf.FloatText
+
+/-- [rmpv_misc::cprintf::trim_fraction]:
+    Source: 'crates/misc/src/cprintf.rs', lines 965:0-975:1 -/
+axiom cprintf.trim_fraction
+  : alloc.vec.Vec Std.U8 → Result (alloc.vec.Vec Std.U8)
+
+/-- [rmpv_misc::cprintf::float_write]:
+    Source: 'crates/misc/src/cprintf.rs', lines 978:0-1003:1 -/
+axiom cprintf.float_write
+  :
+  cprintf.Out → cprintf.Spec → Bool → cprintf.FloatText → Result
+    cprintf.Out
+
 /-- [rmpv_misc::cprintf::hex_increment]:
-    Source: 'crates/misc/src/cprintf.rs', lines 905:0-921:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 1007:0-1023:1 -/
 axiom cprintf.hex_increment
   : Slice Std.U8 → Std.U8 → Result (Bool × (Slice Std.U8))
 
+/-- [rmpv_misc::cprintf::HexDigits]
+    Source: 'crates/misc/src/cprintf.rs', lines 1028:0-1033:1 -/
+axiom cprintf.HexDigits : Type
+
 /-- [rmpv_misc::cprintf::float_hex]:
-    Source: 'crates/misc/src/cprintf.rs', lines 924:0-1023:1 -/
+    Source: 'crates/misc/src/cprintf.rs', lines 1036:0-1047:1 -/
 axiom cprintf.float_hex
   : cprintf.Out → cprintf.Spec → Std.U64 → Result cprintf.Out
 
+/-- [rmpv_misc::cprintf::hex_exponent]:
+    Source: 'crates/misc/src/cprintf.rs', lines 1051:0-1063:1 -/
+axiom cprintf.hex_exponent : Std.I64 → Bool → Result (Std.I64 × Bool)
+
+/-- [rmpv_misc::cprintf::hex_digits]:
+    Source: 'crates/misc/src/cprintf.rs', lines 1067:0-1098:1 -/
+axiom cprintf.hex_digits
+  : cprintf.Spec → Std.U64 → Std.I64 → Result cprintf.HexDigits
+
+/-- [rmpv_misc::cprintf::hex_rounds_away]:
+    Source: 'crates/misc/src/cprintf.rs', lines 1102:0-1112:1 -/
+axiom cprintf.hex_rounds_away : cprintf.HexDigits → Result Bool
+
+/-- [rmpv_misc::cprintf::hex_number]:
+    Source: 'crates/misc/src/cprintf.rs', lines 1116:0-1126:1 -/
+axiom cprintf.hex_number
+  : cprintf.Out → cprintf.HexDigits → Bool → Result cprintf.Out
+
+/-- [rmpv_misc::cprintf::hex_write]:
+    Source: 'crates/misc/src/cprintf.rs', lines 1129:0-1167:1 -/
+axiom cprintf.hex_write
+  :
+  cprintf.Out → cprintf.Spec → Bool → cprintf.HexDigits → Std.I64 →
+    Bool → Result cprintf.Out
+
 /-- [rmpv_misc::ctype::mp_isprint]:
-    Source: 'crates/misc/src/ctype.rs', lines 8:0-10:1
+    Source: 'crates/misc/src/ctype.rs', lines 9:0-11:1
     Visibility: public -/
 def ctype.mp_isprint (c : Std.U8) : Result Bool := do
   ok (c >= 32#u8)
 
 /-- [rmpv_misc::ctype::mp_islower]:
-    Source: 'crates/misc/src/ctype.rs', lines 23:0-25:1
+    Source: 'crates/misc/src/ctype.rs', lines 27:0-29:1
     Visibility: public -/
 def ctype.mp_islower (c : Std.U8) : Result Bool := do
   if c >= 97#u8
@@ -3917,7 +3912,7 @@ def ctype.mp_islower (c : Std.U8) : Result Bool := do
   else ok false
 
 /-- [rmpv_misc::ctype::mp_isdigit]:
-    Source: 'crates/misc/src/ctype.rs', lines 28:0-30:1
+    Source: 'crates/misc/src/ctype.rs', lines 33:0-35:1
     Visibility: public -/
 def ctype.mp_isdigit (c : Std.U8) : Result Bool := do
   if c >= 48#u8
@@ -3925,7 +3920,7 @@ def ctype.mp_isdigit (c : Std.U8) : Result Bool := do
   else ok false
 
 /-- [rmpv_misc::ctype::mp_isalpha]:
-    Source: 'crates/misc/src/ctype.rs', lines 33:0-35:1
+    Source: 'crates/misc/src/ctype.rs', lines 39:0-41:1
     Visibility: public -/
 def ctype.mp_isalpha (c : Std.U8) : Result Bool := do
   let b ← ctype.mp_isupper c
@@ -3934,7 +3929,7 @@ def ctype.mp_isalpha (c : Std.U8) : Result Bool := do
   else ctype.mp_islower c
 
 /-- [rmpv_misc::ctype::mp_isalnum]:
-    Source: 'crates/misc/src/ctype.rs', lines 38:0-40:1
+    Source: 'crates/misc/src/ctype.rs', lines 45:0-47:1
     Visibility: public -/
 def ctype.mp_isalnum (c : Std.U8) : Result Bool := do
   let b ← ctype.mp_isalpha c
@@ -3943,7 +3938,7 @@ def ctype.mp_isalnum (c : Std.U8) : Result Bool := do
   else ctype.mp_isdigit c
 
 /-- [rmpv_misc::ctype::mp_toupper]:
-    Source: 'crates/misc/src/ctype.rs', lines 48:0-50:1
+    Source: 'crates/misc/src/ctype.rs', lines 57:0-59:1
     Visibility: public -/
 def ctype.mp_toupper (c : Std.U8) : Result Std.U8 := do
   let b ← ctype.mp_islower c
@@ -4528,16 +4523,16 @@ def hash.mp_hash_to_bstr
 @[global_simps, irreducible] def io_utils.EINVAL : Std.I32 := 22#i32
 
 /-- [rmpv_misc::io_utils::EEXIST]
-    Source: 'crates/misc/src/io_utils.rs', lines 12:0-12:27
+    Source: 'crates/misc/src/io_utils.rs', lines 13:0-13:27
     Visibility: public -/
 @[global_simps, irreducible] def io_utils.EEXIST : Std.I32 := 17#i32
 
 /-- [rmpv_misc::io_utils::O_CLOEXEC]
-    Source: 'crates/misc/src/io_utils.rs', lines 14:0-14:35 -/
+    Source: 'crates/misc/src/io_utils.rs', lines 15:0-15:35 -/
 @[global_simps, irreducible] def io_utils.O_CLOEXEC : Std.I32 := 524288#i32
 
 /-- [rmpv_misc::io_utils::mkostemps_name]: loop 0:
-    Source: 'crates/misc/src/io_utils.rs', lines 26:4-31:5
+    Source: 'crates/misc/src/io_utils.rs', lines 27:4-32:5
     Visibility: public -/
 @[rust_loop]
 def io_utils.mkostemps_name_loop0
@@ -4562,7 +4557,7 @@ def io_utils.mkostemps_name_loop0
 partial_fixpoint
 
 /-- [rmpv_misc::io_utils::mkostemps_name]: loop 1:
-    Source: 'crates/misc/src/io_utils.rs', lines 35:4-38:5
+    Source: 'crates/misc/src/io_utils.rs', lines 36:4-39:5
     Visibility: public -/
 @[rust_loop]
 def io_utils.mkostemps_name_loop1
@@ -4582,7 +4577,7 @@ def io_utils.mkostemps_name_loop1
 partial_fixpoint
 
 /-- [rmpv_misc::io_utils::mkostemps_name]:
-    Source: 'crates/misc/src/io_utils.rs', lines 22:0-40:1
+    Source: 'crates/misc/src/io_utils.rs', lines 23:0-41:1
     Visibility: public -/
 def io_utils.mkostemps_name (v : Std.U64) : Result (Array Std.U8 6#usize) := do
   let digits := Array.repeat 16#usize 48#u8
@@ -4594,7 +4589,7 @@ def io_utils.mkostemps_name (v : Std.U64) : Result (Array Std.U8 6#usize) := do
   io_utils.mkostemps_name_loop1 digits1 width out 0#usize
 
 /-- [rmpv_misc::random::rotl_u64]:
-    Source: 'crates/misc/src/random.rs', lines 18:0-20:1
+    Source: 'crates/misc/src/random.rs', lines 19:0-21:1
     Visibility: public -/
 def random.rotl_u64 (x : Std.U64) (k : Std.I32) : Result Std.U64 := do
   let i ← x <<< k
@@ -4603,13 +4598,13 @@ def random.rotl_u64 (x : Std.U64) (k : Std.I32) : Result Std.U64 := do
   ok (i ||| i2)
 
 /-- [rmpv_misc::random::MpRandState]
-    Source: 'crates/misc/src/random.rs', lines 12:0-14:1
+    Source: 'crates/misc/src/random.rs', lines 12:0-15:1
     Visibility: public -/
 structure random.MpRandState where
   v : Array Std.U64 4#usize
 
 /-- [rmpv_misc::random::mp_rand_next]:
-    Source: 'crates/misc/src/random.rs', lines 58:0-70:1
+    Source: 'crates/misc/src/random.rs', lines 59:0-71:1
     Visibility: public -/
 def random.mp_rand_next
   (s : random.MpRandState) : Result (Std.U64 × random.MpRandState) := do
@@ -4650,7 +4645,7 @@ axiom os.open_exclusive
   Slice Std.U8 → Std.I32 → Result (core.result.Result std.fs.File Std.I32)
 
 /-- [rmpv_misc::io_utils::mp_mkostemps_with]: loop 0:
-    Source: 'crates/misc/src/io_utils.rs', lines 68:4-85:5
+    Source: 'crates/misc/src/io_utils.rs', lines 69:4-86:5
     Visibility: public -/
 @[rust_loop]
 def io_utils.mp_mkostemps_with_loop
@@ -4695,7 +4690,7 @@ def io_utils.mp_mkostemps_with_loop
 partial_fixpoint
 
 /-- [rmpv_misc::io_utils::mp_mkostemps_with]:
-    Source: 'crates/misc/src/io_utils.rs', lines 48:0-88:1
+    Source: 'crates/misc/src/io_utils.rs', lines 49:0-89:1
     Visibility: public -/
 def io_utils.mp_mkostemps_with
   (template : Slice Std.U8) (suffixlen : Std.I32) (flags : Std.I32)
@@ -4724,7 +4719,7 @@ def io_utils.mp_mkostemps_with
         (core.result.Result.Err io_utils.EEXIST) false 0#u64
 
 /-- [rmpv_misc::random::splitmix64]:
-    Source: 'crates/misc/src/random.rs', lines 23:0-29:1
+    Source: 'crates/misc/src/random.rs', lines 24:0-30:1
     Visibility: public -/
 def random.splitmix64 (x : Std.U64) : Result (Std.U64 × Std.U64) := do
   let x1 ← lift (core.num.U64.wrapping_add x 11400714819323198485#u64)
@@ -4739,7 +4734,7 @@ def random.splitmix64 (x : Std.U64) : Result (Std.U64 × Std.U64) := do
   ok (i5, x1)
 
 /-- [rmpv_misc::random::mp_rand_seed_from]: loop 0:
-    Source: 'crates/misc/src/random.rs', lines 38:4-41:5
+    Source: 'crates/misc/src/random.rs', lines 39:4-42:5
     Visibility: public -/
 @[rust_loop]
 def random.mp_rand_seed_from_loop
@@ -4756,7 +4751,7 @@ def random.mp_rand_seed_from_loop
 partial_fixpoint
 
 /-- [rmpv_misc::random::mp_rand_seed_from]:
-    Source: 'crates/misc/src/random.rs', lines 33:0-43:1
+    Source: 'crates/misc/src/random.rs', lines 34:0-44:1
     Visibility: public -/
 def random.mp_rand_seed_from (seed : Std.U64) : Result random.MpRandState := do
   let a := Array.repeat 4#usize 0#u64
@@ -4765,17 +4760,17 @@ def random.mp_rand_seed_from (seed : Std.U64) : Result random.MpRandState := do
   ok { v := a2 }
 
 /-- [rmpv_misc::os::clock_seed]:
-    Source: 'crates/misc/src/os.rs', lines 131:0-138:1
+    Source: 'crates/misc/src/os.rs', lines 129:0-136:1
     Visibility: public -/
 axiom os.clock_seed : Result Std.U64
 
 /-- [rmpv_misc::os::random_state]:
-    Source: 'crates/misc/src/os.rs', lines 114:0-126:1
+    Source: 'crates/misc/src/os.rs', lines 114:0-124:1
     Visibility: public -/
 axiom os.random_state : Result (Option (Array Std.U64 4#usize))
 
 /-- [rmpv_misc::random::mp_rand_seed]:
-    Source: 'crates/misc/src/random.rs', lines 47:0-55:1
+    Source: 'crates/misc/src/random.rs', lines 48:0-56:1
     Visibility: public -/
 def random.mp_rand_seed (seed : Std.U64) : Result random.MpRandState := do
   if seed = 0#u64
@@ -4788,7 +4783,7 @@ def random.mp_rand_seed (seed : Std.U64) : Result random.MpRandState := do
   else random.mp_rand_seed_from seed
 
 /-- [rmpv_misc::io_utils::mp_mkostemps]:
-    Source: 'crates/misc/src/io_utils.rs', lines 97:0-100:1
+    Source: 'crates/misc/src/io_utils.rs', lines 98:0-101:1
     Visibility: public -/
 def io_utils.mp_mkostemps
   (template : Slice Std.U8) (suffixlen : Std.I32) (flags : Std.I32) :
@@ -4815,7 +4810,7 @@ axiom os.rename : Slice Std.U8 → Slice Std.U8 → Result Bool
 axiom os.write_and_close : std.fs.File → Slice Std.U8 → Result Bool
 
 /-- [rmpv_misc::io_utils::mp_save_to_file]:
-    Source: 'crates/misc/src/io_utils.rs', lines 105:0-119:1
+    Source: 'crates/misc/src/io_utils.rs', lines 106:0-120:1
     Visibility: public -/
 def io_utils.mp_save_to_file
   (filepath : Slice Std.U8) (data : Slice Std.U8) : Result Bool := do
@@ -4896,7 +4891,7 @@ def json.json_skip_whitespace
 mutual
 
 /-- [rmpv_misc::node::MpvNodeList]
-    Source: 'crates/misc/src/node.rs', lines 21:0-24:1
+    Source: 'crates/misc/src/node.rs', lines 30:0-35:1
     Visibility: public -/
 inductive node.MpvNodeList where
 | mk :
@@ -4905,7 +4900,7 @@ inductive node.MpvNodeList where
   node.MpvNodeList
 
 /-- [rmpv_misc::node::MpvNode]
-    Source: 'crates/misc/src/node.rs', lines 32:0-42:1
+    Source: 'crates/misc/src/node.rs', lines 43:0-61:1
     Visibility: public -/
 @[discriminant isize]
 inductive node.MpvNode where
@@ -5098,8 +5093,233 @@ def json.read_str
       else ok (0#i32, node.MpvNode.String string, src1, pos2)
   else ok ((-1)#i32, dst, src, pos1)
 
+/-- [rmpv_misc::json::read_separator]:
+    Source: 'crates/misc/src/json.rs', lines 105:0-119:1 -/
+def json.read_separator
+  (src : Slice Std.U8) (pos : Std.Usize) (term : Std.U8) (need_comma : Bool) :
+  Result (Std.I32 × Std.Usize)
+  := do
+  let pos1 ← json.eat_ws src pos
+  let (b, pos2) ← json.eat_c src pos1 term
+  if b
+  then ok (1#i32, pos2)
+  else
+    if need_comma
+    then
+      let (b1, pos3) ← json.eat_c src pos2 44#u8
+      if b1
+      then
+        let pos4 ← json.eat_ws src pos3
+        let (b2, pos5) ← json.eat_c src pos4 term
+        if b2
+        then ok (1#i32, pos5)
+        else ok (0#i32, pos5)
+      else ok ((-1)#i32, pos3)
+    else
+      let pos3 ← json.eat_ws src pos2
+      let (b1, pos4) ← json.eat_c src pos3 term
+      if b1
+      then ok (1#i32, pos4)
+      else ok (0#i32, pos4)
+
+/-- [rmpv_misc::json::read_key]:
+    Source: 'crates/misc/src/json.rs', lines 123:0-139:1 -/
+def json.read_key
+  (list : node.MpvNodeList) (src : Slice Std.U8) (pos : Std.Usize) :
+  Result (Std.I32 × node.MpvNodeList × (Slice Std.U8) × Std.Usize)
+  := do
+  let (i, key_node, src1, pos1) ← json.read_id node.MpvNode.None src pos
+  if i < 0#i32
+  then
+    let (i1, key_node1, src2, pos2) ← json.read_str key_node src1 pos1
+    if i1 < 0#i32
+    then ok ((-1)#i32, list, src2, pos2)
+    else
+      let pos3 ← json.eat_ws src2 pos2
+      let (b, pos4) ← json.eat_c src2 pos3 58#u8
+      if b
+      then
+        let pos5 ← json.eat_ws src2 pos4
+        match key_node1 with
+        | node.MpvNode.None => ok (0#i32, list, src2, pos5)
+        | node.MpvNode.String key =>
+          let v ← alloc.vec.Vec.push list.keys key
+          ok (0#i32, node.MpvNodeList.mk list.values v, src2, pos5)
+        | node.MpvNode.Flag _ => ok (0#i32, list, src2, pos5)
+        | node.MpvNode.Int64 _ => ok (0#i32, list, src2, pos5)
+        | node.MpvNode.Double _ => ok (0#i32, list, src2, pos5)
+        | node.MpvNode.NodeArray _ => ok (0#i32, list, src2, pos5)
+        | node.MpvNode.NodeMap _ => ok (0#i32, list, src2, pos5)
+        | node.MpvNode.ByteArray _ => ok (0#i32, list, src2, pos5)
+      else
+        let (b1, pos5) ← json.eat_c src2 pos4 61#u8
+        if b1
+        then
+          let pos6 ← json.eat_ws src2 pos5
+          match key_node1 with
+          | node.MpvNode.None => ok (0#i32, list, src2, pos6)
+          | node.MpvNode.String key =>
+            let v ← alloc.vec.Vec.push list.keys key
+            ok (0#i32, node.MpvNodeList.mk list.values v, src2, pos6)
+          | node.MpvNode.Flag _ => ok (0#i32, list, src2, pos6)
+          | node.MpvNode.Int64 _ => ok (0#i32, list, src2, pos6)
+          | node.MpvNode.Double _ => ok (0#i32, list, src2, pos6)
+          | node.MpvNode.NodeArray _ => ok (0#i32, list, src2, pos6)
+          | node.MpvNode.NodeMap _ => ok (0#i32, list, src2, pos6)
+          | node.MpvNode.ByteArray _ => ok (0#i32, list, src2, pos6)
+        else ok ((-1)#i32, list, src2, pos5)
+  else
+    let pos2 ← json.eat_ws src1 pos1
+    let (b, pos3) ← json.eat_c src1 pos2 58#u8
+    if b
+    then
+      let pos4 ← json.eat_ws src1 pos3
+      match key_node with
+      | node.MpvNode.None => ok (0#i32, list, src1, pos4)
+      | node.MpvNode.String key =>
+        let v ← alloc.vec.Vec.push list.keys key
+        ok (0#i32, node.MpvNodeList.mk list.values v, src1, pos4)
+      | node.MpvNode.Flag _ => ok (0#i32, list, src1, pos4)
+      | node.MpvNode.Int64 _ => ok (0#i32, list, src1, pos4)
+      | node.MpvNode.Double _ => ok (0#i32, list, src1, pos4)
+      | node.MpvNode.NodeArray _ => ok (0#i32, list, src1, pos4)
+      | node.MpvNode.NodeMap _ => ok (0#i32, list, src1, pos4)
+      | node.MpvNode.ByteArray _ => ok (0#i32, list, src1, pos4)
+    else
+      let (b1, pos4) ← json.eat_c src1 pos3 61#u8
+      if b1
+      then
+        let pos5 ← json.eat_ws src1 pos4
+        match key_node with
+        | node.MpvNode.None => ok (0#i32, list, src1, pos5)
+        | node.MpvNode.String key =>
+          let v ← alloc.vec.Vec.push list.keys key
+          ok (0#i32, node.MpvNodeList.mk list.values v, src1, pos5)
+        | node.MpvNode.Flag _ => ok (0#i32, list, src1, pos5)
+        | node.MpvNode.Int64 _ => ok (0#i32, list, src1, pos5)
+        | node.MpvNode.Double _ => ok (0#i32, list, src1, pos5)
+        | node.MpvNode.NodeArray _ => ok (0#i32, list, src1, pos5)
+        | node.MpvNode.NodeMap _ => ok (0#i32, list, src1, pos5)
+        | node.MpvNode.ByteArray _ => ok (0#i32, list, src1, pos5)
+      else ok ((-1)#i32, list, src1, pos4)
+
+/-- [rmpv_misc::json::read_entry_head]:
+    Source: 'crates/misc/src/json.rs', lines 143:0-158:1 -/
+def json.read_entry_head
+  (list : node.MpvNodeList) (src : Slice Std.U8) (pos : Std.Usize)
+  (term : Std.U8) (is_obj : Bool) :
+  Result (Std.I32 × node.MpvNodeList × (Slice Std.U8) × Std.Usize)
+  := do
+  let b ← alloc.vec.Vec.is_empty list.values
+  let (sep, pos1) ← json.read_separator src pos term (¬ b)
+  if sep != 0#i32
+  then ok (sep, list, src, pos1)
+  else
+    if is_obj
+    then
+      let (i, list1, src1, pos2) ← json.read_key list src pos1
+      if i < 0#i32
+      then ok ((-1)#i32, list1, src1, pos2)
+      else ok (0#i32, list1, src1, pos2)
+    else ok (0#i32, list, src, pos1)
+
+/-- [rmpv_misc::json::parse_literal]:
+    Source: 'crates/misc/src/json.rs', lines 220:0-238:1 -/
+def json.parse_literal
+  (dst : node.MpvNode) (src : Slice Std.U8) (pos : Std.Usize) (c : Std.U8) :
+  Result (Std.I32 × node.MpvNode × Std.Usize)
+  := do
+  let i := Slice.len src
+  let i1 ← lift (core.cmp.impls.OrdUsize.min pos i)
+  let here ←
+    core.slice.index.Slice.index
+      (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) src
+      { start := i1 }
+  if c = 110#u8
+  then
+    let s ←
+      lift (Array.to_slice
+        (Array.make 4#usize [ 110#u8, 117#u8, 108#u8, 108#u8 ]))
+    let i2 ← clib.strncmp here s 4#usize
+    if i2 = 0#i32
+    then let pos1 ← pos + 4#usize
+         ok (0#i32, node.MpvNode.None, pos1)
+    else
+      if c = 116#u8
+      then
+        let s1 ←
+          lift (Array.to_slice
+            (Array.make 4#usize [ 116#u8, 114#u8, 117#u8, 101#u8 ]))
+        let i3 ← clib.strncmp here s1 4#usize
+        if i3 = 0#i32
+        then
+          let pos1 ← pos + 4#usize
+          ok (0#i32, node.MpvNode.Flag 1#i32, pos1)
+        else
+          if c = 102#u8
+          then
+            let s2 ←
+              lift (Array.to_slice
+                (Array.make 5#usize [ 102#u8, 97#u8, 108#u8, 115#u8, 101#u8 ]))
+            let i4 ← clib.strncmp here s2 5#usize
+            if i4 = 0#i32
+            then
+              let pos1 ← pos + 5#usize
+              ok (0#i32, node.MpvNode.Flag 0#i32, pos1)
+            else ok ((-1)#i32, dst, pos)
+          else ok ((-1)#i32, dst, pos)
+      else
+        if c = 102#u8
+        then
+          let s1 ←
+            lift (Array.to_slice
+              (Array.make 5#usize [ 102#u8, 97#u8, 108#u8, 115#u8, 101#u8 ]))
+          let i3 ← clib.strncmp here s1 5#usize
+          if i3 = 0#i32
+          then
+            let pos1 ← pos + 5#usize
+            ok (0#i32, node.MpvNode.Flag 0#i32, pos1)
+          else ok ((-1)#i32, dst, pos)
+        else ok ((-1)#i32, dst, pos)
+  else
+    if c = 116#u8
+    then
+      let s ←
+        lift (Array.to_slice
+          (Array.make 4#usize [ 116#u8, 114#u8, 117#u8, 101#u8 ]))
+      let i2 ← clib.strncmp here s 4#usize
+      if i2 = 0#i32
+      then let pos1 ← pos + 4#usize
+           ok (0#i32, node.MpvNode.Flag 1#i32, pos1)
+      else
+        if c = 102#u8
+        then
+          let s1 ←
+            lift (Array.to_slice
+              (Array.make 5#usize [ 102#u8, 97#u8, 108#u8, 115#u8, 101#u8 ]))
+          let i3 ← clib.strncmp here s1 5#usize
+          if i3 = 0#i32
+          then
+            let pos1 ← pos + 5#usize
+            ok (0#i32, node.MpvNode.Flag 0#i32, pos1)
+          else ok ((-1)#i32, dst, pos)
+        else ok ((-1)#i32, dst, pos)
+    else
+      if c = 102#u8
+      then
+        let s ←
+          lift (Array.to_slice
+            (Array.make 5#usize [ 102#u8, 97#u8, 108#u8, 115#u8, 101#u8 ]))
+        let i2 ← clib.strncmp here s 5#usize
+        if i2 = 0#i32
+        then
+          let pos1 ← pos + 5#usize
+          ok (0#i32, node.MpvNode.Flag 0#i32, pos1)
+        else ok ((-1)#i32, dst, pos)
+      else ok ((-1)#i32, dst, pos)
+
 /-- [rmpv_misc::json::parse_number]:
-    Source: 'crates/misc/src/json.rs', lines 162:0-179:1 -/
+    Source: 'crates/misc/src/json.rs', lines 199:0-216:1 -/
 def json.parse_number
   (dst : node.MpvNode) (src : Slice Std.U8) (pos : Std.Usize) :
   Result (Std.I32 × node.MpvNode × Std.Usize)
@@ -5135,7 +5355,7 @@ def json.parse_number
 mutual
 
 /-- [rmpv_misc::json::read_sub]: loop 0:
-    Source: 'crates/misc/src/json.rs', lines 114:4-155:1
+    Source: 'crates/misc/src/json.rs', lines 172:4-192:1
     Visibility: public -/
 @[rust_loop]
 def json.read_sub_loop0
@@ -5145,278 +5365,28 @@ def json.read_sub_loop0
   :
   Result (Std.I32 × node.MpvNode × (Slice Std.U8) × Std.Usize)
   := do
-  let pos1 ← json.eat_ws src pos
-  let (b, pos2) ← json.eat_c src pos1 term
-  if b
+  let (head, list, src1, pos1) ←
+    json.read_entry_head (node.MpvNodeList.mk v v1) src pos term is_obj
+  if head > 0#i32
   then
     if is_obj
-    then ok (0#i32, node.MpvNode.NodeMap (node.MpvNodeList.mk v v1), src, pos2)
-    else
-      ok (0#i32, node.MpvNode.NodeArray (node.MpvNodeList.mk v v1), src, pos2)
+    then ok (0#i32, node.MpvNode.NodeMap list, src1, pos1)
+    else ok (0#i32, node.MpvNode.NodeArray list, src1, pos1)
   else
-    let b1 ← alloc.vec.Vec.is_empty v
-    if b1
-    then
-      let pos3 ← json.eat_ws src pos2
-      let (b2, pos4) ← json.eat_c src pos3 term
-      if b2
-      then
-        if is_obj
-        then
-          ok (0#i32, node.MpvNode.NodeMap (node.MpvNodeList.mk v v1), src,
-            pos4)
-        else
-          ok (0#i32, node.MpvNode.NodeArray (node.MpvNodeList.mk v v1), src,
-            pos4)
-      else
-        if is_obj
-        then
-          let (i, key_node, src1, pos5) ←
-            json.read_id node.MpvNode.None src pos4
-          if i < 0#i32
-          then
-            let (i1, key_node1, src2, pos6) ←
-              json.read_str key_node src1 pos5
-            if i1 < 0#i32
-            then ok ((-1)#i32, dst, src2, pos6)
-            else
-              let pos7 ← json.eat_ws src2 pos6
-              let (b3, pos8) ← json.eat_c src2 pos7 58#u8
-              if b3
-              then
-                let pos9 ← json.eat_ws src2 pos8
-                let v2 ←
-                  match key_node1 with
-                  | node.MpvNode.None => ok v1
-                  | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                  | node.MpvNode.Flag _ => ok v1
-                  | node.MpvNode.Int64 _ => ok v1
-                  | node.MpvNode.Double _ => ok v1
-                  | node.MpvNode.NodeArray _ => ok v1
-                  | node.MpvNode.NodeMap _ => ok v1
-                  | node.MpvNode.ByteArray _ => ok v1
-                let (i2, value, src3, pos10) ←
-                  json.json_parse node.MpvNode.None src2 pos9 max_depth
-                if i2 < 0#i32
-                then ok ((-1)#i32, dst, src3, pos10)
-                else
-                  let v3 ← alloc.vec.Vec.push v value
-                  json.read_sub_loop0 dst src3 pos10 max_depth is_obj term v3
-                    v2
-              else
-                let (b4, pos9) ← json.eat_c src2 pos8 61#u8
-                if b4
-                then
-                  let pos10 ← json.eat_ws src2 pos9
-                  let v2 ←
-                    match key_node1 with
-                    | node.MpvNode.None => ok v1
-                    | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                    | node.MpvNode.Flag _ => ok v1
-                    | node.MpvNode.Int64 _ => ok v1
-                    | node.MpvNode.Double _ => ok v1
-                    | node.MpvNode.NodeArray _ => ok v1
-                    | node.MpvNode.NodeMap _ => ok v1
-                    | node.MpvNode.ByteArray _ => ok v1
-                  let (i2, value, src3, pos11) ←
-                    json.json_parse node.MpvNode.None src2 pos10 max_depth
-                  if i2 < 0#i32
-                  then ok ((-1)#i32, dst, src3, pos11)
-                  else
-                    let v3 ← alloc.vec.Vec.push v value
-                    json.read_sub_loop0 dst src3 pos11 max_depth is_obj term v3
-                      v2
-                else ok ((-1)#i32, dst, src2, pos9)
-          else
-            let pos6 ← json.eat_ws src1 pos5
-            let (b3, pos7) ← json.eat_c src1 pos6 58#u8
-            if b3
-            then
-              let pos8 ← json.eat_ws src1 pos7
-              let v2 ←
-                match key_node with
-                | node.MpvNode.None => ok v1
-                | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                | node.MpvNode.Flag _ => ok v1
-                | node.MpvNode.Int64 _ => ok v1
-                | node.MpvNode.Double _ => ok v1
-                | node.MpvNode.NodeArray _ => ok v1
-                | node.MpvNode.NodeMap _ => ok v1
-                | node.MpvNode.ByteArray _ => ok v1
-              let (i1, value, src2, pos9) ←
-                json.json_parse node.MpvNode.None src1 pos8 max_depth
-              if i1 < 0#i32
-              then ok ((-1)#i32, dst, src2, pos9)
-              else
-                let v3 ← alloc.vec.Vec.push v value
-                json.read_sub_loop0 dst src2 pos9 max_depth is_obj term v3 v2
-            else
-              let (b4, pos8) ← json.eat_c src1 pos7 61#u8
-              if b4
-              then
-                let pos9 ← json.eat_ws src1 pos8
-                let v2 ←
-                  match key_node with
-                  | node.MpvNode.None => ok v1
-                  | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                  | node.MpvNode.Flag _ => ok v1
-                  | node.MpvNode.Int64 _ => ok v1
-                  | node.MpvNode.Double _ => ok v1
-                  | node.MpvNode.NodeArray _ => ok v1
-                  | node.MpvNode.NodeMap _ => ok v1
-                  | node.MpvNode.ByteArray _ => ok v1
-                let (i1, value, src2, pos10) ←
-                  json.json_parse node.MpvNode.None src1 pos9 max_depth
-                if i1 < 0#i32
-                then ok ((-1)#i32, dst, src2, pos10)
-                else
-                  let v3 ← alloc.vec.Vec.push v value
-                  json.read_sub_loop0 dst src2 pos10 max_depth is_obj term v3
-                    v2
-              else ok ((-1)#i32, dst, src1, pos8)
-        else
-          let (i, value, src1, pos5) ←
-            json.json_parse node.MpvNode.None src pos4 max_depth
-          if i < 0#i32
-          then ok ((-1)#i32, dst, src1, pos5)
-          else
-            let v2 ← alloc.vec.Vec.push v value
-            json.read_sub_loop0 dst src1 pos5 max_depth is_obj term v2 v1
+    if head < 0#i32
+    then ok ((-1)#i32, dst, src1, pos1)
     else
-      let (b2, pos3) ← json.eat_c src pos2 44#u8
-      if b2
-      then
-        let pos4 ← json.eat_ws src pos3
-        let (b3, pos5) ← json.eat_c src pos4 term
-        if b3
-        then
-          if is_obj
-          then
-            ok (0#i32, node.MpvNode.NodeMap (node.MpvNodeList.mk v v1), src,
-              pos5)
-          else
-            ok (0#i32, node.MpvNode.NodeArray (node.MpvNodeList.mk v v1), src,
-              pos5)
-        else
-          if is_obj
-          then
-            let (i, key_node, src1, pos6) ←
-              json.read_id node.MpvNode.None src pos5
-            if i < 0#i32
-            then
-              let (i1, key_node1, src2, pos7) ←
-                json.read_str key_node src1 pos6
-              if i1 < 0#i32
-              then ok ((-1)#i32, dst, src2, pos7)
-              else
-                let pos8 ← json.eat_ws src2 pos7
-                let (b4, pos9) ← json.eat_c src2 pos8 58#u8
-                if b4
-                then
-                  let pos10 ← json.eat_ws src2 pos9
-                  let v2 ←
-                    match key_node1 with
-                    | node.MpvNode.None => ok v1
-                    | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                    | node.MpvNode.Flag _ => ok v1
-                    | node.MpvNode.Int64 _ => ok v1
-                    | node.MpvNode.Double _ => ok v1
-                    | node.MpvNode.NodeArray _ => ok v1
-                    | node.MpvNode.NodeMap _ => ok v1
-                    | node.MpvNode.ByteArray _ => ok v1
-                  let (i2, value, src3, pos11) ←
-                    json.json_parse node.MpvNode.None src2 pos10 max_depth
-                  if i2 < 0#i32
-                  then ok ((-1)#i32, dst, src3, pos11)
-                  else
-                    let v3 ← alloc.vec.Vec.push v value
-                    json.read_sub_loop0 dst src3 pos11 max_depth is_obj term v3
-                      v2
-                else
-                  let (b5, pos10) ← json.eat_c src2 pos9 61#u8
-                  if b5
-                  then
-                    let pos11 ← json.eat_ws src2 pos10
-                    let v2 ←
-                      match key_node1 with
-                      | node.MpvNode.None => ok v1
-                      | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                      | node.MpvNode.Flag _ => ok v1
-                      | node.MpvNode.Int64 _ => ok v1
-                      | node.MpvNode.Double _ => ok v1
-                      | node.MpvNode.NodeArray _ => ok v1
-                      | node.MpvNode.NodeMap _ => ok v1
-                      | node.MpvNode.ByteArray _ => ok v1
-                    let (i2, value, src3, pos12) ←
-                      json.json_parse node.MpvNode.None src2 pos11 max_depth
-                    if i2 < 0#i32
-                    then ok ((-1)#i32, dst, src3, pos12)
-                    else
-                      let v3 ← alloc.vec.Vec.push v value
-                      json.read_sub_loop0 dst src3 pos12 max_depth is_obj term
-                        v3 v2
-                  else ok ((-1)#i32, dst, src2, pos10)
-            else
-              let pos7 ← json.eat_ws src1 pos6
-              let (b4, pos8) ← json.eat_c src1 pos7 58#u8
-              if b4
-              then
-                let pos9 ← json.eat_ws src1 pos8
-                let v2 ←
-                  match key_node with
-                  | node.MpvNode.None => ok v1
-                  | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                  | node.MpvNode.Flag _ => ok v1
-                  | node.MpvNode.Int64 _ => ok v1
-                  | node.MpvNode.Double _ => ok v1
-                  | node.MpvNode.NodeArray _ => ok v1
-                  | node.MpvNode.NodeMap _ => ok v1
-                  | node.MpvNode.ByteArray _ => ok v1
-                let (i1, value, src2, pos10) ←
-                  json.json_parse node.MpvNode.None src1 pos9 max_depth
-                if i1 < 0#i32
-                then ok ((-1)#i32, dst, src2, pos10)
-                else
-                  let v3 ← alloc.vec.Vec.push v value
-                  json.read_sub_loop0 dst src2 pos10 max_depth is_obj term v3
-                    v2
-              else
-                let (b5, pos9) ← json.eat_c src1 pos8 61#u8
-                if b5
-                then
-                  let pos10 ← json.eat_ws src1 pos9
-                  let v2 ←
-                    match key_node with
-                    | node.MpvNode.None => ok v1
-                    | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                    | node.MpvNode.Flag _ => ok v1
-                    | node.MpvNode.Int64 _ => ok v1
-                    | node.MpvNode.Double _ => ok v1
-                    | node.MpvNode.NodeArray _ => ok v1
-                    | node.MpvNode.NodeMap _ => ok v1
-                    | node.MpvNode.ByteArray _ => ok v1
-                  let (i1, value, src2, pos11) ←
-                    json.json_parse node.MpvNode.None src1 pos10 max_depth
-                  if i1 < 0#i32
-                  then ok ((-1)#i32, dst, src2, pos11)
-                  else
-                    let v3 ← alloc.vec.Vec.push v value
-                    json.read_sub_loop0 dst src2 pos11 max_depth is_obj term v3
-                      v2
-                else ok ((-1)#i32, dst, src1, pos9)
-          else
-            let (i, value, src1, pos6) ←
-              json.json_parse node.MpvNode.None src pos5 max_depth
-            if i < 0#i32
-            then ok ((-1)#i32, dst, src1, pos6)
-            else
-              let v2 ← alloc.vec.Vec.push v value
-              json.read_sub_loop0 dst src1 pos6 max_depth is_obj term v2 v1
-      else ok ((-1)#i32, dst, src, pos3)
+      let (i, value, src2, pos2) ←
+        json.json_parse node.MpvNode.None src1 pos1 max_depth
+      if i < 0#i32
+      then ok ((-1)#i32, dst, src2, pos2)
+      else
+        let v2 ← alloc.vec.Vec.push list.values value
+        json.read_sub_loop0 dst src2 pos2 max_depth is_obj term v2 list.keys
 partial_fixpoint
 
 /-- [rmpv_misc::json::read_sub]: loop 1:
-    Source: 'crates/misc/src/json.rs', lines 114:4-155:1
+    Source: 'crates/misc/src/json.rs', lines 172:4-192:1
     Visibility: public -/
 @[rust_loop]
 def json.read_sub_loop1
@@ -5426,278 +5396,28 @@ def json.read_sub_loop1
   :
   Result (Std.I32 × node.MpvNode × (Slice Std.U8) × Std.Usize)
   := do
-  let pos1 ← json.eat_ws src pos
-  let (b, pos2) ← json.eat_c src pos1 term
-  if b
+  let (head, list, src1, pos1) ←
+    json.read_entry_head (node.MpvNodeList.mk v v1) src pos term is_obj
+  if head > 0#i32
   then
     if is_obj
-    then ok (0#i32, node.MpvNode.NodeMap (node.MpvNodeList.mk v v1), src, pos2)
-    else
-      ok (0#i32, node.MpvNode.NodeArray (node.MpvNodeList.mk v v1), src, pos2)
+    then ok (0#i32, node.MpvNode.NodeMap list, src1, pos1)
+    else ok (0#i32, node.MpvNode.NodeArray list, src1, pos1)
   else
-    let b1 ← alloc.vec.Vec.is_empty v
-    if b1
-    then
-      let pos3 ← json.eat_ws src pos2
-      let (b2, pos4) ← json.eat_c src pos3 term
-      if b2
-      then
-        if is_obj
-        then
-          ok (0#i32, node.MpvNode.NodeMap (node.MpvNodeList.mk v v1), src,
-            pos4)
-        else
-          ok (0#i32, node.MpvNode.NodeArray (node.MpvNodeList.mk v v1), src,
-            pos4)
-      else
-        if is_obj
-        then
-          let (i, key_node, src1, pos5) ←
-            json.read_id node.MpvNode.None src pos4
-          if i < 0#i32
-          then
-            let (i1, key_node1, src2, pos6) ←
-              json.read_str key_node src1 pos5
-            if i1 < 0#i32
-            then ok ((-1)#i32, dst, src2, pos6)
-            else
-              let pos7 ← json.eat_ws src2 pos6
-              let (b3, pos8) ← json.eat_c src2 pos7 58#u8
-              if b3
-              then
-                let pos9 ← json.eat_ws src2 pos8
-                let v2 ←
-                  match key_node1 with
-                  | node.MpvNode.None => ok v1
-                  | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                  | node.MpvNode.Flag _ => ok v1
-                  | node.MpvNode.Int64 _ => ok v1
-                  | node.MpvNode.Double _ => ok v1
-                  | node.MpvNode.NodeArray _ => ok v1
-                  | node.MpvNode.NodeMap _ => ok v1
-                  | node.MpvNode.ByteArray _ => ok v1
-                let (i2, value, src3, pos10) ←
-                  json.json_parse node.MpvNode.None src2 pos9 max_depth
-                if i2 < 0#i32
-                then ok ((-1)#i32, dst, src3, pos10)
-                else
-                  let v3 ← alloc.vec.Vec.push v value
-                  json.read_sub_loop1 dst src3 pos10 max_depth is_obj term v3
-                    v2
-              else
-                let (b4, pos9) ← json.eat_c src2 pos8 61#u8
-                if b4
-                then
-                  let pos10 ← json.eat_ws src2 pos9
-                  let v2 ←
-                    match key_node1 with
-                    | node.MpvNode.None => ok v1
-                    | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                    | node.MpvNode.Flag _ => ok v1
-                    | node.MpvNode.Int64 _ => ok v1
-                    | node.MpvNode.Double _ => ok v1
-                    | node.MpvNode.NodeArray _ => ok v1
-                    | node.MpvNode.NodeMap _ => ok v1
-                    | node.MpvNode.ByteArray _ => ok v1
-                  let (i2, value, src3, pos11) ←
-                    json.json_parse node.MpvNode.None src2 pos10 max_depth
-                  if i2 < 0#i32
-                  then ok ((-1)#i32, dst, src3, pos11)
-                  else
-                    let v3 ← alloc.vec.Vec.push v value
-                    json.read_sub_loop1 dst src3 pos11 max_depth is_obj term v3
-                      v2
-                else ok ((-1)#i32, dst, src2, pos9)
-          else
-            let pos6 ← json.eat_ws src1 pos5
-            let (b3, pos7) ← json.eat_c src1 pos6 58#u8
-            if b3
-            then
-              let pos8 ← json.eat_ws src1 pos7
-              let v2 ←
-                match key_node with
-                | node.MpvNode.None => ok v1
-                | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                | node.MpvNode.Flag _ => ok v1
-                | node.MpvNode.Int64 _ => ok v1
-                | node.MpvNode.Double _ => ok v1
-                | node.MpvNode.NodeArray _ => ok v1
-                | node.MpvNode.NodeMap _ => ok v1
-                | node.MpvNode.ByteArray _ => ok v1
-              let (i1, value, src2, pos9) ←
-                json.json_parse node.MpvNode.None src1 pos8 max_depth
-              if i1 < 0#i32
-              then ok ((-1)#i32, dst, src2, pos9)
-              else
-                let v3 ← alloc.vec.Vec.push v value
-                json.read_sub_loop1 dst src2 pos9 max_depth is_obj term v3 v2
-            else
-              let (b4, pos8) ← json.eat_c src1 pos7 61#u8
-              if b4
-              then
-                let pos9 ← json.eat_ws src1 pos8
-                let v2 ←
-                  match key_node with
-                  | node.MpvNode.None => ok v1
-                  | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                  | node.MpvNode.Flag _ => ok v1
-                  | node.MpvNode.Int64 _ => ok v1
-                  | node.MpvNode.Double _ => ok v1
-                  | node.MpvNode.NodeArray _ => ok v1
-                  | node.MpvNode.NodeMap _ => ok v1
-                  | node.MpvNode.ByteArray _ => ok v1
-                let (i1, value, src2, pos10) ←
-                  json.json_parse node.MpvNode.None src1 pos9 max_depth
-                if i1 < 0#i32
-                then ok ((-1)#i32, dst, src2, pos10)
-                else
-                  let v3 ← alloc.vec.Vec.push v value
-                  json.read_sub_loop1 dst src2 pos10 max_depth is_obj term v3
-                    v2
-              else ok ((-1)#i32, dst, src1, pos8)
-        else
-          let (i, value, src1, pos5) ←
-            json.json_parse node.MpvNode.None src pos4 max_depth
-          if i < 0#i32
-          then ok ((-1)#i32, dst, src1, pos5)
-          else
-            let v2 ← alloc.vec.Vec.push v value
-            json.read_sub_loop1 dst src1 pos5 max_depth is_obj term v2 v1
+    if head < 0#i32
+    then ok ((-1)#i32, dst, src1, pos1)
     else
-      let (b2, pos3) ← json.eat_c src pos2 44#u8
-      if b2
-      then
-        let pos4 ← json.eat_ws src pos3
-        let (b3, pos5) ← json.eat_c src pos4 term
-        if b3
-        then
-          if is_obj
-          then
-            ok (0#i32, node.MpvNode.NodeMap (node.MpvNodeList.mk v v1), src,
-              pos5)
-          else
-            ok (0#i32, node.MpvNode.NodeArray (node.MpvNodeList.mk v v1), src,
-              pos5)
-        else
-          if is_obj
-          then
-            let (i, key_node, src1, pos6) ←
-              json.read_id node.MpvNode.None src pos5
-            if i < 0#i32
-            then
-              let (i1, key_node1, src2, pos7) ←
-                json.read_str key_node src1 pos6
-              if i1 < 0#i32
-              then ok ((-1)#i32, dst, src2, pos7)
-              else
-                let pos8 ← json.eat_ws src2 pos7
-                let (b4, pos9) ← json.eat_c src2 pos8 58#u8
-                if b4
-                then
-                  let pos10 ← json.eat_ws src2 pos9
-                  let v2 ←
-                    match key_node1 with
-                    | node.MpvNode.None => ok v1
-                    | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                    | node.MpvNode.Flag _ => ok v1
-                    | node.MpvNode.Int64 _ => ok v1
-                    | node.MpvNode.Double _ => ok v1
-                    | node.MpvNode.NodeArray _ => ok v1
-                    | node.MpvNode.NodeMap _ => ok v1
-                    | node.MpvNode.ByteArray _ => ok v1
-                  let (i2, value, src3, pos11) ←
-                    json.json_parse node.MpvNode.None src2 pos10 max_depth
-                  if i2 < 0#i32
-                  then ok ((-1)#i32, dst, src3, pos11)
-                  else
-                    let v3 ← alloc.vec.Vec.push v value
-                    json.read_sub_loop1 dst src3 pos11 max_depth is_obj term v3
-                      v2
-                else
-                  let (b5, pos10) ← json.eat_c src2 pos9 61#u8
-                  if b5
-                  then
-                    let pos11 ← json.eat_ws src2 pos10
-                    let v2 ←
-                      match key_node1 with
-                      | node.MpvNode.None => ok v1
-                      | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                      | node.MpvNode.Flag _ => ok v1
-                      | node.MpvNode.Int64 _ => ok v1
-                      | node.MpvNode.Double _ => ok v1
-                      | node.MpvNode.NodeArray _ => ok v1
-                      | node.MpvNode.NodeMap _ => ok v1
-                      | node.MpvNode.ByteArray _ => ok v1
-                    let (i2, value, src3, pos12) ←
-                      json.json_parse node.MpvNode.None src2 pos11 max_depth
-                    if i2 < 0#i32
-                    then ok ((-1)#i32, dst, src3, pos12)
-                    else
-                      let v3 ← alloc.vec.Vec.push v value
-                      json.read_sub_loop1 dst src3 pos12 max_depth is_obj term
-                        v3 v2
-                  else ok ((-1)#i32, dst, src2, pos10)
-            else
-              let pos7 ← json.eat_ws src1 pos6
-              let (b4, pos8) ← json.eat_c src1 pos7 58#u8
-              if b4
-              then
-                let pos9 ← json.eat_ws src1 pos8
-                let v2 ←
-                  match key_node with
-                  | node.MpvNode.None => ok v1
-                  | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                  | node.MpvNode.Flag _ => ok v1
-                  | node.MpvNode.Int64 _ => ok v1
-                  | node.MpvNode.Double _ => ok v1
-                  | node.MpvNode.NodeArray _ => ok v1
-                  | node.MpvNode.NodeMap _ => ok v1
-                  | node.MpvNode.ByteArray _ => ok v1
-                let (i1, value, src2, pos10) ←
-                  json.json_parse node.MpvNode.None src1 pos9 max_depth
-                if i1 < 0#i32
-                then ok ((-1)#i32, dst, src2, pos10)
-                else
-                  let v3 ← alloc.vec.Vec.push v value
-                  json.read_sub_loop1 dst src2 pos10 max_depth is_obj term v3
-                    v2
-              else
-                let (b5, pos9) ← json.eat_c src1 pos8 61#u8
-                if b5
-                then
-                  let pos10 ← json.eat_ws src1 pos9
-                  let v2 ←
-                    match key_node with
-                    | node.MpvNode.None => ok v1
-                    | node.MpvNode.String key => alloc.vec.Vec.push v1 key
-                    | node.MpvNode.Flag _ => ok v1
-                    | node.MpvNode.Int64 _ => ok v1
-                    | node.MpvNode.Double _ => ok v1
-                    | node.MpvNode.NodeArray _ => ok v1
-                    | node.MpvNode.NodeMap _ => ok v1
-                    | node.MpvNode.ByteArray _ => ok v1
-                  let (i1, value, src2, pos11) ←
-                    json.json_parse node.MpvNode.None src1 pos10 max_depth
-                  if i1 < 0#i32
-                  then ok ((-1)#i32, dst, src2, pos11)
-                  else
-                    let v3 ← alloc.vec.Vec.push v value
-                    json.read_sub_loop1 dst src2 pos11 max_depth is_obj term v3
-                      v2
-                else ok ((-1)#i32, dst, src1, pos9)
-          else
-            let (i, value, src1, pos6) ←
-              json.json_parse node.MpvNode.None src pos5 max_depth
-            if i < 0#i32
-            then ok ((-1)#i32, dst, src1, pos6)
-            else
-              let v2 ← alloc.vec.Vec.push v value
-              json.read_sub_loop1 dst src1 pos6 max_depth is_obj term v2 v1
-      else ok ((-1)#i32, dst, src, pos3)
+      let (i, value, src2, pos2) ←
+        json.json_parse node.MpvNode.None src1 pos1 max_depth
+      if i < 0#i32
+      then ok ((-1)#i32, dst, src2, pos2)
+      else
+        let v2 ← alloc.vec.Vec.push list.values value
+        json.read_sub_loop1 dst src2 pos2 max_depth is_obj term v2 list.keys
 partial_fixpoint
 
 /-- [rmpv_misc::json::read_sub]:
-    Source: 'crates/misc/src/json.rs', lines 103:0-155:1
+    Source: 'crates/misc/src/json.rs', lines 161:0-192:1
     Visibility: public -/
 def json.read_sub
   (dst : node.MpvNode) (src : Slice Std.U8) (pos : Std.Usize)
@@ -5731,7 +5451,7 @@ def json.read_sub
 partial_fixpoint
 
 /-- [rmpv_misc::json::json_parse]:
-    Source: 'crates/misc/src/json.rs', lines 186:0-219:1
+    Source: 'crates/misc/src/json.rs', lines 245:0-267:1
     Visibility: public -/
 def json.json_parse
   (dst : node.MpvNode) (src : Slice Std.U8) (pos : Std.Usize)
@@ -5744,295 +5464,41 @@ def json.json_parse
   else
     let pos1 ← json.eat_ws src pos
     let c ← clib.cstr_at src pos1
-    let i := Slice.len src
-    let i1 ← lift (core.cmp.impls.OrdUsize.min pos1 i)
-    let here ←
-      core.slice.index.Slice.index
-        (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8) src
-        { start := i1 }
     if c = 0#u8
     then ok ((-1)#i32, dst, src, pos1)
     else
-      if c = 110#u8
-      then
-        let s ←
-          lift (Array.to_slice
-            (Array.make 4#usize [ 110#u8, 117#u8, 108#u8, 108#u8 ]))
-        let i2 ← clib.strncmp here s 4#usize
-        if i2 = 0#i32
-        then
-          let pos2 ← pos1 + 4#usize
-          ok (0#i32, node.MpvNode.None, src, pos2)
-        else
-          if c = 116#u8
-          then
-            let s1 ←
-              lift (Array.to_slice
-                (Array.make 4#usize [ 116#u8, 114#u8, 117#u8, 101#u8 ]))
-            let i3 ← clib.strncmp here s1 4#usize
-            if i3 = 0#i32
-            then
-              let pos2 ← pos1 + 4#usize
-              ok (0#i32, node.MpvNode.Flag 1#i32, src, pos2)
-            else
-              if c = 102#u8
-              then
-                let s2 ←
-                  lift (Array.to_slice
-                    (Array.make 5#usize [
-                      102#u8, 97#u8, 108#u8, 115#u8, 101#u8
-                      ]))
-                let i4 ← clib.strncmp here s2 5#usize
-                if i4 = 0#i32
-                then
-                  let pos2 ← pos1 + 5#usize
-                  ok (0#i32, node.MpvNode.Flag 0#i32, src, pos2)
-                else
-                  if c = 34#u8
-                  then json.read_str dst src pos1
-                  else
-                    if c = 91#u8
-                    then json.read_sub dst src pos1 max_depth1
-                    else
-                      if c = 123#u8
-                      then json.read_sub dst src pos1 max_depth1
-                      else
-                        if c = 45#u8
-                        then
-                          let (i5, dst1, pos2) ←
-                            json.parse_number dst src pos1
-                          ok (i5, dst1, src, pos2)
-                        else
-                          if c >= 48#u8
-                          then
-                            if c <= 57#u8
-                            then
-                              let (i5, dst1, pos2) ←
-                                json.parse_number dst src pos1
-                              ok (i5, dst1, src, pos2)
-                            else ok ((-1)#i32, dst, src, pos1)
-                          else ok ((-1)#i32, dst, src, pos1)
-              else
-                if c = 34#u8
-                then json.read_str dst src pos1
-                else
-                  if c = 91#u8
-                  then json.read_sub dst src pos1 max_depth1
-                  else
-                    if c = 123#u8
-                    then json.read_sub dst src pos1 max_depth1
-                    else
-                      if c = 45#u8
-                      then
-                        let (i4, dst1, pos2) ← json.parse_number dst src pos1
-                        ok (i4, dst1, src, pos2)
-                      else
-                        if c >= 48#u8
-                        then
-                          if c <= 57#u8
-                          then
-                            let (i4, dst1, pos2) ←
-                              json.parse_number dst src pos1
-                            ok (i4, dst1, src, pos2)
-                          else ok ((-1)#i32, dst, src, pos1)
-                        else ok ((-1)#i32, dst, src, pos1)
-          else
-            if c = 102#u8
-            then
-              let s1 ←
-                lift (Array.to_slice
-                  (Array.make 5#usize [
-                    102#u8, 97#u8, 108#u8, 115#u8, 101#u8
-                    ]))
-              let i3 ← clib.strncmp here s1 5#usize
-              if i3 = 0#i32
-              then
-                let pos2 ← pos1 + 5#usize
-                ok (0#i32, node.MpvNode.Flag 0#i32, src, pos2)
-              else
-                if c = 34#u8
-                then json.read_str dst src pos1
-                else
-                  if c = 91#u8
-                  then json.read_sub dst src pos1 max_depth1
-                  else
-                    if c = 123#u8
-                    then json.read_sub dst src pos1 max_depth1
-                    else
-                      if c = 45#u8
-                      then
-                        let (i4, dst1, pos2) ← json.parse_number dst src pos1
-                        ok (i4, dst1, src, pos2)
-                      else
-                        if c >= 48#u8
-                        then
-                          if c <= 57#u8
-                          then
-                            let (i4, dst1, pos2) ←
-                              json.parse_number dst src pos1
-                            ok (i4, dst1, src, pos2)
-                          else ok ((-1)#i32, dst, src, pos1)
-                        else ok ((-1)#i32, dst, src, pos1)
-            else
-              if c = 34#u8
-              then json.read_str dst src pos1
-              else
-                if c = 91#u8
-                then json.read_sub dst src pos1 max_depth1
-                else
-                  if c = 123#u8
-                  then json.read_sub dst src pos1 max_depth1
-                  else
-                    if c = 45#u8
-                    then
-                      let (i3, dst1, pos2) ← json.parse_number dst src pos1
-                      ok (i3, dst1, src, pos2)
-                    else
-                      if c >= 48#u8
-                      then
-                        if c <= 57#u8
-                        then
-                          let (i3, dst1, pos2) ←
-                            json.parse_number dst src pos1
-                          ok (i3, dst1, src, pos2)
-                        else ok ((-1)#i32, dst, src, pos1)
-                      else ok ((-1)#i32, dst, src, pos1)
+      if c = 34#u8
+      then json.read_str dst src pos1
       else
-        if c = 116#u8
-        then
-          let s ←
-            lift (Array.to_slice
-              (Array.make 4#usize [ 116#u8, 114#u8, 117#u8, 101#u8 ]))
-          let i2 ← clib.strncmp here s 4#usize
-          if i2 = 0#i32
-          then
-            let pos2 ← pos1 + 4#usize
-            ok (0#i32, node.MpvNode.Flag 1#i32, src, pos2)
-          else
-            if c = 102#u8
-            then
-              let s1 ←
-                lift (Array.to_slice
-                  (Array.make 5#usize [
-                    102#u8, 97#u8, 108#u8, 115#u8, 101#u8
-                    ]))
-              let i3 ← clib.strncmp here s1 5#usize
-              if i3 = 0#i32
-              then
-                let pos2 ← pos1 + 5#usize
-                ok (0#i32, node.MpvNode.Flag 0#i32, src, pos2)
-              else
-                if c = 34#u8
-                then json.read_str dst src pos1
-                else
-                  if c = 91#u8
-                  then json.read_sub dst src pos1 max_depth1
-                  else
-                    if c = 123#u8
-                    then json.read_sub dst src pos1 max_depth1
-                    else
-                      if c = 45#u8
-                      then
-                        let (i4, dst1, pos2) ← json.parse_number dst src pos1
-                        ok (i4, dst1, src, pos2)
-                      else
-                        if c >= 48#u8
-                        then
-                          if c <= 57#u8
-                          then
-                            let (i4, dst1, pos2) ←
-                              json.parse_number dst src pos1
-                            ok (i4, dst1, src, pos2)
-                          else ok ((-1)#i32, dst, src, pos1)
-                        else ok ((-1)#i32, dst, src, pos1)
-            else
-              if c = 34#u8
-              then json.read_str dst src pos1
-              else
-                if c = 91#u8
-                then json.read_sub dst src pos1 max_depth1
-                else
-                  if c = 123#u8
-                  then json.read_sub dst src pos1 max_depth1
-                  else
-                    if c = 45#u8
-                    then
-                      let (i3, dst1, pos2) ← json.parse_number dst src pos1
-                      ok (i3, dst1, src, pos2)
-                    else
-                      if c >= 48#u8
-                      then
-                        if c <= 57#u8
-                        then
-                          let (i3, dst1, pos2) ←
-                            json.parse_number dst src pos1
-                          ok (i3, dst1, src, pos2)
-                        else ok ((-1)#i32, dst, src, pos1)
-                      else ok ((-1)#i32, dst, src, pos1)
+        if c = 91#u8
+        then json.read_sub dst src pos1 max_depth1
         else
-          if c = 102#u8
-          then
-            let s ←
-              lift (Array.to_slice
-                (Array.make 5#usize [ 102#u8, 97#u8, 108#u8, 115#u8, 101#u8 ]))
-            let i2 ← clib.strncmp here s 5#usize
-            if i2 = 0#i32
-            then
-              let pos2 ← pos1 + 5#usize
-              ok (0#i32, node.MpvNode.Flag 0#i32, src, pos2)
-            else
-              if c = 34#u8
-              then json.read_str dst src pos1
-              else
-                if c = 91#u8
-                then json.read_sub dst src pos1 max_depth1
-                else
-                  if c = 123#u8
-                  then json.read_sub dst src pos1 max_depth1
-                  else
-                    if c = 45#u8
-                    then
-                      let (i3, dst1, pos2) ← json.parse_number dst src pos1
-                      ok (i3, dst1, src, pos2)
-                    else
-                      if c >= 48#u8
-                      then
-                        if c <= 57#u8
-                        then
-                          let (i3, dst1, pos2) ←
-                            json.parse_number dst src pos1
-                          ok (i3, dst1, src, pos2)
-                        else ok ((-1)#i32, dst, src, pos1)
-                      else ok ((-1)#i32, dst, src, pos1)
+          if c = 123#u8
+          then json.read_sub dst src pos1 max_depth1
           else
-            if c = 34#u8
-            then json.read_str dst src pos1
+            if c = 45#u8
+            then
+              let (i, dst1, pos2) ← json.parse_number dst src pos1
+              ok (i, dst1, src, pos2)
             else
-              if c = 91#u8
-              then json.read_sub dst src pos1 max_depth1
-              else
-                if c = 123#u8
-                then json.read_sub dst src pos1 max_depth1
+              if c >= 48#u8
+              then
+                if c <= 57#u8
+                then
+                  let (i, dst1, pos2) ← json.parse_number dst src pos1
+                  ok (i, dst1, src, pos2)
                 else
-                  if c = 45#u8
-                  then
-                    let (i2, dst1, pos2) ← json.parse_number dst src pos1
-                    ok (i2, dst1, src, pos2)
-                  else
-                    if c >= 48#u8
-                    then
-                      if c <= 57#u8
-                      then
-                        let (i2, dst1, pos2) ← json.parse_number dst src pos1
-                        ok (i2, dst1, src, pos2)
-                      else ok ((-1)#i32, dst, src, pos1)
-                    else ok ((-1)#i32, dst, src, pos1)
+                  let (i, dst1, pos2) ← json.parse_literal dst src pos1 c
+                  ok (i, dst1, src, pos2)
+              else
+                let (i, dst1, pos2) ← json.parse_literal dst src pos1 c
+                ok (i, dst1, src, pos2)
 partial_fixpoint
 
 end
 
 /-- [rmpv_misc::json::special_escape]:
-    Source: 'crates/misc/src/json.rs', lines 222:0-231:1 -/
+    Source: 'crates/misc/src/json.rs', lines 270:0-279:1 -/
 def json.special_escape (c : Std.U8) : Result Std.U8 := do
   match c with
   | 8#uscalar => ok 98#u8
@@ -6043,7 +5509,7 @@ def json.special_escape (c : Std.U8) : Result Std.U8 := do
   | _ => ok 0#u8
 
 /-- [rmpv_misc::json::hex_digit]:
-    Source: 'crates/misc/src/json.rs', lines 234:0-236:1 -/
+    Source: 'crates/misc/src/json.rs', lines 282:0-284:1 -/
 def json.hex_digit (v : Std.U8) : Result Std.U8 := do
   if v < 10#u8
   then 48#u8 + v
@@ -6051,7 +5517,7 @@ def json.hex_digit (v : Std.U8) : Result Std.U8 := do
        97#u8 + i
 
 /-- [rmpv_misc::json::scan_plain]: loop 0:
-    Source: 'crates/misc/src/json.rs', lines 242:4-244:5 -/
+    Source: 'crates/misc/src/json.rs', lines 290:4-292:5 -/
 @[rust_loop]
 def json.scan_plain_loop
   (s : Slice Std.U8) (cur : Std.Usize) : Result Std.Usize := do
@@ -6069,14 +5535,14 @@ def json.scan_plain_loop
 partial_fixpoint
 
 /-- [rmpv_misc::json::scan_plain]:
-    Source: 'crates/misc/src/json.rs', lines 240:0-246:1 -/
+    Source: 'crates/misc/src/json.rs', lines 288:0-294:1 -/
 @[reducible]
 def json.scan_plain
   (s : Slice Std.U8) (start : Std.Usize) : Result Std.Usize := do
   json.scan_plain_loop s start
 
 /-- [rmpv_misc::json::write_json_str]: loop 0:
-    Source: 'crates/misc/src/json.rs', lines 253:4-277:5
+    Source: 'crates/misc/src/json.rs', lines 301:4-325:5
     Visibility: public -/
 @[rust_loop]
 def json.write_json_str_loop
@@ -6127,7 +5593,7 @@ def json.write_json_str_loop
 partial_fixpoint
 
 /-- [rmpv_misc::json::write_json_str]:
-    Source: 'crates/misc/src/json.rs', lines 249:0-280:1
+    Source: 'crates/misc/src/json.rs', lines 297:0-328:1
     Visibility: public -/
 def json.write_json_str
   (b : alloc.vec.Vec Std.U8) (s : Slice Std.U8) :
@@ -6145,7 +5611,7 @@ def json.write_json_str
   bstr.bstr_xappend b3 s3
 
 /-- [rmpv_misc::json::add_indent]: loop 0:
-    Source: 'crates/misc/src/json.rs', lines 289:4-292:5
+    Source: 'crates/misc/src/json.rs', lines 337:4-340:5
     Visibility: public -/
 @[rust_loop]
 def json.add_indent_loop
@@ -6162,7 +5628,7 @@ def json.add_indent_loop
 partial_fixpoint
 
 /-- [rmpv_misc::json::add_indent]:
-    Source: 'crates/misc/src/json.rs', lines 283:0-293:1
+    Source: 'crates/misc/src/json.rs', lines 331:0-341:1
     Visibility: public -/
 def json.add_indent
   (b : alloc.vec.Vec Std.U8) (indent : Std.I32) :
@@ -6175,10 +5641,41 @@ def json.add_indent
     let b1 ← bstr.bstr_xappend b s
     json.add_indent_loop b1 indent 0#i32
 
+/-- [rmpv_misc::json::append_string]:
+    Source: 'crates/misc/src/json.rs', lines 393:0-399:1 -/
+def json.append_string
+  (b : alloc.vec.Vec Std.U8) (s : Slice Std.U8) (indent : Std.I32) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if indent = 0#i32
+  then let s1 ← bstr.bstr0 s
+       bstr.bstr_xappend b s1
+  else json.write_json_str b s
+
+/-- [rmpv_misc::json::append_double]:
+    Source: 'crates/misc/src/json.rs', lines 381:0-390:1 -/
+def json.append_double
+  (b : alloc.vec.Vec Std.U8) (bits : Std.U64) (indent : Std.I32) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let b1 ← clib.isfinite bits
+  let quote ←
+    if b1
+    then ok (Array.to_slice (Std.Array.empty Std.U8))
+    else
+      if indent = 0#i32
+      then ok (Array.to_slice (Std.Array.empty Std.U8))
+      else ok (Array.to_slice (Array.make 1#usize [ 34#u8 ]))
+  let b2 ← bstr.bstr_xappend b quote
+  let v ← cfloat.format_f bits
+  let s := alloc.vec.Vec.deref v
+  let b3 ← bstr.bstr_xappend b2 s
+  bstr.bstr_xappend b3 quote
+
 mutual
 
 /-- [rmpv_misc::json::append_list]: loop 0:
-    Source: 'crates/misc/src/json.rs', lines 298:4-309:5 -/
+    Source: 'crates/misc/src/json.rs', lines 346:4-357:5 -/
 @[rust_loop]
 def json.append_list_loop
   (b : alloc.vec.Vec Std.U8) (list : node.MpvNodeList) (is_obj : Bool)
@@ -6218,7 +5715,7 @@ def json.append_list_loop
 partial_fixpoint
 
 /-- [rmpv_misc::json::append_list]:
-    Source: 'crates/misc/src/json.rs', lines 296:0-310:1 -/
+    Source: 'crates/misc/src/json.rs', lines 344:0-358:1 -/
 @[reducible]
 def json.append_list
   (b : alloc.vec.Vec Std.U8) (list : node.MpvNodeList) (is_obj : Bool)
@@ -6229,7 +5726,7 @@ def json.append_list
 partial_fixpoint
 
 /-- [rmpv_misc::json::json_append]:
-    Source: 'crates/misc/src/json.rs', lines 318:0-362:1
+    Source: 'crates/misc/src/json.rs', lines 366:0-378:1
     Visibility: public -/
 def json.json_append
   (b : alloc.vec.Vec Std.U8) (src : node.MpvNode) (indent : Std.I32) :
@@ -6243,16 +5740,9 @@ def json.json_append
     let b1 ← bstr.bstr_xappend b s
     ok (0#i32, b1)
   | node.MpvNode.String s =>
-    if indent = 0#i32
-    then
-      let s1 := alloc.vec.Vec.deref s
-      let s2 ← bstr.bstr0 s1
-      let b1 ← bstr.bstr_xappend b s2
-      ok (0#i32, b1)
-    else
-      let s1 := alloc.vec.Vec.deref s
-      let b1 ← json.write_json_str b s1
-      ok (0#i32, b1)
+    let s1 := alloc.vec.Vec.deref s
+    let b1 ← json.append_string b s1 indent
+    ok (0#i32, b1)
   | node.MpvNode.Flag flag =>
     if flag != 0#i32
     then
@@ -6273,49 +5763,61 @@ def json.json_append
     let b1 ← bstr.bstr_xappend b s
     ok (0#i32, b1)
   | node.MpvNode.Double bits =>
-    let b1 ← clib.isfinite bits
-    let quote ←
-      if b1
-      then ok (Array.to_slice (Std.Array.empty Std.U8))
-      else
-        if indent = 0#i32
-        then ok (Array.to_slice (Std.Array.empty Std.U8))
-        else ok (Array.to_slice (Array.make 1#usize [ 34#u8 ]))
-    let b2 ← bstr.bstr_xappend b quote
-    let v ← cfloat.format_f bits
-    let s := alloc.vec.Vec.deref v
-    let b3 ← bstr.bstr_xappend b2 s
-    let b4 ← bstr.bstr_xappend b3 quote
-    ok (0#i32, b4)
+    let b1 ← json.append_double b bits indent
+    ok (0#i32, b1)
   | node.MpvNode.NodeArray list =>
-    let s ← lift (Array.to_slice (Array.make 1#usize [ 91#u8 ]))
-    let b1 ← bstr.bstr_xappend b s
-    let next_indent ← if indent >= 0#i32
-                        then indent + 1#i32
-                        else ok (-1)#i32
-    let b2 ← json.append_list b1 list false next_indent
-    let b3 ← json.add_indent b2 indent
-    let s1 ← lift (Array.to_slice (Array.make 1#usize [ 93#u8 ]))
-    let b4 ← bstr.bstr_xappend b3 s1
-    ok (0#i32, b4)
+    let b1 ← json.append_container b list false indent
+    ok (0#i32, b1)
   | node.MpvNode.NodeMap list =>
+    let b1 ← json.append_container b list true indent
+    ok (0#i32, b1)
+  | node.MpvNode.ByteArray _ => ok ((-1)#i32, b)
+partial_fixpoint
+
+/-- [rmpv_misc::json::append_container]:
+    Source: 'crates/misc/src/json.rs', lines 402:0-408:1 -/
+def json.append_container
+  (b : alloc.vec.Vec Std.U8) (list : node.MpvNodeList) (is_obj : Bool)
+  (indent : Std.I32) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  if is_obj
+  then
     let s ← lift (Array.to_slice (Array.make 1#usize [ 123#u8 ]))
     let b1 ← bstr.bstr_xappend b s
     let next_indent ← if indent >= 0#i32
                         then indent + 1#i32
                         else ok (-1)#i32
-    let b2 ← json.append_list b1 list true next_indent
+    let b2 ← json.append_list b1 list is_obj next_indent
     let b3 ← json.add_indent b2 indent
-    let s1 ← lift (Array.to_slice (Array.make 1#usize [ 125#u8 ]))
-    let b4 ← bstr.bstr_xappend b3 s1
-    ok (0#i32, b4)
-  | node.MpvNode.ByteArray _ => ok ((-1)#i32, b)
+    if is_obj
+    then
+      let s1 ← lift (Array.to_slice (Array.make 1#usize [ 125#u8 ]))
+      bstr.bstr_xappend b3 s1
+    else
+      let s1 ← lift (Array.to_slice (Array.make 1#usize [ 93#u8 ]))
+      bstr.bstr_xappend b3 s1
+  else
+    let s ← lift (Array.to_slice (Array.make 1#usize [ 91#u8 ]))
+    let b1 ← bstr.bstr_xappend b s
+    let next_indent ← if indent >= 0#i32
+                        then indent + 1#i32
+                        else ok (-1)#i32
+    let b2 ← json.append_list b1 list is_obj next_indent
+    let b3 ← json.add_indent b2 indent
+    if is_obj
+    then
+      let s1 ← lift (Array.to_slice (Array.make 1#usize [ 125#u8 ]))
+      bstr.bstr_xappend b3 s1
+    else
+      let s1 ← lift (Array.to_slice (Array.make 1#usize [ 93#u8 ]))
+      bstr.bstr_xappend b3 s1
 partial_fixpoint
 
 end
 
 /-- [rmpv_misc::json::json_append_str]:
-    Source: 'crates/misc/src/json.rs', lines 365:0-369:1
+    Source: 'crates/misc/src/json.rs', lines 411:0-415:1
     Visibility: public -/
 def json.json_append_str
   (dst : alloc.vec.Vec Std.U8) (src : node.MpvNode) (indent : Std.I32) :
@@ -6327,7 +5829,7 @@ def json.json_append_str
   json.json_append dst1 src indent
 
 /-- [rmpv_misc::json::json_write]:
-    Source: 'crates/misc/src/json.rs', lines 372:0-374:1
+    Source: 'crates/misc/src/json.rs', lines 418:0-420:1
     Visibility: public -/
 def json.json_write
   (dst : alloc.vec.Vec Std.U8) (src : node.MpvNode) :
@@ -6336,7 +5838,7 @@ def json.json_write
   json.json_append_str dst src (-1)#i32
 
 /-- [rmpv_misc::json::json_write_pretty]:
-    Source: 'crates/misc/src/json.rs', lines 377:0-379:1
+    Source: 'crates/misc/src/json.rs', lines 423:0-425:1
     Visibility: public -/
 def json.json_write_pretty
   (dst : alloc.vec.Vec Std.U8) (src : node.MpvNode) :
@@ -6351,19 +5853,19 @@ def json.json_write_pretty
 def language.TRACK_HEARING_IMPAIRED : Result Std.U32 := 1#u32 <<< 2#i32
 
 /-- [rmpv_misc::language::TRACK_FORCED]
-    Source: 'crates/misc/src/language.rs', lines 13:0-13:37
+    Source: 'crates/misc/src/language.rs', lines 14:0-14:37
     Visibility: public -/
 @[global_simps, irreducible]
 def language.TRACK_FORCED : Result Std.U32 := 1#u32 <<< 5#i32
 
 /-- [rmpv_misc::language::TRACK_DEFAULT]
-    Source: 'crates/misc/src/language.rs', lines 14:0-14:38
+    Source: 'crates/misc/src/language.rs', lines 16:0-16:38
     Visibility: public -/
 @[global_simps, irreducible]
 def language.TRACK_DEFAULT : Result Std.U32 := 1#u32 <<< 6#i32
 
 /-- [rmpv_misc::language::Lang]
-    Source: 'crates/misc/src/language.rs', lines 19:0-24:1
+    Source: 'crates/misc/src/language.rs', lines 21:0-30:1
     Visibility: public -/
 structure language.Lang where
   match_s : Array Std.U8 3#usize
@@ -7616,7 +7118,7 @@ def language.tables.LANGMAP : Array language.Lang 206#usize :=
     ]
 
 /-- [rmpv_misc::language::lang_compare]:
-    Source: 'crates/misc/src/language.rs', lines 28:0-31:1
+    Source: 'crates/misc/src/language.rs', lines 34:0-37:1
     Visibility: public -/
 def language.lang_compare
   (key : Slice Std.U8) (index : Std.Usize) : Result Std.I32 := do
@@ -7629,7 +7131,7 @@ def language.lang_compare
   bstr.bstrcasecmp key s
 
 /-- [rmpv_misc::language::canonicalize]: loop 0:
-    Source: 'crates/misc/src/language.rs', lines 39:4-52:1
+    Source: 'crates/misc/src/language.rs', lines 45:4-58:1
     Visibility: public -/
 @[rust_loop]
 def language.canonicalize_loop
@@ -7658,7 +7160,7 @@ def language.canonicalize_loop
 partial_fixpoint
 
 /-- [rmpv_misc::language::canonicalize]:
-    Source: 'crates/misc/src/language.rs', lines 36:0-52:1
+    Source: 'crates/misc/src/language.rs', lines 42:0-58:1
     Visibility: public -/
 def language.canonicalize (lang : Slice Std.U8) : Result (Slice Std.U8) := do
   let s ← lift (Array.to_slice language.tables.LANGMAP)
@@ -7666,7 +7168,7 @@ def language.canonicalize (lang : Slice Std.U8) : Result (Slice Std.U8) := do
   language.canonicalize_loop lang 0#usize upper
 
 /-- [rmpv_misc::language::lang_part]:
-    Source: 'crates/misc/src/language.rs', lines 56:0-59:1 -/
+    Source: 'crates/misc/src/language.rs', lines 62:0-65:1 -/
 def language.lang_part
   (lang : Slice Std.U8) (lang_parts : Slice (Std.Usize × Std.Usize))
   (part : Std.Usize) :
@@ -7679,8 +7181,35 @@ def language.lang_part
   core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
     Std.U8) lang { start, «end» := i }
 
+/-- [rmpv_misc::language::first_part_matches]:
+    Source: 'crates/misc/src/language.rs', lines 69:0-74:1 -/
+def language.first_part_matches
+  (lang : Slice Std.U8) (lang_parts : Slice (Std.Usize × Std.Usize))
+  (s : Slice Std.U8) :
+  Result Bool
+  := do
+  let s1 ← language.lang_part lang lang_parts 0#usize
+  let s2 ← language.canonicalize s1
+  let s3 ← language.canonicalize s
+  let i ← bstr.bstrcasecmp s2 s3
+  ok (i = 0#i32)
+
+/-- [rmpv_misc::language::part_penalty]:
+    Source: 'crates/misc/src/language.rs', lines 77:0-83:1 -/
+def language.part_penalty
+  (lang : Slice Std.U8) (lang_parts : Slice (Std.Usize × Std.Usize))
+  (part : Std.I32) (s : Slice Std.U8) :
+  Result Std.I32
+  := do
+  let i ← lift (IScalar.hcast .Usize part)
+  let s1 ← language.lang_part lang lang_parts i
+  let i1 ← bstr.bstrcasecmp s1 s
+  if i1 != 0#i32
+  then ok 1000#i32
+  else ok 0#i32
+
 /-- [rmpv_misc::language::match_one]: loop 0:
-    Source: 'crates/misc/src/language.rs', lines 69:4-92:5 -/
+    Source: 'crates/misc/src/language.rs', lines 93:4-107:5 -/
 @[rust_loop]
 def language.match_one_loop
   (lang : Slice Std.U8) (lang_parts : Slice (Std.Usize × Std.Usize))
@@ -7699,38 +7228,51 @@ def language.match_one_loop
       let (s1, next) ← bstr.bstr_split rest s
       if part = 0#i32
       then
-        let s2 ← language.lang_part lang lang_parts 0#usize
-        let s3 ← language.canonicalize s2
-        let s4 ← language.canonicalize s1
-        let i ← bstr.bstrcasecmp s3 s4
-        if i != 0#i32
+        let b1 ← language.first_part_matches lang lang_parts s1
+        if b1
         then
+          if part = 0#i32
+          then
+            let score1 ← core.num.I32.MAX - idx
+            let part1 ← part + 1#i32
+            language.match_one_loop lang lang_parts idx lang_parts_n next part1
+              score1 done1
+          else
+            if part >= lang_parts_n
+            then
+              language.match_one_loop lang lang_parts idx lang_parts_n next
+                part score true
+            else
+              let i ← language.part_penalty lang lang_parts part s1
+              let score1 ← score - i
+              let part1 ← part + 1#i32
+              language.match_one_loop lang lang_parts idx lang_parts_n next
+                part1 score1 done1
+        else
           language.match_one_loop lang lang_parts idx lang_parts_n next part
             score true
-        else
+      else
+        if part = 0#i32
+        then
           let score1 ← core.num.I32.MAX - idx
           let part1 ← part + 1#i32
           language.match_one_loop lang lang_parts idx lang_parts_n next part1
             score1 done1
-      else
-        if part >= lang_parts_n
-        then
-          language.match_one_loop lang lang_parts idx lang_parts_n next part
-            score true
         else
-          let i ← lift (IScalar.hcast .Usize part)
-          let s2 ← language.lang_part lang lang_parts i
-          let i1 ← bstr.bstrcasecmp s2 s1
-          let score1 ← if i1 != 0#i32
-                         then score - 1000#i32
-                         else ok score
-          let part1 ← part + 1#i32
-          language.match_one_loop lang lang_parts idx lang_parts_n next part1
-            score1 done1
+          if part >= lang_parts_n
+          then
+            language.match_one_loop lang lang_parts idx lang_parts_n next part
+              score true
+          else
+            let i ← language.part_penalty lang lang_parts part s1
+            let score1 ← score - i
+            let part1 ← part + 1#i32
+            language.match_one_loop lang lang_parts idx lang_parts_n next part1
+              score1 done1
 partial_fixpoint
 
 /-- [rmpv_misc::language::match_one]:
-    Source: 'crates/misc/src/language.rs', lines 63:0-94:1 -/
+    Source: 'crates/misc/src/language.rs', lines 87:0-109:1 -/
 def language.match_one
   (lang : Slice Std.U8) (lang_parts : Slice (Std.Usize × Std.Usize))
   (candidate : Slice Std.U8) (idx : Std.I32) :
@@ -7746,7 +7288,7 @@ def language.match_one
   score - i2
 
 /-- [rmpv_misc::language::mp_match_lang]: loop 0:
-    Source: 'crates/misc/src/language.rs', lines 104:4-108:5
+    Source: 'crates/misc/src/language.rs', lines 119:4-123:5
     Visibility: public -/
 @[rust_loop]
 def language.mp_match_lang_loop0
@@ -7771,7 +7313,7 @@ def language.mp_match_lang_loop0
 partial_fixpoint
 
 /-- [rmpv_misc::language::mp_match_lang]: loop 1:
-    Source: 'crates/misc/src/language.rs', lines 116:4-124:5
+    Source: 'crates/misc/src/language.rs', lines 131:4-139:5
     Visibility: public -/
 @[rust_loop]
 def language.mp_match_lang_loop1
@@ -7799,7 +7341,7 @@ def language.mp_match_lang_loop1
 partial_fixpoint
 
 /-- [rmpv_misc::language::mp_match_lang]:
-    Source: 'crates/misc/src/language.rs', lines 100:0-127:1
+    Source: 'crates/misc/src/language.rs', lines 115:0-142:1
     Visibility: public -/
 def language.mp_match_lang
   (langs : Slice (alloc.vec.Vec Std.U8)) (lang : Slice Std.U8) :
@@ -7815,7 +7357,7 @@ def language.mp_match_lang
   else language.mp_match_lang_loop1 langs lang1 lang_parts 0#i32 0#i32
 
 /-- [rmpv_misc::language::is_hearing_impaired_tag]:
-    Source: 'crates/misc/src/language.rs', lines 130:0-134:1 -/
+    Source: 'crates/misc/src/language.rs', lines 145:0-149:1 -/
 def language.is_hearing_impaired_tag (tag : Slice Std.U8) : Result Bool := do
   let s ←
     lift (Array.to_slice (Array.make 3#usize [ 115#u8, 100#u8, 104#u8 ]))
@@ -7834,7 +7376,7 @@ def language.is_hearing_impaired_tag (tag : Slice Std.U8) : Result Bool := do
       ok (i2 = 0#i32)
 
 /-- [rmpv_misc::language::skip_alpha_backwards]: loop 0:
-    Source: 'crates/misc/src/language.rs', lines 141:4-144:5 -/
+    Source: 'crates/misc/src/language.rs', lines 156:4-159:5 -/
 @[rust_loop]
 def language.skip_alpha_backwards_loop
   («name» : Slice Std.U8) (i : Std.I32) (count : Std.I32) :
@@ -7855,11 +7397,132 @@ def language.skip_alpha_backwards_loop
 partial_fixpoint
 
 /-- [rmpv_misc::language::skip_alpha_backwards]:
-    Source: 'crates/misc/src/language.rs', lines 138:0-146:1 -/
+    Source: 'crates/misc/src/language.rs', lines 153:0-161:1 -/
 @[reducible]
 def language.skip_alpha_backwards
   («name» : Slice Std.U8) (i : Std.I32) : Result (Std.I32 × Std.I32) := do
   language.skip_alpha_backwards_loop «name» i 0#i32
+
+/-- [rmpv_misc::language::suffix_flags]:
+    Source: 'crates/misc/src/language.rs', lines 164:0-176:1 -/
+def language.suffix_flags (tag : Slice Std.U8) : Result Std.U32 := do
+  let b ← language.is_hearing_impaired_tag tag
+  let flags ←
+    if b
+    then do
+         let i ← language.TRACK_HEARING_IMPAIRED
+         ok (0#u32 ||| i)
+    else ok 0#u32
+  let s ←
+    lift (Array.to_slice
+      (Array.make 6#usize [ 102#u8, 111#u8, 114#u8, 99#u8, 101#u8, 100#u8 ]))
+  let i ← bstr.bstrcasecmp0 tag s
+  let flags1 ←
+    if i = 0#i32
+    then do
+         let i1 ← language.TRACK_FORCED
+         ok (flags ||| i1)
+    else ok flags
+  let s1 ←
+    lift (Array.to_slice
+      (Array.make 7#usize [
+        100#u8, 101#u8, 102#u8, 97#u8, 117#u8, 108#u8, 116#u8
+        ]))
+  let i1 ← bstr.bstrcasecmp0 tag s1
+  if i1 = 0#i32
+  then let i2 ← language.TRACK_DEFAULT
+       ok (flags1 ||| i2)
+  else ok flags1
+
+/-- [rmpv_misc::language::closing_delimiter]:
+    Source: 'crates/misc/src/language.rs', lines 180:0-192:1 -/
+def language.closing_delimiter
+  («name» : Slice Std.U8) (i : Std.I32) : Result (Std.U8 × Std.I32) := do
+  let i1 ← lift (IScalar.hcast .Usize i)
+  let i2 ← Slice.index_usize «name» i1
+  let (delimiter, i3) ←
+    if i2 = 41#u8
+    then do
+         let i4 ← i - 1#i32
+         ok (40#u8, i4)
+    else ok (46#u8, i)
+  let i4 ← lift (IScalar.hcast .Usize i3)
+  let i5 ← Slice.index_usize «name» i4
+  if i5 = 93#u8
+  then let i6 ← i3 - 1#i32
+       ok (91#u8, i6)
+  else ok (delimiter, i3)
+
+/-- [rmpv_misc::language::LangScan]
+    Source: 'crates/misc/src/language.rs', lines 195:0-206:1 -/
+structure language.LangScan where
+  i : Std.I32
+  lang_length : Std.I32
+  suffixes_length : Std.I32
+  flags : Std.U32
+  failed : Bool
+
+/-- [rmpv_misc::language::lang_scan_step]:
+    Source: 'crates/misc/src/language.rs', lines 211:0-235:1 -/
+def language.lang_scan_step
+  («name» : Slice Std.U8) (delimiter : Std.U8) (scan : language.LangScan) :
+  Result (Bool × language.LangScan)
+  := do
+  let found ←
+    if scan.i >= 0#i32
+    then
+      if scan.lang_length >= 2#i32
+      then
+        do
+        let i ← lift (IScalar.hcast .Usize scan.i)
+        let i1 ← Slice.index_usize «name» i
+        if i1 = delimiter
+        then
+          let i2 ← scan.i + 1#i32
+          let i3 ← lift (IScalar.hcast .Usize i2)
+          let i4 ← i2 + scan.lang_length
+          let i5 ← lift (IScalar.hcast .Usize i4)
+          let s ←
+            core.slice.index.Slice.index
+              (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) «name»
+              { start := i3, «end» := i5 }
+          language.suffix_flags s
+        else ok 0#u32
+      else ok 0#u32
+    else ok 0#u32
+  let i ← lift (scan.flags ||| found)
+  if found != 0#u32
+  then
+    let i1 ← if delimiter = 46#u8
+               then ok 1#i32
+               else ok 2#i32
+    let i2 ← scan.i - i1
+    ok (true, { scan with i := i2, lang_length := 0#i32, flags := i })
+  else
+    let i1 ← scan.suffixes_length + 1#i32
+    if scan.lang_length < i1
+    then ok (false, { scan with flags := i, failed := true })
+    else
+      let i2 ← scan.suffixes_length + 8#i32
+      if scan.lang_length > i2
+      then ok (false, { scan with flags := i, failed := true })
+      else
+        if scan.i >= 0#i32
+        then
+          let i3 ← lift (IScalar.hcast .Usize scan.i)
+          let i4 ← Slice.index_usize «name» i3
+          if i4 = 45#u8
+          then
+            let i5 ← scan.lang_length + 1#i32
+            let i6 ← scan.i - 1#i32
+            ok (true,
+              {
+                scan
+                  with
+                  i := i6, lang_length := i5, suffixes_length := i5, flags := i
+              })
+          else ok (false, { scan with flags := i })
+        else ok (false, { scan with flags := i })
 
 /-- [rmpv_misc::path_utils::mp_basename_bstr]:
     Source: 'crates/misc/src/path_utils.rs', lines 19:0-25:1
@@ -7938,116 +7601,27 @@ def path_utils.mp_strip_ext (path : Slice Std.U8) : Result (Slice Std.U8) := do
   else ok root
 
 /-- [rmpv_misc::language::mp_guess_lang_from_filename]: loop 0:
-    Source: 'crates/misc/src/language.rs', lines 180:4-215:5
+    Source: 'crates/misc/src/language.rs', lines 261:4-266:5
     Visibility: public -/
 @[rust_loop]
 def language.mp_guess_lang_from_filename_loop
-  («name» : Slice Std.U8) (flags : Std.U32) (lang_length : Std.I32)
-  (i : Std.I32) (suffixes_length : Std.I32) (delimiter : Std.U8)
-  (failed : Bool) (done1 : Bool) :
-  Result (Std.U32 × Std.I32 × Std.I32 × Std.I32 × Bool)
+  («name» : Slice Std.U8) (delimiter : Std.U8) (scan : language.LangScan)
+  (more : Bool) :
+  Result language.LangScan
   := do
-  if done1
-  then ok (flags, lang_length, i, suffixes_length, failed)
-  else
-    let (next_i, letters) ← language.skip_alpha_backwards «name» i
-    let lang_length1 ← lang_length + letters
-    let (flags1, matched) ←
-      if next_i >= 0#i32
-      then
-        if lang_length1 >= 2#i32
-        then
-          do
-          let i1 ← lift (IScalar.hcast .Usize next_i)
-          let i2 ← Slice.index_usize «name» i1
-          if i2 = delimiter
-          then
-            let i3 ← next_i + 1#i32
-            let i4 ← lift (IScalar.hcast .Usize i3)
-            let i5 ← i3 + lang_length1
-            let i6 ← lift (IScalar.hcast .Usize i5)
-            let tag ←
-              core.slice.index.Slice.index
-                (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) «name»
-                { start := i4, «end» := i6 }
-            let b ← language.is_hearing_impaired_tag tag
-            let flags2 ←
-              if b
-              then
-                do
-                let i7 ← language.TRACK_HEARING_IMPAIRED
-                ok (flags ||| i7)
-              else ok flags
-            let s ←
-              lift (Array.to_slice
-                (Array.make 6#usize [
-                  102#u8, 111#u8, 114#u8, 99#u8, 101#u8, 100#u8
-                  ]))
-            let i7 ← bstr.bstrcasecmp0 tag s
-            let (flags3, matched1) ←
-              if i7 = 0#i32
-              then
-                do
-                let i8 ← language.TRACK_FORCED
-                let flags4 ← lift (flags2 ||| i8)
-                ok (flags4, true)
-              else ok (flags2, b)
-            let s1 ←
-              lift (Array.to_slice
-                (Array.make 7#usize [
-                  100#u8, 101#u8, 102#u8, 97#u8, 117#u8, 108#u8, 116#u8
-                  ]))
-            let i8 ← bstr.bstrcasecmp0 tag s1
-            if i8 = 0#i32
-            then
-              let i9 ← language.TRACK_DEFAULT
-              let flags4 ← lift (flags3 ||| i9)
-              ok (flags4, true)
-            else ok (flags3, matched1)
-          else ok (flags, false)
-        else ok (flags, false)
-      else ok (flags, false)
-    if matched
-    then
-      let i1 ← if delimiter = 46#u8
-                 then ok 1#i32
-                 else ok 2#i32
-      let i2 ← next_i - i1
-      language.mp_guess_lang_from_filename_loop «name» flags1 0#i32 i2
-        suffixes_length delimiter failed done1
-    else
-      let i1 ← suffixes_length + 1#i32
-      if lang_length1 < i1
-      then
-        language.mp_guess_lang_from_filename_loop «name» flags1 lang_length1
-          next_i suffixes_length delimiter true true
-      else
-        let i2 ← suffixes_length + 8#i32
-        if lang_length1 > i2
-        then
-          language.mp_guess_lang_from_filename_loop «name» flags1
-            lang_length1 next_i suffixes_length delimiter true true
-        else
-          if next_i >= 0#i32
-          then
-            let i3 ← lift (IScalar.hcast .Usize next_i)
-            let i4 ← Slice.index_usize «name» i3
-            if i4 = 45#u8
-            then
-              let lang_length2 ← lang_length1 + 1#i32
-              let i5 ← next_i - 1#i32
-              language.mp_guess_lang_from_filename_loop «name» flags1
-                lang_length2 i5 lang_length2 delimiter failed done1
-            else
-              language.mp_guess_lang_from_filename_loop «name» flags1
-                lang_length1 next_i suffixes_length delimiter failed true
-          else
-            language.mp_guess_lang_from_filename_loop «name» flags1
-              lang_length1 next_i suffixes_length delimiter failed true
+  if more
+  then
+    let (next_i, letters) ← language.skip_alpha_backwards «name» scan.i
+    let i ← scan.lang_length + letters
+    let (more1, scan1) ←
+      language.lang_scan_step «name» delimiter
+        { scan with i := next_i, lang_length := i }
+    language.mp_guess_lang_from_filename_loop «name» delimiter scan1 more1
+  else ok scan
 partial_fixpoint
 
 /-- [rmpv_misc::language::mp_guess_lang_from_filename]:
-    Source: 'crates/misc/src/language.rs', lines 155:0-234:1
+    Source: 'crates/misc/src/language.rs', lines 244:0-284:1
     Visibility: public -/
 def language.mp_guess_lang_from_filename
   («name» : Slice Std.U8) :
@@ -8065,53 +7639,44 @@ def language.mp_guess_lang_from_filename
     let i1 := Slice.len name1
     let i2 ← lift (UScalar.hcast .I32 i1)
     let i3 ← i2 - 1#i32
-    let i4 ← lift (IScalar.hcast .Usize i3)
-    let i5 ← Slice.index_usize name1 i4
-    let (i6, delimiter) ←
-      if i5 = 41#u8
-      then do
-           let i7 ← i3 - 1#i32
-           ok (i7, 40#u8)
-      else ok (i3, 46#u8)
-    let i7 ← lift (IScalar.hcast .Usize i6)
-    let i8 ← Slice.index_usize name1 i7
-    let (i9, delimiter1) ←
-      if i8 = 93#u8
-      then do
-           let i10 ← i6 - 1#i32
-           ok (i10, 91#u8)
-      else ok (i6, delimiter)
-    let (flags, lang_length, i10, suffixes_length, failed) ←
-      language.mp_guess_lang_from_filename_loop name1 0#u32 0#i32 i9 0#i32
-        delimiter1 false false
-    if failed
-    then ok (none1, (-1)#i32, flags)
+    let (delimiter, i4) ← language.closing_delimiter name1 i3
+    let scan ←
+      language.mp_guess_lang_from_filename_loop name1 delimiter
+        {
+          i := i4,
+          lang_length := 0#i32,
+          suffixes_length := 0#i32,
+          flags := 0#u32,
+          failed := false
+        } true
+    if scan.failed
+    then ok (none1, (-1)#i32, scan.flags)
     else
-      let i11 ← suffixes_length + 2#i32
-      if lang_length < i11
-      then ok (none1, (-1)#i32, flags)
+      let i5 ← scan.suffixes_length + 2#i32
+      if scan.lang_length < i5
+      then ok (none1, (-1)#i32, scan.flags)
       else
-        let i12 ← suffixes_length + 3#i32
-        if lang_length > i12
-        then ok (none1, (-1)#i32, flags)
+        let i6 ← scan.suffixes_length + 3#i32
+        if scan.lang_length > i6
+        then ok (none1, (-1)#i32, scan.flags)
         else
-          if i10 <= 0#i32
-          then ok (none1, (-1)#i32, flags)
+          if scan.i <= 0#i32
+          then ok (none1, (-1)#i32, scan.flags)
           else
-            let i13 ← lift (IScalar.hcast .Usize i10)
-            let i14 ← Slice.index_usize name1 i13
-            if i14 != delimiter1
-            then ok (none1, (-1)#i32, flags)
+            let i7 ← lift (IScalar.hcast .Usize scan.i)
+            let i8 ← Slice.index_usize name1 i7
+            if i8 != delimiter
+            then ok (none1, (-1)#i32, scan.flags)
             else
-              let i15 ← i10 + 1#i32
-              let i16 ← lift (IScalar.hcast .Usize i15)
-              let i17 ← i15 + lang_length
-              let i18 ← lift (IScalar.hcast .Usize i17)
+              let i9 ← scan.i + 1#i32
+              let i10 ← lift (IScalar.hcast .Usize i9)
+              let i11 ← i9 + scan.lang_length
+              let i12 ← lift (IScalar.hcast .Usize i11)
               let s1 ←
                 core.slice.index.Slice.index
                   (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) name1
-                  { start := i16, «end» := i18 }
-              ok (s1, i10, flags)
+                  { start := i10, «end» := i12 }
+              ok (s1, scan.i, scan.flags)
 
 /-- [rmpv_misc::natural_sort::skip_zeros]: loop 0:
     Source: 'crates/misc/src/natural_sort.rs', lines 8:4-10:5 -/
@@ -8189,8 +7754,39 @@ def natural_sort.cmp_digit_runs
   := do
   natural_sort.cmp_digit_runs_loop name1 end1 name2 start1 start2 0#i32
 
+/-- [rmpv_misc::natural_sort::cmp_numbers]:
+    Source: 'crates/misc/src/natural_sort.rs', lines 45:0-57:1 -/
+def natural_sort.cmp_numbers
+  (name1 : Slice Std.U8) (i1 : Std.Usize) (name2 : Slice Std.U8)
+  (i2 : Std.Usize) :
+  Result (Std.I32 × Std.Usize × Std.Usize)
+  := do
+  let i11 ← natural_sort.skip_zeros name1 i1
+  let i21 ← natural_sort.skip_zeros name2 i2
+  let end1 ← natural_sort.skip_digits name1 i11
+  let end2 ← natural_sort.skip_digits name2 i21
+  let i ← end1 - i11
+  let i3 ← end2 - i21
+  if i < i3
+  then ok ((-1)#i32, end1, end2)
+  else
+    if i > i3
+    then ok (1#i32, end1, end2)
+    else
+      let i4 ← natural_sort.cmp_digit_runs name1 i11 end1 name2 i21
+      ok (i4, end1, end2)
+
+/-- [rmpv_misc::natural_sort::cmp_bytes]:
+    Source: 'crates/misc/src/natural_sort.rs', lines 60:0-68:1 -/
+def natural_sort.cmp_bytes (a : Std.U8) (b : Std.U8) : Result Std.I32 := do
+  if a < b
+  then ok (-1)#i32
+  else if a > b
+       then ok 1#i32
+       else ok 0#i32
+
 /-- [rmpv_misc::natural_sort::mp_natural_sort_cmp]: loop 0:
-    Source: 'crates/misc/src/natural_sort.rs', lines 47:4-85:1
+    Source: 'crates/misc/src/natural_sort.rs', lines 75:4-102:1
     Visibility: public -/
 @[rust_loop]
 def natural_sort.mp_natural_sort_cmp_loop
@@ -8210,46 +7806,30 @@ def natural_sort.mp_natural_sort_cmp_loop
         let b1 ← ctype.mp_isdigit i3
         if b1
         then
-          let i11 ← natural_sort.skip_zeros name1 i1
-          let i21 ← natural_sort.skip_zeros name2 i2
-          let end1 ← natural_sort.skip_digits name1 i11
-          let end2 ← natural_sort.skip_digits name2 i21
-          let i4 ← end1 - i11
-          let i5 ← end2 - i21
-          if i4 < i5
-          then ok (-1)#i32
-          else
-            if i4 > i5
-            then ok 1#i32
-            else
-              let ret ← natural_sort.cmp_digit_runs name1 i11 end1 name2 i21
-              if ret != 0#i32
-              then ok ret
-              else natural_sort.mp_natural_sort_cmp_loop name1 name2 end1 end2
+          let (ret, end1, end2) ← natural_sort.cmp_numbers name1 i1 name2 i2
+          if ret != 0#i32
+          then ok ret
+          else natural_sort.mp_natural_sort_cmp_loop name1 name2 end1 end2
         else
-          let a ← ctype.mp_tolower i
-          let b2 ← ctype.mp_tolower i3
-          if a < b2
-          then ok (-1)#i32
-          else
-            if a > b2
-            then ok 1#i32
-            else
-              let i11 ← i1 + 1#usize
-              let i21 ← i2 + 1#usize
-              natural_sort.mp_natural_sort_cmp_loop name1 name2 i11 i21
-      else
-        let a ← ctype.mp_tolower i
-        let b1 ← ctype.mp_tolower i3
-        if a < b1
-        then ok (-1)#i32
-        else
-          if a > b1
-          then ok 1#i32
+          let i4 ← ctype.mp_tolower i
+          let i5 ← ctype.mp_tolower i3
+          let ret ← natural_sort.cmp_bytes i4 i5
+          if ret != 0#i32
+          then ok ret
           else
             let i11 ← i1 + 1#usize
             let i21 ← i2 + 1#usize
             natural_sort.mp_natural_sort_cmp_loop name1 name2 i11 i21
+      else
+        let i4 ← ctype.mp_tolower i
+        let i5 ← ctype.mp_tolower i3
+        let ret ← natural_sort.cmp_bytes i4 i5
+        if ret != 0#i32
+        then ok ret
+        else
+          let i11 ← i1 + 1#usize
+          let i21 ← i2 + 1#usize
+          natural_sort.mp_natural_sort_cmp_loop name1 name2 i11 i21
     else
       if i3 != 0#u8
       then ok (-1)#i32
@@ -8266,7 +7846,7 @@ def natural_sort.mp_natural_sort_cmp_loop
 partial_fixpoint
 
 /-- [rmpv_misc::natural_sort::mp_natural_sort_cmp]:
-    Source: 'crates/misc/src/natural_sort.rs', lines 44:0-85:1
+    Source: 'crates/misc/src/natural_sort.rs', lines 72:0-102:1
     Visibility: public -/
 @[reducible]
 def natural_sort.mp_natural_sort_cmp
@@ -8279,52 +7859,52 @@ def natural_sort.mp_natural_sort_cmp
 @[global_simps, irreducible] def node.MPV_FORMAT_NONE : Std.I32 := 0#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_STRING]
-    Source: 'crates/misc/src/node.rs', lines 8:0-8:37
+    Source: 'crates/misc/src/node.rs', lines 9:0-9:37
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_STRING : Std.I32 := 1#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_OSD_STRING]
-    Source: 'crates/misc/src/node.rs', lines 9:0-9:41
+    Source: 'crates/misc/src/node.rs', lines 11:0-11:41
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_OSD_STRING : Std.I32 := 2#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_FLAG]
-    Source: 'crates/misc/src/node.rs', lines 10:0-10:35
+    Source: 'crates/misc/src/node.rs', lines 13:0-13:35
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_FLAG : Std.I32 := 3#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_INT64]
-    Source: 'crates/misc/src/node.rs', lines 11:0-11:36
+    Source: 'crates/misc/src/node.rs', lines 15:0-15:36
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_INT64 : Std.I32 := 4#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_DOUBLE]
-    Source: 'crates/misc/src/node.rs', lines 12:0-12:37
+    Source: 'crates/misc/src/node.rs', lines 17:0-17:37
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_DOUBLE : Std.I32 := 5#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_NODE]
-    Source: 'crates/misc/src/node.rs', lines 13:0-13:35
+    Source: 'crates/misc/src/node.rs', lines 19:0-19:35
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_NODE : Std.I32 := 6#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_NODE_ARRAY]
-    Source: 'crates/misc/src/node.rs', lines 14:0-14:41
+    Source: 'crates/misc/src/node.rs', lines 21:0-21:41
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_NODE_ARRAY : Std.I32 := 7#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_NODE_MAP]
-    Source: 'crates/misc/src/node.rs', lines 15:0-15:39
+    Source: 'crates/misc/src/node.rs', lines 23:0-23:39
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_NODE_MAP : Std.I32 := 8#i32
 
 /-- [rmpv_misc::node::MPV_FORMAT_BYTE_ARRAY]
-    Source: 'crates/misc/src/node.rs', lines 16:0-16:41
+    Source: 'crates/misc/src/node.rs', lines 25:0-25:41
     Visibility: public -/
 @[global_simps, irreducible] def node.MPV_FORMAT_BYTE_ARRAY : Std.I32 := 9#i32
 
 /-- [rmpv_misc::node::node_format]:
-    Source: 'crates/misc/src/node.rs', lines 46:0-57:1
+    Source: 'crates/misc/src/node.rs', lines 65:0-76:1
     Visibility: public -/
 def node.node_format (n : node.MpvNode) : Result Std.I32 := do
   match n with
@@ -8337,30 +7917,53 @@ def node.node_format (n : node.MpvNode) : Result Std.I32 := do
   | node.MpvNode.NodeMap _ => ok node.MPV_FORMAT_NODE_MAP
   | node.MpvNode.ByteArray _ => ok node.MPV_FORMAT_BYTE_ARRAY
 
+/-- [rmpv_misc::node::is_plain_format]:
+    Source: 'crates/misc/src/node.rs', lines 79:0-87:1 -/
+def node.is_plain_format (format : Std.I32) : Result Bool := do
+  if format = node.MPV_FORMAT_NODE_MAP
+  then ok true
+  else
+    if format = node.MPV_FORMAT_NODE_ARRAY
+    then ok true
+    else
+      if format = node.MPV_FORMAT_FLAG
+      then ok true
+      else
+        if format = node.MPV_FORMAT_INT64
+        then ok true
+        else
+          if format = node.MPV_FORMAT_DOUBLE
+          then ok true
+          else
+            if format = node.MPV_FORMAT_BYTE_ARRAY
+            then ok true
+            else ok (format = node.MPV_FORMAT_NONE)
+
+/-- [rmpv_misc::node::zero_node]:
+    Source: 'crates/misc/src/node.rs', lines 90:0-106:1 -/
+def node.zero_node (format : Std.I32) : Result node.MpvNode := do
+  match format with
+  | 8#iscalar =>
+    ok (node.MpvNode.NodeMap (node.MpvNodeList.mk (alloc.vec.Vec.new
+      node.MpvNode) (alloc.vec.Vec.new (alloc.vec.Vec Std.U8))))
+  | 7#iscalar =>
+    ok (node.MpvNode.NodeArray (node.MpvNodeList.mk (alloc.vec.Vec.new
+      node.MpvNode) (alloc.vec.Vec.new (alloc.vec.Vec Std.U8))))
+  | 3#iscalar => ok (node.MpvNode.Flag 0#i32)
+  | 4#iscalar => ok (node.MpvNode.Int64 0#i64)
+  | 5#iscalar => ok (node.MpvNode.Double 0#u64)
+  | 9#iscalar => ok (node.MpvNode.ByteArray (alloc.vec.Vec.new Std.U8))
+  | _ => ok node.MpvNode.None
+
 /-- [rmpv_misc::node::node_init]:
-    Source: 'crates/misc/src/node.rs', lines 65:0-102:1
+    Source: 'crates/misc/src/node.rs', lines 114:0-123:1
     Visibility: public -/
 def node.node_init
   (dst : node.MpvNode) (format : Std.I32) (parent : Option node.MpvNode) :
   Result node.MpvNode
   := do
-  if format = node.MPV_FORMAT_NODE_MAP
-  then ok ()
-  else
-    if format = node.MPV_FORMAT_NODE_ARRAY
-    then ok ()
-    else
-      if format = node.MPV_FORMAT_FLAG
-      then ok ()
-      else
-        if format = node.MPV_FORMAT_INT64
-        then ok ()
-        else
-          if format = node.MPV_FORMAT_DOUBLE
-          then ok ()
-          else
-            massert ((format = node.MPV_FORMAT_BYTE_ARRAY) || (format =
-              node.MPV_FORMAT_NONE))
+  let b ← node.is_plain_format format
+  massert b
   let _ ←
     match parent with
     | none => ok none
@@ -8370,31 +7973,10 @@ def node.node_init
       massert ((parent_format = node.MPV_FORMAT_NODE_MAP) || (parent_format =
         node.MPV_FORMAT_NODE_ARRAY))
       ok parent
-  if format = node.MPV_FORMAT_NODE_MAP
-  then
-    ok (node.MpvNode.NodeMap (node.MpvNodeList.mk (alloc.vec.Vec.new
-      node.MpvNode) (alloc.vec.Vec.new (alloc.vec.Vec Std.U8))))
-  else
-    if format = node.MPV_FORMAT_NODE_ARRAY
-    then
-      ok (node.MpvNode.NodeArray (node.MpvNodeList.mk (alloc.vec.Vec.new
-        node.MpvNode) (alloc.vec.Vec.new (alloc.vec.Vec Std.U8))))
-    else
-      if format = node.MPV_FORMAT_FLAG
-      then ok (node.MpvNode.Flag 0#i32)
-      else
-        if format = node.MPV_FORMAT_INT64
-        then ok (node.MpvNode.Int64 0#i64)
-        else
-          if format = node.MPV_FORMAT_DOUBLE
-          then ok (node.MpvNode.Double 0#u64)
-          else
-            if format = node.MPV_FORMAT_BYTE_ARRAY
-            then ok (node.MpvNode.ByteArray (alloc.vec.Vec.new Std.U8))
-            else ok node.MpvNode.None
+  node.zero_node format
 
 /-- [rmpv_misc::node::node_array_add]:
-    Source: 'crates/misc/src/node.rs', lines 110:0-121:1
+    Source: 'crates/misc/src/node.rs', lines 131:0-142:1
     Visibility: public -/
 def node.node_array_add
   (dst : node.MpvNode) (format : Std.I32) :
@@ -8418,7 +8000,7 @@ def node.node_array_add
   | node.MpvNode.ByteArray _ => ok (0#usize, dst)
 
 /-- [rmpv_misc::node::node_map_badd]:
-    Source: 'crates/misc/src/node.rs', lines 139:0-151:1
+    Source: 'crates/misc/src/node.rs', lines 160:0-172:1
     Visibility: public -/
 def node.node_map_badd
   (dst : node.MpvNode) (key : Slice Std.U8) (format : Std.I32) :
@@ -8444,7 +8026,7 @@ def node.node_map_badd
   | node.MpvNode.ByteArray _ => ok (0#usize, dst)
 
 /-- [rmpv_misc::node::node_map_add]:
-    Source: 'crates/misc/src/node.rs', lines 128:0-130:1
+    Source: 'crates/misc/src/node.rs', lines 149:0-151:1
     Visibility: public -/
 def node.node_map_add
   (dst : node.MpvNode) (key : Slice Std.U8) (format : Std.I32) :
@@ -8454,7 +8036,7 @@ def node.node_map_add
   node.node_map_badd dst s format
 
 /-- [rmpv_misc::node::node_set]:
-    Source: 'crates/misc/src/node.rs', lines 155:0-160:1 -/
+    Source: 'crates/misc/src/node.rs', lines 176:0-181:1 -/
 def node.node_set
   (dst : node.MpvNode) (index : Std.Usize) (value : node.MpvNode) :
   Result node.MpvNode
@@ -8480,7 +8062,7 @@ def node.node_set
   | node.MpvNode.ByteArray _ => ok dst
 
 /-- [rmpv_misc::node::node_map_add_string]:
-    Source: 'crates/misc/src/node.rs', lines 167:0-170:1
+    Source: 'crates/misc/src/node.rs', lines 188:0-191:1
     Visibility: public -/
 def node.node_map_add_string
   (dst : node.MpvNode) (key : Slice Std.U8) (val : Slice Std.U8) :
@@ -8492,7 +8074,7 @@ def node.node_map_add_string
   node.node_set dst1 entry (node.MpvNode.String v)
 
 /-- [rmpv_misc::node::node_map_add_bstr]:
-    Source: 'crates/misc/src/node.rs', lines 177:0-180:1
+    Source: 'crates/misc/src/node.rs', lines 198:0-201:1
     Visibility: public -/
 def node.node_map_add_bstr
   (dst : node.MpvNode) (key : Slice Std.U8) (val : Slice Std.U8) :
@@ -8503,7 +8085,7 @@ def node.node_map_add_bstr
   node.node_set dst1 entry (node.MpvNode.String v)
 
 /-- [rmpv_misc::node::node_map_add_int64]:
-    Source: 'crates/misc/src/node.rs', lines 187:0-190:1
+    Source: 'crates/misc/src/node.rs', lines 208:0-211:1
     Visibility: public -/
 def node.node_map_add_int64
   (dst : node.MpvNode) (key : Slice Std.U8) (v : Std.I64) :
@@ -8513,7 +8095,7 @@ def node.node_map_add_int64
   node.node_set dst1 entry (node.MpvNode.Int64 v)
 
 /-- [rmpv_misc::node::node_map_add_double]:
-    Source: 'crates/misc/src/node.rs', lines 197:0-200:1
+    Source: 'crates/misc/src/node.rs', lines 218:0-221:1
     Visibility: public -/
 def node.node_map_add_double
   (dst : node.MpvNode) (key : Slice Std.U8) (v : Std.U64) :
@@ -8523,7 +8105,7 @@ def node.node_map_add_double
   node.node_set dst1 entry (node.MpvNode.Double v)
 
 /-- [rmpv_misc::node::node_map_add_flag]:
-    Source: 'crates/misc/src/node.rs', lines 207:0-210:1
+    Source: 'crates/misc/src/node.rs', lines 228:0-231:1
     Visibility: public -/
 def node.node_map_add_flag
   (dst : node.MpvNode) (key : Slice Std.U8) (v : Bool) :
@@ -8534,7 +8116,7 @@ def node.node_map_add_flag
   node.node_set dst1 entry (node.MpvNode.Flag i)
 
 /-- [rmpv_misc::node::node_map_bget]: loop 0:
-    Source: 'crates/misc/src/node.rs', lines 226:4-234:1
+    Source: 'crates/misc/src/node.rs', lines 247:4-255:1
     Visibility: public -/
 @[rust_loop]
 def node.node_map_bget_loop
@@ -8561,7 +8143,7 @@ def node.node_map_bget_loop
 partial_fixpoint
 
 /-- [rmpv_misc::node::node_map_bget]:
-    Source: 'crates/misc/src/node.rs', lines 220:0-234:1
+    Source: 'crates/misc/src/node.rs', lines 241:0-255:1
     Visibility: public -/
 def node.node_map_bget
   (src : node.MpvNode) (key : Slice Std.U8) :
@@ -8578,7 +8160,7 @@ def node.node_map_bget
   | node.MpvNode.ByteArray _ => ok none
 
 /-- [rmpv_misc::node::node_map_get]:
-    Source: 'crates/misc/src/node.rs', lines 214:0-216:1
+    Source: 'crates/misc/src/node.rs', lines 235:0-237:1
     Visibility: public -/
 def node.node_map_get
   (src : node.MpvNode) (key : Slice Std.U8) :
@@ -8590,7 +8172,7 @@ def node.node_map_get
 mutual
 
 /-- [rmpv_misc::node::equal_lists]: loop 0:
-    Source: 'crates/misc/src/node.rs', lines 239:4-249:1 -/
+    Source: 'crates/misc/src/node.rs', lines 260:4-270:1 -/
 @[rust_loop]
 def node.equal_lists_loop
   (l_a : node.MpvNodeList) (l_b : node.MpvNodeList) (is_map : Bool)
@@ -8641,7 +8223,7 @@ def node.equal_lists_loop
 partial_fixpoint
 
 /-- [rmpv_misc::node::equal_lists]:
-    Source: 'crates/misc/src/node.rs', lines 237:0-249:1 -/
+    Source: 'crates/misc/src/node.rs', lines 258:0-270:1 -/
 @[reducible]
 def node.equal_lists
   (l_a : node.MpvNodeList) (l_b : node.MpvNodeList) (is_map : Bool) :
@@ -8651,7 +8233,7 @@ def node.equal_lists
 partial_fixpoint
 
 /-- [rmpv_misc::node::equal_mpv_value]:
-    Source: 'crates/misc/src/node.rs', lines 263:0-299:1
+    Source: 'crates/misc/src/node.rs', lines 284:0-320:1
     Visibility: public -/
 def node.equal_mpv_value
   (a : node.MpvNode) (b : node.MpvNode) (format : Std.I32) : Result Bool := do
@@ -8785,7 +8367,7 @@ def node.equal_mpv_value
 partial_fixpoint
 
 /-- [rmpv_misc::node::equal_mpv_node]:
-    Source: 'crates/misc/src/node.rs', lines 303:0-308:1
+    Source: 'crates/misc/src/node.rs', lines 324:0-329:1
     Visibility: public -/
 def node.equal_mpv_node
   (a : node.MpvNode) (b : node.MpvNode) : Result Bool := do
@@ -8838,16 +8420,16 @@ axiom os.realpath : Slice Std.U8 → Result (Option (alloc.vec.Vec Std.U8))
 axiom os.mkdir : Slice Std.U8 → Result Unit
 
 /-- [rmpv_misc::os::O_NONBLOCK]
-    Source: 'crates/misc/src/os.rs', lines 141:0-141:31 -/
+    Source: 'crates/misc/src/os.rs', lines 139:0-139:31 -/
 axiom os.O_NONBLOCK : Result Std.I32
 
 /-- [rmpv_misc::os::WakeupPipe]
-    Source: 'crates/misc/src/os.rs', lines 152:0-155:1
+    Source: 'crates/misc/src/os.rs', lines 150:0-153:1
     Visibility: public -/
 axiom os.WakeupPipe : Type
 
 /-- [rmpv_misc::os::{impl core::fmt::Debug for rmpv_misc::os::WakeupPipe}::fmt]:
-    Source: 'crates/misc/src/os.rs', lines 151:9-151:14
+    Source: 'crates/misc/src/os.rs', lines 149:9-149:14
     Visibility: public -/
 axiom os.WakeupPipe.Insts.CoreFmtDebug.fmt
   :
@@ -8855,14 +8437,14 @@ axiom os.WakeupPipe.Insts.CoreFmtDebug.fmt
     core.fmt.Error) × core.fmt.Formatter)
 
 /-- Trait implementation: [rmpv_misc::os::{impl core::fmt::Debug for rmpv_misc::os::WakeupPipe}]
-    Source: 'crates/misc/src/os.rs', lines 151:9-151:14 -/
+    Source: 'crates/misc/src/os.rs', lines 149:9-149:14 -/
 @[reducible]
 def os.WakeupPipe.Insts.CoreFmtDebug : core.fmt.Debug os.WakeupPipe := {
   fmt := os.WakeupPipe.Insts.CoreFmtDebug.fmt
 }
 
 /-- [rmpv_misc::os::reopen_nonblocking]:
-    Source: 'crates/misc/src/os.rs', lines 158:0-165:1 -/
+    Source: 'crates/misc/src/os.rs', lines 156:0-163:1 -/
 axiom os.reopen_nonblocking : Std.I32 → Bool → Result (Option std.fs.File)
 
 /-- [rmpv_misc::path_utils::DOT]
@@ -9267,7 +8849,7 @@ def path_utils.mp_mkdirp (dir : Slice Std.U8) : Result Unit := do
     else path_utils.mp_mkdirp_loop dir1 1#usize true
 
 /-- [rmpv_misc::random::mp_rand_in_range32]: loop 0:
-    Source: 'crates/misc/src/random.rs', lines 89:4-91:5
+    Source: 'crates/misc/src/random.rs', lines 90:4-92:5
     Visibility: public -/
 @[rust_loop]
 def random.mp_rand_in_range32_loop
@@ -9284,7 +8866,7 @@ def random.mp_rand_in_range32_loop
 partial_fixpoint
 
 /-- [rmpv_misc::random::mp_rand_in_range32]:
-    Source: 'crates/misc/src/random.rs', lines 84:0-93:1
+    Source: 'crates/misc/src/random.rs', lines 85:0-94:1
     Visibility: public -/
 def random.mp_rand_in_range32
   (s : random.MpRandState) (min : Std.U32) (max : Std.U32) :
