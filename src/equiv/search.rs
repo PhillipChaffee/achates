@@ -1,0 +1,715 @@
+//! How a theorem is searched for: the tier it starts at, chosen from what
+//! the generator knows of both sides before any Lean runs, and what a
+//! failed try says about the tier to try next. A theorem gets at most
+//! [`TRIES`] tries.
+
+use crate::equiv::prove::Tier;
+
+/// The most tries any theorem gets.
+pub(crate) const TRIES: usize = 2;
+
+/// The index of tier 3 in [`tiers`].
+pub(crate) const TIER3: usize = 3;
+/// The index of the tables tier in [`tiers`].
+pub(crate) const TABLES: usize = 4;
+/// The index of the loop tier in [`tiers`].
+pub(crate) const LOOP: usize = 5;
+/// The index of tier 2 with branches merged in [`tiers`].
+pub(crate) const MERGED: usize = 6;
+
+/// The tiers, by index: 0, 1, 2, 3, then the tables tier, the loop tier
+/// and tier 2 with branches merged.
+///
+/// Each has its own heartbeat budget, the most a try at that tier is
+/// allowed, set from measurement (`docs/equiv-report.md`, "Budgets"), in
+/// the units of `maxHeartbeats` (about 12,000 to the second per Lean
+/// process on the machine measured, four at a time):
+///
+/// * tier 0, 400 thousand (about 30 s): its one proof needs 316, and a
+///   theorem it runs out on goes to tier 1, which splits;
+/// * tier 1, 8 million (about 11 min): the largest proof measured,
+///   `h_to_i`, needs 4.2 million;
+/// * tier 2, 4 million (about 5 min): its proofs need at most 262
+///   thousand, no theorem that ran out closed with several times more, and
+///   three of them grew past 5 GB before twice this, too much for four
+///   tries at once on 16 GB;
+/// * tier 3, 1 million (about 80 s): its proofs need at most 72 thousand;
+/// * the tables tier, 8 million: as measured by the proofs of `ucdLookup`
+///   and `ucdGraphemeJoins`;
+/// * the loop tier, 3 million (about 4 min): the largest proof,
+///   `bstr_strip` with two loops, needs 770 thousand. Its script is the
+///   theorem's own (`SCRIPT`), written from the invariant template; a
+///   theorem without one never runs at this tier;
+/// * tier 2 with branches merged, 4 million as tier 2: its one proof,
+///   `bstr_splice`, needs 320 thousand, where tier 2 runs out of 4 million
+///   on the paths that three assignments under an `if` make. A theorem
+///   comes here only when tier 2 ran out: the proofs tier 2 finds cost
+///   less there.
+pub(crate) fn tiers() -> Vec<Tier> {
+    let t = |label: &str, tactic: &str, budget: u64| Tier {
+        label: label.to_owned(),
+        tactic: tactic.to_owned(),
+        budget,
+    };
+    vec![
+        t("tier 0", "equiv_tier0 [UNFOLD]", 400_000),
+        t("tier 1", "equiv_tier1 [UNFOLD]", 8_000_000),
+        t("tier 2", "equiv_tier2 [UNFOLD]", 4_000_000),
+        t("tier 3", "equiv_tier3 [UNFOLD]", 1_000_000),
+        t("tables", "equiv_tables_auto [UNFOLD]", 8_000_000),
+        t("loop", "SCRIPT", 3_000_000),
+        t("tier 2m", "equiv_tier2m [UNFOLD]", 4_000_000),
+    ]
+}
+
+/// How a statement passes memory.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Args {
+    /// Scalars only, in and out.
+    #[default]
+    Scalars,
+    /// C strings, no `bstr` argument; tier 2's script takes `IsCStr` apart.
+    CStrings,
+    /// A `bstr` argument, which tier 2's script takes apart.
+    Bstrs,
+}
+
+/// The library scans only tier 3 has a rule for, as the C side names
+/// them.
+pub(crate) const SCANS: [&str; 2] = ["Libc.memchr", "Libc.strchr"];
+
+/// The C side's own loops, and whether the invariant template takes them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) enum CLoop {
+    /// No loop (a recursive or fuelled definition) is reached.
+    #[default]
+    None,
+    /// The template fits: the theorem has a loop script.
+    Template,
+    /// No template fits, and why.
+    NoTemplate(String),
+}
+
+/// What both sides reach, and how the statement passes memory: what the
+/// tier is predicted from.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Reach {
+    pub(crate) c_loop: CLoop,
+    /// The C side calls a library scan ([`SCANS`]).
+    pub(crate) c_scans: bool,
+    /// The C side reads objects with static storage.
+    pub(crate) reads_statics: bool,
+    /// Aeneas declarations without a body the Rust side reaches.
+    pub(crate) axioms: Vec<String>,
+    /// A body either side reaches has an `if`, a `match` or a bind (`←`,
+    /// a step that can fail, which the rewriting turns into an `if`).
+    pub(crate) branches: bool,
+    pub(crate) args: Args,
+    /// [`Def::merges`](super::lean::Def::merges) of the C function itself.
+    pub(crate) merges: usize,
+}
+
+/// From this many merges on, tier 2 with branches merged is the first
+/// try: tier 2 runs what follows a merge once for each path, sixteen times
+/// and more here.
+pub(crate) const MERGES: usize = 4;
+
+/// The tier a theorem's first try runs at.
+///
+/// * A C loop the invariant template fits: the loop tier, the only one
+///   with a loop rule.
+/// * Only scalars, static objects read and no C loop: the tables tier,
+///   the only one that relates static tables to the Aeneas constants.
+/// * A library scan (`memchr`, `strchr`) and no C loop: tier 3, the only
+///   one with their rules against the port's loops.
+/// * A `bstr` or C string argument: tier 2, the only script that takes
+///   `IsBstr` and `IsCStr` apart and executes the C side's memory.
+/// * Only scalars, and no `if`, `match` or bind on either side: tier 0,
+///   since there is nothing to split.
+/// * Otherwise tier 1: scalars with branches.
+pub(crate) fn predict(r: &Reach) -> usize {
+    if r.c_loop == CLoop::Template {
+        return LOOP;
+    }
+    if r.args == Args::Scalars && r.reads_statics && r.c_loop == CLoop::None {
+        return TABLES;
+    }
+    if r.c_scans && r.c_loop == CLoop::None {
+        return TIER3;
+    }
+    match r.args {
+        Args::Bstrs | Args::CStrings if r.merges >= MERGES => MERGED,
+        Args::Bstrs | Args::CStrings => 2,
+        Args::Scalars if !r.branches => 0,
+        Args::Scalars => 1,
+    }
+}
+
+/// How a try failed, read from Lean's messages for the theorem.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Failure {
+    /// Out of heartbeats, at the named step (`whnf`, `isDefEq`, ...).
+    Budget { at: String },
+    /// A step of the script failed before its end, with the first line.
+    Script(String),
+    /// The script ran to its end and left goals; what they mention.
+    Unsolved(Residual),
+    /// No error, but the axioms are not Lean's own, or never came.
+    Axioms(String),
+    /// Lean stopped without a word on the theorem (killed, out of
+    /// memory). Not a property of the theorem: never cached.
+    Stopped(String),
+}
+
+/// The memory the goals a script left mention.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Left {
+    #[default]
+    Nothing,
+    /// The C side's memory (`StateT.run`, `Mem.`, `Region`, `IsBstr`) or
+    /// a library call over it (`memcmp`).
+    Memory,
+    /// A C string: `IsCStr`, or `strlen` on either side.
+    CString,
+}
+
+/// What the goals a script left mention.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Residual {
+    /// An `if` or `match` is left on either side.
+    pub(crate) branch: bool,
+    pub(crate) memory: Left,
+    /// A static object.
+    pub(crate) statics: bool,
+    /// The Rust recursions named, other than those a tier has a lemma or
+    /// a reason for (`clib.memcmp_loop`, `clib.strlen_loop`).
+    pub(crate) loops: Vec<String>,
+}
+
+/// The Rust recursions tier 2 has a lemma for, or that `Residual::cstr`
+/// accounts for.
+const KNOWN_LOOPS: [&str; 2] = ["clib.memcmp_loop", "clib.strlen_loop"];
+
+impl Failure {
+    /// The failure the errors of one try describe, first error first.
+    pub(crate) fn read(errors: &[String]) -> Self {
+        if let Some(e) = errors
+            .iter()
+            .find(|e| e.contains("maximum number of heartbeats"))
+        {
+            let at = e
+                .split_once("timeout at `")
+                .and_then(|(_, r)| r.split_once('`'))
+                .map_or("", |(a, _)| a);
+            return Self::Budget { at: at.to_owned() };
+        }
+        let Some(first) = errors.first() else {
+            return Self::Axioms(String::new());
+        };
+        if !first.starts_with("unsolved goals") {
+            let line = first.lines().next().unwrap_or("");
+            return Self::Script(line.to_owned());
+        }
+        let has = |k: &[&str]| k.iter().any(|k| first.contains(k));
+        let mut loops: Vec<String> = first
+            .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
+            .filter(|t| t.ends_with("_loop") && !KNOWN_LOOPS.iter().any(|k| t.ends_with(k)))
+            .map(str::to_owned)
+            .collect();
+        loops.sort();
+        loops.dedup();
+        let memory = if has(&["IsCStr", "strlen"]) {
+            Left::CString
+        } else if has(&["StateT.run", "Mem.", "Region", "IsBstr", "memcmp"]) {
+            Left::Memory
+        } else {
+            Left::Nothing
+        };
+        Self::Unsolved(Residual {
+            branch: has(&["if ", "match "]),
+            memory,
+            statics: has(&["Statics."]),
+            loops,
+        })
+    }
+}
+
+/// What to do after a failed try.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Next {
+    /// Try again at this tier.
+    Tier(usize),
+    /// No tier would help; the reason, as the report gives it.
+    Stop(String),
+}
+
+pub(crate) const AXIOM: &str = "Aeneas axiom reached";
+pub(crate) const C_LOOP: &str = "loop: no invariant template fits the C loop";
+pub(crate) const LOOP_SCRIPT: &str =
+    "loop: the script with the template's invariant does not close the theorem";
+pub(crate) const RUST_LOOP: &str =
+    "loop: a Rust recursion tier 3 has no lemma for, or a use of one it does not cover";
+pub(crate) const STATICS: &str = "memory: static tables against Aeneas constants";
+pub(crate) const CSTR: &str =
+    "memory: a C string argument (a use of it tier 2's C string rules do not cover)";
+pub(crate) const MEMORY: &str = "memory correspondence";
+pub(crate) const BUDGET: &str = "budget: out of heartbeats at the top tier for its shape";
+pub(crate) const ARITH: &str = "arithmetic or unfolding";
+
+/// The tier a failure at `tier` points to, or why none would help.
+///
+/// What no tier has comes first, whatever the failure: an Aeneas axiom, a
+/// C loop the invariant template does not fit. A theorem at the loop tier
+/// or the tables tier has no other tier to go to. Then a Rust recursion
+/// named in the goals left: tier 3, which has the lemmas for the library's
+/// scans, if it was not tried; a static object: no tier. Then the failure
+/// itself:
+///
+/// * out of heartbeats at tier 0, which does not split: tier 1, whose
+///   leaves are smaller (tier 2 with a `bstr` or C string argument); at
+///   tier 1 with such an argument: tier 2; at tier 2: tier 2 with
+///   branches merged, which runs the code after an `if` that assigns a
+///   variable once, not once for each branch; otherwise this was the top
+///   tier for the theorem's shape;
+/// * goals left that mention memory: tier 2 if there is a `bstr` or C
+///   string argument and it was not tried; else a C string, or a memory
+///   form tier 2 does not cover;
+/// * goals left with an `if` or `match` after tier 0: tier 1;
+/// * anything else: arithmetic tier 1's closer does not finish, or a
+///   script step that does not apply.
+pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
+    if let Some(n) = final_stop(tier, failure, r) {
+        return n;
+    }
+    let residual = match failure {
+        Failure::Unsolved(res) => Some(res),
+        _ => None,
+    };
+    if residual.is_some_and(|res| !res.loops.is_empty()) {
+        return if tier < TIER3 {
+            Next::Tier(TIER3)
+        } else {
+            stop(RUST_LOOP)
+        };
+    }
+    if tier == TIER3 {
+        return match failure {
+            Failure::Budget { .. } => stop(BUDGET),
+            Failure::Script(line) => {
+                Next::Stop(format!("tier {tier}'s script does not apply: {line}"))
+            }
+            _ if r.reads_statics => stop(STATICS),
+            _ => stop(MEMORY),
+        };
+    }
+    if r.reads_statics || residual.is_some_and(|res| res.statics) {
+        return stop(STATICS);
+    }
+    if tier == MERGED {
+        return match failure {
+            Failure::Budget { .. } => stop(BUDGET),
+            Failure::Script(line) => Next::Stop(format!("tier 2m's script does not apply: {line}")),
+            Failure::Unsolved(res) if res.memory == Left::CString || r.args == Args::CStrings => {
+                stop(CSTR)
+            }
+            Failure::Unsolved(res) if res.memory != Left::Nothing => stop(MEMORY),
+            _ => stop(ARITH),
+        };
+    }
+    climb(tier, failure, r)
+}
+
+fn stop(s: &str) -> Next {
+    Next::Stop(s.to_owned())
+}
+
+/// The stops that no tier could change: an axiom the theorem rests on, a
+/// run that reported nothing usable, a loop with no template, and the
+/// last tiers of the loop and table shapes.
+fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
+    if !r.axioms.is_empty() {
+        return Some(stop(AXIOM));
+    }
+    match failure {
+        Failure::Axioms(a) => {
+            return Some(Next::Stop(format!(
+                "no error, but the theorem's axioms are not Lean's own (or were never reported){}",
+                if a.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {a}")
+                }
+            )));
+        }
+        Failure::Stopped(why) => return Some(Next::Stop(why.clone())),
+        _ => {}
+    }
+    if let CLoop::NoTemplate(why) = &r.c_loop {
+        return Some(Next::Stop(format!("{C_LOOP}: {why}")));
+    }
+    let budget = matches!(failure, Failure::Budget { .. });
+    if tier == LOOP || r.c_loop == CLoop::Template {
+        return Some(stop(if budget { BUDGET } else { LOOP_SCRIPT }));
+    }
+    if tier == TABLES {
+        return Some(stop(if budget { BUDGET } else { STATICS }));
+    }
+    None
+}
+
+/// The next step when goals that mention memory are left: tier 2 for a
+/// `bstr` or C string argument below it, else a stop that says which
+/// memory.
+fn memory_left(tier: usize, res: &Residual, r: &Reach) -> Next {
+    if r.args != Args::Scalars && tier < 2 {
+        Next::Tier(2)
+    } else if res.memory == Left::CString || r.args == Args::CStrings {
+        stop(CSTR)
+    } else {
+        stop(MEMORY)
+    }
+}
+
+/// The next tier of the plain shapes, from tier 0, 1 or 2.
+fn climb(tier: usize, failure: &Failure, r: &Reach) -> Next {
+    let bstr = r.args != Args::Scalars;
+    let up = |t: usize| {
+        if t > tier {
+            Next::Tier(t)
+        } else {
+            stop(BUDGET)
+        }
+    };
+    match failure {
+        Failure::Budget { .. } => match (tier, bstr) {
+            (0, true) => up(2),
+            (0, false) | (1, true) => up(tier + 1),
+            (2, true) => Next::Tier(MERGED),
+            _ => stop(BUDGET),
+        },
+        Failure::Unsolved(res) if res.memory != Left::Nothing => memory_left(tier, res, r),
+        Failure::Unsolved(res) if res.branch && tier == 0 => up(1),
+        Failure::Script(_) if bstr && tier < 2 => up(2),
+        Failure::Script(line) => Next::Stop(format!("tier {tier}'s script does not apply: {line}")),
+        _ => stop(ARITH),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scalar(branches: bool) -> Reach {
+        Reach {
+            branches,
+            ..Reach::default()
+        }
+    }
+
+    fn bstr() -> Reach {
+        Reach {
+            args: Args::Bstrs,
+            branches: true,
+            ..Reach::default()
+        }
+    }
+
+    fn cstr_only() -> Reach {
+        Reach {
+            args: Args::CStrings,
+            branches: true,
+            ..Reach::default()
+        }
+    }
+
+    #[test]
+    fn the_prediction_on_the_shapes_of_misc() {
+        // `ucdGraphemeDone`: one comparison, nothing to split.
+        assert_eq!(predict(&scalar(false)), 0);
+        // The `ctype.h` tests and `ucdToCharacterWidth` (a shift, which
+        // can fail).
+        assert_eq!(predict(&scalar(true)), 1);
+        // `bstrcmp`, `bstr_startswith`.
+        assert_eq!(predict(&bstr()), 2);
+        // C strings only (`bstr0`, `mp_natural_sort_cmp`).
+        assert_eq!(predict(&cstr_only()), 2);
+        // A loop no template fits does not change the start: the first
+        // try is what tells.
+        let looping = Reach {
+            c_loop: CLoop::NoTemplate("two loops".into()),
+            ..bstr()
+        };
+        assert_eq!(predict(&looping), 2);
+        // `bstr_splice`: four places where paths meet or more start
+        // with the branches merged; `bstr_cut` has three and does not.
+        let merging = |merges| Reach { merges, ..bstr() };
+        assert_eq!(predict(&merging(MERGES)), MERGED);
+        assert_eq!(predict(&merging(MERGES - 1)), 2);
+        assert_eq!(
+            predict(&Reach {
+                merges: MERGES,
+                ..scalar(true)
+            }),
+            1
+        );
+        // `bstrspn`: a loop with a script starts at the loop tier.
+        let template = Reach {
+            c_loop: CLoop::Template,
+            ..bstr()
+        };
+        assert_eq!(predict(&template), LOOP);
+        // `ucdLookup`: scalars and static tables.
+        let tables = Reach {
+            reads_statics: true,
+            ..scalar(true)
+        };
+        assert_eq!(predict(&tables), TABLES);
+        // `bstr_strip_linebreaks`: a `bstr` and static strings, no scan.
+        let bstr_statics = Reach {
+            reads_statics: true,
+            ..bstr()
+        };
+        assert_eq!(predict(&bstr_statics), 2);
+        // `bstrchr` (`memchr`) and `mp_path_is_absolute` (`strchr` on a
+        // static string).
+        let scan = Reach {
+            c_scans: true,
+            ..bstr_statics
+        };
+        assert_eq!(predict(&scan), TIER3);
+    }
+
+    #[test]
+    fn a_tier_never_repeats_or_goes_down() {
+        let budget = Failure::Budget { at: "whnf".into() };
+        for tier in 0..3 {
+            for r in [scalar(false), scalar(true), bstr()] {
+                if let Next::Tier(t) = decide(tier, &budget, &r) {
+                    assert!(t > tier);
+                }
+            }
+        }
+        // Tier 2 that ran out goes on with branches merged, once.
+        assert_eq!(decide(2, &budget, &bstr()), Next::Tier(MERGED));
+        assert_eq!(decide(MERGED, &budget, &bstr()), Next::Stop(BUDGET.into()));
+    }
+
+    #[test]
+    fn each_last_tier_stops_with_its_reason() {
+        let budget = Failure::Budget { at: "whnf".into() };
+        let script = Failure::Script("simp failed".into());
+        let left = |memory, statics, loops: &[&str]| {
+            Failure::Unsolved(Residual {
+                branch: false,
+                memory,
+                statics,
+                loops: loops.iter().map(|l| (*l).to_owned()).collect(),
+            })
+        };
+        let at = |s: &str| Next::Stop(s.to_owned());
+        let axioms = Reach {
+            axioms: vec!["sorryAx".into()],
+            ..bstr()
+        };
+        let statics = Reach {
+            reads_statics: true,
+            ..bstr()
+        };
+        let cases: Vec<(usize, Failure, Reach, Next)> = vec![
+            (0, budget.clone(), axioms, at(AXIOM)),
+            (
+                1,
+                Failure::Axioms(String::new()),
+                bstr(),
+                at(
+                    "no error, but the theorem's axioms are not Lean's own (or were never reported)",
+                ),
+            ),
+            (
+                1,
+                Failure::Axioms("sorryAx".into()),
+                bstr(),
+                at(
+                    "no error, but the theorem's axioms are not Lean's own (or were never reported): sorryAx",
+                ),
+            ),
+            (1, Failure::Stopped("killed".into()), bstr(), at("killed")),
+            (LOOP, budget.clone(), bstr(), at(BUDGET)),
+            (TABLES, budget.clone(), bstr(), at(BUDGET)),
+            (TABLES, script.clone(), bstr(), at(STATICS)),
+            (
+                1,
+                left(Left::Nothing, false, &["f_loop"]),
+                bstr(),
+                Next::Tier(TIER3),
+            ),
+            (
+                TIER3,
+                left(Left::Nothing, false, &["f_loop"]),
+                bstr(),
+                at(RUST_LOOP),
+            ),
+            (TIER3, budget.clone(), bstr(), at(BUDGET)),
+            (
+                TIER3,
+                script.clone(),
+                bstr(),
+                at("tier 3's script does not apply: simp failed"),
+            ),
+            (
+                TIER3,
+                left(Left::Memory, false, &[]),
+                statics.clone(),
+                at(STATICS),
+            ),
+            (TIER3, left(Left::Memory, false, &[]), bstr(), at(MEMORY)),
+            (1, left(Left::Memory, true, &[]), bstr(), at(STATICS)),
+            (1, budget.clone(), statics, at(STATICS)),
+            (MERGED, budget, bstr(), at(BUDGET)),
+            (
+                MERGED,
+                script,
+                bstr(),
+                at("tier 2m's script does not apply: simp failed"),
+            ),
+            (MERGED, left(Left::CString, false, &[]), bstr(), at(CSTR)),
+            (
+                MERGED,
+                left(Left::Nothing, false, &[]),
+                cstr_only(),
+                at(CSTR),
+            ),
+            (MERGED, left(Left::Memory, false, &[]), bstr(), at(MEMORY)),
+            (MERGED, left(Left::Nothing, false, &[]), bstr(), at(ARITH)),
+        ];
+        for (tier, failure, r, want) in cases {
+            assert_eq!(decide(tier, &failure, &r), want, "tier {tier}, {failure:?}");
+        }
+    }
+
+    /// First errors of the measured run (`lean --json`, the theorem's
+    /// first error message), with the tier of the try.
+    const FAILURES: &str = include_str!("testdata/failures.json");
+
+    fn failure(theorem: &str, tier: usize) -> Failure {
+        let all: serde_json::Value = serde_json::from_str(FAILURES).unwrap_or_default();
+        let error = all
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|f| {
+                f.get("theorem").and_then(serde_json::Value::as_str) == Some(theorem)
+                    && f.get("tier").and_then(serde_json::Value::as_u64) == Some(tier as u64)
+            })
+            .and_then(|f| f.get("error")?.as_str())
+            .unwrap_or_default()
+            .to_owned();
+        assert!(!error.is_empty(), "no error for {theorem} at tier {tier}");
+        Failure::read(&[error])
+    }
+
+    #[test]
+    fn real_failures_map_to_the_tier_that_addresses_them() {
+        let scalar_statics = Reach {
+            reads_statics: true,
+            ..scalar(true)
+        };
+        let bstr_loop = Reach {
+            c_loop: CLoop::NoTemplate("two loops".into()),
+            ..bstr()
+        };
+        let template = Reach {
+            c_loop: CLoop::Template,
+            ..bstr()
+        };
+        let bstr_statics = Reach {
+            reads_statics: true,
+            ..bstr()
+        };
+        let cases: [(&str, usize, Reach, Next); 14] = [
+            // Out of heartbeats at tier 0, which does not split: tier 1
+            // (measured: proved there in 245 s).
+            ("mp_isalnum", 0, scalar(true), Next::Tier(1)),
+            // An `if` left by tier 0: tier 1 splits it.
+            ("mp_isupper", 0, scalar(true), Next::Tier(1)),
+            // Memory left by tier 1, a `bstr` argument: tier 2.
+            ("bstrcmp", 1, bstr(), Next::Tier(2)),
+            // Out of heartbeats at tier 1 with scalars only: the top tier
+            // for the shape.
+            ("h_to_i", 1, scalar(true), Next::Stop(BUDGET.into())),
+            // Out of heartbeats at tier 2: once more with branches merged.
+            ("bstr_splice", 2, bstr(), Next::Tier(MERGED)),
+            // An arithmetic goal tier 1's closer leaves.
+            ("rotl_u64", 1, scalar(true), Next::Stop(ARITH.into())),
+            (
+                "ucdGraphemeJoins",
+                1,
+                scalar_statics.clone(),
+                Next::Stop(STATICS.into()),
+            ),
+            ("ucdLookup", 2, scalar_statics, Next::Stop(STATICS.into())),
+            // `memchr_loop`, a recursion tier 3 has the lemma for; static
+            // objects do not come first.
+            ("bstrchr", 2, bstr(), Next::Tier(TIER3)),
+            ("bstrchr", 2, bstr_statics, Next::Tier(TIER3)),
+            (
+                "bstrcspn",
+                2,
+                bstr_loop,
+                Next::Stop(format!("{C_LOOP}: two loops")),
+            ),
+            // A loop script that fails has no other tier.
+            ("bstrcspn", 2, template, Next::Stop(LOOP_SCRIPT.into())),
+            // Only `memcmp_loop`, which tier 2 has: another memory form.
+            ("bstr_endswith", 2, bstr(), Next::Stop(MEMORY.into())),
+            // A C string left by tier 1: tier 2 takes `IsCStr` apart.
+            ("bstr0", 1, cstr_only(), Next::Tier(2)),
+        ];
+        for (thm, tier, r, want) in cases {
+            assert_eq!(decide(tier, &failure(thm, tier), &r), want, "{thm}");
+        }
+    }
+
+    #[test]
+    fn the_last_tiers_have_no_next() {
+        let rust_loop = failure("bstrchr", 2);
+        assert_eq!(
+            decide(TIER3, &rust_loop, &bstr()),
+            Next::Stop(RUST_LOOP.into())
+        );
+        let budget = Failure::Budget { at: "whnf".into() };
+        let tables = Reach {
+            reads_statics: true,
+            ..scalar(true)
+        };
+        assert_eq!(decide(TABLES, &budget, &tables), Next::Stop(BUDGET.into()));
+        let left = Failure::Unsolved(Residual::default());
+        assert_eq!(decide(TABLES, &left, &tables), Next::Stop(STATICS.into()));
+        assert_eq!(decide(TIER3, &left, &bstr()), Next::Stop(MEMORY.into()));
+        let template = Reach {
+            c_loop: CLoop::Template,
+            ..bstr()
+        };
+        assert_eq!(decide(LOOP, &budget, &template), Next::Stop(BUDGET.into()));
+        for (i, label) in [(TIER3, "tier 3"), (TABLES, "tables"), (LOOP, "loop")] {
+            assert_eq!(tiers().get(i).map(|t| t.label.as_str()), Some(label));
+        }
+    }
+
+    #[test]
+    fn reading_a_failure() {
+        assert_eq!(failure("h_to_i", 1), Failure::Budget { at: "whnf".into() });
+        let residual = |f: Failure| match f {
+            Failure::Unsolved(r) => Some(r),
+            _ => None,
+        };
+        let r = residual(failure("bstrchr", 2)).unwrap_or_default();
+        assert_eq!(r.loops, vec!["rmpv_misc.clib.memchr_loop".to_owned()]);
+        assert!(r.memory == Left::Memory && r.branch);
+        let r = residual(failure("rotl_u64", 1));
+        assert!(r.is_some_and(|r| r.branch && r.memory == Left::Nothing && r.loops.is_empty()));
+        assert!(
+            matches!(failure("ucdLookup", 2), Failure::Script(l) if l.contains("did not unfold"))
+        );
+    }
+}

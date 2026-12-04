@@ -1,0 +1,48 @@
+== bstr_lstrip
+bstr_cases h_str
+loop_intro [UNFOLD] (s_str.val.length + 1)
+loop_run
+loop_rule (rf := fun i => rmpv_misc.bstr.bstr_lstrip_loop s_str i)
+  (inv := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d, m' = { m with blocks := m.blocks.push { data := d, align := 8, kind := .stack } } ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+  (post := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d, m' = { m with blocks := m.blocks.push { data := d, align := 8, kind := .stack } } ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+  (measure := fun i => s_str.val.length - i.val) (start := 0#usize)
+  (eq := rmpv_misc.bstr.bstr_lstrip_loop.eq_1) (out := y) [UNFOLD]
+loop_run
+== bstr_strip
+bstr_cases h_str
+loop_intro [UNFOLD] (s_str.val.length + 1)
+loop_run
+loop_rule (rf := fun i => rmpv_misc.bstr.bstr_lstrip_loop s_str i)
+  (inv := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d0 d, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d, align := 8, kind := .stack } } ∧ d0.size = 16 ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+  (post := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d0 d, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d, align := 8, kind := .stack } } ∧ d0.size = 16 ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+  (measure := fun i => s_str.val.length - i.val) (start := 0#usize)
+  (eq := rmpv_misc.bstr.bstr_lstrip_loop.eq_1) (out := y) [UNFOLD]
+loop_run
+loop_rule (rf := fun n => rmpv_misc.bstr.bstr_strip_loop (s_str.drop y) n)
+  (inv := fun (_ : PUnit) m' (n : Aeneas.Std.Usize) => ∃ d0 d, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push (Equiv.kill { data := d, align := 8, kind := .stack }) } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b (h_str_o + y.val)) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 n.val) ∧ y.val + n.val ≤ s_str.val.length)
+  (post := fun (_ : PUnit) m' (n : Aeneas.Std.Usize) => ∃ d0 d, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push (Equiv.kill { data := d, align := 8, kind := .stack }) } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b (h_str_o + y.val)) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 n.val) ∧ y.val + n.val ≤ s_str.val.length)
+  (measure := fun n => n.val) (start := Aeneas.Std.Slice.len (s_str.drop y))
+  (eq := rmpv_misc.bstr.bstr_strip_loop.eq_1) (out := z) [UNFOLD]
+loop_run
+== bstrspn
+bstr_cases h_str
+cstr_cases h_accept
+loop_intro [UNFOLD] (s_str.val.length + 1)
+loop_run
+loop_rule (rf := fun i => rmpv_misc.bstr.bstrspn_loop s_str s_accept i)
+  (inv := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+  (post := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+  (measure := fun i => s_str.val.length - i.val.toNat) (start := 0#i32)
+  (eq := rmpv_misc.bstr.bstrspn_loop.eq_1) (out := y) [UNFOLD]
+loop_run
+== bstrcspn
+bstr_cases h_str
+cstr_cases h_reject
+loop_intro [UNFOLD] (s_str.val.length + 1)
+loop_run
+loop_rule (rf := fun i => rmpv_misc.bstr.bstrcspn_loop s_str s_reject i)
+  (inv := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+  (post := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+  (measure := fun i => s_str.val.length - i.val.toNat) (start := 0#i32)
+  (eq := rmpv_misc.bstr.bstrcspn_loop.eq_1) (out := y) [UNFOLD]
+loop_run
