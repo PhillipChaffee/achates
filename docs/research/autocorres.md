@@ -366,6 +366,6 @@ Do differently:
 - l4v AutoCorres README: <https://github.com/seL4/l4v/blob/master/tools/autocorres/README.md>
 - AutoCorres project page: <https://trustworthy.systems/projects/OLD/autocorres/>
 - Greenaway, Lim, Andronick, Klein, PLDI 2014: <https://www.trustworthy.systems/publications/nicta_full_text/7629.pdf>
-- Isabelle home page (Isabelle2026, October 2026): <https://isabelle.in.tum.de/>
+- Isabelle home page (Isabelle2026, October 2026): <https://www.cl.cam.ac.uk/research/hvg/Isabelle/> (the Cambridge mirror; the TUM site, isabelle.in.tum.de, times out from CI runners)
 - Aeneas README: <https://github.com/AeneasVerif/aeneas>; Aeneas paper abstract: <https://arxiv.org/abs/2206.07185>
 - Immler, Rädle, Wenzel, ITP 2019: <https://drops.dagstuhl.de/opus/volltexte/2019/11076/>; <https://github.com/immler/hol4isabelle>
