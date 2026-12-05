@@ -14,4 +14,5 @@ import Equiv.Proved
 import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
+import Equiv.Write
 import Equiv.Struct

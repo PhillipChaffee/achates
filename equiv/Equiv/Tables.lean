@@ -815,7 +815,7 @@ elab "holdspre_run" : tactic => do Equiv.runRules (← `(tactic| holdspre_rule))
 open Lean Elab Tactic in
 elab "holds_run" : tactic => do Equiv.runRules (← `(tactic| holds_rule))
 
-/-- Proves `IsTable m p R` from `h : StaticsReady m`: follows `Statics.init`
+/-- Proves `IsTable m p R` from `h : StaticsReady init m`: follows `init`
 on the block of `p` (`eff_run`), reads the writes it finds there as a list
 of integers (`holds_run`), and has the kernel compare that list with the
 Rust constant's. -/
@@ -1322,8 +1322,8 @@ theorem Region.of_block {m0 m : Achates.Mem} {b : Nat} {d : Array Achates.MByte}
 end Equiv
 
 /-- Proves `Region m p bs` (or `IsCStr m p s`) for a static object `p` (a
-string literal or a `static const char` array) from `h : StaticsReady m`:
-follows `Statics.init` on the block of `p` (`eff_run`) and has the kernel
+string literal or a `static const char` array) from `h : StaticsReady init m`:
+follows `init` on the block of `p` (`eff_run`) and has the kernel
 compare the block's first bytes with `bs`. -/
 macro "static_region " h:ident : tactic => `(tactic| (
   obtain ⟨m0, h0, hx⟩ := $h
@@ -1363,9 +1363,9 @@ elab_rules : tactic
     let some hd := (← getLCtx).findFromUserName? `h_statics
       | throwError "equiv_tables_auto: no hypothesis h_statics"
     let hty ← whnfR (← instantiateMVars hd.type)
-    unless hty.isAppOfArity ``Equiv.StaticsReady 1 do
+    unless hty.isAppOfArity ``Equiv.StaticsReady 2 do
       throwError "equiv_tables_auto: h_statics is not StaticsReady"
-    let m ← Term.exprToSyntax (hty.getArg! 0)
+    let m ← Term.exprToSyntax (hty.getArg! 1)
     for (c, cn) in cs do
       for (r, rn) in rs do
         if (norm cn).endsWith (norm rn) then

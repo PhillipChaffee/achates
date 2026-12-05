@@ -147,9 +147,9 @@ elab "static_strings" "[" xs:ident,* "]" : tactic => withMainContext do
   let some hd := (← getLCtx).findFromUserName? `h_statics
     | throwError "static_strings: no `h_statics`"
   let hty ← whnfR (← instantiateMVars hd.type)
-  unless hty.isAppOfArity ``Equiv.StaticsReady 1 do
+  unless hty.isAppOfArity ``Equiv.StaticsReady 2 do
     throwError "static_strings: `h_statics` is not `StaticsReady`"
-  let m ← Term.exprToSyntax (hty.getArg! 0)
+  let m ← Term.exprToSyntax (hty.getArg! 1)
   let h := mkIdent `h_statics
   let mut k := 0
   for p in ps do

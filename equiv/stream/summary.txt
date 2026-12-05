@@ -29,13 +29,13 @@ proved at loop: 0
 proved at tier 2m: 0
 proved at enum: 1
 proved at transport: 4
-proved at struct: 4
+proved at struct: 5
 outcomes from the cache, not run again: 0
 tries this run: 23 (23 theorems with one, 0 with two)
 open:   2  Aeneas axiom reached
 open:   1  budget: out of heartbeats at the top tier for its shape
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
-open:   8  struct: what the members' reads leave is not closed by tier 1's steps
+open:   7  struct: what the members' reads leave is not closed by tier 1's steps
 
 col_dup -> rmpv_stream.cookies.col_dup: no template yet: allocation: the C side takes a talloc parent or a logger
 parse_line -> rmpv_stream.cookies.parse_line: no template yet: parameter lists differ: C has 2, Rust has 3
@@ -43,7 +43,7 @@ load_cookies_from -> rmpv_stream.cookies.load_cookies_from: not generated: the C
 cookies_lavf -> rmpv_stream.cookies.cookies_lavf: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.s_close, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.s_close, bstr_xappend, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2, ta_talloc_asprintf_append_buffer)
 ta_oom_p -> -: not matched: no `rmpv_stream.ta.ta_oom_p` in the Aeneas output
 mp_icy_new -> rmpv_stream.network.mp_icy_new: no template yet: allocation: the C side takes a talloc parent or a logger
-mp_icy_reset -> rmpv_stream.network.mp_icy_reset: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
+mp_icy_reset -> rmpv_stream.network.mp_icy_reset: generated, proved at struct, 1 try (struct)
 mp_icy_add_header -> rmpv_stream.network.mp_icy_add_header: not generated: the C side takes external functions as parameters (bstr_case_startswith, bstr_split_tok, bstr_strip, bstr_xappend_asprintf, bstrcasecmp, bstrtoll)
 mp_icy_active -> rmpv_stream.network.mp_icy_active: generated, proved at struct, 1 try (struct)
 mp_icy_process -> rmpv_stream.network.mp_icy_process: not generated: the C side takes external functions as parameters (bstr_xappend_asprintf)

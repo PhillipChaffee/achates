@@ -1,3 +1,4 @@
+import StreamEquiv.Proved.mp_icy_reset
 import StreamEquiv.Proved.mp_icy_active
 import StreamEquiv.Proved.bstr0
 import StreamEquiv.Proved.bstr_cut

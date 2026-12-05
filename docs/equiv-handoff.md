@@ -2,8 +2,9 @@
 
 State: `misc/` 36 of 37 generated theorems proved (the new one changes a
 C string in place); `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 11 of 23, the open ones mostly writes through a pointer
-and `priv` (`docs/equiv-report.md`, the `stream/` section). Branch
+`equiv/stream/`) 12 of 23, the open ones mostly copies into a buffer,
+writes through a pointer and `priv` (`docs/equiv-report.md`, the `stream/`
+section). Branch
 `phillip/happy-ptolemy-n7uzzt`.
 
 ## Run it
@@ -77,15 +78,13 @@ and `priv` (`docs/equiv-report.md`, the `stream/` section). Branch
 
 ## Open
 
-- Writes through a pointer: `mp_icy_reset`, `ring_copy`, the four
-  `open` functions, and the two in-place C string functions need store
-  and `memcpy` steps in the struct tier. The four `open` functions also
-  need the regions their members point to kept apart.
+- Writes through a pointer: the struct tier has steps for stores
+  (`mp_icy_reset` is proved), not yet for copies. `ring_copy` needs
+  `memcpy` and the port's `index_mut` and `copy_from_slice`; the four
+  `open` functions need the regions their members point to kept apart;
+  the two in-place C string functions need a loop that writes.
 - `priv`: `bs_get_size`, `bs_fill_buffer` and `stream_concat.c`'s
   `get_size` read it; `Rel_stream` leaves it out.
-- `StaticsReady` names `Misc.Statics.init`. A `stream/` theorem that needs
-  its own static objects (the strings `ring_copy`'s `assert` reads) needs
-  it to name the selection's `Statics.init`.
 - Paired functions with no theorem template; most take an external
   function as a parameter (an indirect call through a struct's function
   pointer counts as one). This is the next real work.

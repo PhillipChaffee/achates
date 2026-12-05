@@ -119,16 +119,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\ni : Achates.Ptr\nv_i : rmpv_stream.network.MpIcy\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nleft✝² : StateT.run (i.add 1 0) m = Except.ok (i, m)\nright✝² : StateT.run (Achates.Mem.load Achates.U64 i) m = Except.ok ({ bv := v_i.metaint.bv }, m)\nw✝¹ w✝ : Achates.Ptr\nleft✝¹ : StateT.run (i.add 1 8) m = Except.ok (w✝¹, m)\nright✝¹ : StateT.run (Achates.Mem.load Achates.U64 w✝¹) m = Except.ok ({ bv := v_i.data_read.bv }, m)\nleft✝ : StateT.run (i.add 1 4160) m = Except.ok (w✝, m)\n",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 5197,
-        "seconds": 2.3,
-        "result": "unsolved goals"
+        "heartbeats": 48401,
+        "seconds": 5.0,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -168,8 +168,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2592,
-        "seconds": 2.2,
+        "heartbeats": 3385,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -283,7 +283,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 1.9,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -309,7 +309,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.2,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -418,8 +418,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 36417,
-        "seconds": 4.3,
+        "heartbeats": 36416,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -445,7 +445,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4975,
-        "seconds": 2.4,
+        "seconds": 2.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -525,7 +525,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174038,
-        "seconds": 10.2,
+        "seconds": 11.2,
         "result": "proved"
       }
     ],
@@ -538,7 +538,7 @@
     "status": "generated",
     "shape": "buffer and scalar and struct pointer arguments, scalar result, buffer given back",
     "preconditions": [
-      "the memory holds the static objects as `Statics.init` leaves them",
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`dst` (`ptr<void>`) points to live memory holding the bytes of `s_dst`, each of them written",
       "`len` is at most the length of `s_dst`: the C side may use that many bytes at `dst`",
@@ -549,13 +549,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\ndst : Achates.Ptr\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nh_dst : Region m dst ↑s_dst\nlen pos : Achates.I32\nh_dst_room : Achates.SInt.toInt len ≤ ↑s_dst.length\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ndst : Achates.Ptr\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nh_dst : Region m dst ↑s_dst\nlen pos : Achates.I32\nh_dst_room : Achates.SInt.toInt len ≤ ↑s_dst.length\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 677441,
-        "seconds": 35.4,
+        "heartbeats": 949549,
+        "seconds": 50.1,
         "result": "unsolved goals"
       }
     ],
@@ -1121,7 +1121,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.2,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -1175,8 +1175,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 103573,
-        "seconds": 7.4,
+        "heartbeats": 92482,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -1363,7 +1363,7 @@
     "status": "generated",
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "the memory holds the static objects as `Statics.init` leaves them",
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
     ],
     "assumptions": [],
@@ -1371,13 +1371,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nstream : Achates.Ptr\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])\nw✝ : ℕ\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 43392,
-        "seconds": 4.2,
+        "heartbeats": 129485,
+        "seconds": 9.6,
         "result": "unsolved goals"
       }
     ],
@@ -1402,13 +1402,13 @@
     ],
     "proved": null,
     "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nbuffer : Achates.Ptr\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nh_buffer : Region m buffer ↑s_buffer\nmax_len : Achates.I32\nh_buffer_room : Achates.SInt.toInt max_len ≤ ↑s_buffer.length\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\n",
+    "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nbuffer : Achates.Ptr\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nh_buffer : Region m buffer ↑s_buffer\nmax_len : Achates.I32\nh_buffer_room : Achates.SInt.toInt max_len ≤ ↑s_buffer.length\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 383658,
-        "seconds": 21.8,
+        "heartbeats": 729695,
+        "seconds": 42.7,
         "result": "unsolved goals"
       }
     ],
@@ -1430,13 +1430,13 @@
     ],
     "proved": null,
     "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n",
+    "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])\nw✝ : ℕ\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 553734,
-        "seconds": 28.1,
+        "heartbeats": 888576,
+        "seconds": 48.3,
         "result": "unsolved goals"
       }
     ],
@@ -1547,13 +1547,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])\nw✝ : ℕ\nleft✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 366974,
-        "seconds": 20.8,
+        "heartbeats": 679570,
+        "seconds": 39.8,
         "result": "unsolved goals"
       }
     ],
@@ -1595,7 +1595,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 106998,
-        "seconds": 7.1,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -1645,7 +1645,7 @@
     "status": "generated",
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "the memory holds the static objects as `Statics.init` leaves them",
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
     ],
     "assumptions": [],
@@ -1653,13 +1653,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nstream : Achates.Ptr\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])\nw✝ : ℕ\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 43375,
-        "seconds": 4.2,
+        "heartbeats": 129430,
+        "seconds": 9.2,
         "result": "unsolved goals"
       }
     ],
@@ -2162,7 +2162,7 @@
     "status": "generated",
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "the memory holds the static objects as `Statics.init` leaves them",
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
     ],
     "assumptions": [],
@@ -2170,13 +2170,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nstream : Achates.Ptr\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])\nw✝ : ℕ\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 43358,
-        "seconds": 4.1,
+        "heartbeats": 129362,
+        "seconds": 8.9,
         "result": "unsolved goals"
       }
     ],
@@ -2189,7 +2189,7 @@
     "status": "generated",
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "the memory holds the static objects as `Statics.init` leaves them",
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`st` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_st`, as `Equiv.StreamGen.Rel_stream` relates them"
     ],
     "assumptions": [],
@@ -2197,13 +2197,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nst : Achates.Ptr\nv_st : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (st.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_st : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_st.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_st.path ++ [0#uscalar])\nw✝ : ℕ\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 43374,
-        "seconds": 4.6,
+        "heartbeats": 129425,
+        "seconds": 9.3,
         "result": "unsolved goals"
       }
     ],
@@ -2228,8 +2228,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 20137,
-        "seconds": 3.0,
+        "heartbeats": 23705,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
@@ -2368,8 +2368,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4000469,
-        "seconds": 161.4,
+        "heartbeats": 4003261,
+        "seconds": 181.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -2394,8 +2394,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 20150,
-        "seconds": 2.8,
+        "heartbeats": 23721,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -2415,13 +2415,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])\nw✝ : ℕ\nleft✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 370478,
-        "seconds": 21.3,
+        "heartbeats": 682487,
+        "seconds": 41.6,
         "result": "unsolved goals"
       }
     ],

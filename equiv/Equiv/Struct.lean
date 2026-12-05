@@ -1,5 +1,5 @@
 import Equiv.Tactic
-import Equiv.Mem
+import Equiv.Write
 /-!
 A C struct in memory against a Rust struct value, member by member. The
 generator writes one relation for each struct a theorem takes by pointer
@@ -103,14 +103,6 @@ port's panics. -/
 def BytesField (m : Mem) (p : Ptr) (o : Int) (s : List Aeneas.Std.U8) : Prop :=
   ∃ b, FieldIs m p o Ptr (.obj b 0) ∧ WholeRegion m b s
 
-/-- The `n` bytes at `p` and the `k` bytes at `q` share no byte: they are in
-different blocks, or their ranges do not meet. A pointer to no object has
-no bytes. -/
-def ApartAt (p : Ptr) (n : Nat) (q : Ptr) (k : Nat) : Prop :=
-  match p, q with
-  | .obj b o, .obj b' o' => b ≠ b' ∨ o + n ≤ o' ∨ o' + k ≤ o
-  | _, _ => True
-
 /-- Whatever pointer the member at byte `o` of the struct at `p` holds, its
 `n` bytes share none with the `k` bytes at `q`. -/
 def FieldApart (m : Mem) (p : Ptr) (o : Int) (n : Nat) (q : Ptr) (k : Nat) : Prop :=
@@ -122,24 +114,113 @@ def optLen : Option (List Aeneas.Std.U8) → Nat
   | none => 0
   | some s => s.length + 1
 
-/-- What `Unchanged` says, but for the bytes of the regions `rs`, each a
-pointer and a length: a function given buffers or structs by pointer may
-write them and nothing else. Every block of `m` is in `m'`, with the same
-size, liveness and everything but its bytes, and each byte outside the
-regions as it was; the blocks the run made are dead. -/
-def UnchangedIn (m m' : Mem) (rs : List (Ptr × Nat)) : Prop :=
-  m.blocks.size ≤ m'.blocks.size ∧
-  (∀ i (h : i < m.blocks.size), ∃ blk', m'.blocks[i]? = some blk' ∧
-    { blk' with data := m.blocks[i].data } = m.blocks[i] ∧
-    blk'.data.size = m.blocks[i].data.size ∧
-    ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → blk'.data[j]? = m.blocks[i].data[j]?) ∧
-  (∀ i (h : i < m'.blocks.size), m.blocks.size ≤ i → m'.blocks[i].live = false)
+end Equiv
 
-theorem unchangedIn_refl (m : Mem) (rs : List (Ptr × Nat)) : UnchangedIn m m rs :=
-  ⟨Nat.le_refl _, fun i h => ⟨m.blocks[i], by simp [h], rfl, rfl, fun _ _ => rfl⟩,
-    fun i h h' => absurd h (by omega)⟩
+namespace Equiv
+open Lean Elab Tactic Meta
+
+/-- Each pointer a member read goes through, as a block and an offset: a
+defined `p + o` names an object (`run_add_ok_obj`). With the pointers
+substituted, the memory steps below find the C side's writes and reads at
+places they can compare. -/
+elab "struct_objs" : tactic => do
+  let mut fuel := 1000
+  let mut again := true
+  while again && fuel > 0 do
+    again := false
+    fuel := fuel - 1
+    let g ← getMainGoal
+    let found ← g.withContext do
+      for d in ← getLCtx do
+        if d.isImplementationDetail then continue
+        let ty ← instantiateMVars d.type
+        let some (_, lhs, rhs) := ty.eq? | continue
+        unless lhs.isAppOfArity ``StateT.run 5 do continue
+        let act := lhs.getArg! 3
+        unless act.isAppOfArity ``Achates.Ptr.add 3 do continue
+        unless rhs.isAppOfArity ``Except.ok 3 do continue
+        let pr := rhs.getArg! 2
+        unless pr.isAppOfArity ``Prod.mk 4 do continue
+        if (act.getArg! 0).isFVar || (pr.getArg! 2).isFVar then return some d.fvarId
+      return none
+    if let some h := found then
+      g.withContext do
+        let hs ← Term.exprToSyntax (mkFVar h)
+        evalTactic (← `(tactic| (
+          obtain ⟨b, off, hp, hq, hok⟩ := Equiv.run_add_ok_obj $hs
+          first
+            | subst hp
+            | (simp only [Achates.Ptr.obj.injEq] at hp; obtain ⟨h1, h2⟩ := hp; subst h1; subst h2)
+          first | subst hq | clear hq)))
+      again := true
+
+/-- Rewrites the first step of the C side that adds to an object pointer or
+writes through one, at a memory that is known (no step still to run gives
+it), into its `_if` form: what it gives when it is defined, and `ub`
+otherwise. The struct tier then splits on the condition. -/
+elab "mem_if" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    let t ← instantiateMVars (← g.getType)
+    let isStep (e : Expr) : Bool :=
+      e.isAppOfArity ``StateT.run 5 && !e.hasLooseBVars &&
+        (let act := e.getArg! 3
+         (act.isAppOfArity ``Achates.Ptr.add 3 || act.isAppOfArity ``Achates.Mem.storeBytes 3) &&
+           (act.getArg! 0).isAppOfArity ``Achates.Ptr.obj 2)
+    let some e := t.find? isStep | throwError "mem_if: no memory step"
+    let act := e.getArg! 3
+    let p := act.getArg! 0
+    let lem := if act.isAppOfArity ``Achates.Ptr.add 3 then ``Equiv.run_add_if else ``Equiv.run_storeBytes_if
+    let pf ← mkAppM lem #[e.getArg! 4, p.getArg! 0, p.getArg! 1, act.getArg! 1, act.getArg! 2]
+    let r ← g.rewrite t pf
+    let g' ← g.replaceTargetEq r.eNew r.eqProof
+    replaceMainGoal (g' :: r.mvarIds)
+
+/-- The goals of a conjunction as written, without unfolding a definition
+whose body is one (`UnchangedIn`). -/
+partial def splitConjCore (g : MVarId) : MetaM (List MVarId) := do
+  let t ← instantiateMVars (← g.getType)
+  if t.isAppOfArity ``And 2 then
+    let gs ← g.apply (mkConst ``And.intro)
+    return (← gs.mapM splitConjCore).flatten
+  else return [g]
+
+elab "split_conj" : tactic => liftMetaTactic splitConjCore
 
 end Equiv
+
+/-- The byte counts and alignments of scalar stores and loads, as numbers. -/
+macro "wr_sizes" : tactic => `(tactic| simp only [Equiv.size_uint, Equiv.size_sint, Equiv.size_ptr,
+  Equiv.size_bool, Equiv.align_uint, Equiv.align_sint, Equiv.align_ptr, Equiv.align_bool,
+  Equiv.Loop.size_encode_uint, Equiv.Loop.size_encode_sint, Equiv.Loop.size_encode_ptr,
+  Equiv.size_encode_bool, Nat.reduceDiv, Nat.cast_ofNat, Nat.cast_one, Int.mul_one])
+
+/-- Offsets and sizes: linear arithmetic once the sizes are numbers. The
+goal can close while the sizes are rewritten, so `omega` runs only on what
+is left (not with `<;>`, whose recovery would admit a failed goal). -/
+macro "wr_arith" : tactic => `(tactic| ((try wr_sizes); (first | done | omega)))
+
+/-- The side conditions of the memory lemmas: an access the C side made
+before (a hypothesis, once the writes since are seen through), a decode of
+what was encoded, or arithmetic. -/
+macro "wr_disch" : tactic => `(tactic| first
+  | assumption
+  | ((try simp only [Equiv.accessOk_wr, Equiv.addOk_wr]); (try wr_sizes); assumption)
+  | (exact Equiv.Loop.decode_encode_uint (by decide) _)
+  | (exact Equiv.Loop.decode_encode_sint (by decide) _)
+  | (exact Equiv.decode_encode_bool _)
+  | (exact Equiv.Loop.decode_encode_obj _ _)
+  | wr_arith)
+
+/-- A write inside one of the listed regions (`Covers`), as arithmetic. -/
+macro "covers_arith" : tactic =>
+  `(tactic| (simp only [Equiv.Covers, true_and, and_true, or_false, false_or]; wr_arith))
+
+/-- `UnchangedIn m m' rs` where `m'` is `m` and then writes, each inside one
+of the regions `rs`. -/
+macro "unchanged_wr" : tactic => `(tactic| (
+  repeat (refine Equiv.unchangedIn_wr_of ?_ (by covers_arith))
+  exact Equiv.unchangedIn_refl _ _))
 
 /-- The struct tier: the relation of each struct argument (in the unfold
 list) is taken apart into its members' reads, which then rewrite the C
@@ -147,8 +228,16 @@ side's own; the rest is tier 1. A read the relation gives is one fact
 about the pointer and one about the value: the existential each member's
 predicate states is solved as soon as the C side's read is rewritten, so
 the relation at the end is closed member by member rather than split over
-the variants of every enum it maps. Loop-free functions only: the fuel
-bound is taken to be 0. -/
+the variants of every enum it maps.
+
+Writes: each pointer is an object at an offset (`struct_objs`); a write
+or an addition the relation does not give is split into its defined case
+and `ub` (`mem_if`), which agrees with anything; reads after writes see
+through the writes they are apart from (`run_load_wr_apart`) to the one
+that wrote them (`run_load_wr_encode`); and the memory at the end is the
+one at the start but for writes inside the regions the statement names
+(`unchanged_wr`). Loop-free functions only: the fuel bound is taken to
+be 0. -/
 syntax "equiv_struct" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_struct [$xs,*]) => `(tactic| (
@@ -158,14 +247,25 @@ macro_rules
       try simp only [Equiv.fieldIs_zero, Equiv.bitsAre_zero] at *
       try simp only [Equiv.FieldIs, Equiv.BitsAre] at *
       casesm* _ ∧ _, ∃ _, _
+      struct_objs
+      try simp only [Nat.cast_ofNat, Nat.cast_one, Int.mul_one] at *
       simp only [equiv_unfold, $xs,*, *, Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq,
           exists_eq_left, exists_eq_left', and_true, true_and]
       repeat' (first
+        | (fail_if_no_progress simp (disch := wr_disch) only [equiv_unfold, $xs,*,
+          Equiv.Loop.store_uint, Equiv.Loop.store_sint, Equiv.Loop.store_ptr, Equiv.store_bool,
+          Equiv.run_add_wr, Equiv.addOk_wr, Equiv.run_load_wr_apart, Equiv.run_load_wr_encode,
+          Equiv.accessOk_wr, Equiv.withMem_ok, Equiv.withMem_error, Equiv.withMem_withMem,
+          Equiv.agree_ub_iff, Equiv.size_uint, Equiv.size_sint, Equiv.size_ptr, Equiv.size_bool,
+          Equiv.align_uint, Equiv.align_sint, Equiv.align_ptr, Equiv.align_bool,
+          Equiv.Loop.size_encode_uint, Equiv.Loop.size_encode_sint, Equiv.Loop.size_encode_ptr,
+          Equiv.size_encode_bool, Nat.reduceDiv, Nat.cast_ofNat, Nat.cast_one, Int.mul_one, *,
+          Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left',
+          and_true, true_and])
         | (split <;> try (exfalso; first | (simp_all; done) | bvk))
-        | (simp only [equiv_unfold, $xs,*, *, Except.ok.injEq, Prod.mk.injEq,
-          Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left', and_true, true_and] at ⊢; done)
-        | (fail_if_no_progress simp only [equiv_unfold, $xs,*, *, Except.ok.injEq,
-          Prod.mk.injEq, Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left', and_true, true_and]))
+        | mem_if)
       all_goals try simp only [equiv_unfold, Equiv.unchanged_refl, Equiv.unchangedIn_refl,
         and_true, true_and]
+      all_goals try split_conj
+      all_goals try unchanged_wr
       all_goals try first | rfl | (simp_all; done) | bvk))

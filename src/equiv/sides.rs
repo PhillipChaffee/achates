@@ -593,12 +593,13 @@ impl Sides {
             .theorems
             .get(&lean_name)
             .map_or_else(|| short_name(&lean_name).to_owned(), Clone::clone);
+        let init = self.project.statics_init();
         let st = match shape::statement(
             &thm,
             c_def,
             proto,
             r_def,
-            reach.reads_statics,
+            reach.reads_statics.then_some(init.as_str()),
             row.adjacency,
             &self.structs,
         ) {

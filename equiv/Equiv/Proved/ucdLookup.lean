@@ -20,7 +20,7 @@ namespace Equiv.Gen
 
 set_option maxHeartbeats 8000000 in
 /-- `Misc.Misc.Codepoint_width_c.ucdLookup` and `rmpv_misc.codepoint_width.ucd_lookup`. Shape: scalar arguments, scalar result. -/
-theorem ucdLookup (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (cp : Achates.U32) :
+theorem ucdLookup (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (cp : Achates.U32) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
       (fun fuel => Misc.Misc.Codepoint_width_c.ucdLookup fuel cp) m
       (rmpv_misc.codepoint_width.ucd_lookup (Equiv.u32 cp)) := by

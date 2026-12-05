@@ -71,7 +71,7 @@ theorem mp_is_url.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.E
 
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Path_utils_c.mp_is_url` and `rmpv_misc.path_utils.mp_is_url`. Shape: bstr arguments, scalar result. -/
-theorem mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) :
+theorem mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
       (fun fuel => Misc.Misc.Path_utils_c.mp_is_url fuel path) m
       (rmpv_misc.path_utils.mp_is_url s_path) := by

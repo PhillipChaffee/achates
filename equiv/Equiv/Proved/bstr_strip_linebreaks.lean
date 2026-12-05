@@ -30,7 +30,7 @@ theorem bstr_strip_linebreaks.callee_bstr_splice (m : Achates.Mem) (str : Achate
 
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_strip_linebreaks` and `rmpv_misc.bstr.bstr_strip_linebreaks`. Shape: bstr arguments, bstr view result. -/
-theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) :
+theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
       (fun fuel => Misc.Misc.Bstr_c.bstr_strip_linebreaks fuel str) m
       (rmpv_misc.bstr.bstr_strip_linebreaks s_str) := by

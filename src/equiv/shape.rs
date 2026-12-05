@@ -316,8 +316,9 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
 /// The statement for one pair, or why there is none. Its proof is
 /// `TACTIC`, which the runner replaces.
 ///
-/// `reads_statics` says that the C side reads objects with static storage,
-/// so the memory must hold them as `Statics.init` leaves them.
+/// `statics` is the definition that builds the static objects (the
+/// selection's `Statics.init`), when the C side reads objects with static
+/// storage: the memory must then hold them as it leaves them.
 /// `adjacency` says that the C side takes `[Adjacency]`: the theorem then
 /// takes one too, so it holds for every answer the layout may give.
 /// `structs` relates the C structs the C side takes pointers to and the
@@ -327,7 +328,7 @@ pub(crate) fn statement(
     c: &Def,
     proto: &Proto,
     rust: &Def,
-    reads_statics: bool,
+    statics: Option<&str>,
     adjacency: bool,
     structs: &StructArgs,
 ) -> Result<Statement, String> {
@@ -342,9 +343,11 @@ pub(crate) fn statement(
     let mut r_args = String::new();
     let mut pre = Vec::new();
     let mut kinds = Vec::new();
-    if reads_statics {
-        binders.push_str(" (h_statics : Equiv.StaticsReady m)");
-        pre.push("the memory holds the static objects as `Statics.init` leaves them".to_owned());
+    if let Some(init) = statics {
+        let _ = write!(binders, " (h_statics : Equiv.StaticsReady {init} m)");
+        pre.push(format!(
+            "the memory holds the static objects as `{init}` leaves them"
+        ));
     }
     for p in params {
         let (binder, r_arg, kind, why) = param_text(p);
@@ -654,9 +657,9 @@ mod tests {
             params: vec!["struct bstr".into(), "struct bstr".into()],
             ret: "int:i32".into(),
         };
-        let s = statement("t", &c, &p, &r, false, false, &StructArgs::new()).unwrap();
+        let s = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
         assert!(s.text.contains("theorem t (m : Achates.Mem)"));
-        let s = statement("t", &c, &p, &r, false, true, &StructArgs::new()).unwrap();
+        let s = statement("t", &c, &p, &r, None, true, &StructArgs::new()).unwrap();
         assert!(
             s.text
                 .contains("theorem t [Achates.Adjacency] (m : Achates.Mem)")
@@ -704,7 +707,7 @@ mod tests {
             ret: "int:i32".into(),
         };
         let read = def("R.f", &[("p", "m.S"), ("x", "Std.I64")], "Result Std.I32");
-        let st = statement("t", &c, &proto, &read, false, false, &structs()).unwrap();
+        let st = statement("t", &c, &proto, &read, None, false, &structs()).unwrap();
         assert!(st.text.contains(
             "(p : Achates.Ptr) (v_p : k.m.S) (h_p : Equiv.KGen.Rel_s m p v_p) (x : Achates.I64)"
         ));
@@ -721,7 +724,7 @@ mod tests {
             &[("p", "m.S"), ("x", "Std.I64")],
             "Result (Std.I32 × m.S)",
         );
-        let st = statement("t", &c, &proto, &back, false, false, &structs()).unwrap();
+        let st = statement("t", &c, &proto, &back, None, false, &structs()).unwrap();
         assert!(
             st.text.contains(
                 "Equiv.UnchangedIn m m' [(p, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' p y.2"
@@ -740,7 +743,7 @@ mod tests {
             params: vec!["ptr<const struct t>".into(), "long:i64".into()],
             ret: "int:i32".into(),
         };
-        let e = statement("t", &c, &tproto, &other, false, false, &structs()).unwrap_err();
+        let e = statement("t", &c, &tproto, &other, None, false, &structs()).unwrap_err();
         assert_eq!(
             e,
             "argument `ptr<const struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output"
@@ -750,7 +753,7 @@ mod tests {
             &[("p", "m.S"), ("x", "Std.I64")],
             "Result (Std.I32 × Std.I64)",
         );
-        let e = statement("t", &c, &proto, &pair, false, false, &structs()).unwrap_err();
+        let e = statement("t", &c, &proto, &pair, None, false, &structs()).unwrap_err();
         assert!(e.starts_with("output through a pointer"));
         assert_eq!(pair_type("(A × B) × C"), Some(("(A × B)", "C")));
     }
@@ -767,7 +770,7 @@ mod tests {
             params: vec!["struct bstr".into()],
             ret: "int:i32".into(),
         };
-        let e = statement("t", &c, &p, &r, false, false, &StructArgs::new()).unwrap_err();
+        let e = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap_err();
         assert!(e.starts_with("output through a pointer"));
     }
 
@@ -803,7 +806,7 @@ mod tests {
             ],
             "Result (Std.I32 × (Slice Std.U8))",
         );
-        let st = statement("t", &c, &proto, &r, false, false, &structs()).unwrap();
+        let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
         for part in [
             "(dst : Achates.Ptr) (s_dst : Aeneas.Std.Slice Aeneas.Std.U8) (h_dst : Equiv.Region m dst s_dst.val)",
             "(h_dst_room : Achates.SInt.toInt len ≤ (s_dst.length : Int))",
@@ -837,7 +840,7 @@ mod tests {
             &[("s", "m.S"), ("dst", "Slice Std.U8")],
             "Result (Std.I32 × (Slice Std.U8))",
         );
-        let e = statement("t", &c2, &short, &r2, false, false, &structs()).unwrap_err();
+        let e = statement("t", &c2, &short, &r2, None, false, &structs()).unwrap_err();
         assert!(e.contains("without a length parameter"), "{e}");
     }
 
@@ -862,7 +865,7 @@ mod tests {
             &[("s", "m.S"), ("buf", "Slice Std.U8"), ("max", "Std.I32")],
             "Result (Std.I32 × m.S × (Slice Std.U8))",
         );
-        let st = statement("t", &c, &proto, &r, false, false, &structs()).unwrap();
+        let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
         assert!(
             st.text.contains(
                 "Equiv.UnchangedIn m m' [(s, 24), (buf, s_buf.length)] ∧ y.1 = (Equiv.i32 r) ∧ \
@@ -889,7 +892,7 @@ mod tests {
             &[("url", "Slice Std.U8")],
             "Result (Slice Std.U8)",
         );
-        let st = statement("t", &c, &proto, &r, false, false, &StructArgs::new()).unwrap();
+        let st = statement("t", &c, &proto, &r, None, false, &StructArgs::new()).unwrap();
         assert!(
             st.text.contains(
                 "Equiv.UnchangedIn m m' [(url, s_url.length + 1)] ∧ Equiv.IsCStr m' url y"
@@ -906,7 +909,7 @@ mod tests {
             params: vec!["ptr<const char:i8>".into()],
             ret: "void".into(),
         };
-        let e = statement("t", &c, &read, &r, false, false, &StructArgs::new()).unwrap_err();
+        let e = statement("t", &c, &read, &r, None, false, &StructArgs::new()).unwrap_err();
         assert!(e.starts_with("output through a pointer"), "{e}");
     }
 
@@ -918,7 +921,7 @@ mod tests {
             ret: "int:i32".into(),
         };
         let r = def("R.f", &[("data", "alloc.vec.Vec Std.U8")], "Result Std.I32");
-        let st = statement("t", &c, &proto, &r, false, false, &StructArgs::new()).unwrap();
+        let st = statement("t", &c, &proto, &r, None, false, &StructArgs::new()).unwrap();
         assert!(st.text.contains(
             "(data : Achates.Agg) (s_data : (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_data : Equiv.IsBstr m data s_data)"
         ), "{}", st.text);

@@ -3,11 +3,9 @@ import Equiv.Libc
 import Equiv.Port
 import Equiv.Budget
 import Equiv.CStr
-import Misc
 /-!
 Tier 2: general lemmas, each proved once, and the tactic that uses them.
-Also the one precondition that needs the emitted project: the static
-objects.
+Also the one precondition about the emitted project: the static objects.
 -/
 namespace Equiv
 
@@ -16,10 +14,10 @@ def Extends (m m' : Achates.Mem) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧ ∀ i (h : i < m.blocks.size), m'.blocks[i]? = some m.blocks[i]
 
 /-- The memory starts with the static objects (string literals and
-file-scope variables) as `Statics.init` leaves them; the emitted code
-refers to them by their block numbers. -/
-def StaticsReady (m : Achates.Mem) : Prop :=
-  ∃ m0, Misc.Statics.init.run {} = .ok ((), m0) ∧ Extends m0 m
+file-scope variables) as `init`, the selection's `Statics.init`, leaves
+them; the emitted code refers to them by their block numbers. -/
+def StaticsReady (init : Achates.M Unit) (m : Achates.Mem) : Prop :=
+  ∃ m0, init.run {} = .ok ((), m0) ∧ Extends m0 m
 
 end Equiv
 

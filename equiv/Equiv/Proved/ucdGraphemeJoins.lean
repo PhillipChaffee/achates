@@ -20,7 +20,7 @@ namespace Equiv.Gen
 
 set_option maxHeartbeats 8000000 in
 /-- `Misc.Misc.Codepoint_width_c.ucdGraphemeJoins` and `rmpv_misc.codepoint_width.ucd_grapheme_joins`. Shape: scalar arguments, scalar result. -/
-theorem ucdGraphemeJoins (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (state : Achates.I32) (lead : Achates.I32) (trail : Achates.I32) :
+theorem ucdGraphemeJoins (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (state : Achates.I32) (lead : Achates.I32) (trail : Achates.I32) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
       (fun fuel => Misc.Misc.Codepoint_width_c.ucdGraphemeJoins fuel state lead trail) m
       (rmpv_misc.codepoint_width.ucd_grapheme_joins (Equiv.i32 state) (Equiv.i32 lead) (Equiv.i32 trail)) := by

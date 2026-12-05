@@ -24,28 +24,6 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
-/- First error of struct:
-unsolved goals
-m : Achates.Mem
-i : Achates.Ptr
-v_i : rmpv_stream.network.MpIcy
-x✝¹ : ℕ
-x✝ : 0 ≤ x✝¹
-left✝² : StateT.run (i.add 1 0) m = Except.ok (i, m)
-right✝² : StateT.run (Achates.Mem.load Achates.U64 i) m = Except.ok ({ bv := v_i.metaint.bv }, m)
-w✝¹ w✝ : Achates.Ptr
-left✝¹ : StateT.run (i.add 1 8) m = Except.ok (w✝¹, m)
-right✝¹ : StateT.run (Achates.Mem.load Achates.U64 w✝¹) m = Except.ok ({ bv := v_i.data_read.bv }, m)
-left✝ : StateT.run (i.add 1 4160) m = Except.ok (w✝, m)
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Network_c.mp_icy_reset` and `rmpv_stream.network.mp_icy_reset`. Shape: struct pointer arguments, no result, struct given back. -/
-theorem mp_icy_reset (m : Achates.Mem) (i : Achates.Ptr) (v_i : rmpv_stream.network.MpIcy) (h_i : Equiv.StreamGen.Rel_mp_icy m i v_i) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(i, 4168)] ∧ Equiv.StreamGen.Rel_mp_icy m' i y)
-      (fun fuel => Stream.Stream.Network_c.mp_icy_reset fuel i) m
-      (rmpv_stream.network.mp_icy_reset v_i) := by
-  equiv_struct [Stream.Stream.Network_c.mp_icy_reset, rmpv_stream.network.mp_icy_reset, Equiv.StreamGen.Rel_mp_icy, Equiv.StreamGen.Apart_mp_icy, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
-
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
   m : Achates.Mem
@@ -71,8 +49,7 @@ theorem mp_url_unescape_inplace (m : Achates.Mem) (url : Achates.Ptr) (s_url : A
 /- First error of struct:
 unsolved goals
 m : Achates.Mem
-h_statics : StaticsReady m
-s : Achates.Ptr
+h_statics : StaticsReady Stream.Statics.init m
 v_s : rmpv_stream.stream_h.Stream
 dst : Achates.Ptr
 s_dst : Aeneas.Std.Slice Aeneas.Std.U8
@@ -81,10 +58,11 @@ len pos : Achates.I32
 h_dst_room : Achates.SInt.toInt len ≤ ↑s_dst.length
 x✝¹ : ℕ
 x✝ : 0 ≤ x✝¹
+w✝² : Achates.Ptr
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.ring_copy` and `rmpv_stream.stream.ring_copy`. Shape: buffer and scalar and struct pointer arguments, scalar result, buffer given back. -/
-theorem ring_copy (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (dst : Achates.Ptr) (s_dst : Aeneas.Std.Slice Aeneas.Std.U8) (h_dst : Equiv.Region m dst s_dst.val) (len : Achates.I32) (pos : Achates.I32) (h_dst_room : Achates.SInt.toInt len ≤ (s_dst.length : Int)) (h_dst_s : Equiv.StreamGen.Apart_stream m s v_s dst s_dst.length) :
+theorem ring_copy (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (dst : Achates.Ptr) (s_dst : Aeneas.Std.Slice Aeneas.Std.U8) (h_dst : Equiv.Region m dst s_dst.val) (len : Achates.I32) (pos : Achates.I32) (h_dst_room : Achates.SInt.toInt len ≤ (s_dst.length : Int)) (h_dst_s : Equiv.StreamGen.Apart_stream m s v_s dst s_dst.length) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(dst, s_dst.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.Region m' dst y.2.val)
       (fun fuel => Stream.Stream.Stream_c.ring_copy fuel s dst len pos) m
       (rmpv_stream.stream.ring_copy v_s s_dst (Equiv.i32 len) (Equiv.i32 pos)) := by
@@ -92,21 +70,21 @@ theorem ring_copy (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (s : Acha
 
 /- First error of struct:
 unsolved goals
+case isTrue.isTrue
 m : Achates.Mem
-h_statics : StaticsReady m
-stream : Achates.Ptr
+h_statics : StaticsReady Stream.Statics.init m
 v_stream : rmpv_stream.stream_h.Stream
 x✝¹ : ℕ
 x✝ : 0 ≤ x✝¹
-w✝³⁰ : Achates.Ptr
-left✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)
-right✝³⁰ :
-  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =
-    Except.ok
+w✝² : Achates.Ptr
+right✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])
+w✝¹ : Achates.Ptr
+right✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])
+w✝ : ℕ
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_avdevice_c.open_f` and `rmpv_stream.stream_avdevice.open_f`. Shape: struct pointer arguments, scalar result, struct given back. -/
-theorem stream_avdevice_open_f (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) :
+theorem stream_avdevice_open_f (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2)
       (fun fuel => Stream.Stream.Stream_avdevice_c.open_f fuel stream) m
       (rmpv_stream.stream_avdevice.open_f v_stream) := by
@@ -114,9 +92,8 @@ theorem stream_avdevice_open_f (m : Achates.Mem) (h_statics : Equiv.StaticsReady
 
 /- First error of struct:
 unsolved goals
-case h_1
+case h_1.isTrue
 m : Achates.Mem
-s : Achates.Ptr
 v_s : rmpv_stream.stream_h.Stream
 buffer : Achates.Ptr
 s_buffer : Aeneas.Std.Slice Aeneas.Std.U8
@@ -125,6 +102,7 @@ max_len : Achates.I32
 h_buffer_room : Achates.SInt.toInt max_len ≤ ↑s_buffer.length
 x✝² : ℕ
 x✝¹ : 0 ≤ x✝²
+w✝² : Achates.Ptr
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_cb_c.fill_buffer` and `rmpv_stream.stream_cb.fill_buffer`. Shape: buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back. -/
@@ -136,17 +114,17 @@ theorem stream_cb_fill_buffer (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_st
 
 /- First error of struct:
 unsolved goals
-case h_1
+case h_1.isTrue
 m : Achates.Mem
-s : Achates.Ptr
 v_s : rmpv_stream.stream_h.Stream
 newpos : Achates.I64
 x✝² : ℕ
 x✝¹ : 0 ≤ x✝²
-w✝³⁰ : Achates.Ptr
-left✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)
-right✝³⁰ :
-  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =
+w✝² : Achates.Ptr
+right✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])
+w✝¹ : Achates.Ptr
+right✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])
+w✝ : ℕ
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_cb_c.seek` and `rmpv_stream.stream_cb.seek`. Shape: scalar and struct pointer arguments, scalar result, struct given back. -/
@@ -158,17 +136,17 @@ theorem stream_cb_seek (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.st
 
 /- First error of struct:
 unsolved goals
-case h_1
+case h_1.isTrue
 m : Achates.Mem
-s : Achates.Ptr
 v_s : rmpv_stream.stream_h.Stream
 x✝² : ℕ
 x✝¹ : 0 ≤ x✝²
-w✝³⁰ : Achates.Ptr
-left✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)
-right✝³⁰ :
-  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =
-    Except.ok
+w✝² : Achates.Ptr
+right✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])
+w✝¹ : Achates.Ptr
+right✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])
+w✝ : ℕ
+left✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_concat_c.get_size` and `rmpv_stream.stream_concat.get_size`. Shape: struct pointer arguments, scalar result, struct given back. -/
@@ -180,21 +158,21 @@ theorem stream_concat_get_size (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_s
 
 /- First error of struct:
 unsolved goals
+case isTrue.isTrue
 m : Achates.Mem
-h_statics : StaticsReady m
-stream : Achates.Ptr
+h_statics : StaticsReady Stream.Statics.init m
 v_stream : rmpv_stream.stream_h.Stream
 x✝¹ : ℕ
 x✝ : 0 ≤ x✝¹
-w✝³⁰ : Achates.Ptr
-left✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)
-right✝³⁰ :
-  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =
-    Except.ok
+w✝² : Achates.Ptr
+right✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])
+w✝¹ : Achates.Ptr
+right✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])
+w✝ : ℕ
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_edl_c.s_open` and `rmpv_stream.stream_edl.s_open`. Shape: struct pointer arguments, scalar result, struct given back. -/
-theorem s_open (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) :
+theorem s_open (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2)
       (fun fuel => Stream.Stream.Stream_edl_c.s_open fuel stream) m
       (rmpv_stream.stream_edl.s_open v_stream) := by
@@ -202,21 +180,21 @@ theorem s_open (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (stream : Ac
 
 /- First error of struct:
 unsolved goals
+case isTrue.isTrue
 m : Achates.Mem
-h_statics : StaticsReady m
-stream : Achates.Ptr
+h_statics : StaticsReady Stream.Statics.init m
 v_stream : rmpv_stream.stream_h.Stream
 x✝¹ : ℕ
 x✝ : 0 ≤ x✝¹
-w✝³⁰ : Achates.Ptr
-left✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)
-right✝³⁰ :
-  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =
-    Except.ok
+w✝² : Achates.Ptr
+right✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])
+w✝¹ : Achates.Ptr
+right✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])
+w✝ : ℕ
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_mf_c.mf_stream_open` and `rmpv_stream.stream_mf.mf_stream_open`. Shape: struct pointer arguments, scalar result, struct given back. -/
-theorem mf_stream_open (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) :
+theorem mf_stream_open (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2)
       (fun fuel => Stream.Stream.Stream_mf_c.mf_stream_open fuel stream) m
       (rmpv_stream.stream_mf.mf_stream_open v_stream) := by
@@ -224,21 +202,21 @@ theorem mf_stream_open (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (str
 
 /- First error of struct:
 unsolved goals
+case isTrue.isTrue
 m : Achates.Mem
-h_statics : StaticsReady m
-st : Achates.Ptr
+h_statics : StaticsReady Stream.Statics.init m
 v_st : rmpv_stream.stream_h.Stream
 x✝¹ : ℕ
 x✝ : 0 ≤ x✝¹
-w✝³⁰ : Achates.Ptr
-left✝³³ : StateT.run (st.add 1 8) m = Except.ok (w✝³⁰, m)
-right✝³⁰ :
-  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =
-    Except.ok
+w✝² : Achates.Ptr
+right✝³⁰ : Region m w✝² (↑v_st.url ++ [0#uscalar])
+w✝¹ : Achates.Ptr
+right✝²⁹ : Region m w✝¹ (↑v_st.path ++ [0#uscalar])
+w✝ : ℕ
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_mpv_c.open_mpv` and `rmpv_stream.stream_mpv.open_mpv`. Shape: struct pointer arguments, scalar result, struct given back. -/
-theorem open_mpv (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (st : Achates.Ptr) (v_st : rmpv_stream.stream_h.Stream) (h_st : Equiv.StreamGen.Rel_stream m st v_st) :
+theorem open_mpv (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (st : Achates.Ptr) (v_st : rmpv_stream.stream_h.Stream) (h_st : Equiv.StreamGen.Rel_stream m st v_st) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(st, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' st y.2)
       (fun fuel => Stream.Stream.Stream_mpv_c.open_mpv fuel st) m
       (rmpv_stream.stream_mpv.open_mpv v_st) := by
@@ -261,17 +239,17 @@ theorem bs_fill_buffer (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.st
 
 /- First error of struct:
 unsolved goals
-case h_1
+case h_1.isTrue
 m : Achates.Mem
-s : Achates.Ptr
 v_s : rmpv_stream.stream_h.Stream
 x✝² : ℕ
 x✝¹ : 0 ≤ x✝²
-w✝³⁰ : Achates.Ptr
-left✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)
-right✝³⁰ :
-  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =
-    Except.ok
+w✝² : Achates.Ptr
+right✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])
+w✝¹ : Achates.Ptr
+right✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])
+w✝ : ℕ
+left✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_bstr_c.bs_get_size` and `rmpv_stream.stream_bstr.bs_get_size`. Shape: struct pointer arguments, scalar result, struct given back. -/

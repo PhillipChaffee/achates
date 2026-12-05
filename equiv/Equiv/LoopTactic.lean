@@ -1162,8 +1162,8 @@ elab_rules : tactic
     let mut folded : Array Syntax := #[]
     if let some hd := (← getLCtx).findFromUserName? `h_statics then
       let hty ← whnfR (← instantiateMVars hd.type)
-      if hty.isAppOfArity ``Equiv.StaticsReady 1 then
-        let m ← Term.exprToSyntax (hty.getArg! 0)
+      if hty.isAppOfArity ``Equiv.StaticsReady 2 then
+        let m ← Term.exprToSyntax (hty.getArg! 1)
         let h := mkIdent `h_statics
         let mut k := 0
         for p in ps do

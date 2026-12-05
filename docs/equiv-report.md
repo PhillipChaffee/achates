@@ -90,8 +90,8 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
 | theorems generated | 23 |
-| proved | 11 |
-| open: the struct tier does not close it (below) | 8 |
+| proved | 12 |
+| open: the struct tier does not close it (below) | 7 |
 | open: the Rust side calls an Aeneas axiom (`stream_cb`'s `fill_buffer` and `seek`) | 2 |
 | open: out of heartbeats at the struct tier (`bs_fill_buffer`, reads `priv`) | 1 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
@@ -104,14 +104,14 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 
 Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
 1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`
-(transport), and `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`
-(struct tier). Every proof has only Lean's three axioms.
+(transport), and `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`,
+`mp_icy_reset` (struct tier). Every proof has only Lean's three axioms.
 
-The 8 the struct tier leaves open, by what they need:
+The 7 the struct tier leaves open, by what they need:
 
 | Theorems | What they need |
 | --- | --- |
-| `mp_icy_reset`, `ring_copy` | Writes: the C side stores into the struct or copies into the buffer, and the tier has no steps for a store yet |
+| `ring_copy` | Steps for a copy into the buffer: `memcpy` and the port's `index_mut` and `copy_from_slice`, what the buffer holds after the copies, the strings of the `assert`, and the arithmetic that links the C side's `unsigned` lengths to the port's `usize` ones |
 | `s_open` (edl), `open_f` (avdevice), `mf_stream_open`, `open_mpv` | Writes, and the regions a member points to kept apart from the struct and from each other |
 | `bs_get_size`, `stream_concat.c`'s `get_size` | A relation for `priv`, which `Rel_stream` leaves out |
 
@@ -176,6 +176,20 @@ slice inside the same block, where Rust panics); anything about callbacks,
 since a function that calls one takes an external function and gets no
 theorem.
 
+**Writes.** The struct tier follows the C side's stores. A store, an
+addition to a pointer, a read and a `memcpy` each become an `if`: defined,
+with the memory after it, or undefined (`Equiv/Write.lean`). A read after
+a write gives the written value at the same place and the old value
+elsewhere. At the end the tier shows that each write falls inside a region
+the claim lets the call change (`UnchangedIn`), and proves the relation of
+the struct after the call from the values written. `mp_icy_reset` is
+proved this way. Its theorem says: if `i` points to an `mp_icy` related to
+`v_i`, the C call writes only the struct's 4168 bytes, and the struct is
+then related to what the port gives back (`metaint` and `data_read` 0,
+`dirty` false). It says nothing about the members `Rel_mp_icy` leaves out
+(`state`, `meta_pending`, `meta_pos`, `meta_buf`, `headers`, `packet`):
+both sides reset them, but the relation does not compare them.
+
 **Checked against the compiled C.** `docs/research/struct-check/stream_layout.c`,
 built with mpv's flags, prints the offset of 26 members and the bit of
 each of the 10 bit-fields: they are the places `Rel_stream` reads (23 of
@@ -183,6 +197,10 @@ the offsets and all 10 bits), and the size is 224. `stream_tell` on two concrete
 gives 993 (`pos` 1000, `buf_cur` 3, `buf_end` 10) and -3999999995 (`pos`
 5, `buf_end` 4000000000) in the compiled C and in the C model run on the
 same bytes. `bs_seek` and `open_s` are `return 1` in both languages.
+`docs/research/struct-check/mp_icy_reset_check.c` runs mpv's
+`mp_icy_reset` on a struct of set bytes between canaries: it writes inside
+the struct only, at the offsets `Rel_mp_icy` reads (0, 8, 4160 of 4168),
+and leaves 0, 0 and false there, as the port does.
 `docs/research/struct-check/ring_copy_check.c` runs mpv's `ring_copy` on
 five rings (a wrap-around, a clip to the buffered bytes, a position before
 `buf_start`, an empty request, a position at `buf_end`), with canaries
@@ -290,8 +308,8 @@ The conventions, one by one:
   so the position of the view inside its argument is not compared, although
   the differential tests compare it.
 * **Static objects.** A C function that reads string literals or tables gets
-  the hypothesis `StaticsReady m`: the memory starts with the blocks
-  `Statics.init` builds.
+  the hypothesis `StaticsReady init m`: the memory starts with the blocks
+  `init`, the selection's own `Statics.init`, builds.
 
 What "proved equal" does **not** cover:
 
@@ -628,7 +646,7 @@ has one, and the function is short and fixed, checked against the FIPS
 * the theorem's statement, its unfold list, and the text (header and body)
   of every C and Rust definition it reaches, transitively, as the
   generator's `reach` finds them; for a theorem that assumes
-  `StaticsReady`, also everything `Misc.Statics.init` reaches.
+  `StaticsReady`, also everything the selection's `Statics.init` reaches.
 
 So a change to a callee's body, even a comment, changes the key of every
 theorem that reaches it and of no other; a change to a tier script, a

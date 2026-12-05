@@ -508,12 +508,10 @@ mod tests {
         std::fs::create_dir_all(dir.join("Equiv/Proved"))?;
         std::fs::create_dir_all(dir.join("stream"))?;
         std::fs::write(dir.join("Equiv/Proved/bstr_cut.lean"), PROOF)?;
-        std::fs::write(
-            dir.join("Equiv/Proved/statics.lean"),
-            PROOF
-                .replace("bstr_cut", "statics")
-                .replace("(m : Achates.Mem)", "(h_statics : Equiv.StaticsReady m)"),
-        )?;
+        let init = "(h_statics : Equiv.StaticsReady Misc.Statics.init m)";
+        let statics = PROOF.replace("bstr_cut", "statics");
+        let statics = statics.replace("(m : Achates.Mem)", init);
+        std::fs::write(dir.join("Equiv/Proved/statics.lean"), statics)?;
         std::fs::write(dir.join("Equiv/Proved/notes.txt"), "not Lean")?;
         let status: Vec<Value> = serde_json::from_str(
             r#"[{"lean":"Stream.Stream.Stream_c.hex2dec","file":"../m/stream/stream.c"},

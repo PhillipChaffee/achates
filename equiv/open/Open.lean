@@ -24,7 +24,7 @@ namespace Equiv.Gen
 /- First error of tier 3:
 unsolved goals
 m : Achates.Mem
-h_statics : StaticsReady m
+h_statics : StaticsReady Misc.Statics.init m
 s_path : Aeneas.Std.Slice Aeneas.Std.U8
 h_static_0 : Region m (Achates.Ptr.obj 15 0) (↑rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])
 h_path_b : ℕ
@@ -37,7 +37,7 @@ hfuel : 0 ≤ fuel
 -/
 set_option maxHeartbeats 1000000 in
 /-- `Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator` and `rmpv_misc.path_utils.mp_path_strip_trailing_separator`. Shape: C string arguments, no result, C string given back. -/
-theorem mp_path_strip_trailing_separator (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) :
+theorem mp_path_strip_trailing_separator (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(path, s_path.length + 1)] ∧ Equiv.IsCStr m' path y)
       (fun fuel => Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator fuel path) m
       (rmpv_misc.path_utils.mp_path_strip_trailing_separator s_path) := by
