@@ -33,6 +33,7 @@ impl FnEmitter<'_> {
                 };
                 self.of_bool(&format!("({v}.{f})"), &e.ty)
             }
+            ("__builtin_clz" | "__builtin_clzl" | "__builtin_clzll", [x]) => self.clz(e, x),
             ("__builtin_va_start", [list, _last]) => {
                 let p = self.rv(list);
                 match (self.va_args.clone(), self.va_call.clone()) {
@@ -58,6 +59,28 @@ impl FnEmitter<'_> {
             }
             _ => self.refuse(format!("compiler builtin `{name}` is not modelled")),
         }
+    }
+
+    /// `__builtin_clz` and its wider forms: the number of zero bits above
+    /// the highest set bit of an unsigned value, undefined for 0.
+    fn clz(&mut self, e: &Expr, x: &Expr) -> String {
+        let (K::Int(arg), K::Int(res)) = (self.kind(&x.ty), self.kind(&e.ty)) else {
+            return self.refuse("`__builtin_clz` of a value that is not an integer");
+        };
+        if arg.signed {
+            return self.refuse("`__builtin_clz` of a signed value");
+        }
+        let v = self.rv(x);
+        let (at, rt, ns) = (names::int_ty(arg), names::int_ty(res), names::int_ns(res));
+        let top = arg.bits - 1;
+        self.bind(
+            &rt,
+            &format!(
+                "(if {v} == (0 : {at}) then ub \"__builtin_clz of 0\" \
+                 else pure ({ns}.ofInt {} ({top} - (Nat.log2 {v}.toNat : Int))))",
+                res.bits
+            ),
+        )
     }
 
     /// `va_arg(list, t)`: the next variadic argument, read as `t`, which

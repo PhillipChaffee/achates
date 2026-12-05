@@ -230,6 +230,8 @@ cases! {
     t_plain_char_is_signed => SameAsC,
     t_negate_unsigned => SameAsC,
     t_bitops => SameAsC,
+    t_clz => SameAsC,
+    t_clz_zero => Ub("__builtin_clz of 0"),
     t_signed_overflow => Ub("signed overflow in addition"),
     t_div_truncates => SameAsC,
     t_div_zero => Ub("division by zero"),

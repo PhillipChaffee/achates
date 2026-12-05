@@ -52,18 +52,6 @@ pub(crate) const EXT_MODELS: &[ExtModel] = &[
         what: "GNU memrchr",
     },
     ExtModel {
-        name: "mp_log2",
-        lean: "AchatesCheck.Models.mp_log2",
-        sig: "U32 → M U32",
-        what: "mpv's mp_log2 (common/common.c)",
-    },
-    ExtModel {
-        name: "mp_round_next_power_of_2",
-        lean: "AchatesCheck.Models.mp_round_next_power_of_2",
-        sig: "U32 → M U32",
-        what: "mpv's mp_round_next_power_of_2 (common/common.c)",
-    },
-    ExtModel {
         name: "strtoll",
         lean: "AchatesCheck.Models.strtoll",
         sig: "Ptr → Ptr → I32 → M I64",

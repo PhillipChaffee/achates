@@ -66,6 +66,9 @@ const PURE_BUILTINS: &[&str] = &[
     "__builtin_unreachable",
     "__builtin_isfinite",
     "__builtin_isnan",
+    "__builtin_clz",
+    "__builtin_clzl",
+    "__builtin_clzll",
 ];
 
 /// What a function outside the selection, or a builtin, may do.

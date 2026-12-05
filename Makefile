@@ -9,11 +9,15 @@ export PATH := $(PATH):$(HOME)/.local/lean/bin
 # that needs it is skipped, with a message, where the file does not exist.
 MPV_COMPILE_COMMANDS ?= $(CURDIR)/../rmpv/formal/.mpv-build/compile_commands.json
 MPV_BUILD = $(dir $(MPV_COMPILE_COMMANDS))
-CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select misc/ --name Misc \
+# misc/ and the helpers of common/common.c that misc/ and stream/ call (with
+# what they call there): emitted, so a theorem that reaches one unfolds its
+# definition and assumes nothing about it.
+MISC_SELECT = --select misc/ --select common/common.c:mp_round_next_power_of_2
+CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" $(MISC_SELECT) --name Misc \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
-	--with misc/ --name Stream --cflags-file "$(MPV_BUILD)harness.rsp" \
-	--link-file "$(MPV_BUILD)harness-link.rsp"
+	--with misc/ --with common/common.c:mp_round_next_power_of_2 --name Stream \
+	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 
 fmt:
 	cargo fmt --all
@@ -37,7 +41,7 @@ lean:
 pilot-emit:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
 		cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
-			--select misc/ --out pilot/misc --name Misc > pilot/misc/summary.txt \
+			$(MISC_SELECT) --out pilot/misc --name Misc > pilot/misc/summary.txt \
 		&& cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
 			--select stream/ --out pilot/stream --name Stream > pilot/stream/summary.txt \
 		&& git status --short -- pilot/misc pilot/stream \
@@ -65,7 +69,8 @@ check-misc-fast:
 		cargo run --locked --release --quiet -- $(CHECK_ARGS) --work target/check-fast \
 			--count 2000 --mutants 8 --function bstrcmp --function bstr_split_tok \
 			--function mp_rand_in_range32 --function bstrdup0 --function mp_isspace \
-			--function bstr_decode_utf8 > target/check-fast.txt \
+			--function bstr_decode_utf8 --function mp_log2 \
+			--function mp_round_next_power_of_2 > target/check-fast.txt \
 			|| { cat target/check-fast.txt; exit 1; }; \
 		tail -n 4 target/check-fast.txt; \
 	else \
@@ -137,7 +142,7 @@ RMPV_STREAM_LEAN ?= $(RMPV)/pilot/stream-lean/StreamRec/RmpvStream.lean
 equiv:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ] && [ -f "$(RMPV_LEAN)" ]; then \
 		cargo run --locked --quiet -- equiv --compile-commands "$(MPV_COMPILE_COMMANDS)" \
-			--select misc/ --c-project pilot/misc --rust-lean "$(RMPV_LEAN)" \
+			$(MISC_SELECT) --c-project pilot/misc --rust-lean "$(RMPV_LEAN)" \
 			--lake-dir equiv --prove > equiv/summary.txt \
 		&& $(MAKE) equiv-build; \
 	else \

@@ -27,6 +27,11 @@ ll t_uchar_compound(void) { unsigned char c = 250; c += 10; return c; }
 ll t_plain_char_is_signed(void) { char c = (char)200; return c; }
 ll t_negate_unsigned(void) { unsigned u = 1; return -u; }
 ll t_bitops(void) { int a = -8; unsigned b = 0xf0f0u; return (a & 0xff) + (b ^ 0xffu) + (~a) + (b | 1); }
+/* __builtin_clz: the zero bits above the highest set bit, undefined for 0. */
+static int clz32(unsigned v) { return __builtin_clz(v); }
+static int clz64(unsigned long v) { return __builtin_clzl(v); }
+ll t_clz(void) { return clz64(1ul) * 1000000 + clz32(1) * 10000 + clz32(0x80000000u) * 100 + clz32(0x00f00000u); }
+ll t_clz_zero(void) { return clz32(0); }
 
 /* Signed overflow and division. */
 static int add_int(int a, int b) { return a + b; }

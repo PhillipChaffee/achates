@@ -352,6 +352,7 @@ mod tests {
             file: "a.c".into(),
             path: PathBuf::from("/b/a.c"),
             argv: vec!["cc".into(), "a.c".into()],
+            only: None,
         }
     }
 
