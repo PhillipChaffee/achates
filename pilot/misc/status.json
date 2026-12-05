@@ -324,9 +324,7 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [
-      "mp_log2"
-    ],
+    "externals": [],
     "models": [],
     "adjacency": false
   },
@@ -339,9 +337,7 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [
-      "mp_log2"
-    ],
+    "externals": [],
     "models": [],
     "adjacency": false
   },
@@ -354,9 +350,7 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [
-      "mp_log2"
-    ],
+    "externals": [],
     "models": [],
     "adjacency": false
   },
@@ -369,9 +363,7 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [
-      "mp_log2"
-    ],
+    "externals": [],
     "models": [],
     "adjacency": false
   },
@@ -384,9 +376,7 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [
-      "mp_log2"
-    ],
+    "externals": [],
     "models": [],
     "adjacency": false
   },
@@ -403,8 +393,7 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "mp_append_utf8_bstr",
-      "mp_log2"
+      "mp_append_utf8_bstr"
     ],
     "models": [
       "__assert_fail",
@@ -863,7 +852,6 @@
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
     ],
     "externals": [
-      "mp_log2",
       "mp_msg",
       "strcasecmp"
     ],
@@ -887,8 +875,7 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "mp_append_utf8_bstr",
-      "mp_log2"
+      "mp_append_utf8_bstr"
     ],
     "models": [
       "__assert_fail",
@@ -994,9 +981,7 @@
     "assumptions": [
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
     ],
-    "externals": [
-      "mp_log2"
-    ],
+    "externals": [],
     "models": [
       "__assert_fail",
       "memcmp",
@@ -2873,9 +2858,7 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [
-      "mp_round_next_power_of_2"
-    ],
+    "externals": [],
     "models": [
       "__assert_fail"
     ],
@@ -3473,5 +3456,31 @@
       "__assert_fail"
     ],
     "adjacency": true
+  },
+  {
+    "file": "../.mpv/common/common.c",
+    "function": "mp_log2",
+    "line": 400,
+    "origin": "MainFile",
+    "lean": "Misc.Common.Common_c.mp_log2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/common/common.c",
+    "function": "mp_round_next_power_of_2",
+    "line": 418,
+    "origin": "MainFile",
+    "lean": "Misc.Common.Common_c.mp_round_next_power_of_2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
   }
 ]

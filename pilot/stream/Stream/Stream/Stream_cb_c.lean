@@ -3,7 +3,6 @@ import Stream.Statics
 import Stream.Externals
 import Stream.Misc.Bstr_h
 import Stream.Stream.Stream_aes_ctr_c
-import Stream.Stream.Stream_bstr_c
 import Stream.Ta.Ta_h
 
 /-! Emitted by Achates from C; do not edit. -/
@@ -51,62 +50,40 @@ def seek (fuel : Nat) (s : Ptr) (newpos : I64) : M I32 := do
 
 /-- C function `get_size`, ../.mpv/stream/stream_cb.c:35.
 -/
-def get_size [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_slice_c_get_size] (fuel : Nat) (s : Ptr) : M I64 :=
-  match fuel with
-  | 0 => throw .outOfFuel
-  | fuel + 1 => do
-    let mut s_v : Ptr := s
-    let t1 : Ptr ← Ptr.add s_v 1 80
-    let t2 : Ptr ← Mem.load Ptr t1
-    let mut p_1 : Ptr := t2
-    let t3 : Ptr ← Ptr.add p_1 1 24
-    let t4 : Ptr ← Mem.load Ptr t3
-    if (t4 != Ptr.null) then
-      let t5 : Ptr ← Ptr.add p_1 1 24
-      let t6 : Ptr ← Mem.load Ptr t5
-      let t7 : Ptr ← Mem.load Ptr p_1
-      let t8 : I64 ← (match t6 with
-        | Ptr.fn "Stream.Stream_aes_ctr_c.get_size" => Stream.Stream_aes_ctr_c.get_size fuel t7
-        | Ptr.fn "Stream.Stream_bstr_c.bs_get_size" => Stream.Stream_bstr_c.bs_get_size fuel t7
-        | Ptr.fn "Stream.Stream_cb_c.get_size" => Stream.Stream_cb_c.get_size fuel t7
-        | Ptr.fn "Stream.Stream_concat_c.get_size" => Ext.Stream_Stream_concat_c_get_size.call t7
-        | Ptr.fn "Stream.Stream_file_c.get_size" => Ext.Stream_Stream_file_c_get_size.call t7
-        | Ptr.fn "Stream.Stream_lavf_c.get_size" => Ext.Stream_Stream_lavf_c_get_size.call t7
-        | Ptr.fn "Stream.Stream_slice_c.get_size" => Ext.Stream_Stream_slice_c_get_size.call t7
-        | Ptr.null => ub "call through a null pointer"
-        | _ => unsupported "call through a pointer to a function the selection does not know with this type")
-      let mut size_2 : I64 := t8
-      if (decide (size_2 ≥ (SInt.toS 64 (0 : I32)))) then
-        return size_2
-    return (SInt.toS 64 (SInt.ofInt 32 (-1)))
-termination_by structural fuel
-
-/-- C function `s_close`, ../.mpv/stream/stream_cb.c:48.
-Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
--/
-def s_close [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_free] (fuel : Nat) (s : Ptr) : M Unit :=
-  match fuel with
-  | 0 => throw .outOfFuel
-  | fuel + 1 => do
-    let mut s_v : Ptr := s
-    let t1 : Ptr ← Ptr.add s_v 1 80
-    let t2 : Ptr ← Mem.load Ptr t1
-    let mut p_1 : Ptr := t2
-    let t3 : Ptr ← Ptr.add p_1 1 32
-    let t4 : Ptr ← Mem.load Ptr t3
-    let t5 : Ptr ← Mem.load Ptr p_1
-    (match t4 with
-      | Ptr.fn "Stream.Stream_aes_ctr_c.priv_destructor" => Stream.Stream_aes_ctr_c.priv_destructor fuel t5
-      | Ptr.fn "Stream.Stream_aes_ctr_c.s_close" => Stream.Stream_aes_ctr_c.s_close fuel t5
-      | Ptr.fn "Stream.Stream_cb_c.s_close" => Stream.Stream_cb_c.s_close fuel t5
-      | Ptr.fn "Stream.Stream_concat_c.s_close" => Ext.Stream_Stream_concat_c_s_close.call t5
-      | Ptr.fn "Stream.Stream_file_c.s_close" => Ext.Stream_Stream_file_c_s_close.call t5
-      | Ptr.fn "Stream.Stream_lavf_c.close_f" => Ext.Stream_Stream_lavf_c_close_f.call t5
-      | Ptr.fn "Stream.Stream_slice_c.s_close" => Ext.Stream_Stream_slice_c_s_close.call t5
+def get_size (fuel : Nat) (s : Ptr) : M I64 := do
+  let mut s_v : Ptr := s
+  let t1 : Ptr ← Ptr.add s_v 1 80
+  let t2 : Ptr ← Mem.load Ptr t1
+  let mut p_1 : Ptr := t2
+  let t3 : Ptr ← Ptr.add p_1 1 24
+  let t4 : Ptr ← Mem.load Ptr t3
+  if (t4 != Ptr.null) then
+    let t5 : Ptr ← Ptr.add p_1 1 24
+    let t6 : Ptr ← Mem.load Ptr t5
+    let t7 : Ptr ← Mem.load Ptr p_1
+    let t8 : I64 ← (match t6 with
       | Ptr.null => ub "call through a null pointer"
       | _ => unsupported "call through a pointer to a function the selection does not know with this type")
-    pure ()
-termination_by structural fuel
+    let mut size_2 : I64 := t8
+    if (decide (size_2 ≥ (SInt.toS 64 (0 : I32)))) then
+      return size_2
+  return (SInt.toS 64 (SInt.ofInt 32 (-1)))
+
+/-- C function `s_close`, ../.mpv/stream/stream_cb.c:48.
+-/
+def s_close [Ext.av_free] (fuel : Nat) (s : Ptr) : M Unit := do
+  let mut s_v : Ptr := s
+  let t1 : Ptr ← Ptr.add s_v 1 80
+  let t2 : Ptr ← Mem.load Ptr t1
+  let mut p_1 : Ptr := t2
+  let t3 : Ptr ← Ptr.add p_1 1 32
+  let t4 : Ptr ← Mem.load Ptr t3
+  let t5 : Ptr ← Mem.load Ptr p_1
+  (match t4 with
+    | Ptr.fn "Stream.Stream_aes_ctr_c.priv_destructor" => Stream.Stream_aes_ctr_c.priv_destructor fuel t5
+    | Ptr.null => ub "call through a null pointer"
+    | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+  pure ()
 
 /-- C function `open_cb`, ../.mpv/stream/stream_cb.c:54.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.

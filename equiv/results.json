@@ -23,12 +23,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 247601,
-        "seconds": 17.4,
+        "heartbeats": 247602,
+        "seconds": 18.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp",
@@ -54,12 +54,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 527378,
-        "seconds": 29.6,
+        "heartbeats": 527377,
+        "seconds": 31.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrchr",
@@ -83,11 +83,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 37534,
-        "seconds": 4.5,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrrchr",
@@ -130,11 +130,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 129407,
-        "seconds": 9.4,
+        "seconds": 10.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrspn",
@@ -159,11 +159,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 129539,
-        "seconds": 9.2,
+        "seconds": 10.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find",
@@ -190,11 +190,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 546552,
-        "seconds": 35.5,
+        "seconds": 38.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_lstrip",
@@ -217,12 +217,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 356382,
+        "heartbeats": 356381,
         "seconds": 23.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_strip",
@@ -245,12 +245,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 953967,
-        "seconds": 55.2,
+        "heartbeats": 953972,
+        "seconds": 59.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_split",
@@ -311,12 +311,12 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316772,
-        "seconds": 23.3,
+        "heartbeats": 316775,
+        "seconds": 22.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrtoll",
@@ -396,12 +396,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 723179,
-        "seconds": 64.4,
+        "heartbeats": 723176,
+        "seconds": 69.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart",
@@ -486,25 +486,33 @@
     "c": "bstr_parse_utf8_code_length",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_parse_utf8_code_length",
-    "status": "not generated: callees with neither a definition nor a contract (mp_log2)",
-    "shape": null,
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
     "preconditions": [],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "enum",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 7,
+        "budget": 4000000,
+        "heartbeats": 66281,
+        "seconds": 7.2,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "bstr_decode_partial_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_partial_utf8",
-    "status": "not generated: callees with neither a definition nor a contract (mp_log2)",
+    "status": "no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -522,7 +530,7 @@
     "c": "bstr_decode_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_utf8",
-    "status": "not generated: callees with neither a definition nor a contract (mp_log2)",
+    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -540,7 +548,7 @@
     "c": "bstr_split_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_split_utf8",
-    "status": "not generated: callees with neither a definition nor a contract (mp_log2)",
+    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -558,18 +566,28 @@
     "c": "bstr_validate_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_validate_utf8",
-    "status": "not generated: callees with neither a definition nor a contract (mp_log2)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr arguments, scalar result",
+    "preconditions": [
+      "`s` (`struct bstr`) is a view of `s_s`: its start is an object pointer to live memory holding those bytes"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : s.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr s 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)\n  right✝ : Region m w✝ ↑s_s\n  h_len : (↑s_s).length < 18446744073709551616\n  x✝¹ : ℕ\n  x✝ : 0 ≤ x✝¹\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 12136,
+        "seconds": 2.9,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -701,12 +719,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 878509,
-        "seconds": 52.1,
+        "heartbeats": 878511,
+        "seconds": 54.3,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_case_endswith",
@@ -733,11 +751,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 760841,
-        "seconds": 43.8,
+        "seconds": 46.7,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "h_to_i",
@@ -759,11 +777,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37361,
-        "seconds": 5.4,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_hex",
@@ -852,7 +870,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -875,12 +893,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196812,
-        "seconds": 14.4,
+        "heartbeats": 196813,
+        "seconds": 15.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith",
@@ -907,11 +925,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 52979,
-        "seconds": 6.1,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
@@ -938,11 +956,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 82151,
-        "seconds": 7.9,
+        "seconds": 8.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -968,12 +986,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 30545,
-        "seconds": 4.0,
+        "heartbeats": 30546,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -1000,11 +1018,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 553623,
-        "seconds": 30.9,
+        "seconds": 33.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcmp0",
@@ -1030,12 +1048,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324336,
-        "seconds": 22.2,
+        "heartbeats": 324335,
+        "seconds": 21.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -1082,7 +1100,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_tolower",
@@ -1108,7 +1126,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isupper",
@@ -1130,11 +1148,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16637,
-        "seconds": 3.5,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_p",
@@ -1196,12 +1214,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 895564,
-        "seconds": 52.0,
+        "heartbeats": 895569,
+        "seconds": 57.4,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ms_bom_guess",
@@ -1227,7 +1245,7 @@
     "c": "mp_charset_guess",
     "file": "../.mpv/misc/charset_conv.c",
     "rust": "rmpv_misc.charset_conv.mp_charset_guess",
-    "status": "not generated: callees with neither a definition nor a contract (mp_log2)",
+    "status": "not generated: the port calls mp_msg through its outside world, which the Rust side does not take",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1288,12 +1306,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 55290,
+        "heartbeats": 55289,
         "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdLookup",
@@ -1317,11 +1335,11 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189111,
-        "seconds": 23.8,
+        "seconds": 26.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeJoins",
@@ -1345,11 +1363,11 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 7.6,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeDone",
@@ -1371,11 +1389,11 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 365,
-        "seconds": 2.0,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdToCharacterWidth",
@@ -1397,11 +1415,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 726,
-        "seconds": 2.2,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "is_valid_partial_sequence",
@@ -1425,17 +1443,17 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 130847,
-        "seconds": 9.1,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "term_disp_width",
     "file": "../.mpv/misc/codepoint_width.c",
     "rust": "rmpv_misc.codepoint_width.term_disp_width",
-    "status": "not generated: callees with neither a definition nor a contract (mp_log2)",
+    "status": "no template yet: argument `ptr<ptr<const unsigned char:u8>>` ↔ `Std.Usize`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2258,7 +2276,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalpha",
@@ -2280,11 +2298,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 27275,
-        "seconds": 4.7,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isdigit",
@@ -2306,11 +2324,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16798,
-        "seconds": 3.7,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_islower",
@@ -2332,11 +2350,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16348,
-        "seconds": 3.3,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "lang_compare",
@@ -2376,18 +2394,18 @@
       "Misc.Misc.Language_c.lang_compare"
     ],
     "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: ",
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
     "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  lang : Achates.Agg\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  left✝² : lang.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)\n  right✝ : Region m w✝ ↑s_lang\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 76053,
-        "seconds": 5.7,
+        "seconds": 5.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_match_lang",
@@ -2470,11 +2488,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1673206,
-        "seconds": 86.3,
+        "seconds": 90.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_init",
@@ -2769,12 +2787,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1155512,
-        "seconds": 57.9,
+        "heartbeats": 1155513,
+        "seconds": 62.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -2800,12 +2818,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854612,
-        "seconds": 48.2,
+        "heartbeats": 854610,
+        "seconds": 49.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
@@ -2905,11 +2923,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 31573,
-        "seconds": 5.8,
+        "seconds": 6.1,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "split_ext",
@@ -2988,11 +3006,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 85698,
-        "seconds": 16.3,
+        "seconds": 17.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_join_bstr",
@@ -3139,12 +3157,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1826858,
-        "seconds": 145.5,
+        "heartbeats": 1826863,
+        "seconds": 165.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_split_proto",
@@ -3211,12 +3229,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 563465,
-        "seconds": 37.4,
+        "heartbeats": 563470,
+        "seconds": 40.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "rotl_u64",
@@ -3238,11 +3256,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39872,
-        "seconds": 4.7,
+        "seconds": 4.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "splitmix64",
@@ -3322,7 +3340,7 @@
     "c": "mp_rand_in_range32",
     "file": "../.mpv/misc/random.c",
     "rust": "rmpv_misc.random.mp_rand_in_range32",
-    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
+    "status": "no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v` (`array<unsigned long:u64; 4>` ↔ `Array Std.U64 4#usize`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -3807,6 +3825,58 @@
     "open_reason": null,
     "first_error": null,
     "tries": [],
+    "cached": false
+  },
+  {
+    "c": "mp_log2",
+    "file": "../.mpv/common/common.c",
+    "rust": "rmpv_misc.common.mp_log2",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "arithmetic or unfolding",
+    "first_error": "unsolved goals\ncase isTrue.isFalse.isFalse.isTrue\nm : Achates.Mem\nv : Achates.U32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nh✝³ : decide (v.bv = 0#32) = false\nh✝² : ¬v.bv = 0#32\nh✝¹ : ¬(31#32).ssubOverflow (BitVec.ofInt 32 (31 - ↑v.bv.toNat.log2)) = true\nh✝ : 31#32 < (Aeneas.Std.core.num.U32.leading_zeros (v.bv#uscalar)).bv\n⊢ False\n\n",
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": 13685,
+        "seconds": 2.9,
+        "result": "unsolved goals"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_round_next_power_of_2",
+    "file": "../.mpv/common/common.c",
+    "rust": "rmpv_misc.common.mp_round_next_power_of_2",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "arithmetic or unfolding",
+    "first_error": "unsolved goals\ncase isFalse.isFalse.isTrue.isFalse.isTrue.isFalse.isTrue.isFalse\nm : Achates.Mem\nv : Achates.U32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nh✝⁷ : ¬v.bv = 0#32\nh✝⁶ : ¬v.bv &&& v.bv - BitVec.signExtend 32 1#32 = 0#32\nh✝⁵ : decide (v.bv = 0#32) = false\nh✝⁴ : ¬(31#32).ssubOverflow (BitVec.ofInt 32 (31 - ↑v.bv.toNat.log2)) = true\nh✝³ :\n  BitVec.setWidth 32\n",
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": 793266,
+        "seconds": 46.6,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   }
 ]

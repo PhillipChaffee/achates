@@ -135,7 +135,7 @@ def get_size (fuel : Nat) (s : Ptr) : M I64 := do
 /-- C function `s_close`, ../.mpv/stream/stream_concat.c:82.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def s_close [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] (fuel : Nat) (s : Ptr) : M Unit := do
+def s_close [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] (fuel : Nat) (s : Ptr) : M Unit := do
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add s_v 1 80
   let t2 : Ptr ← Mem.load Ptr t1

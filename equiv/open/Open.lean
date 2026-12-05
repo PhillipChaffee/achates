@@ -22,6 +22,28 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  s : Achates.Agg
+  s_s : Aeneas.Std.Slice Aeneas.Std.U8
+  left✝² : s.bytes.size = 16
+  w✝ : Achates.Ptr
+  left✝¹ : Achates.Agg.get Achates.Ptr s 0 = Except.ok w✝
+  left✝ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)
+  right✝ : Region m w✝ ↑s_s
+  h_len : (↑s_s).length < 18446744073709551616
+  x✝¹ : ℕ
+  x✝ : 0 ≤ x✝¹
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_c.bstr_validate_utf8` and `rmpv_misc.bstr.bstr_validate_utf8`. Shape: bstr arguments, scalar result. -/
+theorem bstr_validate_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Bstr_c.bstr_validate_utf8 fuel s) m
+      (rmpv_misc.bstr.bstr_validate_utf8 s_s) := by
+  equiv_tier2 [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_c.bstr_validate_utf8, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_validate_utf8, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.bstr.validate_cutoff, rmpv_misc.common.mp_log2]
+
 /- First error of loop:
 The main goal is
   Agree (fun r m' y => Unchanged m m' ∧ y = r)
@@ -229,5 +251,49 @@ theorem mp_path_strip_trailing_separator (m : Achates.Mem) (h_statics : Equiv.St
       (fun fuel => Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator fuel path) m
       (rmpv_misc.path_utils.mp_path_strip_trailing_separator s_path) := by
   equiv_tier3 [Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.MP_PATH_SEPARATORS, rmpv_misc.path_utils.mp_path_strip_trailing_separator]
+
+/- First error of tier 1:
+unsolved goals
+case isTrue.isFalse.isFalse.isTrue
+m : Achates.Mem
+v : Achates.U32
+x✝¹ : ℕ
+x✝ : 0 ≤ x✝¹
+h✝³ : decide (v.bv = 0#32) = false
+h✝² : ¬v.bv = 0#32
+h✝¹ : ¬(31#32).ssubOverflow (BitVec.ofInt 32 (31 - ↑v.bv.toNat.log2)) = true
+h✝ : 31#32 < (Aeneas.Std.core.num.U32.leading_zeros (v.bv#uscalar)).bv
+⊢ False
+
+-/
+set_option maxHeartbeats 8000000 in
+/-- `Misc.Common.Common_c.mp_log2` and `rmpv_misc.common.mp_log2`. Shape: scalar arguments, scalar result. -/
+theorem mp_log2 (m : Achates.Mem) (v : Achates.U32) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u32 r))
+      (fun fuel => Misc.Common.Common_c.mp_log2 fuel v) m
+      (rmpv_misc.common.mp_log2 (Equiv.u32 v)) := by
+  equiv_tier1 [Misc.Common.Common_c.mp_log2, rmpv_misc.common.mp_log2]
+
+/- First error of tier 1:
+unsolved goals
+case isFalse.isFalse.isTrue.isFalse.isTrue.isFalse.isTrue.isFalse
+m : Achates.Mem
+v : Achates.U32
+x✝¹ : ℕ
+x✝ : 0 ≤ x✝¹
+h✝⁷ : ¬v.bv = 0#32
+h✝⁶ : ¬v.bv &&& v.bv - BitVec.signExtend 32 1#32 = 0#32
+h✝⁵ : decide (v.bv = 0#32) = false
+h✝⁴ : ¬(31#32).ssubOverflow (BitVec.ofInt 32 (31 - ↑v.bv.toNat.log2)) = true
+h✝³ :
+  BitVec.setWidth 32
+-/
+set_option maxHeartbeats 8000000 in
+/-- `Misc.Common.Common_c.mp_round_next_power_of_2` and `rmpv_misc.common.mp_round_next_power_of_2`. Shape: scalar arguments, scalar result. -/
+theorem mp_round_next_power_of_2 (m : Achates.Mem) (v : Achates.U32) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u32 r))
+      (fun fuel => Misc.Common.Common_c.mp_round_next_power_of_2 fuel v) m
+      (rmpv_misc.common.mp_round_next_power_of_2 (Equiv.u32 v)) := by
+  equiv_tier1 [Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, rmpv_misc.common.mp_log2, rmpv_misc.common.mp_round_next_power_of_2]
 
 end Equiv.Gen

@@ -172,8 +172,11 @@
 ../.mpv/misc/thread_tools.c:213 mp_cancel_set_cb: emitted
 ../.mpv/misc/thread_tools.c:222 mp_cancel_set_parent: emitted
 ../.mpv/misc/thread_tools.c:243 mp_cancel_get_fd: emitted
+../.mpv/common/common.c:400 mp_log2: emitted
+../.mpv/common/common.c:418 mp_round_next_power_of_2: emitted
 
 Selected functions, emitted of total, per file:
+     2 / 2    ../.mpv/common/common.c
     36 / 36   ../.mpv/misc/bstr.c
      5 / 5    ../.mpv/misc/charset_conv.c
      6 / 6    ../.mpv/misc/codepoint_width.c
@@ -189,7 +192,7 @@ Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/misc/rendezvous.c
      7 / 7    ../.mpv/misc/thread_pool.c
     14 / 14   ../.mpv/misc/thread_tools.c
-   141 / 141  total
+   143 / 143  total
 
 Header functions, emitted of total, per file:
     14 / 14   ../.mpv/misc/bstr.h
@@ -199,7 +202,7 @@ Header functions, emitted of total, per file:
      1 / 1    /usr/include/x86_64-linux-gnu/bits/stdlib-bsearch.h
     33 / 33   total
 
-Emitted without taking any selection function as a parameter: 163
+Emitted without taking any selection function as a parameter: 165
 
 Reasons a function was not emitted, by number of functions:
 
@@ -247,7 +250,6 @@ Functions taken as parameters, by number of emitted functions that depend on the
     18  pthread_mutex_destroy
     10  pthread_cond_wait
     10  strncasecmp
-     9  mp_log2
      9  pthread_join
      8  Misc.Thread_tools_c.cancel_destroy (in the selection: not emitted, or in a call cycle across files)
      8  close
@@ -299,7 +301,6 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  mkdir
      1  mp_make_wakeup_pipe
      1  mp_msg
-     1  mp_round_next_power_of_2
      1  pthread_detach
      1  read
      1  realpath
