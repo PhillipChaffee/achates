@@ -98,7 +98,7 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | proved | 17 |
 | open: the struct tier does not close it (below) | 5 |
 | open: the Rust side calls an Aeneas axiom (`stream_cb`'s `fill_buffer` and `seek`, and 6 that take callees as parameters) | 8 |
-| open: out of heartbeats at the struct tier (`bs_fill_buffer`: a local copy of `data`, then a `memcpy`) | 1 |
+| open: out of heartbeats at the struct tier (`bs_fill_buffer`: the tier has its copy steps, but the main loop needs more time and memory than the budget, see "Copies") | 1 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | no template yet: allocation (talloc parent or logger) | 9 |
 | no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`) | 6 |
@@ -240,7 +240,10 @@ have (`width_cases`: `numBits` is 32 or 64, and each slice is shorter than
 `2 ^ numBits`); no theorem fixes the width. `NULL + i` is undefined in C17
 even for `i = 0`, so where a `bstr` has no bytes and a NULL `start`,
 `bs_fill_buffer`'s `data.start + s->pos` is undefined and its theorem says
-nothing there.
+nothing there. No theorem is proved with these steps yet: `bs_fill_buffer`
+runs out of heartbeats (alone, its main loop takes about 150 s and 2.9 GB),
+and the tier fails on `ring_copy` in about 50 s with goals left, which
+this round did not take apart. `docs/equiv-handoff.md` says what is next.
 
 **Checked against the compiled C.** `docs/research/struct-check/stream_layout.c`,
 built with mpv's flags, prints the offset of 26 members and the bit of
