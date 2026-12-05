@@ -1,0 +1,313 @@
+[
+  {
+    "tag": "bstr",
+    "size": 16,
+    "align": 8,
+    "members": [
+      {
+        "name": "start",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 0
+      },
+      {
+        "name": "len",
+        "ty": "unsigned long:u64",
+        "byte": 8
+      }
+    ]
+  },
+  {
+    "tag": "mp_cancel",
+    "size": 176,
+    "align": 8,
+    "members": [
+      {
+        "name": "lock",
+        "ty": "union (typedef pthread_mutex_t)",
+        "byte": 0
+      },
+      {
+        "name": "wakeup",
+        "ty": "struct (typedef mp_cond)",
+        "byte": 40
+      },
+      {
+        "name": "triggered",
+        "ty": "_Atomic<_Bool:u8>",
+        "byte": 96
+      },
+      {
+        "name": "cb",
+        "ty": "ptr<fn(ptr<void>) -> void>",
+        "byte": 104
+      },
+      {
+        "name": "cb_ctx",
+        "ty": "ptr<void>",
+        "byte": 112
+      },
+      {
+        "name": "wakeup_pipe",
+        "ty": "array<int:i32; 2>",
+        "byte": 120
+      },
+      {
+        "name": "win32_event",
+        "ty": "ptr<void>",
+        "byte": 128
+      },
+      {
+        "name": "slaves",
+        "ty": "struct (anonymous at ../.mpv/misc/thread_tools.c:90:5)",
+        "byte": 136
+      },
+      {
+        "name": "parent",
+        "ty": "ptr<struct mp_cancel>",
+        "byte": 152
+      },
+      {
+        "name": "siblings",
+        "ty": "struct (anonymous at ../.mpv/misc/thread_tools.c:96:5)",
+        "byte": 160
+      }
+    ]
+  },
+  {
+    "tag": "mp_dispatch_item",
+    "size": 32,
+    "align": 8,
+    "members": [
+      {
+        "name": "fn",
+        "ty": "ptr<fn(ptr<void>) -> void>",
+        "byte": 0
+      },
+      {
+        "name": "fn_data",
+        "ty": "ptr<void>",
+        "byte": 8
+      },
+      {
+        "name": "asynchronous",
+        "ty": "_Bool:u8",
+        "byte": 16
+      },
+      {
+        "name": "mergeable",
+        "ty": "_Bool:u8",
+        "byte": 17
+      },
+      {
+        "name": "completed",
+        "ty": "_Bool:u8",
+        "byte": 18
+      },
+      {
+        "name": "next",
+        "ty": "ptr<struct mp_dispatch_item>",
+        "byte": 24
+      }
+    ]
+  },
+  {
+    "tag": "mp_dispatch_queue",
+    "size": 200,
+    "align": 8,
+    "members": [
+      {
+        "name": "head",
+        "ty": "ptr<struct mp_dispatch_item>",
+        "byte": 0
+      },
+      {
+        "name": "tail",
+        "ty": "ptr<struct mp_dispatch_item>",
+        "byte": 8
+      },
+      {
+        "name": "lock",
+        "ty": "union (typedef pthread_mutex_t)",
+        "byte": 16
+      },
+      {
+        "name": "cond",
+        "ty": "struct (typedef mp_cond)",
+        "byte": 56
+      },
+      {
+        "name": "wakeup_fn",
+        "ty": "ptr<fn(ptr<void>) -> void>",
+        "byte": 112
+      },
+      {
+        "name": "wakeup_ctx",
+        "ty": "ptr<void>",
+        "byte": 120
+      },
+      {
+        "name": "onlock_fn",
+        "ty": "ptr<fn(ptr<void>) -> void>",
+        "byte": 128
+      },
+      {
+        "name": "onlock_ctx",
+        "ty": "ptr<void>",
+        "byte": 136
+      },
+      {
+        "name": "wait",
+        "ty": "long:i64",
+        "byte": 144
+      },
+      {
+        "name": "interrupted",
+        "ty": "_Bool:u8",
+        "byte": 152
+      },
+      {
+        "name": "in_process",
+        "ty": "_Bool:u8",
+        "byte": 153
+      },
+      {
+        "name": "in_process_thread_id",
+        "ty": "unsigned long:u64",
+        "byte": 160
+      },
+      {
+        "name": "locked",
+        "ty": "_Bool:u8",
+        "byte": 168
+      },
+      {
+        "name": "lock_requests",
+        "ty": "unsigned long:u64",
+        "byte": 176
+      },
+      {
+        "name": "locked_explicit",
+        "ty": "_Bool:u8",
+        "byte": 184
+      },
+      {
+        "name": "locked_explicit_thread_id",
+        "ty": "unsigned long:u64",
+        "byte": 192
+      }
+    ]
+  },
+  {
+    "tag": "mp_rand_state",
+    "size": 32,
+    "align": 8,
+    "members": [
+      {
+        "name": "v",
+        "ty": "array<unsigned long:u64; 4>",
+        "byte": 0
+      }
+    ]
+  },
+  {
+    "tag": "mp_thread_pool",
+    "size": 144,
+    "align": 8,
+    "members": [
+      {
+        "name": "min_threads",
+        "ty": "int:i32",
+        "byte": 0
+      },
+      {
+        "name": "max_threads",
+        "ty": "int:i32",
+        "byte": 4
+      },
+      {
+        "name": "lock",
+        "ty": "union (typedef pthread_mutex_t)",
+        "byte": 8
+      },
+      {
+        "name": "wakeup",
+        "ty": "struct (typedef mp_cond)",
+        "byte": 48
+      },
+      {
+        "name": "threads",
+        "ty": "ptr<unsigned long:u64>",
+        "byte": 104
+      },
+      {
+        "name": "num_threads",
+        "ty": "int:i32",
+        "byte": 112
+      },
+      {
+        "name": "busy_threads",
+        "ty": "int:i32",
+        "byte": 116
+      },
+      {
+        "name": "terminate",
+        "ty": "_Bool:u8",
+        "byte": 120
+      },
+      {
+        "name": "work",
+        "ty": "ptr<struct work>",
+        "byte": 128
+      },
+      {
+        "name": "num_work",
+        "ty": "int:i32",
+        "byte": 136
+      }
+    ]
+  },
+  {
+    "tag": "mp_waiter",
+    "size": 112,
+    "align": 8,
+    "members": [
+      {
+        "name": "lock",
+        "ty": "union (typedef pthread_mutex_t)",
+        "byte": 0
+      },
+      {
+        "name": "wakeup",
+        "ty": "struct (typedef mp_cond)",
+        "byte": 40
+      },
+      {
+        "name": "done",
+        "ty": "_Bool:u8",
+        "byte": 96
+      },
+      {
+        "name": "value",
+        "ty": "unsigned long:u64",
+        "byte": 104
+      }
+    ]
+  },
+  {
+    "tag": "mpv_node",
+    "size": 16,
+    "align": 8,
+    "members": [
+      {
+        "name": "u",
+        "ty": "union (anonymous at ../.mpv/include/mpv/client.h:765:5)",
+        "byte": 0
+      },
+      {
+        "name": "format",
+        "ty": "enum mpv_format",
+        "byte": 8
+      }
+    ]
+  }
+]

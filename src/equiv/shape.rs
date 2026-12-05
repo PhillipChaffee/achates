@@ -1,9 +1,11 @@
 //! The templates: from the C and Rust signatures of a pair, the Lean
 //! statement of their equality, or the reason no template applies.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use crate::equiv::lean::Def;
+use crate::equiv::structs::pointee_tag;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,7 +18,7 @@ enum Conv {
 
 /// How one argument is passed on each side.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Arg {
+enum Arg<'a> {
     /// An integer or `_Bool`.
     Scalar(Conv),
     /// A `struct bstr` by value; Rust takes the bytes as a slice.
@@ -24,7 +26,26 @@ enum Arg {
     /// A pointer to a NUL-terminated string; Rust takes the bytes before
     /// the NUL as a slice.
     CStr,
+    /// A pointer to a struct; Rust takes the struct, which the relation
+    /// relates to the C struct in memory.
+    Struct(&'a StructArg),
 }
+
+/// The relation of a struct argument, as a statement uses it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct StructArg {
+    /// The relation's full name.
+    pub(crate) rel: String,
+    /// The Rust struct's full name.
+    pub(crate) rust: String,
+    /// The C struct's size in bytes: what a function that gives the
+    /// struct back may write.
+    pub(crate) size: u64,
+}
+
+/// The relation of each C struct and Rust struct, by the C tag and the
+/// Rust type as the Aeneas file names it, or why there is none.
+pub(crate) type StructArgs = BTreeMap<(String, String), Result<StructArg, String>>;
 
 /// How an argument passes, for the scripts that depend on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +53,7 @@ pub(crate) enum Passed {
     Scalar,
     Bstr,
     CStr,
+    Struct,
 }
 
 /// How the result corresponds.
@@ -59,6 +81,8 @@ pub(crate) struct Statement {
     /// The only argument is an 8-bit integer and the result is not a
     /// `bstr`.
     pub(crate) byte_arg: bool,
+    /// The relations of the struct arguments, by their full names.
+    pub(crate) relations: Vec<String>,
     /// The C parameters by their Lean names, in order, and how each
     /// passes.
     pub(crate) passed: Vec<(String, Passed)>,
@@ -92,9 +116,17 @@ fn is_char_ptr(ir: &str) -> bool {
     ir.starts_with("ptr<") && (ir.contains("char:i8") || ir.contains("char:u8"))
 }
 
-fn arg(c_lean: &str, ir: &str, rust: &str) -> Result<Arg, String> {
+fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Result<Arg<'a>, String> {
     if let Some(conv) = int_conv(c_lean, rust) {
         return Ok(Arg::Scalar(conv));
+    }
+    if let (Some(tag), "Ptr") = (pointee_tag(ir), c_lean)
+        && let Some(found) = structs.get(&(tag.to_owned(), rust.to_owned()))
+    {
+        return found
+            .as_ref()
+            .map(Arg::Struct)
+            .map_err(|why| format!("argument `{ir}` ↔ `{rust}`: {why}"));
     }
     match (c_lean, rust) {
         ("Agg", "Slice Std.U8") if ir == "struct bstr" => Ok(Arg::Bstr),
@@ -125,20 +157,48 @@ fn apply(conv: Conv, x: &str) -> String {
 /// allocates, and the logger.
 const DROPPED: [&str; 3] = ["talloc_ctx", "ta_parent", "log"];
 
-/// One C parameter: its Lean name and type, its C type, and how it passes.
+/// One C parameter: its Lean name and type, its C type, the Rust type,
+/// and how it passes.
 struct Param<'a> {
     name: &'a str,
     lean: &'a str,
     ir: &'a str,
-    arg: Arg,
+    rust: &'a str,
+    arg: Arg<'a>,
 }
 
-/// The parameters and result of a pair, or why no template takes them.
+/// `A × B` as `A` and `B`: split at the first `×` outside parentheses.
+fn pair_type(t: &str) -> Option<(&str, &str)> {
+    let mut depth = 0usize;
+    for (i, c) in t.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            '×' if depth == 0 => {
+                return Some((t.get(..i)?.trim(), t.get(i + '×'.len_utf8()..)?.trim()));
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// `(t)` as `t`.
+fn unparen(t: &str) -> &str {
+    t.strip_prefix('(')
+        .and_then(|s| s.strip_suffix(')'))
+        .unwrap_or(t)
+}
+
+/// The parameters and result of a pair, and the struct parameter the Rust
+/// side gives back with its result, if it does; or why no template takes
+/// them.
 fn signature<'a>(
     c: &'a Def,
     proto: &'a Proto,
-    rust: &Def,
-) -> Result<(Vec<Param<'a>>, Res), String> {
+    rust: &'a Def,
+    structs: &'a StructArgs,
+) -> Result<(Vec<Param<'a>>, Res, Option<usize>), String> {
     let c_params: Vec<(&(String, String), &String)> = c
         .params
         .iter()
@@ -164,27 +224,33 @@ fn signature<'a>(
             name: n,
             lean: ct,
             ir,
-            arg: arg(ct, ir, rt)?,
+            rust: rt,
+            arg: arg(ct, ir, rt, structs)?,
         });
     }
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
-    let r_ret = rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret);
-    let r_ret = r_ret
-        .strip_prefix('(')
-        .and_then(|s| s.strip_suffix(')'))
-        .unwrap_or(r_ret);
-    if r_ret.contains('×') {
-        return Err("output through a pointer: Rust returns a tuple".to_owned());
-    }
-    Ok((params, res(c_ret, &proto.ret, r_ret)?))
+    let r_ret = unparen(rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret));
+    let Some((first, back)) = pair_type(r_ret) else {
+        return Ok((params, res(c_ret, &proto.ret, r_ret)?, None));
+    };
+    // A struct the Rust side takes by value and gives back: the C side
+    // changes it in place.
+    let k = params
+        .iter()
+        .position(|p| matches!(p.arg, Arg::Struct(_)) && p.rust == back)
+        .ok_or_else(|| "output through a pointer: Rust returns a tuple".to_owned())?;
+    Ok((params, res(c_ret, &proto.ret, unparen(first))?, Some(k)))
 }
 
-/// The statement for one pair, or why there is none.
+/// The statement for one pair, or why there is none. Its proof is
+/// `TACTIC`, which the runner replaces.
 ///
 /// `reads_statics` says that the C side reads objects with static storage,
 /// so the memory must hold them as `Statics.init` leaves them.
 /// `adjacency` says that the C side takes `[Adjacency]`: the theorem then
 /// takes one too, so it holds for every answer the layout may give.
+/// `structs` relates the C structs the C side takes pointers to and the
+/// Rust structs the Rust side takes.
 pub(crate) fn statement(
     thm: &str,
     c: &Def,
@@ -192,9 +258,9 @@ pub(crate) fn statement(
     rust: &Def,
     reads_statics: bool,
     adjacency: bool,
-    tactic: &str,
+    structs: &StructArgs,
 ) -> Result<Statement, String> {
-    let (params, result) = signature(c, proto, rust)?;
+    let (params, result, back) = signature(c, proto, rust, structs)?;
     let mut binders = String::from(if adjacency {
         "[Achates.Adjacency] (m : Achates.Mem)"
     } else {
@@ -209,46 +275,14 @@ pub(crate) fn statement(
         pre.push("the memory holds the static objects as `Statics.init` leaves them".to_owned());
     }
     for p in &params {
-        let (n, ir) = (p.name, p.ir);
-        let _ = write!(c_args, " {n}");
-        let (binder, kind) = match p.arg {
-            Arg::Scalar(conv) => {
-                let _ = write!(r_args, " {}", apply(conv, n));
-                (format!("({n} : Achates.{})", p.lean), "scalar")
-            }
-            Arg::Bstr => {
-                let _ = write!(r_args, " s_{n}");
-                pre.push(format!(
-                    "`{n}` (`{ir}`) is a view of `s_{n}`: its start is an object pointer to live memory holding those bytes"
-                ));
-                (
-                    format!(
-                        "({n} : Achates.Agg) (s_{n} : Aeneas.Std.Slice Aeneas.Std.U8) (h_{n} : Equiv.IsBstr m {n} s_{n})"
-                    ),
-                    "bstr",
-                )
-            }
-            Arg::CStr => {
-                let _ = write!(r_args, " s_{n}");
-                pre.push(format!(
-                    "`{n}` (`{ir}`) points to live memory holding the bytes of `s_{n}` and then a NUL"
-                ));
-                (
-                    format!(
-                        "({n} : Achates.Ptr) (s_{n} : Aeneas.Std.Slice Aeneas.Std.U8) (h_{n} : Equiv.IsCStr m {n} s_{n})"
-                    ),
-                    "C string",
-                )
-            }
-        };
+        let (binder, r_arg, kind, why) = param_text(p);
+        let _ = write!(c_args, " {}", p.name);
         let _ = write!(binders, " {binder}");
+        let _ = write!(r_args, " {r_arg}");
+        pre.extend(why);
         kinds.push(kind);
     }
-    let (rel, res_kind) = match result {
-        Res::Scalar(conv) => (format!("y = {}", apply(conv, "r")), "scalar"),
-        Res::Truth => ("r = Equiv.ofBool y".to_owned(), "truth value"),
-        Res::Bstr => ("Equiv.IsBstr m' r y".to_owned(), "bstr view"),
-    };
+    let (rel, res_kind) = result_text(result, back.and_then(|k| params.get(k)));
     kinds.sort_unstable();
     kinds.dedup();
     let arg_kinds = if kinds.is_empty() {
@@ -256,11 +290,11 @@ pub(crate) fn statement(
     } else {
         kinds.join(" and ")
     };
-    let shape = format!("{arg_kinds} arguments, {res_kind} result");
+    let shape = format!("{arg_kinds} arguments, {res_kind}");
     let text = format!(
         "/-- `{}` and `{}`. Shape: {shape}. -/\ntheorem {thm} {binders} :\n    \
-         Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ {rel})\n      \
-         (fun fuel => {} fuel{c_args}) m\n      ({}{r_args}) := by\n  {tactic}\n",
+         Equiv.Equal (fun r m' y => {rel})\n      \
+         (fun fuel => {} fuel{c_args}) m\n      ({}{r_args}) := by\n  TACTIC\n",
         c.name, rust.name, c.name, rust.name
     );
     Ok(Statement {
@@ -272,6 +306,13 @@ pub(crate) fn statement(
         byte_arg: matches!(params.as_slice(), [p] if matches!(p.arg, Arg::Scalar(_))
             && matches!(p.lean, "I8" | "U8"))
             && !matches!(result, Res::Bstr),
+        relations: params
+            .iter()
+            .filter_map(|p| match p.arg {
+                Arg::Struct(s) => Some(s.rel.clone()),
+                _ => None,
+            })
+            .collect(),
         passed: params
             .iter()
             .map(|p| {
@@ -279,11 +320,81 @@ pub(crate) fn statement(
                     Arg::Scalar(_) => Passed::Scalar,
                     Arg::Bstr => Passed::Bstr,
                     Arg::CStr => Passed::CStr,
+                    Arg::Struct(_) => Passed::Struct,
                 };
                 (p.name.to_owned(), how)
             })
             .collect(),
     })
+}
+
+/// A parameter's binders, the Rust argument it gives, the kind of its
+/// argument for the shape, and the hypothesis it adds, in words.
+fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
+    let (n, ir) = (p.name, p.ir);
+    match p.arg {
+        Arg::Scalar(conv) => (
+            format!("({n} : Achates.{})", p.lean),
+            apply(conv, n),
+            "scalar",
+            None,
+        ),
+        Arg::Bstr => (
+            format!(
+                "({n} : Achates.Agg) (s_{n} : Aeneas.Std.Slice Aeneas.Std.U8) (h_{n} : Equiv.IsBstr m {n} s_{n})"
+            ),
+            format!("s_{n}"),
+            "bstr",
+            Some(format!(
+                "`{n}` (`{ir}`) is a view of `s_{n}`: its start is an object pointer to live memory holding those bytes"
+            )),
+        ),
+        Arg::CStr => (
+            format!(
+                "({n} : Achates.Ptr) (s_{n} : Aeneas.Std.Slice Aeneas.Std.U8) (h_{n} : Equiv.IsCStr m {n} s_{n})"
+            ),
+            format!("s_{n}"),
+            "C string",
+            Some(format!(
+                "`{n}` (`{ir}`) points to live memory holding the bytes of `s_{n}` and then a NUL"
+            )),
+        ),
+        Arg::Struct(s) => (
+            format!(
+                "({n} : Achates.Ptr) (v_{n} : {}) (h_{n} : {} m {n} v_{n})",
+                s.rust, s.rel
+            ),
+            format!("v_{n}"),
+            "struct pointer",
+            Some(format!(
+                "`{n}` (`{ir}`) points to a struct whose members hold the fields of `v_{n}`, as `{}` relates them",
+                s.rel
+            )),
+        ),
+    }
+}
+
+/// The relation of the results and the memory after, and the result's
+/// kind for the shape. With `back`, the struct parameter the Rust side
+/// gives back: the C side may change that struct's bytes and nothing else,
+/// and afterwards the struct relates to the one given back.
+fn result_text(result: Res, back: Option<&Param<'_>>) -> (String, String) {
+    let y = if back.is_some() { "y.1" } else { "y" };
+    let (rel, kind) = match result {
+        Res::Scalar(conv) => (format!("{y} = {}", apply(conv, "r")), "scalar"),
+        Res::Truth => (format!("r = Equiv.ofBool {y}"), "truth value"),
+        Res::Bstr => (format!("Equiv.IsBstr m' r {y}"), "bstr view"),
+    };
+    match back.map(|p| (p.name, p.arg)) {
+        Some((n, Arg::Struct(s))) => (
+            format!(
+                "Equiv.UnchangedBut m m' {n} {} ∧ {rel} ∧ {} m' {n} y.2",
+                s.size, s.rel
+            ),
+            format!("{kind} result, struct given back"),
+        ),
+        _ => (format!("Equiv.Unchanged m m' ∧ {rel}"), format!("{kind} result")),
+    }
 }
 
 #[cfg(test)]
@@ -320,9 +431,9 @@ mod tests {
             params: vec!["struct bstr".into(), "struct bstr".into()],
             ret: "int:i32".into(),
         };
-        let s = statement("t", &c, &p, &r, false, false, "tac").unwrap();
+        let s = statement("t", &c, &p, &r, false, false, &StructArgs::new()).unwrap();
         assert!(s.text.contains("theorem t (m : Achates.Mem)"));
-        let s = statement("t", &c, &p, &r, false, true, "tac").unwrap();
+        let s = statement("t", &c, &p, &r, false, true, &StructArgs::new()).unwrap();
         assert!(
             s.text
                 .contains("theorem t [Achates.Adjacency] (m : Achates.Mem)")
@@ -340,6 +451,79 @@ mod tests {
         assert_eq!(s.passed, passed);
     }
 
+    fn structs() -> StructArgs {
+        BTreeMap::from([
+            (
+                ("s".to_owned(), "m.S".to_owned()),
+                Ok(StructArg {
+                    rel: "Equiv.KGen.Rel_s".to_owned(),
+                    rust: "k.m.S".to_owned(),
+                    size: 24,
+                }),
+            ),
+            (
+                ("t".to_owned(), "m.T".to_owned()),
+                Err("no fields of `m.T` in the Aeneas output".to_owned()),
+            ),
+        ])
+    }
+
+    #[test]
+    fn a_struct_pointer_read_and_given_back() {
+        let c = def("C.f", &[("fuel", "Nat"), ("p", "Ptr"), ("x", "I64")], "M I32");
+        let proto = Proto {
+            params: vec!["ptr<struct s>".into(), "long:i64".into()],
+            ret: "int:i32".into(),
+        };
+        let read = def("R.f", &[("p", "m.S"), ("x", "Std.I64")], "Result Std.I32");
+        let st = statement("t", &c, &proto, &read, false, false, &structs()).unwrap();
+        assert!(st.text.contains(
+            "(p : Achates.Ptr) (v_p : k.m.S) (h_p : Equiv.KGen.Rel_s m p v_p) (x : Achates.I64)"
+        ));
+        assert!(st.text.contains("Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)"));
+        assert!(st.text.contains("(R.f v_p (Equiv.i64 x))"));
+        assert_eq!(st.shape, "scalar and struct pointer arguments, scalar result");
+        assert_eq!(st.relations, ["Equiv.KGen.Rel_s"]);
+        assert_eq!(st.passed[0].1, Passed::Struct);
+        let back = def(
+            "R.f",
+            &[("p", "m.S"), ("x", "Std.I64")],
+            "Result (Std.I32 × m.S)",
+        );
+        let st = statement("t", &c, &proto, &back, false, false, &structs()).unwrap();
+        assert!(
+            st.text.contains(
+                "Equiv.UnchangedBut m m' p 24 ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' p y.2"
+            ),
+            "{}",
+            st.text
+        );
+        assert_eq!(
+            st.shape,
+            "scalar and struct pointer arguments, scalar result, struct given back"
+        );
+        // A struct with no relation, and a pair whose second part is not
+        // the struct.
+        let other = def("R.f", &[("p", "m.T"), ("x", "Std.I64")], "Result Std.I32");
+        let tproto = Proto {
+            params: vec!["ptr<const struct t>".into(), "long:i64".into()],
+            ret: "int:i32".into(),
+        };
+        let e = statement("t", &c, &tproto, &other, false, false, &structs()).unwrap_err();
+        assert_eq!(
+            e,
+            "argument `ptr<const struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output"
+        );
+        let pair = def(
+            "R.f",
+            &[("p", "m.S"), ("x", "Std.I64")],
+            "Result (Std.I32 × Std.I64)",
+        );
+        let e = statement("t", &c, &proto, &pair, false, false, &structs()).unwrap_err();
+        assert!(e.starts_with("output through a pointer"));
+        assert_eq!(pair_type("(A × B) × C"), Some(("(A × B)", "C")));
+    }
+
     #[test]
     fn a_tuple_result_has_no_template() {
         let c = def("C.f", &[("fuel", "Nat"), ("a", "Agg")], "M I32");
@@ -352,7 +536,7 @@ mod tests {
             params: vec!["struct bstr".into()],
             ret: "int:i32".into(),
         };
-        let e = statement("t", &c, &p, &r, false, false, "tac").unwrap_err();
+        let e = statement("t", &c, &p, &r, false, false, &StructArgs::new()).unwrap_err();
         assert!(e.starts_with("output through a pointer"));
     }
 }

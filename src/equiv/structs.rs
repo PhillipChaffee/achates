@@ -1,0 +1,636 @@
+//! The relation between a C record in memory and a Rust struct, for the
+//! theorems of functions that take a pointer to a record where the port
+//! takes the struct: one Lean predicate for each such pair (`Rel_<tag>`),
+//! written from clang's layout of the record and Aeneas's definition of
+//! the struct.
+//!
+//! The predicate is a conjunction of one fact for each member it relates:
+//! reading the member where clang put it, as the C side reads it, gives
+//! the C value of the Rust field of the same name. A member it cannot
+//! relate is left out, and named in the predicate's documentation.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+
+use anyhow::Result;
+use serde::{Deserialize, Serialize};
+
+use super::lean::Def;
+use crate::compdb::Entry;
+use crate::emit::layout::{self, FieldAt, Layouts};
+use crate::ir::{RecordDef, TranslationUnit};
+use crate::types::{QualType, RecordKind, TagName, Type};
+
+/// A C struct, as clang lays it out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Record {
+    /// The tag: `stream` for `struct stream`.
+    pub(crate) tag: String,
+    pub(crate) size: u64,
+    pub(crate) align: u64,
+    pub(crate) members: Vec<Member>,
+}
+
+/// One member of a record.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Member {
+    pub(crate) name: String,
+    /// Its type as the IR prints it (`long:i64`, `ptr<char:i8>`).
+    pub(crate) ty: String,
+    /// Its first byte, from the start of the record.
+    pub(crate) byte: u64,
+    /// For a bit-field: where it starts in that byte, in bits, and its
+    /// width.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) bits: Option<(u64, u64)>,
+}
+
+/// The tag of the struct a C type points to (`ptr<struct stream>`).
+pub(crate) fn pointee_tag(ir: &str) -> Option<&str> {
+    let inner = ir.strip_prefix("ptr<")?.strip_suffix('>')?;
+    let inner = inner.strip_prefix("const ").unwrap_or(inner);
+    inner.strip_prefix("struct ").filter(|t| !t.contains(['<', ' ']))
+}
+
+/// The structs of `tu` named in `tags`, as clang lays them out when it
+/// compiles `entry`.
+pub(crate) fn records(
+    entry: &Entry,
+    tu: &TranslationUnit,
+    tags: &BTreeSet<String>,
+) -> Result<Vec<Record>> {
+    let wanted: Vec<&RecordDef> = tu
+        .records
+        .values()
+        .filter(|d| {
+            d.kind == RecordKind::Struct
+                && d.fields.is_some()
+                && matches!(&d.name, TagName::Tag(t) if tags.contains(t))
+        })
+        .collect();
+    if wanted.is_empty() {
+        return Ok(Vec::new());
+    }
+    let lay = layout::probe(entry, &crate::compdb::clang_args(entry)?, tu)?;
+    Ok(wanted.into_iter().filter_map(|d| record(&lay, d)).collect())
+}
+
+/// One struct, when clang gave the place of each of its members.
+fn record(lay: &Layouts, def: &RecordDef) -> Option<Record> {
+    let TagName::Tag(tag) = &def.name else {
+        return None;
+    };
+    let ty = QualType::plain(Type::Record {
+        kind: def.kind,
+        name: def.name.clone(),
+    });
+    let (size, align) = lay.size_align(&ty).ok()?;
+    let members = def
+        .fields
+        .as_ref()?
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            let (byte, bits) = match lay.field_at(def, i).ok()? {
+                FieldAt::Bytes(b) => (b, None),
+                FieldAt::Bits { byte, shift, width } => (byte, Some((shift, width))),
+            };
+            Some(Member {
+                name: f.name.clone(),
+                ty: f.ty.to_string(),
+                byte,
+                bits,
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(Record {
+        tag: tag.clone(),
+        size,
+        align,
+        members,
+    })
+}
+
+/// What a relation needs of the Rust side.
+pub(crate) struct Port<'a> {
+    /// The Aeneas file.
+    pub(crate) text: &'a str,
+    /// Its namespace (`rmpv_stream`), which its names are relative to.
+    pub(crate) root: &'a str,
+    pub(crate) defs: &'a BTreeMap<String, Def>,
+    /// The C function, by its Lean name, that the naming rule pairs with
+    /// each Rust function, by the Rust function's full name.
+    pub(crate) c_of: &'a BTreeMap<String, String>,
+}
+
+/// The relation of one record and one Rust struct.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Relation {
+    /// Its name, inside the selection's namespace.
+    pub(crate) name: String,
+    pub(crate) text: String,
+    /// The maps of function pointers it uses, by name, with their text.
+    pub(crate) maps: BTreeMap<String, String>,
+    /// The record's size in bytes.
+    pub(crate) size: u64,
+}
+
+/// The arguments of a constructor or function type, split at its arrows
+/// outside parentheses: `A → (B → C) → D` gives `A`, `B → C`, `D`.
+fn arrows(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    let mut cur = String::new();
+    for c in s.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            '→' if depth == 0 => {
+                out.push(bare(cur.trim()).to_owned());
+                cur.clear();
+                continue;
+            }
+            _ => {}
+        }
+        cur.push(c);
+    }
+    out.push(bare(cur.trim()).to_owned());
+    out
+}
+
+/// `t` without the parentheses around the whole of it, if it has them.
+fn bare(t: &str) -> &str {
+    let Some(inner) = t.strip_prefix('(').and_then(|s| s.strip_suffix(')')) else {
+        return t;
+    };
+    let mut depth = 0usize;
+    for c in inner.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' if depth == 0 => return t,
+            ')' => depth -= 1,
+            _ => {}
+        }
+    }
+    inner
+}
+
+/// The text after `head` up to the first line that is not indented, with
+/// its lines joined.
+fn block_after<'a>(text: &'a str, head: &str) -> Option<Vec<&'a str>> {
+    let start = text.find(head)? + head.len();
+    Some(
+        text.get(start..)?
+            .lines()
+            .take_while(|l| l.starts_with(' ') || l.starts_with('|'))
+            .collect(),
+    )
+}
+
+/// The fields of the Rust struct `ty` (named as the Aeneas file names
+/// it), by name and type, in order: from its `structure`, or from its
+/// `inductive` of one constructor `mk` and the projections Aeneas defines
+/// for it.
+pub(crate) fn fields(text: &str, ty: &str) -> Option<Vec<(String, String)>> {
+    if let Some(lines) = block_after(text, &format!("structure {ty} where\n")) {
+        return lines
+            .iter()
+            .map(|l| {
+                let (n, t) = l.trim().split_once(" : ")?;
+                Some((n.trim_matches(['«', '»']).to_owned(), t.trim().to_owned()))
+            })
+            .collect();
+    }
+    let lines = block_after(text, &format!("inductive {ty} where\n"))?;
+    let ctor = lines.join(" ");
+    let ctor = ctor.trim().strip_prefix("| mk :")?;
+    let mut types = arrows(ctor);
+    if types.pop().as_deref() != Some(ty) {
+        return None;
+    }
+    let mut names = vec![None; types.len()];
+    let head = format!("def {ty}.");
+    for (i, _) in text.match_indices(&head) {
+        if let Some((name, k)) = text.get(i + head.len()..).and_then(|r| projection(r, ty))
+            && let Some(slot) = names.get_mut(k)
+        {
+            *slot = Some(name.to_owned());
+        }
+    }
+    names
+        .into_iter()
+        .zip(types)
+        .map(|(n, t)| Some((n?, t)))
+        .collect()
+}
+
+/// The name of the projection whose definition `rest` follows `def <ty>.`
+/// with, and the position of the field it returns: Aeneas writes
+/// `def <ty>.f (x : <ty>) := match x with | <ty>.mk _ x1 _ => x1`.
+fn projection<'a>(rest: &'a str, ty: &str) -> Option<(&'a str, usize)> {
+    let (name, rest) = rest.split_once(' ')?;
+    let pattern = rest
+        .strip_prefix(&format!("(x : {ty}) :="))?
+        .split_once(&format!("| {ty}.mk "))?
+        .1
+        .split_once("=> x1")?
+        .0;
+    Some((name, pattern.split_whitespace().position(|p| p == "x1")?))
+}
+
+/// The variants of `ty` when it is an enum whose variants have no fields.
+fn variants(text: &str, ty: &str) -> Option<Vec<String>> {
+    let lines = block_after(text, &format!("inductive {ty} where\n"))?;
+    lines
+        .iter()
+        .map(|l| {
+            let (v, t) = l.strip_prefix("| ")?.split_once(" : ")?;
+            (t.trim() == ty).then(|| v.to_owned())
+        })
+        .collect()
+}
+
+/// The Rust function the port calls for the variant `v` of `ty`: the one
+/// every arm `| ty.v => f ...` calls, when every such arm that calls a
+/// function of the port calls the same one.
+fn dispatched(port: &Port<'_>, ty: &str, v: &str) -> Option<String> {
+    let arm = format!("| {ty}.{v} =>");
+    let called: BTreeSet<String> = port
+        .defs
+        .values()
+        .flat_map(|d| {
+            d.body
+                .match_indices(&arm)
+                .filter_map(|(i, _)| d.body.get(i + arm.len()..)?.split_whitespace().next())
+        })
+        .map(|callee| format!("{}.{callee}", port.root))
+        .filter(|f| port.defs.get(f).is_some_and(|d| !d.axiom))
+        .collect();
+    let mut it = called.into_iter();
+    match (it.next(), it.next()) {
+        (Some(f), None) => Some(f),
+        _ => None,
+    }
+}
+
+/// The definition that maps each variant of the function enum `ty` to the
+/// C function pointer that stands for it, and its name; or why there is
+/// none.
+fn fn_map(port: &Port<'_>, ty: &str) -> Result<(String, String), String> {
+    let vs = variants(port.text, ty).ok_or_else(|| format!("`{ty}` is not an enum of names"))?;
+    let name = format!("fn_{}", ty.replace('.', "_"));
+    let mut arms = String::new();
+    for v in &vs {
+        let target = if v == "Null" {
+            ".null".to_owned()
+        } else {
+            let c = dispatched(port, ty, v)
+                .and_then(|f| port.c_of.get(&f))
+                .ok_or_else(|| format!("no C function for `{ty}.{v}`"))?;
+            format!(".fn \"{c}\"")
+        };
+        let _ = write!(arms, "\n  | .{v} => {target}");
+    }
+    let text = format!(
+        "/-- The C function pointer that stands for each `{ty}`: null for\n\
+         `Null`, and for each other variant the C function paired with the Rust\n\
+         function the port calls for it. -/\n\
+         def {name} : {}.{ty} → Achates.Ptr{arms}\n",
+        port.root
+    );
+    Ok((name, text))
+}
+
+/// The Lean name of the integer type the IR prints as `ty` (`long:i64`
+/// gives `I64`); not `_Bool`, which the C side reads as a `Bool`.
+fn int_type(ty: &str) -> Option<String> {
+    let (kind, bits) = ty.rsplit_once(':')?;
+    if kind == "_Bool" {
+        return None;
+    }
+    let (sign, width) = bits.split_at_checked(1)?;
+    let lean = match sign {
+        "i" => "I",
+        "u" => "U",
+        _ => return None,
+    };
+    matches!(width, "8" | "16" | "32" | "64").then(|| format!("{lean}{width}"))
+}
+
+/// `ty` without its outer qualifiers.
+fn unqualified(ty: &str) -> &str {
+    let mut t = ty;
+    for q in ["const ", "volatile "] {
+        t = t.strip_prefix(q).unwrap_or(t);
+    }
+    t
+}
+
+/// A pointer to `char` (a C string) or to `unsigned char` (bytes).
+fn char_ptr(ty: &str) -> Option<bool> {
+    let inner = ty.strip_prefix("ptr<")?.strip_suffix('>')?;
+    match unqualified(inner) {
+        "char:i8" => Some(true),
+        "unsigned char:u8" => Some(false),
+        _ => None,
+    }
+}
+
+/// The fact for one member, at the field `f` of type `rty`, and the map of
+/// function pointers it uses; or why the member is left out.
+fn fact(
+    m: &Member,
+    f: &str,
+    rty: &str,
+    port: &Port<'_>,
+) -> Result<(String, Option<(String, String)>), String> {
+    let (ty, o, v) = (unqualified(&m.ty), m.byte, format!("v.{f}"));
+    let mismatch = || format!("`{}` ↔ `{rty}`", m.ty);
+    if let Some((shift, width)) = m.bits {
+        return match (ty, rty) {
+            ("_Bool:u8", "Bool") => Ok((
+                format!("Equiv.BitsAre m p {o} {shift} {width} {v}.toNat"),
+                None,
+            )),
+            _ => Err(format!("bit-field {}", mismatch())),
+        };
+    }
+    if let Some(lean) = int_type(ty).filter(|l| rty == format!("Std.{l}")) {
+        return Ok((format!("Equiv.FieldIs m p {o} Achates.{lean} ⟨{v}.bv⟩"), None));
+    }
+    let text = match (ty, char_ptr(ty), rty) {
+        ("_Bool:u8", _, "Bool") => format!("Equiv.FieldIs m p {o} Bool {v}"),
+        (_, Some(true), "alloc.vec.Vec Std.U8") => format!("Equiv.CStrField m p {o} {v}.val"),
+        (_, Some(true), "Option (alloc.vec.Vec Std.U8)") => {
+            format!("Equiv.OptCStrField m p {o} ({v}.map (·.val))")
+        }
+        (_, Some(false), "alloc.vec.Vec Std.U8") => {
+            format!("Equiv.BytesField m p {o} {v}.val")
+        }
+        (t, _, e) if t.starts_with("ptr<fn(") => {
+            let (name, map) = fn_map(port, e)?;
+            return Ok((
+                format!("Equiv.FieldIs m p {o} Achates.Ptr ({name} {v})"),
+                Some((name, map)),
+            ));
+        }
+        _ => return Err(mismatch()),
+    };
+    Ok((text, None))
+}
+
+/// The relation of `record` and the Rust struct `ty`, or why there is
+/// none: a struct without fields Aeneas's way relates nothing.
+pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Relation, String> {
+    let fields = fields(port.text, ty)
+        .ok_or_else(|| format!("no fields of `{ty}` in the Aeneas output"))?;
+    let mut facts = Vec::new();
+    let mut left = Vec::new();
+    let mut maps = BTreeMap::new();
+    for m in &record.members {
+        let field = fields
+            .iter()
+            .find(|(n, _)| *n == m.name || *n == format!("{}_", m.name));
+        let got = field
+            .ok_or_else(|| "no Rust field of that name".to_owned())
+            .and_then(|(f, rty)| fact(m, f, rty, port));
+        match got {
+            Ok((f, map)) => {
+                facts.push(f);
+                maps.extend(map);
+            }
+            Err(why) => left.push(format!("`{}` ({why})", m.name)),
+        }
+    }
+    let name = format!("Rel_{}", record.tag);
+    let left = if left.is_empty() {
+        "It leaves out no member.".to_owned()
+    } else {
+        format!(
+            "It leaves out {}: the theorems hold whatever the C side keeps there.",
+            left.join(", ")
+        )
+    };
+    let body = if facts.is_empty() {
+        "True".to_owned()
+    } else {
+        facts.join(" ∧\n  ")
+    };
+    let text = format!(
+        "/-- `struct {}` at `p` in `m` and the Rust `{ty}` `v`: each member below,\n\
+         read where clang puts it ({} bytes, aligned to {}), holds the C value of\n\
+         the Rust field of the same name. {left} -/\n\
+         def {name} (m : Achates.Mem) (p : Achates.Ptr) (v : {}.{ty}) : Prop :=\n  {body}\n",
+        record.tag, record.size, record.align, port.root
+    );
+    Ok(Relation {
+        name,
+        text,
+        maps,
+        size: record.size,
+    })
+}
+
+/// The module of the relations: their maps of function pointers once
+/// each, then the relations, in the namespace `ns`.
+pub(crate) fn module<'a>(
+    imports: &[String],
+    ns: &str,
+    relations: impl Iterator<Item = &'a Relation> + Clone,
+) -> String {
+    let mut out = String::new();
+    for i in imports {
+        let _ = writeln!(out, "import {i}");
+    }
+    let _ = write!(
+        out,
+        "\n/-! Generated by `achates equiv`; do not edit. The relation between\n\
+         each C struct a theorem takes by pointer and its Rust struct. -/\n\n\
+         namespace {ns}\n"
+    );
+    let maps: BTreeMap<&String, &String> = relations.clone().flat_map(|r| &r.maps).collect();
+    for text in maps.values() {
+        let _ = write!(out, "\n{text}");
+    }
+    for r in relations {
+        let _ = write!(out, "\n{}", r.text);
+    }
+    let _ = write!(out, "\nend {ns}\n");
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PORT: &str = "namespace k\n\n\
+        inductive m.HookFn where\n| Null : m.HookFn\n| Add : m.HookFn\n\n\
+        inductive m.OddFn where\n| Null : m.OddFn\n| Lost : m.OddFn\n\n\
+        inductive m.Rec where\n| mk :\n  Std.I64 →\n  Bool →\n  Bool →\n  alloc.vec.Vec Std.U8 →\n  \
+        Option (alloc.vec.Vec Std.U8) →\n  alloc.vec.Vec Std.U8 →\n  m.HookFn →\n  m.OddFn →\n  \
+        Std.U32 →\n  Bool →\n  Std.U8 →\n  m.Rec\n\n\
+        def m.Rec.total (x : m.Rec) :=\n  match x with | m.Rec.mk x1 _ _ _ _ _ _ _ _ _ _ => x1\n\n\
+        def m.Rec.on (x : m.Rec) :=\n  match x with | m.Rec.mk _ x1 _ _ _ _ _ _ _ _ _ => x1\n\n\
+        def m.Rec.wide (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ x1 _ _ _ _ _ _ _ _ => x1\n\n\
+        def m.Rec.name (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ _ x1 _ _ _ _ _ _ _ => x1\n\n\
+        def m.Rec.label (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ _ _ x1 _ _ _ _ _ _ => x1\n\n\
+        def m.Rec.data (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ _ _ _ x1 _ _ _ _ _ => x1\n\n\
+        def m.Rec.hook (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ _ _ _ _ x1 _ _ _ _ => x1\n\n\
+        def m.Rec.odd (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ _ _ _ _ _ x1 _ _ _ => x1\n\n\
+        def m.Rec.priv_ (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ _ _ _ _ _ _ x1 _ _ => x1\n\n\
+        def m.Rec.flag (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ _ _ _ _ _ _ _ x1 _ => x1\n\n\
+        def m.Rec.small (x : m.Rec) :=\n  match x with | m.Rec.mk _ _ _ _ _ _ _ _ _ _ x1 => x1\n\n\
+        def m.Rec.helper (y : m.Rec) : Result Std.I32 := do\n  ok 0#i32\n\n\
+        structure m.Pair where\n  «fst» : Std.I32\n  snd : Std.I32\n\n\
+        def m.call (r : m.Rec) (x : Std.I32) : Result Std.I32 := do\n  match r.hook with\n  \
+        | m.HookFn.Null => fail panic\n  | m.HookFn.Add =>\n    m.add x\n\n\
+        def m.call_odd (r : m.Rec) : Result Std.I32 := do\n  match r.odd with\n  \
+        | m.OddFn.Null => fail panic\n  | m.OddFn.Lost =>\n    ok 1#i32\n\n\
+        def m.add (x : Std.I32) : Result Std.I32 := do\n  x + 1#i32\n\nend k\n";
+
+    fn member(name: &str, ty: &str, byte: u64, bits: Option<(u64, u64)>) -> Member {
+        Member {
+            name: name.to_owned(),
+            ty: ty.to_owned(),
+            byte,
+            bits,
+        }
+    }
+
+    fn record() -> Record {
+        Record {
+            tag: "rec".to_owned(),
+            size: 64,
+            align: 8,
+            members: vec![
+                member("total", "long:i64", 0, None),
+                member("on", "_Bool:u8", 8, Some((0, 1))),
+                member("wide", "int:i32", 8, Some((1, 3))),
+                member("name", "ptr<char:i8>", 16, None),
+                member("label", "const ptr<const char:i8>", 24, None),
+                member("data", "ptr<unsigned char:u8>", 32, None),
+                member("hook", "ptr<fn(int:i32) -> int:i32>", 40, None),
+                member("odd", "ptr<fn() -> int:i32>", 48, None),
+                member("priv", "ptr<void>", 56, None),
+                member("flag", "_Bool:u8", 60, None),
+                member("small", "unsigned char:u8", 61, None),
+                member("gone", "int:i32", 62, None),
+            ],
+        }
+    }
+
+    fn with_port<T>(f: impl FnOnce(&Port<'_>) -> T) -> T {
+        let defs: BTreeMap<String, Def> = crate::equiv::lean::parse(PORT)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        let c_of = BTreeMap::from([("k.m.add".to_owned(), "C.M_c.add".to_owned())]);
+        f(&Port {
+            text: PORT,
+            root: "k",
+            defs: &defs,
+            c_of: &c_of,
+        })
+    }
+
+    #[test]
+    fn the_pointee_of_a_struct_pointer() {
+        assert_eq!(pointee_tag("ptr<struct stream>"), Some("stream"));
+        assert_eq!(pointee_tag("ptr<const struct bstr>"), Some("bstr"));
+        assert_eq!(pointee_tag("ptr<char:i8>"), None);
+        assert_eq!(pointee_tag("struct bstr"), None);
+    }
+
+    #[test]
+    fn the_fields_of_an_inductive_and_of_a_structure() {
+        let f = fields(PORT, "m.Rec").unwrap();
+        assert_eq!(f.len(), 11);
+        assert_eq!(f[0], ("total".to_owned(), "Std.I64".to_owned()));
+        assert_eq!(
+            f[4],
+            (
+                "label".to_owned(),
+                "Option (alloc.vec.Vec Std.U8)".to_owned()
+            )
+        );
+        assert_eq!(f[8].0, "priv_");
+        let p = fields(PORT, "m.Pair").unwrap();
+        assert_eq!(p[0], ("fst".to_owned(), "Std.I32".to_owned()));
+        assert_eq!(fields(PORT, "m.None"), None);
+        assert_eq!(arrows("A → (B → C) → D"), ["A", "B → C", "D"]);
+        assert_eq!(arrows("(A) (B) → C"), ["(A) (B)", "C"]);
+    }
+
+    #[test]
+    fn each_member_relates_by_its_c_type_and_its_field() {
+        let r = with_port(|p| relation(&record(), "m.Rec", p)).unwrap();
+        assert_eq!(r.name, "Rel_rec");
+        assert_eq!(r.size, 64);
+        for fact in [
+            "Equiv.FieldIs m p 0 Achates.I64 ⟨v.total.bv⟩ ∧",
+            "Equiv.BitsAre m p 8 0 1 v.on.toNat ∧",
+            "Equiv.CStrField m p 16 v.name.val ∧",
+            "Equiv.OptCStrField m p 24 (v.label.map (·.val)) ∧",
+            "Equiv.BytesField m p 32 v.data.val ∧",
+            "Equiv.FieldIs m p 40 Achates.Ptr (fn_m_HookFn v.hook) ∧",
+            "Equiv.FieldIs m p 60 Bool v.flag ∧",
+            "Equiv.FieldIs m p 61 Achates.U8 ⟨v.small.bv⟩\n",
+            "def Rel_rec (m : Achates.Mem) (p : Achates.Ptr) (v : k.m.Rec) : Prop :=",
+        ] {
+            assert!(r.text.contains(fact), "missing `{fact}` in:\n{}", r.text);
+        }
+        for left in [
+            "`wide` (bit-field `int:i32` ↔ `Bool`)",
+            "`odd` (no C function for `m.OddFn.Lost`)",
+            "`priv` (`ptr<void>` ↔ `Std.U32`)",
+            "`gone` (no Rust field of that name)",
+        ] {
+            assert!(r.text.contains(left), "missing `{left}` in:\n{}", r.text);
+        }
+        let map = &r.maps["fn_m_HookFn"];
+        assert!(map.contains("def fn_m_HookFn : k.m.HookFn → Achates.Ptr"));
+        assert!(map.contains("| .Null => .null\n  | .Add => .fn \"C.M_c.add\""));
+    }
+
+    #[test]
+    fn a_record_with_nothing_to_relate_and_a_struct_without_fields() {
+        let empty = Record {
+            members: vec![member("gone", "int:i32", 0, None)],
+            ..record()
+        };
+        let r = with_port(|p| relation(&empty, "m.Rec", p)).unwrap();
+        assert!(r.text.contains(":=\n  True\n"), "{}", r.text);
+        let none = Record {
+            members: vec![],
+            ..record()
+        };
+        let r = with_port(|p| relation(&none, "m.Rec", p)).unwrap();
+        assert!(r.text.contains("It leaves out no member."));
+        let e = with_port(|p| relation(&record(), "m.Missing", p)).unwrap_err();
+        assert_eq!(e, "no fields of `m.Missing` in the Aeneas output");
+        let e = with_port(|p| fn_map(p, "m.Rec")).unwrap_err();
+        assert_eq!(e, "`m.Rec` is not an enum of names");
+    }
+
+    #[test]
+    fn the_module_holds_each_map_once() {
+        let r = with_port(|p| relation(&record(), "m.Rec", p)).unwrap();
+        let text = module(&["Equiv.Struct".to_owned()], "Equiv.KGen", [&r, &r].into_iter());
+        assert!(text.starts_with("import Equiv.Struct\n"));
+        assert!(text.contains("namespace Equiv.KGen\n"));
+        assert!(text.ends_with("end Equiv.KGen\n"));
+        assert_eq!(text.matches("def fn_m_HookFn").count(), 1);
+        assert_eq!(text.matches("def Rel_rec").count(), 2);
+    }
+
+    #[test]
+    fn integer_types_by_their_ir_names() {
+        assert_eq!(int_type("long:i64").as_deref(), Some("I64"));
+        assert_eq!(int_type("unsigned int:u32").as_deref(), Some("U32"));
+        assert_eq!(int_type("_Bool:u8"), None);
+        assert_eq!(int_type("double:f64"), None);
+        assert_eq!(int_type("__int128:i128"), None);
+        assert_eq!(int_type("ptr<char:i8>>"), None);
+        assert_eq!(char_ptr("ptr<int:i32>"), None);
+    }
+}

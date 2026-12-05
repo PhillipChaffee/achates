@@ -20,10 +20,12 @@ pub(crate) const MERGED: usize = 6;
 pub(crate) const ENUM: usize = 7;
 /// The index of the transport tier in [`tiers`].
 pub(crate) const TRANSPORT: usize = 8;
+/// The index of the struct tier in [`tiers`].
+pub(crate) const STRUCT: usize = 9;
 
 /// The tiers, by index: 0, 1, 2, 3, then the tables tier, the loop tier,
-/// tier 2 with branches merged, the enumeration tier and the transport
-/// tier.
+/// tier 2 with branches merged, the enumeration tier, the transport tier
+/// and the struct tier.
 ///
 /// Each has its own heartbeat budget, the most a try at that tier is
 /// allowed, set from measurement (`docs/equiv-report.md`, "Budgets"), in
@@ -57,7 +59,11 @@ pub(crate) const TRANSPORT: usize = 8;
 /// * the transport tier, 1 million as tier 3: the theorem another
 ///   selection proved for the same two functions (`TRANSPORT`), applied
 ///   once both sides are rewritten to that selection's copies. A theorem
-///   without one never runs at this tier.
+///   without one never runs at this tier;
+/// * the struct tier, 4 million as tier 2: tier 1 once the relation of
+///   each struct argument is taken apart into its members' reads, which
+///   then rewrite the C side's. Only theorems with a struct argument run
+///   at this tier.
 pub(crate) fn tiers() -> Vec<Tier> {
     let t = |label: &str, tactic: &str, budget: u64| Tier {
         label: label.to_owned(),
@@ -74,6 +80,7 @@ pub(crate) fn tiers() -> Vec<Tier> {
         t("tier 2m", "equiv_tier2m [UNFOLD]", 4_000_000),
         t("enum", "equiv_enum [UNFOLD]", 4_000_000),
         t("transport", "TRANSPORT", 1_000_000),
+        t("struct", "equiv_struct [UNFOLD]", 4_000_000),
     ]
 }
 
@@ -89,6 +96,8 @@ pub(crate) enum Args {
     Bstrs,
     /// One 8-bit integer, and a scalar result: 256 cases to compute.
     Byte,
+    /// A pointer to a struct, which the struct tier's script takes apart.
+    Struct,
 }
 
 impl Args {
@@ -145,6 +154,8 @@ pub(crate) const MERGES: usize = 4;
 ///
 /// * A transport script: the transport tier, which does no work of its
 ///   own.
+/// * A struct argument: the struct tier, the only one that takes its
+///   relation apart.
 /// * A C loop the invariant template fits: the loop tier, the only one
 ///   with a loop rule.
 /// * Only scalars, static objects read and no C loop: the tables tier,
@@ -162,6 +173,9 @@ pub(crate) fn predict(r: &Reach) -> usize {
     if r.proved_by.is_some() {
         return TRANSPORT;
     }
+    if r.args == Args::Struct {
+        return STRUCT;
+    }
     if r.c_loop == CLoop::Template {
         return LOOP;
     }
@@ -176,7 +190,7 @@ pub(crate) fn predict(r: &Reach) -> usize {
         Args::Bstrs | Args::CStrings => 2,
         Args::Scalars | Args::Byte if !r.branches => 0,
         Args::Byte if r.c_loop == CLoop::None => ENUM,
-        Args::Scalars | Args::Byte => 1,
+        Args::Scalars | Args::Byte | Args::Struct => 1,
     }
 }
 
@@ -289,6 +303,8 @@ pub(crate) const CSTR: &str =
     "memory: a C string argument (a use of it tier 2's C string rules do not cover)";
 pub(crate) const MEMORY: &str = "memory correspondence";
 pub(crate) const BUDGET: &str = "budget: out of heartbeats at the top tier for its shape";
+pub(crate) const STRUCT_LEFT: &str =
+    "struct: what the members' reads leave is not closed by tier 1's steps";
 pub(crate) const ARITH: &str = "arithmetic or unfolding";
 
 /// The tier a failure at `tier` points to, or why none would help.
@@ -396,12 +412,15 @@ fn unhelped(failure: &Failure, r: &Reach) -> Option<Next> {
 }
 
 /// The stops of the shapes no other tier serves: a loop with no template,
-/// and the last tiers of the loop and table shapes.
+/// and the last tiers of the loop, table and struct shapes.
 fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
     if let CLoop::NoTemplate(why) = &r.c_loop {
         return Some(Next::Stop(format!("{C_LOOP}: {why}")));
     }
     let budget = matches!(failure, Failure::Budget { .. });
+    if tier == STRUCT {
+        return Some(stop(if budget { BUDGET } else { STRUCT_LEFT }));
+    }
     if tier == LOOP || r.c_loop == CLoop::Template {
         return Some(stop(if budget { BUDGET } else { LOOP_SCRIPT }));
     }
@@ -589,6 +608,26 @@ mod tests {
             decide(ENUM, &stopped, &scalar(true)),
             Next::Stop("killed".into())
         );
+    }
+
+    #[test]
+    fn a_struct_argument_goes_to_the_struct_tier_and_stops_there() {
+        let r = Reach {
+            args: Args::Struct,
+            ..scalar(true)
+        };
+        assert_eq!(predict(&r), STRUCT);
+        let script = Failure::Script("simp failed".into());
+        assert_eq!(decide(STRUCT, &script, &r), stop(STRUCT_LEFT));
+        let budget = Failure::Budget { at: "whnf".into() };
+        assert_eq!(decide(STRUCT, &budget, &r), stop(BUDGET));
+        // Without the struct tier's shortcut, a transport would go there.
+        let moved = Reach {
+            proved_by: Some("Equiv.Gen.f".into()),
+            ..r
+        };
+        assert_eq!(decide(TRANSPORT, &script, &moved), Next::Tier(STRUCT));
+        assert_eq!(tiers()[STRUCT].label, "struct");
     }
 
     #[test]

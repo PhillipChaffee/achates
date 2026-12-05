@@ -265,7 +265,7 @@ pub(crate) fn chain(
             Passed::CStr => {
                 let _ = writeln!(s, "cstr_cases h_{n}");
             }
-            Passed::Scalar => {}
+            Passed::Scalar | Passed::Struct => {}
         }
     }
     s.push_str("ev_run [UNFOLD] 0\nloop_run");
@@ -355,7 +355,7 @@ pub(crate) fn steps(
             Passed::CStr => {
                 let _ = writeln!(s, "cstr_cases h_{n}");
             }
-            Passed::Scalar => {}
+            Passed::Scalar | Passed::Struct => {}
         }
     }
     s.push_str("ev_run [UNFOLD] 0\ncalls_run");

@@ -20,12 +20,13 @@ mod search;
 mod sha256;
 mod shape;
 mod sides;
+mod structs;
 mod walks;
 
 #[cfg(test)]
 mod pilot_tests;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -43,6 +44,7 @@ use prove::{Goal, Job, Tier, Try};
 use search::{CLoop, Failure, Next, Reach};
 use shape::Proto;
 use sides::Sides;
+use structs::Record;
 
 #[derive(Debug)]
 pub(crate) struct Options {
@@ -148,10 +150,17 @@ fn defs_of(files: &[PathBuf]) -> Result<BTreeMap<String, Def>> {
 }
 
 /// The C prototypes of the selection, by (file name, function name).
-fn protos(entries: &[&Entry]) -> Result<BTreeMap<(String, String), Proto>> {
-    let mut out = BTreeMap::new();
+type Protos = BTreeMap<(String, String), Proto>;
+
+/// The C side of the selection as the front end reads it: the prototypes,
+/// and the layout of each struct a function takes a pointer to, by its
+/// tag, from the first file that defines it.
+fn c_side(entries: &[&Entry]) -> Result<(Protos, BTreeMap<String, Record>)> {
+    let mut protos = Protos::new();
+    let mut records = BTreeMap::new();
     for e in entries {
         let loaded = frontend::load(e, true)?;
+        let mut tags = BTreeSet::new();
         for f in &loaded.tu.functions {
             let base = f
                 .def_file
@@ -159,13 +168,26 @@ fn protos(entries: &[&Entry]) -> Result<BTreeMap<(String, String), Proto>> {
                 .next()
                 .unwrap_or(&f.def_file)
                 .to_owned();
-            out.entry((base, f.name.clone())).or_insert_with(|| Proto {
+            let proto = protos.entry((base, f.name.clone())).or_insert_with(|| Proto {
                 params: f.params.iter().map(|p| p.ty.to_string()).collect(),
                 ret: f.ret.to_string(),
             });
+            tags.extend(
+                proto
+                    .params
+                    .iter()
+                    .filter_map(|p| structs::pointee_tag(p))
+                    .filter(|t| !records.contains_key(*t))
+                    .map(str::to_owned),
+            );
+        }
+        if !tags.is_empty() {
+            for r in structs::records(e, &loaded.tu, &tags)? {
+                records.entry(r.tag.clone()).or_insert(r);
+            }
         }
     }
-    Ok(out)
+    Ok((protos, records))
 }
 
 fn strings(e: &Value, key: &str) -> Vec<String> {
@@ -186,7 +208,10 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
             .context("reading status.json")?,
     )?;
     std::fs::create_dir_all(&opts.out)?;
-    let sides = Sides::load(protos(entries)?, opts, &status)?;
+    let (protos, records) = c_side(entries)?;
+    let sides = Sides::load(protos, &records, opts, &status)?;
+    // The attempts of struct theorems import it.
+    sides.write_structs()?;
     let mut rows = Vec::new();
     let mut goals = Vec::new();
     let mut reach = Vec::new();

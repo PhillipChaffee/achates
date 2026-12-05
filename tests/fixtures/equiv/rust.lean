@@ -48,4 +48,50 @@ def fix.low_byte (v : Std.U32) : Result Std.U8 := do
 def fix.blen (s : Slice Std.U8) : Result Std.Usize := do
   ok (Slice.len s)
 
+inductive fix.HookFn where
+| Null : fix.HookFn
+| AddOne : fix.HookFn
+
+inductive fix.Counter where
+| mk :
+  Std.I64 →
+  Std.U32 →
+  Bool →
+  Bool →
+  alloc.vec.Vec Std.U8 →
+  fix.HookFn →
+  Std.U64 →
+  fix.Counter
+
+def fix.Counter.total (x : fix.Counter) :=
+  match x with | fix.Counter.mk x1 _ _ _ _ _ _ => x1
+
+def fix.Counter.step (x : fix.Counter) :=
+  match x with | fix.Counter.mk _ x1 _ _ _ _ _ => x1
+
+def fix.Counter.on (x : fix.Counter) :=
+  match x with | fix.Counter.mk _ _ x1 _ _ _ _ => x1
+
+def fix.Counter.loud (x : fix.Counter) :=
+  match x with | fix.Counter.mk _ _ _ x1 _ _ _ => x1
+
+def fix.Counter.name (x : fix.Counter) :=
+  match x with | fix.Counter.mk _ _ _ _ x1 _ _ => x1
+
+def fix.Counter.hook (x : fix.Counter) :=
+  match x with | fix.Counter.mk _ _ _ _ _ x1 _ => x1
+
+def fix.Counter.extra (x : fix.Counter) :=
+  match x with | fix.Counter.mk _ _ _ _ _ _ x1 => x1
+
+def fix.call_hook (c : fix.Counter) (x : Std.I32) : Result Std.I32 := do
+  match c.hook with
+  | fix.HookFn.Null => fail panic
+  | fix.HookFn.AddOne =>
+    fix.add_one x
+
+def fix.counter_total (c : fix.Counter) : Result Std.I64 := do
+  let i ← lift (UScalar.hcast .I64 c.step)
+  c.total + i
+
 end rmpv_misc

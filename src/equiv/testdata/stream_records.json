@@ -1,0 +1,466 @@
+[
+  {
+    "tag": "bstr",
+    "size": 16,
+    "align": 8,
+    "members": [
+      {
+        "name": "start",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 0
+      },
+      {
+        "name": "len",
+        "ty": "unsigned long:u64",
+        "byte": 8
+      }
+    ]
+  },
+  {
+    "tag": "mp_icy",
+    "size": 4168,
+    "align": 8,
+    "members": [
+      {
+        "name": "metaint",
+        "ty": "unsigned long:u64",
+        "byte": 0
+      },
+      {
+        "name": "data_read",
+        "ty": "unsigned long:u64",
+        "byte": 8
+      },
+      {
+        "name": "state",
+        "ty": "enum (anonymous at ../.mpv/stream/network.c:63:5)",
+        "byte": 16
+      },
+      {
+        "name": "meta_pending",
+        "ty": "unsigned long:u64",
+        "byte": 24
+      },
+      {
+        "name": "meta_pos",
+        "ty": "unsigned long:u64",
+        "byte": 32
+      },
+      {
+        "name": "meta_buf",
+        "ty": "array<char:i8; 4081>",
+        "byte": 40
+      },
+      {
+        "name": "headers",
+        "ty": "struct bstr",
+        "byte": 4128
+      },
+      {
+        "name": "packet",
+        "ty": "struct bstr",
+        "byte": 4144
+      },
+      {
+        "name": "dirty",
+        "ty": "_Bool:u8",
+        "byte": 4160
+      }
+    ]
+  },
+  {
+    "tag": "mpv_global",
+    "size": 56,
+    "align": 8,
+    "members": [
+      {
+        "name": "log",
+        "ty": "ptr<struct mp_log>",
+        "byte": 0
+      },
+      {
+        "name": "config",
+        "ty": "ptr<struct m_config_shadow>",
+        "byte": 8
+      },
+      {
+        "name": "client_api",
+        "ty": "ptr<struct mp_client_api>",
+        "byte": 16
+      },
+      {
+        "name": "configdir",
+        "ty": "ptr<char:i8>",
+        "byte": 24
+      },
+      {
+        "name": "stats",
+        "ty": "ptr<struct stats_base>",
+        "byte": 32
+      },
+      {
+        "name": "packet_pool",
+        "ty": "ptr<struct demux_packet_pool>",
+        "byte": 40
+      },
+      {
+        "name": "curl",
+        "ty": "ptr<struct curl_ctx>",
+        "byte": 48
+      }
+    ]
+  },
+  {
+    "tag": "priv",
+    "size": 32,
+    "align": 8,
+    "members": [
+      {
+        "name": "inner",
+        "ty": "ptr<struct stream>",
+        "byte": 0
+      },
+      {
+        "name": "aes",
+        "ty": "ptr<struct AVAES>",
+        "byte": 8
+      },
+      {
+        "name": "iv",
+        "ty": "array<unsigned char:u8; 16>",
+        "byte": 16
+      }
+    ]
+  },
+  {
+    "tag": "stream",
+    "size": 224,
+    "align": 8,
+    "members": [
+      {
+        "name": "info",
+        "ty": "ptr<const struct stream_info_st>",
+        "byte": 0
+      },
+      {
+        "name": "fill_buffer",
+        "ty": "ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>",
+        "byte": 8
+      },
+      {
+        "name": "write_buffer",
+        "ty": "ptr<fn(ptr<struct stream>, ptr<void>, int:i32) -> int:i32>",
+        "byte": 16
+      },
+      {
+        "name": "seek",
+        "ty": "ptr<fn(ptr<struct stream>, long:i64) -> int:i32>",
+        "byte": 24
+      },
+      {
+        "name": "get_size",
+        "ty": "ptr<fn(ptr<struct stream>) -> long:i64>",
+        "byte": 32
+      },
+      {
+        "name": "control",
+        "ty": "ptr<fn(ptr<struct stream>, int:i32, ptr<void>) -> int:i32>",
+        "byte": 40
+      },
+      {
+        "name": "close",
+        "ty": "ptr<fn(ptr<struct stream>) -> void>",
+        "byte": 48
+      },
+      {
+        "name": "pos",
+        "ty": "long:i64",
+        "byte": 56
+      },
+      {
+        "name": "eof",
+        "ty": "int:i32",
+        "byte": 64
+      },
+      {
+        "name": "mode",
+        "ty": "int:i32",
+        "byte": 68
+      },
+      {
+        "name": "stream_origin",
+        "ty": "int:i32",
+        "byte": 72
+      },
+      {
+        "name": "priv",
+        "ty": "ptr<void>",
+        "byte": 80
+      },
+      {
+        "name": "url",
+        "ty": "ptr<char:i8>",
+        "byte": 88
+      },
+      {
+        "name": "path",
+        "ty": "ptr<char:i8>",
+        "byte": 96
+      },
+      {
+        "name": "effective_url",
+        "ty": "ptr<char:i8>",
+        "byte": 104
+      },
+      {
+        "name": "mime_type",
+        "ty": "ptr<char:i8>",
+        "byte": 112
+      },
+      {
+        "name": "server_filename",
+        "ty": "ptr<char:i8>",
+        "byte": 120
+      },
+      {
+        "name": "demuxer",
+        "ty": "ptr<char:i8>",
+        "byte": 128
+      },
+      {
+        "name": "lavf_type",
+        "ty": "ptr<char:i8>",
+        "byte": 136
+      },
+      {
+        "name": "streaming",
+        "ty": "_Bool:u8",
+        "byte": 144,
+        "bits": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "seekable",
+        "ty": "_Bool:u8",
+        "byte": 144,
+        "bits": [
+          1,
+          1
+        ]
+      },
+      {
+        "name": "fast_skip",
+        "ty": "_Bool:u8",
+        "byte": 144,
+        "bits": [
+          2,
+          1
+        ]
+      },
+      {
+        "name": "is_network",
+        "ty": "_Bool:u8",
+        "byte": 144,
+        "bits": [
+          3,
+          1
+        ]
+      },
+      {
+        "name": "is_local_fs",
+        "ty": "_Bool:u8",
+        "byte": 144,
+        "bits": [
+          4,
+          1
+        ]
+      },
+      {
+        "name": "is_directory",
+        "ty": "_Bool:u8",
+        "byte": 144,
+        "bits": [
+          5,
+          1
+        ]
+      },
+      {
+        "name": "is_regular",
+        "ty": "_Bool:u8",
+        "byte": 144,
+        "bits": [
+          6,
+          1
+        ]
+      },
+      {
+        "name": "access_references",
+        "ty": "_Bool:u8",
+        "byte": 144,
+        "bits": [
+          7,
+          1
+        ]
+      },
+      {
+        "name": "allow_partial_read",
+        "ty": "_Bool:u8",
+        "byte": 145,
+        "bits": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "autoprobed",
+        "ty": "_Bool:u8",
+        "byte": 145,
+        "bits": [
+          1,
+          1
+        ]
+      },
+      {
+        "name": "log",
+        "ty": "ptr<struct mp_log>",
+        "byte": 152
+      },
+      {
+        "name": "global",
+        "ty": "ptr<struct mpv_global>",
+        "byte": 160
+      },
+      {
+        "name": "cancel",
+        "ty": "ptr<struct mp_cancel>",
+        "byte": 168
+      },
+      {
+        "name": "total_unbuffered_read_bytes",
+        "ty": "unsigned long:u64",
+        "byte": 176
+      },
+      {
+        "name": "total_stream_seeks",
+        "ty": "unsigned long:u64",
+        "byte": 184
+      },
+      {
+        "name": "requested_buffer_size",
+        "ty": "int:i32",
+        "byte": 192
+      },
+      {
+        "name": "buf_start",
+        "ty": "unsigned int:u32",
+        "byte": 196
+      },
+      {
+        "name": "buf_cur",
+        "ty": "unsigned int:u32",
+        "byte": 200
+      },
+      {
+        "name": "buf_end",
+        "ty": "unsigned int:u32",
+        "byte": 204
+      },
+      {
+        "name": "buffer_mask",
+        "ty": "unsigned int:u32",
+        "byte": 208
+      },
+      {
+        "name": "buffer",
+        "ty": "ptr<unsigned char:u8>",
+        "byte": 216
+      }
+    ]
+  },
+  {
+    "tag": "stream_info_st",
+    "size": 48,
+    "align": 8,
+    "members": [
+      {
+        "name": "name",
+        "ty": "ptr<const char:i8>",
+        "byte": 0
+      },
+      {
+        "name": "open",
+        "ty": "ptr<fn(ptr<struct stream>) -> int:i32>",
+        "byte": 8
+      },
+      {
+        "name": "open2",
+        "ty": "ptr<fn(ptr<struct stream>, ptr<const struct stream_open_args>) -> int:i32>",
+        "byte": 16
+      },
+      {
+        "name": "protocols",
+        "ty": "ptr<const ptr<const char:i8>>",
+        "byte": 24
+      },
+      {
+        "name": "get_protocols",
+        "ty": "ptr<fn() -> ptr<ptr<char:i8>>>",
+        "byte": 32
+      },
+      {
+        "name": "can_write",
+        "ty": "_Bool:u8",
+        "byte": 40
+      },
+      {
+        "name": "local_fs",
+        "ty": "_Bool:u8",
+        "byte": 41
+      },
+      {
+        "name": "stream_origin",
+        "ty": "int:i32",
+        "byte": 44
+      }
+    ]
+  },
+  {
+    "tag": "stream_open_args",
+    "size": 48,
+    "align": 8,
+    "members": [
+      {
+        "name": "global",
+        "ty": "ptr<struct mpv_global>",
+        "byte": 0
+      },
+      {
+        "name": "cancel",
+        "ty": "ptr<struct mp_cancel>",
+        "byte": 8
+      },
+      {
+        "name": "url",
+        "ty": "ptr<const char:i8>",
+        "byte": 16
+      },
+      {
+        "name": "flags",
+        "ty": "int:i32",
+        "byte": 24
+      },
+      {
+        "name": "sinfo",
+        "ty": "ptr<const struct stream_info_st>",
+        "byte": 32
+      },
+      {
+        "name": "special_arg",
+        "ty": "ptr<void>",
+        "byte": 40
+      }
+    ]
+  }
+]

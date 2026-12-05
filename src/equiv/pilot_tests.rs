@@ -5,16 +5,16 @@
 //!
 //! The C side is the committed `pilot/<selection>`; the Rust side is the
 //! Aeneas output of the rmpv port, in a directory named after its library
-//! as in rmpv (`testdata/MiscRec/RmpvMisc.lean`), and the C prototypes,
-//! which come from mpv's build, are recorded in
-//! `testdata/<selection>_protos.json`.
+//! as in rmpv (`testdata/MiscRec/RmpvMisc.lean`), and the C prototypes and
+//! struct layouts, which come from mpv's build, are recorded in
+//! `testdata/<selection>_protos.json` and `testdata/<selection>_records.json`.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::{Options, Outcome, Proto, Sides, cache, search, write_outputs};
+use super::{Options, Outcome, Proto, Record, Sides, cache, search, write_outputs};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -43,13 +43,21 @@ fn protos(json: &str) -> BTreeMap<(String, String), Proto> {
         .collect()
 }
 
-/// A selection as committed: its emitted C, the Aeneas output and the C
-/// prototypes it was run with, and where its outputs are in `equiv/`.
+/// The struct layouts recorded in `json`, by tag.
+fn records(json: &str) -> BTreeMap<String, Record> {
+    let list: Vec<Record> = serde_json::from_str(json).unwrap();
+    list.into_iter().map(|r| (r.tag.clone(), r)).collect()
+}
+
+/// A selection as committed: its emitted C, the Aeneas output, the C
+/// prototypes and struct layouts it was run with, and where its outputs
+/// are in `equiv/`.
 struct Pilot {
     name: &'static str,
     c_project: &'static str,
     rust_lean: &'static str,
     protos: &'static str,
+    records: &'static str,
     /// The outputs' directory, relative to `equiv/`.
     out: &'static str,
     generated: usize,
@@ -120,7 +128,8 @@ fn check(pilot: &Pilot) {
     let status: Vec<Value> =
         serde_json::from_str(&std::fs::read_to_string(opts.c_project.join("status.json")).unwrap())
             .unwrap();
-    let sides = Sides::load(protos(pilot.protos), &opts, &status).unwrap();
+    let sides = Sides::load(protos(pilot.protos), &records(pilot.records), &opts, &status).unwrap();
+    sides.write_structs().unwrap();
     let (mut rows, mut goals) = (Vec::new(), Vec::new());
     for e in &status {
         let (row, goal) = sides.pair(e);
@@ -154,6 +163,11 @@ fn check(pilot: &Pilot) {
     }
     let all = Path::new(&lib).join("Proved.lean");
     same(&out.join(&all), &kept.join(&all));
+    let structs = Path::new(&lib).join("Structs.lean");
+    assert_eq!(out.join(&structs).exists(), kept.join(&structs).exists());
+    if kept.join(&structs).exists() {
+        same(&out.join(&structs), &kept.join(&structs));
+    }
     same(&out.join("open/Open.lean"), &kept.join("open/Open.lean"));
     let summary = super::summary(&rows, &tiers);
     assert!(
@@ -170,6 +184,7 @@ fn the_committed_proofs_are_what_the_generator_writes() {
         c_project: "pilot/misc",
         rust_lean: "MiscRec/RmpvMisc.lean",
         protos: include_str!("testdata/misc_protos.json"),
+        records: include_str!("testdata/misc_records.json"),
         out: ".",
         generated: 36,
     });
@@ -182,6 +197,7 @@ fn the_committed_stream_proofs_are_what_the_generator_writes() {
         c_project: "pilot/stream",
         rust_lean: "StreamRec/RmpvStream.lean",
         protos: include_str!("testdata/stream_protos.json"),
+        records: include_str!("testdata/stream_records.json"),
         out: "stream",
         generated: 7,
     });

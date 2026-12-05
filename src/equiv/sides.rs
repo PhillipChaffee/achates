@@ -12,7 +12,8 @@ use super::lean::{self, Def};
 use super::project::{self, Project, Proof};
 use super::prove::Goal;
 use super::search::{self, Args, CLoop, Reach};
-use super::shape::{self, Proto};
+use super::shape::{self, Proto, StructArg, StructArgs};
+use super::structs::{self, Port, Record, Relation};
 use super::{Options, Row, cache, calls, defs_of, lean_files, loops, sha256, strings, walks};
 
 /// What a pair reaches on each side, and what follows from it.
@@ -48,6 +49,12 @@ pub(super) struct Sides {
     /// The tier that proved each theorem in the last search, by the
     /// theorem's name, as the cache records it.
     proved: BTreeMap<String, usize>,
+    /// The relation of each C struct a paired C function takes a pointer
+    /// to and the Rust struct its counterpart takes there, or why there is
+    /// none.
+    structs: StructArgs,
+    /// The relations made, in the order of their structs.
+    relations: Vec<Relation>,
 }
 
 /// The last part of a dotted name.
@@ -71,6 +78,7 @@ fn transport_script(c: &str, rust: &str, p: &Proof) -> String {
 impl Sides {
     pub(super) fn load(
         protos: BTreeMap<(String, String), Proto>,
+        records: &BTreeMap<String, Record>,
         opts: &Options,
         status: &[Value],
     ) -> Result<Self> {
@@ -93,7 +101,7 @@ impl Sides {
                 .filter_map(|(name, e)| Some((name, e.proved?)))
                 .collect()
         };
-        Ok(Self {
+        let mut sides = Self {
             proved,
             c_defs: defs_of(&c_files)?,
             r_defs,
@@ -105,7 +113,104 @@ impl Sides {
                 .iter()
                 .filter_map(|e| Some((e.get("lean")?.as_str()?.to_owned(), e.clone())))
                 .collect(),
-        })
+            structs: StructArgs::new(),
+            relations: Vec::new(),
+        };
+        sides.relate(records, &crate::fsx::read_to_string(&opts.rust_lean)?);
+        Ok(sides)
+    }
+
+    /// The C file, function name and Rust function of a `status.json`
+    /// entry.
+    fn names_of(&self, e: &Value) -> Option<(String, String, String)> {
+        let file = e.get("file")?.as_str()?;
+        let function = e.get("function")?.as_str()?;
+        Some((
+            file.to_owned(),
+            function.to_owned(),
+            self.project.rust(file, function),
+        ))
+    }
+
+    /// Relates each C struct a paired C function takes a pointer to and
+    /// the Rust struct its counterpart takes there, from the layouts of
+    /// `records` and the Aeneas file `text`.
+    fn relate(&mut self, records: &BTreeMap<String, Record>, text: &str) {
+        let c_of: BTreeMap<String, String> = self
+            .emitted
+            .iter()
+            .filter_map(|(lean, e)| Some((self.names_of(e)?.2, lean.clone())))
+            .collect();
+        let mut wanted = BTreeSet::new();
+        for e in self.emitted.values() {
+            let Some((file, function, rust)) = self.names_of(e) else {
+                continue;
+            };
+            let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
+            let (Some(proto), Some(r_def)) =
+                (self.protos.get(&(base, function)), self.r_defs.get(&rust))
+            else {
+                continue;
+            };
+            for (ir, (_, rt)) in proto.params.iter().zip(&r_def.params) {
+                if let Some(tag) = structs::pointee_tag(ir) {
+                    wanted.insert((tag.to_owned(), rt.clone()));
+                }
+            }
+        }
+        let port = Port {
+            text,
+            root: &self.project.r_root,
+            defs: &self.r_defs,
+            c_of: &c_of,
+        };
+        let ns = self.project.namespace();
+        for (tag, rt) in wanted {
+            let made = records
+                .get(&tag)
+                .ok_or_else(|| format!("no layout of `struct {tag}` from clang"))
+                .and_then(|r| structs::relation(r, &rt, &port));
+            let arg = made.map(|rel| {
+                let arg = StructArg {
+                    rel: format!("{ns}.{}", rel.name),
+                    rust: format!("{}.{rt}", self.project.r_root),
+                    size: rel.size,
+                };
+                self.relations.push(rel);
+                arg
+            });
+            self.structs.insert((tag, rt), arg);
+        }
+    }
+
+    /// The module of the relations, if there are any.
+    fn structs_text(&self) -> Option<String> {
+        if self.relations.is_empty() {
+            return None;
+        }
+        let imports = ["Equiv.Struct".to_owned(), self.project.rust_library().to_owned()];
+        Some(structs::module(
+            &imports,
+            &self.project.namespace(),
+            self.relations.iter(),
+        ))
+    }
+
+    /// Writes the module of the relations, or removes one a run before
+    /// wrote when there are none now.
+    pub(super) fn write_structs(&self) -> Result<()> {
+        let file = self.project.structs_file();
+        match self.structs_text() {
+            Some(text) => {
+                if let Some(dir) = file.parent() {
+                    std::fs::create_dir_all(dir)?;
+                }
+                std::fs::write(&file, text)?;
+            }
+            None if file.exists() => std::fs::remove_file(&file)?,
+            None => {}
+        }
+        Ok(())
     }
 
     /// Why `rust` is not a Rust function to pair with, if it is not.
@@ -453,7 +558,7 @@ impl Sides {
             r_def,
             reach.reads_statics,
             row.adjacency,
-            "TACTIC",
+            &self.structs,
         ) {
             Err(why) => {
                 row.status = format!("no template yet: {why}");
@@ -463,7 +568,10 @@ impl Sides {
         };
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
-        reach.args = if st.bstr_arg {
+        let with_struct = !st.relations.is_empty();
+        reach.args = if with_struct {
+            Args::Struct
+        } else if st.bstr_arg {
             Args::Bstrs
         } else if st.cstr_arg {
             Args::CStrings
@@ -474,7 +582,12 @@ impl Sides {
         };
         row.shape = Some(st.shape);
         row.preconditions = st.preconditions;
-        let scripted = self.loop_script(c_def, &rust, &st.passed, &row, &mut reach);
+        // The loop and callee scripts take no struct apart.
+        let scripted = if with_struct {
+            None
+        } else {
+            self.loop_script(c_def, &rust, &st.passed, &row, &mut reach)
+        };
         let mut unfold = self.unfold(&c_reach, &r_reach);
         let (script, mut imports, mut sources) = match scripted {
             Some(s) => {
@@ -483,6 +596,21 @@ impl Sides {
             }
             None => (None, BTreeSet::new(), sources),
         };
+        if let (true, Some(text)) = (with_struct, self.structs_text()) {
+            // The relations, and the maps of function pointers they use,
+            // are unfolded by the struct tier.
+            let ns = self.project.namespace();
+            let maps: BTreeSet<String> = self
+                .relations
+                .iter()
+                .flat_map(|r| r.maps.keys())
+                .map(|m| format!("{ns}.{m}"))
+                .collect();
+            unfold.extend(st.relations.iter().cloned());
+            unfold.extend(maps);
+            imports.insert(self.project.structs_module());
+            sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
         let transport = self.transport(&lean_name, &rust).map(|(t, p)| {
             imports.insert(p.module.clone());
             sources = sha256::hex(format!("{sources}\n{}", p.text).as_bytes());

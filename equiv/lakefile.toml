@@ -40,9 +40,12 @@ name = "Equiv"
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
 # The proofs of `stream/`, which `achates equiv --out stream` writes; they
-# may import those of `misc/`.
+# may import those of `misc/`. Every module under `stream/StreamEquiv/`
+# belongs to it: the proofs and the relations between the C structs and the
+# Rust structs the theorems take (`StreamEquiv.Structs`).
 [[lean_lib]]
 name = "StreamEquiv"
 srcDir = "stream"
 roots = ["StreamEquiv.Proved"]
+globs = ["StreamEquiv.+"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
