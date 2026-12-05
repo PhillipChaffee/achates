@@ -421,51 +421,6 @@ elab "decode_facts" : tactic => withMainContext do
     added := true
   unless added do throwError "decode_facts: nothing to add"
 
-/-- For each write of copied bytes the C side made (`wr _ b o (bytesAt ..
-n)`) and each region the statement lets it write in the same block, that
-the write lies in the region, when the arithmetic of the two sides shows
-it (`omega`, or `bvk` on their bit vectors): then `omega` sees where the
-write is wherever a step asks. Fails when it adds nothing. -/
-elab "write_bounds" : tactic => withMainContext do
-  let goal ← instantiateMVars (← getMainTarget)
-  let mut writes : Array (Expr × Expr × Expr) := #[]
-  for e in ← collectApps goal ``Equiv.wr 4 do
-    let bs := e.getArg! 3
-    unless bs.isAppOfArity ``Equiv.bytesAt 4 && !e.hasLooseBVars do continue
-    writes := writes.push (e.getArg! 1, e.getArg! 2, bs.getArg! 3)
-  let mut regions : Array (Expr × Expr × Expr) := #[]
-  for u in ← collectApps goal ``Equiv.UnchangedIn 3 do
-    let mut rs := u.getArg! 2
-    if rs.hasLooseBVars then continue
-    while rs.isAppOfArity ``List.cons 3 do
-      let r := rs.getArg! 1
-      rs := rs.getArg! 2
-      unless r.isAppOfArity ``Prod.mk 4 do continue
-      let p := r.getArg! 2
-      unless p.isAppOfArity ``Achates.Ptr.obj 2 do continue
-      regions := regions.push (p.getArg! 0, p.getArg! 1, r.getArg! 3)
-  let decls := (← getLCtx).decls.toArray.filterMap id
-  let known ← decls.mapM fun d => instantiateMVars d.type
-  let mut added := false
-  for (b, o, n) in writes do
-    for (b', o0, k) in regions do
-      unless b == b' do continue
-      let nI ← mkAppOptM ``Nat.cast #[mkConst ``Int, none, n]
-      let kI ← mkAppOptM ``Nat.cast #[mkConst ``Int, none, k]
-      let t ← mkAppM ``And #[← mkAppM ``LE.le #[o0, o],
-        ← mkAppM ``LE.le #[← mkAppM ``HAdd.hAdd #[o, nI], ← mkAppM ``HAdd.hAdd #[o0, kI]]]
-      if known.contains t then continue
-      let mv ← mkFreshExprMVar t
-      let ok ← try
-          pure (← Tactic.run mv.mvarId!
-            (withoutRecover (evalTactic (← `(tactic| first | omega | bvk))))).isEmpty
-        catch _ => pure false
-      unless ok do continue
-      let (_, g) ← (← (← getMainGoal).assert `hwb t mv).intro1P
-      replaceMainGoal [g]
-      added := true
-  unless added do throwError "write_bounds: nothing to add"
-
 /-- Each step result the hypotheses give (`(act).run m = .ok (v, m')`, the
 member reads), kept out of `simp`'s `*` as `Known`, for `knownRead`. -/
 elab "hide_reads" : tactic => withMainContext do
@@ -522,7 +477,7 @@ elab "mem_if" : tactic => do
 /-- The goals of a conjunction as written, without unfolding a definition
 whose body is one (`UnchangedIn`). -/
 partial def splitConjCore (g : MVarId) : MetaM (List MVarId) := do
-  let t ← instantiateMVars (← g.getType)
+  let t := (← instantiateMVars (← g.getType)).consumeMData
   if t.isAppOfArity ``And 2 then
     let gs ← g.apply (mkConst ``And.intro)
     return (← gs.mapM splitConjCore).flatten
@@ -567,17 +522,102 @@ elab "proj_mk" : tactic => withMainContext do
   evalTactic (← `(tactic| simp only [$lemmas,*]))
 
 /-- Clears the hypotheses a contradiction between two branch conditions
-does not need (member reads, `AddOk`, apartness, optional strings), before
+does not need (member reads, `AddOk`, apartness, regions, accesses), before
 `simp_all` looks for one: it simplifies every hypothesis with every other. -/
 elab "clear_reads" : tactic => withMainContext do
   let heads := [``Equiv.Known, ``Equiv.AddOk, ``Equiv.FieldApart, ``Equiv.ApartAt,
-    ``Equiv.OptRegion]
+    ``Equiv.OptRegion, ``Equiv.Region, ``Equiv.AccessOk, ``Equiv.UnchangedIn, ``Equiv.BstrAt]
   let mut fvs : Array FVarId := #[]
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty ← instantiateMVars d.type
     if heads.any (ty.isAppOf ·) then fvs := fvs.push d.fvarId
   replaceMainGoal [← (← getMainGoal).tryClearMany fvs]
+
+/-- For a question about `usize` values: each slice or vector whose
+length the goal or a hypothesis takes is shorter than `2 ^ numBits`
+(`slice_length_lt`, `vec_length_lt`), and `numBits` is generalized and
+split into its two cases, 32 and 64, where every bit vector has a number
+for its width and `omega` can read its powers. Neither width is assumed.
+Fails where no `numBits` occurs. -/
+elab "width_cases" : tactic => withMainContext do
+  let mut exprs : Array Expr := #[← instantiateMVars (← getMainTarget)]
+  for d in ← getLCtx do
+    unless d.isImplementationDetail do exprs := exprs.push (← instantiateMVars d.type)
+  unless exprs.any (·.containsConst (· == ``System.Platform.numBits)) do
+    throwError "width_cases: no usize width"
+  let mut seen : Std.HashSet Expr := {}
+  let mut g ← getMainGoal
+  for e in exprs do
+    let cands := (← collectApps e ``Aeneas.Std.Slice.val 2) ++
+      (← collectApps e ``Aeneas.Std.alloc.vec.Vec.val 2) ++
+      (← collectApps e ``Aeneas.Std.Slice.length 2) ++
+      (← collectApps e ``Aeneas.Std.alloc.vec.Vec.length 2)
+    for v in cands do
+      if v.hasLooseBVars || seen.contains v then continue
+      seen := seen.insert v
+      let isSlice := v.isAppOf ``Aeneas.Std.Slice.val || v.isAppOf ``Aeneas.Std.Slice.length
+      let pf ← mkAppM (if isSlice then ``Equiv.slice_length_lt else ``Equiv.vec_length_lt) #[v.appArg!]
+      -- `(val x).length < 2 ^ numBits`, or with `x.length` (an `abbrev`) as found
+      let t ← instantiateMVars (← inferType pf)
+      let ty := if v.isAppOf ``Aeneas.Std.Slice.length || v.isAppOf ``Aeneas.Std.alloc.vec.Vec.length then
+          mkApp4 t.getAppFn (t.getArg! 0) (t.getArg! 1) v (t.getArg! 3) else t
+      let (_, g') ← (← g.assert `hlen ty (← mkExpectedTypeHint pf ty)).intro1P
+      g := g'
+  replaceMainGoal [g]
+  evalTactic (← `(tactic| (
+    have hnb := System.Platform.numBits_eq
+    generalize System.Platform.numBits = nb at *
+    rcases hnb with hnb | hnb <;> subst hnb <;> try simp only [Nat.reducePow] at *)))
+
+/-- For each write of copied bytes the C side made (`wr _ b o (bytesAt ..
+n)`) and each region the statement lets it write in the same block, that
+the write lies in the region, when the arithmetic of the two sides shows
+it (`omega`, or `bvk` on their bit vectors once the member reads are
+cleared, at each `usize` width if one occurs): then `omega` sees where the
+write is wherever a step asks. Fails when it adds nothing. -/
+elab "write_bounds" : tactic => withMainContext do
+  let goal ← instantiateMVars (← getMainTarget)
+  let mut writes : Array (Expr × Expr × Expr) := #[]
+  for e in ← collectApps goal ``Equiv.wr 4 do
+    let bs := e.getArg! 3
+    unless bs.isAppOfArity ``Equiv.bytesAt 4 && !e.hasLooseBVars do continue
+    writes := writes.push (e.getArg! 1, e.getArg! 2, bs.getArg! 3)
+  let mut regions : Array (Expr × Expr × Expr) := #[]
+  for u in ← collectApps goal ``Equiv.UnchangedIn 3 do
+    let mut rs := u.getArg! 2
+    if rs.hasLooseBVars then continue
+    while rs.isAppOfArity ``List.cons 3 do
+      let r := rs.getArg! 1
+      rs := rs.getArg! 2
+      unless r.isAppOfArity ``Prod.mk 4 do continue
+      let p := r.getArg! 2
+      unless p.isAppOfArity ``Achates.Ptr.obj 2 do continue
+      regions := regions.push (p.getArg! 0, p.getArg! 1, r.getArg! 3)
+  let decls := (← getLCtx).decls.toArray.filterMap id
+  let known ← decls.mapM fun d => instantiateMVars d.type
+  let mut added := false
+  for (b, o, n) in writes do
+    for (b', o0, k) in regions do
+      unless b == b' do continue
+      let nI ← mkAppOptM ``Nat.cast #[mkConst ``Int, none, n]
+      let kI ← mkAppOptM ``Nat.cast #[mkConst ``Int, none, k]
+      let t ← mkAppM ``And #[← mkAppM ``LE.le #[o0, o],
+        ← mkAppM ``LE.le #[← mkAppM ``HAdd.hAdd #[o, nI], ← mkAppM ``HAdd.hAdd #[o0, kI]]]
+      if known.contains t then continue
+      let mv ← mkFreshExprMVar t
+      let ok ← try
+          pure (← Tactic.run mv.mvarId!
+            (withoutRecover (evalTactic
+              (← `(tactic| first | omega | (clear_reads; (try simp only [Achates.SInt.toInt,
+                Achates.UInt.toInt] at *) <;> first | bvk | (width_cases <;> bvk))))))).isEmpty
+        catch _ => pure false
+      unless ok do continue
+      let (_, g) ← (← (← getMainGoal).assert `hwb t mv).intro1P
+      replaceMainGoal [g]
+      added := true
+  unless added do throwError "write_bounds: nothing to add"
+
 
 end Equiv
 
@@ -608,6 +648,15 @@ macro "wr_disch" : tactic => `(tactic| first
 /-- A write inside one of the listed regions (`Covers`), as arithmetic. -/
 macro "covers_arith" : tactic =>
   `(tactic| (simp only [Equiv.Covers, true_and, and_true, or_false, false_or]; wr_arith))
+
+/-- `bvk` on a question about the integers of both sides: a C `int` as
+its bit vector's (`SInt.toInt`), the length of a subslice the port takes
+(`List.slice_length`), and a `usize` at each of its widths where one
+occurs (`width_cases`). -/
+macro "bv_close" : tactic => `(tactic| ((try simp only [Achates.SInt.toInt, Achates.UInt.toInt,
+    Aeneas.Std.Slice.len, Aeneas.Std.UScalar.ofNatCore_bv, Aeneas.Std.Slice.from_val,
+    List.slice_length] at *) <;>
+  first | (width_cases <;> bvk) | bvk))
 
 /-- `UnchangedIn m m' rs` where `m'` is `m` and then writes, each inside one
 of the regions `rs`. -/
@@ -646,7 +695,7 @@ macro "unchanged_frame" : tactic => `(tactic| (
 it and the pushed blocks ended. -/
 macro "region_frame" : tactic => `(tactic| (
   repeat (first
-    | refine Equiv.region_kill ?_ (by omega)
+    | refine Equiv.region_kill ?_ (by wr_arith)
     | refine Equiv.region_wr_apart ?_ (by apart_arith)
     | refine Equiv.region_push _ ?_)
   assumption))
@@ -656,7 +705,7 @@ apart from a pushed block (`optRegion_apart_new`) and, as `FieldApart`
 gave it, from a buffer the function writes. -/
 macro "optregion_frame" : tactic => `(tactic| (
   repeat (first
-    | (refine Equiv.optRegion_kill ?_ ?_ ?_; rotate_left; assumption; omega)
+    | (refine Equiv.optRegion_kill ?_ ?_ ?_; rotate_left; assumption; wr_arith)
     | (refine Equiv.optRegion_wr ?_ ?_; rotate_left; first
         | (refine Equiv.optRegion_apart_new ?_ ?_ _ _; assumption; omega)
         | (refine Equiv.apartAt_mono ?_ ?_; assumption; apart_arith))
@@ -676,7 +725,7 @@ syntax "region_copy" : tactic
 macro_rules
   | `(tactic| region_copy) => `(tactic| (
   repeat (first
-    | refine Equiv.region_kill ?_ (by omega)
+    | refine Equiv.region_kill ?_ (by wr_arith)
     | refine Equiv.region_push _ ?_)
   refine Equiv.region_wr_copy ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · first | region_copy | region_frame
@@ -757,13 +806,14 @@ macro_rules
           Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index_mut,
           Aeneas.Std.alloc.vec.Vec.index, Aeneas.Std.core.slice.Slice.copy_from_slice,
           Aeneas.Std.Slice.from_val, Equiv.knownRead, Equiv.agree_ite_ub, Equiv.agree_ite_ub',
+          Equiv.run_add_null,
           implies_true, Bool.false_eq_true, false_implies, or_true, true_or, *,
           Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left',
           and_true, true_and])
         | intro_cond
         | decode_facts
         | proj_mk
-        | (split <;> try (exfalso; clear_reads; first | (simp_all; done) | bvk))
+        | (split <;> try (exfalso; clear_reads; first | (simp_all; done) | bv_close))
         | mem_if
         | (bstr_case <;> repeat region_obj1)
         | write_bounds)
@@ -777,4 +827,4 @@ macro_rules
       all_goals try region_frame
       all_goals try optregion_frame
       all_goals try bstr_frame
-      all_goals try first | rfl | (simp_all; done) | bvk))
+      all_goals try first | rfl | (simp_all; done) | bv_close))

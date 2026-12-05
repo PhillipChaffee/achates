@@ -224,6 +224,24 @@ about the members `Rel_mp_icy` leaves out: `state`, `meta_pending` and
 `meta_pos` (both sides reset them, but the relation does not compare
 them) and `meta_buf` (an array; neither side touches it).
 
+**Copies.** A local the C side makes is a block pushed at the end of the
+caller's memory and ended at the return (`Equiv/Copy.lean`). A step on one
+of the caller's blocks gives what it gave before the push or the end
+(`run_load_push`, `run_add_kill`, ...), so the member reads the relation
+gives keep serving. A `struct` copied whole into the local (`loadAgg`,
+then `storeAgg`) is read back as its source. A `memcpy` is defined or
+`ub`; where it is defined, its count is bounded by the regions the claim
+names (`write_bounds`). The port's `index_mut` and `copy_from_slice` come
+apart into their bounds checks, and the buffer then holds the copied bytes
+(`region_wr_copy`). At the end, `UnchangedIn` holds through the blocks
+made and ended (`UnchangedExcept`). Arithmetic between the C side's `int`
+or `size_t` and the port's `usize` is decided at both widths a `usize` can
+have (`width_cases`: `numBits` is 32 or 64, and each slice is shorter than
+`2 ^ numBits`); no theorem fixes the width. `NULL + i` is undefined in C17
+even for `i = 0`, so where a `bstr` has no bytes and a NULL `start`,
+`bs_fill_buffer`'s `data.start + s->pos` is undefined and its theorem says
+nothing there.
+
 **Checked against the compiled C.** `docs/research/struct-check/stream_layout.c`,
 built with mpv's flags, prints the offset of 26 members and the bit of
 each of the 10 bit-fields: they are the places `Rel_stream` reads (23 of

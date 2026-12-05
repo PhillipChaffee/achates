@@ -285,6 +285,27 @@ theorem agree_ite_ub' {α β : Type} (R : α → Mem → β → Prop) (c : Prop)
     Agree R (if c then .error (.ub s) else x) r ↔ (¬c → Agree R x r) := by
   by_cases h : c <;> simp [h, agree_ub_iff]
 
+/-- `NULL + i` is undefined in C17, even for `i = 0` (a `bstr` with no
+bytes whose `start` is NULL, copied from at its `pos`). -/
+theorem run_add_null (m : Mem) (es : Nat) (i : Int) :
+    (Ptr.add .null es i).run m = .error (.ub "arithmetic on a null pointer") := rfl
+
+/-- A slice's length fits a `usize`, at whichever width that has. -/
+theorem slice_length_lt {α : Type} (s : Aeneas.Std.Slice α) :
+    s.val.length < 2 ^ System.Platform.numBits := by
+  have h := s.property
+  rw [Aeneas.Std.Usize.max_def, Aeneas.Std.Usize.numBits_def] at h
+  rcases System.Platform.numBits_eq with h' | h' <;>
+    simp only [Aeneas.Std.UScalarTy.numBits, h'] at h ⊢ <;> omega
+
+/-- A vector's likewise. -/
+theorem vec_length_lt {α : Type} (v : Aeneas.Std.alloc.vec.Vec α) :
+    v.val.length < 2 ^ System.Platform.numBits := by
+  have h := v.property
+  rw [Aeneas.Std.Usize.max_def, Aeneas.Std.Usize.numBits_def] at h
+  rcases System.Platform.numBits_eq with h' | h' <;>
+    simp only [Aeneas.Std.UScalarTy.numBits, h'] at h ⊢ <;> omega
+
 /-- `Mem.alloca` of a local the model can hold, with the bound as a number
 `omega` reads. -/
 theorem s_alloca_lt (size align : Nat) (m : Mem) (h : size < 67108864) :
