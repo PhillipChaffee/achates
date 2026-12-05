@@ -44,10 +44,6 @@ class Ext.Stream_Stream_bstr_c_bs_seek where
 class Ext.Stream_Stream_c_stream_create_instance where
   call : Ptr → Ptr → Ptr → M I32
 
-/-- C function `Stream.Stream_c.stream_seek_unbuffered`. -/
-class Ext.Stream_Stream_c_stream_seek_unbuffered where
-  call : Ptr → I64 → M Bool
-
 /-- C function `Stream.Stream_cb_c.fill_buffer`. -/
 class Ext.Stream_Stream_cb_c_fill_buffer where
   call : Ptr → Ptr → I32 → M I32
@@ -379,10 +375,6 @@ class Ext.poll where
 /-- C function `read`. -/
 class Ext.read where
   call : I32 → Ptr → U64 → M I64
-
-/-- C function `stream_read_complete`. -/
-class Ext.stream_read_complete where
-  call : Ptr → Ptr → I32 → M Agg
 
 /-- C function `strncasecmp`. -/
 class Ext.strncasecmp where

@@ -16,6 +16,7 @@ mod bits;
 mod call;
 mod fold;
 mod init;
+pub(crate) mod recheck;
 
 /// The term of a null pointer constant.
 const NULL: &str = "Ptr.null";
@@ -898,7 +899,12 @@ impl FnEmitter<'_> {
             ExprKind::TypeTrait { value, .. } => self.int_const(e, i128::from(*value)),
             ExprKind::FloatLit { text, bits } => self.float_lit(e, text, *bits),
             ExprKind::Unary { op, operand } => self.unary(e, *op, operand),
-            ExprKind::Binary { op, lhs, rhs } => self.binary(e, *op, lhs, rhs),
+            ExprKind::Binary { op, lhs, rhs } => {
+                let before = self.read_before(e);
+                let v = self.binary(e, *op, lhs, rhs);
+                self.read_after(before);
+                v
+            }
             ExprKind::Logical { op, lhs, rhs } => {
                 let c = self.logical(*op, lhs, rhs);
                 self.of_bool(&c, &e.ty)
@@ -940,7 +946,10 @@ impl FnEmitter<'_> {
                     BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge | BinOp::Eq | BinOp::Ne
                 ) =>
             {
-                self.compare(*op, lhs, rhs)
+                let before = self.read_before(e);
+                let c = self.compare(*op, lhs, rhs);
+                self.read_after(before);
+                c
             }
             ExprKind::Logical { op, lhs, rhs } => self.logical(*op, lhs, rhs),
             ExprKind::Unary {

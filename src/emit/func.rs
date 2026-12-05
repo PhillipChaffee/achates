@@ -80,6 +80,9 @@ pub(crate) struct FnEmitter<'a> {
     /// In a function that uses `va_start`, `va_copy` or `va_end`, the Lean
     /// name of the number of this call (`VaList.call`).
     pub(crate) va_call: Option<String>,
+    /// The operands of the full expression being emitted that are read
+    /// again (`order::Verdict::rechecks`), until they are.
+    pub(crate) rechecks: Vec<(usize, Vec<usize>)>,
 }
 
 impl<'a> FnEmitter<'a> {
@@ -113,6 +116,7 @@ impl<'a> FnEmitter<'a> {
             ret: None,
             va_args: None,
             va_call: None,
+            rechecks: Vec::new(),
         }
     }
 
@@ -407,6 +411,7 @@ impl<'a> FnEmitter<'a> {
                 Some(e) => {
                     self.check_order(e);
                     self.init_at(&ptr, 0, &v.ty, e);
+                    self.all_rechecked();
                 }
                 None => {
                     if let Some((size, _)) = self.size_align(&v.ty) {
@@ -532,6 +537,7 @@ impl<'a> FnEmitter<'a> {
                 "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
             );
         } else {
+            self.rechecks = verdict.rechecks;
             for a in verdict.assumes {
                 let text = match a {
                     Assume::ExternalOrder => EXT_ORDER,
@@ -545,17 +551,31 @@ impl<'a> FnEmitter<'a> {
 
     fn full_rv(&mut self, e: &Expr) -> String {
         self.check_order(e);
-        self.rv(e)
+        let v = self.rv(e);
+        self.all_rechecked();
+        v
     }
 
     fn full_cond(&mut self, e: &Expr) -> String {
         self.check_order(e);
-        self.cond(e)
+        let c = self.cond(e);
+        self.all_rechecked();
+        c
     }
 
     fn full_effect(&mut self, e: &Expr) {
         self.check_order(e);
         self.effect(e);
+        self.all_rechecked();
+    }
+
+    /// Every operand the full expression was to read again has been: the
+    /// emission of a call or binary expression always reaches
+    /// `read_before`, and anything else is a bug that must not pass.
+    fn all_rechecked(&mut self) {
+        if !std::mem::take(&mut self.rechecks).is_empty() {
+            self.refuse("an operand to read again was not emitted (Achates bug)");
+        }
     }
 
     /// Declares the parameter `p`, the `i`th, under a name not in `used`,

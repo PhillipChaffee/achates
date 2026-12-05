@@ -214,9 +214,13 @@ impl FnEmitter<'_> {
         args: &[Expr],
         direct: Option<&str>,
     ) -> String {
+        let before = self.read_before(e);
         if let Some(name) = direct
             && matches!(&callee.kind, ExprKind::Cast { operand, .. } if matches!(operand.kind, ExprKind::Func { builtin: true, .. }))
         {
+            if !before.is_empty() {
+                return self.refuse("a compiler builtin whose operands C does not sequence");
+            }
             return self.builtin(e, name, args);
         }
         if self.in_static {
@@ -243,6 +247,7 @@ impl FnEmitter<'_> {
             None => Some(self.indirect(callee, &sig)),
         };
         let (fixed, values) = self.arguments(args, &sig);
+        self.read_after(before);
         let Some(head) = head else {
             return "default".into();
         };

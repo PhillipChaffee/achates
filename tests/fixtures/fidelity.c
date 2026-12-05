@@ -571,6 +571,26 @@ ll t_order_indirect_readers(void) {
     int x = 5;
     return order_fns[0](&x, 1, 2) * 100 + order_fns[1](&x, 3, 4);
 }
+/* An operand that only reads, beside a call through a pointer whose body
+ * may write what it reads: C reads it before that body or after it. The
+ * model reads it before every operand and after them, and goes on when the
+ * two agree or stops when the call changed it. */
+struct order_box { int v; int (*step)(struct order_box *); };
+static int order_keep(struct order_box *b) { return b->v * 2; }
+static int order_bump(struct order_box *b) { return ++b->v; }
+static int order_mix(int a, int b) { return a * 100 + b; }
+ll t_order_reread_kept(void) {
+    struct order_box b = {4, order_keep};
+    return order_mix(b.v, b.step(&b));
+}
+ll t_order_reread_binary(void) {
+    struct order_box b = {3, order_keep};
+    return b.step(&b) - b.v;
+}
+ll t_order_reread_changed(void) {
+    struct order_box b = {4, order_bump};
+    return order_mix(b.v, b.step(&b));
+}
 /* The model keeps no NaN payload or sign, so it cannot give a NaN's bytes. */
 ll t_nan_bytes(void) {
     volatile double zero = 0.0;

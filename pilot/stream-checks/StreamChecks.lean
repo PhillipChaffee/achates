@@ -58,9 +58,6 @@ instance : Stream.Ext.Stream_Stream_lavf_c_seek := ⟨fun _ _ => notReached "lav
 instance : Stream.Ext.Stream_Stream_slice_c_fill_buffer := ⟨fun _ _ _ => notReached "slice"⟩
 instance : Stream.Ext.Stream_Stream_slice_c_get_size := ⟨fun _ => notReached "slice"⟩
 instance : Stream.Ext.Stream_Stream_slice_c_seek := ⟨fun _ _ => notReached "slice"⟩
-/-- `stream_seek_unbuffered` is not emitted; the scenario seeks within the buffer. -/
-instance : Stream.Ext.Stream_Stream_c_stream_seek_unbuffered :=
-  ⟨fun _ _ => notReached "stream_seek_unbuffered"⟩
 
 /-- mpv's `mp_cancel_test`: false for a stream without a cancel object. -/
 instance : Stream.Ext.mp_cancel_test :=

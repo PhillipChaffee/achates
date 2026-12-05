@@ -42,14 +42,14 @@
 ../.mpv/stream/stream.c:688 stream_skip_read: emitted
 ../.mpv/stream/stream.c:707 stream_drop_buffers: emitted
 ../.mpv/stream/stream.c:718 stream_rebase_position: emitted
-../.mpv/stream/stream.c:725 stream_seek_unbuffered: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/stream/stream.c:725 stream_seek_unbuffered: emitted
 ../.mpv/stream/stream.c:753 stream_seek: emitted
 ../.mpv/stream/stream.c:791 stream_seek_skip: emitted
 ../.mpv/stream/stream.c:803 stream_control: emitted
 ../.mpv/stream/stream.c:809 stream_get_size: emitted
 ../.mpv/stream/stream.c:814 free_stream: emitted
 ../.mpv/stream/stream.c:827 stream_skip_bom: emitted
-../.mpv/stream/stream.c:852 stream_read_complete: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/stream/stream.c:852 stream_read_complete: emitted
 ../.mpv/stream/stream.c:894 stream_read_file: emitted
 ../.mpv/stream/stream.c:901 stream_read_file2: emitted
 ../.mpv/stream/stream.c:916 stream_get_proto_list: emitted
@@ -128,7 +128,7 @@
 Selected functions, emitted of total, per file:
      4 / 4    ../.mpv/stream/cookies.c
      7 / 9    ../.mpv/stream/network.c
-    33 / 36   ../.mpv/stream/stream.c
+    35 / 36   ../.mpv/stream/stream.c
      8 / 8    ../.mpv/stream/stream_aes_ctr.c
      1 / 1    ../.mpv/stream/stream_avdevice.c
      4 / 4    ../.mpv/stream/stream_bstr.c
@@ -143,7 +143,7 @@ Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/stream/stream_mpv.c
      1 / 1    ../.mpv/stream/stream_null.c
      5 / 6    ../.mpv/stream/stream_slice.c
-   102 / 109  total
+   104 / 109  total
 
 Header functions, emitted of total, per file:
     12 / 12   ../.mpv/misc/bstr.h
@@ -155,8 +155,8 @@ Header functions, emitted of total, per file:
 Emitted without taking any selection function as a parameter: 72
 
 Reasons a function was not emitted, by number of functions:
-     3  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
      3  object `demux_conf` is defined outside the selection
+     1  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
      1  object `m_option_type_byte_size` is defined outside the selection
      1  object `mp_network_conf`: object `m_option_type_string_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_string` is defined outside the selection; object `m_option_type_bool` is defined outside the selection; object `m_option_type_double` is defined outside the selection
      1  object `mp_null_log` is defined outside the selection
@@ -164,27 +164,28 @@ Reasons a function was not emitted, by number of functions:
      1  object `stream_lavf_conf`: object `m_option_type_keyvalue_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value)
 
 Assumptions, by number of emitted functions that rest on them:
-    60  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
-    45  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+    62  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
+    49  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
     10  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
      1  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
 
 Modelled functions, by number of emitted functions that depend on them:
-    43  ta_free
-    39  ta_dbg_set_loc
-    33  __assert_fail
-    26  memcpy
-    26  ta_alloc_size
+    45  ta_free
+    43  ta_dbg_set_loc
+    35  __assert_fail
+    32  memcpy
+    32  ta_alloc_size
     23  strlen
-    17  abort
+    20  abort
     14  ta_xstrdup
     12  ta_xstrndup
+    10  ta_xrealloc_size
      9  ta_zalloc_size
+     5  memset
      5  strcmp
      5  ta_calc_array_size
      5  ta_calc_prealloc_elems
      5  ta_get_size
-     5  ta_xrealloc_size
      4  memcmp
      3  strchr
      3  strncmp
@@ -194,18 +195,25 @@ Modelled functions, by number of emitted functions that depend on them:
      1  ta_steal_
 
 Functions taken as parameters, by number of emitted functions that depend on them:
-    40  mp_msg
-    29  mp_cancel_test
-    21  mp_round_next_power_of_2
-    19  Stream.Stream_aes_ctr_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
-    19  Stream.Stream_bstr_c.bs_fill_buffer (in the selection: not emitted, or in a call cycle across files)
-    19  Stream.Stream_cb_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
-    19  Stream.Stream_concat_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
-    19  Stream.Stream_file_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
-    19  Stream.Stream_file_c.write_buffer (in the selection: not emitted, or in a call cycle across files)
-    19  Stream.Stream_lavf_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
-    19  Stream.Stream_lavf_c.write_buffer (in the selection: not emitted, or in a call cycle across files)
-    19  Stream.Stream_slice_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    42  mp_msg
+    31  mp_cancel_test
+    27  mp_round_next_power_of_2
+    24  Stream.Stream_aes_ctr_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    24  Stream.Stream_bstr_c.bs_fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    24  Stream.Stream_cb_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    24  Stream.Stream_concat_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    24  Stream.Stream_file_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    24  Stream.Stream_file_c.write_buffer (in the selection: not emitted, or in a call cycle across files)
+    24  Stream.Stream_lavf_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    24  Stream.Stream_lavf_c.write_buffer (in the selection: not emitted, or in a call cycle across files)
+    24  Stream.Stream_slice_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_aes_ctr_c.get_size (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_bstr_c.bs_get_size (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_cb_c.get_size (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_concat_c.get_size (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_file_c.get_size (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_lavf_c.get_size (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_slice_c.get_size (in the selection: not emitted, or in a call cycle across files)
     12  Stream.Stream_aes_ctr_c.priv_destructor (in the selection: not emitted, or in a call cycle across files)
     12  Stream.Stream_aes_ctr_c.s_close (in the selection: not emitted, or in a call cycle across files)
     12  Stream.Stream_cb_c.s_close (in the selection: not emitted, or in a call cycle across files)
@@ -215,27 +223,18 @@ Functions taken as parameters, by number of emitted functions that depend on the
     12  Stream.Stream_slice_c.s_close (in the selection: not emitted, or in a call cycle across files)
     11  Stream.Stream_c.stream_create_instance (in the selection: not emitted, or in a call cycle across files)
     11  mp_log_new
-     8  Stream.Stream_aes_ctr_c.seek (in the selection: not emitted, or in a call cycle across files)
-     8  Stream.Stream_bstr_c.bs_seek (in the selection: not emitted, or in a call cycle across files)
-     8  Stream.Stream_c.stream_seek_unbuffered (in the selection: not emitted, or in a call cycle across files)
-     8  Stream.Stream_cb_c.seek (in the selection: not emitted, or in a call cycle across files)
-     8  Stream.Stream_concat_c.seek (in the selection: not emitted, or in a call cycle across files)
-     8  Stream.Stream_file_c.seek (in the selection: not emitted, or in a call cycle across files)
-     8  Stream.Stream_lavf_c.seek (in the selection: not emitted, or in a call cycle across files)
-     8  Stream.Stream_slice_c.seek (in the selection: not emitted, or in a call cycle across files)
-     6  Stream.Stream_aes_ctr_c.get_size (in the selection: not emitted, or in a call cycle across files)
-     6  Stream.Stream_bstr_c.bs_get_size (in the selection: not emitted, or in a call cycle across files)
-     6  Stream.Stream_cb_c.get_size (in the selection: not emitted, or in a call cycle across files)
-     6  Stream.Stream_concat_c.get_size (in the selection: not emitted, or in a call cycle across files)
-     6  Stream.Stream_file_c.get_size (in the selection: not emitted, or in a call cycle across files)
-     6  Stream.Stream_lavf_c.get_size (in the selection: not emitted, or in a call cycle across files)
-     6  Stream.Stream_slice_c.get_size (in the selection: not emitted, or in a call cycle across files)
+     9  Stream.Stream_aes_ctr_c.seek (in the selection: not emitted, or in a call cycle across files)
+     9  Stream.Stream_bstr_c.bs_seek (in the selection: not emitted, or in a call cycle across files)
+     9  Stream.Stream_cb_c.seek (in the selection: not emitted, or in a call cycle across files)
+     9  Stream.Stream_concat_c.seek (in the selection: not emitted, or in a call cycle across files)
+     9  Stream.Stream_file_c.seek (in the selection: not emitted, or in a call cycle across files)
+     9  Stream.Stream_lavf_c.seek (in the selection: not emitted, or in a call cycle across files)
+     9  Stream.Stream_slice_c.seek (in the selection: not emitted, or in a call cycle across files)
      6  bstrcmp
      6  mp_split_proto
      5  av_free
      5  bstrcasecmp
      4  bstr_eatstart
-     4  stream_read_complete (in the selection: not emitted, or in a call cycle across files)
      3  Stream.Stream_lavf_c.get_safe_protocols (in the selection: not emitted, or in a call cycle across files)
      3  Stream.Stream_lavf_c.get_unsafe_protocols (in the selection: not emitted, or in a call cycle across files)
      3  av_opt_get

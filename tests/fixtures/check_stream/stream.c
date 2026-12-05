@@ -162,8 +162,8 @@ int through_outside(int x)
 
 static int two(int *p) { return *p = 2; }
 
-/* The emitter refuses this: C does not say which operand is read first. */
-int unsequenced(int *p) { return *p + two(p); }
+/* The emitter refuses this: C does not say which call runs first. */
+int unsequenced(int *p) { return two(p) * 10 + two(p); }
 
 /* Reaches a function of the selection that is not emitted. */
 int calls_refused(int x)

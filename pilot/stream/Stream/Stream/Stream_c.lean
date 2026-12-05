@@ -1133,11 +1133,111 @@ def stream_rebase_position [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : N
   Mem.store t1 t2
   pure ()
 
+/-- C function `stream_get_size`, ../.mpv/stream/stream.c:809.
+-/
+def stream_get_size [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_slice_c_get_size] (fuel : Nat) (s : Ptr) : M I64 := do
+  let mut s_v : Ptr := s
+  let t1 : Ptr ← Ptr.add s_v 1 32
+  let t2 : Ptr ← Mem.load Ptr t1
+  let mut t6 : I64 := default
+  if (t2 != Ptr.null) then
+    let t3 : Ptr ← Ptr.add s_v 1 32
+    let t4 : Ptr ← Mem.load Ptr t3
+    let t5 : I64 ← (match t4 with
+      | Ptr.fn "Stream.Stream_aes_ctr_c.get_size" => Ext.Stream_Stream_aes_ctr_c_get_size.call s_v
+      | Ptr.fn "Stream.Stream_bstr_c.bs_get_size" => Ext.Stream_Stream_bstr_c_bs_get_size.call s_v
+      | Ptr.fn "Stream.Stream_cb_c.get_size" => Ext.Stream_Stream_cb_c_get_size.call s_v
+      | Ptr.fn "Stream.Stream_concat_c.get_size" => Ext.Stream_Stream_concat_c_get_size.call s_v
+      | Ptr.fn "Stream.Stream_file_c.get_size" => Ext.Stream_Stream_file_c_get_size.call s_v
+      | Ptr.fn "Stream.Stream_lavf_c.get_size" => Ext.Stream_Stream_lavf_c_get_size.call s_v
+      | Ptr.fn "Stream.Stream_slice_c.get_size" => Ext.Stream_Stream_slice_c_get_size.call s_v
+      | Ptr.null => ub "call through a null pointer"
+      | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+    t6 := t5
+  else
+    t6 := (SInt.toS 64 (SInt.ofInt 32 (-1)))
+  return t6
+
+/-- C function `stream_seek_unbuffered`, ../.mpv/stream/stream.c:725.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
+-/
+def stream_seek_unbuffered [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (newpos : I64) : M Bool := do
+  let mut s_v : Ptr := s
+  let mut newpos_v : I64 := newpos
+  let t1 : Ptr ← Ptr.add s_v 1 56
+  let t2 : I64 ← Mem.load I64 t1
+  if (newpos_v != t2) then
+    let t3 : Ptr ← Ptr.add s_v 1 152
+    let t4 : Ptr ← Mem.load Ptr t3
+    let t5 : Ptr ← Ptr.add s_v 1 56
+    let t6 : I64 ← Mem.load I64 t5
+    Ext.mp_msg.call t4 (5 : I32) Statics.str_191 [(VArg.sint "long" t6), (VArg.sint "long" newpos_v)]
+    let t7 : Ptr ← Ptr.add s_v 1 184
+    let t8 : U64 ← Mem.load U64 t7
+    let t9 : U64 := (t8 + 1)
+    Mem.store t7 t9
+    let t10 : Ptr ← Ptr.add s_v 1 56
+    let t11 : I64 ← Mem.load I64 t10
+    let mut t14 : Bool := false
+    if (decide (newpos_v > t11)) then
+      let t12 : Ptr ← Ptr.add s_v 1 144
+      let t13 : Nat ← Mem.loadBits t12 1 1
+      t14 := (!(t13 != 0))
+    if t14 then
+      let t15 : Ptr ← Ptr.add s_v 1 152
+      let t16 : Ptr ← Mem.load Ptr t15
+      Ext.mp_msg.call t16 (1 : I32) Statics.str_192 []
+      return ((0 : I32) != 0)
+    let t17 : Ptr ← Ptr.add s_v 1 56
+    let t18 : I64 ← Mem.load I64 t17
+    let mut t21 : Bool := false
+    if (decide (newpos_v < t18)) then
+      let t19 : Ptr ← Ptr.add s_v 1 144
+      let t20 : Nat ← Mem.loadBits t19 1 1
+      t21 := (!(t20 != 0))
+    if t21 then
+      let t22 : Ptr ← Ptr.add s_v 1 152
+      let t23 : Ptr ← Mem.load Ptr t22
+      Ext.mp_msg.call t23 (1 : I32) Statics.str_193 []
+      return ((0 : I32) != 0)
+    let t24 : Ptr ← Ptr.add s_v 1 24
+    let t25 : Ptr ← Mem.load Ptr t24
+    let t26 : I32 ← (match t25 with
+      | Ptr.fn "Stream.Stream_aes_ctr_c.seek" => Ext.Stream_Stream_aes_ctr_c_seek.call s_v newpos_v
+      | Ptr.fn "Stream.Stream_bstr_c.bs_seek" => Ext.Stream_Stream_bstr_c_bs_seek.call s_v newpos_v
+      | Ptr.fn "Stream.Stream_cb_c.seek" => Ext.Stream_Stream_cb_c_seek.call s_v newpos_v
+      | Ptr.fn "Stream.Stream_concat_c.seek" => Ext.Stream_Stream_concat_c_seek.call s_v newpos_v
+      | Ptr.fn "Stream.Stream_file_c.seek" => Ext.Stream_Stream_file_c_seek.call s_v newpos_v
+      | Ptr.fn "Stream.Stream_lavf_c.seek" => Ext.Stream_Stream_lavf_c_seek.call s_v newpos_v
+      | Ptr.fn "Stream.Stream_slice_c.seek" => Ext.Stream_Stream_slice_c_seek.call s_v newpos_v
+      | Ptr.null => ub "call through a null pointer"
+      | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+    if (decide (t26 ≤ (0 : I32))) then
+      let t27 : Ptr ← Ptr.add s_v 1 168
+      let t28 : Ptr ← Mem.load Ptr t27
+      let t29 : Bool ← Ext.mp_cancel_test.call t28
+      let mut level_1 : I32 := (if ((SInt.ofBool 32 t29) != 0) then (5 : I32) else (1 : I32))
+      let t30 : Ptr ← Ptr.add s_v 1 152
+      let t31 : Ptr ← Mem.load Ptr t30
+      let t32 : Ptr ← Ptr.add s_v 1 152
+      let t33 : Ptr ← Mem.load Ptr t32
+      let t34 : I64 ← Stream.Stream_c.stream_get_size fuel s_v
+      let t35 : Ptr ← Ptr.add s_v 1 152
+      let t36 : Ptr ← Mem.load Ptr t35
+      if t36 != t31 then unsupported "operands C does not sequence: a call changed what another operand reads"
+      Ext.mp_msg.call t33 level_1 Statics.str_194 [(VArg.sint "long long" (SInt.toS 64 newpos_v)), (VArg.sint "long long" (SInt.toS 64 t34))]
+      return ((0 : I32) != 0)
+    Stream.Stream_c.stream_drop_buffers fuel s_v
+    let t37 : Ptr ← Ptr.add s_v 1 56
+    Mem.store t37 newpos_v
+  return ((1 : I32) != 0)
+
 /-- C function `stream_seek`, ../.mpv/stream/stream.c:753.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def stream_seek [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_c_stream_seek_unbuffered] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (pos : I64) : M Bool := do
+def stream_seek [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (pos : I64) : M Bool := do
   let mut s_v : Ptr := s
   let mut pos_v : I64 := pos
   let t1 : Ptr ← Ptr.add s_v 1 152
@@ -1237,14 +1337,14 @@ def stream_seek [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes
     let t55 : I64 ← SInt.sub pos_v t54
     let t56 : Bool ← Stream.Stream_c.stream_skip_read fuel s_v t55
     return t56
-  let t57 : Bool ← Ext.Stream_Stream_c_stream_seek_unbuffered.call s_v pos_v
+  let t57 : Bool ← Stream.Stream_c.stream_seek_unbuffered fuel s_v pos_v
   return t57
 
 /-- C function `stream_seek_skip`, ../.mpv/stream/stream.c:791.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def stream_seek_skip [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_c_stream_seek_unbuffered] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (pos : I64) : M Bool := do
+def stream_seek_skip [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (pos : I64) : M Bool := do
   let mut s_v : Ptr := s
   let mut pos_v : I64 := pos
   let t1 : I64 ← Stream.Stream_h.stream_tell fuel s_v
@@ -1283,37 +1383,12 @@ def stream_control [Adjacency] [Ext.Stream_Stream_lavf_c_control] (fuel : Nat) (
     t6 := (SInt.ofInt 32 (-1))
   return t6
 
-/-- C function `stream_get_size`, ../.mpv/stream/stream.c:809.
--/
-def stream_get_size [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_slice_c_get_size] (fuel : Nat) (s : Ptr) : M I64 := do
-  let mut s_v : Ptr := s
-  let t1 : Ptr ← Ptr.add s_v 1 32
-  let t2 : Ptr ← Mem.load Ptr t1
-  let mut t6 : I64 := default
-  if (t2 != Ptr.null) then
-    let t3 : Ptr ← Ptr.add s_v 1 32
-    let t4 : Ptr ← Mem.load Ptr t3
-    let t5 : I64 ← (match t4 with
-      | Ptr.fn "Stream.Stream_aes_ctr_c.get_size" => Ext.Stream_Stream_aes_ctr_c_get_size.call s_v
-      | Ptr.fn "Stream.Stream_bstr_c.bs_get_size" => Ext.Stream_Stream_bstr_c_bs_get_size.call s_v
-      | Ptr.fn "Stream.Stream_cb_c.get_size" => Ext.Stream_Stream_cb_c_get_size.call s_v
-      | Ptr.fn "Stream.Stream_concat_c.get_size" => Ext.Stream_Stream_concat_c_get_size.call s_v
-      | Ptr.fn "Stream.Stream_file_c.get_size" => Ext.Stream_Stream_file_c_get_size.call s_v
-      | Ptr.fn "Stream.Stream_lavf_c.get_size" => Ext.Stream_Stream_lavf_c_get_size.call s_v
-      | Ptr.fn "Stream.Stream_slice_c.get_size" => Ext.Stream_Stream_slice_c_get_size.call s_v
-      | Ptr.null => ub "call through a null pointer"
-      | _ => unsupported "call through a pointer to a function the selection does not know with this type")
-    t6 := t5
-  else
-    t6 := (SInt.toS 64 (SInt.ofInt 32 (-1)))
-  return t6
-
 /-- C function `stream_skip_bom`, ../.mpv/stream/stream.c:827.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def stream_skip_bom [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_c_stream_seek_unbuffered] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) : M I32 := do
+def stream_skip_bom [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) : M I32 := do
   let buf_1 ← Mem.alloca 4 1
   let data_3 ← Mem.alloca 16 8
   let result : I32 ← (do
@@ -1347,10 +1422,148 @@ def stream_skip_bom [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream
   Mem.popFrame [buf_1, data_3]
   pure result
 
-/-- C function `stream_read_file2`, ../.mpv/stream/stream.c:901.
+/-- C function `stream_read_complete`, ../.mpv/stream/stream.c:852.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def stream_read_file2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.stream_read_complete] (fuel : Nat) (filename : Ptr) (talloc_ctx : Ptr) (flags : I32) (global : Ptr) (max_size : I32) : M Agg := do
+def stream_read_complete [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (talloc_ctx : Ptr) (max_size : I32) : M Agg := do
+  let bufsize_1 ← Mem.alloca 4 4
+  let cl5 ← Mem.alloca 16 8
+  let cl16 ← Mem.alloca 16 8
+  let cl42 ← Mem.alloca 16 8
+  let cl61 ← Mem.alloca 16 8
+  let result : Agg ← (do
+    let mut s_v : Ptr := s
+    let mut talloc_ctx_v : Ptr := talloc_ctx
+    let mut max_size_v : I32 := max_size
+    let mut t2 : Bool := true
+    if !(decide (max_size_v < (0 : I32))) then
+      let t1 : I32 ← SInt.sub (2147483647 : I32) (1 : I32)
+      t2 := (decide (max_size_v > t1))
+    if t2 then
+      Libc.abort
+    let t3 : Ptr ← Ptr.add s_v 1 144
+    let t4 : Nat ← Mem.loadBits t3 5 1
+    if (t4 != 0) then
+      Mem.undefine cl5 16
+      Mem.store cl5 Ptr.null
+      let t6 : Ptr ← Ptr.add cl5 1 8
+      Mem.store t6 (SInt.toU 64 (0 : I32))
+      let t7 : Agg ← Mem.loadAgg cl5 16 8
+      return t7
+    Mem.undefine bufsize_1 4
+    let mut total_read_2 : I32 := (0 : I32)
+    let mut padding_3 : I32 := (1 : I32)
+    let mut buf_4 : Ptr := Ptr.null
+    let t8 : I64 ← Stream.Stream_h.stream_tell fuel s_v
+    let t9 : I64 ← Stream.Stream_c.stream_get_size fuel s_v
+    let t10 : I64 ← Stream.Stream_h.stream_tell fuel s_v
+    let t11 : I64 ← SInt.sub t9 t10
+    let t12 : I64 ← Stream.Stream_h.stream_tell fuel s_v
+    if t12 != t8 then unsupported "operands C does not sequence: a call changed what another operand reads"
+    let mut size_5 : I64 := t11
+    let mut t15 : Bool := false
+    if (decide (size_5 > (SInt.toS 64 max_size_v))) then
+      let t13 : Ptr ← Ptr.add s_v 1 145
+      let t14 : Nat ← Mem.loadBits t13 0 1
+      t15 := (!(t14 != 0))
+    if t15 then
+      Mem.undefine cl16 16
+      Mem.store cl16 Ptr.null
+      let t17 : Ptr ← Ptr.add cl16 1 8
+      Mem.store t17 (SInt.toU 64 (0 : I32))
+      let t18 : Agg ← Mem.loadAgg cl16 16 8
+      return t18
+    if (decide (size_5 > (SInt.toS 64 (0 : I32)))) then
+      let t19 : I64 ← SInt.add size_5 (SInt.toS 64 padding_3)
+      let t20 : I32 := (SInt.toS 32 t19)
+      Mem.store bufsize_1 t20
+    else
+      let t21 : I32 := (1000 : I32)
+      Mem.store bufsize_1 t21
+    let t22 : Ptr ← Ptr.add s_v 1 145
+    let t23 : Nat ← Mem.loadBits t22 0 1
+    if (t23 != 0) then
+      let t24 : I32 ← Mem.load I32 bufsize_1
+      let t25 : I32 ← SInt.add max_size_v padding_3
+      let mut t28 : I32 := default
+      if (decide (t24 > t25)) then
+        let t26 : I32 ← SInt.add max_size_v padding_3
+        t28 := t26
+      else
+        let t27 : I32 ← Mem.load I32 bufsize_1
+        t28 := t27
+      Mem.store bufsize_1 t28
+    for _ in Fuel.mk fuel do
+      if !((1 : I32) != 0) then break
+      let t29 : I32 ← Mem.load I32 bufsize_1
+      let t30 : Ptr ← Talloc.ta_xrealloc_size talloc_ctx_v buf_4 (SInt.toU 64 t29)
+      let t31 : Ptr ← Talloc.ta_dbg_set_loc t30 Statics.str_199
+      buf_4 := t31
+      let t32 : Ptr ← Ptr.add buf_4 1 (SInt.toInt total_read_2)
+      let t33 : I32 ← Mem.load I32 bufsize_1
+      let t34 : I32 ← SInt.sub t33 total_read_2
+      let t35 : I32 ← Stream.Stream_c.stream_read fuel s_v t32 t34
+      let mut readsize_6 : I32 := t35
+      let t36 : I32 ← SInt.add total_read_2 readsize_6
+      total_read_2 := t36
+      let mut t39 : Bool := false
+      if (decide (total_read_2 ≥ max_size_v)) then
+        let t37 : Ptr ← Ptr.add s_v 1 145
+        let t38 : Nat ← Mem.loadBits t37 0 1
+        t39 := ((SInt.ofBool 32 (t38 != 0)) != 0)
+      if t39 then
+        total_read_2 := max_size_v
+        break
+      let t40 : I32 ← Mem.load I32 bufsize_1
+      if (decide (total_read_2 < t40)) then
+        break
+      let t41 : I32 ← Mem.load I32 bufsize_1
+      if (decide (t41 > max_size_v)) then
+        Talloc.ta_free buf_4
+        Mem.undefine cl42 16
+        Mem.store cl42 Ptr.null
+        let t43 : Ptr ← Ptr.add cl42 1 8
+        Mem.store t43 (SInt.toU 64 (0 : I32))
+        let t44 : Agg ← Mem.loadAgg cl42 16 8
+        return t44
+      let t45 : I32 ← Mem.load I32 bufsize_1
+      let t46 : I32 ← Mem.load I32 bufsize_1
+      let t47 : I32 ← SInt.shr t46 (SInt.toInt (1 : I32))
+      let t48 : I32 ← SInt.add t45 t47
+      let t49 : I32 ← SInt.add max_size_v padding_3
+      let mut t55 : I32 := default
+      if (decide (t48 > t49)) then
+        let t50 : I32 ← SInt.add max_size_v padding_3
+        t55 := t50
+      else
+        let t51 : I32 ← Mem.load I32 bufsize_1
+        let t52 : I32 ← Mem.load I32 bufsize_1
+        let t53 : I32 ← SInt.shr t52 (SInt.toInt (1 : I32))
+        let t54 : I32 ← SInt.add t51 t53
+        t55 := t54
+      Mem.store bufsize_1 t55
+    let t56 : I32 ← SInt.add total_read_2 padding_3
+    let t57 : Ptr ← Talloc.ta_xrealloc_size talloc_ctx_v buf_4 (SInt.toU 64 t56)
+    let t58 : Ptr ← Talloc.ta_dbg_set_loc t57 Statics.str_200
+    buf_4 := t58
+    let t59 : Ptr ← Ptr.add buf_4 1 (SInt.toInt total_read_2)
+    let t60 : Ptr ← Libc.memset t59 (0 : I32) (SInt.toU 64 padding_3)
+    Mem.undefine cl61 16
+    Mem.store cl61 buf_4
+    let t62 : Ptr ← Ptr.add cl61 1 8
+    Mem.store t62 (SInt.toU 64 total_read_2)
+    let t63 : Agg ← Mem.loadAgg cl61 16 8
+    return t63
+    : M Agg)
+  Mem.popFrame [bufsize_1, cl5, cl16, cl42, cl61]
+  pure result
+
+/-- C function `stream_read_file2`, ../.mpv/stream/stream.c:901.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
+-/
+def stream_read_file2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (filename : Ptr) (talloc_ctx : Ptr) (flags : I32) (global : Ptr) (max_size : I32) : M Agg := do
   let res_1 ← Mem.alloca 16 8
   let result : Agg ← (do
     let mut filename_v : Ptr := filename
@@ -1371,7 +1584,7 @@ def stream_read_file2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] 
         let t6 : Ptr ← Mem.load Ptr t5
         Ext.mp_msg.call t6 (1 : I32) Statics.str_201 [(VArg.ptr "const char" filename_v)]
       else
-        let t7 : Agg ← Ext.stream_read_complete.call s_2 talloc_ctx_v max_size_v
+        let t7 : Agg ← Stream.Stream_c.stream_read_complete fuel s_2 talloc_ctx_v max_size_v
         Mem.storeAgg res_1 t7 8
     Stream.Stream_c.free_stream fuel s_2
     let t8 : Agg ← Mem.loadAgg res_1 16 8
@@ -1381,9 +1594,10 @@ def stream_read_file2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] 
   pure result
 
 /-- C function `stream_read_file`, ../.mpv/stream/stream.c:894.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def stream_read_file [Adjacency] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.stream_read_complete] (fuel : Nat) (filename : Ptr) (talloc_ctx : Ptr) (global : Ptr) (max_size : I32) : M Agg := do
+def stream_read_file [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (filename : Ptr) (talloc_ctx : Ptr) (global : Ptr) (max_size : I32) : M Agg := do
   let mut filename_v : Ptr := filename
   let mut talloc_ctx_v : Ptr := talloc_ctx
   let mut global_v : Ptr := global
