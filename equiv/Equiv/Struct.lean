@@ -535,8 +535,15 @@ partial def onlyApplied (x : Expr) (e : Expr) : Bool :=
     | .mdata _ b | .proj _ _ b => onlyApplied x b
     | _ => false
 
+/-- Whether `e` branches: an `if`, or a join point of its own. The code of
+a join point that does not branch costs less copied into both branches
+than kept (`close_f`'s `pure ()`: 7K heartbeats). -/
+def branches (e : Expr) : Bool :=
+  (e.find? fun e => e.isAppOf ``ite || e.isAppOf ``dite ||
+    (e.isLet && e.letValue!.consumeMData.isLambda)).isSome
+
 /-- `e` with each join point (`let jp := fun x => ..; b`, where `b` only
-calls `jp`) written `JP (fun x => ..) (fun jp => b)`. -/
+calls `jp`) whose code branches written `JP (fun x => ..) (fun jp => b)`. -/
 partial def hideJPs (e : Expr) : MetaM Expr := do
   if (e.find? (·.isLet)).isNone then return e
   match e with
@@ -544,7 +551,7 @@ partial def hideJPs (e : Expr) : MetaM Expr := do
     let v' ← hideJPs v
     let jp? ← withLocalDeclD n t fun x => do
       let bx := b.instantiate1 x
-      unless v.consumeMData.isLambda && onlyApplied x bx do return none
+      unless v.consumeMData.isLambda && branches v && onlyApplied x bx do return none
       return some (← mkAppM ``Equiv.JP #[v', ← mkLambdaFVars #[x] (← hideJPs bx)])
     if let some e' := jp? then return e'
     withLetDecl n t v' fun x => do mkLetFVars #[x] (← hideJPs (b.instantiate1 x))
@@ -671,7 +678,10 @@ partial def rustCanon (e : Expr) : Expr :=
   e.replace fun t => (rustCanonStep? t).map fun r => mkAppN r.getAppFn (r.getAppArgs.map rustCanon)
 
 /-- The goal `g` with its hypotheses and target in the forms `rustCanon`
-gives, or `none` when they are in them already. -/
+gives, in every place, implicit arguments and instances included, which
+`simp` does not rewrite (so that `omega` sees one atom for a length or a
+width written two ways), or `none` when they are in them already. Each
+change is a definitional one. -/
 def rustCanonGoal (g : MVarId) : MetaM (Option MVarId) := g.withContext do
   let mut g := g
   let mut changed := false
@@ -688,17 +698,6 @@ def rustCanonGoal (g : MVarId) : MetaM (Option MVarId) := g.withContext do
     g ← g.replaceTargetDefEq t'
     changed := true
   return if changed then some g else none
-
-/-- The goal and the hypotheses in the forms `rustCanon` gives, in every
-place, implicit arguments and instances included, which `simp` does not
-rewrite: a condition of the C side and the same condition of the port are
-then one term to `simp`, which then decides the port's `if` with the C
-side's hypothesis, and to `simp_all`, which finds two branch conditions
-that contradict; and `omega` sees one atom for a length written two ways.
-Each change is a definitional one. Fails when there is none. -/
-elab "rust_canon" : tactic => withMainContext do
-  let some g ← rustCanonGoal (← getMainGoal) | throwError "rust_canon: nothing to rewrite"
-  replaceMainGoal [g]
 
 /-- The goals of a conjunction as written, without unfolding a definition
 whose body is one (`UnchangedIn`). -/
@@ -1176,7 +1175,10 @@ macro_rules
   | `(tactic| equiv_struct [$xs,*]) => `(tactic| (
       refine ⟨0, fun _ _ => ?_⟩
       simp -zeta only [$xs,*, Equiv.CStrField, Equiv.optCStrField_iff, Equiv.BytesField,
-        Equiv.WholeRegion, Equiv.BstrField, Int.reduceAdd] at *
+        Equiv.WholeRegion, Equiv.BstrField, Int.reduceAdd, Aeneas.Std.massert,
+        Aeneas.Std.UScalar.wrapping_add, Aeneas.Std.UScalar.wrapping_sub,
+        Aeneas.Std.core.num.U32.wrapping_add, Aeneas.Std.core.num.U32.wrapping_sub,
+        Aeneas.Std.core.num.Usize.wrapping_add, Aeneas.Std.core.num.Usize.wrapping_sub] at *
       try c_jp_hide
       try simp only [Equiv.fieldIs_zero, Equiv.bitsAre_zero] at *
       try simp only [Equiv.FieldIs, Equiv.BitsAre] at *
@@ -1218,24 +1220,17 @@ macro_rules
           Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index_mut,
           Aeneas.Std.alloc.vec.Vec.index, Aeneas.Std.core.slice.Slice.copy_from_slice,
           Aeneas.Std.Slice.from_val, Equiv.knownRead, Equiv.agree_ite_ub, Equiv.agree_ite_ub',
-          Equiv.run_add_null, Aeneas.Std.uncurry_apply_pair, Aeneas.Std.massert,
-          Aeneas.Std.UScalar.wrapping_add, Aeneas.Std.UScalar.wrapping_sub,
-          Aeneas.Std.core.num.U32.wrapping_add, Aeneas.Std.core.num.U32.wrapping_sub,
-          Aeneas.Std.core.num.Usize.wrapping_add, Aeneas.Std.core.num.Usize.wrapping_sub,
-          Equiv.decideEq, Equiv.ite_not_eq, BitVec.reduceSignExtend, BitVec.reduceSetWidth,
+          Equiv.run_add_null, Aeneas.Std.uncurry_apply_pair, Equiv.decideEq, Equiv.ite_not_eq, BitVec.reduceSignExtend, BitVec.reduceSetWidth,
           BitVec.signExtend_eq, BitVec.zero_add, BitVec.add_zero,
           implies_true, Bool.false_eq_true, false_implies, or_true, true_or, *,
           Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left',
           and_true, true_and])
-        | rust_canon
         | intro_cond
         | decode_facts
         | proj_mk
         | c_jp_open
         | c_jp_close
-        | (split_c <;> try (exfalso; first
-            | (clear_reads; simp_all; done)
-            | (clear_layout; clear_reads; bv_close)))
+        | (split_c <;> try (exfalso; clear_layout; clear_reads; first | (simp_all; done) | bv_close))
         | mem_if
         | (bstr_case <;> repeat region_obj1)
         | write_bounds
