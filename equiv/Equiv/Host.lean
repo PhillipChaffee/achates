@@ -1,0 +1,627 @@
+import Equiv.Struct
+import Equiv.LoopFrame
+import StreamRec
+
+/-! # The port's outside world
+
+The port of `stream/` reaches everything outside itself (the logger,
+`mp_cancel`, the system calls, libavformat) through one trait, `Host`,
+which Aeneas translates as the structure `rmpv_stream.host.Host`: a
+function that touches the world takes an instance `inst` and a state `h`
+first, and returns the new state after its result. A theorem about such a
+function holds for every world: every type of state `H`, every instance
+and every state.
+
+The C side calls the same functions as parameters (`[Ext.<name>]`). A
+theorem takes, for each one it calls, a contract (a hypothesis) that
+relates the C callee to the world's method: both sides talk to the same
+outside world. Each contract below states:
+
+* what the two answer: on related arguments, where the C callee returns,
+  the world's method returns, and the two results correspond; where the C
+  callee stops at `abort`, the method fails. The contract holds for every
+  state `h` of the world: the C model keeps no state of the world (a
+  callee is a function of its arguments and the memory), so a theorem
+  covers every world that answers each call as a function of the call's
+  arguments. One call with given arguments can get any answer that way,
+  so a function that makes no two calls with the same arguments loses
+  nothing.
+* what the C callee may write in the model's memory: the buffers it is
+  handed, and no other byte. That is what each callee's documentation
+  guarantees of the program's objects. The model has no `errno` (Achates
+  does not model it), and keeps no state of the world in its memory (the
+  kernel's, the logger's, `FFmpeg`'s), as the port keeps it in `h`
+  rather than in its values: a write of those is no write of the model's
+  memory. A C function that reads `errno` after a call gets no contract
+  for `__errno_location`, so it gets no theorem.
+
+The C side's handles of the world's objects (an `AVIOContext *`, a
+`struct mp_cancel *`) and the port's (a number) are related by `names`,
+which a theorem takes for every naming: `names p n` says the C pointer
+`p` and the number `n` name the same object. The C logger (`struct
+mp_log *`) and the port's (`MpLog`, a value) are not related: what
+`mp_msg` answers is nothing.
+
+`mp_msg`'s variadic arguments are related one by one, not through the
+text they print: the C side passes the format and its arguments, the port
+passes the same format's bytes and a slice of `CArg`, and the same format
+with the same arguments prints the same text. -/
+
+namespace Equiv.Host
+open Achates
+
+/-! ## Contracts -/
+
+/-- The port's `CArg` for one variadic argument of the C side: an integer
+of the same width and value, the same bits of a `double`, a string's bytes
+(`%s`, NUL-terminated at the C pointer) or NULL, or a pointer of any value
+(`%p`, which prints an address the port does not have). -/
+def ArgIs (m : Mem) : VArg → rmpv_stream.rmpv_misc.cprintf.CArg → Prop
+  | .sint (w := w) _ v, .Int x => w = 32 ∧ SInt.toInt v = x.val
+  | .uint (w := w) _ v, .UInt x => w = 32 ∧ UInt.toNat v = x.val
+  | .sint (w := w) _ v, .Long x => w = 64 ∧ SInt.toInt v = x.val
+  | .uint (w := w) _ v, .ULong x => w = 64 ∧ UInt.toNat v = x.val
+  | .f64 v, .Double x => v.toBits.toNat = x.val
+  | .ptr _ p, .Str none => p = .null
+  | .ptr _ p, .Str (some s) => IsCStr m p s
+  | .ptr _ _, .Ptr _ => True
+  | _, _ => False
+
+/-- The arguments of a variadic call, one by one (`ArgIs`). -/
+def ArgsAre (m : Mem) : List VArg → List rmpv_stream.rmpv_misc.cprintf.CArg → Prop
+  | [], [] => True
+  | a :: xs, c :: cs => ArgIs m a c ∧ ArgsAre m xs cs
+  | _, _ => False
+
+/-- `mp_msg (log, lev, fmt, ...)` against the world's `mp_msg`: from a
+memory where `fmt` holds the format's bytes and the arguments are the
+port's (`ArgsAre`), the C callee returns where the world's returns, and
+writes no byte of the model's memory. The loggers are not related. -/
+def mpMsg {H L : Type} (f : Ptr → I32 → Ptr → List VArg → M Unit)
+    (g : H → L → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Slice rmpv_stream.rmpv_misc.cprintf.CArg → Aeneas.Std.Result H) : Prop :=
+  ∀ (m : Mem) (h : H) (log : Ptr) (lg : L) (lev : I32) (fmt : Ptr)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (args : List VArg)
+    (cs : Aeneas.Std.Slice rmpv_stream.rmpv_misc.cprintf.CArg),
+    IsCStr m fmt s → ArgsAre m args cs.val →
+    Equal (fun _ m' _ => Unchanged m m') (fun _ => f log lev fmt args) m (g h lg (i32 lev) s cs)
+
+/-- A C pointer and the port's handle of a possibly NULL object: both
+NULL, or `names` relates the pointer and the number. -/
+def Named (names : Ptr → Aeneas.Std.U64 → Prop) (p : Ptr) : Option Aeneas.Std.U64 → Prop
+  | none => p = .null
+  | some n => names p n
+
+/-- `mp_cancel_test (c)` against the world's: the same answer for the
+object both name, and no byte of the model's memory written. -/
+def cancelTest {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M Bool)
+    (g : H → rmpv_stream.cancel.Cancel → Aeneas.Std.Result (Bool × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.cancel.Cancel), Named names c k.ptr →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = r) (fun _ => f c) m (g h k)
+
+/-- `n` bytes at `p` that a callee may write: in a live block, writable,
+aligned to `al`. -/
+def Writable (m : Mem) (p : Ptr) (n al : Nat) : Prop :=
+  ∃ b off, p = .obj b off ∧ AccessOk m b off n al true
+
+/-- `fstat (fd, st)` against the world's: given 144 writable bytes at
+`st` (a `struct stat` of x86-64 glibc), the C callee returns 0 exactly
+where the world's says it succeeded, writes no byte of the model's memory
+but those 144, and on success leaves there `st_mode` (a 32-bit member at
+byte 24) and `st_size` (a 64-bit member at byte 48) as the world's
+returns them. On failure it says nothing of what is in them. -/
+def fstat {H : Type} (f : I32 → Ptr → M I32)
+    (g : H → Aeneas.Std.I32 →
+      Aeneas.Std.Result ((Bool × Aeneas.Std.U32 × Aeneas.Std.I64) × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32) (st : Ptr), Writable m st 144 8 →
+    Equal (fun r m' y => UnchangedIn m m' [(st, 144)] ∧ (y.1.1 = true ↔ r = 0) ∧
+        (y.1.1 = true → FieldIs m' st 24 U32 ⟨y.1.2.1.bv⟩ ∧ FieldIs m' st 48 I64 ⟨y.1.2.2.bv⟩))
+      (fun _ => f fd st) m (g h (i32 fd))
+
+/-- `read (fd, buf, len)` against the world's: from a memory where `buf`
+holds the bytes of the port's buffer `s` and `len` is at most their
+number, the C callee returns what the world's returns (the C `ssize_t` as
+the `int` the C side keeps), writes no byte of the model's memory but the
+`len` bytes at `buf`, and where it returns `n ≥ 0`, leaves at `buf` the
+first `n` bytes of the buffer the world gives back. What it leaves in the
+rest of the `len` bytes is not said. -/
+def read {H : Type} (f : I32 → Ptr → U64 → M I64)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32),
+    Region m buf s.val → SInt.toInt len ≤ (s.length : Int) →
+    Equal (fun r m' y => UnchangedIn m m' [(buf, (SInt.toInt len).toNat)] ∧
+        y.1 = i32 (SInt.toS 32 r) ∧
+        (0 ≤ SInt.toInt r → Region m' buf (y.2.2.val.take (SInt.toInt r).toNat)))
+      (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
+
+/-- `write (fd, buf, len)` against the world's: from a memory where `buf`
+holds the bytes of the port's buffer `s` and `len` is at most their
+number, the C callee returns what the world's returns (the C `ssize_t` as
+the `int` the C side keeps) and writes no byte of the model's memory. -/
+def write {H : Type} (f : I32 → Ptr → U64 → M I64)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32),
+    Region m buf s.val → SInt.toInt len ≤ (s.length : Int) →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 (SInt.toS 32 r))
+      (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
+
+/-- `lseek (fd, off, SEEK_SET)` against the world's `lseek_set`: the same
+result, and no byte of the model's memory written. -/
+def lseekSet {H : Type} (f : I32 → I64 → I32 → M I64)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.I64 → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32) (off : I64),
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f fd off 0) m (g h (i32 fd) (i64 off))
+
+/-- `lseek (fd, 0, SEEK_END)` against the world's `lseek_end`: the same
+result, and no byte of the model's memory written. -/
+def lseekEnd {H : Type} (f : I32 → I64 → I32 → M I64)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32),
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f fd 0 2) m (g h (i32 fd))
+
+/-- `close (fd)` against the world's: the C callee returns where the
+world's returns, and writes no byte of the model's memory. Its result,
+which the C side does not read, is not compared. -/
+def close {H : Type} (f : I32 → M I32) (g : H → Aeneas.Std.I32 → Aeneas.Std.Result H) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32), Equal (fun _ m' _ => Unchanged m m') (fun _ => f fd) m (g h (i32 fd))
+
+/-- `avio_size (s)` against the world's, for the context both name: the
+same result, and no byte of the model's memory written. -/
+def avioSize {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I64)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext), names c k.id →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f c) m (g h k)
+
+/-- `avio_seek (s, off, SEEK_SET)` against the world's, for the context
+both name: the same result, and no byte of the model's memory written. -/
+def avioSeek {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → I64 → I32 → M I64)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.I64 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (off : I64), names c k.id →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f c off 0) m
+      (g h k (i64 off) rmpv_stream.avio.SEEK_SET)
+
+/-- `avio_close (s)` against the world's, for the context both name: the
+same result, and no byte of the model's memory written. -/
+def avioClose {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I32)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext), names c k.id →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 r) (fun _ => f c) m (g h k)
+
+/-- `avio_read_partial (s, buf, size)` against the world's, for the
+context both name, as `read` is against the world's `read`. -/
+def avioReadPartial {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → I32 → M I32)
+    (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
+      Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (buf : Ptr)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32), names c k.id →
+    Region m buf s.val → SInt.toInt len ≤ (s.length : Int) →
+    Equal (fun r m' y => UnchangedIn m m' [(buf, (SInt.toInt len).toNat)] ∧ y.1 = i32 r ∧
+        (0 ≤ SInt.toInt r → Region m' buf (y.2.2.val.take (SInt.toInt r).toNat)))
+      (fun _ => f c buf len) m (g h k s (i32 len))
+
+/-! ## A contract as a step -/
+
+/-- What a contract says of one call: the three ways a C call and the
+world's method agree (`Agree`), the fuel aside. -/
+theorem equal_cases {α β : Type} {R : α → Mem → β → Prop} {c : M α} {m : Mem}
+    {r : Aeneas.Std.Result β} (h : Equal R (fun _ => c) m r) :
+    (∃ a m', c.run m = .ok (a, m') ∧ ∃ b, r = .ok b ∧ R a m' b) ∨
+    (∃ s, c.run m = .error (.ub s)) ∨
+    (∃ e, c.run m = .error e ∧ Stop e ∧ ∃ f, r = .fail f) := by
+  obtain ⟨n, hn⟩ := h
+  rcases hn n (Nat.le_refl n) with h | ⟨e, he, hu⟩ | h
+  · exact .inl h
+  · cases e <;> simp only [Undefined] at hu
+    exact .inr (.inl ⟨_, he⟩)
+  · exact .inr (.inr h)
+
+/-- A C stop at `abort` or a failed `assert` agrees with a Rust failure. -/
+theorem agree_stop {α β : Type} {R : α → Mem → β → Prop} {e : Err} {f : Aeneas.Std.Error}
+    (h : Stop e) : Agree R (.error e) (.fail f) :=
+  .inr (.inr ⟨e, rfl, h, f, rfl⟩)
+
+/-! ## The memory after a call
+
+A callee the contract says writes nothing leaves a memory the proof cannot
+name, only that it is `Unchanged` from the one before. What the C side read
+before the call it reads again after it: each fact below carries one read
+across. -/
+
+theorem unchangedIn_of_unchanged {m m' : Mem} (h : Unchanged m m') (rs : List (Ptr × Nat)) :
+    UnchangedIn m m' rs := by
+  obtain ⟨h1, h2, h3⟩ := h
+  refine ⟨h1, fun i hi => ⟨m.blocks[i], h2 i hi, rfl, rfl, fun _ _ => rfl⟩, h3⟩
+
+theorem addOk_carry {m m' : Mem} (hu : Unchanged m m') {b : Nat} {off : Int} {es : Nat} {i : Int}
+    (h : AddOk m b off es i) : AddOk m' b off es i := by
+  unfold AddOk at h ⊢
+  split at h
+  · rename_i blk hb
+    rw [Loop.unchanged_get hu hb]
+    exact h
+  · exact h.elim
+
+theorem accessOk_carry {m m' : Mem} (hu : Unchanged m m') {b : Nat} {off : Int} {n al : Nat}
+    {w : Bool} (h : AccessOk m b off n al w) : AccessOk m' b off n al w :=
+  Loop.unchanged_access hu h
+
+theorem add_carry {m m' m0 : Mem} (hu : Unchanged m m') {p q : Ptr} {es : Nat} {i : Int}
+    (h : (Ptr.add p es i).run m = .ok (q, m0)) : (Ptr.add p es i).run m' = .ok (q, m') := by
+  obtain ⟨b, off, rfl, rfl, hok⟩ := run_add_ok_obj h
+  exact Loop.u_add hu hok
+
+theorem loadBytes_carry {m m' m0 : Mem} (hu : Unchanged m m') {b : Nat} {off : Int} {n al : Nat}
+    {bs : Array MByte} (h : (Mem.loadBytes (.obj b off) n al).run m = .ok (bs, m0)) :
+    (Mem.loadBytes (.obj b off) n al).run m' = .ok (bs, m') := by
+  rw [run_loadBytes_if] at h
+  split at h
+  · rename_i hok
+    simp only [Except.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -⟩ := h
+    have hok' := Loop.unchanged_access hu hok
+    simp only [run_loadBytes_if, hok', ite_true, bytesAt, Loop.unchanged_blockOf hu hok]
+  · cases h
+
+theorem load_carry {α : Type} [CVal α] {m m' m0 : Mem} (hu : Unchanged m m') {b : Nat}
+    {off : Int} {x : α} (h : (Mem.load α (.obj b off)).run m = .ok (x, m0)) :
+    (Mem.load α (.obj b off)).run m' = .ok (x, m') := by
+  unfold Mem.load at h ⊢
+  simp only [StateT.run, bind, StateT.bind] at h ⊢
+  cases hb : (Mem.loadBytes (.obj b off) (CVal.size α) (CVal.align α)) m with
+  | error e => rw [hb] at h; cases h
+  | ok r =>
+    obtain ⟨bs, m1⟩ := r
+    have hc := loadBytes_carry hu (show (Mem.loadBytes _ _ _).run m = _ from hb)
+    simp only [StateT.run] at hc
+    rw [hb] at h
+    rw [hc]
+    simp only [Except.bind, MonadLift.monadLift, liftM, monadLift] at h ⊢
+    revert h
+    cases CVal.decode (α := α) bs <;>
+      simp (config := { contextual := true }) [StateT.lift, bind, Except.bind, pure, Except.pure]
+
+/-- An action that, where it returns, reads no memory and leaves it as it
+was: it returns the same in every memory. -/
+def Frozen {α : Type} (act : M α) : Prop :=
+  ∀ m v m0, act.run m = .ok (v, m0) → m0 = m ∧ ∀ m', act.run m' = .ok (v, m')
+
+theorem frozen_pure {α : Type} (v : α) : Frozen (pure v : M α) := by
+  intro m w m0 h
+  simp only [StateT.run, pure, StateT.pure, Except.pure, Except.ok.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨rfl, fun _ => rfl⟩
+
+theorem frozen_bind {α β : Type} {a : M α} {k : α → M β} (ha : Frozen a)
+    (hk : ∀ v, Frozen (k v)) : Frozen (a >>= k) := by
+  intro m w m0 h
+  rw [StateT.run_bind] at h
+  cases hr : a.run m with
+  | error e => rw [hr] at h; cases h
+  | ok r =>
+    obtain ⟨v, m1⟩ := r
+    rw [hr] at h
+    obtain ⟨hm1, hall⟩ := ha m v m1 hr
+    obtain ⟨hm0, hk'⟩ := hk v m1 w m0 h
+    refine ⟨hm0.trans hm1, fun m' => ?_⟩
+    rw [StateT.run_bind, hall m']
+    exact hk' m'
+
+theorem frozen_bitByte (x : MByte) : Frozen (Mem.bitByte x) := by
+  cases x with
+  | byte v => exact frozen_pure _
+  | _ =>
+    intro m w m0 h
+    simp [Mem.bitByte, unsupported, throw, throwThe, MonadExceptOf.throw, StateT.run,
+      StateT.lift, bind, Except.bind] at h
+
+theorem frozen_foldrM {f : MByte → Nat → M Nat} (hf : ∀ x y, Frozen (f x y)) (init : Nat)
+    (l : List MByte) : Frozen (l.foldrM f init) := by
+  induction l with
+  | nil => exact frozen_pure _
+  | cons x xs ih =>
+    rw [List.foldrM_cons]
+    exact frozen_bind ih (fun y => hf x y)
+
+theorem loadBits_carry {m m' m0 : Mem} (hu : Unchanged m m') {b : Nat} {off : Int}
+    {shift width n : Nat} (h : (Mem.loadBits (.obj b off) shift width).run m = .ok (n, m0)) :
+    (Mem.loadBits (.obj b off) shift width).run m' = .ok (n, m') := by
+  have hrest : ∀ bs : Array MByte, Frozen (do
+      let n ← bs.foldrM (init := 0) fun b acc => do pure (acc * 256 + (← Mem.bitByte b))
+      pure ((n >>> shift) % 2 ^ width) : M Nat) := by
+    intro bs
+    refine frozen_bind ?_ (fun _ => frozen_pure _)
+    rw [← Array.foldrM_toList]
+    exact frozen_foldrM (fun x y => frozen_bind (frozen_bitByte x) (fun _ => frozen_pure _)) 0 _
+  unfold Mem.loadBits at h ⊢
+  rw [StateT.run_bind] at h ⊢
+  cases hb : (Mem.loadBytes (.obj b off) (Mem.bitBytes shift width) 1).run m with
+  | error e => rw [hb] at h; cases h
+  | ok r =>
+    obtain ⟨bs, m1⟩ := r
+    rw [hb] at h
+    rw [loadBytes_carry hu hb]
+    exact (hrest bs m1 n m0 h).2 m'
+
+theorem region_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr}
+    {bs : List Aeneas.Std.U8} (h : Region m p bs) : Region m' p bs :=
+  region_frame h (fun i hi => hu.2.1 i hi ▸ (Array.getElem?_eq_getElem hi).symm ▸ rfl)
+
+theorem blockOf_carry {m m' : Mem} (hu : Unchanged m m') {b : Nat} {o : Int}
+    {bs : List Aeneas.Std.U8} {k : Nat} (hr : Region m (.obj b o) bs)
+    (h : (blockOf m b).data.size = k) : (blockOf m' b).data.size = k := by
+  obtain ⟨b', o', blk, he, hb, -⟩ := hr
+  simp only [Ptr.obj.injEq] at he
+  obtain ⟨rfl, -⟩ := he
+  rw [blockOf_eq (Loop.unchanged_get hu hb)]
+  rw [blockOf_eq hb] at h
+  exact h
+
+theorem isCStr_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsCStr m p s) : IsCStr m' p s :=
+  region_carry hu h
+
+/-! The members of a relation, as its predicates state them. -/
+
+theorem fieldIs_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int} {α : Type}
+    [CVal α] {x : α} (h : FieldIs m p o α x) : FieldIs m' p o α x := by
+  obtain ⟨q, h1, h2⟩ := h
+  obtain ⟨b, off, -, rfl, -⟩ := run_add_ok_obj h1
+  exact ⟨_, add_carry hu h1, load_carry hu h2⟩
+
+theorem bitsAre_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
+    {shift width n : Nat} (h : BitsAre m p o shift width n) : BitsAre m' p o shift width n := by
+  obtain ⟨q, h1, h2⟩ := h
+  obtain ⟨b, off, -, rfl, -⟩ := run_add_ok_obj h1
+  exact ⟨_, add_carry hu h1, loadBits_carry hu h2⟩
+
+theorem cStrField_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
+    {s : List Aeneas.Std.U8} (h : CStrField m p o s) : CStrField m' p o s := by
+  obtain ⟨q, hf, hr⟩ := h
+  exact ⟨q, fieldIs_carry hu hf, region_carry hu hr⟩
+
+theorem optCStrField_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
+    {s : Option (List Aeneas.Std.U8)} (h : OptCStrField m p o s) : OptCStrField m' p o s := by
+  cases s with
+  | none => exact fieldIs_carry hu h
+  | some s => exact cStrField_carry hu h
+
+theorem wholeRegion_carry {m m' : Mem} (hu : Unchanged m m') {b : Nat}
+    {s : List Aeneas.Std.U8} (h : WholeRegion m b s) : WholeRegion m' b s :=
+  ⟨region_carry hu h.1, blockOf_carry hu h.1 h.2⟩
+
+theorem bytesField_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
+    {s : List Aeneas.Std.U8} (h : BytesField m p o s) : BytesField m' p o s := by
+  obtain ⟨b, hf, hw⟩ := h
+  exact ⟨b, fieldIs_carry hu hf, wholeRegion_carry hu hw⟩
+
+theorem bstrAt_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr}
+    {s : List Aeneas.Std.U8} (h : BstrAt m p s) : BstrAt m' p s := by
+  rcases h with h | h
+  · exact .inl h
+  · exact .inr (region_carry hu h)
+
+theorem bstrField_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
+    {s : List Aeneas.Std.U8} (h : BstrField m p o s) : BstrField m' p o s := by
+  obtain ⟨q, h1, h2, h3⟩ := h
+  exact ⟨q, fieldIs_carry hu h1, fieldIs_carry hu h2, bstrAt_carry hu h3⟩
+
+/-! ## The step
+
+`host_call`, a step of the struct tier (`struct_step`): where the C side's
+next step is a call of a callee the theorem takes a contract for, at a
+known memory, and the Rust side's is a call of the world's, the two go on
+from answers the contract relates (`host_step`). The C side's `ub` agrees
+with anything, and its stop with the world's failure. The answers are
+named and taken apart, and every fact the C side read before the call is
+carried to the memory after it, which the contract says is `Unchanged`. -/
+
+theorem host_step {α β γ δ : Type} {R : α → Mem → β → Prop} {Q : γ → Mem → δ → Prop}
+    {act : M α} {m0 : Mem} {rc : Aeneas.Std.Result β}
+    {K : α × Mem → Except Err (γ × Mem)} {L : β → Aeneas.Std.Result δ}
+    (h : Equal R (fun _ => act) m0 rc)
+    (hok : ∀ a m1 b, R a m1 b → Agree Q (K (a, m1)) (L b)) :
+    Agree Q (act.run m0 >>= K) (rc >>= L) := by
+  rcases equal_cases h with ⟨a, m1, hc, b, hr, hR⟩ | ⟨s, hc⟩ | ⟨e, hc, hs, f, hr⟩
+  · rw [hc, hr, except_bind_ok, result_bind_ok]
+    exact hok a m1 b hR
+  · rw [hc, except_bind_error]
+    exact .inr (.inl ⟨_, rfl, trivial⟩)
+  · rw [hc, hr, except_bind_error, result_bind_fail]
+    exact .inr (.inr ⟨e, rfl, hs, f, rfl⟩)
+
+-- A method that changes the world returns its result and the new world as
+-- a pair, which the port's code takes apart with Aeneas's `uncurry`.
+attribute [equiv_unfold] Aeneas.Std.uncurry_apply_pair
+
+open Lean Elab Tactic Meta
+
+/-- A call in `t` of a callee left a parameter (`<root>.Ext.<name>.call`)
+at a memory that is known. -/
+def extCall? (t : Expr) : Option Expr :=
+  t.find? fun e =>
+    e.isAppOfArity ``StateT.run 5 && !e.hasLooseBVars &&
+      match (e.getArg! 3).getAppFn with
+      | .const n _ => (n matches .str (.str (.str _ "Ext") _) "call")
+      | _ => false
+
+/-- A hypothesis of type `ty`. -/
+def hypOf? (ty : Expr) : MetaM (Option Expr) := do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if ← withReducible (isDefEq d.type ty) then return some d.toExpr
+  return none
+
+/-- `host_step` on `g` with the contract `d`: the step's call (its C side
+the goal's next step, its Rust side the goal's) is the contract's, and
+the contract's premises that are no value of the call (a region and its
+room) are hypotheses. The goal of the answers; throws where `d` is no
+contract of the goal's call. -/
+def applyContract (g : MVarId) (d : LocalDecl) : MetaM MVarId := do
+  let gs ← g.apply (mkConst ``host_step)
+  let (xs, _, body) ← forallMetaTelescopeReducing d.type
+  unless body.isAppOfArity ``Equiv.Equal 6 do throwError "not a contract"
+  let some hg ← gs.findM? fun x => return (← x.getType).isAppOf ``Equiv.Equal
+    | throwError "no step of the world"
+  unless ← isDefEq (← hg.getType) body do throwError "the contract of another call"
+  hg.assign (mkAppN d.toExpr xs)
+  for x in xs do
+    let x ← instantiateMVars x
+    unless x.isMVar do continue
+    let ty ← instantiateMVars (← inferType x)
+    unless ← isProp ty do throwError "a value the call does not give: {ty}"
+    let some h ← hypOf? ty | throwError "no hypothesis gives {ty}"
+    x.mvarId!.assign h
+  let rest ← gs.filterM fun x => return !(← x.isAssigned)
+  let [ok] := rest | throwError "the step left {rest.length} goals"
+  return ok
+
+/-- The parts of a pair `x`, as `cases` gives them, recursively; the
+hypothesis `hR` that mentions `x` followed through. -/
+partial def splitPairs (g : MVarId) (x hR : FVarId) : MetaM (MVarId × FVarId) :=
+  g.withContext do
+    let ty ← whnfR (← instantiateMVars (← x.getType))
+    unless ty.isAppOfArity ``Prod 2 do return (g, hR)
+    let #[sg] ← g.cases x | throwError "no pair"
+    let some (Expr.fvar snd) := sg.fields[1]? | throwError "no pair"
+    let Expr.fvar hR' := sg.subst.get hR | throwError "the answer is lost"
+    splitPairs sg.mvarId snd hR'
+
+/-- Part `i` of `p` where `p` is a pair `(a, b)`. -/
+def pairPart? (i : Nat) (p : Expr) : Option Expr :=
+  if p.isAppOfArity ``Prod.mk 4 then some (p.getArg! (2 + i)) else none
+
+/-- `e` with its beta-redexes and the parts of its pairs reduced. -/
+def reduceAnswer (e : Expr) : MetaM Expr := do
+  let e ← Core.betaReduce e
+  Meta.transform e (post := fun e => do
+    let part? : Option Expr :=
+      if let .proj ``Prod i p := e then pairPart? i p
+      else if e.isAppOfArity ``Prod.fst 3 then pairPart? 0 (e.getArg! 2)
+      else if e.isAppOfArity ``Prod.snd 3 then pairPart? 1 (e.getArg! 2)
+      else none
+    return .done (part?.getD e))
+
+/-- The member predicates of a relation, each with the lemma that carries it
+to a memory unchanged from the one it holds of; the one that holds of an
+optional C string first, as its unfolded form is a `match` the struct tier
+leaves whole. -/
+def memberCarries : List Name :=
+  [``optCStrField_carry, ``bstrField_carry, ``bytesField_carry, ``cStrField_carry,
+    ``bstrAt_carry, ``wholeRegion_carry, ``fieldIs_carry, ``bitsAre_carry]
+
+/-- A fact `ty` about `m0` that is one of a relation's member predicates
+unfolded (`h`), carried by `hu : Unchanged m0 m1`: the same unfolded form
+with `m1` for `m0`, so that it rewrites the same fact of the goal. -/
+def memberCarried? (hu m0 ty h : Expr) : MetaM (Option Expr) := do
+  let body ← kabstract ty m0
+  unless body.hasLooseBVars do return none
+  let ty' := body.instantiate1 ((← inferType hu).getArg! 1)
+  for lem in memberCarries do
+    let s ← saveState
+    try
+      let pf ← mkAppM lem #[hu, h]
+      if ← isDefEq ty' (← inferType pf) then return some (← mkExpectedTypeHint pf ty')
+    catch _ => pure ()
+    s.restore
+  return none
+
+/-- The fact `d` about `m0` for `m1`, by `hu : Unchanged m0 m1`: a read
+gives the same, a region holds the same bytes, an access or an addition
+is still defined, and a memory unchanged up to `m0` is up to `m1`. -/
+def carried? (hu m0 : Expr) (d : LocalDecl) : MetaM (Option Expr) := do
+  let ty ← instantiateMVars d.type
+  if let some (_, l, _) := ty.eq? then
+    if l.isAppOfArity ``StateT.run 5 && l.getArg! 4 == m0 then
+      let lem? := match (l.getArg! 3).getAppFn.constName? with
+        | some ``Achates.Ptr.add => some ``add_carry
+        | some ``Achates.Mem.load => some ``load_carry
+        | some ``Achates.Mem.loadBits => some ``loadBits_carry
+        | some ``Achates.Mem.loadBytes => some ``loadBytes_carry
+        | _ => none
+      return ← lem?.mapM fun lem => mkAppM lem #[hu, d.toExpr]
+    -- `(blockOf m0 b).data.size = k`, with a region of the block `b`.
+    if l.isAppOfArity ``Array.size 2 then
+      let blk := (l.getArg! 1).getAppArgs.back?.getD l
+      if blk.isAppOfArity ``Equiv.blockOf 2 && blk.getArg! 0 == m0 then
+        for r in ← getLCtx do
+          let rt ← instantiateMVars r.type
+          if rt.isAppOfArity ``Equiv.Region 3 && rt.getArg! 0 == m0 &&
+              (rt.getArg! 1).isAppOfArity ``Achates.Ptr.obj 2 &&
+              (rt.getArg! 1).getArg! 0 == blk.getArg! 1 then
+            return some (← mkAppM ``blockOf_carry #[hu, r.toExpr, d.toExpr])
+    return none
+  if ty.isAppOfArity ``Equiv.Unchanged 2 && ty.getArg! 1 == m0 then
+    return some (← mkAppM ``Equiv.unchanged_trans #[d.toExpr, hu])
+  let lem? := match ty.getAppFn.constName? with
+    | some ``Equiv.Region => some ``region_carry
+    | some ``Equiv.IsCStr => some ``isCStr_carry
+    | some ``Equiv.AccessOk => some ``accessOk_carry
+    | some ``Equiv.AddOk => some ``addOk_carry
+    | _ => none
+  if let some lem := lem? then
+    if ty.getAppNumArgs > 0 && ty.getArg! 0 == m0 then return some (← mkAppM lem #[hu, d.toExpr])
+    return none
+  memberCarried? hu m0 ty d.toExpr
+
+/-- Every fact about the memory before the call carried to `m1`, the
+memory after it, where the contract says it is `Unchanged`; and, for each
+memory `m` it is unchanged from, `∀ rs, UnchangedIn m m1 rs`, which closes
+a statement's frame. -/
+def carry (g : MVarId) (m1 : Expr) : MetaM MVarId := g.withContext do
+  let mut hu? : Option LocalDecl := none
+  for d in ← getLCtx do
+    let ty ← instantiateMVars d.type
+    if !d.isImplementationDetail && ty.isAppOfArity ``Equiv.Unchanged 2 && ty.getArg! 1 == m1 then
+      hu? := some d
+  let some hu := hu? | return g
+  let m0 := (← instantiateMVars hu.type).getArg! 0
+  let mut hs : Array Hypothesis := #[]
+  let mut frames : Array Expr := #[hu.toExpr]
+  for d in ← getLCtx do
+    if d.isImplementationDetail || d.fvarId == hu.fvarId then continue
+    let pf? ← try carried? hu.toExpr m0 d catch _ => pure none
+    let some pf := pf? | continue
+    let ty ← inferType pf
+    if ty.isAppOfArity ``Equiv.Unchanged 2 then frames := frames.push pf
+    hs := hs.push { userName := ← mkFreshUserName `carried, type := ty, value := pf }
+  for u in frames do
+    let pf ← mkAppM ``unchangedIn_of_unchanged #[u]
+    hs := hs.push { userName := ← mkFreshUserName `frame, type := ← inferType pf, value := pf }
+  let (_, g) ← g.assertHypotheses hs
+  return g
+
+/-- After `host_step`: the answers named, the world's taken apart where it
+is a tuple, what the contract says of them as hypotheses, and the facts
+carried to the memory after the call. -/
+def hostAfter (g : MVarId) : MetaM MVarId := do
+  let (fvs, g) ← g.introN 4
+  let #[_, m1, b, hR] := fvs | throwError "the answers"
+  let (g, hR) ← splitPairs g b hR
+  let g ← g.withContext do
+    g.replaceLocalDeclDefEq hR (← reduceAnswer (← instantiateMVars (← hR.getType)))
+  carry (← g.casesAnd) (.fvar m1)
+
+/-- A call of the world as a step, with the contract the theorem takes
+for its C callee (`host_step`). -/
+elab "host_call" : tactic => withMainContext do
+  let g ← getMainGoal
+  if (extCall? (← instantiateMVars (← g.getType))).isNone then
+    throwError "host_call: no call of a callee at a known memory"
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    unless (← instantiateMVars d.type).getAppFn.constName?.any (`Equiv.Host).isPrefixOf do
+      continue
+    let s ← saveState
+    try
+      let ok ← applyContract g d
+      replaceMainGoal [← hostAfter ok]
+      return
+    catch _ => s.restore
+  throwError "host_call: no contract of the theorem's applies to the call"
+
+end Equiv.Host
+
+macro_rules | `(tactic| struct_step) => `(tactic| host_call)

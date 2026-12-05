@@ -22,7 +22,7 @@
 //! that is not emitted) leaves the caller without a theorem, and the row
 //! says which.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use anyhow::Result;
@@ -129,6 +129,174 @@ pub(crate) const LIBC: &[Libc] = &[Libc {
             gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
 }];
 
+/// A function outside the selection that the port calls through its
+/// outside world (the trait `Host`, `host.Host` in Lean): the contracts
+/// that relate the C callee to the world's methods, in
+/// `Equiv/Host.lean`. A theorem takes them only when its Rust side takes
+/// the world; each contract holds for every state of the world.
+pub(crate) struct HostCall {
+    pub(crate) c: &'static str,
+    /// The contracts, one for each method of the world the port calls for
+    /// the C callee: a C function the port splits by its arguments
+    /// (`lseek` with `SEEK_SET` and with `SEEK_END`) has one for each.
+    pub(crate) contracts: &'static [HostContract],
+    /// The contract takes the world's names for its objects (`names`): a
+    /// C pointer and the port's number name the same object.
+    pub(crate) named: bool,
+}
+
+/// One contract of a [`HostCall`].
+pub(crate) struct HostContract {
+    /// Its definition.
+    pub(crate) def: &'static str,
+    /// The method of the world it relates the C callee to.
+    pub(crate) method: &'static str,
+    /// What it claims, in words.
+    pub(crate) words: &'static str,
+}
+
+/// The binder of the world's names for its objects, which a theorem
+/// takes for every naming.
+pub(crate) const NAMES_BINDER: &str = "(names : Achates.Ptr → Aeneas.Std.U64 → Prop)";
+
+/// The callees a theorem whose Rust side takes the outside world may take
+/// with a contract. Each claims, of the C callee's memory, only what its
+/// documentation guarantees: the model has no `errno` and keeps no state
+/// of the world (the kernel's, the logger's, `FFmpeg`'s), as the port's
+/// world keeps it outside the port's values, so a callee writes no byte
+/// of the model's memory but the buffers it is handed.
+pub(crate) const HOST: &[HostCall] = &[
+    HostCall {
+        c: "mp_msg",
+        contracts: &[HostContract {
+            def: "Equiv.Host.mpMsg",
+            method: "mp_msg",
+            words: "returns whenever the world's `mp_msg` returns, given the same level, the bytes \
+                    of the format and the same arguments (an integer of the same width and value, \
+                    a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and \
+                    writes no byte of the model's memory; the C logger and the port's are not \
+                    related",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_cancel_test",
+        contracts: &[HostContract {
+            def: "Equiv.Host.cancelTest",
+            method: "mp_cancel_test",
+            words: "answers as the world's `mp_cancel_test` does for the object the pointer and \
+                    the port's handle name (both NULL, or `names` relates them), and writes no \
+                    byte of the model's memory",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "fstat",
+        contracts: &[HostContract {
+            def: "Equiv.Host.fstat",
+            method: "fstat",
+            words: "returns 0 exactly where the world's `fstat` says it succeeded, writes no byte \
+                    of the model's memory but the 144 bytes of the `struct stat` it is handed, \
+                    and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as \
+                    the world's `fstat` returns them",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "read",
+        contracts: &[HostContract {
+            def: "Equiv.Host.read",
+            method: "read",
+            words: "returns what the world's `read` returns (the C `ssize_t` as the `int` the C \
+                    side keeps), writes no byte of the model's memory but the `len` bytes of the \
+                    buffer, and, when it returns `n ≥ 0`, leaves there the first `n` bytes of the \
+                    buffer the world gives back",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "write",
+        contracts: &[HostContract {
+            def: "Equiv.Host.write",
+            method: "write",
+            words: "returns what the world's `write` returns (the C `ssize_t` as the `int` the C \
+                    side keeps) on the same bytes, and writes no byte of the model's memory",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "lseek",
+        contracts: &[
+            HostContract {
+                def: "Equiv.Host.lseekSet",
+                method: "lseek_set",
+                words: "with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes \
+                        no byte of the model's memory",
+            },
+            HostContract {
+                def: "Equiv.Host.lseekEnd",
+                method: "lseek_end",
+                words: "with offset 0 and `SEEK_END`, returns what the world's `lseek_end` \
+                        returns, and writes no byte of the model's memory",
+            },
+        ],
+        named: false,
+    },
+    HostCall {
+        c: "close",
+        contracts: &[HostContract {
+            def: "Equiv.Host.close",
+            method: "close",
+            words: "returns whenever the world's `close` returns, and writes no byte of the \
+                    model's memory; its result, which the C side does not read, is not compared",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "avio_size",
+        contracts: &[HostContract {
+            def: "Equiv.Host.avioSize",
+            method: "avio_size",
+            words: "returns what the world's `avio_size` returns for the context the pointer and \
+                    the port's handle name (`names`), and writes no byte of the model's memory",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "avio_seek",
+        contracts: &[HostContract {
+            def: "Equiv.Host.avioSeek",
+            method: "avio_seek",
+            words: "with `SEEK_SET`, returns what the world's `avio_seek` returns for the context \
+                    the pointer and the port's handle name (`names`), and writes no byte of the \
+                    model's memory",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "avio_close",
+        contracts: &[HostContract {
+            def: "Equiv.Host.avioClose",
+            method: "avio_close",
+            words: "returns what the world's `avio_close` returns for the context the pointer and \
+                    the port's handle name (`names`), and writes no byte of the model's memory",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "avio_read_partial",
+        contracts: &[HostContract {
+            def: "Equiv.Host.avioReadPartial",
+            method: "avio_read_partial",
+            words: "returns what the world's `avio_read_partial` returns for the context the \
+                    pointer and the port's handle name (`names`), writes no byte of the model's \
+                    memory but the `size` bytes of the buffer, and, when it returns `n ≥ 0`, \
+                    leaves there the first `n` bytes of the buffer the world gives back",
+        }],
+        named: true,
+    },
+];
+
 /// A callee's own theorem, as a contract states it.
 #[derive(Debug, Clone)]
 pub(crate) struct Stated {
@@ -170,6 +338,12 @@ pub(crate) struct Linked {
     pub(crate) libc: Vec<(String, String)>,
     /// A contract states a callee of the selection.
     pub(crate) stated: bool,
+    /// The hypotheses of the contracts with the outside world, each with
+    /// the definition of its contract, which a proof unfolds.
+    pub(crate) host: Vec<(String, String)>,
+    /// A contract takes the world's names for its objects: the theorem
+    /// takes them, for every naming.
+    pub(crate) names: bool,
 }
 
 /// A contract's hypothesis: the callee's statement with the callee's
@@ -193,6 +367,14 @@ enum Leaf {
         binder: String,
         root: String,
         libc: usize,
+    },
+    /// A function the port calls through its outside world (an index
+    /// into [`HOST`]).
+    Host {
+        class: String,
+        binder: String,
+        root: String,
+        host: usize,
     },
     /// A function of the selection, with its own theorem's statement.
     Stated {
@@ -252,6 +434,10 @@ pub(crate) struct Linker<'a> {
     /// The theorem statement of a definition of `own`, by its Lean name,
     /// or why it has none.
     pub(crate) stated: &'a dyn Fn(&str) -> Result<Stated, String>,
+    /// The methods of the port's outside world that the theorem's Rust
+    /// side reaches, when it takes the world: a callee the port calls
+    /// through it takes its contracts with the world, for those methods.
+    world: Option<BTreeSet<String>>,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -269,8 +455,16 @@ impl<'a> Linker<'a> {
             other,
             misc_crate,
             stated,
+            world: None,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
+    }
+
+    /// The linker for a theorem whose Rust side takes the outside world
+    /// and reaches the methods `world` of it.
+    pub(crate) fn in_world(mut self, world: Option<BTreeSet<String>>) -> Self {
+        self.world = world;
+        self
     }
 
     /// The values of the instance binders of `def`, a definition of the
@@ -326,10 +520,26 @@ impl<'a> Linker<'a> {
                 libc,
             }));
         }
+        // The world's contract comes before an emitted definition: the
+        // world keeps what that definition reads in the model's memory
+        // (`mp_cancel_test`'s flag).
+        let host = HOST.iter().position(|h| h.c == c_name);
+        if let (Some(host), true) = (host, self.world.is_some()) {
+            return Ok(leaf(Leaf::Host {
+                class,
+                binder: binder.to_owned(),
+                root: lib.root.clone(),
+                host,
+            }));
+        }
         let Some((callee, clib)) = self.find(c_name, lib) else {
-            return Err(format!(
-                "callees with neither a definition nor a contract ({c_name})"
-            ));
+            return Err(if host.is_some() {
+                format!(
+                    "the port calls {c_name} through its outside world, which the Rust side does not take"
+                )
+            } else {
+                format!("callees with neither a definition nor a contract ({c_name})")
+            });
         };
         if !self.recursive(callee, clib)
             && let Ok(v) = self.instance(callee, clib)
@@ -471,6 +681,17 @@ impl<'a> Linker<'a> {
                 out.libc.push((h.clone(), l.contract.to_owned()));
                 out.rust.push((h, rust));
             }
+            Leaf::Host {
+                class,
+                binder,
+                root,
+                host,
+            } => {
+                if let Some(hc) = HOST.get(*host) {
+                    let h = self.name(binder, root);
+                    assume_host(hc, class, &h, self.world.as_ref(), out);
+                }
+            }
             Leaf::Stated {
                 class,
                 binder,
@@ -498,6 +719,44 @@ impl<'a> Linker<'a> {
             }
         }
         Ok(())
+    }
+}
+
+/// The instance binder and the contracts of a callee the port calls
+/// through its outside world: one hypothesis `h` for each method of the
+/// world the Rust side reaches (`reached`; every method when it reaches
+/// none), named `h_<method>` where the callee has several, after the
+/// world's names where the contract takes them.
+fn assume_host(
+    hc: &HostCall,
+    class: &str,
+    h: &str,
+    reached: Option<&BTreeSet<String>>,
+    out: &mut Linked,
+) {
+    out.binders.push(format!("[{class}]"));
+    if hc.named && !out.names {
+        out.binders.push(NAMES_BINDER.to_owned());
+        out.names = true;
+    }
+    let names = if hc.named { " names" } else { "" };
+    let used = |k: &HostContract| reached.is_some_and(|r| r.contains(k.method));
+    let any = hc.contracts.iter().any(used);
+    for k in hc.contracts.iter().filter(|k| !any || used(k)) {
+        let hyp = if hc.contracts.len() > 1 {
+            format!("{h}_{}", k.method)
+        } else {
+            h.to_owned()
+        };
+        out.binders.push(format!(
+            "({hyp} : {}{names} {class}.call inst.{})",
+            k.def, k.method
+        ));
+        out.host.push((hyp.clone(), k.def.to_owned()));
+        out.contracts.push(format!(
+            "`{}` (the outside world, `{hyp}`, `{}`) {}",
+            hc.c, k.def, k.words
+        ));
     }
 }
 
@@ -552,7 +811,8 @@ mod tests {
     const EXTERNALS: &str = "namespace S\n\n/-- C function `S_x_c.cb`. -/\nclass Ext.S_x_c_cb where\n  \
         call : Ptr → M I64\n\n/-- C function `cmp`. -/\nclass Ext.cmp where\n  call : Agg → M I32\n\n\
         /-- C function `strncasecmp`. -/\nclass Ext.strncasecmp where\n  call : Ptr → Ptr → U64 → M I32\n\n\
-        /-- C function `fstat`. -/\nclass Ext.fstat where\n  call : I32 → Ptr → M I32\n";
+        /-- C function `fstat`. -/\nclass Ext.fstat where\n  call : I32 → Ptr → M I32\n\n\
+        /-- C function `getenv`. -/\nclass Ext.getenv where\n  call : Ptr → M Ptr\n";
 
     fn lib(root: &str, text: &str, externals: &str) -> Library {
         let defs = lean::parse(text)
@@ -572,6 +832,7 @@ mod tests {
              def self_ [Ext.S_x_c_self_] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
              def libc [Ext.strncasecmp] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
              def lost [Ext.fstat] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             def env [Ext.getenv] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
              def uses_lost [Ext.S_x_c_lost] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
              end S.S_x_c\n",
             &format!(
@@ -693,11 +954,92 @@ mod tests {
     #[test]
     fn a_callee_with_neither_is_named() {
         let (own, other) = (own(), other());
+        let env = own.defs.get("S.S_x_c.env").expect("env");
+        assert_eq!(
+            linker(&own, &other).link(env).map(|l| l.head),
+            Err("callees with neither a definition nor a contract (getenv)".to_owned())
+        );
+        // A callee of the outside world, for a Rust side without it.
         let size = own.defs.get("S.S_x_c.size").expect("size");
         assert_eq!(
             linker(&own, &other).link(size).map(|l| l.head),
-            Err("callees with neither a definition nor a contract (fstat)".to_owned())
+            Err(
+                "the port calls fstat through its outside world, which the Rust side does not take"
+                    .to_owned()
+            )
         );
+    }
+
+    #[test]
+    fn a_callee_of_the_outside_world_takes_its_contract() {
+        let (own, other) = (own(), other());
+        let size = own.defs.get("S.S_x_c.size").expect("size");
+        let reached = BTreeSet::from(["fstat".to_owned()]);
+        let l = linker(&own, &other)
+            .in_world(Some(reached))
+            .link(size)
+            .expect("linked");
+        assert_eq!(l.head, "S.S_x_c.size");
+        assert_eq!(
+            l.binders,
+            [
+                "[S.Ext.fstat]",
+                "(contract_fstat : Equiv.Host.fstat S.Ext.fstat.call inst.fstat)"
+            ]
+        );
+        assert_eq!(
+            l.host,
+            [("contract_fstat".to_owned(), "Equiv.Host.fstat".to_owned())]
+        );
+        assert!(!l.names);
+        assert!(l.contracts[0].starts_with(
+            "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0"
+        ));
+    }
+
+    #[test]
+    fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
+        let host = |c: &str| HOST.iter().find(|h| h.c == c).expect(c);
+        let set = BTreeSet::from(["lseek_set".to_owned()]);
+        let mut one = Linked::default();
+        assume_host(host("lseek"), "S.Ext.lseek", "contract_lseek", Some(&set), &mut one);
+        assert_eq!(
+            one.binders,
+            [
+                "[S.Ext.lseek]",
+                "(contract_lseek_lseek_set : Equiv.Host.lseekSet S.Ext.lseek.call inst.lseek_set)"
+            ]
+        );
+        assert_eq!(one.contracts.len(), 1);
+        // No method of the callee reached: every contract.
+        let mut all = Linked::default();
+        let none = BTreeSet::new();
+        assume_host(host("lseek"), "S.Ext.lseek", "contract_lseek", Some(&none), &mut all);
+        assert_eq!(all.host.len(), 2);
+        // Contracts that take the world's names share one binder.
+        let mut named = Linked::default();
+        for c in ["avio_seek", "avio_size"] {
+            assume_host(host(c), &format!("S.Ext.{c}"), &format!("contract_{c}"), None, &mut named);
+        }
+        assert!(named.names);
+        assert_eq!(named.binders.iter().filter(|b| *b == NAMES_BINDER).count(), 1);
+        assert!(named.binders.contains(
+            &"(contract_avio_seek : Equiv.Host.avioSeek names S.Ext.avio_seek.call inst.avio_seek)"
+                .to_owned()
+        ));
+    }
+
+    #[test]
+    fn every_contract_with_the_world_is_defined() {
+        const HOST_LEAN: &str = include_str!("../../equiv/Equiv/Host.lean");
+        for k in HOST.iter().flat_map(|h| h.contracts) {
+            let short = k.def.strip_prefix("Equiv.Host.").expect(k.def);
+            assert!(
+                HOST_LEAN.contains(&format!("\ndef {short} ")),
+                "no `{}` in Equiv/Host.lean",
+                k.def
+            );
+        }
     }
 
     #[test]

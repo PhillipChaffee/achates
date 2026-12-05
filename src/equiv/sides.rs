@@ -17,6 +17,12 @@ use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::{Options, Row, cache, calls, defs_of, lean_files, loops, sha256, walks};
 
+/// The module of the contracts with the port's outside world, and its
+/// file in the Lake directory. The theorems that take them import it; the
+/// others do not, so it is no part of every theorem's key.
+const HOST_MODULE: &str = "Equiv.Host";
+const HOST_MODULE_FILE: &str = "Equiv/Host.lean";
+
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
     c: BTreeSet<String>,
@@ -248,12 +254,14 @@ impl Sides {
                         continue;
                     };
                     let stem = own.owner.clone().unwrap_or_default();
+                    let matchers = matchers(&port, &stem, &rt, &b.field);
                     arg.backends.insert(
                         stem,
                         BackendArg {
                             pred: format!("{ns}.{}", b.name),
                             rel: format!("{ns}.{}", rel.name),
                             field: b.field,
+                            matchers,
                         },
                     );
                     rel.text.push('\n');
@@ -661,6 +669,15 @@ impl Sides {
         *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
     }
 
+    /// What the contracts with the port's outside world add to a goal:
+    /// their module, imported, and its text, in the theorem's sources.
+    fn add_host(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
+        let path = self.project.lake_dir.join(HOST_MODULE_FILE);
+        let text = crate::fsx::read_to_string(&path).unwrap_or_default();
+        imports.insert(HOST_MODULE.to_owned());
+        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    }
+
     /// The row of one `status.json` entry, and its goal if a template applies.
     pub(super) fn pair(&self, e: &Value) -> (Row, Option<(Goal, Reach)>) {
         let get = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
@@ -686,7 +703,10 @@ impl Sides {
             };
             return (row, None);
         };
-        let linked = match self.link(c_def) {
+        let reached = self.reached(&lean_name, &rust);
+        let world = shape::takes_world(r_def)
+            .then(|| shape::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
+        let linked = match self.link(c_def, world) {
             Ok(l) => l,
             Err(why) => {
                 row.status = format!("not generated: {why}");
@@ -694,7 +714,6 @@ impl Sides {
             }
         };
         row.adjacency |= linked.adjacency;
-        let reached = self.reached(&lean_name, &rust);
         row.rust_axioms.clone_from(&reached.reach.axioms);
         let thm = self
             .theorems
@@ -772,6 +791,9 @@ impl Sides {
             None => (None, BTreeSet::new(), sources),
         };
         self.add_linked(linked, &mut unfold, &mut sources);
+        if !linked.host.is_empty() {
+            self.add_host(&mut imports, &mut sources);
+        }
         let relations: Vec<String> = st
             .relations
             .iter()
@@ -805,8 +827,10 @@ impl Sides {
         (goal, reach)
     }
 
-    /// The values of the instance binders of `c_def`, or why one has none.
-    fn link(&self, c_def: &Def) -> Result<Linked, String> {
+    /// The values of the instance binders of `c_def`, whose Rust side
+    /// takes the port's outside world and reaches the methods `world` of
+    /// it, if it takes it; or why one has none.
+    fn link(&self, c_def: &Def, world: Option<BTreeSet<String>>) -> Result<Linked, String> {
         let stated = |name: &str| self.stated(name);
         Linker::new(
             &self.own,
@@ -814,6 +838,7 @@ impl Sides {
             self.project.misc_crate(),
             &stated,
         )
+        .in_world(world)
         .link(c_def)
     }
 
@@ -893,6 +918,22 @@ impl Sides {
             *sources = sha256::hex(format!("{sources}\n{digest}").as_bytes());
         }
     }
+}
+
+/// The functions of the port's module `stem` that take the struct `rt`
+/// first and match on its `field`, as the port names them in a call.
+fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
+    let root = format!("{}.", port.root);
+    port.defs
+        .values()
+        .filter(|d| d.name.rsplit('.').nth(1) == Some(stem))
+        .filter(|d| {
+            d.params.first().is_some_and(|(pn, pt)| {
+                pt == rt && d.body.contains(&format!("match {pn}.{field} with"))
+            })
+        })
+        .filter_map(|d| d.name.strip_prefix(&root).map(str::to_owned))
+        .collect()
 }
 
 /// The kind of arguments a theorem takes, which the tier it starts at

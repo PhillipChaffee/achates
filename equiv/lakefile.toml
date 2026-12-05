@@ -34,9 +34,12 @@ srcDir = "../../rmpv/pilot/stream-lean"
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
 # The tactics and lemmas, and the proofs of `misc/` (`Equiv/Proved/`), one
-# module for each theorem.
+# module for each theorem. `Equiv.Host`, the contracts with the stream port's
+# outside world, imports that port's translation, so `Equiv` does not import
+# it; it is a root of its own, built even when no proof imports it.
 [[lean_lib]]
 name = "Equiv"
+roots = ["Equiv", "Equiv.Host"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
 # The proofs of `stream/`, which `achates equiv --out stream` writes; they

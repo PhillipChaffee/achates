@@ -303,6 +303,11 @@ macro "bstr_nil" : tactic => `(tactic| (
   apply Equiv.bstrAt_nil_of
   assumption))
 
+/-- A step a later module gives the struct tier (with `macro_rules`), tried
+after the others: none here. -/
+syntax "struct_step" : tactic
+macro_rules | `(tactic| struct_step) => `(tactic| fail "no further step")
+
 /-- The struct tier: the relation of each struct argument (in the unfold
 list) is taken apart into its members' reads, which then rewrite the C
 side's own; the rest is tier 1. A read the relation gives is one fact
@@ -349,7 +354,8 @@ macro_rules
           Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left',
           and_true, true_and])
         | (split <;> try (exfalso; first | (simp_all; done) | bvk))
-        | mem_if)
+        | mem_if
+        | struct_step)
       all_goals try simp only [equiv_unfold, Equiv.unchanged_refl, Equiv.unchangedIn_refl,
         and_true, true_and]
       all_goals try split_conj

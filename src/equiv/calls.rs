@@ -50,7 +50,7 @@ impl Summary {
         let (statement, _) = after.split_once(" := by\n")?;
         Some(Self {
             name: name.to_owned(),
-            binders: explicit_instances(binders.trim()),
+            binders: explicit_instances(super::shape::shared_world(binders.trim())),
             statement: statement.split_whitespace().collect::<Vec<_>>().join(" "),
             tactic,
             unfold,

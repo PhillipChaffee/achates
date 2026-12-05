@@ -1,7 +1,7 @@
 //! The templates: from the C and Rust signatures of a pair, the Lean
 //! statement of their equality, or the reason no template applies.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use crate::equiv::lean::Def;
@@ -61,6 +61,10 @@ pub(crate) struct BackendArg {
     pub(crate) rel: String,
     /// The Rust struct's field the port matches on to reach the state.
     pub(crate) field: String,
+    /// The functions of the backend's module that match on `field` of
+    /// their first argument, as the port names them in a call: calling
+    /// one with the struct reaches the state as a `match` of its own does.
+    pub(crate) matchers: Vec<String>,
 }
 
 /// The relation of each C struct and Rust struct, by the C tag and the
@@ -246,6 +250,86 @@ struct Signature<'a> {
     /// C `void` result, every part is a parameter given back.
     leading_result: bool,
     back: Vec<usize>,
+    /// The port's outside world, when the Rust side takes it: the full
+    /// name of its structure.
+    host: Option<String>,
+    /// Where the Rust result holds the world after the call, among its
+    /// parts: no part of the C side's result.
+    world: Option<usize>,
+}
+
+/// The port's outside world, when the Rust function takes it first, as
+/// Aeneas translates a function generic in the trait `Host`
+/// (`(hostHostInst : host.Host H) (h : H)`): the full name of the
+/// structure and the parameters after the world's.
+fn host_params(rust: &Def) -> (Option<String>, &[(String, String)]) {
+    match rust.params.as_slice() {
+        [(_, inst), (_, w), rest @ ..] if w == "H" => inst
+            .strip_suffix(" H")
+            .filter(|s| s.ends_with("host.Host"))
+            .map_or((None, &rust.params[..]), |s| {
+                let root = rust.name.split('.').next().unwrap_or_default();
+                (Some(format!("{root}.{s}")), rest)
+            }),
+        _ => (None, &rust.params),
+    }
+}
+
+/// The Rust function takes the port's outside world.
+pub(crate) fn takes_world(rust: &Def) -> bool {
+    host_params(rust).0.is_some()
+}
+
+/// The methods of the port's outside world that the definitions `defs`
+/// call: `inst.m` for the instance `inst` each one takes first.
+pub(crate) fn world_methods<'a>(defs: impl IntoIterator<Item = &'a Def>) -> BTreeSet<String> {
+    let ident = |c: char| c.is_alphanumeric() || c == '_';
+    let mut out = BTreeSet::new();
+    for d in defs {
+        let (Some(_), Some((inst, _))) = (host_params(d).0, d.params.first()) else {
+            continue;
+        };
+        let head = format!("{inst}.");
+        for (i, _) in d.body.match_indices(&head) {
+            let before = d.body.get(..i).and_then(|b| b.chars().next_back());
+            if before.is_some_and(|c| ident(c) || c == '.') {
+                continue;
+            }
+            let rest = d.body.get(i + head.len()..).unwrap_or_default();
+            let name: String = rest.chars().take_while(|c| ident(*c)).collect();
+            if !name.is_empty() {
+                out.insert(name);
+            }
+        }
+    }
+    out
+}
+
+/// `body` calls `f` with `arg` first: `f arg` and then no more of a name.
+fn calls_with(body: &str, f: &str, arg: &str) -> bool {
+    let call = format!("{f} {arg}");
+    body.match_indices(&call).any(|(i, _)| {
+        body.get(i + call.len()..)
+            .and_then(|r| r.chars().next())
+            .is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '.'))
+    })
+}
+
+/// The binders a theorem gives the port's outside world (the structure
+/// `host`): every type of state, every instance and every state, so the
+/// theorem holds for every world.
+pub(crate) fn world_binders(host: &str) -> String {
+    format!("(H : Type) (inst : {host} H) (h : H)")
+}
+
+/// `binders` without the world's type and instance, which a callee's
+/// statement then shares with its caller's: a contract or a step stated
+/// by a callee's theorem is about the caller's world, in every state.
+pub(crate) fn shared_world(binders: &str) -> &str {
+    binders
+        .strip_prefix("(H : Type) (inst : ")
+        .and_then(|r| r.split_once(" H) "))
+        .map_or(binders, |(_, rest)| rest)
 }
 
 /// The parameters and result of a pair, or why no template takes them.
@@ -267,24 +351,26 @@ fn signature<'a>(
     {
         return Err("allocation: the C side takes a talloc parent or a logger".to_owned());
     }
-    if c_params.len() != rust.params.len() {
+    let (host, r_params) = host_params(rust);
+    if c_params.len() != r_params.len() {
         return Err(format!(
             "parameter lists differ: C has {}, Rust has {}",
             c_params.len(),
-            rust.params.len()
+            r_params.len()
         ));
     }
     let module = rust.name.rsplit('.').nth(1).unwrap_or_default();
     let mut params = Vec::new();
-    for (((n, ct), ir), (rn, rt)) in c_params.iter().zip(&rust.params) {
+    for (((n, ct), ir), (rn, rt)) in c_params.iter().zip(r_params) {
         let arg = arg(ct, ir, rt, structs)?;
         // The Rust side matches on the field that holds the backend's
-        // state: the C side then reads the backend's own record.
+        // state, itself or through a function of its module that does:
+        // the C side then reads the backend's own record.
         let backend = match arg {
-            Arg::Struct(s) => s
-                .backends
-                .get(module)
-                .filter(|b| rust.body.contains(&format!("match {rn}.{} with", b.field))),
+            Arg::Struct(s) => s.backends.get(module).filter(|b| {
+                rust.body.contains(&format!("match {rn}.{} with", b.field))
+                    || b.matchers.iter().any(|f| calls_with(&rust.body, f, rn))
+            }),
             _ => None,
         };
         params.push(Param {
@@ -298,8 +384,16 @@ fn signature<'a>(
     }
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
     let r_ret = unparen(rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret));
-    let parts = components(r_ret);
+    let mut parts = components(r_ret);
+    // The world after the call is no part of the C side's result.
+    let world = host
+        .as_ref()
+        .and_then(|_| parts.iter().position(|p| *p == "H"));
+    if let Some(w) = world {
+        parts.remove(w);
+    }
     let (result, leading_result, backs) = match parts.split_first() {
+        None if c_ret == "Unit" && world.is_some() => (Res::Unit, false, &parts[..]),
         Some(_) if c_ret == "Unit" && r_ret != "Unit" => (Res::Unit, false, &parts[..]),
         Some((first, later)) => (res(c_ret, &proto.ret, first)?, true, later),
         None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
@@ -310,6 +404,8 @@ fn signature<'a>(
         result,
         leading_result,
         back,
+        host,
+        world,
     })
 }
 
@@ -363,13 +459,18 @@ pub(crate) fn statement(
 ) -> Result<Statement, String> {
     let sig = signature(c, proto, rust, structs)?;
     let params = &sig.params;
-    let mut binders = String::from(if adjacency {
+    let mut binders = sig
+        .host
+        .as_deref()
+        .map(|h| format!("{} ", world_binders(h)))
+        .unwrap_or_default();
+    binders.push_str(if adjacency {
         "[Achates.Adjacency] (m : Achates.Mem)"
     } else {
         "(m : Achates.Mem)"
     });
     let mut c_args = String::new();
-    let mut r_args = String::new();
+    let mut r_args = String::from(if sig.host.is_some() { " inst h" } else { "" });
     let mut pre = Vec::new();
     let mut kinds = Vec::new();
     if let Some(init) = statics {
@@ -401,7 +502,12 @@ pub(crate) fn statement(
     } else {
         kinds.join(" and ")
     };
-    let shape = format!("{arg_kinds} arguments, {res_kind}");
+    let world = if sig.host.is_some() {
+        " and the outside world"
+    } else {
+        ""
+    };
+    let shape = format!("{arg_kinds} arguments{world}, {res_kind}");
     let text = format!(
         "/-- `{}` and `{}`. Shape: {shape}. -/\ntheorem {thm} {binders} :\n    \
          Equiv.Equal (fun r m' y => {rel})\n      \
@@ -620,8 +726,11 @@ fn proj(i: usize, n: usize) -> String {
 /// back.
 fn result_text(sig: &Signature<'_>) -> (String, String) {
     let offset = usize::from(sig.leading_result);
-    let n = offset + sig.back.len();
-    let y = proj(0, n);
+    // The parts of the Rust tuple, the world's among them; `at` is where
+    // a part of the C side's result is, past the world's.
+    let n = offset + sig.back.len() + usize::from(sig.world.is_some());
+    let at = |i: usize| i + usize::from(sig.world.is_some_and(|w| w <= i));
+    let y = proj(at(0), n);
     let (rel, kind) = match sig.result {
         Res::Scalar(conv) => (Some(format!("{y} = {}", apply(conv, "r"))), "scalar"),
         Res::Truth => (Some(format!("r = Equiv.ofBool {y}")), "truth value"),
@@ -633,7 +742,7 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
     let mut backs = Vec::new();
     for (j, &k) in sig.back.iter().enumerate() {
         let Some(p) = sig.params.get(k) else { continue };
-        let (name, yk) = (p.name, proj(offset + j, n));
+        let (name, yk) = (p.name, proj(at(offset + j), n));
         match p.arg {
             Arg::Struct(s) => {
                 regions.push(format!("({name}, {})", s.size));
@@ -735,6 +844,7 @@ mod tests {
                             pred: "Equiv.KGen.Backend_bk".to_owned(),
                             rel: "Equiv.KGen.Rel_priv_bk".to_owned(),
                             field: "priv_".to_owned(),
+                            matchers: vec!["bk.priv_fd".to_owned()],
                         },
                     )]),
                 }),
@@ -846,6 +956,106 @@ mod tests {
         let e = statement("t", &c, &proto, &pair, None, false, &structs()).unwrap_err();
         assert!(e.starts_with("output through a pointer"));
         assert_eq!(pair_type("(A × B) × C"), Some(("(A × B)", "C")));
+    }
+
+    #[test]
+    fn a_function_of_the_outside_world_holds_for_every_world() {
+        let c = def(
+            "C.seek",
+            &[("fuel", "Nat"), ("p", "Ptr"), ("x", "I64")],
+            "M I32",
+        );
+        let proto = Proto {
+            params: vec!["ptr<struct s>".into(), "long:i64".into()],
+            ret: "int:i32".into(),
+        };
+        let world = [("hostHostInst", "host.Host H"), ("h", "H")];
+        let mut r = def(
+            "k.bk.seek",
+            &[world[0], world[1], ("s", "m.S"), ("x", "Std.I64")],
+            "Result (Std.I32 × H × m.S)",
+        );
+        r.body = "let i ← bk.priv_fd s\n  let (i1, h1) ← hostHostInst.lseek_set h i x\n  \
+                  ok (i1, h1, s)"
+            .to_owned();
+        assert!(takes_world(&r));
+        let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
+        for part in [
+            "theorem t (H : Type) (inst : k.host.Host H) (h : H) (m : Achates.Mem)",
+            // The backend, through the module's function that matches on
+            // the field that holds its state.
+            "(h_p_backend : Equiv.KGen.Backend_bk m p v_p)",
+            "Equiv.UnchangedIn m m' [(p, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' p y.2.2",
+            "(k.bk.seek inst h v_p (Equiv.i64 x))",
+        ] {
+            assert!(st.text.contains(part), "missing `{part}` in:\n{}", st.text);
+        }
+        assert_eq!(
+            st.shape,
+            "scalar and struct pointer arguments and the outside world, scalar result, struct \
+             given back"
+        );
+        assert_eq!(world_methods([&r]), BTreeSet::from(["lseek_set".to_owned()]));
+        // A C `void` function: the world and the struct given back.
+        let cv = def("C.close", &[("fuel", "Nat"), ("p", "Ptr")], "M Unit");
+        let vproto = Proto {
+            params: vec!["ptr<struct s>".into()],
+            ret: "void".into(),
+        };
+        let rv = def(
+            "k.bk.close",
+            &[world[0], world[1], ("s", "m.S")],
+            "Result (H × m.S)",
+        );
+        let st = statement("t", &cv, &vproto, &rv, None, false, &structs()).unwrap();
+        assert!(
+            st.text
+                .contains("Equiv.UnchangedIn m m' [(p, 24)] ∧ Equiv.KGen.Rel_s m' p y.2"),
+            "{}",
+            st.text
+        );
+        assert!(!st.text.contains("backend"), "{}", st.text);
+        assert_eq!(
+            st.shape,
+            "struct pointer arguments and the outside world, no result, struct given back"
+        );
+        // Only the world, given back.
+        let cw = def("C.log", &[("fuel", "Nat")], "M Unit");
+        let wproto = Proto {
+            params: vec![],
+            ret: "void".into(),
+        };
+        let rw = def("k.m.log", &world, "Result H");
+        let st = statement("t", &cw, &wproto, &rw, None, false, &structs()).unwrap();
+        assert!(st.text.contains("Equiv.Equal (fun r m' y => Equiv.Unchanged m m')"));
+        assert_eq!(st.shape, "no arguments and the outside world, no result");
+    }
+
+    #[test]
+    fn the_world_of_a_callee_is_its_callers() {
+        assert_eq!(
+            shared_world("(H : Type) (inst : k.host.Host H) (h : H) (m : Achates.Mem)"),
+            "(h : H) (m : Achates.Mem)"
+        );
+        assert_eq!(shared_world("(m : Achates.Mem)"), "(m : Achates.Mem)");
+        // Methods of the instance each definition takes, and no other.
+        let mut d = def(
+            "k.m.f",
+            &[("hostHostInst", "host.Host H"), ("h", "H")],
+            "Result H",
+        );
+        d.body = "let a ← hostHostInst.read h\n  let b ← x.hostHostInst.write h\n  \
+                  myhostHostInst.close h"
+            .to_owned();
+        let mut plain = def("k.m.g", &[("hostHostInst", "m.T")], "Result Std.I32");
+        plain.body = "hostHostInst.fstat".to_owned();
+        assert!(!takes_world(&plain));
+        assert_eq!(
+            world_methods([&d, &plain]),
+            BTreeSet::from(["read".to_owned()])
+        );
+        assert!(calls_with("bk.priv_fd s\n", "bk.priv_fd", "s"));
+        assert!(!calls_with("bk.priv_fd s1", "bk.priv_fd", "s"));
     }
 
     #[test]
