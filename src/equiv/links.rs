@@ -207,10 +207,11 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.read",
             method: "read",
-            words: "returns what the world's `read` returns (the C `ssize_t` as the `int` the C \
-                    side keeps), writes no byte of the model's memory but the `len` bytes of the \
-                    buffer, and, when it returns `n ≥ 0`, leaves there the first `n` bytes of the \
-                    buffer the world gives back",
+            words: "for a `len` from 0 to the length of the port's buffer, returns what the \
+                    world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes \
+                    no byte of the model's memory but the `len` bytes of the buffer, and leaves \
+                    there the buffer the world gives back (the two read into the same buffer from \
+                    the same world)",
         }],
         named: false,
     },
@@ -219,8 +220,9 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.write",
             method: "write",
-            words: "returns what the world's `write` returns (the C `ssize_t` as the `int` the C \
-                    side keeps) on the same bytes, and writes no byte of the model's memory",
+            words: "for a `len` from 0 to the length of the port's buffer, returns what the \
+                    world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the \
+                    same bytes, and writes no byte of the model's memory",
         }],
         named: false,
     },
@@ -288,10 +290,10 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.avioReadPartial",
             method: "avio_read_partial",
-            words: "returns what the world's `avio_read_partial` returns for the context the \
-                    pointer and the port's handle name (`names`), writes no byte of the model's \
-                    memory but the `size` bytes of the buffer, and, when it returns `n ≥ 0`, \
-                    leaves there the first `n` bytes of the buffer the world gives back",
+            words: "for a `size` from 0 to the length of the port's buffer, returns what the \
+                    world's `avio_read_partial` returns for the context the pointer and the port's \
+                    handle name (`names`), writes no byte of the model's memory but the `size` \
+                    bytes of the buffer, and leaves there the buffer the world gives back",
         }],
         named: true,
     },

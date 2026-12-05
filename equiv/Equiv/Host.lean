@@ -119,31 +119,33 @@ def fstat {H : Type} (f : I32 → Ptr → M I32)
       (fun _ => f fd st) m (g h (i32 fd))
 
 /-- `read (fd, buf, len)` against the world's: from a memory where `buf`
-holds the bytes of the port's buffer `s` and `len` is at most their
-number, the C callee returns what the world's returns (the C `ssize_t` as
-the `int` the C side keeps), writes no byte of the model's memory but the
-`len` bytes at `buf`, and where it returns `n ≥ 0`, leaves at `buf` the
-first `n` bytes of the buffer the world gives back. What it leaves in the
-rest of the `len` bytes is not said. -/
+holds the bytes of the port's buffer `s` and `len` is at least 0 and at
+most their number, the C callee returns what the world's returns (the C
+`ssize_t` as the `int` the C side keeps), writes no byte of the model's
+memory but the `len` bytes at `buf`, and leaves at `buf` the buffer the
+world gives back: the two read into the same buffer from the same world.
+Of the C callee alone it says only where it may write; which of the `len`
+bytes change, and to what, is the world's answer. A negative `len` is left
+out: as `size_t` it counts more bytes than any buffer holds. -/
 def read {H : Type} (f : I32 → Ptr → U64 → M I64)
     (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
       Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
   ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32),
-    Region m buf s.val → SInt.toInt len ≤ (s.length : Int) →
+    Region m buf s.val → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
     Equal (fun r m' y => UnchangedIn m m' [(buf, (SInt.toInt len).toNat)] ∧
-        y.1 = i32 (SInt.toS 32 r) ∧
-        (0 ≤ SInt.toInt r → Region m' buf (y.2.2.val.take (SInt.toInt r).toNat)))
+        y.1 = i32 (SInt.toS 32 r) ∧ Region m' buf y.2.2.val)
       (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
 
 /-- `write (fd, buf, len)` against the world's: from a memory where `buf`
-holds the bytes of the port's buffer `s` and `len` is at most their
-number, the C callee returns what the world's returns (the C `ssize_t` as
-the `int` the C side keeps) and writes no byte of the model's memory. -/
+holds the bytes of the port's buffer `s` and `len` is at least 0 and at
+most their number, the C callee returns what the world's returns (the C
+`ssize_t` as the `int` the C side keeps) and writes no byte of the model's
+memory. -/
 def write {H : Type} (f : I32 → Ptr → U64 → M I64)
     (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
       Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32),
-    Region m buf s.val → SInt.toInt len ≤ (s.length : Int) →
+    Region m buf s.val → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
     Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 (SInt.toS 32 r))
       (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
 
@@ -197,9 +199,9 @@ def avioReadPartial {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Pt
       Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (buf : Ptr)
     (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32), names c k.id →
-    Region m buf s.val → SInt.toInt len ≤ (s.length : Int) →
+    Region m buf s.val → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
     Equal (fun r m' y => UnchangedIn m m' [(buf, (SInt.toInt len).toNat)] ∧ y.1 = i32 r ∧
-        (0 ≤ SInt.toInt r → Region m' buf (y.2.2.val.take (SInt.toInt r).toNat)))
+        Region m' buf y.2.2.val)
       (fun _ => f c buf len) m (g h k s (i32 len))
 
 /-! ## A contract as a step -/
