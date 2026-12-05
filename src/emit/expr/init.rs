@@ -1,6 +1,8 @@
 //! Initializers: the stores that give an object its initial value.
 
 use super::{Expr, ExprKind, FnEmitter, K, Lv, QualType, RecordKind, Type};
+use crate::emit::func::elem_const;
+use crate::emit::names;
 use crate::ir::Field;
 
 impl FnEmitter<'_> {
@@ -130,6 +132,48 @@ impl FnEmitter<'_> {
             Lv::Mem(p, o) => self.init_at(&p, o, &f.ty, init),
             Lv::Temp(_) => {}
         }
+    }
+
+    /// The address of the file-scope object `name`. An initialiser may name
+    /// an object whose definition comes later, in this file or another of
+    /// the selection: it gets its storage here and its value there.
+    pub(crate) fn global_term(&mut self, name: &str) -> Result<String, String> {
+        let Some(key) = self.u.globals.get(name).cloned() else {
+            return Err(format!("object `{name}` is defined outside the selection"));
+        };
+        if self.in_static {
+            if self.w.statics.undefined(&key)
+                && let Some(g) = self.u.tu.globals.get(name)
+                && let Ok((size, align)) = self.u.lay.size_align(&g.ty)
+            {
+                let lean = names::ident(&format!("g_{}", key.replace('.', "_")));
+                self.w.statics.declare(&key, lean, size, align);
+            }
+            let owner = self.static_owner.clone();
+            self.w.statics.depends(&owner, &key);
+        }
+        self.w
+            .statics
+            .term(&key)
+            .map_err(|e| format!("object `{name}`: {e}"))
+    }
+
+    /// A compound literal in the initialiser of an object with static
+    /// storage: an unnamed object with static storage itself (C11 6.5.2.5p5).
+    pub(crate) fn static_literal(&mut self, e: &Expr, init: &Expr) -> Lv {
+        let Some((size, align)) = self.size_align(&e.ty) else {
+            return Lv::Mem("default".into(), 0);
+        };
+        let id = self.w.statics.blocks.len();
+        let lean = format!("cl_{id}");
+        let readonly = e.ty.quals.is_const || elem_const(&e.ty);
+        let key = format!("compound literal {id}");
+        self.w
+            .statics
+            .object(&key, lean.clone(), size, align, readonly);
+        let term = format!("Statics.{lean}");
+        self.init_at(&term, 0, &e.ty, init);
+        Lv::Mem(term, 0)
     }
 
     /// Initialises the object of type `t` at `ptr + off` from `e`.

@@ -167,6 +167,13 @@ pub(crate) fn types_of(f: &Function) -> Vec<&QualType> {
     found(f).types
 }
 
+/// Every type written or computed in the expression.
+pub(crate) fn types_of_expr(e: &Expr) -> Vec<&QualType> {
+    let mut x = Found::default();
+    x.expr(e);
+    x.types
+}
+
 fn type_unsupported(t: &QualType, out: &mut Vec<Unsupported>) {
     walk(t, &mut |q| {
         if let Type::Unsupported { spelling, reason } = &q.ty {

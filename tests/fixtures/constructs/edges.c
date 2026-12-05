@@ -173,3 +173,14 @@ int scalar_member_braces(void) {
     struct pt p = {{1}, 2};
     return p.x + p.y;
 }
+
+/* Defined here and named only in constructs.c. */
+const int shared_limits[3] = {3, 5, 8};
+
+/* An object whose initialiser names, before its definition, an object that
+ * cannot be emitted cannot be emitted either. */
+extern int *const late_bad;
+int *const *const names_bad = &late_bad;
+int *const late_bad = &only_extern;
+
+int use_names_bad(void) { return **names_bad; }

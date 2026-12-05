@@ -587,7 +587,7 @@ fn static_objects(sel: &Selection, w: &mut World) {
             let Some(key) = unit.globals.get(&g.name) else {
                 continue;
             };
-            if em.w.statics.globals.contains_key(key) {
+            if !em.w.statics.undefined(key) {
                 continue;
             }
             let lean = format!("g_{}", key.replace('.', "_"));
@@ -597,6 +597,7 @@ fn static_objects(sel: &Selection, w: &mut World) {
             em.res.reasons.clear();
         }
     }
+    w.statics.settle();
 }
 
 fn round(sel: &Selection, w: &mut World) -> Vec<Row> {

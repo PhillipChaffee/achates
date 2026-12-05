@@ -12,7 +12,7 @@ use crate::ir::{Function, Origin, RecordDef, TranslationUnit};
 use crate::probe;
 use crate::scan;
 use crate::target;
-use crate::types::{IntType, RecordKind, TagName, TypeCtx};
+use crate::types::{IntType, QualType, RecordKind, TagName, Type, TypeCtx, to_c};
 
 #[derive(Debug)]
 pub(crate) struct Loaded {
@@ -93,6 +93,56 @@ fn used_names(
     (record_keys, enum_names, global_names)
 }
 
+/// For each enum without a name that is the type of a member clang can be
+/// asked about, an expression of that type: the member of a null pointer to
+/// the record that has a C name, reached through its unnamed records.
+fn unnamed_enum_members(
+    records: &BTreeMap<(RecordKind, TagName), RecordDef>,
+    enums: &BTreeSet<TagName>,
+) -> Vec<(TagName, String)> {
+    fn walk(
+        records: &BTreeMap<(RecordKind, TagName), RecordDef>,
+        def: &RecordDef,
+        path: &str,
+        depth: usize,
+        out: &mut BTreeMap<TagName, String>,
+    ) {
+        for f in def.fields.iter().flatten() {
+            // `_Generic` on a bit-field is not asked: compilers disagree
+            // on the type it has there.
+            if f.name.is_empty() || f.bit_width.is_some() {
+                continue;
+            }
+            let here = format!("{path}{}", f.name);
+            match &f.ty.ty {
+                Type::Enum(n @ TagName::Anon(_)) => {
+                    out.entry(n.clone()).or_insert(here);
+                }
+                Type::Record {
+                    kind,
+                    name: name @ TagName::Anon(_),
+                } if depth < 8 => {
+                    if let Some(d) = records.get(&(*kind, name.clone())) {
+                        walk(records, d, &format!("{here}."), depth + 1, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut out = BTreeMap::new();
+    for def in records.values() {
+        let ty = QualType::plain(Type::Record {
+            kind: def.kind,
+            name: def.name.clone(),
+        });
+        if let Some(c) = to_c(&ty) {
+            walk(records, def, &format!("(({c} *)0)->"), 0, &mut out);
+        }
+    }
+    out.into_iter().filter(|(n, _)| enums.contains(n)).collect()
+}
+
 /// The integer type of the enum `n`, as the probes found it, or why there
 /// is none.
 fn underlying(
@@ -101,9 +151,7 @@ fn underlying(
 ) -> Result<IntType, String> {
     probed.get(n).cloned().unwrap_or_else(|| {
         Err(match n {
-            TagName::Anon(_) => {
-                "anonymous enum: clang cannot be asked about a type without a name".into()
-            }
+            TagName::Anon(_) => "anonymous enum that is not the type of a member of a named record: clang cannot be asked about a type without a name".into(),
             _ => "enum never defined in this unit".into(),
         })
     })
@@ -158,15 +206,40 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
         functions.push(unit.function(h, origin, file));
     }
 
-    let (mut record_keys, mut enum_names, global_names) = used_names(&functions);
+    let (mut record_keys, mut enum_names, mut todo) = used_names(&functions);
+    // A variable the main file defines with external linkage belongs to the
+    // program whether or not a function of this file names it: another file
+    // may.
+    todo.extend(
+        raw.decls
+            .iter()
+            .filter(|d| {
+                kind(d) == "VarDecl"
+                    && text(d, "storageClass").is_none()
+                    && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
+            })
+            .filter_map(|d| text(d, "name").map(str::to_owned)),
+    );
     let mut globals = BTreeMap::new();
-    for g in &global_names {
-        if let Some(g) = unit.global(g, &is_main) {
+    while let Some(name) = todo.pop_first() {
+        if globals.contains_key(&name) {
+            continue;
+        }
+        if let Some((g, named)) = unit.global(&name, &is_main) {
             tags_in(&g.ty, &mut record_keys, &mut enum_names);
-            globals.insert(g.name.clone(), g);
+            if let Some(init) = &g.init {
+                for t in scan::types_of_expr(init) {
+                    tags_in(t, &mut record_keys, &mut enum_names);
+                }
+            }
+            todo.extend(named);
+            globals.insert(name, g);
         }
     }
     let records = record_closure(&mut unit, record_keys, &mut enum_names);
+    let mut enum_types = enum_types;
+    let unnamed = unnamed_enum_members(&records, &enum_names);
+    enum_types.extend(probe::enums_of(entry, &args, &mut unit, &unnamed)?);
     let enums = enum_names
         .into_iter()
         .map(|n| {

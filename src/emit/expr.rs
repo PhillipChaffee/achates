@@ -14,6 +14,7 @@ use crate::types::{FloatKind, FnType, IntType, QualType, RecordKind, TagName, Ty
 
 mod bits;
 mod call;
+mod fold;
 mod init;
 
 /// The term of a null pointer constant.
@@ -228,14 +229,7 @@ impl FnEmitter<'_> {
                 .get(id)
                 .cloned()
                 .ok_or_else(|| "local without storage".to_owned()),
-            VarRef::Global { name } => match self.u.globals.get(name) {
-                None => Err(format!("object `{name}` is defined outside the selection")),
-                Some(key) => self
-                    .w
-                    .statics
-                    .term(key)
-                    .map_err(|e| format!("object `{name}`: {e}")),
-            },
+            VarRef::Global { name } => self.global_term(name),
             VarRef::Param { name, .. } => Err(format!("parameter `{name}` without storage")),
         };
         match term {
@@ -305,7 +299,7 @@ impl FnEmitter<'_> {
 
     fn compound_literal(&mut self, e: &Expr, init: &Expr) -> Lv {
         if self.in_static {
-            return Lv::Mem(self.refuse("compound literal in a static initialiser"), 0);
+            return self.static_literal(e, init);
         }
         let name = self.fresh("cl");
         if let Some((size, align)) = self.size_align(&e.ty) {
@@ -869,7 +863,7 @@ impl FnEmitter<'_> {
         }
     }
 
-    fn int_const(&mut self, e: &Expr, v: i128) -> String {
+    pub(crate) fn int_const(&mut self, e: &Expr, v: i128) -> String {
         match self.kind(&e.ty) {
             K::Int(i) => self.lit(v, i),
             _ => self.refuse(format!("integer constant of type {}", e.ty)),

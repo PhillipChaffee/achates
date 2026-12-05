@@ -398,3 +398,10 @@ int loop_kinds(int n) {
     }
     return s;
 }
+
+extern const int shared_limits[3];
+static const int *const limits_view = shared_limits;
+
+int other_file_object(int i) {
+    return limits_view[i & 1] + shared_limits[2];
+}

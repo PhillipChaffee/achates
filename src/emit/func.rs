@@ -70,6 +70,8 @@ pub(crate) struct FnEmitter<'a> {
     pub(crate) frame_objs: Vec<(String, u64, u64)>,
     /// True while emitting the initialiser of a static object.
     pub(crate) in_static: bool,
+    /// The object whose initialiser is being emitted.
+    pub(crate) static_owner: String,
     pub(crate) res: Emitted,
     pub(crate) ret: Option<QualType>,
     /// In a variadic function, the Lean name of the number of its `...`
@@ -106,6 +108,7 @@ impl<'a> FnEmitter<'a> {
             conts: Vec::new(),
             frame_objs: Vec::new(),
             in_static: false,
+            static_owner: String::new(),
             res: Emitted::default(),
             ret: None,
             va_args: None,
@@ -312,6 +315,21 @@ impl<'a> FnEmitter<'a> {
         self.close_frame(start);
     }
 
+    /// The value of a case label. Where its operations can fail in general
+    /// (a shift, a signed sum), they are done here, once.
+    fn case_value(&mut self, e: &Expr) -> String {
+        let before = self.out.len();
+        let c = self.rv(e);
+        if self.out.len() == before {
+            return c;
+        }
+        self.out.truncate(before);
+        match self.fold(e) {
+            Some(v) => self.int_const(e, v),
+            None => self.refuse("case label that is not a constant"),
+        }
+    }
+
     /// The term that picks the section of a switch on `sw`: the first
     /// whose label matches, else the default's, else past the last.
     fn section_choice(&mut self, sw: &str, sections: &[Section<'_>]) -> String {
@@ -324,11 +342,7 @@ impl<'a> FnEmitter<'a> {
                     default = i;
                     continue;
                 };
-                let before = self.out.len();
-                let c = self.rv(e);
-                if self.out.len() != before {
-                    self.refuse("case label that is not a constant");
-                }
+                let c = self.case_value(e);
                 tests.push(format!("{sw} == {c}"));
             }
             if !tests.is_empty() {
@@ -670,16 +684,15 @@ impl<'a> FnEmitter<'a> {
         let (size, align) = self.u.lay.size_align(ty)?;
         let lean = names::ident(lean);
         let term = format!("Statics.{lean}");
-        let id = self
-            .w
-            .statics
-            .object(key, lean, size, align, ty.quals.is_const || elem_const(ty));
+        let readonly = ty.quals.is_const || elem_const(ty);
+        let id = self.w.statics.define(key, lean, size, align, readonly)?;
         if let Some(e) = init {
             let saved = (
                 std::mem::take(&mut self.out),
                 self.ind,
                 self.in_static,
                 self.res.reasons.len(),
+                std::mem::replace(&mut self.static_owner, key.to_owned()),
             );
             self.ind = 1;
             self.in_static = true;
@@ -687,6 +700,7 @@ impl<'a> FnEmitter<'a> {
             let lines = std::mem::replace(&mut self.out, saved.0);
             self.ind = saved.1;
             self.in_static = saved.2;
+            self.static_owner = saved.4;
             if self.res.reasons.len() > saved.3 {
                 let why = self.res.reasons.split_off(saved.3).join("; ");
                 self.w
@@ -779,7 +793,7 @@ impl<'a> FnEmitter<'a> {
     }
 }
 
-fn elem_const(t: &QualType) -> bool {
+pub(crate) fn elem_const(t: &QualType) -> bool {
     match &t.ty {
         Type::Array { elem, .. } => elem.quals.is_const || elem_const(elem),
         _ => false,

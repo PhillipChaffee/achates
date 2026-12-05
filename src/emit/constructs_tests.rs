@@ -67,7 +67,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 35] = [
+const REFUSED: [(&str, &str); 36] = [
     (
         "nan_tests",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; compiler builtin `__builtin_isinf` is not modelled",
@@ -161,6 +161,10 @@ const REFUSED: [(&str, &str); 35] = [
         "object `only_extern` is defined outside the selection",
     ),
     (
+        "use_names_bad",
+        "object `names_bad`: object `late_bad`: object `only_extern` is defined outside the selection",
+    ),
+    (
         "tail_call",
         "AttributedStmt: statement attributes [\"MustTail\"]",
     ),
@@ -195,7 +199,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 110, "{summary}");
+    assert_eq!(got.len(), 112, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()

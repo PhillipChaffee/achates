@@ -383,6 +383,11 @@ pub(crate) struct Statics {
     pub(crate) globals: BTreeMap<String, Result<usize, String>>,
     /// Initialisation code, one definition per object.
     pub(crate) inits: Vec<(usize, Vec<String>)>,
+    /// Objects given storage because an initialiser names them before
+    /// their definition was reached.
+    declared: BTreeSet<String>,
+    /// Per object, the objects its initialiser names.
+    deps: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl Statics {
@@ -416,6 +421,96 @@ impl Statics {
         });
         self.globals.insert(key.to_owned(), Ok(id));
         id
+    }
+
+    /// Gives storage to an object named before its definition is reached.
+    pub(crate) fn declare(&mut self, key: &str, lean: String, size: u64, align: u64) {
+        if !self.globals.contains_key(key) {
+            self.object(key, lean, size, align, false);
+            self.declared.insert(key.to_owned());
+        }
+    }
+
+    /// Whether the definition of `key` is still to be emitted.
+    pub(crate) fn undefined(&self, key: &str) -> bool {
+        !self.globals.contains_key(key) || self.declared.contains(key)
+    }
+
+    /// The storage of the object `key` at its definition: the storage it
+    /// was given when first named, or new storage.
+    pub(crate) fn define(
+        &mut self,
+        key: &str,
+        lean: String,
+        size: u64,
+        align: u64,
+        readonly: bool,
+    ) -> Result<usize, String> {
+        if !self.declared.remove(key) {
+            return Ok(self.object(key, lean, size, align, readonly));
+        }
+        let id = match self.globals.get(key) {
+            Some(Ok(id)) => *id,
+            _ => return Err("no storage".into()),
+        };
+        match self.blocks.get_mut(id) {
+            Some(StaticBlock::Obj {
+                size: s,
+                align: a,
+                readonly: ro,
+                ..
+            }) if *s == size && *a == align => {
+                *ro = readonly;
+                Ok(id)
+            }
+            _ => {
+                let why = "declared and defined with different sizes or alignments".to_owned();
+                self.globals.insert(key.to_owned(), Err(why.clone()));
+                Err(why)
+            }
+        }
+    }
+
+    /// Records that the initialiser of `owner` names the object `key`.
+    pub(crate) fn depends(&mut self, owner: &str, key: &str) {
+        if owner != key {
+            self.deps
+                .entry(owner.to_owned())
+                .or_default()
+                .insert(key.to_owned());
+        }
+    }
+
+    /// Once every definition was reached: an object that was named and
+    /// never defined cannot be emitted, and neither can an object whose
+    /// initialiser names one that cannot.
+    pub(crate) fn settle(&mut self) {
+        for key in std::mem::take(&mut self.declared) {
+            self.globals
+                .insert(key, Err("its definition was not emitted".into()));
+        }
+        loop {
+            let failed: Vec<(String, usize, String)> = self
+                .deps
+                .iter()
+                .filter_map(|(owner, deps)| {
+                    let Some(Ok(id)) = self.globals.get(owner) else {
+                        return None;
+                    };
+                    deps.iter().find_map(|d| match self.globals.get(d) {
+                        Some(Err(e)) => Some((owner.clone(), *id, format!("object `{d}`: {e}"))),
+                        _ => None,
+                    })
+                })
+                .collect();
+            if failed.is_empty() {
+                return;
+            }
+            for (owner, id, why) in failed {
+                self.inits.retain(|(i, _)| *i != id);
+                self.globals.insert(owner, Err(why));
+            }
+        }
     }
 
     /// The Lean term for the address of a registered object.

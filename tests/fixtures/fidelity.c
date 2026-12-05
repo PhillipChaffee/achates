@@ -782,3 +782,72 @@ ll t_bits_uninitialised_read(void) {
     s.c = 0;
     return s.a;
 }
+
+/* Case labels that are constant expressions with operators. */
+#define ORIGIN(n) ((n) << 2)
+static int origin_kind(int v) {
+    switch (v) {
+    case ORIGIN(1):
+    case ORIGIN(4):
+        return 1;
+    case ORIGIN(2) | 1:
+        return 2;
+    case -(3 << 2) + 1:
+        return 3;
+    case sizeof(int) * 10:
+        return 4;
+    case 'a' + 1:
+        return 5;
+    case 1 ? 100 / 3 : 200:
+        return 6;
+    case (unsigned char)300 + (7 > 2) + !0:
+        return 7;
+    }
+    return 0;
+}
+ll t_case_constant_expressions(void) {
+    static const int probes[] = {4, 16, 9, -11, 40, 'b', 33, 46, 8, 0, 5};
+    ll r = 0;
+    for (size_t i = 0; i < sizeof probes / sizeof probes[0]; i++)
+        r = r * 8 + origin_kind(probes[i]);
+    return r;
+}
+
+/* An object named before its definition, and compound literals in the
+ * initialisers of objects with static storage, which are static too. */
+struct proto {
+    const char *name;
+    const char *const *aliases;
+    int *counter;
+};
+extern const struct proto proto_late;
+static const struct proto *const proto_table[] = {
+    &proto_late,
+    &(const struct proto){"lit", (const char *const[]){"x", "yz", 0}, (int[]){7, 8}},
+};
+const struct proto proto_late = {"late", (const char *const[]){"l8", 0}, (int[]){40}};
+ll t_static_forward_and_literals(void) {
+    const struct proto *a = proto_table[0], *b = proto_table[1];
+    b->counter[1] += 3;
+    return a->name[0] + (ll)strlen(a->aliases[0]) * 1000 + a->counter[0] * 10 + b->aliases[1][1]
+        + b->counter[1] * 100000 + (b->aliases[2] == 0);
+}
+ll t_static_literal_is_const(void) {
+    struct proto *p = (struct proto *)proto_table[1];
+    p->name = "changed";
+    return 0;
+}
+
+/* An enum without a name, as the type of a member. */
+struct icy {
+    unsigned long n;
+    enum { ICY_DATA, ICY_LEN, ICY_META } state;
+    enum { ICY_NEG = -1, ICY_POS = 1 } sign;
+};
+ll t_unnamed_enum_member(void) {
+    struct icy s = {0};
+    s.state = ICY_META;
+    s.sign = ICY_NEG;
+    unsigned u = s.state;
+    return u + 10 * (s.sign < 0) + 100 * (s.state == ICY_META) + 1000 * (s.state - 3 < 0) + 10000 * (s.sign - 1 < 0);
+}
