@@ -1,13 +1,13 @@
 C functions (selection and header helpers): 176
 paired with a Rust function: 124
-theorems generated: 47
+theorems generated: 48
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
 theorems with callees given their emitted definitions: 1
-theorems that assume contracts about callees: 6
+theorems that assume contracts about callees: 7
     8  generated: C string and bstr arguments, scalar result
     1  generated: C string arguments, bstr view result
     1  generated: C string arguments, no result, C string given back
-    2  generated: C string arguments, scalar result
+    3  generated: C string arguments, scalar result
     2  generated: bstr and scalar arguments, bstr view result
     1  generated: bstr and scalar arguments, scalar result
     4  generated: bstr arguments, bstr view result
@@ -32,22 +32,21 @@ theorems that assume contracts about callees: 6
     2  no template yet: parameter lists differ: C has 3, Rust has 2
     1  no template yet: parameter lists differ: C has 4, Rust has 2
     1  no template yet: result `ptr<const char:i8>` ↔ `Option`
-   33  not generated: callees with neither a definition nor a contract
+   32  not generated: callees with neither a definition nor a contract
     1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
    52  not matched: no `..` in the Aeneas output
 proved at tier 0: 1
-proved at tier 1: 2
+proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 2
 proved at tables: 2
-proved at loop: 11
+proved at loop: 12
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 0
 outcomes from the cache, not run again: 0
-tries this run: 47 (47 theorems with one, 0 with two)
-open:   2  arithmetic or unfolding
+tries this run: 48 (48 theorems with one, 0 with two)
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 open:   3  loop: the script with the template's invariant does not close the theorem
@@ -101,7 +100,7 @@ mp_isspace -> rmpv_misc.ctype.mp_isspace: generated, proved at enum, 1 try (enum
 mp_tolower -> rmpv_misc.ctype.mp_tolower: generated, proved at enum, 1 try (enum)
 mp_isupper -> rmpv_misc.ctype.mp_isupper: generated, proved at enum, 1 try (enum)
 ta_oom_p -> -: not matched: no `rmpv_misc.ta.ta_oom_p` in the Aeneas output
-mp_charset_is_utf8 -> rmpv_misc.charset_conv.mp_charset_is_utf8: not generated: callees with neither a definition nor a contract (strcasecmp)
+mp_charset_is_utf8 -> rmpv_misc.charset_conv.mp_charset_is_utf8: generated, proved at loop, 1 try (loop); assumes contract_strcasecmp
 mp_charset_is_utf16 -> rmpv_misc.charset_conv.mp_charset_is_utf16: generated, open after 1 try (loop): loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
 ms_bom_guess -> rmpv_misc.charset_conv.ms_bom_guess: no template yet: result `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`
 mp_charset_guess -> rmpv_misc.charset_conv.mp_charset_guess: not generated: the port calls mp_msg through its outside world, which the Rust side does not take
@@ -227,8 +226,9 @@ retrigger_locked -> -: not matched: no `rmpv_misc.thread_tools.retrigger_locked`
 mp_cancel_set_cb -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_cb` in the Aeneas output
 mp_cancel_set_parent -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_parent` in the Aeneas output
 mp_cancel_get_fd -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_get_fd` in the Aeneas output
-mp_log2 -> rmpv_misc.common.mp_log2: generated, open after 1 try (tier 1): arithmetic or unfolding
-mp_round_next_power_of_2 -> rmpv_misc.common.mp_round_next_power_of_2: generated, open after 1 try (tier 1): arithmetic or unfolding
+mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1)
+mp_round_next_power_of_2 -> rmpv_misc.common.mp_round_next_power_of_2: generated, proved at tier 1, 1 try (tier 1)
 
 The contracts the theorems assume, in words:
+contract_strcasecmp: `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
 contract_strncasecmp: `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)

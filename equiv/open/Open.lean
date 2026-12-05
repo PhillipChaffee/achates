@@ -200,8 +200,9 @@ theorem mp_charset_is_utf16 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Mi
   unfold Equiv.Contract.strncasecmp at h_strncasecmp
   have h_bstr0 := @mp_charset_is_utf16.callee_bstr0
   have h_bstr_case_startswith := @mp_charset_is_utf16.callee_bstr_case_startswith
+  static_strings [Misc.Statics.str_27, Misc.Statics.str_28, rmpv_misc.charset_conv.mp_charset_is_utf16]
   cstr_cases h_user_cp
-  ev_run [Misc.Misc.Charset_conv_c.mp_charset_is_utf16, Misc.Statics.str_27, Misc.Statics.str_28, rmpv_misc.charset_conv.mp_charset_is_utf16] 0
+  ev_run [Misc.Misc.Charset_conv_c.mp_charset_is_utf16, rmpv_misc.charset_conv.mp_charset_is_utf16] 0
   calls_run
   contract_fuel
 
@@ -251,49 +252,5 @@ theorem mp_path_strip_trailing_separator (m : Achates.Mem) (h_statics : Equiv.St
       (fun fuel => Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator fuel path) m
       (rmpv_misc.path_utils.mp_path_strip_trailing_separator s_path) := by
   equiv_tier3 [Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.MP_PATH_SEPARATORS, rmpv_misc.path_utils.mp_path_strip_trailing_separator]
-
-/- First error of tier 1:
-unsolved goals
-case isTrue.isFalse.isFalse.isTrue
-m : Achates.Mem
-v : Achates.U32
-x✝¹ : ℕ
-x✝ : 0 ≤ x✝¹
-h✝³ : decide (v.bv = 0#32) = false
-h✝² : ¬v.bv = 0#32
-h✝¹ : ¬(31#32).ssubOverflow (BitVec.ofInt 32 (31 - ↑v.bv.toNat.log2)) = true
-h✝ : 31#32 < (Aeneas.Std.core.num.U32.leading_zeros (v.bv#uscalar)).bv
-⊢ False
-
--/
-set_option maxHeartbeats 8000000 in
-/-- `Misc.Common.Common_c.mp_log2` and `rmpv_misc.common.mp_log2`. Shape: scalar arguments, scalar result. -/
-theorem mp_log2 (m : Achates.Mem) (v : Achates.U32) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u32 r))
-      (fun fuel => Misc.Common.Common_c.mp_log2 fuel v) m
-      (rmpv_misc.common.mp_log2 (Equiv.u32 v)) := by
-  equiv_tier1 [Misc.Common.Common_c.mp_log2, rmpv_misc.common.mp_log2]
-
-/- First error of tier 1:
-unsolved goals
-case isFalse.isFalse.isTrue.isFalse.isTrue.isFalse.isTrue.isFalse
-m : Achates.Mem
-v : Achates.U32
-x✝¹ : ℕ
-x✝ : 0 ≤ x✝¹
-h✝⁷ : ¬v.bv = 0#32
-h✝⁶ : ¬v.bv &&& v.bv - BitVec.signExtend 32 1#32 = 0#32
-h✝⁵ : decide (v.bv = 0#32) = false
-h✝⁴ : ¬(31#32).ssubOverflow (BitVec.ofInt 32 (31 - ↑v.bv.toNat.log2)) = true
-h✝³ :
-  BitVec.setWidth 32
--/
-set_option maxHeartbeats 8000000 in
-/-- `Misc.Common.Common_c.mp_round_next_power_of_2` and `rmpv_misc.common.mp_round_next_power_of_2`. Shape: scalar arguments, scalar result. -/
-theorem mp_round_next_power_of_2 (m : Achates.Mem) (v : Achates.U32) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.u32 r))
-      (fun fuel => Misc.Common.Common_c.mp_round_next_power_of_2 fuel v) m
-      (rmpv_misc.common.mp_round_next_power_of_2 (Equiv.u32 v)) := by
-  equiv_tier1 [Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, rmpv_misc.common.mp_log2, rmpv_misc.common.mp_round_next_power_of_2]
 
 end Equiv.Gen
