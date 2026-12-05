@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use anyhow::{Context as _, Result};
 
-use super::tests::{Files, result, run};
+use super::tests::{Files, result, run, run_with};
 use crate::check::{Report, Status};
 
 const STREAM: &Files = &[
@@ -124,4 +124,32 @@ fn a_corrupted_definition_on_a_stream_disagrees() {
     let d = f.first.as_ref().expect("the first disagreement is kept");
     assert!(d.lean.starts_with("ok ret=") && d.c.starts_with("ok ret="));
     assert!(d.lean.contains(" a0=stream( "), "{}", d.lean);
+}
+
+#[test]
+fn a_function_of_a_file_given_beside_is_its_emitted_definition() {
+    // `outside` is defined in `support.c`. With that file emitted beside
+    // the checked one, no input stops for want of a model of it, and the
+    // file's own functions are not checked.
+    let r = match run_with(
+        "stream-given",
+        STREAM,
+        &["support.c"],
+        &["through_outside", "outside"],
+        300,
+        None,
+    ) {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    let f = result(&r, "through_outside");
+    assert_eq!(f.status, Status::CheckedSensitive, "{}", r.summary());
+    assert_eq!(f.unsupported, 0, "{f:?}");
+    assert_eq!(f.compared + f.undefined, f.inputs, "{f:?}");
+    assert!(f.models.is_empty(), "{:?}", f.models);
+    assert!(
+        r.functions.iter().all(|f| f.function != "outside"),
+        "{}",
+        r.summary()
+    );
 }

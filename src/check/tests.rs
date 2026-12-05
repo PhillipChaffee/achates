@@ -35,7 +35,7 @@ const SHAPES: &Files = &[
     ),
 ];
 
-fn fixture_dir(tag: &str, files: &Files) -> Result<PathBuf> {
+fn fixture_dir(tag: &str, files: &Files, given: &[&str]) -> Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("achates-check-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     for (name, text) in files {
@@ -45,13 +45,21 @@ fn fixture_dir(tag: &str, files: &Files) -> Result<PathBuf> {
         }
         std::fs::write(path, text)?;
     }
-    let main = files.first().map_or("", |f| f.0);
+    let units: Vec<String> = files
+        .first()
+        .map(|f| f.0)
+        .iter()
+        .chain(given)
+        .map(|file| {
+            format!(
+                r#"{{"directory": "{}", "file": "{file}", "command": "cc -std=c11 -O1 -I. -c {file}"}}"#,
+                dir.display()
+            )
+        })
+        .collect();
     std::fs::write(
         dir.join("compile_commands.json"),
-        format!(
-            r#"[{{"directory": "{}", "file": "{main}", "command": "cc -std=c11 -O1 -I. -c {main}"}}]"#,
-            dir.display()
-        ),
+        format!("[{}]", units.join(", ")),
     )?;
     Ok(dir)
 }
@@ -63,10 +71,30 @@ pub(super) fn run(
     count: usize,
     tamper: Option<&check::Tamper>,
 ) -> Result<Report, String> {
+    run_with(tag, files, &[], functions, count, tamper)
+}
+
+/// Runs the check on the first of `files`, with the files `given` emitted
+/// beside it and not checked.
+pub(super) fn run_with(
+    tag: &str,
+    files: &Files,
+    given: &[&str],
+    functions: &[&str],
+    count: usize,
+    tamper: Option<&check::Tamper>,
+) -> Result<Report, String> {
     let go = || -> Result<Report> {
-        let dir = fixture_dir(tag, files)?;
+        let dir = fixture_dir(tag, files, given)?;
         let entries = compdb::load(&dir.join("compile_commands.json"))?;
-        let picked = compdb::select(&entries, files.first().map_or("", |f| f.0))?;
+        let mut picked = compdb::select(&entries, files.first().map_or("", |f| f.0))?;
+        let mut beside = Vec::new();
+        for g in given {
+            for e in compdb::select(&entries, g)? {
+                beside.push(e.path.clone());
+                picked.push(e);
+            }
+        }
         let opts = Options {
             name: "Fix".into(),
             runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
@@ -79,6 +107,7 @@ pub(super) fn run(
             cflags_file: None,
             // A fixture that needs more than its one file names it here.
             link_file: Some(dir.join("link.rsp")).filter(|p| p.exists()),
+            given: beside,
         };
         let r = check::run(&picked, &opts, tamper);
         let _ = std::fs::remove_dir_all(&dir);

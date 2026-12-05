@@ -12,7 +12,7 @@ MPV_BUILD = $(dir $(MPV_COMPILE_COMMANDS))
 CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select misc/ --name Misc \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
-	--name Stream --cflags-file "$(MPV_BUILD)harness.rsp" \
+	--with misc/ --name Stream --cflags-file "$(MPV_BUILD)harness.rsp" \
 	--link-file "$(MPV_BUILD)harness-link.rsp"
 
 fmt:
@@ -70,8 +70,9 @@ check-misc-fast:
 	fi
 
 # Every emitted function of stream/ against the compiled mpv C, with planted
-# bugs; writes pilot/stream/check.json. Few of the functions can be driven
-# from their signature alone, so it takes minutes, not the hour misc/ takes.
+# bugs; writes pilot/stream/check.json. misc/ is emitted beside it, so that
+# what stream/ calls there (bstr_*, mp_split_proto) is the emitted definition
+# and needs no model. About half an hour on four cores.
 check-stream:
 	cargo run --locked --release --quiet -- $(CHECK_STREAM_ARGS) --work target/check-stream \
 		--json pilot/stream/check.json > pilot/stream/check.txt
@@ -83,6 +84,9 @@ check-stream-fast:
 			--work target/check-stream-fast --count 2000 --mutants 8 \
 			--function mp_url_unescape --function mp_url_escape --function check_origin \
 			--function mp_icy_reset --function mp_icy_active --function combine_origin \
+			--function ring_copy --function stream_read_partial --function stream_seek \
+			--function stream_skip_bom --function bs_fill_buffer \
+			--function stream_bstr_open2 --function normalize_url \
 			| tail -n 4; \
 	else \
 		echo "check-stream-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \

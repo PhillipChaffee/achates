@@ -59,6 +59,10 @@ pub(crate) struct Options {
     pub(crate) cflags_file: Option<PathBuf>,
     /// Linker arguments, one per line: where the rest of the program is.
     pub(crate) link_file: Option<PathBuf>,
+    /// Files among the entries that are emitted and not checked: what the
+    /// checked functions call in them is their emitted definition, and not
+    /// a parameter the check must supply.
+    pub(crate) given: Vec<PathBuf>,
 }
 
 /// The lines of one function's definition.
@@ -800,7 +804,13 @@ fn plan_all<'a>(
     results: &mut BTreeMap<String, FnResult>,
 ) -> Result<Vec<Target<'a>>> {
     let shapes = Shapes::new(a);
-    let wanted = |r: &Row| opts.functions.is_empty() || opts.functions.contains(&r.name);
+    let given = |r: &Row| {
+        a.unit_of(&r.key)
+            .and_then(|i| entries.get(i))
+            .is_some_and(|e| opts.given.contains(&e.path))
+    };
+    let wanted =
+        |r: &Row| !given(r) && (opts.functions.is_empty() || opts.functions.contains(&r.name));
     let override_flags = opts.cflags_file.as_deref().map(rsp).transpose()?;
     let mut targets = Vec::new();
     for (index, row) in a.rows.iter().enumerate().filter(|(_, r)| wanted(r)) {
