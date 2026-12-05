@@ -50,7 +50,7 @@ impl Summary {
         let (statement, _) = after.split_once(" := by\n")?;
         Some(Self {
             name: name.to_owned(),
-            binders: binders.trim().to_owned(),
+            binders: explicit_instances(binders.trim()),
             statement: statement.split_whitespace().collect::<Vec<_>>().join(" "),
             tactic,
             unfold,
@@ -296,50 +296,45 @@ fn with_block(h: &Summary) -> Summary {
     h
 }
 
-/// The script of a function without a loop, on either side or in a
-/// callee, whose work is calls of functions that have theorems
-/// (`summaries`), where unfolding the callees is not the way: one of them
-/// takes the tier with branches merged (`bstr_strip_linebreaks` calls
-/// `bstr_splice`). The callees stay folded and their theorems are the
-/// steps; `statics` are the C string literals the function passes, which
-/// `static_strings` relates to the literals of `rust`. A `bstr` a callee
-/// returned may be stored in a local and returned.
-pub(crate) fn steps(
-    c: &Def,
-    rust: &str,
-    passed: &[(String, Passed)],
+/// `binders` with each instance binder `[C]` written `(inst_<name> : C)`:
+/// the caller's script gives a callee's theorem one argument for each
+/// binder in turn (`call_step`), and a local of a class type is an
+/// instance all the same.
+fn explicit_instances(binders: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0usize;
+    let mut class: Option<String> = None;
+    for ch in binders.chars() {
+        match (ch, class.as_mut()) {
+            (']', Some(c)) => {
+                let name = c.rsplit('.').next().unwrap_or(c);
+                let _ = write!(out, "(inst_{name} : {c})");
+                class = None;
+            }
+            (_, Some(c)) => c.push(ch),
+            ('[', None) if depth == 0 => class = Some(String::new()),
+            _ => {
+                match ch {
+                    '(' => depth += 1,
+                    ')' => depth = depth.saturating_sub(1),
+                    _ => {}
+                }
+                out.push(ch);
+            }
+        }
+    }
+    out
+}
+
+/// The haves of the callees' theorems, what the caller's arguments hold,
+/// and the run of the steps: the end of the scripts of [`steps`] and
+/// [`contract_steps`].
+fn run(
     summaries: &[Summary],
+    passed: &[(String, Passed)],
     statics: &[String],
-    c_defs: &BTreeMap<String, Def>,
-) -> Result<String, String> {
-    if c.recursive() || c.body.contains("Fuel.mk") {
-        return Err("the function has a loop of its own".to_owned());
-    }
-    let called = callees(c, c_defs);
-    let missing: Vec<&str> = called
-        .iter()
-        .filter(|n| {
-            !summaries
-                .iter()
-                .any(|s| n.ends_with(&format!(".{}", s.name)))
-        })
-        .map(String::as_str)
-        .collect();
-    if called.is_empty() {
-        return Err("the function calls no function".to_owned());
-    }
-    if !missing.is_empty() {
-        return Err(format!(
-            "no theorem to use as a step for `{}`",
-            missing.join("`, `")
-        ));
-    }
-    if !summaries
-        .iter()
-        .any(|h| h.tactic.starts_with("equiv_tier2m "))
-    {
-        return Err("no callee takes the tier with branches merged".to_owned());
-    }
+    rust: &str,
+) -> String {
     let mut s = String::new();
     for h in summaries {
         s.push_str(&with_block(h).have(passed));
@@ -359,7 +354,88 @@ pub(crate) fn steps(
         }
     }
     s.push_str("ev_run [UNFOLD] 0\ncalls_run");
+    s
+}
+
+/// The functions `c` calls, each of which has a theorem in `summaries`;
+/// or why one cannot be a step.
+fn stepped(
+    c: &Def,
+    summaries: &[Summary],
+    c_defs: &BTreeMap<String, Def>,
+) -> Result<Vec<String>, String> {
+    if c.recursive() || c.body.contains("Fuel.mk") {
+        return Err("the function has a loop of its own".to_owned());
+    }
+    let called = callees(c, c_defs);
+    let missing: Vec<&str> = called
+        .iter()
+        .filter(|n| {
+            !summaries
+                .iter()
+                .any(|s| n.ends_with(&format!(".{}", s.name)))
+        })
+        .map(String::as_str)
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "no theorem to use as a step for `{}`",
+            missing.join("`, `")
+        ));
+    }
+    Ok(called)
+}
+
+/// The script of a function without a loop that calls a callee taken as
+/// a parameter, with a contract that the caller's theorem assumes (the
+/// hypotheses `contracts`, each with the definition of its contract):
+/// each contract unfolded into the hypothesis `call_step` takes, the
+/// theorems of the functions it calls as steps, as in [`steps`], and the
+/// fuel the contracts' calls leave open (`contract_fuel`).
+pub(crate) fn contract_steps(
+    c: &Def,
+    passed: &[(String, Passed)],
+    summaries: &[Summary],
+    contracts: &[(String, String)],
+    c_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
+    stepped(c, summaries, c_defs)?;
+    let mut s = String::new();
+    for (h, contract) in contracts {
+        let name = h.trim_start_matches("contract_");
+        let _ = writeln!(s, "have h_{name} := {h}\nunfold {contract} at h_{name}");
+    }
+    s.push_str(&run(summaries, passed, &[], ""));
+    s.push_str("\ncontract_fuel");
     Ok(s)
+}
+
+/// The script of a function without a loop, on either side or in a
+/// callee, whose work is calls of functions that have theorems
+/// (`summaries`), where unfolding the callees is not the way: one of them
+/// takes the tier with branches merged (`bstr_strip_linebreaks` calls
+/// `bstr_splice`). The callees stay folded and their theorems are the
+/// steps; `statics` are the C string literals the function passes, which
+/// `static_strings` relates to the literals of `rust`. A `bstr` a callee
+/// returned may be stored in a local and returned.
+pub(crate) fn steps(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    summaries: &[Summary],
+    statics: &[String],
+    c_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
+    if stepped(c, summaries, c_defs)?.is_empty() {
+        return Err("the function calls no function".to_owned());
+    }
+    if !summaries
+        .iter()
+        .any(|h| h.tactic.starts_with("equiv_tier2m "))
+    {
+        return Err("no callee takes the tier with branches merged".to_owned());
+    }
+    Ok(run(summaries, passed, statics, rust))
 }
 
 /// A Rust search whose result is below the length of its first argument:
@@ -908,6 +984,60 @@ mod tests {
             !steps_of(&splice, &[])
                 .unwrap_or_default()
                 .contains("static_strings")
+        );
+    }
+
+    #[test]
+    fn a_contract_is_unfolded_and_its_calls_leave_the_fuel() {
+        let c_defs = defs(STEPS);
+        let c = c_defs.get("Misc.Misc.Bstr_c.strip").expect("strip");
+        let passed = [("str".to_owned(), Passed::Bstr)];
+        let contracts = [(
+            "contract_strncasecmp".to_owned(),
+            "Equiv.Contract.strncasecmp".to_owned(),
+        )];
+        // Every callee needs its theorem, but none needs to merge.
+        let splice: Vec<Summary> = summaries().into_iter().take(1).collect();
+        let s = contract_steps(c, &passed, &splice, &contracts, &c_defs).expect("a script");
+        let lines: Vec<&str> = s.lines().collect();
+        assert_eq!(
+            lines.get(..2),
+            Some(
+                [
+                    "have h_strncasecmp := contract_strncasecmp",
+                    "unfold Equiv.Contract.strncasecmp at h_strncasecmp"
+                ]
+                .as_slice()
+            )
+        );
+        assert!(
+            lines
+                .get(2)
+                .is_some_and(|l| l.starts_with("have h_bstr_splice "))
+        );
+        assert_eq!(
+            lines.get(lines.len().saturating_sub(4)..),
+            Some(
+                [
+                    "bstr_cases h_str",
+                    "ev_run [UNFOLD] 0",
+                    "calls_run",
+                    "contract_fuel"
+                ]
+                .as_slice()
+            )
+        );
+        assert!(contract_steps(c, &passed, &[], &contracts, &c_defs).is_err());
+    }
+
+    #[test]
+    fn a_callees_instance_binders_are_explicit_in_its_summary() {
+        assert_eq!(
+            explicit_instances(
+                "(m : Achates.Mem) (h : Equiv.SameBlock [a] r) [Misc.Ext.strncasecmp] (c : P)"
+            ),
+            "(m : Achates.Mem) (h : Equiv.SameBlock [a] r) \
+             (inst_strncasecmp : Misc.Ext.strncasecmp) (c : P)"
         );
     }
 

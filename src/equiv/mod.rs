@@ -97,6 +97,9 @@ struct Row {
     contracts: Vec<String>,
     /// The callees it gives their emitted definitions, by Lean name.
     linked: Vec<String>,
+    /// A contract it assumes is a callee's own theorem.
+    #[serde(skip)]
+    stated: bool,
     proved: Option<String>,
     open_reason: Option<String>,
     first_error: Option<String>,
@@ -126,6 +129,7 @@ impl Row {
             rust_axioms: vec![],
             contracts: vec![],
             linked: vec![],
+            stated: false,
             proved: None,
             open_reason: None,
             first_error: None,

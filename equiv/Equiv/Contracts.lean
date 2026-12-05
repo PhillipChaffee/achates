@@ -1,4 +1,4 @@
-import Equiv.Basic
+import Equiv.LoopTactic
 
 /-! # Callees taken as parameters
 
@@ -58,6 +58,46 @@ def strncasecmp (f : Ptr → Ptr → U64 → M I32)
     k.val = n.toNat → Upto m p s k.val → Upto m q t k.val →
     Equal (fun r m' y => Unchanged m m' ∧ y = i32 r) (fun _ => f p q n) m (g s t k)
 
+/-! ## Proofs that use a contract
+
+A proof calls a callee taken as a parameter as it calls a function that
+has a theorem (`call_step`, `ev_call`): the contract, unfolded, is a
+hypothesis `∀ .., Equal ..` whose C side is the call. The contract's
+hypotheses about the arguments are goals of their own (`contract_arg`). -/
+
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal is a hypothesis of a libc contract: an `Upto`,
+or a length the port passes equal to C's `size_t`. -/
+elab "contract_goal" : tactic => withMainContext do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  if t.isAppOf ``Upto then return
+  if t.isAppOfArity ``Eq 3 && (t.getArg! 2).isAppOf ``Achates.UInt.toNat then return
+  throwError "contract_goal: not a hypothesis of a contract"
+
+/-- A length or a bound as natural numbers: the port's `min` as a case
+split, the C `size_t` as its value modulo `2 ^ 64`, then `omega`. -/
+macro "contract_nat" : tactic => `(tactic| (
+    (try split) <;> ((try simp only [equiv_nat, Aeneas.Std.Slice.len_val, Achates.UInt.toNat,
+      BitVec.toNat_ofNat] at *) <;> omega)))
+
+/-- A hypothesis of a contract at a call: where C reads what the port
+reads, a C string of the caller's memory or a region at least as long as
+the count; or the count C passes equal to the port's. -/
+macro_rules
+  | `(tactic| contract_arg) => `(tactic| (
+      contract_goal
+      try simp only [Aeneas.Std.core.cmp.impls.OrdUsize.min]
+      first
+        | (refine Or.inl ?_; cstr_arg)
+        | (refine Or.inr ⟨?_, ?_⟩
+           · contract_nat
+           · refine Equiv.region_frame (by assumption) ?_; loop_frame)
+        | contract_nat))
+
 end Contract
+
+/-- What a proof that called a contract's callee leaves: the fuel of the
+callee's C side, which a contract's call does not take, so any. -/
+macro "contract_fuel" : tactic => `(tactic| all_goals (guard_target =ₛ Nat; exact 0))
 
 end Equiv

@@ -414,7 +414,7 @@ impl Sides {
         let plain = !reach.reads_statics
             && reach.axioms.is_empty()
             && !row.adjacency
-            && row.contracts.is_empty()
+            && !row.stated
             && row.linked.is_empty();
         if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_)) {
             return None;
@@ -500,6 +500,30 @@ impl Sides {
         s.folded.extend(statics);
         reach.c_loop = CLoop::Template;
         Some(s)
+    }
+
+    /// The script of a theorem whose instance binders are all libc
+    /// callees with contracts ([`calls::contract_steps`]), with the
+    /// definitions it leaves folded.
+    fn contract_script(
+        &self,
+        c_def: &Def,
+        passed: &[(String, shape::Passed)],
+        linked: &Linked,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        if linked.libc.is_empty()
+            || linked.stated
+            || !linked.emitted.is_empty()
+            || !reach.axioms.is_empty()
+        {
+            return None;
+        }
+        let summaries = self.summaries(c_def);
+        let script =
+            calls::contract_steps(c_def, passed, &summaries, &linked.libc, &self.c_defs).ok()?;
+        reach.c_loop = CLoop::Template;
+        Some(Scripted::of(script, &summaries))
     }
 
     /// The proof of a scalar function's theorem by the theorems of the
@@ -696,6 +720,7 @@ impl Sides {
         row.theorem = Some(thm.clone());
         row.contracts.clone_from(&linked.contracts);
         row.linked.clone_from(&linked.emitted);
+        row.stated = linked.stated;
         let goal = self.goal(thm, c_def, &rust, &st, &linked, reached, &mut row);
         (row, Some(goal))
     }
@@ -729,12 +754,14 @@ impl Sides {
         row.shape = Some(st.shape.clone());
         row.preconditions.clone_from(&st.preconditions);
         // The loop and callee scripts take no struct apart, and no value
-        // of an instance binder.
+        // of an instance binder; a libc callee's contract is a step.
         let plain = linked.binders.is_empty() && linked.emitted.is_empty();
-        let scripted = if with_struct || !plain {
+        let scripted = if with_struct {
             None
-        } else {
+        } else if plain {
             self.loop_script(c_def, rust, &st.passed, row, &mut reach)
+        } else {
+            self.contract_script(c_def, &st.passed, linked, &mut reach)
         };
         let mut unfold = self.unfold(&c_reach, &r_reach);
         let (script, mut imports, mut sources) = match scripted {

@@ -165,6 +165,11 @@ pub(crate) struct Linked {
     pub(crate) adjacency: bool,
     /// The relations of struct arguments the contracts name.
     pub(crate) relations: Vec<String>,
+    /// The hypotheses of the libc contracts, each with the definition of
+    /// its contract, which a proof unfolds.
+    pub(crate) libc: Vec<(String, String)>,
+    /// A contract states a callee of the selection.
+    pub(crate) stated: bool,
 }
 
 /// A contract's hypothesis: the callee's statement with the callee's
@@ -463,6 +468,7 @@ impl<'a> Linker<'a> {
                     "`{}` (libc, `{h}`, `{}`) {}",
                     l.c, l.contract, l.words
                 ));
+                out.libc.push((h.clone(), l.contract.to_owned()));
                 out.rust.push((h, rust));
             }
             Leaf::Stated {
@@ -483,6 +489,7 @@ impl<'a> Linker<'a> {
                     s.label, s.rust
                 ));
                 out.rust.push((h, s.rust.clone()));
+                out.stated = true;
                 for r in &s.relations {
                     if !out.relations.contains(r) {
                         out.relations.push(r.clone());
@@ -641,6 +648,14 @@ mod tests {
                 "r.misc.clib.strncasecmp".to_owned()
             )]
         );
+        assert_eq!(
+            l.libc,
+            [(
+                "contract_strncasecmp_o".to_owned(),
+                "Equiv.Contract.strncasecmp".to_owned()
+            )]
+        );
+        assert!(!l.stated);
     }
 
     #[test]
@@ -659,6 +674,7 @@ mod tests {
             ]
         );
         assert_eq!(linked.contracts.len(), 1);
+        assert!(linked.stated && linked.libc.is_empty());
         assert_eq!(linked.relations, ["S.Rel_s"]);
         let libc = own.defs.get("S.S_x_c.libc").expect("libc");
         assert!(l.link(libc).expect("libc").binders[1].starts_with("(contract_strncasecmp : "));
@@ -694,8 +710,7 @@ mod tests {
             contracts: vec!["`h` holds".to_owned()],
             rust: vec![],
             emitted: vec!["g".to_owned()],
-            adjacency: false,
-            relations: vec![],
+            ..Linked::default()
         };
         let out = apply(text, "S.f", &l);
         assert!(out.contains("(fun fuel => @S.f ⟨g fuel⟩ fuel s) m"));

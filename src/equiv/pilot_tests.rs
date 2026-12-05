@@ -131,7 +131,7 @@ fn check(pilot: &Pilot) {
     let opts = Options {
         c_project: root().join(pilot.c_project),
         rust_lean: root().join("src/equiv/testdata").join(pilot.rust_lean),
-        lake_dir: lake_dir.clone(),
+        lake_dir,
         out: out.clone(),
         prove: true,
         jobs: 1,
