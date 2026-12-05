@@ -1,0 +1,320 @@
+../.mpv/stream/cookies.c:49 col_dup: emitted
+../.mpv/stream/cookies.c:59 parse_line: emitted
+../.mpv/stream/cookies.c:78 load_cookies_from: emitted
+../.mpv/stream/cookies.c:117 cookies_lavf: emitted
+../.mpv/ta/ta.h:161 ta_oom_p: emitted
+../.mpv/stream/network.c:76 mp_icy_new: emitted
+../.mpv/stream/network.c:81 mp_icy_reset: emitted
+../.mpv/stream/network.c:93 mp_icy_add_header: emitted
+../.mpv/stream/network.c:114 mp_icy_active: emitted
+../.mpv/stream/network.c:119 mp_icy_process: emitted
+../.mpv/stream/network.c:172 mp_icy_get_metadata: emitted
+../.mpv/stream/network.c:180 mp_parse_icy_metadata: not emitted: object `demux_conf` is defined outside the selection
+../.mpv/stream/network.c:221 header_to_utf8: emitted
+../.mpv/stream/network.c:230 mp_parse_content_disposition: not emitted: object `demux_conf` is defined outside the selection; an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/misc/bstr.h:61 bstr0: emitted
+../.mpv/misc/bstr.h:226 bstr_cut: emitted
+../.mpv/misc/bstr.h:290 bstr_eatstart0: emitted
+../.mpv/misc/bstr.h:155 bstr_getline: emitted
+../.mpv/misc/bstr.h:280 bstrcasecmp0: emitted
+../.mpv/misc/bstr.h:45 bstrto0: emitted
+../.mpv/misc/bstr.h:39 bstrdup0: emitted
+../.mpv/stream/stream.c:139 hex2dec: emitted
+../.mpv/stream/stream.c:151 mp_url_unescape_inplace: emitted
+../.mpv/stream/stream.c:173 mp_url_unescape: emitted
+../.mpv/stream/stream.c:195 mp_url_escape: emitted
+../.mpv/stream/stream.c:218 match_proto: emitted
+../.mpv/stream/stream.c:233 check_origin: emitted
+../.mpv/stream/stream.c:259 ring_copy: emitted
+../.mpv/stream/stream.c:292 stream_resize_buffer: emitted
+../.mpv/stream/stream.c:334 stream_create_instance: not emitted: object `stream_conf`: object `m_option_type_byte_size` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_bool` is defined outside the selection; object `mp_null_log` is defined outside the selection; object `demux_conf` is defined outside the selection
+../.mpv/stream/stream.c:443 stream_create_with_args: emitted
+../.mpv/stream/stream.c:487 stream_create: emitted
+../.mpv/stream/stream.c:501 open_output_stream: emitted
+../.mpv/stream/stream.c:516 stream_read_unbuffered: emitted
+../.mpv/stream/stream.c:542 stream_read_more: emitted
+../.mpv/stream/stream.c:615 stream_read_partial: emitted
+../.mpv/stream/stream.c:633 stream_read_char_fallback: emitted
+../.mpv/stream/stream.c:639 stream_read: emitted
+../.mpv/stream/stream.c:655 stream_peek: emitted
+../.mpv/stream/stream.c:663 stream_read_peek: emitted
+../.mpv/stream/stream.c:669 stream_write_buffer: emitted
+../.mpv/stream/stream.c:688 stream_skip_read: emitted
+../.mpv/stream/stream.c:707 stream_drop_buffers: emitted
+../.mpv/stream/stream.c:718 stream_rebase_position: emitted
+../.mpv/stream/stream.c:725 stream_seek_unbuffered: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/stream/stream.c:753 stream_seek: emitted
+../.mpv/stream/stream.c:791 stream_seek_skip: emitted
+../.mpv/stream/stream.c:803 stream_control: emitted
+../.mpv/stream/stream.c:809 stream_get_size: emitted
+../.mpv/stream/stream.c:814 free_stream: emitted
+../.mpv/stream/stream.c:827 stream_skip_bom: emitted
+../.mpv/stream/stream.c:852 stream_read_complete: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/stream/stream.c:894 stream_read_file: emitted
+../.mpv/stream/stream.c:901 stream_read_file2: emitted
+../.mpv/stream/stream.c:916 stream_get_proto_list: emitted
+../.mpv/stream/stream.c:941 stream_print_proto_list: emitted
+../.mpv/stream/stream.c:955 stream_has_proto: emitted
+../.mpv/misc/bstr.h:245 bstr_startswith0: emitted
+../.mpv/misc/bstr.h:238 bstr_startswith: emitted
+../.mpv/stream/stream.h:385 stream_tell: emitted
+../.mpv/stream/stream_aes_ctr.c:39 priv_destructor: emitted
+../.mpv/stream/stream_aes_ctr.c:48 apply_keystream: emitted
+../.mpv/stream/stream_aes_ctr.c:77 fill_buffer: emitted
+../.mpv/stream/stream_aes_ctr.c:87 seek: emitted
+../.mpv/stream/stream_aes_ctr.c:93 get_size: emitted
+../.mpv/stream/stream_aes_ctr.c:99 s_close: emitted
+../.mpv/stream/stream_aes_ctr.c:105 parse_url: emitted
+../.mpv/stream/stream_aes_ctr.c:141 open2: emitted
+/usr/include/x86_64-linux-gnu/libavutil/bswap.h:75 av_bswap64: emitted
+/usr/include/x86_64-linux-gnu/libavutil/bswap.h:68 av_bswap32: emitted
+../.mpv/stream/stream_avdevice.c:20 open_f: emitted
+../.mpv/stream/stream_cb.c:23 fill_buffer: emitted
+../.mpv/stream/stream_cb.c:29 seek: emitted
+../.mpv/stream/stream_cb.c:35 get_size: emitted
+../.mpv/stream/stream_cb.c:48 s_close: emitted
+../.mpv/stream/stream_cb.c:54 open_cb: emitted
+../.mpv/stream/stream_concat.c:32 fill_buffer: emitted
+../.mpv/stream/stream_concat.c:47 seek: emitted
+../.mpv/stream/stream_concat.c:76 get_size: emitted
+../.mpv/stream/stream_concat.c:82 s_close: emitted
+../.mpv/stream/stream_concat.c:91 combine_origin: emitted
+../.mpv/stream/stream_concat.c:102 open2: emitted
+../.mpv/stream/stream_concat.c:163 stream_concat_open: emitted
+../.mpv/stream/stream_edl.c:6 s_open: emitted
+../.mpv/stream/stream_file.c:102 get_size: emitted
+../.mpv/stream/stream_file.c:115 fill_buffer: emitted
+../.mpv/stream/stream_file.c:155 write_buffer: emitted
+../.mpv/stream/stream_file.c:161 seek: emitted
+../.mpv/stream/stream_file.c:167 s_close: emitted
+../.mpv/stream/stream_file.c:175 mp_file_url_to_filename: emitted
+../.mpv/stream/stream_file.c:192 mp_file_get_path: emitted
+../.mpv/stream/stream_file.c:215 check_stream_network: emitted
+../.mpv/stream/stream_file.c:276 open_f: emitted
+../.mpv/stream/stream_lavf.c:57 fill_buffer: emitted
+../.mpv/stream/stream_lavf.c:64 write_buffer: emitted
+../.mpv/stream/stream_lavf.c:74 seek: emitted
+../.mpv/stream/stream_lavf.c:83 get_size: emitted
+../.mpv/stream/stream_lavf.c:89 close_f: emitted
+../.mpv/stream/stream_lavf.c:101 control: emitted
+../.mpv/stream/stream_lavf.c:148 interrupt_cb: emitted
+../.mpv/stream/stream_lavf.c:156 mp_setup_av_network_options: not emitted: object `mp_network_conf`: object `m_option_type_string_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_string` is defined outside the selection; object `m_option_type_bool` is defined outside the selection; object `m_option_type_double` is defined outside the selection; object `stream_lavf_conf`: object `m_option_type_keyvalue_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value)
+../.mpv/stream/stream_lavf.c:249 get_safe_protocols: emitted
+../.mpv/stream/stream_lavf.c:283 get_unsafe_protocols: emitted
+../.mpv/stream/stream_lavf.c:319 normalize_url: emitted
+../.mpv/stream/stream_lavf.c:331 open_f: emitted
+../.mpv/stream/stream_lavf.c:456 read_icy: emitted
+../.mpv/misc/bstr.h:275 bstr_equals0: emitted
+../.mpv/misc/bstr.h:267 bstr_equals: emitted
+../.mpv/ta/ta.h:174 ta_oom_s: emitted
+../.mpv/stream/stream_memory.c:21 open2: emitted
+../.mpv/stream/stream_memory.c:50 stream_memory_open: emitted
+../.mpv/misc/bstr.h:51 bstrdup: emitted
+../.mpv/stream/stream_mf.c:29 mf_stream_open: emitted
+../.mpv/stream/stream_mpv.c:23 open_mpv: emitted
+../.mpv/stream/stream_null.c:25 open_s: emitted
+../.mpv/stream/stream_slice.c:34 fill_buffer: emitted
+../.mpv/stream/stream_slice.c:50 seek: emitted
+../.mpv/stream/stream_slice.c:58 get_size: emitted
+../.mpv/stream/stream_slice.c:71 s_close: emitted
+../.mpv/stream/stream_slice.c:77 parse_slice_range: not emitted: object `m_option_type_byte_size` is defined outside the selection
+../.mpv/stream/stream_slice.c:145 open2: emitted
+../.mpv/stream/stream_bstr.c:25 bs_fill_buffer: emitted
+../.mpv/stream/stream_bstr.c:36 bs_seek: emitted
+../.mpv/stream/stream_bstr.c:41 bs_get_size: emitted
+../.mpv/stream/stream_bstr.c:47 stream_bstr_open2: emitted
+../.mpv/stream/stream_env.c:23 open2: emitted
+
+Selected functions, emitted of total, per file:
+     4 / 4    ../.mpv/stream/cookies.c
+     7 / 9    ../.mpv/stream/network.c
+    33 / 36   ../.mpv/stream/stream.c
+     8 / 8    ../.mpv/stream/stream_aes_ctr.c
+     1 / 1    ../.mpv/stream/stream_avdevice.c
+     4 / 4    ../.mpv/stream/stream_bstr.c
+     5 / 5    ../.mpv/stream/stream_cb.c
+     7 / 7    ../.mpv/stream/stream_concat.c
+     1 / 1    ../.mpv/stream/stream_edl.c
+     1 / 1    ../.mpv/stream/stream_env.c
+     9 / 9    ../.mpv/stream/stream_file.c
+    12 / 13   ../.mpv/stream/stream_lavf.c
+     2 / 2    ../.mpv/stream/stream_memory.c
+     1 / 1    ../.mpv/stream/stream_mf.c
+     1 / 1    ../.mpv/stream/stream_mpv.c
+     1 / 1    ../.mpv/stream/stream_null.c
+     5 / 6    ../.mpv/stream/stream_slice.c
+   102 / 109  total
+
+Header functions, emitted of total, per file:
+    12 / 12   ../.mpv/misc/bstr.h
+     1 / 1    ../.mpv/stream/stream.h
+     2 / 2    ../.mpv/ta/ta.h
+     2 / 2    /usr/include/x86_64-linux-gnu/libavutil/bswap.h
+    17 / 17   total
+
+Emitted without taking any selection function as a parameter: 72
+
+Reasons a function was not emitted, by number of functions:
+     3  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+     3  object `demux_conf` is defined outside the selection
+     1  object `m_option_type_byte_size` is defined outside the selection
+     1  object `mp_network_conf`: object `m_option_type_string_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_string` is defined outside the selection; object `m_option_type_bool` is defined outside the selection; object `m_option_type_double` is defined outside the selection
+     1  object `mp_null_log` is defined outside the selection
+     1  object `stream_conf`: object `m_option_type_byte_size` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_bool` is defined outside the selection
+     1  object `stream_lavf_conf`: object `m_option_type_keyvalue_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value)
+
+Assumptions, by number of emitted functions that rest on them:
+    60  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
+    45  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+    10  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
+     1  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
+
+Modelled functions, by number of emitted functions that depend on them:
+    43  ta_free
+    39  ta_dbg_set_loc
+    33  __assert_fail
+    26  memcpy
+    26  ta_alloc_size
+    23  strlen
+    17  abort
+    14  ta_xstrdup
+    12  ta_xstrndup
+     9  ta_zalloc_size
+     5  strcmp
+     5  ta_calc_array_size
+     5  ta_calc_prealloc_elems
+     5  ta_get_size
+     5  ta_xrealloc_size
+     4  memcmp
+     3  strchr
+     3  strncmp
+     3  ta_set_parent
+     2  ta_new_context
+     1  ta_set_destructor
+     1  ta_steal_
+
+Functions taken as parameters, by number of emitted functions that depend on them:
+    40  mp_msg
+    29  mp_cancel_test
+    21  mp_round_next_power_of_2
+    19  Stream.Stream_aes_ctr_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_bstr_c.bs_fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_cb_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_concat_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_file_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_file_c.write_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_lavf_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_lavf_c.write_buffer (in the selection: not emitted, or in a call cycle across files)
+    19  Stream.Stream_slice_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    12  Stream.Stream_aes_ctr_c.priv_destructor (in the selection: not emitted, or in a call cycle across files)
+    12  Stream.Stream_aes_ctr_c.s_close (in the selection: not emitted, or in a call cycle across files)
+    12  Stream.Stream_cb_c.s_close (in the selection: not emitted, or in a call cycle across files)
+    12  Stream.Stream_concat_c.s_close (in the selection: not emitted, or in a call cycle across files)
+    12  Stream.Stream_file_c.s_close (in the selection: not emitted, or in a call cycle across files)
+    12  Stream.Stream_lavf_c.close_f (in the selection: not emitted, or in a call cycle across files)
+    12  Stream.Stream_slice_c.s_close (in the selection: not emitted, or in a call cycle across files)
+    11  Stream.Stream_c.stream_create_instance (in the selection: not emitted, or in a call cycle across files)
+    11  mp_log_new
+     8  Stream.Stream_aes_ctr_c.seek (in the selection: not emitted, or in a call cycle across files)
+     8  Stream.Stream_bstr_c.bs_seek (in the selection: not emitted, or in a call cycle across files)
+     8  Stream.Stream_c.stream_seek_unbuffered (in the selection: not emitted, or in a call cycle across files)
+     8  Stream.Stream_cb_c.seek (in the selection: not emitted, or in a call cycle across files)
+     8  Stream.Stream_concat_c.seek (in the selection: not emitted, or in a call cycle across files)
+     8  Stream.Stream_file_c.seek (in the selection: not emitted, or in a call cycle across files)
+     8  Stream.Stream_lavf_c.seek (in the selection: not emitted, or in a call cycle across files)
+     8  Stream.Stream_slice_c.seek (in the selection: not emitted, or in a call cycle across files)
+     6  Stream.Stream_aes_ctr_c.get_size (in the selection: not emitted, or in a call cycle across files)
+     6  Stream.Stream_bstr_c.bs_get_size (in the selection: not emitted, or in a call cycle across files)
+     6  Stream.Stream_cb_c.get_size (in the selection: not emitted, or in a call cycle across files)
+     6  Stream.Stream_concat_c.get_size (in the selection: not emitted, or in a call cycle across files)
+     6  Stream.Stream_file_c.get_size (in the selection: not emitted, or in a call cycle across files)
+     6  Stream.Stream_lavf_c.get_size (in the selection: not emitted, or in a call cycle across files)
+     6  Stream.Stream_slice_c.get_size (in the selection: not emitted, or in a call cycle across files)
+     6  bstrcmp
+     6  mp_split_proto
+     5  av_free
+     5  bstrcasecmp
+     4  bstr_eatstart
+     4  stream_read_complete (in the selection: not emitted, or in a call cycle across files)
+     3  Stream.Stream_lavf_c.get_safe_protocols (in the selection: not emitted, or in a call cycle across files)
+     3  Stream.Stream_lavf_c.get_unsafe_protocols (in the selection: not emitted, or in a call cycle across files)
+     3  av_opt_get
+     3  bstr_decode_hex
+     3  bstr_split_tok
+     3  fstat
+     3  mp_parse_icy_metadata (in the selection: not emitted, or in a call cycle across files)
+     3  ta_xmemdup
+     2  av_aes_alloc
+     2  av_aes_crypt
+     2  av_aes_init
+     2  av_opt_set
+     2  bstr_xappend
+     2  bstr_xappend_asprintf
+     2  fstatfs
+     2  lseek
+     2  mp_cancel_new
+     2  mp_cancel_set_parent
+     2  mp_get_lavf_demuxers
+     2  mp_get_lavf_protocols
+     1  Stream.Stream_lavf_c.control (in the selection: not emitted, or in a call cycle across files)
+     1  Stream.Stream_slice_c.parse_slice_range (in the selection: not emitted, or in a call cycle across files)
+     1  __errno_location
+     1  av_dict_free
+     1  av_dict_set
+     1  avio_close
+     1  avio_flush
+     1  avio_open2
+     1  avio_read_partial
+     1  avio_seek
+     1  avio_seek_time
+     1  avio_size
+     1  avio_write
+     1  bstr_case_startswith
+     1  bstr_splitchar
+     1  bstr_strip
+     1  bstrtoll
+     1  close
+     1  fcntl
+     1  getenv
+     1  mp_avdict_print_unset
+     1  mp_cancel_get_fd
+     1  mp_cancel_set_cb
+     1  mp_cancel_wait
+     1  mp_charset_guess
+     1  mp_iconv_to_utf8
+     1  mp_is_url
+     1  mp_setup_av_network_options (in the selection: not emitted, or in a call cycle across files)
+     1  mp_streamcb_lookup
+     1  mp_strerror_buf
+     1  open
+     1  poll
+     1  read
+     1  strncasecmp
+     1  strstr
+     1  strtol
+     1  ta_asprintf
+     1  ta_talloc_asprintf_append_buffer
+     1  write
+
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 21
+  ../.mpv/stream/cookies.c:78 load_cookies_from
+  ../.mpv/stream/cookies.c:117 cookies_lavf
+  ../.mpv/stream/network.c:172 mp_icy_get_metadata
+  ../.mpv/stream/network.c:221 header_to_utf8
+  ../.mpv/stream/stream.c:443 stream_create_with_args
+  ../.mpv/stream/stream.c:487 stream_create
+  ../.mpv/stream/stream.c:501 open_output_stream
+  ../.mpv/stream/stream.c:803 stream_control
+  ../.mpv/stream/stream.c:894 stream_read_file
+  ../.mpv/stream/stream.c:901 stream_read_file2
+  ../.mpv/stream/stream_aes_ctr.c:141 open2
+  ../.mpv/stream/stream_concat.c:163 stream_concat_open
+  ../.mpv/stream/stream_file.c:276 open_f
+  ../.mpv/stream/stream_lavf.c:101 control
+  ../.mpv/stream/stream_lavf.c:319 normalize_url
+  ../.mpv/stream/stream_lavf.c:331 open_f
+  ../.mpv/stream/stream_lavf.c:456 read_icy
+  ../.mpv/misc/bstr.h:275 bstr_equals0
+  ../.mpv/misc/bstr.h:267 bstr_equals
+  ../.mpv/stream/stream_memory.c:50 stream_memory_open
+  ../.mpv/stream/stream_slice.c:145 open2

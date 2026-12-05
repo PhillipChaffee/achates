@@ -350,15 +350,20 @@ impl<'a> Shapes<'a> {
     }
 
     fn int(tu: &TranslationUnit, lay: &Layouts, t: &QualType) -> Option<Shape> {
-        let c_type = to_c(&unqualified(t))?;
         match &t.ty {
-            Type::Int(i) => Some(Shape::Int { ty: *i, c_type }),
+            Type::Int(i) => Some(Shape::Int {
+                ty: *i,
+                c_type: to_c(&unqualified(t))?,
+            }),
             Type::Enum(n) => {
                 let ty = lay
                     .enums
                     .get(n)
                     .copied()
                     .or_else(|| tu.enums.get(n).and_then(|e| e.underlying.clone().ok()))?;
+                // An enum without a name is written as the integer type it
+                // is compatible with, which converts to it implicitly.
+                let c_type = to_c(&unqualified(t)).unwrap_or_else(|| ty.kind.c_name().to_owned());
                 Some(Shape::Int { ty, c_type })
             }
             _ => None,

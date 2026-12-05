@@ -1,4 +1,5 @@
-.PHONY: fmt lint test lean pilot-emit pilot-build check-misc check-misc-fast ci equiv equiv-build
+.PHONY: fmt lint test lean pilot-emit pilot-build check-misc check-misc-fast check-stream \
+	check-stream-fast stream-scenario ci equiv equiv-build
 
 # Lean may be unpacked under ~/.local/lean. It goes last: that directory also
 # holds a clang without system headers, which must not shadow the real one.
@@ -10,6 +11,9 @@ MPV_COMPILE_COMMANDS ?= $(CURDIR)/../rmpv/formal/.mpv-build/compile_commands.jso
 MPV_BUILD = $(dir $(MPV_COMPILE_COMMANDS))
 CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select misc/ --name Misc \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
+CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
+	--name Stream --cflags-file "$(MPV_BUILD)harness.rsp" \
+	--link-file "$(MPV_BUILD)harness-link.rsp"
 
 fmt:
 	cargo fmt --all
@@ -28,13 +32,16 @@ test:
 lean:
 	cd lean && lake build --wfail
 
-# Emits misc/ again and fails if the result differs from what is committed.
+# Emits misc/ and stream/ again and fails if a result differs from what is
+# committed.
 pilot-emit:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
 		cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
 			--select misc/ --out pilot/misc --name Misc > pilot/misc/summary.txt \
-		&& git status --short -- pilot/misc \
-		&& test -z "$$(git status --porcelain -- pilot/misc)"; \
+		&& cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
+			--select stream/ --out pilot/stream --name Stream > pilot/stream/summary.txt \
+		&& git status --short -- pilot/misc pilot/stream \
+		&& test -z "$$(git status --porcelain -- pilot/misc pilot/stream)"; \
 	else \
 		echo "pilot-emit skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
@@ -42,6 +49,8 @@ pilot-emit:
 pilot-build:
 	cd pilot/misc && lake build --wfail
 	cd pilot/misc-checks && lake build --wfail
+	cd pilot/stream && lake build --wfail
+	cd pilot/stream-checks && lake build --wfail
 
 # Every emitted function of misc/ against the compiled mpv C, with planted
 # bugs; writes pilot/misc/check.json. About an hour on four cores.
@@ -60,7 +69,42 @@ check-misc-fast:
 		echo "check-misc-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
 
-ci: lint test lean pilot-emit pilot-build check-misc-fast
+# Every emitted function of stream/ against the compiled mpv C, with planted
+# bugs; writes pilot/stream/check.json. Few of the functions can be driven
+# from their signature alone, so it takes minutes, not the hour misc/ takes.
+check-stream:
+	cargo run --locked --release --quiet -- $(CHECK_STREAM_ARGS) --work target/check-stream \
+		--json pilot/stream/check.json > pilot/stream/check.txt
+
+# A few functions of each kind, with fewer inputs, for every CI run.
+check-stream-fast:
+	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
+		cargo run --locked --release --quiet -- $(CHECK_STREAM_ARGS) \
+			--work target/check-stream-fast --count 2000 --mutants 8 \
+			--function mp_url_unescape --function mp_url_escape --function check_origin \
+			--function mp_icy_reset --function mp_icy_active --function combine_origin \
+			| tail -n 4; \
+	else \
+		echo "check-stream-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
+	fi
+
+# Runs pilot/stream-checks/scenario.c, the steps StreamChecks.lean takes on a
+# live `struct stream`, with mpv's compiled C, and fails if what it prints is
+# not the text in StreamChecks/Expected.lean that the Lean build compares with.
+EXPECTED = pilot/stream-checks/StreamChecks/Expected.lean
+stream-scenario:
+	@if [ -f "$(MPV_BUILD)harness.rsp" ]; then \
+		mkdir -p target/stream-scenario \
+		&& (cd "$(MPV_BUILD)" && cc @harness.rsp -w "$(CURDIR)/pilot/stream-checks/scenario.c" \
+			@harness-link.rsp -o "$(CURDIR)/target/stream-scenario/scenario") \
+		&& { sed -n '1,/^def /p' $(EXPECTED); printf '  "'; target/stream-scenario/scenario; \
+			printf '"\n'; } > target/stream-scenario/Expected.lean \
+		&& diff target/stream-scenario/Expected.lean $(EXPECTED); \
+	else \
+		echo "stream-scenario skipped: $(MPV_BUILD)harness.rsp not found (set MPV_COMPILE_COMMANDS)"; \
+	fi
+
+ci: lint test lean pilot-emit pilot-build check-misc-fast check-stream-fast stream-scenario
 
 # The equality theorems between mpv's misc/ in Lean (pilot/misc) and the rmpv
 # port's Aeneas output. Not part of `ci`: the bridge project builds the

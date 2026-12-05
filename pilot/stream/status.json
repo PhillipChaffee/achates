@@ -1,0 +1,3070 @@
+[
+  {
+    "file": "../.mpv/stream/cookies.c",
+    "function": "col_dup",
+    "line": 49,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Cookies_c.col_dup",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "ta_xstrndup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/cookies.c",
+    "function": "parse_line",
+    "line": 59,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Cookies_c.parse_line",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/cookies.c",
+    "function": "load_cookies_from",
+    "line": 78,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Cookies_c.load_cookies_from",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_c.stream_create_instance",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close",
+      "bstr_xappend",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg",
+      "stream_read_complete"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_xstrndup",
+      "ta_zalloc_size"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/cookies.c",
+    "function": "cookies_lavf",
+    "line": 117,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Cookies_c.cookies_lavf",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_c.stream_create_instance",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close",
+      "bstr_xappend",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg",
+      "stream_read_complete",
+      "ta_talloc_asprintf_append_buffer"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_new_context",
+      "ta_xstrdup",
+      "ta_xstrndup",
+      "ta_zalloc_size"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/ta/ta.h",
+    "function": "ta_oom_p",
+    "line": 161,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Ta.Ta_h.ta_oom_p",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "abort"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "mp_icy_new",
+    "line": 76,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Network_c.mp_icy_new",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "abort",
+      "ta_dbg_set_loc",
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "mp_icy_reset",
+    "line": 81,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Network_c.mp_icy_reset",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "mp_icy_add_header",
+    "line": 93,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Network_c.mp_icy_add_header",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstr_case_startswith",
+      "bstr_split_tok",
+      "bstr_strip",
+      "bstr_xappend_asprintf",
+      "bstrcasecmp",
+      "bstrtoll"
+    ],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "mp_icy_active",
+    "line": 114,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Network_c.mp_icy_active",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "mp_icy_process",
+    "line": 119,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Network_c.mp_icy_process",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstr_xappend_asprintf"
+    ],
+    "models": [
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "mp_icy_get_metadata",
+    "line": 172,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Network_c.mp_icy_get_metadata",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "mp_parse_icy_metadata"
+    ],
+    "models": [],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "mp_parse_icy_metadata",
+    "line": 180,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "object `demux_conf` is defined outside the selection"
+    ],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstr_find",
+      "bstr_splice",
+      "bstr_split_tok",
+      "bstr_splitchar",
+      "bstr_strip_linebreaks",
+      "mp_charset_guess",
+      "mp_charset_is_utf8",
+      "mp_get_config_group",
+      "mp_iconv_to_utf8",
+      "mp_tags_set_bstr"
+    ],
+    "models": [
+      "abort",
+      "strlen",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_zalloc_size"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "header_to_utf8",
+    "line": 221,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Network_c.header_to_utf8",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "mp_charset_guess",
+      "mp_iconv_to_utf8"
+    ],
+    "models": [
+      "ta_steal_"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/network.c",
+    "function": "mp_parse_content_disposition",
+    "line": 230,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "object `demux_conf` is defined outside the selection",
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstr_eatstart",
+      "bstr_lstrip",
+      "bstr_splice",
+      "bstr_split_tok",
+      "bstr_strip",
+      "bstrcasecmp",
+      "bstrchr",
+      "bstrrchr",
+      "mp_charset_guess",
+      "mp_get_config_group",
+      "mp_iconv_to_utf8"
+    ],
+    "models": [
+      "abort",
+      "strlen",
+      "ta_free",
+      "ta_new_context",
+      "ta_steal_",
+      "ta_xstrdup",
+      "ta_xstrndup"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr0",
+    "line": 61,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_cut",
+    "line": 226,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_cut",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_eatstart0",
+    "line": 290,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_eatstart0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstr_eatstart"
+    ],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_getline",
+    "line": 155,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_getline",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstr_splitchar"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstrcasecmp0",
+    "line": 280,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstrcasecmp0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstrcasecmp"
+    ],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstrto0",
+    "line": 45,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstrto0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "ta_xstrdup",
+      "ta_xstrndup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstrdup0",
+    "line": 39,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstrdup0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "ta_xstrndup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "hex2dec",
+    "line": 139,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.hex2dec",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "mp_url_unescape_inplace",
+    "line": 151,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.mp_url_unescape_inplace",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "mp_url_unescape",
+    "line": 173,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.mp_url_unescape",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "strlen",
+      "ta_xstrdup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "mp_url_escape",
+    "line": 195,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.mp_url_escape",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "abort",
+      "strchr",
+      "strlen",
+      "ta_alloc_size",
+      "ta_dbg_set_loc"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "match_proto",
+    "line": 218,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.match_proto",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [
+      "mp_is_url",
+      "strncasecmp"
+    ],
+    "models": [
+      "strlen",
+      "strncmp"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "check_origin",
+    "line": 233,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.check_origin",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "ring_copy",
+    "line": 259,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.ring_copy",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "__assert_fail",
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_resize_buffer",
+    "line": 292,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_resize_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_create_instance",
+    "line": 334,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "object `stream_conf`: object `m_option_type_byte_size` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_bool` is defined outside the selection",
+      "object `mp_null_log` is defined outside the selection",
+      "object `demux_conf` is defined outside the selection"
+    ],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_avdevice_c.open_f",
+      "Stream.Stream_cb_c.open_cb",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.open2",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_edl_c.s_open",
+      "Stream.Stream_env_c.open2",
+      "Stream.Stream_file_c.open_f",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_lavf_c.get_safe_protocols",
+      "Stream.Stream_lavf_c.get_unsafe_protocols",
+      "Stream.Stream_lavf_c.interrupt_cb",
+      "Stream.Stream_lavf_c.open_f",
+      "Stream.Stream_memory_c.open2",
+      "Stream.Stream_mf_c.mf_stream_open",
+      "Stream.Stream_mpv_c.open_mpv",
+      "Stream.Stream_null_c.open_s",
+      "Stream.Stream_slice_c.open2",
+      "Stream.Stream_slice_c.s_close",
+      "mp_get_config_group",
+      "mp_is_url",
+      "mp_log_new",
+      "mp_msg",
+      "mp_msg_set_max_level",
+      "mp_round_next_power_of_2",
+      "strncasecmp"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "strlen",
+      "strncmp",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_xstrdup",
+      "ta_zalloc_size"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_create_with_args",
+    "line": 443,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_create_with_args",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_c.stream_create_instance",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg"
+    ],
+    "models": [
+      "__assert_fail",
+      "ta_free"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_create",
+    "line": 487,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_create",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_c.stream_create_instance",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg"
+    ],
+    "models": [
+      "__assert_fail",
+      "ta_free"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "open_output_stream",
+    "line": 501,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.open_output_stream",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_c.stream_create_instance",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg"
+    ],
+    "models": [
+      "__assert_fail",
+      "ta_free"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read_unbuffered",
+    "line": 516,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_read_unbuffered",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test"
+    ],
+    "models": [
+      "__assert_fail"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read_more",
+    "line": 542,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_read_more",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read_partial",
+    "line": 615,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_read_partial",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read_char_fallback",
+    "line": 633,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_read_char_fallback",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read",
+    "line": 639,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_read",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_peek",
+    "line": 655,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_peek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read_peek",
+    "line": 663,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_read_peek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_write_buffer",
+    "line": 669,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_write_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_skip_read",
+    "line": 688,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_skip_read",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_drop_buffers",
+    "line": 707,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_drop_buffers",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_rebase_position",
+    "line": 718,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_rebase_position",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_seek_unbuffered",
+    "line": 725,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.get_size",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_cb_c.get_size",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.get_size",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.get_size",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_lavf_c.get_size",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_slice_c.get_size",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_seek",
+    "line": 753,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_seek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_c.stream_seek_unbuffered",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_seek_skip",
+    "line": 791,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_seek_skip",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_c.stream_seek_unbuffered",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_control",
+    "line": 803,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_control",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Stream.Stream_lavf_c.control"
+    ],
+    "models": [],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_get_size",
+    "line": 809,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.get_size",
+      "Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream_cb_c.get_size",
+      "Stream.Stream_concat_c.get_size",
+      "Stream.Stream_file_c.get_size",
+      "Stream.Stream_lavf_c.get_size",
+      "Stream.Stream_slice_c.get_size"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "free_stream",
+    "line": 814,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.free_stream",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close"
+    ],
+    "models": [
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_skip_bom",
+    "line": 827,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_skip_bom",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_c.stream_seek_unbuffered",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcmp",
+      "memcpy",
+      "strlen",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read_complete",
+    "line": 852,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order"
+    ],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.get_size",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.get_size",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.get_size",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.get_size",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.get_size",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.get_size",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "memset",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read_file",
+    "line": 894,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_read_file",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_c.stream_create_instance",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg",
+      "stream_read_complete"
+    ],
+    "models": [
+      "__assert_fail",
+      "ta_free"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_read_file2",
+    "line": 901,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_read_file2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_c.stream_create_instance",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg",
+      "stream_read_complete"
+    ],
+    "models": [
+      "__assert_fail",
+      "ta_free"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_get_proto_list",
+    "line": 916,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_get_proto_list",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_lavf_c.get_safe_protocols",
+      "Stream.Stream_lavf_c.get_unsafe_protocols"
+    ],
+    "models": [
+      "ta_calc_array_size",
+      "ta_calc_prealloc_elems",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_get_size",
+      "ta_xrealloc_size",
+      "ta_xstrdup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_print_proto_list",
+    "line": 941,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_print_proto_list",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_lavf_c.get_safe_protocols",
+      "Stream.Stream_lavf_c.get_unsafe_protocols",
+      "mp_msg"
+    ],
+    "models": [
+      "ta_calc_array_size",
+      "ta_calc_prealloc_elems",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_get_size",
+      "ta_xrealloc_size",
+      "ta_xstrdup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.c",
+    "function": "stream_has_proto",
+    "line": 955,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_c.stream_has_proto",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_lavf_c.get_safe_protocols",
+      "Stream.Stream_lavf_c.get_unsafe_protocols"
+    ],
+    "models": [
+      "strcmp",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_startswith0",
+    "line": 245,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_startswith0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [],
+    "models": [
+      "memcmp",
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_startswith",
+    "line": 238,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_startswith",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [],
+    "models": [
+      "memcmp"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream.h",
+    "function": "stream_tell",
+    "line": 385,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Stream.Stream_h.stream_tell",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_aes_ctr.c",
+    "function": "priv_destructor",
+    "line": 39,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_aes_ctr_c.priv_destructor",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "av_free"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_aes_ctr.c",
+    "function": "apply_keystream",
+    "line": 48,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_aes_ctr_c.apply_keystream",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "av_aes_crypt"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_aes_ctr.c",
+    "function": "fill_buffer",
+    "line": 77,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_aes_ctr_c.fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "av_aes_crypt",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_aes_ctr.c",
+    "function": "seek",
+    "line": 87,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_aes_ctr_c.seek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_c.stream_seek_unbuffered",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_aes_ctr.c",
+    "function": "get_size",
+    "line": 93,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_aes_ctr_c.get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.get_size",
+      "Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream_cb_c.get_size",
+      "Stream.Stream_concat_c.get_size",
+      "Stream.Stream_file_c.get_size",
+      "Stream.Stream_lavf_c.get_size",
+      "Stream.Stream_slice_c.get_size"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_aes_ctr.c",
+    "function": "s_close",
+    "line": 99,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_aes_ctr_c.s_close",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close"
+    ],
+    "models": [
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_aes_ctr.c",
+    "function": "parse_url",
+    "line": 105,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_aes_ctr_c.parse_url",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "av_aes_alloc",
+      "av_aes_init",
+      "bstr_decode_hex",
+      "bstr_split_tok",
+      "mp_msg"
+    ],
+    "models": [
+      "memcpy",
+      "strlen",
+      "ta_xstrdup",
+      "ta_xstrndup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_aes_ctr.c",
+    "function": "open2",
+    "line": 141,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_aes_ctr_c.open2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_c.stream_create_instance",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close",
+      "av_aes_alloc",
+      "av_aes_init",
+      "bstr_decode_hex",
+      "bstr_split_tok",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "strlen",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_set_destructor",
+      "ta_xstrdup",
+      "ta_xstrndup",
+      "ta_zalloc_size"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "/usr/include/x86_64-linux-gnu/libavutil/bswap.h",
+    "function": "av_bswap64",
+    "line": 75,
+    "origin": "SystemHeader",
+    "lean": "Stream.Sys.Bswap_h.av_bswap64",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "/usr/include/x86_64-linux-gnu/libavutil/bswap.h",
+    "function": "av_bswap32",
+    "line": 68,
+    "origin": "SystemHeader",
+    "lean": "Stream.Sys.Bswap_h.av_bswap32",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_avdevice.c",
+    "function": "open_f",
+    "line": 20,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_avdevice_c.open_f",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_cb.c",
+    "function": "fill_buffer",
+    "line": 23,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_cb_c.fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_cb.c",
+    "function": "seek",
+    "line": 29,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_cb_c.seek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_cb.c",
+    "function": "get_size",
+    "line": 35,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_cb_c.get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.get_size",
+      "Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream_cb_c.get_size",
+      "Stream.Stream_concat_c.get_size",
+      "Stream.Stream_file_c.get_size",
+      "Stream.Stream_lavf_c.get_size",
+      "Stream.Stream_slice_c.get_size"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_cb.c",
+    "function": "s_close",
+    "line": 48,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_cb_c.s_close",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close",
+      "av_free"
+    ],
+    "models": [
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_cb.c",
+    "function": "open_cb",
+    "line": 54,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_cb_c.open_cb",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "mp_cancel_new",
+      "mp_cancel_set_cb",
+      "mp_cancel_set_parent",
+      "mp_msg",
+      "mp_split_proto",
+      "mp_streamcb_lookup"
+    ],
+    "models": [
+      "abort",
+      "strlen",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_xstrdup",
+      "ta_xstrndup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_concat.c",
+    "function": "fill_buffer",
+    "line": 32,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_concat_c.fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_c.stream_seek_unbuffered",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_concat.c",
+    "function": "seek",
+    "line": 47,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_concat_c.seek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.get_size",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_c.stream_seek_unbuffered",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.get_size",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.get_size",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.get_size",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.get_size",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.get_size",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_concat.c",
+    "function": "get_size",
+    "line": 76,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_concat_c.get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_concat.c",
+    "function": "s_close",
+    "line": 82,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_concat_c.s_close",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close"
+    ],
+    "models": [
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_concat.c",
+    "function": "combine_origin",
+    "line": 91,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_concat_c.combine_origin",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_concat.c",
+    "function": "open2",
+    "line": 102,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_concat_c.open2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.get_size",
+      "Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream_cb_c.get_size",
+      "Stream.Stream_concat_c.get_size",
+      "Stream.Stream_file_c.get_size",
+      "Stream.Stream_lavf_c.get_size",
+      "Stream.Stream_slice_c.get_size",
+      "mp_msg"
+    ],
+    "models": [
+      "abort",
+      "ta_calc_array_size",
+      "ta_calc_prealloc_elems",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size",
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_concat.c",
+    "function": "stream_concat_open",
+    "line": 163,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_concat_c.stream_concat_open",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_c.stream_create_instance",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg"
+    ],
+    "models": [
+      "__assert_fail",
+      "ta_free"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream_edl.c",
+    "function": "s_open",
+    "line": 6,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_edl_c.s_open",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "get_size",
+    "line": 102,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "fstat"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "fill_buffer",
+    "line": 115,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "fstat",
+      "mp_cancel_get_fd",
+      "mp_cancel_wait",
+      "mp_msg",
+      "poll",
+      "read"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "write_buffer",
+    "line": 155,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.write_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "write"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "seek",
+    "line": 161,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.seek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "lseek"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "s_close",
+    "line": 167,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.s_close",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "close"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "mp_file_url_to_filename",
+    "line": 175,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.mp_file_url_to_filename",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstrcasecmp",
+      "mp_split_proto"
+    ],
+    "models": [
+      "strlen",
+      "ta_xstrdup",
+      "ta_xstrndup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "mp_file_get_path",
+    "line": 192,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.mp_file_get_path",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstrcasecmp",
+      "mp_split_proto"
+    ],
+    "models": [
+      "strlen",
+      "ta_xstrdup",
+      "ta_xstrndup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "check_stream_network",
+    "line": 215,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.check_stream_network",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "fstatfs"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_file.c",
+    "function": "open_f",
+    "line": 276,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_file_c.open_f",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "__errno_location",
+      "bstrcasecmp",
+      "fcntl",
+      "fstat",
+      "fstatfs",
+      "lseek",
+      "mp_cancel_new",
+      "mp_cancel_set_parent",
+      "mp_msg",
+      "mp_split_proto",
+      "mp_strerror_buf",
+      "open",
+      "strstr",
+      "strtol"
+    ],
+    "models": [
+      "abort",
+      "memcmp",
+      "strcmp",
+      "strlen",
+      "strncmp",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_xstrdup",
+      "ta_xstrndup"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "fill_buffer",
+    "line": 57,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "avio_read_partial"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "write_buffer",
+    "line": 64,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.write_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "avio_flush",
+      "avio_write"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "seek",
+    "line": 74,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.seek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "avio_seek"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "get_size",
+    "line": 83,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "avio_size"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "close_f",
+    "line": 89,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.close_f",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "avio_close"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "control",
+    "line": 101,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.control",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "av_free",
+      "av_opt_get",
+      "av_opt_set",
+      "avio_seek_time",
+      "bstrcmp",
+      "mp_msg",
+      "mp_parse_icy_metadata",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "strcmp",
+      "strlen",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "interrupt_cb",
+    "line": 148,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.interrupt_cb",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "mp_cancel_test"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "mp_setup_av_network_options",
+    "line": 156,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "object `mp_network_conf`: object `m_option_type_string_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_string` is defined outside the selection; object `m_option_type_bool` is defined outside the selection; object `m_option_type_double` is defined outside the selection",
+      "object `stream_lavf_conf`: object `m_option_type_keyvalue_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value)"
+    ],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_c.stream_create_instance",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close",
+      "av_dict_set",
+      "bstr_xappend",
+      "mp_cancel_test",
+      "mp_get_config_group",
+      "mp_get_user_path",
+      "mp_log_new",
+      "mp_msg",
+      "mp_set_avdict",
+      "snprintf",
+      "stream_read_complete",
+      "ta_talloc_asprintf_append",
+      "ta_talloc_asprintf_append_buffer"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "strcmp",
+      "strlen",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_new_context",
+      "ta_xstrdup",
+      "ta_xstrndup",
+      "ta_zalloc_size"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "get_safe_protocols",
+    "line": 249,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.get_safe_protocols",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "mp_get_lavf_demuxers",
+      "mp_get_lavf_protocols"
+    ],
+    "models": [
+      "strcmp",
+      "ta_calc_array_size",
+      "ta_calc_prealloc_elems",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_get_size",
+      "ta_xrealloc_size",
+      "ta_xstrdup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "get_unsafe_protocols",
+    "line": 283,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.get_unsafe_protocols",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "mp_get_lavf_demuxers",
+      "mp_get_lavf_protocols"
+    ],
+    "models": [
+      "strcmp",
+      "ta_calc_array_size",
+      "ta_calc_prealloc_elems",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_get_size",
+      "ta_xrealloc_size",
+      "ta_xstrdup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "normalize_url",
+    "line": 319,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.normalize_url",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstrcmp",
+      "mp_split_proto"
+    ],
+    "models": [
+      "abort",
+      "strchr",
+      "strlen",
+      "ta_alloc_size",
+      "ta_dbg_set_loc"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "open_f",
+    "line": 331,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.open_f",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "av_dict_free",
+      "av_dict_set",
+      "av_free",
+      "av_opt_get",
+      "avio_open2",
+      "bstr_eatstart",
+      "bstrcmp",
+      "mp_avdict_print_unset",
+      "mp_msg",
+      "mp_setup_av_network_options",
+      "mp_split_proto",
+      "ta_asprintf"
+    ],
+    "models": [
+      "abort",
+      "strchr",
+      "strlen",
+      "strncmp",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_new_context",
+      "ta_xstrdup"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream_lavf.c",
+    "function": "read_icy",
+    "line": 456,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_lavf_c.read_icy",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "av_free",
+      "av_opt_get",
+      "av_opt_set",
+      "bstrcmp",
+      "mp_parse_icy_metadata"
+    ],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_equals0",
+    "line": 275,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_equals0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstrcmp"
+    ],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_equals",
+    "line": 267,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_equals",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstrcmp"
+    ],
+    "models": [],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/ta/ta.h",
+    "function": "ta_oom_s",
+    "line": 174,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Ta.Ta_h.ta_oom_s",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "abort"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_memory.c",
+    "function": "open2",
+    "line": 21,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_memory_c.open2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstr_decode_hex",
+      "bstr_eatstart",
+      "mp_msg",
+      "ta_xmemdup"
+    ],
+    "models": [
+      "abort",
+      "strlen",
+      "ta_dbg_set_loc",
+      "ta_set_parent",
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_memory.c",
+    "function": "stream_memory_open",
+    "line": 50,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_memory_c.stream_memory_open",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_c.stream_create_instance",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "ta_free"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstrdup",
+    "line": 51,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstrdup",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "ta_xmemdup"
+    ],
+    "models": [
+      "ta_dbg_set_loc"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_mf.c",
+    "function": "mf_stream_open",
+    "line": 29,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_mf_c.mf_stream_open",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_mpv.c",
+    "function": "open_mpv",
+    "line": 23,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_mpv_c.open_mpv",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_null.c",
+    "function": "open_s",
+    "line": 25,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_null_c.open_s",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_slice.c",
+    "function": "fill_buffer",
+    "line": 34,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_slice_c.fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_slice.c",
+    "function": "seek",
+    "line": 50,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_slice_c.seek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_c.stream_seek_unbuffered",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_slice.c",
+    "function": "get_size",
+    "line": 58,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_slice_c.get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.get_size",
+      "Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream_cb_c.get_size",
+      "Stream.Stream_concat_c.get_size",
+      "Stream.Stream_file_c.get_size",
+      "Stream.Stream_lavf_c.get_size",
+      "Stream.Stream_slice_c.get_size"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_slice.c",
+    "function": "s_close",
+    "line": 71,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_slice_c.s_close",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_slice_c.s_close"
+    ],
+    "models": [
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_slice.c",
+    "function": "parse_slice_range",
+    "line": 77,
+    "origin": "MainFile",
+    "lean": null,
+    "status": "not emitted",
+    "reasons": [
+      "object `m_option_type_byte_size` is defined outside the selection"
+    ],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstr_split_tok",
+      "m_option_parse",
+      "mp_msg",
+      "mp_split_proto"
+    ],
+    "models": [
+      "memcmp",
+      "strlen",
+      "ta_xstrdup",
+      "ta_xstrndup"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_slice.c",
+    "function": "open2",
+    "line": 145,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_slice_c.open2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "Stream.Stream_aes_ctr_c.fill_buffer",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
+      "Stream.Stream_aes_ctr_c.s_close",
+      "Stream.Stream_aes_ctr_c.seek",
+      "Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream_c.stream_create_instance",
+      "Stream.Stream_c.stream_seek_unbuffered",
+      "Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream_cb_c.s_close",
+      "Stream.Stream_cb_c.seek",
+      "Stream.Stream_concat_c.fill_buffer",
+      "Stream.Stream_concat_c.s_close",
+      "Stream.Stream_concat_c.seek",
+      "Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream_file_c.s_close",
+      "Stream.Stream_file_c.seek",
+      "Stream.Stream_file_c.write_buffer",
+      "Stream.Stream_lavf_c.close_f",
+      "Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream_lavf_c.seek",
+      "Stream.Stream_lavf_c.write_buffer",
+      "Stream.Stream_slice_c.fill_buffer",
+      "Stream.Stream_slice_c.parse_slice_range",
+      "Stream.Stream_slice_c.s_close",
+      "Stream.Stream_slice_c.seek",
+      "mp_cancel_test",
+      "mp_log_new",
+      "mp_msg",
+      "mp_round_next_power_of_2"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "ta_alloc_size",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_zalloc_size"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/stream/stream_bstr.c",
+    "function": "bs_fill_buffer",
+    "line": 25,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_bstr_c.bs_fill_buffer",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [
+      "memcpy"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_bstr.c",
+    "function": "bs_seek",
+    "line": 36,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_bstr_c.bs_seek",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_bstr.c",
+    "function": "bs_get_size",
+    "line": 41,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_bstr_c.bs_get_size",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_bstr.c",
+    "function": "stream_bstr_open2",
+    "line": 47,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_bstr_c.stream_bstr_open2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "abort",
+      "ta_dbg_set_loc",
+      "ta_set_parent",
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/stream/stream_env.c",
+    "function": "open2",
+    "line": 23,
+    "origin": "MainFile",
+    "lean": "Stream.Stream.Stream_env_c.open2",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "bstr_eatstart",
+      "getenv",
+      "mp_msg",
+      "ta_xmemdup"
+    ],
+    "models": [
+      "abort",
+      "strlen",
+      "ta_dbg_set_loc",
+      "ta_free",
+      "ta_set_parent",
+      "ta_xstrndup",
+      "ta_zalloc_size"
+    ],
+    "adjacency": false
+  }
+]

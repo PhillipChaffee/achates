@@ -1,0 +1,259 @@
+../.mpv/stream/cookies.c:49 col_dup: checked and sensitive; 10000 inputs, 9772 compared, 0 aborts confirmed, 228 undefined, 0 unsupported, out of contract 3%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+../.mpv/stream/cookies.c:59 parse_line: not checkable: parameter type: ptr<ptr<char:i8>>: a pointer to a pointer that the function reads or passes on
+../.mpv/stream/cookies.c:78 load_cookies_from: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external bstr_xappend; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; needs external stream_read_complete; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct mp_log: declared but not defined in this file; parameter type: a pointer to struct mpv_global: declared but not defined in this file
+../.mpv/stream/cookies.c:117 cookies_lavf: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external bstr_xappend; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; needs external stream_read_complete; needs external ta_talloc_asprintf_append_buffer; parameter type: a pointer to struct mp_log: declared but not defined in this file; parameter type: a pointer to struct mpv_global: declared but not defined in this file
+../.mpv/ta/ta.h:161 ta_oom_p: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent
+../.mpv/stream/network.c:76 mp_icy_new: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/stream/network.c:81 mp_icy_reset: checked and sensitive; 10000 inputs, 9137 compared, 0 aborts confirmed, 863 undefined, 0 unsupported, out of contract 9%; mutants caught 14 of 14 generated (0 by timeout; 0 equivalent; 14 compiled, 14 candidates)
+../.mpv/stream/network.c:93 mp_icy_add_header: not checkable: needs external bstr_case_startswith; needs external bstr_split_tok; needs external bstr_strip; needs external bstr_xappend_asprintf; needs external bstrcasecmp; needs external bstrtoll
+../.mpv/stream/network.c:114 mp_icy_active: checked and sensitive; 10000 inputs, 9138 compared, 0 aborts confirmed, 862 undefined, 0 unsupported, out of contract 9%; mutants caught 2 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+../.mpv/stream/network.c:119 mp_icy_process: not checkable: needs external bstr_xappend_asprintf; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a function pointer
+../.mpv/stream/network.c:172 mp_icy_get_metadata: not checkable: needs external mp_parse_icy_metadata; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/network.c:180 mp_parse_icy_metadata: not emitted: object `demux_conf` is defined outside the selection
+../.mpv/stream/network.c:221 header_to_utf8: not checkable: needs external mp_charset_guess; needs external mp_iconv_to_utf8; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/network.c:230 mp_parse_content_disposition: not emitted: object `demux_conf` is defined outside the selection; an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/misc/bstr.h:61 bstr0: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/misc/bstr.h:226 bstr_cut: checked and sensitive; 10000 inputs, 9587 compared, 0 aborts confirmed, 413 undefined, 0 unsupported, out of contract 5%; mutants caught 9 of 12 generated (0 by timeout; 0 equivalent; 12 compiled, 12 candidates)
+  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:230:15 (in bstr_cut) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:230:17 (in bstr_cut) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:233:21 (in bstr_cut) comparison: `>` -> `>=`
+../.mpv/misc/bstr.h:290 bstr_eatstart0: not checkable: needs external bstr_eatstart
+../.mpv/misc/bstr.h:155 bstr_getline: not checkable: needs external bstr_splitchar
+../.mpv/misc/bstr.h:280 bstrcasecmp0: not checkable: needs external bstrcasecmp
+../.mpv/misc/bstr.h:45 bstrto0: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/misc/bstr.h:39 bstrdup0: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/stream/stream.c:139 hex2dec: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 17 of 17 generated (0 by timeout; 0 equivalent; 17 compiled, 17 candidates)
+../.mpv/stream/stream.c:151 mp_url_unescape_inplace: checked and sensitive; 10000 inputs, 9820 compared, 0 aborts confirmed, 180 undefined, 0 unsupported, out of contract 2%; mutants caught 24 of 24 generated (0 by timeout; 0 equivalent; 24 compiled, 37 candidates)
+../.mpv/stream/stream.c:173 mp_url_unescape: checked and sensitive; 10000 inputs, 9814 compared, 0 aborts confirmed, 186 undefined, 0 unsupported, out of contract 2%; mutants caught 24 of 24 generated (0 by timeout; 0 equivalent; 24 compiled, 38 candidates)
+../.mpv/stream/stream.c:195 mp_url_escape: checked and sensitive; 10000 inputs, 9791 compared, 0 aborts confirmed, 209 undefined, 0 unsupported, out of contract 2%; mutants caught 22 of 24 generated (0 by timeout; 0 equivalent; 24 compiled, 25 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:197:54 (in mp_url_escape) constant: `3` -> `4`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:197:58 (in mp_url_escape) constant: `1` -> `2`
+../.mpv/stream/stream.c:218 match_proto: not checkable: needs external mp_is_url
+../.mpv/stream/stream.c:233 check_origin: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:244:9 (in check_origin) statement: `break;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:249:9 (in check_origin) statement: `break;` -> `;`
+../.mpv/stream/stream.c:259 ring_copy: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:292 stream_resize_buffer: not checkable: needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:334 stream_create_instance: not emitted: object `stream_conf`: object `m_option_type_byte_size` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_bool` is defined outside the selection; object `mp_null_log` is defined outside the selection; object `demux_conf` is defined outside the selection
+../.mpv/stream/stream.c:443 stream_create_with_args: not checkable: needs external Stream.Stream_c.stream_create_instance; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member; parameter type: ptr<ptr<struct stream>>: a pointer to a pointer that the function reads or passes on
+../.mpv/stream/stream.c:487 stream_create: not checkable: needs external Stream.Stream_c.stream_create_instance; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct mp_cancel: declared but not defined in this file; parameter type: a pointer to struct mpv_global: member `log` is a pointer member
+../.mpv/stream/stream.c:501 open_output_stream: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct mpv_global: member `log` is a pointer member
+../.mpv/stream/stream.c:516 stream_read_unbuffered: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:542 stream_read_more: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:615 stream_read_partial: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:633 stream_read_char_fallback: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:639 stream_read: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:655 stream_peek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:663 stream_read_peek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:669 stream_write_buffer: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:688 stream_skip_read: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:707 stream_drop_buffers: not checkable: needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:718 stream_rebase_position: not checkable: needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:725 stream_seek_unbuffered: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/stream/stream.c:753 stream_seek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:791 stream_seek_skip: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:803 stream_control: not checkable: needs external Stream.Stream_lavf_c.control; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:809 stream_get_size: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:814 free_stream: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:827 stream_skip_bom: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:852 stream_read_complete: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
+../.mpv/stream/stream.c:894 stream_read_file: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; needs external stream_read_complete; parameter type: a pointer to struct mpv_global: member `log` is a pointer member
+../.mpv/stream/stream.c:901 stream_read_file2: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; needs external stream_read_complete; parameter type: a pointer to struct mpv_global: member `log` is a pointer member
+../.mpv/stream/stream.c:916 stream_get_proto_list: not checkable: needs external Stream.Stream_lavf_c.get_safe_protocols; needs external Stream.Stream_lavf_c.get_unsafe_protocols
+../.mpv/stream/stream.c:941 stream_print_proto_list: not checkable: needs external Stream.Stream_lavf_c.get_safe_protocols; needs external Stream.Stream_lavf_c.get_unsafe_protocols; needs external mp_msg; parameter type: a pointer to struct mp_log: declared but not defined in this file
+../.mpv/stream/stream.c:955 stream_has_proto: not checkable: needs external Stream.Stream_lavf_c.get_safe_protocols; needs external Stream.Stream_lavf_c.get_unsafe_protocols
+../.mpv/misc/bstr.h:245 bstr_startswith0: checked and sensitive; 10000 inputs, 9761 compared, 0 aborts confirmed, 239 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:63:62 (in bstr0) constant: `0` -> `1`
+../.mpv/misc/bstr.h:238 bstr_startswith: checked and sensitive; 10000 inputs, 9517 compared, 0 aborts confirmed, 483 undefined, 0 unsupported, out of contract 5%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/stream/stream.h:385 stream_tell: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_aes_ctr.c:39 priv_destructor: not checkable: needs external av_free; parameter type: a `void *` that is not only handed to talloc as a parent
+../.mpv/stream/stream_aes_ctr.c:48 apply_keystream: not checkable: needs external av_aes_crypt; parameter type: a pointer to struct priv: member `inner` is a pointer member; parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length
+../.mpv/stream/stream_aes_ctr.c:77 fill_buffer: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external av_aes_crypt; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_aes_ctr.c:87 seek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_aes_ctr.c:93 get_size: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_aes_ctr.c:99 s_close: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_aes_ctr.c:105 parse_url: not checkable: needs external av_aes_alloc; needs external av_aes_init; needs external bstr_decode_hex; needs external bstr_split_tok; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_aes_ctr.c:141 open2: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external av_aes_alloc; needs external av_aes_init; needs external bstr_decode_hex; needs external bstr_split_tok; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+/usr/include/x86_64-linux-gnu/libavutil/bswap.h:75 av_bswap64: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+/usr/include/x86_64-linux-gnu/libavutil/bswap.h:68 av_bswap32: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/stream/stream_avdevice.c:20 open_f: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_cb.c:23 fill_buffer: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_cb.c:29 seek: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_cb.c:35 get_size: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_cb.c:48 s_close: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external av_free; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_cb.c:54 open_cb: not checkable: needs external mp_cancel_new; needs external mp_cancel_set_cb; needs external mp_cancel_set_parent; needs external mp_msg; needs external mp_split_proto; needs external mp_streamcb_lookup; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_concat.c:32 fill_buffer: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_concat.c:47 seek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.get_size; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_concat.c:76 get_size: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_concat.c:82 s_close: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_concat.c:91 combine_origin: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 9 of 9 generated (0 by timeout; 0 equivalent; 9 compiled, 9 candidates)
+../.mpv/stream/stream_concat.c:102 open2: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+../.mpv/stream/stream_concat.c:163 stream_concat_open: not checkable: needs external Stream.Stream_c.stream_create_instance; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct mp_cancel: declared but not defined in this file; parameter type: a pointer to struct mpv_global: declared but not defined in this file; parameter type: ptr<ptr<struct stream>>: a pointer to a pointer that the function reads or passes on
+../.mpv/stream/stream_edl.c:6 s_open: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_file.c:102 get_size: not checkable: needs external fstat; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_file.c:115 fill_buffer: not checkable: needs external fstat; needs external mp_cancel_get_fd; needs external mp_cancel_wait; needs external mp_msg; needs external poll; needs external read; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_file.c:155 write_buffer: not checkable: needs external write; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_file.c:161 seek: not checkable: needs external lseek; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_file.c:167 s_close: not checkable: needs external close; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_file.c:175 mp_file_url_to_filename: not checkable: needs external bstrcasecmp; needs external mp_split_proto
+../.mpv/stream/stream_file.c:192 mp_file_get_path: not checkable: needs external bstrcasecmp; needs external mp_split_proto
+../.mpv/stream/stream_file.c:215 check_stream_network: not checkable: needs external fstatfs
+../.mpv/stream/stream_file.c:276 open_f: not checkable: needs external __errno_location; needs external bstrcasecmp; needs external fcntl; needs external fstat; needs external fstatfs; needs external lseek; needs external mp_cancel_new; needs external mp_cancel_set_parent; needs external mp_msg; needs external mp_split_proto; needs external mp_strerror_buf; needs external open; needs external strstr; needs external strtol; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+../.mpv/stream/stream_lavf.c:57 fill_buffer: not checkable: needs external avio_read_partial; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_lavf.c:64 write_buffer: not checkable: needs external avio_flush; needs external avio_write; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_lavf.c:74 seek: not checkable: needs external avio_seek; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_lavf.c:83 get_size: not checkable: needs external avio_size; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_lavf.c:89 close_f: not checkable: needs external avio_close; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_lavf.c:101 control: not checkable: needs external av_free; needs external av_opt_get; needs external av_opt_set; needs external avio_seek_time; needs external bstrcmp; needs external mp_msg; needs external mp_parse_icy_metadata; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_lavf.c:148 interrupt_cb: not checkable: needs external mp_cancel_test; parameter type: a `void *` that is not only handed to talloc as a parent
+../.mpv/stream/stream_lavf.c:156 mp_setup_av_network_options: not emitted: object `mp_network_conf`: object `m_option_type_string_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_string` is defined outside the selection; object `m_option_type_bool` is defined outside the selection; object `m_option_type_double` is defined outside the selection; object `stream_lavf_conf`: object `m_option_type_keyvalue_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value)
+../.mpv/stream/stream_lavf.c:249 get_safe_protocols: not checkable: needs external mp_get_lavf_demuxers; needs external mp_get_lavf_protocols
+../.mpv/stream/stream_lavf.c:283 get_unsafe_protocols: not checkable: needs external mp_get_lavf_demuxers; needs external mp_get_lavf_protocols
+../.mpv/stream/stream_lavf.c:319 normalize_url: not checkable: needs external bstrcmp; needs external mp_split_proto
+../.mpv/stream/stream_lavf.c:331 open_f: not checkable: needs external av_dict_free; needs external av_dict_set; needs external av_free; needs external av_opt_get; needs external avio_open2; needs external bstr_eatstart; needs external bstrcmp; needs external mp_avdict_print_unset; needs external mp_msg; needs external mp_setup_av_network_options; needs external mp_split_proto; needs external ta_asprintf; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_lavf.c:456 read_icy: not checkable: needs external av_free; needs external av_opt_get; needs external av_opt_set; needs external bstrcmp; needs external mp_parse_icy_metadata; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/misc/bstr.h:275 bstr_equals0: not checkable: needs external bstrcmp
+../.mpv/misc/bstr.h:267 bstr_equals: not checkable: needs external bstrcmp
+../.mpv/ta/ta.h:174 ta_oom_s: checked and sensitive; 10000 inputs, 9778 compared, 222 aborts confirmed, 0 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/stream/stream_memory.c:21 open2: not checkable: needs external bstr_decode_hex; needs external bstr_eatstart; needs external mp_msg; needs external ta_xmemdup; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+../.mpv/stream/stream_memory.c:50 stream_memory_open: not checkable: needs external Stream.Stream_c.stream_create_instance; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct mpv_global: declared but not defined in this file
+../.mpv/misc/bstr.h:51 bstrdup: not checkable: needs external ta_xmemdup
+../.mpv/stream/stream_mf.c:29 mf_stream_open: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_mpv.c:23 open_mpv: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_null.c:25 open_s: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_slice.c:34 fill_buffer: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_slice.c:50 seek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_slice.c:58 get_size: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_slice.c:71 s_close: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_slice.c:77 parse_slice_range: not emitted: object `m_option_type_byte_size` is defined outside the selection
+../.mpv/stream/stream_slice.c:145 open2: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.parse_slice_range; needs external Stream.Stream_slice_c.s_close; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+../.mpv/stream/stream_bstr.c:25 bs_fill_buffer: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_bstr.c:36 bs_seek: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_bstr.c:41 bs_get_size: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_bstr.c:47 stream_bstr_open2: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+../.mpv/stream/stream_env.c:23 open2: not checkable: needs external bstr_eatstart; needs external getenv; needs external mp_msg; needs external ta_xmemdup; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+
+Selected functions by status (109 in all):
+     9  checked and sensitive
+     1  checked, agreement not shown to be sensitive
+     0  disagrees
+    92  not checkable
+     7  not emitted
+
+Header functions by status (17 in all):
+     6  checked and sensitive
+     3  checked, agreement not shown to be sensitive
+     0  disagrees
+     8  not checkable
+     0  not emitted
+
+Reasons a function is not checkable, by number of functions:
+    68  parameter type: a pointer to struct stream: member `info` is a pointer member
+    40  needs external mp_msg
+    29  needs external mp_cancel_test
+    24  parameter type: a `void *` that is not only handed to talloc as a parent
+    19  needs external Stream.Stream_aes_ctr_c.fill_buffer
+    19  needs external Stream.Stream_concat_c.fill_buffer
+    19  needs external Stream.Stream_file_c.fill_buffer
+    19  needs external Stream.Stream_file_c.write_buffer
+    19  needs external Stream.Stream_lavf_c.fill_buffer
+    19  needs external Stream.Stream_lavf_c.write_buffer
+    19  needs external Stream.Stream_slice_c.fill_buffer
+    12  needs external Stream.Stream_aes_ctr_c.priv_destructor
+    12  needs external Stream.Stream_aes_ctr_c.s_close
+    12  needs external Stream.Stream_cb_c.s_close
+    12  needs external Stream.Stream_concat_c.s_close
+    12  needs external Stream.Stream_file_c.s_close
+    12  needs external Stream.Stream_lavf_c.close_f
+    12  needs external Stream.Stream_slice_c.s_close
+    11  needs external Stream.Stream_c.stream_create_instance
+    11  needs external mp_log_new
+     8  needs external Stream.Stream_aes_ctr_c.seek
+     8  needs external Stream.Stream_c.stream_seek_unbuffered
+     8  needs external Stream.Stream_concat_c.seek
+     8  needs external Stream.Stream_file_c.seek
+     8  needs external Stream.Stream_lavf_c.seek
+     8  needs external Stream.Stream_slice_c.seek
+     8  parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+     6  needs external Stream.Stream_aes_ctr_c.get_size
+     6  needs external Stream.Stream_cb_c.get_size
+     6  needs external Stream.Stream_file_c.get_size
+     6  needs external Stream.Stream_lavf_c.get_size
+     6  needs external Stream.Stream_slice_c.get_size
+     6  needs external bstrcmp
+     6  needs external mp_split_proto
+     5  needs external av_free
+     5  needs external bstrcasecmp
+     4  needs external bstr_eatstart
+     4  needs external stream_read_complete
+     4  parameter type: a pointer to struct mpv_global: declared but not defined in this file
+     4  parameter type: a pointer to struct mpv_global: member `log` is a pointer member
+     3  needs external Stream.Stream_lavf_c.get_safe_protocols
+     3  needs external Stream.Stream_lavf_c.get_unsafe_protocols
+     3  needs external av_opt_get
+     3  needs external bstr_decode_hex
+     3  needs external bstr_split_tok
+     3  needs external fstat
+     3  needs external mp_parse_icy_metadata
+     3  needs external ta_xmemdup
+     3  parameter type: a pointer to struct mp_log: declared but not defined in this file
+     2  needs external av_aes_alloc
+     2  needs external av_aes_crypt
+     2  needs external av_aes_init
+     2  needs external av_opt_set
+     2  needs external bstr_xappend
+     2  needs external bstr_xappend_asprintf
+     2  needs external fstatfs
+     2  needs external lseek
+     2  needs external mp_cancel_new
+     2  needs external mp_cancel_set_parent
+     2  needs external mp_get_lavf_demuxers
+     2  needs external mp_get_lavf_protocols
+     2  parameter type: a pointer to struct mp_cancel: declared but not defined in this file
+     2  parameter type: ptr<ptr<struct stream>>: a pointer to a pointer that the function reads or passes on
+     1  needs external Stream.Stream_lavf_c.control
+     1  needs external Stream.Stream_slice_c.parse_slice_range
+     1  needs external __errno_location
+     1  needs external av_dict_free
+     1  needs external av_dict_set
+     1  needs external avio_close
+     1  needs external avio_flush
+     1  needs external avio_open2
+     1  needs external avio_read_partial
+     1  needs external avio_seek
+     1  needs external avio_seek_time
+     1  needs external avio_size
+     1  needs external avio_write
+     1  needs external bstr_case_startswith
+     1  needs external bstr_splitchar
+     1  needs external bstr_strip
+     1  needs external bstrtoll
+     1  needs external close
+     1  needs external fcntl
+     1  needs external getenv
+     1  needs external mp_avdict_print_unset
+     1  needs external mp_cancel_get_fd
+     1  needs external mp_cancel_set_cb
+     1  needs external mp_cancel_wait
+     1  needs external mp_charset_guess
+     1  needs external mp_iconv_to_utf8
+     1  needs external mp_is_url
+     1  needs external mp_setup_av_network_options
+     1  needs external mp_streamcb_lookup
+     1  needs external mp_strerror_buf
+     1  needs external open
+     1  needs external poll
+     1  needs external read
+     1  needs external strstr
+     1  needs external strtol
+     1  needs external ta_asprintf
+     1  needs external ta_talloc_asprintf_append_buffer
+     1  needs external write
+     1  parameter type: a function pointer
+     1  parameter type: a pointer to struct priv: member `inner` is a pointer member
+     1  parameter type: ptr<ptr<char:i8>>: a pointer to a pointer that the function reads or passes on
+     1  parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length
+
+Inputs: 190000 run through the model for 19 functions; 186115 compared with compiled C, 222 aborts confirmed, 3663 undefined, 0 unsupported, 0 disagreements; 0 with a result that depends on the layout.
+Mutants: 147 generated of 175 candidates, 0 set aside as equivalent, 147 compiled, 139 caught (0 of them by timeout only), 8 survived (0 timed out where that does not count).
+Seed 1, 10000 inputs per function, at most 24 mutants per function. Time: 154 s, of which 32 s building the Lean driver.

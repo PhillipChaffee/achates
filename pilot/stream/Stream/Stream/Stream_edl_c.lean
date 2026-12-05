@@ -1,0 +1,24 @@
+import Achates
+import Stream.Statics
+import Stream.Externals
+
+/-! Emitted by Achates from C; do not edit. -/
+
+set_option linter.unusedVariables false
+set_option maxRecDepth 8192
+set_option maxHeartbeats 4000000
+
+open Achates
+
+namespace Stream.Stream.Stream_edl_c
+
+/-- C function `s_open`, ../.mpv/stream/stream_edl.c:6.
+-/
+def s_open (fuel : Nat) (stream : Ptr) : M I32 := do
+  let mut stream_v : Ptr := stream
+  let t1 : Ptr ← Ptr.add stream_v 1 128
+  let t2 : Ptr := Statics.str_50
+  Mem.store t1 t2
+  return (1 : I32)
+
+end Stream.Stream.Stream_edl_c

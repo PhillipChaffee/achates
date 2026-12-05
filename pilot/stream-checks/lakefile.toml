@@ -1,0 +1,10 @@
+name = "streamchecks"
+defaultTargets = ["StreamChecks"]
+
+[[require]]
+name = "stream"
+path = "../stream"
+
+[[lean_lib]]
+name = "StreamChecks"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

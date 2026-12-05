@@ -1,0 +1,10 @@
+name = "stream"
+defaultTargets = ["Stream"]
+
+[[require]]
+name = "achates"
+path = "../../lean"
+
+[[lean_lib]]
+name = "Stream"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
