@@ -36,6 +36,7 @@ use serde_json::Value;
 
 use crate::compdb::Entry;
 use crate::frontend;
+use crate::ir::TranslationUnit;
 use cache::TryRecord;
 use lean::Def;
 use outputs::{summary, write_outputs};
@@ -154,7 +155,8 @@ type Protos = BTreeMap<(String, String), Proto>;
 
 /// The C side of the selection as the front end reads it: the prototypes,
 /// and the layout of each struct a function takes a pointer to, by its
-/// tag, from the first file that defines it.
+/// tag, from the first file that defines it, and of each file's own
+/// `struct priv`, by `priv_<stem>`.
 fn c_side(entries: &[&Entry]) -> Result<(Protos, BTreeMap<String, Record>)> {
     let mut protos = Protos::new();
     let mut records = BTreeMap::new();
@@ -183,13 +185,42 @@ fn c_side(entries: &[&Entry]) -> Result<(Protos, BTreeMap<String, Record>)> {
                     .map(str::to_owned),
             );
         }
-        if !tags.is_empty() {
-            for r in structs::records(e, &loaded.tu, &tags)? {
-                records.entry(r.tag.clone()).or_insert(r);
-            }
-        }
+        add_records(e, &loaded.tu, &tags, &mut records)?;
     }
     Ok((protos, records))
+}
+
+/// Adds the layouts `e` gives of the structs `tags` by their tag, and of
+/// the file's own `struct priv`, which a struct's `void *priv` points to
+/// while the file's backend runs it, by `priv_<stem>`.
+fn add_records(
+    e: &Entry,
+    tu: &TranslationUnit,
+    tags: &BTreeSet<String>,
+    records: &mut BTreeMap<String, Record>,
+) -> Result<()> {
+    let stem = Path::new(&e.file).file_stem().and_then(|s| s.to_str());
+    let backend = stem.filter(|_| structs::defines(tu, structs::BACKEND_TAG));
+    let mut wanted = tags.clone();
+    if backend.is_some() {
+        wanted.insert(structs::BACKEND_TAG.to_owned());
+    }
+    if wanted.is_empty() {
+        return Ok(());
+    }
+    for r in structs::records(e, tu, &wanted)? {
+        if let Some(stem) = backend.filter(|_| r.tag == structs::BACKEND_TAG) {
+            let own = Record {
+                owner: Some(stem.to_owned()),
+                ..r.clone()
+            };
+            records.entry(own.key()).or_insert(own);
+        }
+        if tags.contains(&r.tag) {
+            records.entry(r.tag.clone()).or_insert(r);
+        }
+    }
+    Ok(())
 }
 
 fn strings(e: &Value, key: &str) -> Vec<String> {

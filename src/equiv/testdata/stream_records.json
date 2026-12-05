@@ -133,6 +133,154 @@
     ]
   },
   {
+    "tag": "priv",
+    "size": 32,
+    "align": 8,
+    "members": [
+      {
+        "name": "inner",
+        "ty": "ptr<struct stream>",
+        "byte": 0
+      },
+      {
+        "name": "aes",
+        "ty": "ptr<struct AVAES>",
+        "byte": 8
+      },
+      {
+        "name": "iv",
+        "ty": "array<unsigned char:u8; 16>",
+        "byte": 16
+      }
+    ],
+    "owner": "stream_aes_ctr"
+  },
+  {
+    "tag": "priv",
+    "size": 16,
+    "align": 8,
+    "members": [
+      {
+        "name": "data",
+        "ty": "struct bstr",
+        "byte": 0
+      }
+    ],
+    "owner": "stream_bstr"
+  },
+  {
+    "tag": "priv",
+    "size": 56,
+    "align": 8,
+    "members": [
+      {
+        "name": "info",
+        "ty": "struct mpv_stream_cb_info",
+        "byte": 0
+      },
+      {
+        "name": "cancel",
+        "ty": "ptr<struct mp_cancel>",
+        "byte": 48
+      }
+    ],
+    "owner": "stream_cb"
+  },
+  {
+    "tag": "priv",
+    "size": 32,
+    "align": 8,
+    "members": [
+      {
+        "name": "streams",
+        "ty": "ptr<ptr<struct stream>>",
+        "byte": 0
+      },
+      {
+        "name": "num_streams",
+        "ty": "int:i32",
+        "byte": 8
+      },
+      {
+        "name": "size",
+        "ty": "long:i64",
+        "byte": 16
+      },
+      {
+        "name": "cur",
+        "ty": "int:i32",
+        "byte": 24
+      }
+    ],
+    "owner": "stream_concat"
+  },
+  {
+    "tag": "priv",
+    "size": 24,
+    "align": 8,
+    "members": [
+      {
+        "name": "fd",
+        "ty": "int:i32",
+        "byte": 0
+      },
+      {
+        "name": "close",
+        "ty": "_Bool:u8",
+        "byte": 4
+      },
+      {
+        "name": "use_poll",
+        "ty": "_Bool:u8",
+        "byte": 5
+      },
+      {
+        "name": "regular_file",
+        "ty": "_Bool:u8",
+        "byte": 6
+      },
+      {
+        "name": "appending",
+        "ty": "_Bool:u8",
+        "byte": 7
+      },
+      {
+        "name": "orig_size",
+        "ty": "long:i64",
+        "byte": 8
+      },
+      {
+        "name": "cancel",
+        "ty": "ptr<struct mp_cancel>",
+        "byte": 16
+      }
+    ],
+    "owner": "stream_file"
+  },
+  {
+    "tag": "priv",
+    "size": 24,
+    "align": 8,
+    "members": [
+      {
+        "name": "slice_start",
+        "ty": "long:i64",
+        "byte": 0
+      },
+      {
+        "name": "slice_max_end",
+        "ty": "long:i64",
+        "byte": 8
+      },
+      {
+        "name": "inner",
+        "ty": "ptr<struct stream>",
+        "byte": 16
+      }
+    ],
+    "owner": "stream_slice"
+  },
+  {
     "tag": "stream",
     "size": 224,
     "align": 8,

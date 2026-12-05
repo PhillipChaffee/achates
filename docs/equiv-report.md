@@ -90,10 +90,10 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
 | theorems generated | 23 |
-| proved | 12 |
-| open: the struct tier does not close it (below) | 7 |
+| proved | 14 |
+| open: the struct tier does not close it (below) | 5 |
 | open: the Rust side calls an Aeneas axiom (`stream_cb`'s `fill_buffer` and `seek`) | 2 |
-| open: out of heartbeats at the struct tier (`bs_fill_buffer`, reads `priv`) | 1 |
+| open: out of heartbeats at the struct tier (`bs_fill_buffer`: a local copy of `data`, then a `memcpy`) | 1 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | no template yet: allocation (talloc parent or logger) | 6 |
 | no template yet: no apartness for two struct pointers (`stream_bstr_open2`) | 1 |
@@ -105,15 +105,15 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
 1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`
 (transport), and `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`,
-`mp_icy_reset` (struct tier). Every proof has only Lean's three axioms.
+`mp_icy_reset`, `bs_get_size` and `stream_concat.c`'s `get_size` (struct
+tier). Every proof has only Lean's three axioms.
 
-The 7 the struct tier leaves open, by what they need:
+The 5 the struct tier leaves open, by what they need:
 
 | Theorems | What they need |
 | --- | --- |
 | `ring_copy` | Steps for a copy into the buffer: `memcpy` and the port's `index_mut` and `copy_from_slice`, what the buffer holds after the copies, the strings of the `assert`, and the arithmetic that links the C side's `unsigned` lengths to the port's `usize` ones |
 | `s_open` (edl), `open_f` (avdevice), `mf_stream_open`, `open_mpv` | Writes, and the regions a member points to kept apart from the struct and from each other |
-| `bs_get_size`, `stream_concat.c`'s `get_size` | A relation for `priv`, which `Rel_stream` leaves out |
 
 `misc/` now has 37 theorems, 36 proved. The new one is
 `mp_path_strip_trailing_separator` (a C string changed in place, from the
@@ -135,6 +135,7 @@ predicates are in `equiv/Equiv/Struct.lean`):
 | `_Bool` bit-field | `Bool` | `BitsAre`: the bits clang gives it hold 0 or 1 |
 | `char *` | `Vec U8`, `Option (Vec U8)` | `CStrField`, `OptCStrField`: a C string of the vector's bytes, or NULL for `none` |
 | `unsigned char *` | `Vec U8` | `BytesField`: the pointer is to the first byte of a block that holds the vector's bytes, all written, and nothing else |
+| `struct bstr` | `Vec U8` | `BstrField`: `len` is the vector's length and `start` points to its bytes (`Region`), or is NULL when the vector is empty, as `talloc_zero` leaves a struct's `bstr` members (`BstrAt`) |
 | function pointer | a `*Fn` enum of the port | `FieldIs` of the C function the variant stands for: the C function paired with the Rust function the port's dispatcher calls for it, NULL for `Null` |
 
 `BytesField` takes the whole block because the port holds the buffer as a
@@ -146,6 +147,25 @@ is out of the block, so undefined, in C.
 paired C function), `priv` (`void *` against the port's `Priv` enum of
 backend states), and `log`, `global` and `cancel`. Its doc lists them; a
 theorem holds whatever the C side keeps there.
+
+**Backends.** `priv` is related for one backend at a time, outside
+`Rel_stream`. Each backend's file defines its own `struct priv`, and the
+port keeps that state as the argument of one variant of `backend.Priv`: a
+struct named after the file (`stream_bstr.Priv` for `stream_bstr.c`). For
+each such pair the generator writes `Rel_priv_<file>`, member by member as
+above, and `Backend_<file> m s v`: the stream's `priv` (byte 80) points to
+a record that `Rel_priv_<file>` relates to some `w`, and the port's
+`priv_` is that variant holding `w`. A theorem takes `Backend_<file>` as a
+hypothesis when its Rust function is in that file's module and matches on
+`priv_`. It then claims nothing for a stream that another backend runs.
+That is the only way mpv calls these functions: the file's open function
+installs them in the stream together with its own `priv`.
+`Rel_priv_stream_bstr` relates `data`; `Rel_priv_stream_concat` relates
+`size` and `cur`, and leaves out `streams` (an array of pointers to
+streams against `Vec Stream`) and `num_streams` (the port uses the
+vector's length). A backend whose record relates no member
+(`stream_cb.c`: an `mpv_stream_cb_info` and a cancel handle) gets no
+predicate.
 
 **Handles.** In the port, `log` is a structure and `global`, `cancel`
 (and, inside `priv`, `StreamCbInfo` and `AvioContext`) are handles, a
@@ -186,9 +206,11 @@ the struct after the call from the values written. `mp_icy_reset` is
 proved this way. Its theorem says: if `i` points to an `mp_icy` related to
 `v_i`, the C call writes only the struct's 4168 bytes, and the struct is
 then related to what the port gives back (`metaint` and `data_read` 0,
-`dirty` false). It says nothing about the members `Rel_mp_icy` leaves out
-(`state`, `meta_pending`, `meta_pos`, `meta_buf`, `headers`, `packet`):
-both sides reset them, but the relation does not compare them.
+`headers` and `packet` empty, `dirty` false). An emptied `bstr` keeps its
+`start`, NULL or not, and `len` becomes 0 (`bstr_nil`). It says nothing
+about the members `Rel_mp_icy` leaves out: `state`, `meta_pending` and
+`meta_pos` (both sides reset them, but the relation does not compare
+them) and `meta_buf` (an array; neither side touches it).
 
 **Checked against the compiled C.** `docs/research/struct-check/stream_layout.c`,
 built with mpv's flags, prints the offset of 26 members and the bit of
@@ -199,8 +221,16 @@ gives 993 (`pos` 1000, `buf_cur` 3, `buf_end` 10) and -3999999995 (`pos`
 same bytes. `bs_seek` and `open_s` are `return 1` in both languages.
 `docs/research/struct-check/mp_icy_reset_check.c` runs mpv's
 `mp_icy_reset` on a struct of set bytes between canaries: it writes inside
-the struct only, at the offsets `Rel_mp_icy` reads (0, 8, 4160 of 4168),
-and leaves 0, 0 and false there, as the port does.
+the struct only, and the members `Rel_mp_icy` relates (at bytes 0, 8,
+4128, 4144 and 4160 of 4168) then hold 0, 0, two empty `bstr`s with their
+`start` kept, and false, as the port gives back. On a zeroed struct, as
+`mp_icy_new` leaves it, both `start`s stay NULL.
+`docs/research/struct-check/backend_check.c` runs mpv's `bs_get_size` and
+`stream_concat.c`'s `get_size` on concrete streams: they read `priv` at
+byte 80, `data.len` at byte 8 of the bstr backend's record and `size` at
+byte 16 of the concat backend's (the places the two relations read), and
+give 5 for the data `hello` and 4000000000 for that `size`, as the port
+does.
 `docs/research/struct-check/ring_copy_check.c` runs mpv's `ring_copy` on
 five rings (a wrap-around, a clip to the buffered bytes, a position before
 `buf_start`, an empty request, a position at `buf_end`), with canaries

@@ -567,6 +567,32 @@ theorem region_wr_apart {m : Mem} {b : Nat} {o : Int} {bs : Array MByte} {p : Pt
     rw [this]
     exact ⟨b', off, blk, rfl, hb, hl, h0, hsz, hd⟩
 
+/-- No bytes where a region was: the pointer stays in its live block. -/
+theorem region_nil_of {m : Mem} {p : Ptr} {cs : List Aeneas.Std.U8} (h : Region m p cs) :
+    Region m p [] := by
+  obtain ⟨b, off, blk, rfl, hb, hl, h0, hsz, -⟩ := h
+  exact ⟨b, off, blk, rfl, hb, hl, h0, by simp only [List.length_nil] at hsz ⊢; omega,
+    fun i hi => absurd hi (by simp)⟩
+
+/-- No bytes stay no bytes through any write: a write changes no block's
+size or liveness. -/
+theorem region_nil_wr {m : Mem} {b : Nat} {o : Int} {bs : Array MByte} {p : Ptr}
+    (h : Region m p []) : Region (wr m b o bs) p [] := by
+  obtain ⟨b', off, blk, rfl, hb, hl, h0, hsz, -⟩ := h
+  have hd : ∀ i (h : i < ([] : List Aeneas.Std.U8).length), False := fun i hi => absurd hi (by simp)
+  by_cases ho : 0 ≤ o
+  · by_cases he : b = b'
+    · subst he
+      refine ⟨b, off, { blk with data := write blk.data o.toNat bs }, rfl, ?_, hl, h0, ?_,
+        fun i hi => (hd i hi).elim⟩
+      · rw [wr_getElem?]; simp [ho, hb]
+      · simp only [Loop.size_write]; exact hsz
+    · refine ⟨b', off, blk, rfl, ?_, hl, h0, hsz, fun i hi => (hd i hi).elim⟩
+      rw [wr_getElem?]; simp [he, hb]
+  · have : wr m b o bs = m := by simp [wr, ho]
+    rw [this]
+    exact ⟨b', off, blk, rfl, hb, hl, h0, hsz, fun i hi => (hd i hi).elim⟩
+
 /-- A write inside one of the regions `rs` keeps `UnchangedIn`. -/
 theorem unchangedIn_wr {m M : Mem} {rs : List (Ptr × Nat)} {b : Nat} {o : Int} {bs : Array MByte}
     (h : UnchangedIn m M rs) {o0 : Int} {n : Nat} (hr : (Ptr.obj b o0, n) ∈ rs) (h0 : o0 ≤ o)

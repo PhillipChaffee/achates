@@ -46,7 +46,7 @@ fn protos(json: &str) -> BTreeMap<(String, String), Proto> {
 /// The struct layouts recorded in `json`, by tag.
 fn records(json: &str) -> BTreeMap<String, Record> {
     let list: Vec<Record> = serde_json::from_str(json).unwrap();
-    list.into_iter().map(|r| (r.tag.clone(), r)).collect()
+    list.into_iter().map(|r| (r.key(), r)).collect()
 }
 
 /// A selection as committed: its emitted C, the Aeneas output, the C

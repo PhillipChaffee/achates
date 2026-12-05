@@ -49,10 +49,12 @@ def fn_backend_WriteBufferFn : rmpv_stream.backend.WriteBufferFn → Achates.Ptr
 
 /-- `struct mp_icy` at `p` in `m` and the Rust `network.MpIcy` `v`: each member below,
 read where clang puts it (4168 bytes, aligned to 8), holds the C value of
-the Rust field of the same name. It leaves out `state` (`enum (anonymous at ../.mpv/stream/network.c:63:5)` ↔ `network.IcyState`), `meta_pending` (`unsigned long:u64` ↔ `Std.Usize`), `meta_pos` (`unsigned long:u64` ↔ `Std.Usize`), `meta_buf` (`array<char:i8; 4081>` ↔ `Array Std.U8 4081#usize`), `headers` (`struct bstr` ↔ `alloc.vec.Vec Std.U8`), `packet` (`struct bstr` ↔ `alloc.vec.Vec Std.U8`): the theorems hold whatever the C side keeps there. -/
+the Rust field of the same name. It leaves out `state` (`enum (anonymous at ../.mpv/stream/network.c:63:5)` ↔ `network.IcyState`), `meta_pending` (`unsigned long:u64` ↔ `Std.Usize`), `meta_pos` (`unsigned long:u64` ↔ `Std.Usize`), `meta_buf` (`array<char:i8; 4081>` ↔ `Array Std.U8 4081#usize`): the theorems hold whatever the C side keeps there. -/
 def Rel_mp_icy (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.network.MpIcy) : Prop :=
   Equiv.FieldIs m p 0 Achates.U64 ⟨v.metaint.bv⟩ ∧
   Equiv.FieldIs m p 8 Achates.U64 ⟨v.data_read.bv⟩ ∧
+  Equiv.BstrField m p 4128 v.headers.val ∧
+  Equiv.BstrField m p 4144 v.packet.val ∧
   Equiv.FieldIs m p 4160 Bool v.dirty
 
 /-- The `k` bytes at `q` share no byte with the `struct mp_icy` at `p`, nor
@@ -60,7 +62,9 @@ with any region a member of it points to as `Rel_mp_icy` relates them: what
 Rust's borrow rules give a `&mut` next to the struct. -/
 def Apart_mp_icy (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.network.MpIcy) (q : Achates.Ptr)
     (k : Nat) : Prop :=
-  Equiv.ApartAt p 4168 q k
+  Equiv.ApartAt p 4168 q k ∧
+  Equiv.FieldApart m p 4128 v.headers.val.length q k ∧
+  Equiv.FieldApart m p 4144 v.packet.val.length q k
 
 /-- `struct stream` at `p` in `m` and the Rust `stream_h.Stream` `v`: each member below,
 read where clang puts it (224 bytes, aligned to 8), holds the C value of
@@ -114,6 +118,90 @@ def Apart_stream (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.S
   Equiv.FieldApart m p 128 (Equiv.optLen (v.demuxer.map (·.val))) q k ∧
   Equiv.FieldApart m p 136 (Equiv.optLen (v.lavf_type.map (·.val))) q k ∧
   Equiv.FieldApart m p 216 v.buffer.val.length q k
+
+/-- `struct priv` of `stream_bstr.c` at `p` in `m` and the Rust `stream_bstr.Priv` `v`: each member below,
+read where clang puts it (16 bytes, aligned to 8), holds the C value of
+the Rust field of the same name. It leaves out no member. -/
+def Rel_priv_stream_bstr (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_bstr.Priv) : Prop :=
+  Equiv.BstrField m p 0 v.data.val
+
+/-- The `k` bytes at `q` share no byte with the `struct priv` of `stream_bstr.c` at `p`, nor
+with any region a member of it points to as `Rel_priv_stream_bstr` relates them: what
+Rust's borrow rules give a `&mut` next to the struct. -/
+def Apart_priv_stream_bstr (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_bstr.Priv) (q : Achates.Ptr)
+    (k : Nat) : Prop :=
+  Equiv.ApartAt p 16 q k ∧
+  Equiv.FieldApart m p 0 v.data.val.length q k
+
+/-- The `struct stream` at `p` runs on `stream_bstr.c`'s backend: its member `priv`
+points to a `struct priv` of `stream_bstr.c` that `Rel_priv_stream_bstr` relates to `w`, and the port keeps
+`w` as `backend.Priv.Bstr w` in `priv_`. -/
+def Backend_stream_bstr (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  ∃ q w, v.priv_ = rmpv_stream.backend.Priv.Bstr w ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧ Rel_priv_stream_bstr m q w
+
+/-- `struct priv` of `stream_concat.c` at `p` in `m` and the Rust `stream_concat.Priv` `v`: each member below,
+read where clang puts it (32 bytes, aligned to 8), holds the C value of
+the Rust field of the same name. It leaves out `streams` (`ptr<ptr<struct stream>>` ↔ `alloc.vec.Vec stream_h.Stream`), `num_streams` (no Rust field of that name): the theorems hold whatever the C side keeps there. -/
+def Rel_priv_stream_concat (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_concat.Priv) : Prop :=
+  Equiv.FieldIs m p 16 Achates.I64 ⟨v.size.bv⟩ ∧
+  Equiv.FieldIs m p 24 Achates.I32 ⟨v.cur.bv⟩
+
+/-- The `k` bytes at `q` share no byte with the `struct priv` of `stream_concat.c` at `p`, nor
+with any region a member of it points to as `Rel_priv_stream_concat` relates them: what
+Rust's borrow rules give a `&mut` next to the struct. -/
+def Apart_priv_stream_concat (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_concat.Priv) (q : Achates.Ptr)
+    (k : Nat) : Prop :=
+  Equiv.ApartAt p 32 q k
+
+/-- The `struct stream` at `p` runs on `stream_concat.c`'s backend: its member `priv`
+points to a `struct priv` of `stream_concat.c` that `Rel_priv_stream_concat` relates to `w`, and the port keeps
+`w` as `backend.Priv.Concat w` in `priv_`. -/
+def Backend_stream_concat (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  ∃ q w, v.priv_ = rmpv_stream.backend.Priv.Concat w ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧ Rel_priv_stream_concat m q w
+
+/-- `struct priv` of `stream_file.c` at `p` in `m` and the Rust `stream_file.Priv` `v`: each member below,
+read where clang puts it (24 bytes, aligned to 8), holds the C value of
+the Rust field of the same name. It leaves out `cancel` (`ptr<struct mp_cancel>` ↔ `cancel.Cancel`): the theorems hold whatever the C side keeps there. -/
+def Rel_priv_stream_file (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_file.Priv) : Prop :=
+  Equiv.FieldIs m p 0 Achates.I32 ⟨v.fd.bv⟩ ∧
+  Equiv.FieldIs m p 4 Bool v.close ∧
+  Equiv.FieldIs m p 5 Bool v.use_poll ∧
+  Equiv.FieldIs m p 6 Bool v.regular_file ∧
+  Equiv.FieldIs m p 7 Bool v.appending ∧
+  Equiv.FieldIs m p 8 Achates.I64 ⟨v.orig_size.bv⟩
+
+/-- The `k` bytes at `q` share no byte with the `struct priv` of `stream_file.c` at `p`, nor
+with any region a member of it points to as `Rel_priv_stream_file` relates them: what
+Rust's borrow rules give a `&mut` next to the struct. -/
+def Apart_priv_stream_file (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_file.Priv) (q : Achates.Ptr)
+    (k : Nat) : Prop :=
+  Equiv.ApartAt p 24 q k
+
+/-- The `struct stream` at `p` runs on `stream_file.c`'s backend: its member `priv`
+points to a `struct priv` of `stream_file.c` that `Rel_priv_stream_file` relates to `w`, and the port keeps
+`w` as `backend.Priv.File w` in `priv_`. -/
+def Backend_stream_file (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  ∃ q w, v.priv_ = rmpv_stream.backend.Priv.File w ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧ Rel_priv_stream_file m q w
+
+/-- `struct priv` of `stream_slice.c` at `p` in `m` and the Rust `stream_slice.Priv` `v`: each member below,
+read where clang puts it (24 bytes, aligned to 8), holds the C value of
+the Rust field of the same name. It leaves out `inner` (`ptr<struct stream>` ↔ `Option stream_h.Stream`): the theorems hold whatever the C side keeps there. -/
+def Rel_priv_stream_slice (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_slice.Priv) : Prop :=
+  Equiv.FieldIs m p 0 Achates.I64 ⟨v.slice_start.bv⟩ ∧
+  Equiv.FieldIs m p 8 Achates.I64 ⟨v.slice_max_end.bv⟩
+
+/-- The `k` bytes at `q` share no byte with the `struct priv` of `stream_slice.c` at `p`, nor
+with any region a member of it points to as `Rel_priv_stream_slice` relates them: what
+Rust's borrow rules give a `&mut` next to the struct. -/
+def Apart_priv_stream_slice (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_slice.Priv) (q : Achates.Ptr)
+    (k : Nat) : Prop :=
+  Equiv.ApartAt p 24 q k
+
+/-- The `struct stream` at `p` runs on `stream_slice.c`'s backend: its member `priv`
+points to a `struct priv` of `stream_slice.c` that `Rel_priv_stream_slice` relates to `w`, and the port keeps
+`w` as `backend.Priv.Slicing w` in `priv_`. -/
+def Backend_stream_slice (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  ∃ q w, v.priv_ = rmpv_stream.backend.Priv.Slicing w ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧ Rel_priv_stream_slice m q w
 
 /-- `struct stream_open_args` at `p` in `m` and the Rust `stream_h.StreamOpenArgs` `v`: each member below,
 read where clang puts it (48 bytes, aligned to 8), holds the C value of

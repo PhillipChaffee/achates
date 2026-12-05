@@ -136,28 +136,6 @@ theorem stream_cb_seek (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.st
 
 /- First error of struct:
 unsolved goals
-case h_1.isTrue
-m : Achates.Mem
-v_s : rmpv_stream.stream_h.Stream
-x✝² : ℕ
-x✝¹ : 0 ≤ x✝²
-w✝² : Achates.Ptr
-right✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])
-w✝¹ : Achates.Ptr
-right✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])
-w✝ : ℕ
-left✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Stream_concat_c.get_size` and `rmpv_stream.stream_concat.get_size`. Shape: struct pointer arguments, scalar result, struct given back. -/
-theorem stream_concat_get_size (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2)
-      (fun fuel => Stream.Stream.Stream_concat_c.get_size fuel s) m
-      (rmpv_stream.stream_concat.get_size v_s) := by
-  equiv_struct [Stream.Stream.Stream_concat_c.get_size, rmpv_stream.stream_concat.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
-
-/- First error of struct:
-unsolved goals
 case isTrue.isTrue
 m : Achates.Mem
 h_statics : StaticsReady Stream.Statics.init m
@@ -231,32 +209,10 @@ Hint: Additional diagnostic information may be available using the `set_option d
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_bstr_c.bs_fill_buffer` and `rmpv_stream.stream_bstr.bs_fill_buffer`. Shape: buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back. -/
-theorem bs_fill_buffer (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) :
+theorem bs_fill_buffer (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_bstr m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.1 ∧ Equiv.Region m' buffer y.2.2.val)
       (fun fuel => Stream.Stream.Stream_bstr_c.bs_fill_buffer fuel s buffer len) m
       (rmpv_stream.stream_bstr.bs_fill_buffer v_s s_buffer (Equiv.i32 len)) := by
-  equiv_struct [Stream.Stream.Stream_bstr_c.bs_fill_buffer, rmpv_stream.stream_bstr.bs_fill_buffer, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
-
-/- First error of struct:
-unsolved goals
-case h_1.isTrue
-m : Achates.Mem
-v_s : rmpv_stream.stream_h.Stream
-x✝² : ℕ
-x✝¹ : 0 ≤ x✝²
-w✝² : Achates.Ptr
-right✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])
-w✝¹ : Achates.Ptr
-right✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])
-w✝ : ℕ
-left✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Stream_bstr_c.bs_get_size` and `rmpv_stream.stream_bstr.bs_get_size`. Shape: struct pointer arguments, scalar result, struct given back. -/
-theorem bs_get_size (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2)
-      (fun fuel => Stream.Stream.Stream_bstr_c.bs_get_size fuel s) m
-      (rmpv_stream.stream_bstr.bs_get_size v_s) := by
-  equiv_struct [Stream.Stream.Stream_bstr_c.bs_get_size, rmpv_stream.stream_bstr.bs_get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_bstr_c.bs_fill_buffer, rmpv_stream.stream_bstr.bs_fill_buffer, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_bstr, Equiv.StreamGen.Rel_priv_stream_bstr, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 end Equiv.StreamGen

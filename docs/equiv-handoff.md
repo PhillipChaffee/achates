@@ -2,8 +2,8 @@
 
 State: `misc/` 36 of 37 generated theorems proved (the new one changes a
 C string in place); `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 12 of 23, the open ones mostly copies into a buffer,
-writes through a pointer and `priv` (`docs/equiv-report.md`, the `stream/`
+`equiv/stream/`) 14 of 23, the open ones mostly copies into a buffer
+and writes through a pointer (`docs/equiv-report.md`, the `stream/`
 section). Branch
 `phillip/happy-ptolemy-n7uzzt`.
 
@@ -83,8 +83,11 @@ section). Branch
   `memcpy` and the port's `index_mut` and `copy_from_slice`; the four
   `open` functions need the regions their members point to kept apart;
   the two in-place C string functions need a loop that writes.
-- `priv`: `bs_get_size`, `bs_fill_buffer` and `stream_concat.c`'s
-  `get_size` read it; `Rel_stream` leaves it out.
+- `priv`: related per backend (`Backend_<file>`, `Rel_priv_<file>`);
+  `bs_get_size` and `stream_concat.c`'s `get_size` are proved with it.
+  `bs_fill_buffer` also copies `p->data` into a local (`Mem.alloca`,
+  `loadAgg`, `storeAgg`) and then `memcpy`s: the struct tier has no
+  steps for either yet.
 - Paired functions with no theorem template; most take an external
   function as a parameter (an indirect call through a struct's function
   pointer counts as one). This is the next real work.

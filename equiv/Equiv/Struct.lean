@@ -103,6 +103,43 @@ port's panics. -/
 def BytesField (m : Mem) (p : Ptr) (o : Int) (s : List Aeneas.Std.U8) : Prop :=
   ∃ b, FieldIs m p o Ptr (.obj b 0) ∧ WholeRegion m b s
 
+/-- A `bstr`'s `start` for the bytes of `s`: it points to them (`Region`),
+or it is NULL and there are none, as `talloc_zero` leaves a struct's
+`bstr` members before anything is appended. -/
+def BstrAt (m : Mem) (p : Ptr) (s : List Aeneas.Std.U8) : Prop :=
+  (p = .null ∧ s = []) ∨ Region m p s
+
+/-- The `struct bstr` member at byte `o` (`unsigned char *start`, then
+`size_t len`: 16 bytes) is a view of the bytes of `s`: `len` is their
+number and `start` is where they are (`BstrAt`). -/
+def BstrField (m : Mem) (p : Ptr) (o : Int) (s : List Aeneas.Std.U8) : Prop :=
+  ∃ q, FieldIs m p o Ptr q ∧ FieldIs m p (o + 8) U64 (UInt.ofNat 64 s.length) ∧ BstrAt m q s
+
+/-- A `start` that was where some bytes were is where no bytes are. -/
+theorem bstrAt_nil_of {m : Mem} {p : Ptr} {s : List Aeneas.Std.U8} (h : BstrAt m p s) :
+    BstrAt m p [] := by
+  rcases h with ⟨hp, -⟩ | h
+  · exact .inl ⟨hp, rfl⟩
+  · exact .inr (region_nil_of h)
+
+/-- No bytes stay no bytes through any write. -/
+theorem bstrAt_nil_wr {m : Mem} {b : Nat} {o : Int} {bs : Array MByte} {p : Ptr}
+    (h : BstrAt m p []) : BstrAt (wr m b o bs) p [] := by
+  rcases h with h | h
+  · exact .inl h
+  · exact .inr (region_nil_wr h)
+
+/-- A vector's length, as the port's `usize` widened or narrowed to `w`
+bits, is the length as `w` bits: what the C side reads from a `size_t`
+member that holds it. -/
+theorem zeroExtend_vec_len {α : Type} (w : Nat) (v : Aeneas.Std.alloc.vec.Vec α) :
+    BitVec.zeroExtend w (Aeneas.Std.alloc.vec.Vec.len v).bv = BitVec.ofNat w v.val.length := by
+  apply BitVec.eq_of_toNat_eq
+  have h : (Aeneas.Std.alloc.vec.Vec.len v).bv.toNat = v.val.length :=
+    Aeneas.Std.alloc.vec.Vec.len_val v
+  rw [BitVec.toNat_ofNat, ← h]
+  simp [BitVec.toNat_setWidth]
+
 /-- Whatever pointer the member at byte `o` of the struct at `p` holds, its
 `n` bytes share none with the `k` bytes at `q`. -/
 def FieldApart (m : Mem) (p : Ptr) (o : Int) (n : Nat) (q : Ptr) (k : Nat) : Prop :=
@@ -187,6 +224,42 @@ partial def splitConjCore (g : MVarId) : MetaM (List MVarId) := do
 
 elab "split_conj" : tactic => liftMetaTactic splitConjCore
 
+/-- Once the Rust side's `match` on a field is reduced: each hypothesis
+`h : v.f = C ..` (a field of the Rust struct `v`, a constructor) is used
+backwards in the goal and dropped, so that the struct the port gives back
+is `v`'s fields again, which the relation's facts are about, rather than
+one field replaced by its value. -/
+elab "fields_back" : tactic => withMainContext do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    let some (_, l, r) := ty.eq? | continue
+    -- `f v`: one argument, as Aeneas's field functions take.
+    unless l.getAppFn.isConst && l.getAppNumArgs == 1 && l.appArg!.isFVar && r.isApp do continue
+    unless (← isConstructorApp r) do continue
+    let h ← Term.exprToSyntax d.toExpr
+    evalTactic (← `(tactic| try simp only [← $h:term]))
+    liftMetaTactic fun g => do return [← g.clear d.fvarId]
+
+/-- A field of a Rust struct the port builds (`T.mk ..`) and gives back,
+read back as the value it was built from: with the lemma Aeneas writes
+for each field (`T.f._simpLemma_`), for each `T` whose `mk` is in the
+goal. -/
+elab "proj_mk" : tactic => withMainContext do
+  let goal ← instantiateMVars (← getMainTarget)
+  let tys := goal.foldConsts (#[] : Array Name) fun c acc =>
+    if c.isStr && c.getString! == "mk" && !acc.contains c.getPrefix then acc.push c.getPrefix
+    else acc
+  if tys.isEmpty then throwError "proj_mk: no struct built in the goal"
+  let names := (← getEnv).constants.fold (init := (#[] : Array Name)) fun acc n _ =>
+    if n.isStr && n.getString! == "_simpLemma_" && tys.contains n.getPrefix.getPrefix then
+      acc.push n
+    else acc
+  if names.isEmpty then throwError "proj_mk: no field lemmas for {tys}"
+  let lemmas ← names.mapM fun n =>
+    `(Lean.Parser.Tactic.simpLemma| $(mkIdent n):ident)
+  evalTactic (← `(tactic| simp only [$lemmas,*]))
+
 end Equiv
 
 /-- The byte counts and alignments of scalar stores and loads, as numbers. -/
@@ -222,6 +295,14 @@ macro "unchanged_wr" : tactic => `(tactic| (
   repeat (refine Equiv.unchangedIn_wr_of ?_ (by covers_arith))
   exact Equiv.unchangedIn_refl _ _))
 
+/-- A `bstr` member the port empties, where the C side sets `len` to 0 and
+keeps `start`: `start` is where no bytes are, after the writes, as it was
+where the member's bytes were before them. -/
+macro "bstr_nil" : tactic => `(tactic| (
+  repeat (refine Equiv.bstrAt_nil_wr ?_)
+  apply Equiv.bstrAt_nil_of
+  assumption))
+
 /-- The struct tier: the relation of each struct argument (in the unfold
 list) is taken apart into its members' reads, which then rewrite the C
 side's own; the rest is tier 1. A read the relation gives is one fact
@@ -234,23 +315,27 @@ Writes: each pointer is an object at an offset (`struct_objs`); a write
 or an addition the relation does not give is split into its defined case
 and `ub` (`mem_if`), which agrees with anything; reads after writes see
 through the writes they are apart from (`run_load_wr_apart`) to the one
-that wrote them (`run_load_wr_encode`); and the memory at the end is the
+that wrote them (`run_load_wr_encode`); the memory at the end is the
 one at the start but for writes inside the regions the statement names
-(`unchanged_wr`). Loop-free functions only: the fuel bound is taken to
+(`unchanged_wr`); and a `bstr` member the port empties keeps its `start`
+(`bstr_nil`). Loop-free functions only: the fuel bound is taken to
 be 0. -/
 syntax "equiv_struct" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_struct [$xs,*]) => `(tactic| (
       refine ⟨0, fun _ _ => ?_⟩
       simp only [$xs,*, Equiv.CStrField, Equiv.OptCStrField, Equiv.BytesField,
-        Equiv.WholeRegion] at *
+        Equiv.WholeRegion, Equiv.BstrField, Int.reduceAdd] at *
       try simp only [Equiv.fieldIs_zero, Equiv.bitsAre_zero] at *
       try simp only [Equiv.FieldIs, Equiv.BitsAre] at *
       casesm* _ ∧ _, ∃ _, _
       struct_objs
       try simp only [Nat.cast_ofNat, Nat.cast_one, Int.mul_one] at *
       simp only [equiv_unfold, $xs,*, *, Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq,
-          exists_eq_left, exists_eq_left', and_true, true_and]
+          exists_eq_left, exists_eq_left', and_true, true_and, Equiv.zeroExtend_vec_len,
+          BitVec.setWidth_eq]
+      fields_back
+      try proj_mk
       repeat' (first
         | (fail_if_no_progress simp (disch := wr_disch) only [equiv_unfold, $xs,*,
           Equiv.Loop.store_uint, Equiv.Loop.store_sint, Equiv.Loop.store_ptr, Equiv.store_bool,
@@ -259,7 +344,8 @@ macro_rules
           Equiv.agree_ub_iff, Equiv.size_uint, Equiv.size_sint, Equiv.size_ptr, Equiv.size_bool,
           Equiv.align_uint, Equiv.align_sint, Equiv.align_ptr, Equiv.align_bool,
           Equiv.Loop.size_encode_uint, Equiv.Loop.size_encode_sint, Equiv.Loop.size_encode_ptr,
-          Equiv.size_encode_bool, Nat.reduceDiv, Nat.cast_ofNat, Nat.cast_one, Int.mul_one, *,
+          Equiv.size_encode_bool, Nat.reduceDiv, Nat.cast_ofNat, Nat.cast_one, Int.mul_one,
+          Equiv.zeroExtend_vec_len, BitVec.setWidth_eq, *,
           Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left',
           and_true, true_and])
         | (split <;> try (exfalso; first | (simp_all; done) | bvk))
@@ -268,4 +354,5 @@ macro_rules
         and_true, true_and]
       all_goals try split_conj
       all_goals try unchanged_wr
+      all_goals try bstr_nil
       all_goals try first | rfl | (simp_all; done) | bvk))

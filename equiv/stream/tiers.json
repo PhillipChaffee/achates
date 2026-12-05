@@ -2,192 +2,191 @@
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
     "bs_fill_buffer": {
-      "key": "17431970ab817ad32e935278623edd4f66ae6b137aada53a4a24ee7c770ccce9",
+      "key": "cbad0fd102602bb93b9b11fe6a50ea09c384cde1c35338732e289c4d548f07cb",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 4003261,
-          "seconds": 181.0,
+          "heartbeats": 4002921,
+          "seconds": 165.1,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
       ]
     },
     "bs_get_size": {
-      "key": "406662af5dd83ab5413bec0cad914240820a73ae86bd2874cd63b57b5837afa0",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-      "tries": [
-        {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 682487,
-          "seconds": 41.6,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])\nw✝ : ℕ\nleft✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer\n"
-        }
-      ]
-    },
-    "bs_seek": {
-      "key": "b3fb5b5e5c7f3047b75581eebb3ca92b1215ef6bc04bc4dfb10445fd95823cc6",
+      "key": "40d1045bb18254225ac3cb71939b75e055c570610f0affd4599231b83114c1be",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 23721,
+          "heartbeats": 30289,
           "seconds": 3.9,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.bs_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bs_seek": {
+      "key": "ebf9e846f9ccdf812ef38dd759147557443681d73f7cb75b891aaf01f2217154",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 23749,
+          "seconds": 3.7,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bs_seek' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr0": {
-      "key": "0d4e78fa0e5693c360085020567e93cb5034487396640c679d25b6b2c885c96a",
+      "key": "c3846dd1fa1e70727035d7f5b39c76ad1d625d4dc9a94d8813c367e371febb5b",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 57,
-          "seconds": 2.2,
+          "seconds": 2.1,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr0' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_cut": {
-      "key": "cf735817049a37ddbd2ffff49c8d5237af84f681816a2fa20fe2bf6cd9417212",
+      "key": "4abfe3cd6bb52caa75981351e0c2777557ccbcfe7028293e42cca5f141279d3b",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 59,
-          "seconds": 2.5,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_startswith": {
-      "key": "9ee7f34c0c947ff2cc39ff7ab4050c139a97f67bca5c25dce37af8ceed62f757",
+      "key": "413af4cb607783287e6a25359a45062f42772eca7f246f50b13a65023beb2457",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 70,
-          "seconds": 2.1,
+          "seconds": 1.9,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr_startswith' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_startswith0": {
-      "key": "ad6b4e69a2e5f41e7ecb4bfdb659b39946c7c52464ae578427c4d25937de3c72",
+      "key": "d6d46326139b1243951a891557ae4875a93818064e4876b6d0ba07842fe0f6be",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 77,
-          "seconds": 2.4,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr_startswith0' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "check_origin": {
-      "key": "f83bd6edcd68e394cfc8291a8b71db2b26c04d5e269cb8020e42257d9dd78937",
+      "key": "54887fd305a18dd022a19546bc98f18af9ba97b13fc4998b63cbddf3d952b8cb",
       "proved": 1,
       "tries": [
         {
           "tier": 1,
           "budget": 8000000,
           "heartbeats": 174038,
-          "seconds": 11.2,
+          "seconds": 9.3,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.check_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "combine_origin": {
-      "key": "4f8b16ff7e73f8cd53fe3e0c7005c8b98867c7bb01c6abccb18e9156e133b83c",
+      "key": "d806e0410bea49f6d39d448a5dbb611cda4f7129f7d1ca39d72a8f787d4d20a8",
       "proved": 1,
       "tries": [
         {
           "tier": 1,
           "budget": 8000000,
           "heartbeats": 106998,
-          "seconds": 7.5,
+          "seconds": 6.8,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.combine_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "hex2dec": {
-      "key": "b188c7f5685eb51254cc4924d9e6c2a8b661a951ee8a632569def3297361d633",
+      "key": "d74a3c96de8d294061b53d0c6ce648b1de76de75ffd24434efa3bb1aa898d309",
       "proved": 7,
       "tries": [
         {
           "tier": 7,
           "budget": 4000000,
           "heartbeats": 36416,
-          "seconds": 5.4,
+          "seconds": 4.6,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.hex2dec' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mf_stream_open": {
-      "key": "5032bc69fc66bea1946f2fc152d34fb928c73a6e2482dc4f962a06acca5c405a",
+      "key": "3d278eb3b155bf4eb8d396e61aba5a8e4410e82d90e558ebd82f63a306973c40",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 129362,
-          "seconds": 8.9,
+          "heartbeats": 129949,
+          "seconds": 8.5,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])\nw✝ : ℕ\n"
         }
       ]
     },
     "mp_icy_active": {
-      "key": "971efe887d133ba3b2ded6fc41984d1966fa39ae3cf640cfd72e6b96424f7890",
+      "key": "2d4d389cb898f4bbd0a1a52724747fe2813dfe5bc39017c8bb495173e854f3f1",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 3385,
-          "seconds": 2.7,
+          "heartbeats": 5744,
+          "seconds": 2.5,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.mp_icy_active' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_icy_reset": {
-      "key": "b308bcd83385b5d225c6e49bb6c8bab0216804065ff5e18cd69b1d4e06143b3f",
+      "key": "105ffe5030670a68ed1321938ae72ab54661b6398bf2b64910a9a327992cc999",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 48401,
-          "seconds": 5.0,
+          "heartbeats": 77410,
+          "seconds": 5.8,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.mp_icy_reset' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_url_unescape_inplace": {
-      "key": "8ed55c224ada83e209ec00fd5d5a80a6bfd4a3981c7c4ebeeb8a265a494daf7c",
+      "key": "bb7ccfa7ebb4456cfd31e462cbdd423847590d277a05bff4f0d95fec37f6d573",
       "proved": null,
       "reason": "loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments",
       "tries": [
@@ -195,140 +194,139 @@
           "tier": 2,
           "budget": 4000000,
           "heartbeats": 4975,
-          "seconds": 2.7,
+          "seconds": 2.3,
           "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown",
           "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  s_url : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_url 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_url { «end» := w✝.len } =\n      Aeneas.Std.Result.ok w✝\n  h_lt✝ : (↑w✝).length < 18446744073709551616\n"
         }
       ]
     },
     "open_mpv": {
-      "key": "0b860267a697fb84134fc913519a59d8bc63d37935de25045150d3e36c02573e",
+      "key": "48093483f5a04329687a93f95cd49a8f1295cbba930c7cedbed0f5507366d1a3",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 129425,
-          "seconds": 9.3,
+          "heartbeats": 129970,
+          "seconds": 8.6,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_st : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_st.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_st.path ++ [0#uscalar])\nw✝ : ℕ\n"
         }
       ]
     },
     "open_s": {
-      "key": "23a1650416528ded761b6626ff5cfa9c694a6a7b6ee17e5ad8e5470cae67b8dd",
+      "key": "d18b25e6fd2e5170d0a15cb7cd396e3cfb1ea0ca640053c3950087d110269e4f",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 23705,
-          "seconds": 3.4,
+          "heartbeats": 23728,
+          "seconds": 3.6,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.open_s' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "ring_copy": {
-      "key": "b7eb1cda28a1ea744f12a3e08a3167d2f33499a0cdd1accc4c914b9498b5a3ba",
+      "key": "c097f6c002640ddf95c5c3d5912ba9920260136a6748be86eb42ec80ef3707d5",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 949549,
-          "seconds": 50.1,
+          "heartbeats": 966287,
+          "seconds": 46.5,
           "result": "unsolved goals",
           "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ndst : Achates.Ptr\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nh_dst : Region m dst ↑s_dst\nlen pos : Achates.I32\nh_dst_room : Achates.SInt.toInt len ≤ ↑s_dst.length\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\n"
         }
       ]
     },
     "s_open": {
-      "key": "6e1823e91445e9b2254d0876394e5e79e189730a55a64284d71a0e360cb69579",
+      "key": "41758bbe98ce28e1fb69116266fe96cacd4184d1c20240ff6c8b1e4846c323eb",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 129430,
-          "seconds": 9.2,
+          "heartbeats": 129974,
+          "seconds": 8.4,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])\nw✝ : ℕ\n"
         }
       ]
     },
     "stream_avdevice_open_f": {
-      "key": "b2ff10c919252db94603663d22b9eabcd75390a8a789f9adacd47d1e6fad509e",
+      "key": "534269ed0142df8f2d804938f3e0bfe5e789b458d7cd837e8654ca17889be0ed",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 129485,
-          "seconds": 9.6,
+          "heartbeats": 130061,
+          "seconds": 7.8,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_stream.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_stream.path ++ [0#uscalar])\nw✝ : ℕ\n"
         }
       ]
     },
     "stream_cb_fill_buffer": {
-      "key": "98364b7e70b7c37291b0363f769b7bf6230e11d03abe944074c5d568bfc12f54",
+      "key": "c9a93cf631800f68db26705177e0f2e33d21b60d2eca90ba2b42458dc78feacc",
       "proved": null,
       "reason": "Aeneas axiom reached",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 729695,
-          "seconds": 42.7,
+          "heartbeats": 730857,
+          "seconds": 38.8,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nbuffer : Achates.Ptr\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nh_buffer : Region m buffer ↑s_buffer\nmax_len : Achates.I32\nh_buffer_room : Achates.SInt.toInt max_len ≤ ↑s_buffer.length\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\n"
         }
       ]
     },
     "stream_cb_seek": {
-      "key": "d1e8a32e1b99c1e2b3a318ae1612b1f3a3dba3f1eea4f9183208d4442ddbcc57",
+      "key": "b9ba5aae894d851faf5de4177e878caebd6caa64a6666b102245b29c7df65481",
       "proved": null,
       "reason": "Aeneas axiom reached",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 888576,
-          "seconds": 48.3,
+          "heartbeats": 889313,
+          "seconds": 44.6,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])\nw✝ : ℕ\n"
         }
       ]
     },
     "stream_concat_get_size": {
-      "key": "ec670fca465805ab34f13d15ee7ddfe431211aad3a29d77bd4f697592379b186",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-      "tries": [
-        {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 679570,
-          "seconds": 39.8,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])\nw✝ : ℕ\nleft✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer\n"
-        }
-      ]
-    },
-    "stream_tell": {
-      "key": "f926a31a01aa0d1e26fc6d27cae842963fe652c67adb37f28344ef8ea742f0fc",
+      "key": "88f7f715583002a8778e8d5ece7b25c2dff82c910ade1d01323666d02c3a1964",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 92482,
-          "seconds": 6.9,
+          "heartbeats": 29880,
+          "seconds": 4.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_concat_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_tell": {
+      "key": "ecc604251d5dc1727f93d06f9f5ba52cd4f7043b9480488f446fb6ad312bbcbe",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 92602,
+          "seconds": 6.6,
           "result": "proved"
         }
       ],

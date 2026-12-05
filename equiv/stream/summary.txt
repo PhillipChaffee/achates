@@ -29,13 +29,13 @@ proved at loop: 0
 proved at tier 2m: 0
 proved at enum: 1
 proved at transport: 4
-proved at struct: 5
+proved at struct: 7
 outcomes from the cache, not run again: 0
 tries this run: 23 (23 theorems with one, 0 with two)
 open:   2  Aeneas axiom reached
 open:   1  budget: out of heartbeats at the top tier for its shape
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
-open:   7  struct: what the members' reads leave is not closed by tier 1's steps
+open:   5  struct: what the members' reads leave is not closed by tier 1's steps
 
 col_dup -> rmpv_stream.cookies.col_dup: no template yet: allocation: the C side takes a talloc parent or a logger
 parse_line -> rmpv_stream.cookies.parse_line: no template yet: parameter lists differ: C has 2, Rust has 3
@@ -115,7 +115,7 @@ s_close -> rmpv_stream.stream_cb.s_close: not generated: the C side takes extern
 open_cb -> rmpv_stream.stream_cb.open_cb: not generated: the C side takes external functions as parameters (mp_cancel_new, mp_cancel_set_cb, mp_cancel_set_parent, mp_msg, mp_split_proto, mp_streamcb_lookup)
 fill_buffer -> rmpv_stream.stream_concat.fill_buffer: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
 seek -> rmpv_stream.stream_concat.seek: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
-get_size -> rmpv_stream.stream_concat.get_size: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
+get_size -> rmpv_stream.stream_concat.get_size: generated, proved at struct, 1 try (struct)
 s_close -> rmpv_stream.stream_concat.s_close: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close)
 combine_origin -> rmpv_stream.stream_concat.combine_origin: generated, proved at tier 1, 1 try (tier 1)
 open2 -> rmpv_stream.stream_concat.open2: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.get_size, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_cb_c.get_size, Stream.Stream_concat_c.get_size, Stream.Stream_file_c.get_size, Stream.Stream_lavf_c.get_size, Stream.Stream_slice_c.get_size, mp_msg)
@@ -160,6 +160,6 @@ parse_slice_range -> rmpv_stream.stream_slice.parse_slice_range: not generated: 
 open2 -> rmpv_stream.stream_slice.open2: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.s_close, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.s_close, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.s_close, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.parse_slice_range, Stream.Stream_slice_c.s_close, Stream.Stream_slice_c.seek, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2)
 bs_fill_buffer -> rmpv_stream.stream_bstr.bs_fill_buffer: generated, open after 1 try (struct): budget: out of heartbeats at the top tier for its shape
 bs_seek -> rmpv_stream.stream_bstr.bs_seek: generated, proved at struct, 1 try (struct)
-bs_get_size -> rmpv_stream.stream_bstr.bs_get_size: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
+bs_get_size -> rmpv_stream.stream_bstr.bs_get_size: generated, proved at struct, 1 try (struct)
 stream_bstr_open2 -> rmpv_stream.stream_bstr.stream_bstr_open2: no template yet: no apartness yet for `s` (`ptr<struct stream>`), given back, and `args` (`ptr<const struct stream_open_args>`)
 open2 -> rmpv_stream.stream_env.open2: not generated: the C side takes external functions as parameters (bstr_eatstart, getenv, mp_msg, ta_xmemdup)

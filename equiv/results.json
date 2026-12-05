@@ -21,8 +21,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 247603,
-        "seconds": 20.1,
+        "heartbeats": 247601,
+        "seconds": 17.1,
         "result": "proved"
       }
     ],
@@ -64,7 +64,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 37534,
-        "seconds": 4.5,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -107,7 +107,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 129407,
-        "seconds": 10.1,
+        "seconds": 10.0,
         "result": "proved"
       }
     ],
@@ -134,7 +134,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 129539,
-        "seconds": 10.1,
+        "seconds": 9.6,
         "result": "proved"
       }
     ],
@@ -162,8 +162,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 546541,
-        "seconds": 40.0,
+        "heartbeats": 546549,
+        "seconds": 32.6,
         "result": "proved"
       }
     ],
@@ -188,8 +188,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 356381,
-        "seconds": 24.5,
+        "heartbeats": 356388,
+        "seconds": 23.1,
         "result": "proved"
       }
     ],
@@ -214,8 +214,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 953967,
-        "seconds": 60.8,
+        "heartbeats": 953969,
+        "seconds": 57.3,
         "result": "proved"
       }
     ],
@@ -274,8 +274,8 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316777,
-        "seconds": 24.3,
+        "heartbeats": 316771,
+        "seconds": 22.3,
         "result": "proved"
       }
     ],
@@ -351,8 +351,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 723177,
-        "seconds": 74.3,
+        "heartbeats": 723178,
+        "seconds": 68.1,
         "result": "proved"
       }
     ],
@@ -660,7 +660,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37361,
-        "seconds": 5.3,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
@@ -741,7 +741,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 6480,
-        "seconds": 2.7,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -766,8 +766,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196812,
-        "seconds": 16.2,
+        "heartbeats": 196814,
+        "seconds": 15.1,
         "result": "proved"
       }
     ],
@@ -795,8 +795,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52979,
-        "seconds": 6.3,
+        "heartbeats": 52980,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -824,8 +824,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82150,
-        "seconds": 7.4,
+        "heartbeats": 82151,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -854,7 +854,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 30545,
-        "seconds": 4.5,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -898,8 +898,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324337,
-        "seconds": 22.6,
+        "heartbeats": 324334,
+        "seconds": 21.1,
         "result": "proved"
       }
     ],
@@ -942,7 +942,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 21839,
-        "seconds": 4.0,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
@@ -966,7 +966,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 52811,
-        "seconds": 6.2,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -990,7 +990,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16637,
-        "seconds": 3.7,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -1122,7 +1122,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 55289,
-        "seconds": 5.7,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -1148,7 +1148,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189111,
-        "seconds": 27.2,
+        "seconds": 24.0,
         "result": "proved"
       }
     ],
@@ -1174,7 +1174,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 8.1,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -1198,7 +1198,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 365,
-        "seconds": 2.4,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
@@ -1248,7 +1248,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 130846,
-        "seconds": 9.7,
+        "seconds": 9.6,
         "result": "proved"
       }
     ],
@@ -1996,7 +1996,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37232,
-        "seconds": 5.6,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -2020,7 +2020,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 27275,
-        "seconds": 4.7,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -2044,7 +2044,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16798,
-        "seconds": 3.7,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
@@ -2068,7 +2068,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16348,
-        "seconds": 3.6,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -2179,7 +2179,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1673206,
-        "seconds": 90.8,
+        "seconds": 88.0,
         "result": "proved"
       }
     ],
@@ -2450,8 +2450,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1155514,
-        "seconds": 66.2,
+        "heartbeats": 1155513,
+        "seconds": 58.1,
         "result": "proved"
       }
     ],
@@ -2479,8 +2479,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854610,
-        "seconds": 50.2,
+        "heartbeats": 854611,
+        "seconds": 46.3,
         "result": "proved"
       }
     ],
@@ -2574,7 +2574,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 31573,
-        "seconds": 5.9,
+        "seconds": 4.9,
         "result": "unsolved goals"
       }
     ],
@@ -2649,7 +2649,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 85698,
-        "seconds": 18.7,
+        "seconds": 14.0,
         "result": "proved"
       }
     ],
@@ -2787,7 +2787,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1826905,
-        "seconds": 165.7,
+        "seconds": 141.9,
         "result": "proved"
       }
     ],
@@ -2852,8 +2852,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 563444,
-        "seconds": 42.0,
+        "heartbeats": 563442,
+        "seconds": 35.2,
         "result": "proved"
       }
     ],
@@ -2877,7 +2877,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39872,
-        "seconds": 4.9,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],

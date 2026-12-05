@@ -126,8 +126,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 48401,
-        "seconds": 5.0,
+        "heartbeats": 77410,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -168,8 +168,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3385,
-        "seconds": 2.7,
+        "heartbeats": 5744,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -283,7 +283,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.2,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
@@ -309,7 +309,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.5,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -419,7 +419,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 36416,
-        "seconds": 5.4,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
@@ -445,7 +445,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4975,
-        "seconds": 2.7,
+        "seconds": 2.3,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -525,7 +525,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174038,
-        "seconds": 11.2,
+        "seconds": 9.3,
         "result": "proved"
       }
     ],
@@ -554,8 +554,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 949549,
-        "seconds": 50.1,
+        "heartbeats": 966287,
+        "seconds": 46.5,
         "result": "unsolved goals"
       }
     ],
@@ -1121,7 +1121,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.4,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -1150,7 +1150,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.1,
+        "seconds": 1.9,
         "result": "proved"
       }
     ],
@@ -1175,8 +1175,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 92482,
-        "seconds": 6.9,
+        "heartbeats": 92602,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -1376,8 +1376,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 129485,
-        "seconds": 9.6,
+        "heartbeats": 130061,
+        "seconds": 7.8,
         "result": "unsolved goals"
       }
     ],
@@ -1407,8 +1407,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 729695,
-        "seconds": 42.7,
+        "heartbeats": 730857,
+        "seconds": 38.8,
         "result": "unsolved goals"
       }
     ],
@@ -1435,8 +1435,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 888576,
-        "seconds": 48.3,
+        "heartbeats": 889313,
+        "seconds": 44.6,
         "result": "unsolved goals"
       }
     ],
@@ -1540,21 +1540,21 @@
     "status": "generated",
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])\nw✝ : ℕ\nleft✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer\n",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 679570,
-        "seconds": 39.8,
-        "result": "unsolved goals"
+        "heartbeats": 29880,
+        "seconds": 4.0,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -1595,7 +1595,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 106998,
-        "seconds": 7.5,
+        "seconds": 6.8,
         "result": "proved"
       }
     ],
@@ -1658,8 +1658,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 129430,
-        "seconds": 9.2,
+        "heartbeats": 129974,
+        "seconds": 8.4,
         "result": "unsolved goals"
       }
     ],
@@ -2175,8 +2175,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 129362,
-        "seconds": 8.9,
+        "heartbeats": 129949,
+        "seconds": 8.5,
         "result": "unsolved goals"
       }
     ],
@@ -2202,8 +2202,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 129425,
-        "seconds": 9.3,
+        "heartbeats": 129970,
+        "seconds": 8.6,
         "result": "unsolved goals"
       }
     ],
@@ -2228,8 +2228,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 23705,
-        "seconds": 3.4,
+        "heartbeats": 23728,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
@@ -2353,7 +2353,7 @@
     "status": "generated",
     "shape": "buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_bstr` says",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`len` is at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
@@ -2368,8 +2368,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4003261,
-        "seconds": 181.0,
+        "heartbeats": 4002921,
+        "seconds": 165.1,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -2394,8 +2394,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 23721,
-        "seconds": 3.9,
+        "heartbeats": 23749,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -2408,21 +2408,21 @@
     "status": "generated",
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_bstr` says"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1.isTrue\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝² : Achates.Ptr\nright✝³⁰ : Region m w✝² (↑v_s.url ++ [0#uscalar])\nw✝¹ : Achates.Ptr\nright✝²⁹ : Region m w✝¹ (↑v_s.path ++ [0#uscalar])\nw✝ : ℕ\nleft✝³³ : Region m (Achates.Ptr.obj w✝ 0) ↑v_s.buffer\n",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 682487,
-        "seconds": 41.6,
-        "result": "unsolved goals"
+        "heartbeats": 30289,
+        "seconds": 3.9,
+        "result": "proved"
       }
     ],
     "cached": false

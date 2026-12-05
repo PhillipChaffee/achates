@@ -47,6 +47,20 @@ pub(crate) struct StructArg {
     /// The full name of the predicate that says a region shares no byte
     /// with the struct and what its members point to.
     pub(crate) apart: String,
+    /// The backends the struct can run on, by the stem of their file and
+    /// so by the port's module of their functions.
+    pub(crate) backends: BTreeMap<String, BackendArg>,
+}
+
+/// A backend of a struct argument, as a statement uses it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct BackendArg {
+    /// The full name of the predicate that the struct runs on it.
+    pub(crate) pred: String,
+    /// The full name of the relation of the backend's own record.
+    pub(crate) rel: String,
+    /// The Rust struct's field the port matches on to reach the state.
+    pub(crate) field: String,
 }
 
 /// The relation of each C struct and Rust struct, by the C tag and the
@@ -182,6 +196,9 @@ struct Param<'a> {
     ir: &'a str,
     rust: &'a str,
     arg: Arg<'a>,
+    /// For a struct the Rust side reaches a backend's state through: that
+    /// backend, the one of the Rust function's module.
+    backend: Option<&'a BackendArg>,
 }
 
 /// `A × B` as `A` and `B`: split at the first `×` outside parentheses.
@@ -257,14 +274,26 @@ fn signature<'a>(
             rust.params.len()
         ));
     }
+    let module = rust.name.rsplit('.').nth(1).unwrap_or_default();
     let mut params = Vec::new();
-    for (((n, ct), ir), (_, rt)) in c_params.iter().zip(&rust.params) {
+    for (((n, ct), ir), (rn, rt)) in c_params.iter().zip(&rust.params) {
+        let arg = arg(ct, ir, rt, structs)?;
+        // The Rust side matches on the field that holds the backend's
+        // state: the C side then reads the backend's own record.
+        let backend = match arg {
+            Arg::Struct(s) => s
+                .backends
+                .get(module)
+                .filter(|b| rust.body.contains(&format!("match {rn}.{} with", b.field))),
+            _ => None,
+        };
         params.push(Param {
             name: n,
             lean: ct,
             ir,
             rust: rt,
-            arg: arg(ct, ir, rt, structs)?,
+            arg,
+            backend,
         });
     }
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
@@ -390,11 +419,18 @@ pub(crate) fn statement(
             && !matches!(sig.result, Res::Bstr),
         relations: params
             .iter()
-            .filter_map(|p| match p.arg {
-                Arg::Struct(s) => Some([s.rel.clone(), s.apart.clone()]),
-                _ => None,
+            .flat_map(|p| match p.arg {
+                Arg::Struct(s) => {
+                    let mut names = vec![s.rel.clone(), s.apart.clone()];
+                    names.extend(
+                        p.backend
+                            .iter()
+                            .flat_map(|b| [b.pred.clone(), b.rel.clone()]),
+                    );
+                    names
+                }
+                _ => vec![],
             })
-            .flatten()
             .collect(),
         passed: params
             .iter()
@@ -454,18 +490,25 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
                 "`{n}` (`{ir}`) points to live memory holding the bytes of `s_{n}`, each of them written"
             )),
         ),
-        Arg::Struct(s) => (
-            format!(
+        Arg::Struct(s) => {
+            let mut binder = format!(
                 "({n} : Achates.Ptr) (v_{n} : {}) (h_{n} : {} m {n} v_{n})",
                 s.rust, s.rel
-            ),
-            format!("v_{n}"),
-            "struct pointer",
-            Some(format!(
+            );
+            let mut why = format!(
                 "`{n}` (`{ir}`) points to a struct whose members hold the fields of `v_{n}`, as `{}` relates them",
                 s.rel
-            )),
-        ),
+            );
+            if let Some(b) = p.backend {
+                let _ = write!(binder, " (h_{n}_backend : {} m {n} v_{n})", b.pred);
+                let _ = write!(
+                    why,
+                    ", and it runs on this function's backend: its state is related to the port's as `{}` says",
+                    b.pred
+                );
+            }
+            (binder, format!("v_{n}"), "struct pointer", Some(why))
+        }
     }
 }
 
@@ -686,6 +729,14 @@ mod tests {
                     rust: "k.m.S".to_owned(),
                     size: 24,
                     apart: "Equiv.KGen.Apart_s".to_owned(),
+                    backends: BTreeMap::from([(
+                        "bk".to_owned(),
+                        BackendArg {
+                            pred: "Equiv.KGen.Backend_bk".to_owned(),
+                            rel: "Equiv.KGen.Rel_priv_bk".to_owned(),
+                            field: "priv_".to_owned(),
+                        },
+                    )]),
                 }),
             ),
             (
@@ -736,6 +787,45 @@ mod tests {
             st.shape,
             "scalar and struct pointer arguments, scalar result, struct given back"
         );
+        // A function of the backend's module that matches on the field
+        // holding the backend's state: the struct runs on that backend.
+        let mut on = def(
+            "R.bk.f",
+            &[("s", "m.S"), ("x", "Std.I64")],
+            "Result Std.I32",
+        );
+        on.body = "match s.priv_ with\n  | m.Priv.Bk w => ok 0#i32\n  | _ => fail panic".to_owned();
+        let st = statement("t", &c, &proto, &on, None, false, &structs()).unwrap();
+        assert!(
+            st.text.contains(
+                "(h_p : Equiv.KGen.Rel_s m p v_p) (h_p_backend : Equiv.KGen.Backend_bk m p v_p)"
+            ),
+            "{}",
+            st.text
+        );
+        assert_eq!(
+            st.relations,
+            [
+                "Equiv.KGen.Rel_s",
+                "Equiv.KGen.Apart_s",
+                "Equiv.KGen.Backend_bk",
+                "Equiv.KGen.Rel_priv_bk"
+            ]
+        );
+        // Another module's function, or one that never matches on it.
+        let other = Def {
+            name: "R.other.f".to_owned(),
+            ..on
+        };
+        let st = statement("t", &c, &proto, &other, None, false, &structs()).unwrap();
+        assert!(!st.text.contains("backend"), "{}", st.text);
+        let plain = def(
+            "R.bk.f",
+            &[("s", "m.S"), ("x", "Std.I64")],
+            "Result Std.I32",
+        );
+        let st = statement("t", &c, &proto, &plain, None, false, &structs()).unwrap();
+        assert!(!st.text.contains("backend"), "{}", st.text);
         // A struct with no relation, and a pair whose second part is not
         // the struct.
         let other = def("R.f", &[("p", "m.T"), ("x", "Std.I64")], "Result Std.I32");

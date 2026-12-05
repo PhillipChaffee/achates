@@ -12,7 +12,7 @@ use super::lean::{self, Def};
 use super::project::{self, Project, Proof};
 use super::prove::Goal;
 use super::search::{self, Args, CLoop, Reach};
-use super::shape::{self, Proto, StructArg, StructArgs};
+use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::{Options, Row, cache, calls, defs_of, lean_files, loops, sha256, strings, walks};
 
@@ -177,18 +177,46 @@ impl Sides {
         };
         let ns = self.project.namespace();
         for (tag, rt) in wanted {
-            let made = records
+            let host = records
                 .get(&tag)
-                .ok_or_else(|| format!("no layout of `struct {tag}` from clang"))
-                .and_then(|r| structs::relation(r, &rt, &port));
-            let arg = made.map(|rel| {
-                let arg = StructArg {
+                .ok_or_else(|| format!("no layout of `struct {tag}` from clang"));
+            let made = host.and_then(|r| Ok((r, structs::relation(r, &rt, &port)?)));
+            let arg = made.map(|(host, rel)| {
+                let mut arg = StructArg {
                     rel: format!("{ns}.{}", rel.name),
                     rust: format!("{}.{rt}", self.project.r_root),
                     size: rel.size,
                     apart: format!("{ns}.{}", rel.apart),
+                    backends: BTreeMap::new(),
                 };
                 self.relations.push(rel);
+                // The backends the struct can run on: each file's own
+                // record that a variant of the port holds.
+                for own in records.values().filter(|r| r.owner.is_some()) {
+                    let Some(payload) = structs::payload(own) else {
+                        continue;
+                    };
+                    let Ok(mut rel) = structs::relation(own, &payload, &port) else {
+                        continue;
+                    };
+                    let Ok(b) = structs::backend(own, &rel, host, &rt, &port) else {
+                        continue;
+                    };
+                    let stem = own.owner.clone().unwrap_or_default();
+                    arg.backends.insert(
+                        stem,
+                        BackendArg {
+                            pred: format!("{ns}.{}", b.name),
+                            rel: format!("{ns}.{}", rel.name),
+                            field: b.field,
+                        },
+                    );
+                    rel.text.push('\n');
+                    rel.text.push_str(&b.text);
+                    if !self.relations.iter().any(|r| r.name == rel.name) {
+                        self.relations.push(rel);
+                    }
+                }
                 arg
             });
             self.structs.insert((tag, rt), arg);

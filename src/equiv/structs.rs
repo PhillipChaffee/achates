@@ -29,7 +29,34 @@ pub(crate) struct Record {
     pub(crate) size: u64,
     pub(crate) align: u64,
     pub(crate) members: Vec<Member>,
+    /// For a record each file defines for itself (`struct priv`), that
+    /// file's stem (`stream_bstr`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) owner: Option<String>,
 }
+
+impl Record {
+    /// The name its relation goes by: the tag, and for a record a file
+    /// defines for itself, then that file's stem (`priv_stream_bstr`).
+    pub(crate) fn key(&self) -> String {
+        self.owner
+            .as_ref()
+            .map_or_else(|| self.tag.clone(), |o| format!("{}_{o}", self.tag))
+    }
+
+    /// The record in words: `struct stream`, or `struct priv` of
+    /// `stream_bstr.c`.
+    fn named(&self) -> String {
+        self.owner.as_ref().map_or_else(
+            || format!("`struct {}`", self.tag),
+            |o| format!("`struct {}` of `{o}.c`", self.tag),
+        )
+    }
+}
+
+/// The tag of the record each backend's file defines for itself, which
+/// `struct stream`'s `void *priv` points to while that backend runs it.
+pub(crate) const BACKEND_TAG: &str = "priv";
 
 /// One member of a record.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,6 +104,15 @@ pub(crate) fn records(
     Ok(wanted.into_iter().filter_map(|d| record(&lay, d)).collect())
 }
 
+/// Whether `tu` defines a struct of tag `tag`, with its members.
+pub(crate) fn defines(tu: &TranslationUnit, tag: &str) -> bool {
+    tu.records.values().any(|d| {
+        d.kind == RecordKind::Struct
+            && d.fields.is_some()
+            && matches!(&d.name, TagName::Tag(t) if t == tag)
+    })
+}
+
 /// One struct, when clang gave the place of each of its members.
 fn record(lay: &Layouts, def: &RecordDef) -> Option<Record> {
     let TagName::Tag(tag) = &def.name else {
@@ -110,6 +146,7 @@ fn record(lay: &Layouts, def: &RecordDef) -> Option<Record> {
         size,
         align,
         members,
+        owner: None,
     })
 }
 
@@ -413,6 +450,10 @@ fn fact(member: &Member, field: &str, rty: &str, port: &Port<'_>) -> Result<Fact
             format!("Equiv.BytesField m p {o} {v}.val"),
             format!("{v}.val.length"),
         ),
+        ("struct bstr", _, "alloc.vec.Vec Std.U8") => (
+            format!("Equiv.BstrField m p {o} {v}.val"),
+            format!("{v}.val.length"),
+        ),
         (t, _, e) if t.starts_with("ptr<fn(") => {
             let (name, map) = fn_map(port, e)?;
             return Ok(Fact {
@@ -460,8 +501,8 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
         // false whenever the function reads the struct.
         return Err(format!("no member relates: {}", left.join(", ")));
     }
-    let name = format!("Rel_{}", record.tag);
-    let apart = format!("Apart_{}", record.tag);
+    let name = format!("Rel_{}", record.key());
+    let apart = format!("Apart_{}", record.key());
     let left = if left.is_empty() {
         "It leaves out no member.".to_owned()
     } else {
@@ -476,19 +517,19 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
         facts.join(" ∧\n  ")
     };
     let text = format!(
-        "/-- `struct {}` at `p` in `m` and the Rust `{ty}` `v`: each member below,\n\
+        "/-- {} at `p` in `m` and the Rust `{ty}` `v`: each member below,\n\
          read where clang puts it ({} bytes, aligned to {}), holds the C value of\n\
          the Rust field of the same name. {left} -/\n\
          def {name} (m : Achates.Mem) (p : Achates.Ptr) (v : {root}.{ty}) : Prop :=\n  {body}\n\n\
-         /-- The `k` bytes at `q` share no byte with the `struct {}` at `p`, nor\n\
+         /-- The `k` bytes at `q` share no byte with the {} at `p`, nor\n\
          with any region a member of it points to as `{name}` relates them: what\n\
          Rust's borrow rules give a `&mut` next to the struct. -/\n\
          def {apart} (m : Achates.Mem) (p : Achates.Ptr) (v : {root}.{ty}) (q : Achates.Ptr)\n    \
          (k : Nat) : Prop :=\n  {}\n",
-        record.tag,
+        record.named(),
         record.size,
         record.align,
-        record.tag,
+        record.named(),
         aparts.join(" ∧\n  "),
         root = port.root
     );
@@ -498,6 +539,93 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
         text,
         maps,
         size: record.size,
+    })
+}
+
+/// A backend of a host struct: a file whose own record the host's
+/// `void *` member points to while that file's functions run the host.
+pub(crate) struct Backend {
+    /// The predicate, `Backend_<stem>`.
+    pub(crate) name: String,
+    /// The host's Rust field that holds the variant (`priv_`).
+    pub(crate) field: String,
+    /// The predicate's text.
+    pub(crate) text: String,
+}
+
+/// The Rust struct the port keeps a file's own record as: the record's
+/// tag in camel case, in the module of the file's stem (`stream_bstr.Priv`
+/// for `stream_bstr.c`'s `struct priv`).
+pub(crate) fn payload(own: &Record) -> Option<String> {
+    let stem = own.owner.as_deref()?;
+    let camel: String = own
+        .tag
+        .split('_')
+        .map(|w| {
+            let mut c = w.chars();
+            c.next()
+                .map(|f| f.to_uppercase().chain(c).collect::<String>())
+                .unwrap_or_default()
+        })
+        .collect();
+    Some(format!("{stem}.{camel}"))
+}
+
+/// The enum of the port and its variant whose one argument is `payload`,
+/// from a constructor line `| V : <payload> → E`.
+fn holder<'a>(text: &'a str, payload: &str) -> Option<(&'a str, &'a str)> {
+    text.lines().find_map(|l| {
+        let (v, t) = l.strip_prefix("| ")?.split_once(" : ")?;
+        let e = t.trim().strip_prefix(payload)?.strip_prefix(" → ")?;
+        Some((e.trim(), v))
+    })
+}
+
+/// The predicate that the host struct `host` (the Rust `host_ty`) runs on
+/// the backend of `own`'s file: the host's `void *` member of `own`'s tag
+/// points to a record related by `rel` to the argument of the variant the
+/// port keeps in the host's field of that enum. Or why there is none.
+pub(crate) fn backend(
+    own: &Record,
+    rel: &Relation,
+    host: &Record,
+    host_ty: &str,
+    port: &Port<'_>,
+) -> Result<Backend, String> {
+    let (Some(stem), Some(payload)) = (own.owner.as_deref(), payload(own)) else {
+        return Err(format!("{} is not a record of one file", own.named()));
+    };
+    let (en, var) =
+        holder(port.text, &payload).ok_or_else(|| format!("no variant holds `{payload}`"))?;
+    let member = host
+        .members
+        .iter()
+        .find(|m| m.name == own.tag && unqualified(&m.ty) == "ptr<void>")
+        .ok_or_else(|| format!("{} has no `void *{}`", host.named(), own.tag))?;
+    let fields = fields(port.text, host_ty)
+        .ok_or_else(|| format!("no fields of `{host_ty}` in the Aeneas output"))?;
+    let (field, _) = fields
+        .iter()
+        .find(|(_, t)| t == en)
+        .ok_or_else(|| format!("no field of `{host_ty}` holds `{en}`"))?;
+    let name = format!("Backend_{stem}");
+    let text = format!(
+        "/-- The {host} at `p` runs on `{stem}.c`'s backend: its member `{tag}`\n\
+         points to a {own_named} that `{rel}` relates to `w`, and the port keeps\n\
+         `w` as `{en}.{var} w` in `{field}`. -/\n\
+         def {name} (m : Achates.Mem) (p : Achates.Ptr) (v : {root}.{host_ty}) : Prop :=\n  \
+         ∃ q w, v.{field} = {root}.{en}.{var} w ∧ Equiv.FieldIs m p {o} Achates.Ptr q ∧ {rel} m q w\n",
+        host = host.named(),
+        tag = own.tag,
+        own_named = own.named(),
+        rel = rel.name,
+        o = member.byte,
+        root = port.root
+    );
+    Ok(Backend {
+        name,
+        field: field.clone(),
+        text,
     })
 }
 
@@ -569,6 +697,7 @@ mod tests {
 
     fn record() -> Record {
         Record {
+            owner: None,
             tag: "rec".to_owned(),
             size: 64,
             align: 8,
@@ -691,6 +820,69 @@ mod tests {
         assert_eq!(e, "no fields of `m.Missing` in the Aeneas output");
         let e = with_port(|p| fn_map(p, "m.Rec")).unwrap_err();
         assert_eq!(e, "`m.Rec` is not an enum of names");
+    }
+
+    #[test]
+    fn a_backend_by_the_variant_that_holds_its_record() {
+        let text = "namespace k\n\n\
+            structure bk.Priv where\n  data : alloc.vec.Vec Std.U8\n\n\
+            inductive m.Priv where\n| Null : m.Priv\n| Bk : bk.Priv → m.Priv\n\n\
+            structure m.Host where\n  pos : Std.I64\n  priv_ : m.Priv\n\nend k\n";
+        let (defs, c_of, addressed) = (BTreeMap::new(), BTreeMap::new(), BTreeSet::new());
+        let port = Port {
+            text,
+            root: "k",
+            defs: &defs,
+            c_of: &c_of,
+            addressed: &addressed,
+        };
+        let own = Record {
+            tag: "priv".to_owned(),
+            size: 16,
+            align: 8,
+            members: vec![member("data", "struct bstr", 0, None)],
+            owner: Some("bk".to_owned()),
+        };
+        let host = Record {
+            tag: "host".to_owned(),
+            size: 16,
+            align: 8,
+            members: vec![
+                member("pos", "long:i64", 0, None),
+                member("priv", "ptr<void>", 8, None),
+            ],
+            owner: None,
+        };
+        assert_eq!(payload(&own).as_deref(), Some("bk.Priv"));
+        let rel = relation(&own, "bk.Priv", &port).unwrap();
+        assert_eq!(rel.name, "Rel_priv_bk");
+        assert!(
+            rel.text.contains("Equiv.BstrField m p 0 v.data.val\n"),
+            "{}",
+            rel.text
+        );
+        assert!(
+            rel.text.contains("`struct priv` of `bk.c` at `p`"),
+            "{}",
+            rel.text
+        );
+        let b = backend(&own, &rel, &host, "m.Host", &port).unwrap();
+        assert_eq!((b.name.as_str(), b.field.as_str()), ("Backend_bk", "priv_"));
+        assert!(b.text.contains(
+            "∃ q w, v.priv_ = k.m.Priv.Bk w ∧ Equiv.FieldIs m p 8 Achates.Ptr q ∧ Rel_priv_bk m q w"
+        ));
+        let bare = Record {
+            members: vec![member("pos", "long:i64", 0, None)],
+            ..host.clone()
+        };
+        let e = backend(&own, &rel, &bare, "m.Host", &port).err().unwrap();
+        assert_eq!(e, "`struct host` has no `void *priv`");
+        let lost = Record {
+            owner: Some("gone".to_owned()),
+            ..own
+        };
+        let e = backend(&lost, &rel, &host, "m.Host", &port).err().unwrap();
+        assert_eq!(e, "no variant holds `gone.Priv`");
     }
 
     #[test]
