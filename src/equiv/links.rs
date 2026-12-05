@@ -1,0 +1,708 @@
+//! The functions a C definition takes as parameters, and the values a
+//! theorem gives them.
+//!
+//! Achates makes a callee a parameter of its caller (an instance binder
+//! `[Ext.<name>]`) when the caller's file cannot import the callee's
+//! definition: a function of another selection or of libc, one of a later
+//! file of the same selection, one of a recursion across files, and every
+//! function a struct's function pointer may hold. A theorem about such a
+//! definition gives each binder a value:
+//!
+//! * the callee's own emitted definition, at the caller's fuel, when it
+//!   has one whose own binders get values in turn without going round a
+//!   recursion: the theorem then assumes nothing about it;
+//! * otherwise a variable, with a contract that relates the variable to
+//!   the callee's Rust counterpart, as a hypothesis of the theorem: for a
+//!   libc function the port models, the hand-written contract of
+//!   `Equiv/Contracts.lean`; for a function of the selection, the
+//!   statement of the callee's own theorem.
+//!
+//! A callee that gets neither (a libc or `FFmpeg` function the port reaches
+//! through a module Aeneas left opaque, a function of another selection
+//! that is not emitted) leaves the caller without a theorem, and the row
+//! says which.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use anyhow::Result;
+
+use super::lean::Def;
+
+/// A selection's emitted C as theorems link it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Library {
+    /// The root namespace (`Misc`, `Stream`).
+    pub(crate) root: String,
+    pub(crate) defs: BTreeMap<String, Def>,
+    /// Each `Ext.` class of its `Externals.lean`, with the C function its
+    /// documentation names.
+    pub(crate) classes: BTreeMap<String, String>,
+}
+
+impl Library {
+    /// The library whose emitted definitions are `defs`, with the classes
+    /// of the `Externals.lean` text `externals`.
+    pub(crate) fn new(root: &str, defs: BTreeMap<String, Def>, externals: &str) -> Self {
+        Self {
+            root: root.to_owned(),
+            defs,
+            classes: classes(externals),
+        }
+    }
+
+    /// The library of the selection `root` emitted into `dir` (the
+    /// directory that holds `<root>/Externals.lean`), if there is one.
+    pub(crate) fn load(root: &str, dir: &Path) -> Result<Option<Self>> {
+        let base = dir.join(root);
+        let externals = base.join("Externals.lean");
+        if !externals.is_file() {
+            return Ok(None);
+        }
+        let mut files = Vec::new();
+        super::lean_files(&base, &mut files)?;
+        Ok(Some(Self::new(
+            root,
+            super::defs_of(&files)?,
+            &crate::fsx::read_to_string(&externals)?,
+        )))
+    }
+}
+
+/// The classes of an `Externals.lean`, each with the C function its
+/// documentation (`/-- C function `name`. -/`) names.
+pub(crate) fn classes(text: &str) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let mut named: Option<String> = None;
+    for l in text.lines() {
+        if let Some(rest) = l.strip_prefix("/-- C function `") {
+            named = rest.split_once('`').map(|(n, _)| n.to_owned());
+        } else if let Some(class) = l
+            .strip_prefix("class ")
+            .and_then(|r| r.strip_suffix(" where"))
+            && let Some(n) = named.take()
+        {
+            out.insert(class.to_owned(), n);
+        }
+    }
+    out
+}
+
+/// The instance binders of an emitted definition, in order: `Adjacency`
+/// or an `Ext.` class.
+pub(crate) fn binders(def: &Def) -> Vec<String> {
+    let header = def
+        .text
+        .lines()
+        .find(|l| l.starts_with("def "))
+        .unwrap_or("");
+    let before = header.split(" (fuel").next().unwrap_or("");
+    before
+        .split('[')
+        .skip(1)
+        .filter_map(|s| s.split_once(']').map(|(b, _)| b.trim().to_owned()))
+        .collect()
+}
+
+/// A libc function the port models, with the contract that relates it to
+/// the model.
+pub(crate) struct Libc {
+    pub(crate) c: &'static str,
+    /// The contract's definition, applied to the C callee and the port's
+    /// function.
+    pub(crate) contract: &'static str,
+    /// The port's model, below the crate that ports `misc/`.
+    pub(crate) rust: &'static str,
+    /// What it claims, in words.
+    pub(crate) words: &'static str,
+}
+
+/// The libc functions a theorem may take with a contract. Each contract
+/// claims what C leaves open, so each is checked against the compiled C
+/// (`docs/research/contract-check/`).
+pub(crate) const LIBC: &[Libc] = &[Libc {
+    c: "strncasecmp",
+    contract: "Equiv.Contract.strncasecmp",
+    rust: "clib.strncasecmp",
+    words: "returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes \
+            nothing: the difference of the first two bytes that differ after `tolower`, as glibc \
+            gives it, where `tolower` changes only `A` to `Z` (the C and UTF-8 locales)",
+}];
+
+/// A callee's own theorem, as a contract states it.
+#[derive(Debug, Clone)]
+pub(crate) struct Stated {
+    /// The binders of the callee's statement, on one line.
+    pub(crate) binders: String,
+    /// The statement after the binders, on one line.
+    pub(crate) statement: String,
+    /// The C function the statement calls (its Lean name).
+    pub(crate) c: String,
+    pub(crate) rust: String,
+    /// The callee in words: its C name and file.
+    pub(crate) label: String,
+    /// The relations of the struct arguments the statement names.
+    pub(crate) relations: Vec<String>,
+}
+
+/// What the theorem of one definition gives its instance binders.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Linked {
+    /// The C function as the statement applies it to `fuel`: its name, or
+    /// `@name` with a value for each instance binder.
+    pub(crate) head: String,
+    /// What the theorem adds to its binders: for each callee left a
+    /// variable, its instance binder and its contract.
+    pub(crate) binders: Vec<String>,
+    /// The contracts, in words, one per callee left a variable.
+    pub(crate) contracts: Vec<String>,
+    /// For each contract that names a Rust function: the hypothesis and
+    /// the function, which a proof leaves folded.
+    pub(crate) rust: Vec<(String, String)>,
+    /// The emitted definitions given as values, by Lean name.
+    pub(crate) emitted: Vec<String>,
+    /// A value needs `Adjacency` from the theorem.
+    pub(crate) adjacency: bool,
+    /// The relations of struct arguments the contracts name.
+    pub(crate) relations: Vec<String>,
+}
+
+/// A contract's hypothesis: the callee's statement with the callee's
+/// call replaced by the variable's (`call`).
+fn contract_text(h: &str, call: &str, s: &Stated) -> String {
+    let statement = s.statement.replacen(
+        &format!("(fun fuel => {} fuel", s.c),
+        &format!("(fun _ => {call}"),
+        1,
+    );
+    format!("({h} : ∀ {}, {statement})", s.binders)
+}
+
+/// A callee left a variable: the class of the binder (with its library's
+/// root) and where its contract comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Leaf {
+    /// A libc function the port models (an index into [`LIBC`]).
+    Libc {
+        class: String,
+        binder: String,
+        root: String,
+        libc: usize,
+    },
+    /// A function of the selection, with its own theorem's statement.
+    Stated {
+        class: String,
+        binder: String,
+        root: String,
+        callee: String,
+    },
+}
+
+/// The value of one instance binder, with what it needs from the theorem.
+#[derive(Debug, Clone, Default)]
+struct Value {
+    /// `_` where the theorem has the instance, or `⟨..⟩`.
+    term: String,
+    leaves: Vec<Leaf>,
+    linked: Vec<String>,
+    adjacency: bool,
+}
+
+impl Value {
+    fn hole() -> Self {
+        Self {
+            term: "_".to_owned(),
+            ..Self::default()
+        }
+    }
+
+    fn add(&mut self, v: &Self) {
+        for l in &v.leaves {
+            if !self.leaves.contains(l) {
+                self.leaves.push(l.clone());
+            }
+        }
+        for n in &v.linked {
+            if !self.linked.contains(n) {
+                self.linked.push(n.clone());
+            }
+        }
+        self.adjacency |= v.adjacency;
+    }
+}
+
+/// Gives instance binders their values, for the definitions of one
+/// selection (`own`), which may call into another's (`other`).
+///
+/// A callee gets its definition only if it is not on a recursion of
+/// instance binders (a function that takes itself as a parameter, through
+/// a struct's function pointer most often): the value would never end.
+/// Each callee's value is computed once.
+pub(crate) struct Linker<'a> {
+    pub(crate) own: &'a Library,
+    pub(crate) other: Option<&'a Library>,
+    /// The namespace of the port's `misc/` crate on this selection's Rust
+    /// side, where the models of libc functions are.
+    pub(crate) misc_crate: String,
+    /// The theorem statement of a definition of `own`, by its Lean name,
+    /// or why it has none.
+    pub(crate) stated: &'a dyn Fn(&str) -> Result<Stated, String>,
+    /// The value of each callee given its definition, or why it gets none.
+    memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
+}
+
+impl<'a> Linker<'a> {
+    /// The linker of the selection `own`, calling into `other`.
+    pub(crate) fn new(
+        own: &'a Library,
+        other: Option<&'a Library>,
+        misc_crate: String,
+        stated: &'a dyn Fn(&str) -> Result<Stated, String>,
+    ) -> Self {
+        Self {
+            own,
+            other,
+            misc_crate,
+            stated,
+            memo: std::cell::RefCell::new(BTreeMap::new()),
+        }
+    }
+
+    /// The values of the instance binders of `def`, a definition of the
+    /// selection, or why one has none.
+    pub(crate) fn link(&self, def: &Def) -> Result<Linked, String> {
+        let mut all = Value::default();
+        let mut args = Vec::new();
+        for b in binders(def) {
+            let v = self.value(&b, self.own)?;
+            all.add(&v);
+            args.push(v.term);
+        }
+        let mut out = Linked {
+            head: if args.iter().all(|a| a == "_") {
+                def.name.clone()
+            } else {
+                format!("@{} {}", def.name, args.join(" "))
+            },
+            emitted: all.linked,
+            adjacency: all.adjacency,
+            ..Linked::default()
+        };
+        for leaf in &all.leaves {
+            self.assume(leaf, &mut out)?;
+        }
+        Ok(out)
+    }
+
+    /// The value of the binder `binder` of a definition of `lib`: `_`
+    /// where the theorem has the instance (`Adjacency`, a variable with a
+    /// contract), or the callee's definition.
+    fn value(&self, binder: &str, lib: &Library) -> Result<Value, String> {
+        if binder == "Adjacency" {
+            return Ok(Value {
+                adjacency: true,
+                ..Value::hole()
+            });
+        }
+        let c_name = lib
+            .classes
+            .get(binder)
+            .ok_or_else(|| format!("no class `{binder}` among the externals"))?;
+        let class = format!("{}.{binder}", lib.root);
+        let leaf = |v: Leaf| Value {
+            leaves: vec![v],
+            ..Value::hole()
+        };
+        if let Some(libc) = LIBC.iter().position(|l| l.c == c_name) {
+            return Ok(leaf(Leaf::Libc {
+                class,
+                binder: binder.to_owned(),
+                root: lib.root.clone(),
+                libc,
+            }));
+        }
+        let Some((callee, clib)) = self.find(c_name, lib) else {
+            return Err(format!(
+                "callees with neither a definition nor a contract ({c_name})"
+            ));
+        };
+        if !self.recursive(callee, clib)
+            && let Ok(v) = self.instance(callee, clib)
+        {
+            return Ok(v);
+        }
+        if clib.root != self.own.root {
+            return Err(format!(
+                "callees with neither a definition nor a contract ({c_name})"
+            ));
+        }
+        Ok(leaf(Leaf::Stated {
+            class,
+            binder: binder.to_owned(),
+            root: lib.root.clone(),
+            callee: callee.name.clone(),
+        }))
+    }
+
+    /// `callee` with the values of its own binders, once per callee.
+    fn instance(&self, callee: &Def, lib: &Library) -> Result<Value, String> {
+        if let Some(v) = self.memo.borrow().get(&callee.name) {
+            return v.clone();
+        }
+        let mut v = Value::default();
+        let mut args = Vec::new();
+        let mut failed = None;
+        for b in binders(callee) {
+            match self.value(&b, lib) {
+                Ok(arg) => {
+                    v.add(&arg);
+                    args.push(arg.term);
+                }
+                Err(why) => {
+                    failed = Some(why);
+                    break;
+                }
+            }
+        }
+        let out = if let Some(why) = failed {
+            Err(why)
+        } else {
+            v.term = format!("⟨{}⟩", applied(&callee.name, &args));
+            v.linked.push(callee.name.clone());
+            Ok(v)
+        };
+        self.memo
+            .borrow_mut()
+            .insert(callee.name.clone(), out.clone());
+        out
+    }
+
+    /// The callee of each instance binder of `def`, a definition of `lib`.
+    fn callees<'b>(&'b self, def: &Def, lib: &'b Library) -> Vec<(&'b Def, &'b Library)> {
+        binders(def)
+            .iter()
+            .filter_map(|b| lib.classes.get(b))
+            .filter_map(|n| self.find(n, lib))
+            .collect()
+    }
+
+    /// `def` takes itself as a parameter, through the binders of the
+    /// callees it takes.
+    fn recursive(&self, def: &Def, lib: &Library) -> bool {
+        let mut seen: Vec<String> = Vec::new();
+        let mut todo = self.callees(def, lib);
+        while let Some((d, l)) = todo.pop() {
+            if d.name == def.name {
+                return true;
+            }
+            if seen.contains(&d.name) {
+                continue;
+            }
+            seen.push(d.name.clone());
+            todo.extend(self.callees(d, l));
+        }
+        false
+    }
+
+    /// The emitted definition of the C function `c_name`, which a
+    /// definition of `lib` calls: a name with a dot is one of `lib`'s own
+    /// (`Stream_c.stream_read`); a plain one is an external function,
+    /// defined by one `.c` file of `lib`, this selection or the other.
+    fn find<'b>(&'b self, c_name: &str, lib: &'b Library) -> Option<(&'b Def, &'b Library)> {
+        if c_name.contains('.') {
+            return lib
+                .defs
+                .get(&format!("{}.{c_name}", lib.root))
+                .map(|d| (d, lib));
+        }
+        let libs = [Some(lib), Some(self.own), self.other];
+        libs.into_iter().flatten().find_map(|l| {
+            let mut found = l.defs.values().filter(|d| {
+                let mut parts = d.name.rsplit('.');
+                parts.next() == Some(c_name) && parts.next().is_some_and(|ns| ns.ends_with("_c"))
+            });
+            match (found.next(), found.next()) {
+                (Some(d), None) => Some((d, l)),
+                _ => None,
+            }
+        })
+    }
+
+    /// The hypothesis name of the contract of `binder` of the library
+    /// `root`.
+    fn name(&self, binder: &str, root: &str) -> String {
+        let ident = binder
+            .trim_start_matches("Ext.")
+            .trim_start_matches('«')
+            .trim_end_matches('»');
+        if root == self.own.root {
+            format!("contract_{ident}")
+        } else {
+            format!("contract_{ident}_{}", root.to_lowercase())
+        }
+    }
+
+    /// The instance binder and the contract of a callee left a variable.
+    fn assume(&self, leaf: &Leaf, out: &mut Linked) -> Result<(), String> {
+        match leaf {
+            Leaf::Libc {
+                class,
+                binder,
+                root,
+                libc,
+            } => {
+                let Some(l) = LIBC.get(*libc) else {
+                    return Ok(());
+                };
+                let h = self.name(binder, root);
+                let rust = format!("{}.{}", self.misc_crate, l.rust);
+                out.binders.push(format!("[{class}]"));
+                out.binders
+                    .push(format!("({h} : {} {class}.call {rust})", l.contract));
+                out.contracts.push(format!(
+                    "`{}` (libc, `{h}`, `{}`) {}",
+                    l.c, l.contract, l.words
+                ));
+                out.rust.push((h, rust));
+            }
+            Leaf::Stated {
+                class,
+                binder,
+                root,
+                callee,
+            } => {
+                let s = (self.stated)(callee).map_err(|why| {
+                    format!("a callee left a parameter has no contract ({callee}: {why})")
+                })?;
+                let h = self.name(binder, root);
+                out.binders.push(format!("[{class}]"));
+                out.binders
+                    .push(contract_text(&h, &format!("{class}.call"), &s));
+                out.contracts.push(format!(
+                    "{} (`{h}`) agrees with `{}` as its own theorem would state",
+                    s.label, s.rust
+                ));
+                out.rust.push((h, s.rust.clone()));
+                for r in &s.relations {
+                    if !out.relations.contains(r) {
+                        out.relations.push(r.clone());
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A definition applied to `fuel` with the values of its instance
+/// binders: by name where every value comes from the theorem's own.
+fn applied(name: &str, args: &[String]) -> String {
+    if args.iter().all(|a| a == "_") {
+        format!("{name} fuel")
+    } else {
+        format!("@{name} {} fuel", args.join(" "))
+    }
+}
+
+/// The generated statement `text` of `c` with the values `l` gives its
+/// instance binders: the C side applies `l.head`, the binders end with
+/// the contracts, and the documentation lists them and the callees
+/// linked.
+pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
+    let mut text = text.replacen(
+        &format!("(fun fuel => {c} fuel"),
+        &format!("(fun fuel => {} fuel", l.head),
+        1,
+    );
+    if !l.binders.is_empty() {
+        text = text.replacen(
+            " :\n    Equiv.Equal",
+            &format!(" {} :\n    Equiv.Equal", l.binders.join(" ")),
+            1,
+        );
+    }
+    let mut doc = String::new();
+    if !l.emitted.is_empty() {
+        doc.push_str("\nCallees given their emitted definitions: `");
+        doc.push_str(&l.emitted.join("`, `"));
+        doc.push_str("`.");
+    }
+    if !l.contracts.is_empty() {
+        doc.push_str("\nAssumed, each a hypothesis `contract_..`:");
+        for c in &l.contracts {
+            doc.push_str("\n* ");
+            doc.push_str(c);
+        }
+    }
+    text.replacen(". -/\ntheorem ", &format!(".{doc} -/\ntheorem "), 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::equiv::lean;
+
+    const EXTERNALS: &str = "namespace S\n\n/-- C function `S_x_c.cb`. -/\nclass Ext.S_x_c_cb where\n  \
+        call : Ptr → M I64\n\n/-- C function `cmp`. -/\nclass Ext.cmp where\n  call : Agg → M I32\n\n\
+        /-- C function `strncasecmp`. -/\nclass Ext.strncasecmp where\n  call : Ptr → Ptr → U64 → M I32\n\n\
+        /-- C function `fstat`. -/\nclass Ext.fstat where\n  call : I32 → Ptr → M I32\n";
+
+    fn lib(root: &str, text: &str, externals: &str) -> Library {
+        let defs = lean::parse(text)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        Library::new(root, defs, externals)
+    }
+
+    fn own() -> Library {
+        lib(
+            "S",
+            "namespace S.S_x_c\n\n\
+             def cb (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             def size [Ext.fstat] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             def top [Adjacency] [Ext.S_x_c_cb] [Ext.cmp] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             def self_ [Ext.S_x_c_self_] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             def libc [Ext.strncasecmp] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             def lost [Ext.fstat] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             def uses_lost [Ext.S_x_c_lost] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             end S.S_x_c\n",
+            &format!(
+                "{EXTERNALS}/-- C function `S_x_c.self_`. -/\nclass Ext.S_x_c_self_ where\n  call : Ptr → M I64\n\n\
+                 /-- C function `S_x_c.lost`. -/\nclass Ext.S_x_c_lost where\n  call : Ptr → M I64\n"
+            ),
+        )
+    }
+
+    fn other() -> Library {
+        lib(
+            "O",
+            "namespace O.O.Bstr_c\n\n\
+             def cmp [Ext.strncasecmp] (fuel : Nat) (a : Agg) : M I32 := do\n  pure 0\n\n\
+             end O.O.Bstr_c\n",
+            EXTERNALS,
+        )
+    }
+
+    fn stated(name: &str) -> Result<Stated, String> {
+        if name.rsplit('.').next() == Some("lost") {
+            return Err("no template".to_owned());
+        }
+        Ok(Stated {
+            binders: "(m : Achates.Mem) (s : Achates.Ptr)".to_owned(),
+            statement: format!(
+                "Equiv.Equal (fun r m' y => y = r) (fun fuel => {name} fuel s) m (r.f s)"
+            ),
+            c: name.to_owned(),
+            rust: "r.f".to_owned(),
+            label: format!("`{name}`"),
+            relations: vec!["S.Rel_s".to_owned()],
+        })
+    }
+
+    fn linker<'a>(own: &'a Library, other: &'a Library) -> Linker<'a> {
+        Linker::new(own, Some(other), "r.misc".to_owned(), &stated)
+    }
+
+    #[test]
+    fn the_classes_and_binders_are_read() {
+        let own = own();
+        assert_eq!(own.classes.get("Ext.cmp").map(String::as_str), Some("cmp"));
+        assert_eq!(
+            own.classes.get("Ext.S_x_c_cb").map(String::as_str),
+            Some("S_x_c.cb")
+        );
+        let top = own.defs.get("S.S_x_c.top").expect("top");
+        assert_eq!(binders(top), ["Adjacency", "Ext.S_x_c_cb", "Ext.cmp"]);
+    }
+
+    #[test]
+    fn a_callee_with_a_definition_is_linked_and_its_libc_callee_assumed() {
+        let (own, other) = (own(), other());
+        let top = own.defs.get("S.S_x_c.top").expect("top");
+        let l = linker(&own, &other).link(top).expect("linked");
+        assert_eq!(
+            l.head,
+            "@S.S_x_c.top _ ⟨S.S_x_c.cb fuel⟩ ⟨O.O.Bstr_c.cmp fuel⟩"
+        );
+        assert!(l.adjacency);
+        assert_eq!(l.emitted, ["S.S_x_c.cb", "O.O.Bstr_c.cmp"]);
+        assert_eq!(
+            l.binders,
+            [
+                "[O.Ext.strncasecmp]",
+                "(contract_strncasecmp_o : Equiv.Contract.strncasecmp O.Ext.strncasecmp.call r.misc.clib.strncasecmp)"
+            ]
+        );
+        assert_eq!(
+            l.rust,
+            [(
+                "contract_strncasecmp_o".to_owned(),
+                "r.misc.clib.strncasecmp".to_owned()
+            )]
+        );
+    }
+
+    #[test]
+    fn a_recursion_or_a_callee_without_values_gets_its_own_contract() {
+        let (own, other) = (own(), other());
+        let l = linker(&own, &other);
+        let me = own.defs.get("S.S_x_c.self_").expect("self_");
+        let linked = l.link(me).expect("linked");
+        assert_eq!(linked.head, "S.S_x_c.self_");
+        assert_eq!(
+            linked.binders,
+            [
+                "[S.Ext.S_x_c_self_]",
+                "(contract_S_x_c_self_ : ∀ (m : Achates.Mem) (s : Achates.Ptr), Equiv.Equal (fun r m' y => y = r) \
+                 (fun _ => S.Ext.S_x_c_self_.call s) m (r.f s))"
+            ]
+        );
+        assert_eq!(linked.contracts.len(), 1);
+        assert_eq!(linked.relations, ["S.Rel_s"]);
+        let libc = own.defs.get("S.S_x_c.libc").expect("libc");
+        assert!(l.link(libc).expect("libc").binders[1].starts_with("(contract_strncasecmp : "));
+    }
+
+    #[test]
+    fn a_callee_left_a_parameter_without_a_statement_is_named() {
+        let (own, other) = (own(), other());
+        let uses = own.defs.get("S.S_x_c.uses_lost").expect("uses_lost");
+        assert_eq!(
+            linker(&own, &other).link(uses).map(|l| l.head),
+            Err("a callee left a parameter has no contract (S.S_x_c.lost: no template)".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_callee_with_neither_is_named() {
+        let (own, other) = (own(), other());
+        let size = own.defs.get("S.S_x_c.size").expect("size");
+        assert_eq!(
+            linker(&own, &other).link(size).map(|l| l.head),
+            Err("callees with neither a definition nor a contract (fstat)".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_statement_takes_the_values_and_lists_the_contracts() {
+        let text = "/-- `S.f` and `r.f`. Shape: x. -/\ntheorem f (m : Achates.Mem) :\n    Equiv.Equal (fun r m' y => y = r)\n      \
+                    (fun fuel => S.f fuel s) m\n      (r.f) := by\n  TACTIC\n";
+        let l = Linked {
+            head: "@S.f ⟨g fuel⟩".to_owned(),
+            binders: vec!["[S.Ext.h]".to_owned(), "(contract_h : P)".to_owned()],
+            contracts: vec!["`h` holds".to_owned()],
+            rust: vec![],
+            emitted: vec!["g".to_owned()],
+            adjacency: false,
+            relations: vec![],
+        };
+        let out = apply(text, "S.f", &l);
+        assert!(out.contains("(fun fuel => @S.f ⟨g fuel⟩ fuel s) m"));
+        assert!(out.contains("theorem f (m : Achates.Mem) [S.Ext.h] (contract_h : P) :\n"));
+        assert!(out.starts_with(
+            "/-- `S.f` and `r.f`. Shape: x.\nCallees given their emitted definitions: `g`.\n\
+             Assumed, each a hypothesis `contract_..`:\n* `h` holds -/\ntheorem"
+        ));
+    }
+}

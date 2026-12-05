@@ -8,6 +8,9 @@
 //! as in rmpv (`testdata/MiscRec/RmpvMisc.lean`), and the C prototypes and
 //! struct layouts, which come from mpv's build, are recorded in
 //! `testdata/<selection>_protos.json` and `testdata/<selection>_records.json`.
+//! The bridge is copied into a directory `equiv` beside a link `pilot` to
+//! the committed one, as its configuration names the first selection's C
+//! (`../pilot/misc`), which a later selection's callees may come from.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -102,12 +105,15 @@ fn names(dir: &Path) -> Vec<String> {
 /// configuration, the first selection's proofs), and compares them with
 /// the committed ones.
 fn check(pilot: &Pilot) {
-    let lake_dir = std::env::temp_dir().join(format!(
+    let dir = std::env::temp_dir().join(format!(
         "achates-pilot-{}-{}",
         std::process::id(),
         pilot.name
     ));
-    let _ = std::fs::remove_dir_all(&lake_dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    let lake_dir = dir.join("equiv");
+    std::fs::create_dir_all(&lake_dir).unwrap();
+    std::os::unix::fs::symlink(root().join("pilot"), dir.join("pilot")).unwrap();
     let committed = root().join("equiv");
     copy_dir(
         &committed.join("Equiv/Proved"),
@@ -187,7 +193,7 @@ fn check(pilot: &Pilot) {
         summary.contains(&format!("theorems generated: {}\n", pilot.generated)),
         "{summary}"
     );
-    let _ = std::fs::remove_dir_all(lake_dir);
+    let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]

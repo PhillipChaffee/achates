@@ -18,7 +18,7 @@ use crate::equiv::sha256::Sha256;
 
 /// Bumped when the search itself (the prediction, the failure mapping,
 /// the try limit) changes, which the hashed files do not show.
-const SEARCH_VERSION: &str = "equiv-search 4";
+const SEARCH_VERSION: &str = "equiv-search 5";
 
 /// One try, as recorded.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

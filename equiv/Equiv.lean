@@ -16,3 +16,4 @@ import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Write
 import Equiv.Struct
+import Equiv.Contracts

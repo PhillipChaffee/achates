@@ -12,6 +12,7 @@
 mod cache;
 mod calls;
 mod lean;
+mod links;
 mod loops;
 mod outputs;
 mod project;
@@ -91,6 +92,11 @@ struct Row {
     adjacency: bool,
     /// Axioms the Rust side reaches.
     rust_axioms: Vec<String>,
+    /// The contracts the theorem assumes about callees it takes as
+    /// parameters, in words.
+    contracts: Vec<String>,
+    /// The callees it gives their emitted definitions, by Lean name.
+    linked: Vec<String>,
     proved: Option<String>,
     open_reason: Option<String>,
     first_error: Option<String>,
@@ -118,6 +124,8 @@ impl Row {
                 .collect(),
             adjacency: e.get("adjacency").and_then(Value::as_bool) == Some(true),
             rust_axioms: vec![],
+            contracts: vec![],
+            linked: vec![],
             proved: None,
             open_reason: None,
             first_error: None,
