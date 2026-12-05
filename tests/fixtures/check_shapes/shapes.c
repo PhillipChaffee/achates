@@ -118,6 +118,11 @@ int bytes_first(unsigned char *b) { return b[0]; }
 
 int raw_pointer(void *p) { return p != NULL; }
 
+/* A callback's context: the buffer is what malloc gives, aligned for any
+   record. */
+struct ctx_rec { int a; long long b; };
+long long void_record(void *p) { struct ctx_rec *r = p; return r->b + r->a; }
+
 int indexed(int *a) { return a[1]; }
 
 int flag_on(struct flags f) { return f.on; }

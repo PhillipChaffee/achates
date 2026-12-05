@@ -328,7 +328,7 @@ fn shapes() -> &'static Report {
     }
 }
 
-const SUPPORTED: [&str; 22] = [
+const SUPPORTED: [&str; 23] = [
     "mode_level",
     "bstr_size",
     "bstr_rest",
@@ -351,6 +351,7 @@ const SUPPORTED: [&str; 22] = [
     // A `void *` is a byte buffer; a pointer the check has no object for,
     // as a member or to a record the file only declares, is null.
     "raw_pointer",
+    "void_record",
     "held",
     "opaque_null",
 ];
