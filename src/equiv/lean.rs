@@ -159,13 +159,22 @@ fn declaration(line: &str, ns: &mut Vec<String>) -> Option<bool> {
     } else if line.starts_with("end ") && !ns.is_empty() {
         ns.pop();
         None
-    } else if line.starts_with("def ") {
+    } else if after_attrs(line).starts_with("def ") {
         Some(false)
     } else if line.starts_with("axiom ") {
         Some(true)
     } else {
         None
     }
+}
+
+/// `line` after the attributes Aeneas writes on the line of a short
+/// definition (`@[global_simps, irreducible] def stream_h.STREAM_OK ..`):
+/// the same constant over two lines is a `def` line of its own.
+fn after_attrs(line: &str) -> &str {
+    line.strip_prefix("@[")
+        .and_then(|l| l.split_once("] "))
+        .map_or(line, |(_, rest)| rest)
 }
 
 /// The header of the definition at line `i`, its lines joined, and the
@@ -214,7 +223,7 @@ fn body_of(lines: &[&str], mut j: usize) -> (String, usize) {
 /// The short name, the explicit parameters and the return type a header
 /// gives.
 fn signature(header: &str, axiom: bool) -> (&str, Vec<(String, String)>, String) {
-    let head = header.trim();
+    let head = after_attrs(header.trim());
     let head = head
         .strip_prefix(if axiom { "axiom " } else { "def " })
         .unwrap_or(head);
@@ -329,6 +338,27 @@ mod tests {
         let map: BTreeMap<String, Def> = defs.into_iter().map(|d| (d.name.clone(), d)).collect();
         let r = reach(&map, "rmpv_misc.clib.memcmp", &[]);
         assert!(r.contains("rmpv_misc.clib.memcmp_loop"));
+    }
+
+    #[test]
+    fn a_constant_with_its_attributes_on_its_line_is_a_definition() {
+        let text = "namespace rmpv_stream\n\n/-- doc -/\n\
+            @[global_simps, irreducible] def stream_h.STREAM_OK : Std.I32 := 1#i32\n\n\
+            /-- doc -/\n@[global_simps, irreducible]\ndef stream_h.STREAM_ERROR : Std.I32 := 0#i32\n\n\
+            /-- doc -/\ndef s_open (s : Stream) : Result Std.I32 := do\n  \
+            if s.ok then ok stream_h.STREAM_OK else ok stream_h.STREAM_ERROR\n\nend rmpv_stream\n";
+        let map: BTreeMap<String, Def> = parse(text)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        let ok = map
+            .get("rmpv_stream.stream_h.STREAM_OK")
+            .expect("the constant");
+        assert_eq!(ok.ret, "Std.I32");
+        assert!(ok.params.is_empty());
+        let r = reach(&map, "rmpv_stream.s_open", &[]);
+        assert!(r.contains("rmpv_stream.stream_h.STREAM_OK"));
+        assert!(r.contains("rmpv_stream.stream_h.STREAM_ERROR"));
     }
 
     #[test]
