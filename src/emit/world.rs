@@ -340,6 +340,13 @@ pub(crate) const MODELS: &[Model] = &[
         Eff::Allocates,
         &[ALLOC, TALLOC],
     ),
+    model(
+        "ta_xmemdup",
+        "Talloc.ta_xmemdup",
+        "Ptr → Ptr → U64 → M Ptr",
+        Eff::Allocates,
+        &[ALLOC, TALLOC],
+    ),
 ];
 
 /// A function defined in the selection.

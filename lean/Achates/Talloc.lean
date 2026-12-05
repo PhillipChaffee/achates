@@ -143,6 +143,19 @@ def ta_xstrdup (parent s : Ptr) : M Ptr := do
   let bs ← Libc.cstr s
   ta_xstrndup parent s (UInt.ofNat 64 bs.length)
 
+/-- talloc's `ta_xmemdup` (`ta/ta_utils.c`, `ta_memdup` with `ta_oom_b`): a
+copy of `size` bytes at `p` in a new allocation under `parent`, or null for
+a null `p`, where a size other than 0 fails `ta_memdup`'s `assert`.
+Allocation does not fail in the model, so the abort on failure is never
+reached. -/
+def ta_xmemdup (parent p : Ptr) (size : U64) : M Ptr := do
+  if p == .null then
+    if size.toNat != 0 then throw (.assertFail "!size" "ta/ta_utils.c" 68 "ta_memdup")
+    return .null
+  let r ← ta_alloc_size parent size
+  discard <| Libc.memcpy r p size
+  pure r
+
 def ta_calc_array_size (elementSize count : U64) : M U64 := do
   if elementSize.toNat = 0 then ub "division by zero"
   if count.toNat > (2 ^ 64 - 1) / elementSize.toNat then pure (UInt.ofNat 64 (2 ^ 64 - 1))

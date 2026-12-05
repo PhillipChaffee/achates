@@ -140,15 +140,4 @@ check does not make. -/
 def mp_cancel_test (c : Ptr) : M Bool :=
   if c == .null then pure false else unsupported "mp_cancel_test on a cancel object"
 
-/-- talloc's `ta_xmemdup` (`ta/ta_utils.c`): a copy of `size` bytes under
-`parent`, or null for a null pointer, where a size other than 0 fails an
-`assert`. Allocation does not fail in the model. -/
-def ta_xmemdup (parent p : Ptr) (size : U64) : M Ptr := do
-  if p == .null then
-    if size.toNat != 0 then throw (.assertFail "!size" "ta/ta_utils.c" 68 "ta_memdup")
-    return .null
-  let r ← Talloc.ta_alloc_size parent size
-  discard <| Libc.memcpy r p size
-  pure r
-
 end AchatesCheck.Models

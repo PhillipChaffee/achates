@@ -196,7 +196,10 @@ check gets them with `--with`.
 
 `ta_xstrdup` and `ta_xstrndup`, check models before, are now in the runtime
 (`lean/Achates/Talloc.lean`), because the evaluation-order analysis needs
-to know they only allocate.
+to know they only allocate. `ta_xmemdup` followed, so that the equality
+theorems of its callers (`bstrdup`, the `open2` of `stream_env.c` and
+`stream_memory.c`) unfold it rather than take it as a parameter that has
+no contract; `check-stream-fast` checks it through `bstrdup`.
 
 A function of the selection that the emitted code takes as a parameter, as
 `bsearch` takes `lang_compare` (a header cannot import `language.c`), is

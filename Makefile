@@ -98,7 +98,7 @@ check-stream-fast:
 			--function mp_icy_reset --function mp_icy_active --function combine_origin \
 			--function ring_copy --function stream_read_partial --function stream_seek_skip \
 			--function stream_skip_bom --function bs_fill_buffer \
-			--function stream_bstr_open2 --function normalize_url \
+			--function stream_bstr_open2 --function normalize_url --function bstrdup \
 			> target/check-stream-fast.txt \
 			|| { cat target/check-stream-fast.txt; exit 1; }; \
 		tail -n 4 target/check-stream-fast.txt; \
