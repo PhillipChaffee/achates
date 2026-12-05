@@ -257,6 +257,12 @@ pub(crate) struct Effects {
     calls_external: bool,
     /// Relies on an external function writing no memory (`EXT_READS`).
     relies: bool,
+    /// Memory the expression writes itself, not inside the functions it
+    /// calls (a variable it writes is in `temps_written`). C does not
+    /// sequence such a write with another operand's access to the same
+    /// object at all (undefined behaviour), where a call's body is
+    /// sequenced before or after the other operand.
+    own_writes: Locs,
 }
 
 /// What a call may do to memory that existed before it: the summary of a
@@ -318,6 +324,27 @@ pub(crate) struct Verdict {
     /// Two operands C does not sequence may interfere.
     pub(crate) refused: bool,
     pub(crate) assumes: BTreeSet<Assume>,
+    /// Operands that only read, beside the one operand that writes what
+    /// they read: by the address of the call or binary expression, the
+    /// addresses of those operands. C reads each either before that
+    /// operand or after it; the model reads it before all the operands and
+    /// after them, and stops as unsupported unless the two agree.
+    pub(crate) rechecks: Vec<(usize, Vec<usize>)>,
+}
+
+/// The identity of an expression node, for [`Verdict::rechecks`].
+pub(crate) fn node(e: &Expr) -> usize {
+    std::ptr::from_ref(e).addr()
+}
+
+/// A value the model can read twice and compare: a scalar that is not a
+/// floating-point number, which can differ from itself.
+fn comparable(t: &QualType) -> bool {
+    !t.quals.is_volatile
+        && matches!(
+            t.ty,
+            Type::Bool { .. } | Type::Int(_) | Type::Pointer(_) | Type::Enum(_)
+        )
 }
 
 /// Offset and size of a member of a record type, when known.
@@ -332,6 +359,22 @@ impl Effects {
         self.allocates |= o.allocates;
         self.calls_external |= o.calls_external;
         self.relies |= o.relies;
+        self.own_writes.join(&o.own_writes);
+    }
+
+    /// Writes nothing outside the bodies of the functions it calls.
+    fn writes_only_in_calls(&self) -> bool {
+        self.own_writes.is_empty() && self.temps_written.is_empty()
+    }
+
+    /// Evaluating it changes nothing: reading it again gives the value it
+    /// would have had at that point.
+    fn only_reads(&self) -> bool {
+        self.temps_written.is_empty()
+            && self.writes.is_empty()
+            && !self.allocates
+            && !self.calls_external
+            && !self.relies
     }
 
     fn touches_memory(&self) -> bool {
@@ -450,6 +493,7 @@ impl OrderCx<'_> {
         } else {
             let f = self.field(lv);
             e.writes.add(f);
+            e.own_writes.add(f);
             if read {
                 e.reads.add(f);
             }
@@ -481,6 +525,48 @@ impl OrderCx<'_> {
                 Self::unsequenced_pair(a, b, bad);
             }
             all.join(a);
+        }
+        all
+    }
+
+    /// [`Self::unsequenced`] for the operands of a call or of a binary
+    /// expression `whole`, which the emitter can read again: where the only
+    /// interference is between one operand that writes and operands that
+    /// only read a comparable value, those are rechecked instead of the
+    /// expression being refused.
+    fn unsequenced_operands(
+        whole: &Expr,
+        parts: &[(&Expr, Effects)],
+        bad: &mut Verdict,
+    ) -> Effects {
+        let writers: Vec<usize> = (0..parts.len())
+            .filter(|i| parts.get(*i).is_some_and(|p| !p.1.only_reads()))
+            .collect();
+        // Only a write inside a called function's body is sequenced before
+        // or after the other operands.
+        let in_calls = |w: usize| parts.get(w).is_some_and(|p| p.1.writes_only_in_calls());
+        let mut again = Vec::new();
+        let mut all = Effects::default();
+        for (i, (_, a)) in parts.iter().enumerate() {
+            for (j, (_, b)) in parts.iter().enumerate().skip(i + 1) {
+                let reader = match writers.as_slice() {
+                    [w] if *w == i && in_calls(i) => Some(j),
+                    [w] if *w == j && in_calls(j) => Some(i),
+                    _ => None,
+                };
+                match reader.and_then(|r| parts.get(r)) {
+                    Some((e, eff)) if a.interferes(b) && eff.only_reads() && comparable(&e.ty) => {
+                        again.push(node(e));
+                    }
+                    _ => Self::unsequenced_pair(a, b, bad),
+                }
+            }
+            all.join(a);
+        }
+        if !again.is_empty() {
+            again.sort_unstable();
+            again.dedup();
+            bad.rechecks.push((node(whole), again));
         }
         all
     }
@@ -527,7 +613,12 @@ impl OrderCx<'_> {
             } => self.place(operand, bad),
             ExprKind::Assign { lhs, rhs } => self.assignment(lhs, rhs, false, bad),
             ExprKind::CompoundAssign { lhs, rhs, .. } => self.assignment(lhs, rhs, true, bad),
-            ExprKind::Binary { lhs, rhs, .. } | ExprKind::Index { lhs, rhs } => {
+            ExprKind::Binary { lhs, rhs, .. } => Self::unsequenced_operands(
+                e,
+                &[(lhs, self.eval(lhs, bad)), (rhs, self.eval(rhs, bad))],
+                bad,
+            ),
+            ExprKind::Index { lhs, rhs } => {
                 Self::unsequenced(&[self.eval(lhs, bad), self.eval(rhs, bad)], bad)
             }
             ExprKind::Call {
@@ -535,11 +626,12 @@ impl OrderCx<'_> {
                 args,
                 direct,
             } => {
-                let mut parts: Vec<Effects> = args.iter().map(|a| self.eval(a, bad)).collect();
+                let mut parts: Vec<(&Expr, Effects)> =
+                    args.iter().map(|a| (a, self.eval(a, bad))).collect();
                 if direct.is_none() {
-                    parts.push(self.eval(callee, bad));
+                    parts.push((callee, self.eval(callee, bad)));
                 }
-                let mut all = Self::unsequenced(&parts, bad);
+                let mut all = Self::unsequenced_operands(e, &parts, bad);
                 all.reads.any = true;
                 match (self.call_effect)(e) {
                     CallEffect::Known(s) => {
@@ -564,6 +656,7 @@ impl OrderCx<'_> {
                 }
                 all.reads.any = true;
                 all.writes.any = true;
+                all.own_writes.any = true;
                 all
             }
             ExprKind::VaArg(list) => {
@@ -571,6 +664,7 @@ impl OrderCx<'_> {
                 let mut all = self.eval(list, bad);
                 all.reads.any = true;
                 all.writes.any = true;
+                all.own_writes.any = true;
                 all
             }
             ExprKind::TypeTrait { .. } => Effects::default(),

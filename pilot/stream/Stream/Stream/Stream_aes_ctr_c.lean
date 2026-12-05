@@ -38,12 +38,12 @@ def apply_keystream [Ext.av_aes_crypt] (fuel : Nat) (p : Ptr) (pos : U64) (data 
     let mut len_v : I32 := len
     Mem.undefine keystream_1 4096
     let t1 : Ptr ← Ptr.add p_v 1 16
-    let t2 : U64 ← Mem.load U64 t1
+    let t2 : U64 ← Mem.loadBytes t1 8 1 >>= fun bs => monadLift (CVal.decode bs)
     let t3 : U64 ← Sys.Bswap_h.av_bswap64 fuel t2
     let mut iv_high_2 : U64 := t3
     let t4 : Ptr ← Ptr.add p_v 1 16
     let t5 : Ptr ← Ptr.add t4 1 (SInt.toInt (8 : I32))
-    let t6 : U64 ← Mem.load U64 t5
+    let t6 : U64 ← Mem.loadBytes t5 8 1 >>= fun bs => monadLift (CVal.decode bs)
     let t7 : U64 ← Sys.Bswap_h.av_bswap64 fuel t6
     let mut iv_low_3 : U64 := t7
     let t8 : U64 ← UInt.div pos_v (SInt.toU 64 (16 : I32))
@@ -73,12 +73,12 @@ def apply_keystream [Ext.av_aes_crypt] (fuel : Nat) (p : Ptr) (pos : U64) (data 
           let t17 : I32 ← SInt.mul i_8 (16 : I32)
           let t18 : Ptr ← Ptr.add keystream_1 1 (SInt.toInt t17)
           let t19 : U64 ← Sys.Bswap_h.av_bswap64 fuel (iv_high_2 + (SInt.toU 64 (SInt.ofBool 32 (decide (low_9 < iv_low_3)))))
-          Mem.store t18 t19
+          Mem.storeBytes t18 (CVal.encode t19) 1
           let t20 : I32 ← SInt.mul i_8 (16 : I32)
           let t21 : I32 ← SInt.add t20 (8 : I32)
           let t22 : Ptr ← Ptr.add keystream_1 1 (SInt.toInt t21)
           let t23 : U64 ← Sys.Bswap_h.av_bswap64 fuel low_9
-          Mem.store t22 t23
+          Mem.storeBytes t22 (CVal.encode t23) 1
         let t24 : I32 := i_8
         let t25 : I32 ← SInt.add t24 1
         i_8 := t25
@@ -137,7 +137,7 @@ def fill_buffer [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_bst
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def seek [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_c_stream_seek_unbuffered] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (newpos : I64) : M I32 := do
+def seek [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_seek] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_bstr_c_bs_seek] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_seek] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_seek] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_seek] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_seek] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_seek] [Ext.mp_cancel_test] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (newpos : I64) : M I32 := do
   let mut s_v : Ptr := s
   let mut newpos_v : I64 := newpos
   let t1 : Ptr ← Ptr.add s_v 1 80

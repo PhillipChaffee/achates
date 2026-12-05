@@ -97,6 +97,10 @@ pub(crate) struct FnResult {
     pub(crate) file: String,
     pub(crate) line: u64,
     pub(crate) origin: Origin,
+    /// The file whose streams, with that file's callbacks, the function
+    /// was called on; none when it was given its own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) via: Option<String>,
     pub(crate) lean: Option<String>,
     pub(crate) status: Status,
     pub(crate) reasons: Vec<String>,
@@ -115,6 +119,10 @@ pub(crate) struct FnResult {
     /// Inputs whose result in the model depends on `Adjacency`: the two
     /// answers gave different results, and C had to agree with one.
     pub(crate) layout_dependent: usize,
+    /// Why the model stopped on the inputs it gives no result: the most
+    /// frequent messages, each with the number of inputs.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) stops: Vec<String>,
     /// The first disagreement, in input order.
     pub(crate) first: Option<Disagreement>,
     /// External functions the check supplied a model for.
@@ -132,6 +140,7 @@ impl FnResult {
             file: row.file.clone(),
             line: row.line,
             origin: row.origin,
+            via: None,
             lean: emitted(row)
                 .then(|| format!("{root}.{}.{}", row.module, names::ident(&row.name))),
             status: Status::NotCheckable,
@@ -143,6 +152,7 @@ impl FnResult {
             unsupported: 0,
             disagreements: 0,
             layout_dependent: 0,
+            stops: Vec::new(),
             first: None,
             models: Vec::new(),
             mutants: None,
@@ -183,10 +193,14 @@ fn percent(part: usize, whole: usize) -> String {
 fn line(o: &mut String, f: &FnResult) {
     let _ = write!(
         o,
-        "{}:{} {}: {}",
+        "{}:{} {}{}: {}",
         f.file,
         f.line,
         f.function,
+        f.via
+            .as_ref()
+            .map(|v| format!(" on a stream of {v}"))
+            .unwrap_or_default(),
         f.status.label()
     );
     match f.status {
@@ -226,6 +240,11 @@ fn line(o: &mut String, f: &FnResult) {
         }
     }
     o.push('\n');
+    if !matches!(f.status, Status::NotCheckable | Status::NotEmitted) {
+        for s in &f.stops {
+            let _ = writeln!(o, "  stopped: {s}");
+        }
+    }
     if let Some(d) = &f.first {
         let _ = writeln!(
             o,
@@ -261,26 +280,37 @@ impl Report {
         self.functions.iter().any(|f| f.status == Status::Disagrees)
     }
 
-    pub(crate) fn summary(&self) -> String {
-        let mut o = String::new();
-        for f in &self.functions {
-            line(&mut o, f);
-        }
-        for (title, pick) in [("Selected", true), ("Header", false)] {
+    /// How many functions have each status: selected ones, header ones,
+    /// and the calls on a stream of another file.
+    fn status_counts(&self, o: &mut String) {
+        for (title, pick) in [
+            ("Selected functions", Some(true)),
+            ("Header functions", Some(false)),
+            ("Calls on a stream of another file", None),
+        ] {
             let fs: Vec<&FnResult> = self
                 .functions
                 .iter()
-                .filter(|f| selected(f.origin) == pick)
+                .filter(|f| {
+                    pick.map_or_else(
+                        || f.via.is_some(),
+                        |p| f.via.is_none() && selected(f.origin) == p,
+                    )
+                })
                 .collect();
             if fs.is_empty() {
                 continue;
             }
-            let _ = writeln!(o, "\n{title} functions by status ({} in all):", fs.len());
+            let _ = writeln!(o, "\n{title} by status ({} in all):", fs.len());
             for s in Status::ALL {
                 let n = fs.iter().filter(|f| f.status == s).count();
                 let _ = writeln!(o, "  {n:>4}  {}", s.label());
             }
         }
+    }
+
+    /// Why functions are not checkable, the commonest reason first.
+    fn reasons(&self, o: &mut String) {
         let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
         for f in self
             .functions
@@ -302,6 +332,15 @@ impl Report {
                 let _ = writeln!(o, "  {n:>4}  {r}");
             }
         }
+    }
+
+    pub(crate) fn summary(&self) -> String {
+        let mut o = String::new();
+        for f in &self.functions {
+            line(&mut o, f);
+        }
+        self.status_counts(&mut o);
+        self.reasons(&mut o);
         let checked: Vec<&FnResult> = self.functions.iter().filter(|f| f.inputs > 0).collect();
         let sum = |g: &dyn Fn(&FnResult) -> usize| checked.iter().map(|f| g(f)).sum::<usize>();
         let _ = writeln!(

@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use crate::check::format;
+use crate::check::stream::{Stream, wires};
 use crate::emit::Analysis;
 use crate::emit::layout::Layouts;
 use crate::emit::order::for_each_expr;
@@ -71,6 +72,21 @@ pub(crate) enum Shape {
     StrList {
         c_type: String,
     },
+    /// A `void *` the function may read and write through: null or a byte
+    /// buffer, whose contents are reported after the call. When an integer
+    /// parameter follows, it is mostly a length the buffer has room for.
+    Bytes,
+    /// A pointer member the check has no value for: always null, and
+    /// reported by where it points after the call.
+    Null,
+    /// A pointer to a live mpv `struct stream`.
+    Stream(Box<Stream>),
+    /// A pointer to an array of pointers, each an `elem`, or null. The
+    /// array has no terminator: a member `num_<name>` after it in its record
+    /// mostly holds its length.
+    List {
+        elem: Box<Self>,
+    },
 }
 
 impl Shape {
@@ -86,7 +102,9 @@ impl Shape {
             Self::Float(FloatKind::Double) => "double".into(),
             Self::Bstr => "struct bstr".into(),
             Self::CStr => "char *".into(),
-            Self::TallocCtx => "void *".into(),
+            Self::TallocCtx | Self::Bytes | Self::Null => "void *".into(),
+            Self::Stream(st) => format!("{} *", st.c_type),
+            Self::List { elem } => format!("{} *", elem.c_type()),
             // Only a struct member is an array, and members are assigned one by one.
             Self::Array { elem, .. } => elem.c_type(),
             Self::Ptr { pointee, .. } => format!("{} *", pointee.c_type()),
@@ -99,8 +117,9 @@ impl Shape {
         f(self)
             || match self {
                 Self::Struct { fields, .. } => fields.iter().any(|x| x.shape.any(f)),
-                Self::Array { elem, .. } => elem.any(f),
+                Self::Array { elem, .. } | Self::List { elem } => elem.any(f),
                 Self::Ptr { pointee, .. } => pointee.any(f),
+                Self::Stream(st) => st.priv_shape().is_some_and(|p| p.any(f)),
                 _ => false,
             }
     }
@@ -115,9 +134,28 @@ pub(crate) struct Plan {
     /// The function is variadic: its `...` gets the arguments its format
     /// (the last parameter, a `Shape::Format`) asks for.
     pub(crate) variadic: bool,
+    /// Parameters whose buffer the function hands to talloc, by position:
+    /// the buffer of such a `bstr` comes from talloc, as a caller's must.
+    pub(crate) owned: BTreeSet<usize>,
 }
 
 impl Plan {
+    /// The emitted functions the harness calls to make the inputs, by key.
+    pub(crate) fn helpers(&self) -> Vec<String> {
+        let out = std::cell::RefCell::new(Vec::new());
+        for (_, s) in &self.params {
+            s.any(&|x| {
+                if let Shape::Stream(st) = x
+                    && let Some(o) = &st.open_bstr
+                {
+                    out.borrow_mut().push(o.key.clone());
+                }
+                false
+            });
+        }
+        out.into_inner()
+    }
+
     pub(crate) fn any(&self, f: &dyn Fn(&Shape) -> bool) -> bool {
         self.params.iter().any(|p| p.1.any(f)) || self.ret.as_ref().is_some_and(|r| r.any(f))
     }
@@ -293,6 +331,37 @@ const TALLOC_PARENTS: &[(&str, usize)] = &[
     ("ta_xmemdup", 0),
 ];
 
+/// Functions outside the selection whose argument at the given position
+/// is a talloc allocation they free, move or give a parent.
+const TALLOC_CHILDREN: &[(&str, usize)] = &[
+    ("ta_set_parent", 0),
+    ("ta_steal_", 1),
+    ("ta_free", 0),
+    ("ta_realloc_size", 1),
+    ("ta_xrealloc_size", 1),
+];
+
+/// Whether `f` hands a member of its parameter `index`, a record passed by
+/// value, to talloc as an allocation.
+fn hands_to_talloc(f: &Function, index: usize) -> bool {
+    let mut found = false;
+    for_each_expr(&f.body, &mut |e| {
+        if let ExprKind::Call {
+            direct: Some(name),
+            args,
+            ..
+        } = &e.kind
+        {
+            found |= args.iter().enumerate().any(|(pos, a)| {
+                TALLOC_CHILDREN.contains(&(name.as_str(), pos))
+                    && matches!(&strip(a).kind,
+                        ExprKind::Member { base, arrow: false, .. } if is_param(base, index))
+            });
+        }
+    });
+    found
+}
+
 pub(crate) struct Shapes<'a> {
     a: &'a Analysis,
     /// `(function key, parameter)` pairs found to be talloc parents.
@@ -371,19 +440,19 @@ impl<'a> Shapes<'a> {
     }
 
     /// A value held directly: a scalar, a `bstr`, or a struct of such.
-    fn value(tu: &TranslationUnit, lay: &Layouts, t: &QualType) -> Result<Shape, String> {
+    fn value(&self, tu: &TranslationUnit, lay: &Layouts, t: &QualType) -> Result<Shape, String> {
         match &t.ty {
             Type::Bool { .. } => Ok(Shape::Bool),
             Type::Int(_) | Type::Enum(_) => {
                 Self::int(tu, lay, t).ok_or_else(|| format!("{t}: no C name or no integer type"))
             }
             Type::Float { kind, .. } => Ok(Shape::Float(*kind)),
-            Type::Record { kind, name } => Self::record(tu, lay, t, *kind, name),
+            Type::Record { kind, name } => self.record(tu, lay, t, *kind, name),
             Type::Array {
                 elem,
                 len: Some(len),
             } => {
-                let shape = Self::value(tu, lay, elem)?;
+                let shape = self.value(tu, lay, elem)?;
                 if !matches!(shape, Shape::Bool | Shape::Int { .. } | Shape::Float(_)) {
                     return Err(format!("{t}: an array whose elements are not scalars"));
                 }
@@ -394,10 +463,65 @@ impl<'a> Shapes<'a> {
                     elem_size,
                 })
             }
-            Type::Pointer(_) => Err("a pointer member".into()),
+            Type::Pointer(p) => self.pointer_member(tu, lay, p),
             Type::Atomic(_) => Err("an atomic member".into()),
             _ => Err(format!("{t}")),
         }
+    }
+
+    /// A member that points to `p`: a string, a live stream, a list of
+    /// streams, or nothing the check has a value for.
+    fn pointer_member(
+        &self,
+        tu: &TranslationUnit,
+        lay: &Layouts,
+        p: &QualType,
+    ) -> Result<Shape, String> {
+        let stream = |t: &QualType| match &t.ty {
+            Type::Record { kind, name } => Stream::of(self.a, tu, lay, *kind, name),
+            _ => None,
+        };
+        if let Some(st) = stream(p) {
+            return st.map(|st| Shape::Stream(Box::new(st)));
+        }
+        Ok(match &p.ty {
+            Type::Int(IntType {
+                kind: IntKind::Char,
+                ..
+            }) => Shape::CStr,
+            Type::Pointer(inner) => match stream(inner) {
+                Some(st) => Shape::List {
+                    elem: Box::new(Shape::Stream(Box::new(st?))),
+                },
+                None => Shape::Null,
+            },
+            _ => Shape::Null,
+        })
+    }
+
+    /// The stream a parameter of a function of `tu` points to. A file that
+    /// defines `struct priv` keeps one in the stream's `priv`, so the
+    /// streams its functions are given hold a generated one.
+    /// Its callbacks are those the file's own functions store in a stream.
+    fn stream_param(
+        &self,
+        fn_key: &str,
+        tu: &TranslationUnit,
+        lay: &Layouts,
+        mut st: Stream,
+    ) -> Shape {
+        let key = (RecordKind::Struct, TagName::Tag("priv".into()));
+        if tu.records.get(&key).is_some_and(|d| d.fields.is_some()) {
+            let t = QualType::plain(Type::Record {
+                kind: key.0,
+                name: key.1.clone(),
+            });
+            st.own_priv(
+                self.record(tu, lay, &t, key.0, &key.1),
+                wires(self.a, fn_key, tu),
+            );
+        }
+        Shape::Stream(Box::new(st))
     }
 
     fn is_bstr(tu: &TranslationUnit, kind: RecordKind, name: &TagName) -> bool {
@@ -417,6 +541,7 @@ impl<'a> Shapes<'a> {
     }
 
     fn record(
+        &self,
         tu: &TranslationUnit,
         lay: &Layouts,
         t: &QualType,
@@ -456,7 +581,8 @@ impl<'a> Shapes<'a> {
                 .cloned()
                 .unwrap_or_else(|| Err("no offset".into()))
                 .map_err(|e| format!("{what}.{}: {e}", f.name))?;
-            let shape = Self::value(tu, lay, &f.ty)
+            let shape = self
+                .value(tu, lay, &f.ty)
                 .map_err(|e| format!("{what}: member `{}` is {e}", f.name))?;
             let (fsize, _) = lay.size_align(&f.ty)?;
             out.push(Field {
@@ -477,7 +603,7 @@ impl<'a> Shapes<'a> {
     fn param(&self, key: &str, f: &Function, index: usize, t: &QualType) -> Result<Shape, String> {
         let (_, tu, lay) = self.a.function(key).ok_or("no IR")?;
         let Type::Pointer(p) = &t.ty else {
-            return Self::value(tu, lay, t);
+            return self.value(tu, lay, t);
         };
         if crate::emit::expr::is_va_tag(p) {
             return Ok(Shape::VaList);
@@ -495,7 +621,7 @@ impl<'a> Shapes<'a> {
                 if self.talloc.contains(&(key.to_owned(), index)) {
                     Ok(Shape::TallocCtx)
                 } else {
-                    Err("a `void *` that is not only handed to talloc as a parent".into())
+                    Ok(Shape::Bytes)
                 }
             }
             Type::Function(_) => Err("a function pointer".into()),
@@ -547,22 +673,49 @@ impl<'a> Shapes<'a> {
                     ))
                 }
             }
-            _ => {
-                let pointee = Self::value(tu, lay, p).map_err(|e| format!("a pointer to {e}"))?;
-                let scalar = matches!(pointee, Shape::Bool | Shape::Int { .. } | Shape::Float(_));
-                if u.arithmetic > 0 || (scalar && u.other() > 0) {
-                    return Err(format!(
-                        "{t}: a pointer used as an array without an evident length"
-                    ));
-                }
-                let (size, align) = lay.size_align(p)?;
-                Ok(Shape::Ptr {
-                    pointee: Box::new(pointee),
-                    size,
-                    align,
-                })
+            _ => self.object_param(key, tu, lay, t, p, &u),
+        }
+    }
+
+    /// A parameter that points to `p`, a record or a scalar.
+    fn object_param(
+        &self,
+        key: &str,
+        tu: &TranslationUnit,
+        lay: &Layouts,
+        t: &QualType,
+        p: &QualType,
+        u: &Uses,
+    ) -> Result<Shape, String> {
+        if let Type::Record { kind, name } = &p.ty {
+            if let Some(st) = Stream::of(self.a, tu, lay, *kind, name) {
+                return Ok(self.stream_param(key, tu, lay, st?));
+            }
+            // A record the file only declares: the function cannot look
+            // into it, and the check has no object of it to pass.
+            if tu
+                .records
+                .get(&(*kind, name.clone()))
+                .is_none_or(|d| d.fields.is_none())
+            {
+                return Ok(Shape::Null);
             }
         }
+        let pointee = self
+            .value(tu, lay, p)
+            .map_err(|e| format!("a pointer to {e}"))?;
+        let scalar = matches!(pointee, Shape::Bool | Shape::Int { .. } | Shape::Float(_));
+        if u.arithmetic > 0 || (scalar && u.other() > 0) {
+            return Err(format!(
+                "{t}: a pointer used as an array without an evident length"
+            ));
+        }
+        let (size, align) = lay.size_align(p)?;
+        Ok(Shape::Ptr {
+            pointee: Box::new(pointee),
+            size,
+            align,
+        })
     }
 
     fn result(&self, key: &str, t: &QualType) -> Result<Option<Shape>, String> {
@@ -579,7 +732,7 @@ impl<'a> Shapes<'a> {
                     c_type: to_c(&unqualified(t)).ok_or("no C name")?,
                 },
             })),
-            _ => Self::value(tu, lay, t).map(Some),
+            _ => self.value(tu, lay, t).map(Some),
         }
     }
 
@@ -650,10 +803,14 @@ impl<'a> Shapes<'a> {
             reasons.push(e);
         }
         if reasons.is_empty() {
+            let owned = (0..params.len())
+                .filter(|i| hands_to_talloc(f, *i))
+                .collect();
             Ok(Plan {
                 params,
                 ret,
                 variadic: f.variadic,
+                owned,
             })
         } else {
             reasons.sort();

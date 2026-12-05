@@ -75,6 +75,12 @@ enum Command {
         compile_commands: PathBuf,
         #[arg(long)]
         select: String,
+        /// More files to emit and not check, selected like `--select`;
+        /// may be given several times. A function of theirs that the
+        /// checked ones call is then its emitted definition, where
+        /// otherwise the check would need a model of it.
+        #[arg(long = "with")]
+        with: Vec<String>,
         /// Root namespace of the emitted Lean.
         #[arg(long, default_value = "Emitted")]
         name: String,
@@ -199,6 +205,7 @@ fn run(cli: Cli) -> Result<String> {
         Command::Check {
             compile_commands,
             select,
+            with,
             name,
             runtime,
             work,
@@ -212,7 +219,16 @@ fn run(cli: Cli) -> Result<String> {
             json,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select(&entries, &select)?;
+            let mut picked = compdb::select(&entries, &select)?;
+            let mut given = Vec::new();
+            for w in &with {
+                for e in compdb::select(&entries, w)? {
+                    if !picked.iter().any(|p| p.path == e.path) {
+                        given.push(e.path.clone());
+                        picked.push(e);
+                    }
+                }
+            }
             let opts = check::Options {
                 name,
                 runtime: runtime
@@ -227,6 +243,7 @@ fn run(cli: Cli) -> Result<String> {
                 }),
                 cflags_file,
                 link_file,
+                given,
             };
             check_report(&check::run(&picked, &opts, None)?, json.as_deref())
         }

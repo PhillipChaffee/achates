@@ -14,12 +14,17 @@ headers that they call.
 | | Selected | Header |
 | --- | ---: | ---: |
 | Functions | 109 | 17 |
-| Emitted | 102 | 17 |
-| Not emitted | 7 | 0 |
-| Checked against compiled C, and the check notices planted bugs | 9 | 6 |
-| Checked, no bug could be planted | 1 | 3 |
-| Emitted but not driven by the automatic check | 92 | 8 |
+| Emitted | 104 | 17 |
+| Not emitted | 5 | 0 |
+| Checked against compiled C, and the check notices planted bugs | 58 | 12 |
+| Checked, not shown sensitive (no bug could be planted, or none was noticed) | 17 | 5 |
+| Emitted but not checkable | 29 | 0 |
 | Disagreements with compiled C | 0 | 0 |
+
+The check also calls 2 functions of `stream.c` on a stream of each of the 6
+files whose functions store the stream's callbacks, 24 calls in all: 9 of
+them notice planted bugs, 15 do not, none disagrees (see "Callbacks reached
+through stream.c").
 
 `pilot/stream` is the output and builds with `lake build --wfail`.
 `pilot/stream/summary.txt` has the line for every function;
@@ -50,6 +55,23 @@ that is compiled with clang, run, and compared with the Lean model
 - **Case labels with operators** (`case 'a' + 1:`, `case A | B:`) are
   folded with C's integer rules.
 
+- **Operands that only read, beside a call.** C leaves the operands of
+  `a - f(s)` or `g(s->x, s->cb(s))` unsequenced. When exactly one operand
+  writes, and it writes only inside a call, and the other operands only
+  read plain scalars, the emitter evaluates the reads, makes the call, and
+  reads again; if a value changed, the result is `unsupported "operands C
+  does not sequence: a call changed what another operand reads"`.
+  Otherwise the order cannot matter. A direct write beside a read
+  (`*p + (*p = 3)`) is still refused. This emits `stream_seek_unbuffered`
+  and `stream_read_complete`.
+- **Members of packed records.** GNU C lets a record be packed, and
+  libav's unaligned reads (`AV_RN64`, `AV_WB64`) go through the member of a
+  packed union. Such a member is read and written with the alignment the
+  record and its offset give, not the alignment of its type. Before, the
+  model reported undefined behaviour for every key stream of
+  `stream_aes_ctr.c`. An initialiser of a record inside a packed record is
+  refused.
+
 `pilot/misc` is byte for byte what it was before these changes.
 
 ## Limits of the bit-field model
@@ -62,7 +84,7 @@ is made with `talloc_zero`. A bit-field of a record without a name, and a
 bit-field read from a record that is a value and not an object, are refused
 at emit time.
 
-## The 7 functions not emitted
+## The 5 functions not emitted
 
 | Function | Reason |
 | --- | --- |
@@ -71,55 +93,111 @@ at emit time.
 | `stream_create_instance` | `stream_conf` names `m_option_type_*` objects outside the selection and uses `offsetof`; also `mp_null_log`, `demux_conf` |
 | `mp_setup_av_network_options` | `mp_network_conf` and `stream_lavf_conf`: `m_option_type_*` and `offsetof` |
 | `parse_slice_range` | `m_option_type_byte_size` |
-| `stream_seek_unbuffered` | `mp_msg(s->log, ..., stream_get_size(s))`: a read of `s->log` beside a call through `s->get_size`, which C does not sequence |
-| `stream_read_complete` | `stream_get_size(s) - stream_tell(s)`: a call through a pointer beside a read of what it may write |
-
-By reason: 5 functions need an object defined outside the selection, 3
-have operands C does not sequence (one function has both).
 
 **Objects outside the selection** are left not emitted. The emitter never
 invents a value for one. A sound treatment exists, the one outside
 functions get: the object's address as a parameter of the `Ext` class,
-with nothing said about what it holds. It is not built. It would let
-`mp_parse_icy_metadata` and `parse_slice_range` through; the three others
-also need `offsetof`.
-
-**Unsequenced operands** are still refused in all three places. In each,
-one operand is a call whose body is not known (an outside function, or a
-callback of the stream), so it cannot be shown that the order does not
-matter. Selecting `misc/` together with `stream/` would give `bstrrchr` a
-body and settle the first.
+with nothing said about what it holds. It is not built, because it would
+gain nothing yet. `mp_parse_icy_metadata` and `parse_slice_range` use the
+address only to pass it to option code (`mp_get_config_group`,
+`m_option_parse`), which is outside the selection and has no model, so
+the check could not drive them, and the Rust port has no counterpart to
+prove them against. The three others also need `offsetof` in a static
+initialiser.
 
 ## The check
 
-`make check-stream` runs every emitted function that can be driven from
-its signature: seed 1, 10,000 inputs per function, up to 24 planted bugs
-per function, 154 seconds.
+`make check-stream` emits `misc/` beside `stream/` (`--with misc/`), so
+what `stream/` calls there (`bstr_*`, `mp_split_proto`) is the emitted
+definition, not a model. Seed 1, 2,000 inputs per function, up to 8
+planted bugs per function, 1,014 seconds on four shared cores, of which
+437 build the Lean driver.
 
-- 19 functions driven, 190,000 inputs: 186,115 compared with compiled C,
-  222 aborts confirmed, 3,663 undefined in the model, 0 unsupported,
-  0 disagreements.
-- 147 planted bugs compiled, 139 caught, 8 survived.
+- 140 functions run: 280,000 inputs, 177,491 compared with compiled C,
+  4,570 aborts confirmed, 36,073 undefined in the model, 61,866
+  unsupported, 0 disagreements.
+- 541 planted bugs compiled, 339 caught, 202 survived; 13 set aside as
+  equivalent (the preprocessed text did not change).
 
-Driven: `col_dup`, `mp_icy_new`, `mp_icy_reset`, `mp_icy_active`,
-`hex2dec`, `mp_url_unescape_inplace`, `mp_url_unescape`, `mp_url_escape`,
-`check_origin`, `combine_origin`, and 9 header functions (`bstr0`,
-`bstr_cut`, `bstrto0`, `bstrdup0`, `bstr_startswith`, `bstr_startswith0`,
-`av_bswap32`, `av_bswap64`, `ta_oom_s`).
+`make check-stream-fast`, part of `make ci`, runs 13 functions and the 6
+calls of `stream_read_partial` on the other files' streams: 19 runs, 94
+seconds.
 
-Not driven, by cause:
+### What a stream input is
 
-- The function takes a `struct stream *` (or a private record with
-  pointer members). The check makes inputs from the shape of the types and
-  has no shape for a record that holds pointers and callbacks.
-- The function needs an outside function the check has no model for:
-  `bstr_*` of `misc/`, `mp_msg`, libavformat, POSIX file calls.
-- The function is reached only as a callback, or takes a `void *` that is
-  more than a talloc parent.
+A `struct stream *` parameter gets one of four shapes: null, a zeroed
+stream, a stream `stream_bstr_open2` opened on generated bytes, or a stream
+whose `priv` is the file's own record. In the last shape the callbacks the
+file stores (`s->fill_buffer = fill_buffer` in `stream_concat.c`) are set
+to the file's own functions, on both sides. After the call, the check
+prints the whole stream: every member, the ring buffer's bytes, `priv`
+(the record while it is the generated one; a new talloc block of the
+record's size as `new` and the record), and each callback as `wired`,
+`fn` or `null`.
+
+### Callbacks reached through stream.c
+
+mpv calls a file's callbacks through `stream.c` (`stream_read_partial`
+calls `s->fill_buffer`). The check does the same: for each file whose
+functions store callbacks, it calls the functions of other files that
+reach those callbacks in the fewest calls, on a stream of that file. The C
+harness includes the callbacks' file and links the caller from the
+library, and the bugs are planted in the callbacks. These runs are listed
+as "on a stream of" that file, apart from the per-function rows.
+
+A callback that calls `stream_read_partial` on an inner stream reaches
+itself through a pointer. The supply of definitions then ties the
+recursive group together with a depth limit (8 calls); deeper nesting
+stops as `unsupported`.
+
+### Functions not checkable, by reason
+
+| Reason | Functions |
+| --- | --- |
+| A parameter the check has no shape for: a pointer to a pointer it reads, a function pointer, bytes without a length | `parse_line`, `mp_icy_process`, `stream_create_with_args`, `stream_concat_open`, `apply_keystream` |
+| `mp_msg` on a real log | `load_cookies_from`, `stream_print_proto_list` |
+| libavformat or libavutil (`mp_get_lavf_demuxers`, `avio_*`, `av_dict_*`, `av_free`) | `stream_get_proto_list`, `get_safe_protocols`, `get_unsafe_protocols`, `priv_destructor` (aes), and `fill_buffer`, `write_buffer`, `seek`, `get_size`, `open_f` of `stream_lavf.c` |
+| POSIX I/O (`open`, `read`, `write`, `lseek`, `fstat`, `fstatfs`) and `pthread_mutex_lock` | `get_size`, `fill_buffer`, `write_buffer`, `seek`, `check_stream_network`, `open_f` of `stream_file.c` |
+| `getenv` | `open2` of `stream_env.c` |
+| A client's callbacks: `stream_cb.c` calls `read_fn`, `seek_fn`, `close_fn` of a `mpv_stream_cb_info` the client gives; the check gives null, and the call is undefined | `fill_buffer`, `seek`, `s_close` of `stream_cb.c` |
+| `mp_streamcb_lookup` (the client registry) | `open_cb` |
+| A function not emitted | `open2` of `stream_slice.c` (`parse_slice_range`) |
+| A `void *` that is really a `struct stream *` | `interrupt_cb` |
+
+Checked but not shown sensitive, by reason: no bug could be planted
+(`mp_icy_new`, `bstrto0`, `stream_control`, ...); the planted bugs sit past
+an outside function without a model (`av_aes_crypt` in the key stream of
+`stream_aes_ctr.c`, POSIX calls of `stream_file.c`, `av_opt_get`,
+`avio_close`) or past `stream_create_instance` (`stream_read_file`); or the
+inputs do not reach them (an aes key must be 32, 48 or 64 hex digits).
+
+### The surviving planted bugs
+
+All 202 were read. By cause:
+
+- 86 sit past an outside function without a model or a function not
+  emitted, which every input reaching them stops on.
+- 19 change what the check does not observe: an `mp_assert` that holds on
+  every input, a message to `mp_null_log`, a `talloc_free` (memory is
+  not compared).
+- Of the other 97, many are equivalent where they are reached: `while (1)`
+  to `while (2)`; a flag of `mp_charset_guess` that only changes logging;
+  `stream_drop_buffers` zeroes `buf_start`, `buf_cur` and `buf_end` before
+  `stream_resize_buffer`, so changes to what that computes from them do not
+  matter; `free_stream` of a wrapper stream frees an inner stream that is a
+  talloc child of it anyway.
+- The rest need inputs the generator rarely makes: `check_origin` needs
+  both arguments equal to `STREAM_ORIGIN_*` values at once; `stream_write_buffer`
+  writes only through `stream_file.c`, whose `write` has no model;
+  `mp_icy_add_header` needs a line `Icy-MetaInt:` followed by a number.
+- One is a limit of what is observed: `stream_read_complete` appends
+  `padding` zero bytes past the returned length, and bytes past a `bstr`'s
+  length are not printed, so `memset(..., 0, padding)` changed to 1
+  survives.
 
 ## A live stream on both sides
 
-`pilot/stream-checks` covers what the automatic check cannot. It opens an
+`pilot/stream-checks` adds one written scenario to the generated inputs. It opens an
 in-memory stream with `stream_bstr_open2`, resizes its buffer, then reads,
 peeks, seeks and drops the buffer, and prints the result of every step.
 `scenario.c` does this with mpv's compiled C; `StreamChecks.lean` does it
@@ -144,3 +222,12 @@ planted bugs.
   where C code can see it.
 - `Statics.init` now also makes objects of other files of the selection
   and the objects of compound literals.
+- Two emitter changes add terms a proof meets. A recheck of operands C does
+  not sequence adds a branch `if now != was then unsupported ...` after a
+  call (`stream_seek_unbuffered`, `stream_read_complete`, and every other
+  place a call sits beside reads). A member of a packed record is read as
+  `Mem.loadBytes p n 1 >>= fun bs => monadLift (CVal.decode bs)` and
+  written with `Mem.storeBytes p (CVal.encode v) 1` (only
+  `apply_keystream` in `stream_aes_ctr.c`).
+- `stream_read_complete`'s zero padding is not checked against the C (see
+  above); a theorem about it should state the padding.

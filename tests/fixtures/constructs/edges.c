@@ -84,6 +84,19 @@ int aligned_local(void) {
 
 int two_externals(void) { return rand() + rand(); }
 
+/* A write of its own beside a read of the same object: C leaves the two
+   unsequenced, which is undefined, so reading it again would not do. */
+int write_beside_read(int *p) { return *p + (*p = 3); }
+
+/* A record inside a packed record may sit at any address, and its own
+   members would be initialised as if it did not. */
+struct packed_in { int v; };
+struct packed_out { char c; struct packed_in in; } __attribute__((packed));
+int packed_nested_initialiser(void) {
+    struct packed_out o = {1, {2}};
+    return o.in.v;
+}
+
 int pointer_to_bool(int *p) { return p && *p; }
 
 int negate_chain(int x) { return -(-x) + ~(~x); }
