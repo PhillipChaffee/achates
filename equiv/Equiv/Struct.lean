@@ -271,6 +271,15 @@ simproc_decl decideEq (@Eq Bool (decide _) _) := fun e => do
     return .visit { expr := mkNot p, proof? := mkApp2 (mkConst ``Equiv.decide_false_eq) p h }
   return .continue
 
+/-- A write of `n` bytes at the start of a region of `k` bytes, without
+the region's offset: what is left of the bound once the offset is
+cleared with the layout. -/
+theorem wb_at_start {o0 n k : Int} (h : o0 ≤ o0 ∧ o0 + n ≤ o0 + k) : n ≤ k := by omega
+
+/-- A write of `n` bytes at `d` into a region of `k` bytes, likewise. -/
+theorem wb_at {o0 d n k : Int} (h : o0 ≤ o0 + d ∧ o0 + d + n ≤ o0 + k) : 0 ≤ d ∧ d + n ≤ k := by
+  omega
+
 end Equiv
 
 namespace Equiv
@@ -514,6 +523,90 @@ elab "split_c" : tactic => withMainContext do
   unless ((tgt.getArg! 3).find? (· == e)).isSome do
     throwError "split_c: the next split is on the Rust side"
   evalTactic (← `(tactic| split))
+
+/-- Whether the local `x` occurs in `e` only as the function of an
+application (`x a b`), as a join point of a `do` block does. -/
+partial def onlyApplied (x : Expr) (e : Expr) : Bool :=
+  if !e.containsFVar x.fvarId! then true
+  else match e with
+    | .app .. => (e.getAppFn == x || onlyApplied x e.getAppFn) && e.getAppArgs.all (onlyApplied x)
+    | .lam _ t b _ | .forallE _ t b _ => onlyApplied x t && onlyApplied x b
+    | .letE _ t v b _ => onlyApplied x t && onlyApplied x v && onlyApplied x b
+    | .mdata _ b | .proj _ _ b => onlyApplied x b
+    | _ => false
+
+/-- `e` with each join point (`let jp := fun x => ..; b`, where `b` only
+calls `jp`) written `JP (fun x => ..) (fun jp => b)`. -/
+partial def hideJPs (e : Expr) : MetaM Expr := do
+  if (e.find? (·.isLet)).isNone then return e
+  match e with
+  | .letE n t v b _ =>
+    let v' ← hideJPs v
+    let jp? ← withLocalDeclD n t fun x => do
+      let bx := b.instantiate1 x
+      unless v.consumeMData.isLambda && onlyApplied x bx do return none
+      return some (← mkAppM ``Equiv.JP #[v', ← mkLambdaFVars #[x] (← hideJPs bx)])
+    if let some e' := jp? then return e'
+    withLetDecl n t v' fun x => do mkLetFVars #[x] (← hideJPs (b.instantiate1 x))
+  | .app f a => return e.updateApp! (← hideJPs f) (← hideJPs a)
+  | .lam n t b bi =>
+    withLocalDecl n bi t fun x => do mkLambdaFVars #[x] (← hideJPs (b.instantiate1 x))
+  | .mdata _ b => return e.updateMData! (← hideJPs b)
+  | _ => return e
+
+/-- The C side's join points as `JP` (`hideJPs`), which `simp` does not
+inline. Inlined, the code after an `if` that assigns a variable is copied
+into both of its branches, and a function with `n` such `if`s in a row
+holds `2 ^ n` copies of its end before its first `if` is split, which each
+`simp` of the struct tier rewrites (`ring_copy`'s: 100 thousand terms).
+The struct tier takes up a join point once it is the C side's step
+(`c_jp_open`), and its code in each branch that reaches it
+(`c_jp_close`). Fails where the C side has none. -/
+elab "c_jp_hide" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  unless t.isAppOfArity ``Equiv.Agree 5 do throwError "c_jp_hide: not an `Agree` goal"
+  let c ← hideJPs (t.getArg! 3)
+  unless (c.find? (·.isAppOf ``Equiv.JP)).isSome do
+    throwError "c_jp_hide: the C side has no join point"
+  replaceMainGoal [← g.replaceTargetDefEq (mkAppN t.getAppFn (t.getAppArgs.set! 3 c))]
+
+/-- The computation the C side of an `Agree` goal runs first, under the
+binds whose continuations run after it. -/
+def cStep? (t : Expr) : Option Expr := Id.run do
+  let t := t.consumeMData
+  unless t.isAppOfArity ``Equiv.Agree 5 do return none
+  let mut c := (t.getArg! 3).consumeMData
+  while c.isAppOfArity ``Bind.bind 6 do c := (c.getArg! 4).consumeMData
+  return some (if c.isAppOfArity ``StateT.run 5 then c.getArg! 3 else c)
+
+/-- A join point the C side is at (`JP v k`): `v`, the code after the
+`if`, as a local definition `jp`, and the step as `k jp`, the `if` whose
+branches each end at `jp`. -/
+elab "c_jp_open" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some x := cStep? tgt | throwError "c_jp_open: not an `Agree` goal"
+  let x' := x.consumeMData
+  unless x'.isAppOfArity ``Equiv.JP 4 && !x.hasLooseBVars do
+    throwError "c_jp_open: the C side is not at a join point"
+  let (jp, g) ← (← g.define `jp (← inferType (x'.getArg! 2)) (x'.getArg! 2)).intro1P
+  g.withContext do
+    let tgt ← instantiateMVars (← g.getType)
+    let k := (x'.getArg! 3).beta #[mkFVar jp]
+    replaceMainGoal [← g.replaceTargetDefEq (tgt.replace fun e => if e == x then some k else none)]
+
+/-- The C side at the end of a branch, a call of a join point (`jp a ..`,
+a local definition `c_jp_open` made): the code after the `if`, for the
+values this branch gives. -/
+elab "c_jp_close" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some x := cStep? tgt | throwError "c_jp_close: not an `Agree` goal"
+  let .fvar f := x.consumeMData.getAppFn | throwError "c_jp_close: not at a join point"
+  let some v := (← f.getDecl).value? | throwError "c_jp_close: not at a join point"
+  let code := v.beta x.consumeMData.getAppArgs
+  replaceMainGoal [← g.replaceTargetDefEq (tgt.replace fun e => if e == x then some code else none)]
 
 /-- One step of `rustCanon`: a fixed-width Rust integer type's width
 (`ty.numBits`) as a number, and `usize`'s and `isize`'s as the platform's
@@ -836,12 +929,41 @@ elab "width_cases" : tactic => do
   if let some g ← rustCanonGoal (← getMainGoal) then replaceMainGoal [g]
   widthCasesCore
 
+/-- `bvk` with one case split for each bit vector whose sign matters. A
+value's sign comes up in its sign extension (`toNat_signExtend`) and in
+its integer (`toInt_eq_msb_cond`), both as its `msb`, which
+`bitvec_to_nat` writes as one bound on its natural number
+(`msb_eq_decide`), so that `split_ifs` splits on it once; `bvk` writes
+the integer's sign as `2 * x < 2 ^ w` and the extension's as
+`2 ^ (w - 1) ≤ x`, two conditions that `split_ifs` splits on apart, which
+doubles `omega`'s cases for each value. -/
+macro "bvk_msb" : tactic => `(tactic| ((try simp only [BitVec.reduceToInt, Int.reduceToNat,
+    BitVec.reduceShiftLeft, BitVec.reduceHShiftLeft, BitVec.reduceUShiftRight,
+    BitVec.reduceHShiftRight, BitVec.reduceSShiftRight, bitvec_to_nat,
+    BitVec.toNat_signExtend, BitVec.msb_zero, BitVec.toInt_zero,
+    BitVec.sle_iff_toInt_le, BitVec.slt_iff_toInt_lt, BitVec.toInt_eq_msb_cond,
+    BitVec.saddOverflow, BitVec.ssubOverflow, BitVec.uaddOverflow, BitVec.usubOverflow,
+    BitVec.smulOverflow, BitVec.umulOverflow, Bool.or_eq_true, decide_eq_true_eq] at *) <;>
+  (try split_ifs at *) <;>
+  (try simp only [bitvec_to_nat, decide_eq_true_eq] at *) <;> omega))
+
+/-- `bvk` on a question about the integers of both sides: a C `int` as
+its bit vector's (`SInt.toInt`), the length of a subslice the port takes
+(`List.slice_length`), and a `usize` at each of its widths where one
+occurs (`width_cases`). -/
+macro "bv_close" : tactic => `(tactic| ((try simp only [Achates.SInt.toInt, Achates.UInt.toInt,
+    Aeneas.Std.Slice.len, Aeneas.Std.Usize.ofNatCore, Aeneas.Std.UScalar.ofNatCore_bv,
+    Aeneas.Std.Slice.from_val, List.slice_length] at *) <;>
+  first | (width_cases <;> bvk_msb) | bvk_msb))
+
 /-- For each write of copied bytes the C side made (`wr _ b o (bytesAt ..
 n)`) and each region the statement lets it write in the same block, that
 the write lies in the region, when the arithmetic of the two sides shows
-it (`omega`, or `bvk` on their bit vectors once the member reads are
-cleared, at each `usize` width if one occurs): then `omega` sees where the
-write is wherever a step asks. Fails when it adds nothing. -/
+it (`omega` on the facts near it, or `bv_close` once the layout and the
+member reads are cleared): then `omega` sees where the write is wherever a
+step asks. The bound is also kept without the region's offset (`wb_at`),
+which a bounds check of the port's needs once `clear_layout` has cleared
+every fact that names an offset. Fails when it adds nothing. -/
 elab "write_bounds" : tactic => withMainContext do
   let goal ← instantiateMVars (← getMainTarget)
   let mut writes : Array (Expr × Expr × Expr) := #[]
@@ -875,11 +997,16 @@ elab "write_bounds" : tactic => withMainContext do
       let ok ← try
           pure (← Tactic.run mv.mvarId!
             (withoutRecover (evalTactic
-              (← `(tactic| first | omega | (clear_reads; (try simp only [Achates.SInt.toInt,
-                Achates.UInt.toInt] at *) <;> first | bvk | (width_cases <;> bvk))))))).isEmpty
+              (← `(tactic| first | omega_near | (clear_layout; clear_reads; bv_close) | omega))))).isEmpty
         catch _ => pure false
       unless ok do continue
-      let (_, g) ← (← (← getMainGoal).assert `hwb t mv).intro1P
+      let (h, g) ← (← (← getMainGoal).assert `hwb t mv).intro1P
+      let pf? ← g.withContext do
+        observing? (mkAppM (if o == o0 then ``Equiv.wb_at_start else ``Equiv.wb_at) #[mkFVar h])
+      let g ← match pf? with
+        | some pf => g.withContext do
+            return (← (← g.assert `hwb (← inferType pf) pf).intro1P).2
+        | none => pure g
       replaceMainGoal [g]
       added := true
   unless added do throwError "write_bounds: nothing to add"
@@ -922,33 +1049,6 @@ macro "wr_disch" : tactic => `(tactic| first
 /-- A write inside one of the listed regions (`Covers`), as arithmetic. -/
 macro "covers_arith" : tactic =>
   `(tactic| (simp only [Equiv.Covers, true_and, and_true, or_false, false_or]; wr_arith))
-
-/-- `bvk` with one case split for each bit vector whose sign matters. A
-value's sign comes up in its sign extension (`toNat_signExtend`) and in
-its integer (`toInt_eq_msb_cond`), both as its `msb`, which
-`bitvec_to_nat` writes as one bound on its natural number
-(`msb_eq_decide`), so that `split_ifs` splits on it once; `bvk` writes
-the integer's sign as `2 * x < 2 ^ w` and the extension's as
-`2 ^ (w - 1) ≤ x`, two conditions that `split_ifs` splits on apart, which
-doubles `omega`'s cases for each value. -/
-macro "bvk_msb" : tactic => `(tactic| ((try simp only [BitVec.reduceToInt, Int.reduceToNat,
-    BitVec.reduceShiftLeft, BitVec.reduceHShiftLeft, BitVec.reduceUShiftRight,
-    BitVec.reduceHShiftRight, BitVec.reduceSShiftRight, bitvec_to_nat,
-    BitVec.toNat_signExtend, BitVec.msb_zero, BitVec.toInt_zero,
-    BitVec.sle_iff_toInt_le, BitVec.slt_iff_toInt_lt, BitVec.toInt_eq_msb_cond,
-    BitVec.saddOverflow, BitVec.ssubOverflow, BitVec.uaddOverflow, BitVec.usubOverflow,
-    BitVec.smulOverflow, BitVec.umulOverflow, Bool.or_eq_true, decide_eq_true_eq] at *) <;>
-  (try split_ifs at *) <;>
-  (try simp only [bitvec_to_nat, decide_eq_true_eq] at *) <;> omega))
-
-/-- `bvk` on a question about the integers of both sides: a C `int` as
-its bit vector's (`SInt.toInt`), the length of a subslice the port takes
-(`List.slice_length`), and a `usize` at each of its widths where one
-occurs (`width_cases`). -/
-macro "bv_close" : tactic => `(tactic| ((try simp only [Achates.SInt.toInt, Achates.UInt.toInt,
-    Aeneas.Std.Slice.len, Aeneas.Std.Usize.ofNatCore, Aeneas.Std.UScalar.ofNatCore_bv,
-    Aeneas.Std.Slice.from_val, List.slice_length] at *) <;>
-  first | (width_cases <;> bvk_msb) | bvk_msb))
 
 /-- `UnchangedIn m m' rs` where `m'` is `m` and then writes, each inside one
 of the regions `rs`. -/
@@ -1065,13 +1165,19 @@ the statement names (`write_bounds`); at the end, the regions and members
 it missed are as they were (`region_frame`, `optregion_frame`), the
 buffer holds what the port's `copy_from_slice` gives (`region_copy`), and
 the frame holds through the blocks made and ended (`unchanged_frame`).
-Loop-free functions only: the fuel bound is taken to be 0. -/
+
+Join points: the code after an `if` that assigns a variable is a local
+definition, taken up in each branch that reaches it (`c_jp_hide`,
+`c_jp_open`, `c_jp_close`), rather than copied into both branches before
+the first one splits. Loop-free functions only: the fuel bound is taken
+to be 0. -/
 syntax "equiv_struct" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_struct [$xs,*]) => `(tactic| (
       refine ⟨0, fun _ _ => ?_⟩
-      simp only [$xs,*, Equiv.CStrField, Equiv.optCStrField_iff, Equiv.BytesField,
+      simp -zeta only [$xs,*, Equiv.CStrField, Equiv.optCStrField_iff, Equiv.BytesField,
         Equiv.WholeRegion, Equiv.BstrField, Int.reduceAdd] at *
+      try c_jp_hide
       try simp only [Equiv.fieldIs_zero, Equiv.bitsAre_zero] at *
       try simp only [Equiv.FieldIs, Equiv.BitsAre] at *
       casesm* _ ∧ _, ∃ _, _
@@ -1112,8 +1218,12 @@ macro_rules
           Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index_mut,
           Aeneas.Std.alloc.vec.Vec.index, Aeneas.Std.core.slice.Slice.copy_from_slice,
           Aeneas.Std.Slice.from_val, Equiv.knownRead, Equiv.agree_ite_ub, Equiv.agree_ite_ub',
-          Equiv.run_add_null, Aeneas.Std.uncurry_apply_pair,
+          Equiv.run_add_null, Aeneas.Std.uncurry_apply_pair, Aeneas.Std.massert,
+          Aeneas.Std.UScalar.wrapping_add, Aeneas.Std.UScalar.wrapping_sub,
+          Aeneas.Std.core.num.U32.wrapping_add, Aeneas.Std.core.num.U32.wrapping_sub,
+          Aeneas.Std.core.num.Usize.wrapping_add, Aeneas.Std.core.num.Usize.wrapping_sub,
           Equiv.decideEq, Equiv.ite_not_eq, BitVec.reduceSignExtend, BitVec.reduceSetWidth,
+          BitVec.signExtend_eq, BitVec.zero_add, BitVec.add_zero,
           implies_true, Bool.false_eq_true, false_implies, or_true, true_or, *,
           Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left',
           and_true, true_and])
@@ -1121,11 +1231,15 @@ macro_rules
         | intro_cond
         | decode_facts
         | proj_mk
-        | (split_c <;> try (exfalso; clear_reads; first | (simp_all; done) | bv_close))
+        | c_jp_open
+        | c_jp_close
+        | (split_c <;> try (exfalso; first
+            | (clear_reads; simp_all; done)
+            | (clear_layout; clear_reads; bv_close)))
         | mem_if
         | (bstr_case <;> repeat region_obj1)
         | write_bounds
-        | (split <;> try (exfalso; clear_reads; clear_layout; first | (simp_all; done) | bv_close))
+        | (split <;> try (exfalso; clear_layout; clear_reads; first | (simp_all; done) | bv_close))
         | struct_step)
       all_goals try simp only [equiv_unfold, Equiv.unchanged_refl, Equiv.unchangedIn_refl,
         and_true, true_and]
