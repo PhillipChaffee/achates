@@ -18,6 +18,12 @@ use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{Options, Row, cache, calls, defs_of, lean_files, loops, sha256, walks};
 
+/// Why a loop is left without a template in a theorem whose callees get
+/// values: the loop templates take none, and the contract steps take libc
+/// contracts alone.
+const LINKED_LOOP: &str = "not tried: the loop templates take no callee given its emitted \
+    definition or a contract, and the contract steps (libc contracts alone) do not fit";
+
 /// The module of the contracts with the port's outside world, and its
 /// file in the Lake directory. The theorems that take them import it; the
 /// others do not, so it is no part of every theorem's key.
@@ -310,7 +316,7 @@ impl Sides {
             // Whether a template takes the loop is known with the
             // statement.
             c_loop: if c_bodies().any(|d| d.recursive() || d.body.contains("Fuel.mk")) {
-                CLoop::NoTemplate(String::new())
+                CLoop::Untried
             } else {
                 CLoop::None
             },
@@ -397,7 +403,7 @@ impl Sides {
             && !row.adjacency
             && !row.stated
             && row.linked.is_empty();
-        if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_)) {
+        if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_) | CLoop::Untried) {
             return None;
         }
         let rust = row.rust?;
@@ -753,7 +759,11 @@ impl Sides {
         } else if plain {
             self.loop_script(c_def, rust, &st.passed, row, &mut reach)
         } else {
-            self.contract_script(c_def, &st.passed, linked, &mut reach)
+            let s = self.contract_script(c_def, &st.passed, linked, &mut reach);
+            if s.is_none() && reach.c_loop == CLoop::Untried {
+                reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
+            }
+            s
         };
         let mut unfold = self.unfold(&c_reach, &r_reach);
         let (script, mut imports, mut sources) = match scripted {
