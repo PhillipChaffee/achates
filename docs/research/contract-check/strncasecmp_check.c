@@ -75,7 +75,7 @@ static void run(const char *loc) {
         }
     /* Lengths, NULs inside, n below, at and past the ends, the same
        bytes in both. */
-    static const char *words[] = {"", "a", "A", "abc", "ABD", "aBc", "ab\0cd", "AB\0xy",
+    static const char *words[] = {"", "a", "A", "abc", "ABX", "aBc", "ab\0cd", "AB\0xy",
                                   "http", "HTTP://", "\xc4\xd6", "\xe4\xf6"};
     static const size_t lens[] = {0, 1, 1, 3, 3, 3, 5, 5, 4, 7, 2, 2};
     size_t nw = sizeof lens / sizeof lens[0];
