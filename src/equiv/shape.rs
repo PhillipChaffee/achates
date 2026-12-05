@@ -5,9 +5,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use crate::equiv::lean::Def;
-use crate::equiv::links::NAMES_BINDER;
 use crate::equiv::structs::pointee_tag;
-use crate::equiv::world::{calls_with, host_params, world_binders};
+use crate::equiv::world::{calls_with, head_binders, host_params};
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -391,23 +390,16 @@ pub(crate) fn statement(
 ) -> Result<Statement, String> {
     let sig = signature(c, proto, rust, structs)?;
     let params = &sig.params;
-    let mut binders = sig
-        .host
-        .as_deref()
-        .map(|h| format!("{} ", world_binders(h)))
-        .unwrap_or_default();
     // A backend whose state is an object of the world takes its names.
     let handle = |p: &Param<'_>| p.backend.is_some_and(|b| b.rel.is_none());
-    if params.iter().any(handle) {
-        let _ = write!(binders, "{NAMES_BINDER} ");
-    }
+    let mut binders = head_binders(sig.host.as_deref(), params.iter().any(handle));
     binders.push_str(if adjacency {
         "[Achates.Adjacency] (m : Achates.Mem)"
     } else {
         "(m : Achates.Mem)"
     });
     let mut c_args = String::new();
-    let mut r_args = String::from(if sig.host.is_some() { " inst h" } else { "" });
+    let mut r_args = String::from(sig.host.as_ref().map_or("", |_| " inst h"));
     let mut pre = Vec::new();
     let mut kinds = Vec::new();
     if let Some(init) = statics {
@@ -439,11 +431,7 @@ pub(crate) fn statement(
     } else {
         kinds.join(" and ")
     };
-    let world = if sig.host.is_some() {
-        " and the outside world"
-    } else {
-        ""
-    };
+    let world = sig.host.as_ref().map_or("", |_| " and the outside world");
     let shape = format!("{arg_kinds} arguments{world}, {res_kind}");
     let text = format!(
         "/-- `{}` and `{}`. Shape: {shape}. -/\ntheorem {thm} {binders} :\n    \

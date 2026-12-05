@@ -234,7 +234,7 @@ impl Sides {
                 .ok_or_else(|| format!("no layout of `struct {tag}` from clang"));
             let made = host.and_then(|r| Ok((r, structs::relation(r, &rt, &port)?)));
             let arg = made.map(|(host, rel)| {
-                let mut arg = StructArg {
+                let arg = StructArg {
                     rel: format!("{ns}.{}", rel.name),
                     rust: format!("{}.{rt}", self.project.r_root),
                     size: rel.size,
@@ -242,61 +242,8 @@ impl Sides {
                     backends: BTreeMap::new(),
                 };
                 self.relations.push(rel);
-                // The backends the struct can run on: each file's own
-                // record that a variant of the port holds.
-                for own in records.values().filter(|r| r.owner.is_some()) {
-                    let Some(payload) = structs::payload(own) else {
-                        continue;
-                    };
-                    let Ok(mut rel) = structs::relation(own, &payload, &port) else {
-                        continue;
-                    };
-                    let Ok(b) = structs::backend(own, &rel, host, &rt, &port) else {
-                        continue;
-                    };
-                    let stem = own.owner.clone().unwrap_or_default();
-                    let matchers = matchers(&port, &stem, &rt, &b.field);
-                    arg.backends.insert(
-                        stem,
-                        BackendArg {
-                            pred: format!("{ns}.{}", b.name),
-                            rel: Some(format!("{ns}.{}", rel.name)),
-                            field: b.field,
-                            matchers,
-                        },
-                    );
-                    rel.text.push('\n');
-                    rel.text.push_str(&b.text);
-                    if !self.relations.iter().any(|r| r.name == rel.name) {
-                        self.relations.push(rel);
-                    }
-                }
-                // The backends whose state is an object of the world.
-                for h in world::HANDLES {
-                    let Ok(b) = structs::handle_backend(h, host, &rt, &port) else {
-                        continue;
-                    };
-                    let matchers = matchers(&port, h.stem, &rt, &b.field);
-                    let pred = format!("{ns}.{}", b.name);
-                    let (field, rel) = (b.field, None);
-                    let backend = BackendArg {
-                        pred,
-                        rel,
-                        field,
-                        matchers,
-                    };
-                    arg.backends.insert(h.stem.to_owned(), backend);
-                    if !self.relations.iter().any(|r| r.name == b.name) {
-                        self.relations.push(Relation {
-                            name: b.name,
-                            apart: String::new(),
-                            text: b.text,
-                            maps: BTreeMap::new(),
-                            size: 0,
-                        });
-                    }
-                }
-                arg
+                let backends = backends(records, host, &rt, &port, &ns, &mut self.relations);
+                StructArg { backends, ..arg }
             });
             self.structs.insert((tag, rt), arg);
         }
@@ -944,6 +891,79 @@ impl Sides {
             *sources = sha256::hex(format!("{sources}\n{digest}").as_bytes());
         }
     }
+}
+
+/// The backends the struct `rt` at `host` can run on, by the port's
+/// module of each: each file's own record that a variant of the port holds
+/// (`records`), and each object of the world a backend keeps
+/// (`world::HANDLES`). The relations they need are added to `relations`,
+/// once each; `ns` is the namespace they are written in.
+fn backends(
+    records: &BTreeMap<String, Record>,
+    host: &Record,
+    rt: &str,
+    port: &Port<'_>,
+    ns: &str,
+    relations: &mut Vec<Relation>,
+) -> BTreeMap<String, BackendArg> {
+    let mut add = |rel: Relation| {
+        if !relations.iter().any(|r| r.name == rel.name) {
+            relations.push(rel);
+        }
+    };
+    let mut out = BTreeMap::new();
+    for own in records.values().filter(|r| r.owner.is_some()) {
+        let Some(payload) = structs::payload(own) else {
+            continue;
+        };
+        let Ok(mut rel) = structs::relation(own, &payload, port) else {
+            continue;
+        };
+        let Ok(b) = structs::backend(own, &rel, host, rt, port) else {
+            continue;
+        };
+        let stem = own.owner.clone().unwrap_or_default();
+        let matchers = matchers(port, &stem, rt, &b.field);
+        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
+        let rel_name = Some(format!("{ns}.{}", rel.name));
+        out.insert(
+            stem,
+            BackendArg {
+                pred,
+                rel: rel_name,
+                field,
+                matchers,
+            },
+        );
+        rel.text.push('\n');
+        rel.text.push_str(&b.text);
+        add(rel);
+    }
+    for h in world::HANDLES {
+        let Ok(b) = structs::handle_backend(h, host, rt, port) else {
+            continue;
+        };
+        let matchers = matchers(port, h.stem, rt, &b.field);
+        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
+        out.insert(
+            h.stem.to_owned(),
+            BackendArg {
+                pred,
+                rel: None,
+                field,
+                matchers,
+            },
+        );
+        let (name, text, maps) = (b.name, b.text, BTreeMap::new());
+        add(Relation {
+            name,
+            apart: String::new(),
+            text,
+            maps,
+            size: 0,
+        });
+    }
+    out
 }
 
 /// The functions of the port's module `stem` that take the struct `rt`

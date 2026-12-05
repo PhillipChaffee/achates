@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 
 use crate::equiv::lean::Def;
+use crate::equiv::links::NAMES_BINDER;
 
 /// A backend whose state is an object of the outside world: its C file
 /// keeps a pointer to the object in the host struct's `void *` member,
@@ -89,11 +90,20 @@ pub(super) fn calls_with(body: &str, f: &str, arg: &str) -> bool {
     })
 }
 
-/// The binders a theorem gives the port's outside world (the structure
-/// `host`): every type of state, every instance and every state, so the
-/// theorem holds for every world.
-pub(super) fn world_binders(host: &str) -> String {
-    format!("(H : Type) (inst : {host} H) (h : H)")
+/// The binders a theorem starts with. Where the Rust side takes the
+/// port's outside world (the structure `host`): every type of state, every
+/// instance and every state, so the theorem holds for every world. Where a
+/// backend keeps an object of the world (`named`): every naming of the
+/// world's objects by C pointers.
+pub(super) fn head_binders(host: Option<&str>, named: bool) -> String {
+    let mut out = host
+        .map(|h| format!("(H : Type) (inst : {h} H) (h : H) "))
+        .unwrap_or_default();
+    if named {
+        out.push_str(NAMES_BINDER);
+        out.push(' ');
+    }
+    out
 }
 
 /// `binders` without the world's type and instance, which a callee's
@@ -122,6 +132,16 @@ mod tests {
             axiom: false,
             text: String::new(),
         }
+    }
+
+    #[test]
+    fn a_theorem_binds_every_world_and_every_naming() {
+        assert_eq!(head_binders(None, false), "");
+        assert_eq!(
+            head_binders(Some("k.host.Host"), false),
+            "(H : Type) (inst : k.host.Host H) (h : H) "
+        );
+        assert_eq!(head_binders(None, true), format!("{NAMES_BINDER} "));
     }
 
     #[test]
