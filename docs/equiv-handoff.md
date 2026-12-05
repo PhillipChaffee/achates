@@ -31,6 +31,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   date in parallel, one Lean process per module. Where memory is short,
   build the imports one module at a time first (`lake build <module>` in
   turn), then search with `--jobs 1`.
+- `./gates hygiene`'s markdown-lint follows `equiv/.lake/packages`, the
+  link to the Mathlib checkout, into the vendored READMEs: move the link
+  aside while it runs, and back after.
 - The new Rust Lean of a worktree of rmpv: `lakefile.toml` reads
   `../../rmpv/pilot/*-lean`. To build against another checkout without
   editing it, bind-mount that checkout's `pilot/stream-lean` and
