@@ -97,15 +97,28 @@ definitions or a contract ("Callees taken as parameters" there). Branch
 ## Open
 
 - Writes through a pointer: the struct tier has steps for stores
-  (`mp_icy_reset` is proved), not yet for copies. `ring_copy` needs
-  `memcpy` and the port's `index_mut` and `copy_from_slice`; the four
+  (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`, none
+  proved with them yet). `ring_copy` needs them with two copies, the
+  strings of its `assert`, and `unsigned` against `u32`; the four
   `open` functions need the regions their members point to kept apart;
   the two in-place C string functions need a loop that writes.
 - `priv`: related per backend (`Backend_<file>`, `Rel_priv_<file>`);
   `bs_get_size` and `stream_concat.c`'s `get_size` are proved with it.
-  `bs_fill_buffer` also copies `p->data` into a local (`Mem.alloca`,
-  `loadAgg`, `storeAgg`) and then `memcpy`s: the struct tier has no
-  steps for either yet.
+- `bs_fill_buffer`: the struct tier now has steps for its local copy of
+  `p->data` (`Mem.alloca`, `loadAgg`, `storeAgg`, reads from the copy,
+  `popFrame`), for `memcpy` (`run_memcpy_if`, `write_bounds`), for a NULL
+  `start` (`run_add_null`) and for `int` and `size_t` against `usize`
+  (`width_cases`, `bv_close`). It is still open, for time and memory:
+  the main loop takes about 150 s and 2.9 GB, and stops where the port
+  binds the pair `index_mut` gives (`let (s1, index_mut_back) ← ..` is
+  `Std.uncurry`). With `Aeneas.Std.uncurry_apply_pair` in the loop the
+  port's side goes on, and the loop passes 3 GB (killed after 500 to
+  600 s). Next: smaller memories (after a local ends, the memory is
+  `{ blocks := (wr ..).blocks.modify k kill, vaArgs := (wr ..).vaArgs, .. }`,
+  each write four times; `(wr m b o bs).vaArgs = m.vaArgs` and the frame
+  lemmas restated for that form would cut it), and the C side's steps
+  done once, before the port's branches split the goal. `ring_copy` was
+  not reached.
 - Callees taken as parameters (`src/equiv/links.rs`) get their emitted
   definitions or a contract. What is left, in the order it pays:
   - The port proposal (report, "A proposal for the port"): 74 of the 85

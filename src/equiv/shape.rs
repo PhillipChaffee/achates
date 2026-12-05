@@ -640,7 +640,10 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
 
 /// For each buffer, that the integer parameter after it is at most the
 /// length of its slice: the C side may use that many bytes there. A
-/// buffer with no integer after it has no template.
+/// signed one must also be at least 0: the C side converts it to `size_t`
+/// where it counts bytes, so a negative one counts more than any slice
+/// holds (`bs_fill_buffer` then copies all it has, past the slice).
+/// A buffer with no integer after it has no template.
 fn lengths(params: &[Param<'_>]) -> Result<Vec<(String, String)>, String> {
     let mut out = Vec::new();
     for (k, p) in params.iter().enumerate() {
@@ -657,16 +660,21 @@ fn lengths(params: &[Param<'_>]) -> Result<Vec<(String, String)>, String> {
                     p.ir
                 )
             })?;
-        let value = if len.lean.starts_with('I') {
-            format!("Achates.SInt.toInt {} ≤ (s_{n}.length : Int)", len.name)
+        let l = len.name;
+        let (value, bound) = if len.lean.starts_with('I') {
+            (
+                format!(
+                    "0 ≤ Achates.SInt.toInt {l} ∧ Achates.SInt.toInt {l} ≤ (s_{n}.length : Int)"
+                ),
+                "at least 0 and at most",
+            )
         } else {
-            format!("Achates.UInt.toNat {} ≤ s_{n}.length", len.name)
+            (format!("Achates.UInt.toNat {l} ≤ s_{n}.length"), "at most")
         };
         out.push((
             format!("(h_{n}_room : {value})"),
             format!(
-                "`{}` is at most the length of `s_{n}`: the C side may use that many bytes at `{n}`",
-                len.name
+                "`{l}` is {bound} the length of `s_{n}`: the C side may use that many bytes at `{n}`"
             ),
         ));
     }
@@ -1109,7 +1117,7 @@ mod tests {
         let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
         for part in [
             "(dst : Achates.Ptr) (s_dst : Aeneas.Std.Slice Aeneas.Std.U8) (h_dst : Equiv.Region m dst s_dst.val)",
-            "(h_dst_room : Achates.SInt.toInt len ≤ (s_dst.length : Int))",
+            "(h_dst_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_dst.length : Int))",
             "(h_dst_s : Equiv.KGen.Apart_s m s v_s dst s_dst.length)",
             "Equiv.UnchangedIn m m' [(dst, s_dst.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.Region m' dst y.2.val",
             "(R.copy v_s s_dst (Equiv.i32 len) (Equiv.i32 pos))",

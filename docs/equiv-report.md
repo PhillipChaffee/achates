@@ -98,7 +98,7 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | proved | 17 |
 | open: the struct tier does not close it (below) | 5 |
 | open: the Rust side calls an Aeneas axiom (`stream_cb`'s `fill_buffer` and `seek`, and 6 that take callees as parameters) | 8 |
-| open: out of heartbeats at the struct tier (`bs_fill_buffer`: a local copy of `data`, then a `memcpy`) | 1 |
+| open: out of heartbeats at the struct tier (`bs_fill_buffer`: the tier has its copy steps, but the main loop needs more time and memory than the budget, see "Copies") | 1 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | no template yet: allocation (talloc parent or logger) | 9 |
 | no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`) | 6 |
@@ -196,7 +196,7 @@ call made are dead again.
 | --- | --- |
 | The function only reads the struct (`stream_tell`) | If the struct at `s` is related to `v` and the other arguments are equal, the C result `r` and the Rust result `y` agree (`y = i64 r`), and the memory is unchanged |
 | The Rust side returns the struct with its result (`bs_seek`, `open_s`) | The same, except that the memory may differ in the struct's bytes (`UnchangedIn m m' [(s, 224)]`), and the struct the port returns is related to the C struct after the call |
-| A buffer: `void *dst` against `&mut [u8]` (`ring_copy`, the `fill_buffer` backends) | Hypotheses: `dst` holds the slice's bytes (`Region m dst s_dst`), the C length argument is at most the slice's length (`h_dst_room`), and the buffer shares no byte with the struct or any region its members point to (`Apart_<tag>`, what Rust's `&mut` gives). Claims: the C call writes nowhere but the slice's bytes (`UnchangedIn m m' [(dst, s_dst.length)]`), the results agree, and `dst` then holds the bytes of the slice Rust gives back |
+| A buffer: `void *dst` against `&mut [u8]` (`ring_copy`, the `fill_buffer` backends) | Hypotheses: `dst` holds the slice's bytes (`Region m dst s_dst`), the C length argument is at least 0 and at most the slice's length (`h_dst_room`; a negative `int` length becomes a huge `size_t` count on the C side, so `bs_fill_buffer` would copy past the slice, see `docs/research/struct-check/bs_fill_buffer_check.c`), and the buffer shares no byte with the struct or any region its members point to (`Apart_<tag>`, what Rust's `&mut` gives). Claims: the C call writes nowhere but the slice's bytes (`UnchangedIn m m' [(dst, s_dst.length)]`), the results agree, and `dst` then holds the bytes of the slice Rust gives back |
 | A C string changed in place (`mp_url_unescape_inplace`, `mp_path_strip_trailing_separator`) | The C call writes nowhere but the string and its NUL, and the string then holds the bytes Rust gives back, with a NUL |
 
 What they do not claim: anything about a member the relation leaves out
@@ -223,6 +223,27 @@ then related to what the port gives back (`metaint` and `data_read` 0,
 about the members `Rel_mp_icy` leaves out: `state`, `meta_pending` and
 `meta_pos` (both sides reset them, but the relation does not compare
 them) and `meta_buf` (an array; neither side touches it).
+
+**Copies.** A local the C side makes is a block pushed at the end of the
+caller's memory and ended at the return (`Equiv/Copy.lean`). A step on one
+of the caller's blocks gives what it gave before the push or the end
+(`run_load_push`, `run_add_kill`, ...), so the member reads the relation
+gives keep serving. A `struct` copied whole into the local (`loadAgg`,
+then `storeAgg`) is read back as its source. A `memcpy` is defined or
+`ub`; where it is defined, its count is bounded by the regions the claim
+names (`write_bounds`). The port's `index_mut` and `copy_from_slice` come
+apart into their bounds checks, and the buffer then holds the copied bytes
+(`region_wr_copy`). At the end, `UnchangedIn` holds through the blocks
+made and ended (`UnchangedExcept`). Arithmetic between the C side's `int`
+or `size_t` and the port's `usize` is decided at both widths a `usize` can
+have (`width_cases`: `numBits` is 32 or 64, and each slice is shorter than
+`2 ^ numBits`); no theorem fixes the width. `NULL + i` is undefined in C17
+even for `i = 0`, so where a `bstr` has no bytes and a NULL `start`,
+`bs_fill_buffer`'s `data.start + s->pos` is undefined and its theorem says
+nothing there. No theorem is proved with these steps yet: `bs_fill_buffer`
+runs out of heartbeats (alone, its main loop takes about 150 s and 2.9 GB),
+and the tier fails on `ring_copy` in about 50 s with goals left, which
+this round did not take apart. `docs/equiv-handoff.md` says what is next.
 
 **Checked against the compiled C.** `docs/research/struct-check/stream_layout.c`,
 built with mpv's flags, prints the offset of 26 members and the bit of

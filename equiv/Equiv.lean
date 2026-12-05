@@ -15,5 +15,6 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Write
+import Equiv.Copy
 import Equiv.Struct
 import Equiv.Contracts
