@@ -258,6 +258,15 @@ theorem Eff.add (b e : Nat) (off : Int) (es : Nat) (i : Int) (pre : Option Block
   obtain ⟨rfl, rfl⟩ := add_ok h
   exact ⟨rfl, hpre⟩
 
+/-- An integer operation that can fail (`SInt.shl`), lifted into `M`:
+no block changes. -/
+theorem Eff.lift {α : Type} (b : Nat) (e : Except Err α) (pre : Option Block) :
+    Eff b (liftM e : M α) (fun _ => True) pre pre := by
+  refine ⟨fun m r m' h hpre => ?_⟩
+  cases e with
+  | error _ => cases h
+  | ok a => cases h; exact ⟨trivial, hpre⟩
+
 /-- What `f`, run from the empty memory, leaves in block `b`. -/
 theorem Eff.init {b : Nat} {f : M Unit} {Q post} (h : Eff b f Q none post) {m0 : Mem}
     (h0 : f.run {} = .ok ((), m0)) : m0.blocks[b]? = post :=
@@ -287,8 +296,8 @@ open Lean Elab Tactic Meta in
 /-- One rule of the effect of a static initialiser on one block, chosen by
 the head of the computation (never by unification, which would unfold the
 runtime's definitions): a bind, a `pure`, one of the runtime's operations
-on a block that is or is not the one followed, or a constant of
-`Statics`, which is unfolded. -/
+on a block that is or is not the one followed, an integer operation lifted
+into `M`, or a constant of `Statics`, which is unfolded. -/
 elab "eff_rule" : tactic => withMainContext do
   let g ← getMainGoal
   let t ← instantiateMVars (← g.getType)
@@ -349,6 +358,8 @@ elab "eff_rule" : tactic => withMainContext do
     else evalTactic (← `(tactic| exact Equiv.Eff.zero_other _ _ _ (by decide)))
   else if f.isAppOfArity ``Achates.Ptr.add 3 then
     evalTactic (← `(tactic| exact Equiv.Eff.add _ _ _ _ _ _))
+  else if f.isAppOfArity ``liftM 5 then
+    evalTactic (← `(tactic| exact Equiv.Eff.lift _ _ _))
   else throwError "eff_rule: no rule for {f.getAppFn}"
 
 open Lean Elab Tactic in
