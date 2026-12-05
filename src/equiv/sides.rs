@@ -478,10 +478,7 @@ impl Sides {
             return None;
         }
         let summaries = self.summaries(c_def);
-        let statics: Vec<String> = lean::reach(&self.c_defs, &c_def.name, &[])
-            .into_iter()
-            .filter(|n| n.contains(".Statics.") && c_def.body.contains(short_name(n)))
-            .collect();
+        let statics = self.statics(c_def);
         let script = calls::steps(c_def, rust, passed, &summaries, &statics, &self.c_defs).ok()?;
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
@@ -489,12 +486,23 @@ impl Sides {
         Some(s)
     }
 
+    /// The static objects `c_def` names itself: the string literals it
+    /// passes, which `static_strings` relates to the Rust side's.
+    fn statics(&self, c_def: &Def) -> Vec<String> {
+        lean::reach(&self.c_defs, &c_def.name, &[])
+            .into_iter()
+            .filter(|n| n.contains(".Statics.") && c_def.body.contains(short_name(n)))
+            .collect()
+    }
+
     /// The script of a theorem whose instance binders are all libc
     /// callees with contracts ([`calls::contract_steps`]), with the
-    /// definitions it leaves folded.
+    /// definitions it leaves folded: what the callees reach and the
+    /// string literals it passes them.
     fn contract_script(
         &self,
         c_def: &Def,
+        rust: &str,
         passed: &[(String, shape::Passed)],
         linked: &Linked,
         reach: &mut Reach,
@@ -507,10 +515,21 @@ impl Sides {
             return None;
         }
         let summaries = self.summaries(c_def);
-        let script =
-            calls::contract_steps(c_def, passed, &summaries, &linked.libc, &self.c_defs).ok()?;
+        let statics = self.statics(c_def);
+        let script = calls::contract_steps(
+            c_def,
+            rust,
+            passed,
+            &summaries,
+            &statics,
+            &linked.libc,
+            &self.c_defs,
+        )
+        .ok()?;
         reach.c_loop = CLoop::Template;
-        Some(Scripted::of(script, &summaries))
+        let mut s = Scripted::of(script, &summaries);
+        s.folded.extend(statics);
+        Some(s)
     }
 
     /// The proof of a scalar function's theorem by the theorems of the
@@ -759,7 +778,7 @@ impl Sides {
         } else if plain {
             self.loop_script(c_def, rust, &st.passed, row, &mut reach)
         } else {
-            let s = self.contract_script(c_def, &st.passed, linked, &mut reach);
+            let s = self.contract_script(c_def, rust, &st.passed, linked, &mut reach);
             if s.is_none() && reach.c_loop == CLoop::Untried {
                 reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
             }

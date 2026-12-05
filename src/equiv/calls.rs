@@ -391,11 +391,14 @@ fn stepped(
 /// hypotheses `contracts`, each with the definition of its contract):
 /// each contract unfolded into the hypothesis `call_step` takes, the
 /// theorems of the functions it calls as steps, as in [`steps`], and the
-/// fuel the contracts' calls leave open (`contract_fuel`).
+/// fuel the contracts' calls leave open (`contract_fuel`). `statics` are
+/// the C string literals the function passes, as in [`steps`].
 pub(crate) fn contract_steps(
     c: &Def,
+    rust: &str,
     passed: &[(String, Passed)],
     summaries: &[Summary],
+    statics: &[String],
     contracts: &[(String, String)],
     c_defs: &BTreeMap<String, Def>,
 ) -> Result<String, String> {
@@ -405,7 +408,7 @@ pub(crate) fn contract_steps(
         let name = h.trim_start_matches("contract_");
         let _ = writeln!(s, "have h_{name} := {h}\nunfold {contract} at h_{name}");
     }
-    s.push_str(&run(summaries, passed, &[], ""));
+    s.push_str(&run(summaries, passed, statics, rust));
     s.push_str("\ncontract_fuel");
     Ok(s)
 }
@@ -998,7 +1001,8 @@ mod tests {
         )];
         // Every callee needs its theorem, but none needs to merge.
         let splice: Vec<Summary> = summaries().into_iter().take(1).collect();
-        let s = contract_steps(c, &passed, &splice, &contracts, &c_defs).expect("a script");
+        let s = contract_steps(c, "r", &passed, &splice, &[], &contracts, &c_defs)
+            .expect("a script");
         let lines: Vec<&str> = s.lines().collect();
         assert_eq!(
             lines.get(..2),
@@ -1027,7 +1031,13 @@ mod tests {
                 .as_slice()
             )
         );
-        assert!(contract_steps(c, &passed, &[], &contracts, &c_defs).is_err());
+        assert!(!s.contains("static_strings"));
+        // The string literals it passes are related to the Rust side's.
+        let statics = ["Misc.Statics.str_19".to_owned()];
+        let s = contract_steps(c, "r", &passed, &splice, &statics, &contracts, &c_defs)
+            .expect("a script");
+        assert!(s.contains("static_strings [Misc.Statics.str_19, r]\nbstr_cases h_str"));
+        assert!(contract_steps(c, "r", &passed, &[], &[], &contracts, &c_defs).is_err());
     }
 
     #[test]

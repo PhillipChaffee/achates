@@ -993,6 +993,9 @@ macro "loop_leaf" : tactic => `(tactic| (
            | (simp only [equiv_unfold, Equiv.Loop.cU8]; with_reducible rfl)
            | ((try simp only [Bool.not_eq_true] at *); simp only [*]; first | done | rfl | decide)
            | (simp_all only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat]; done)
+           | (simp only [Equiv.Loop.sofBool_bne0]
+              simp_all only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat]
+              done)
            | loop_arith)
       | path_contra))
 

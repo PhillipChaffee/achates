@@ -120,14 +120,26 @@ pub(crate) struct Libc {
 /// The libc functions a theorem may take with a contract. Each contract
 /// claims what C leaves open, so each is checked against the compiled C
 /// (`docs/research/contract-check/`).
-pub(crate) const LIBC: &[Libc] = &[Libc {
-    c: "strncasecmp",
-    contract: "Equiv.Contract.strncasecmp",
-    rust: "clib.strncasecmp",
-    words: "returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes \
-            nothing: the difference of the first two bytes that differ after `tolower`, as glibc \
-            gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
-}];
+pub(crate) const LIBC: &[Libc] = &[
+    Libc {
+        c: "strncasecmp",
+        contract: "Equiv.Contract.strncasecmp",
+        rust: "clib.strncasecmp",
+        words: "returns what the port's `clib::strncasecmp` returns on the bytes it reads, and \
+                writes nothing: the difference of the first two bytes that differ after \
+                `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C \
+                locale and C.UTF-8)",
+    },
+    Libc {
+        c: "strcasecmp",
+        contract: "Equiv.Contract.strcasecmp",
+        rust: "clib.strcasecmp",
+        words: "returns what the port's `clib::strcasecmp` returns on two C strings, and writes \
+                nothing: the difference of the first two bytes that differ after `tolower`, as \
+                glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and \
+                C.UTF-8)",
+    },
+];
 
 /// A function outside the selection that the port calls through its
 /// outside world (the trait `Host`, `host.Host` in Lean): the contracts
