@@ -227,13 +227,15 @@ def avioSize {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M
     Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f c) m (g h k)
 
 /-- `avio_seek (s, off, SEEK_SET)` against the world's, for the context
-both name: the same result, and no byte of the model's memory written. -/
+both name: the same result, and no byte of the model's memory written.
+`SEEK_SET` is 0 (the port's `avio.SEEK_SET`, which a theorem's unfold list
+turns into the literal, as `cancelWait` takes `RETRY_TIMEOUT` as 200). -/
 def avioSeek {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → I64 → I32 → M I64)
     (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.I64 → Aeneas.Std.I32 →
       Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (off : I64), names c k.id →
     Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r) (fun _ => f c off 0) m
-      (g h k (i64 off) rmpv_stream.avio.SEEK_SET)
+      (g h k (i64 off) 0#i32)
 
 /-- `avio_close (s)` against the world's, for the context both name: the
 same result, and no byte of the model's memory written. -/
