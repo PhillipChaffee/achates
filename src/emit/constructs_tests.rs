@@ -67,7 +67,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 34] = [
+const REFUSED: [(&str, &str); 35] = [
     (
         "nan_tests",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order; compiler builtin `__builtin_isinf` is not modelled",
@@ -78,8 +78,12 @@ const REFUSED: [(&str, &str); 34] = [
     ),
     ("scalar_braces", "initialiser used as a value"),
     (
-        "bits_init",
-        "initialiser of a record with bit-fields; member `a` of struct bits: bit-field or unnamed member",
+        "anonymous_bits",
+        "member `inner` of struct (anonymous at constructs.c:120:5): bit-field of a record without a C name, whose layout clang was not asked",
+    ),
+    (
+        "bits_of_value",
+        "bit-field `b` of struct bits read from a record that is a value",
     ),
     (
         "sizeofs",
@@ -191,7 +195,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 107, "{summary}");
+    assert_eq!(got.len(), 110, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()

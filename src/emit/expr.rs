@@ -12,6 +12,7 @@ use crate::emit::world::{ATOMIC, SIGNED_ZERO, Target};
 use crate::ir::{BinOp, CastKind, Expr, ExprKind, LogicalOp, UnaryOp, VarRef};
 use crate::types::{FloatKind, FnType, IntType, QualType, RecordKind, TagName, Type};
 
+mod bits;
 mod call;
 mod init;
 
@@ -34,6 +35,14 @@ pub(crate) enum Lv {
     Temp(String),
     /// An address term and a constant offset still to be added to it.
     Mem(String, u64),
+    /// A bit-field: `width` bits starting `shift` bits into the byte at
+    /// the address term plus the offset.
+    Bits {
+        ptr: String,
+        off: u64,
+        shift: u64,
+        width: u64,
+    },
 }
 
 impl FnEmitter<'_> {
@@ -143,6 +152,7 @@ impl FnEmitter<'_> {
         match lv {
             Lv::Mem(p, off) => self.at(&p, off),
             Lv::Temp(_) => self.refuse("address of a variable held as a value (Achates bug)"),
+            Lv::Bits { .. } => self.refuse("address of a bit-field"),
         }
     }
 
@@ -150,6 +160,7 @@ impl FnEmitter<'_> {
         let ptr = match lv {
             Lv::Temp(name) => return name,
             Lv::Mem(p, off) => self.at(&p, off),
+            Lv::Bits { .. } => return self.load_bits(lv, t),
         };
         let ty = self.lty(t);
         match self.kind(t) {
@@ -177,10 +188,19 @@ impl FnEmitter<'_> {
         }
     }
 
-    fn store_lv(&mut self, lv: Lv, t: &QualType, v: &str) {
+    /// Stores `v` and gives the value the object then holds, which is the
+    /// value of an assignment expression.
+    fn store_lv(&mut self, lv: Lv, t: &QualType, v: &str) -> String {
         match lv {
-            Lv::Temp(name) => self.line(format!("{name} := {v}")),
-            Lv::Mem(p, off) => self.store_to(&p, off, t, v),
+            Lv::Temp(name) => {
+                self.line(format!("{name} := {v}"));
+                name
+            }
+            Lv::Mem(p, off) => {
+                self.store_to(&p, off, t, v);
+                v.to_owned()
+            }
+            Lv::Bits { .. } => self.store_bits(lv, t, v),
         }
     }
 
@@ -191,31 +211,6 @@ impl FnEmitter<'_> {
             _ => {
                 self.refuse(format!("member access on {t}"));
                 None
-            }
-        }
-    }
-
-    /// Offset of a member, as clang laid the record out.
-    fn field_offset(&mut self, rec: &QualType, field: &str, fty: &QualType) -> u64 {
-        let Some(key) = self.record_of(rec) else {
-            return 0;
-        };
-        let pos = self.u.tu.records.get(&key).and_then(|d| {
-            d.fields.as_ref()?.iter().position(|f| {
-                // An anonymous member has no name; its type identifies it.
-                f.name == field && (!field.is_empty() || f.ty.ty == fty.ty)
-            })
-        });
-        let off = pos.and_then(|i| self.u.lay.records.get(&key)?.offsets.get(i).cloned());
-        match off {
-            Some(Ok(o)) => o,
-            Some(Err(e)) => {
-                self.refuse(format!("member `{field}` of {rec}: {e}"));
-                0
-            }
-            None => {
-                self.refuse(format!("member `{field}` of {rec}: no layout from clang"));
-                0
             }
         }
     }
@@ -270,13 +265,14 @@ impl FnEmitter<'_> {
                     let Type::Pointer(rec) = &base.ty.ty else {
                         return Lv::Mem(self.refuse("`->` on a non-pointer"), 0);
                     };
-                    let off = self.field_offset(rec, field, &e.ty);
-                    Lv::Mem(self.rv(base), off)
+                    let at = self.field_at(rec, field, &e.ty);
+                    let p = self.rv(base);
+                    Self::member_lv(p, 0, at)
                 } else {
-                    let off = self.field_offset(&base.ty, field, &e.ty);
+                    let at = self.field_at(&base.ty, field, &e.ty);
                     match self.lv(base) {
-                        Lv::Mem(p, o) => Lv::Mem(p, o + off),
-                        Lv::Temp(_) => Lv::Mem(self.refuse("member of a scalar"), 0),
+                        Lv::Mem(p, o) => Self::member_lv(p, o, at),
+                        _ => Lv::Mem(self.refuse("member of a scalar or of a bit-field"), 0),
                     }
                 }
             }
@@ -711,14 +707,25 @@ impl FnEmitter<'_> {
         };
         let new = self.step(&old, &operand.ty, up);
         let new = self.named(&new, &ty);
-        self.store_lv(target, &operand.ty, &new);
-        if post { old } else { new }
+        let held = self.store_lv(target, &operand.ty, &new);
+        if post { old } else { held }
     }
 
     /// An lvalue with its address computed, so it can be used twice.
     fn place(&mut self, e: &Expr) -> Lv {
         match self.lv(e) {
             Lv::Mem(p, off) => Lv::Mem(self.at(&p, off), 0),
+            Lv::Bits {
+                ptr,
+                off,
+                shift,
+                width,
+            } => Lv::Bits {
+                ptr: self.at(&ptr, off),
+                off: 0,
+                shift,
+                width,
+            },
             t @ Lv::Temp(_) => t,
         }
     }
@@ -738,17 +745,7 @@ impl FnEmitter<'_> {
         let v = self.rv(rhs);
         let ty = self.lty(&lhs.ty);
         let v = self.named(&v, &ty);
-        match &target {
-            Lv::Temp(name) => {
-                let name = name.clone();
-                self.store_lv(target, &lhs.ty, &v);
-                name
-            }
-            Lv::Mem(..) => {
-                self.store_lv(target, &lhs.ty, &v);
-                v
-            }
-        }
+        self.store_lv(target, &lhs.ty, &v)
     }
 
     fn compound_assign(&mut self, e: &Expr) -> String {
@@ -780,12 +777,7 @@ impl FnEmitter<'_> {
         };
         let ty = self.lty(&lhs.ty);
         let new = self.named(&new, &ty);
-        let result = match &target {
-            Lv::Temp(name) => name.clone(),
-            Lv::Mem(..) => new.clone(),
-        };
-        self.store_lv(target, &lhs.ty, &new);
-        result
+        self.store_lv(target, &lhs.ty, &new)
     }
 
     fn unary(&mut self, e: &Expr, op: UnaryOp, operand: &Expr) -> String {
@@ -1000,6 +992,17 @@ impl Lv {
         match self {
             Self::Temp(n) => Self::Temp(n.clone()),
             Self::Mem(p, o) => Self::Mem(p.clone(), *o),
+            Self::Bits {
+                ptr,
+                off,
+                shift,
+                width,
+            } => Self::Bits {
+                ptr: ptr.clone(),
+                off: *off,
+                shift: *shift,
+                width: *width,
+            },
         }
     }
 }

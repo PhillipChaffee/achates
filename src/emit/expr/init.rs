@@ -1,6 +1,7 @@
 //! Initializers: the stores that give an object its initial value.
 
-use super::{Expr, ExprKind, FnEmitter, K, QualType, RecordKind, Type};
+use super::{Expr, ExprKind, FnEmitter, K, Lv, QualType, RecordKind, Type};
+use crate::ir::Field;
 
 impl FnEmitter<'_> {
     fn init_array(
@@ -84,17 +85,15 @@ impl FnEmitter<'_> {
             .get(&key)
             .and_then(|d| d.fields.clone())
             .unwrap_or_default();
-        if fields.iter().any(|f| f.bit_width.is_some()) {
-            self.refuse("initialiser of a record with bit-fields");
-            return;
-        }
+        // An unnamed bit-field is padding: no initialiser is for it.
+        let fields: Vec<_> = fields
+            .into_iter()
+            .filter(|f| f.bit_width.is_none() || !f.name.is_empty())
+            .collect();
         if key.0 == RecordKind::Union {
             let f = union_field.and_then(|n| fields.iter().find(|f| f.name == n));
             match (f, elems.first()) {
-                (Some(f), Some(e)) => {
-                    let field_off = self.field_offset(t, &f.name, &f.ty);
-                    self.init_at(ptr, off + field_off, &f.ty, e);
-                }
+                (Some(f), Some(e)) => self.init_member(ptr, off, t, f, e),
                 (None, None) => {}
                 _ => {
                     self.refuse("union initialiser Achates cannot match to a member");
@@ -106,8 +105,30 @@ impl FnEmitter<'_> {
             self.refuse("more initialisers than members");
         }
         for (f, e) in fields.iter().zip(elems) {
-            let field_off = self.field_offset(t, &f.name, &f.ty);
-            self.init_at(ptr, off + field_off, &f.ty, e);
+            self.init_member(ptr, off, t, f, e);
+        }
+    }
+
+    /// Initialises the member `f` of the record of type `t` at `ptr + off`.
+    fn init_member(&mut self, ptr: &str, off: u64, rec: &QualType, f: &Field, init: &Expr) {
+        let at = self.field_at(rec, &f.name, &f.ty);
+        match Self::member_lv(ptr.to_owned(), off, at) {
+            lv @ Lv::Bits { .. } => {
+                let v = match &init.kind {
+                    ExprKind::InitList { elems, .. } => match elems.first() {
+                        Some(e) if elems.len() == 1 => self.rv(e),
+                        _ => self.refuse("braced initialiser of a scalar"),
+                    },
+                    ExprKind::ImplicitValueInit => match self.kind(&f.ty) {
+                        K::Int(i) => self.lit(0, i),
+                        _ => "false".to_owned(),
+                    },
+                    _ => self.rv(init),
+                };
+                self.init_bits(lv, &f.ty, &v);
+            }
+            Lv::Mem(p, o) => self.init_at(&p, o, &f.ty, init),
+            Lv::Temp(_) => {}
         }
     }
 

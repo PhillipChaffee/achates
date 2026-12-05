@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+use crate::emit::layout::FieldAt;
 use crate::emit::names::{self, Sig};
 use crate::emit::order::{Assume, Classes, OrderCx, VarKey, Verdict, classify};
 use crate::emit::world::{BLOCK_ORDER, EXT_ORDER, EXT_READS, Unit, World, call_effect};
@@ -491,17 +492,18 @@ impl<'a> FnEmitter<'a> {
                 let Type::Record { kind, name } = &record.ty else {
                     return None;
                 };
-                let key = (*kind, name.clone());
-                let fields = unit.tu.records.get(&key)?.fields.as_ref()?;
+                let def = unit.tu.records.get(&(*kind, name.clone()))?;
+                let fields = def.fields.as_ref()?;
                 let i = fields
                     .iter()
                     .position(|f| !f.name.is_empty() && f.name == field)?;
-                let f = fields.get(i)?;
-                if f.bit_width.is_some() {
-                    return None;
-                }
-                let off = unit.lay.records.get(&key)?.offsets.get(i)?.clone().ok()?;
-                let (size, _) = unit.lay.size_align(&f.ty).ok()?;
+                let at = unit.lay.field_at(def, i).ok()?;
+                // A bit-field counts as all the bytes that hold it.
+                let size = match at {
+                    FieldAt::Bytes(_) => unit.lay.size_align(&fields.get(i)?.ty).ok()?.0,
+                    FieldAt::Bits { .. } => 0,
+                };
+                let (off, size) = at.bytes(size);
                 Some((off, size))
             };
             let cx = OrderCx {

@@ -235,6 +235,52 @@ fn ask_in(
     bail!("probes for {} kept failing", entry.file)
 }
 
+/// What clang prints for `-fdump-record-layouts-simple` once it has laid out
+/// each of the record types `names`, given by their C spelling.
+pub(crate) fn record_layouts(entry: &Entry, args: &ClangArgs, names: &[&str]) -> Result<String> {
+    let dir = std::env::temp_dir().join(format!(
+        "achates-{}-{}",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    crate::fsx::create_dir_all(&dir)?;
+    let path = dir.join("layout.c");
+    let mut src = format!("#include \"{}\"\n", entry.path.display());
+    for (i, n) in names.iter().enumerate() {
+        let _ = writeln!(src, "typedef char {PREFIX}{i}[sizeof({n}) + 1];");
+    }
+    let run = || -> Result<String> {
+        crate::fsx::write(&path, src.as_bytes())?;
+        let mut cmd = args.flags.clone();
+        cmd.extend(["-fsyntax-only", "-Xclang", "-fdump-record-layouts-simple"].map(String::from));
+        cmd.push(path.display().to_string());
+        let clang = tools::clang()?;
+        let out = std::process::Command::new(clang)
+            .args(&cmd)
+            .current_dir(&entry.directory)
+            .output()
+            .with_context(|| {
+                format!(
+                    "starting {} for the record layouts of {}",
+                    clang.display(),
+                    entry.file
+                )
+            })?;
+        if !out.status.success() {
+            bail!(
+                "{} failed on the record layouts of {}:\n{}",
+                clang.display(),
+                entry.file,
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    let result = run();
+    let _ = std::fs::remove_dir_all(&dir);
+    result
+}
+
 fn read_answer(v: &Value, answers: &mut [Option<Result<u64, String>>]) {
     let Some(i) = text(v, "name")
         .and_then(|n| n.strip_prefix(PREFIX))

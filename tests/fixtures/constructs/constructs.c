@@ -115,6 +115,26 @@ int bits_init(void) {
     return b.a;
 }
 
+struct outer_bits {
+    int n;
+    struct {
+        unsigned inner : 3;
+    } in;
+};
+
+int anonymous_bits(struct outer_bits *o) {
+    return o->in.inner;
+}
+
+static struct bits make_bits(void) {
+    struct bits b = {0};
+    return b;
+}
+
+int bits_of_value(void) {
+    return make_bits().b;
+}
+
 int struct_ops(void) {
     struct point p = origin;
     struct point *q = &p;

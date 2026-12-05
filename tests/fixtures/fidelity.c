@@ -626,3 +626,159 @@ ll t_one_past_same_object(void) {
     int a[3];
     return ptr_same(a + 3, a + 3) + 10 * ptr_differ(a + 3, a + 2);
 }
+
+/* Bit-fields. `image` reads every byte of the struct, so a case's result
+ * shows where the compiler put each field and which bits a write changed. */
+enum shade { DARK, MID, LIGHT };
+struct bf {
+    char c;
+    _Bool a : 1;
+    _Bool b : 1;
+    int : 3;
+    int x : 5;
+    unsigned y : 13;
+    int : 0;
+    long z : 40;
+    enum shade e : 2;
+    unsigned char tail;
+};
+static ll image(const void *p, size_t n) {
+    const unsigned char *b = p;
+    unsigned long h = 1469598103934665603ul;
+    for (size_t i = 0; i < n; i++)
+        h = (h ^ b[i]) * 1099511628211ul;
+    return (ll)(h >> 1);
+}
+ll t_bits_layout(void) {
+    struct bf s;
+    memset(&s, 0, sizeof s);
+    s.c = 'q';
+    s.a = 1;
+    s.x = -3;
+    s.y = 5000;
+    s.z = -2;
+    s.e = LIGHT;
+    s.tail = 9;
+    return image(&s, sizeof s);
+}
+/* One field set to all ones in a zeroed struct, for each field in turn. */
+ll t_bits_each_field(void) {
+    struct bf s;
+    ll h = 0;
+    memset(&s, 0, sizeof s); s.a = 1; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.b = 1; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.x = -1; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.y = 8191; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.z = -1; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 0, sizeof s); s.e = 3; h = h * 31 + image(&s, sizeof s) % 1000003;
+    return h;
+}
+/* One field cleared in a struct of all ones: every other bit must stay. */
+ll t_bits_clear_each_field(void) {
+    struct bf s;
+    ll h = 0;
+    memset(&s, 255, sizeof s); s.a = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.b = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.x = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.y = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.z = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    memset(&s, 255, sizeof s); s.e = 0; h = h * 31 + image(&s, sizeof s) % 1000003;
+    return h;
+}
+/* Fields read out of bytes written as bytes. */
+ll t_bits_read(void) {
+    struct bf s;
+    unsigned char *b = (unsigned char *)&s;
+    for (size_t i = 0; i < sizeof s; i++)
+        b[i] = (unsigned char)(i * 37 + 0x5a);
+    return s.a + 2 * s.b + 4 * (s.x + 16) + 128 * (ll)s.y + 1048576 * (ll)s.e + 4194304 * (s.z % 100000);
+}
+ll t_bits_sign(void) {
+    struct bf s;
+    memset(&s, 0, sizeof s);
+    s.x = 15;
+    s.z = (1l << 39) - 1;
+    ll r = s.x * 1000 + (s.z > 0);
+    s.x = -16;
+    s.z = -(1l << 39);
+    return r * 1000 + s.x + (s.z < 0) * 100;
+}
+/* A value that does not fit is reduced modulo two to the width, and the
+ * assignment's value is what the field then holds. */
+ll t_bits_truncate(void) {
+    struct bf s;
+    memset(&s, 0, sizeof s);
+    ll r = (s.y = 0x12345);
+    r = r * 100 + (s.x = 17);
+    volatile int two = 2;
+    r = r * 10 + (s.a = two);
+    r = r * 10 + (s.e = 7);
+    return r * 100000 + s.y;
+}
+ll t_bits_compound(void) {
+    struct bf s;
+    memset(&s, 0, sizeof s);
+    s.y = 8000;
+    s.x = 15;
+    ll r = (s.y += 200);
+    r = r * 100 + s.x++;
+    r = r * 100 + s.x;
+    r = r * 100 + --s.x;
+    s.y <<= 3;
+    s.z -= 5;
+    s.e |= 2;
+    return r * 100000 + s.y + s.z + s.e;
+}
+static void bf_set(struct bf *p, int v) {
+    p->b = v;
+    p->y = (unsigned)v * 3;
+}
+ll t_bits_through_pointer(void) {
+    struct bf *p = calloc(2, sizeof *p);
+    bf_set(p + 1, 77);
+    ll r = p[1].b + p[1].y * 10 + p[0].y;
+    free(p);
+    return r;
+}
+static struct bf bf_static = {.a = 1, .x = -3, .y = 5000, .z = -2, .e = LIGHT, .tail = 9};
+ll t_bits_static_init(void) {
+    bf_static.b = 1;
+    return image(&bf_static, sizeof bf_static) % 1000000007 + bf_static.x;
+}
+union bfu {
+    unsigned lo : 4;
+    unsigned mid : 12;
+    unsigned whole;
+};
+ll t_bits_union(void) {
+    union bfu u;
+    u.whole = 0xabcdef12u;
+    ll r = u.lo * 10000 + u.mid;
+    u.mid = 0;
+    return r * 16 + (u.whole >> 28);
+}
+/* Fields that fill their bytes need no earlier value of them. */
+struct bf_bytes {
+    unsigned lo : 8;
+    unsigned hi : 8;
+    unsigned wide : 16;
+};
+ll t_bits_whole_bytes(void) {
+    struct bf_bytes s;
+    s.lo = 300;
+    s.hi = 2;
+    s.wide = 70000;
+    return s.lo + 1000 * s.hi + 1000000 * (ll)s.wide;
+}
+/* The model keeps a byte whole: it cannot write three bits of a byte that
+ * was never written. The C is defined. */
+ll t_bits_partial_byte(void) {
+    struct bf s;
+    s.x = 3;
+    return s.x;
+}
+ll t_bits_uninitialised_read(void) {
+    struct bf s;
+    s.c = 0;
+    return s.a;
+}
