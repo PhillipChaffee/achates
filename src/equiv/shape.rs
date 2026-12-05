@@ -563,10 +563,7 @@ fn lengths(params: &[Param<'_>]) -> Result<Vec<(String, String)>, String> {
                 "at least 0 and at most",
             )
         } else {
-            (
-                format!("Achates.UInt.toNat {l} ≤ s_{n}.length"),
-                "at most",
-            )
+            (format!("Achates.UInt.toNat {l} ≤ s_{n}.length"), "at most")
         };
         out.push((
             format!("(h_{n}_room : {value})"),
