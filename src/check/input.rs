@@ -340,18 +340,24 @@ impl<'d> Gen<'d> {
     }
 
     /// The members of a structure; the count that follows a list is
-    /// mostly the length the list was given.
+    /// mostly the length the list was given, and another integer after it
+    /// is often a position in it (`streams[cur]`).
     fn fields(&mut self, fields: &[Field], out: &mut Vec<String>) {
-        let mut listed = None;
+        let mut listed: Option<(String, u64)> = None;
         for f in fields {
-            match (&f.shape, listed.take()) {
+            match (&f.shape, &listed) {
                 (Shape::List { elem }, _) => {
                     listed = Some((format!("num_{}", f.name), self.list(elem, out)));
                 }
                 (Shape::Int { .. }, Some((name, n)))
-                    if name == f.name && self.rng.chance(15, 16) =>
+                    if *name == f.name && self.rng.chance(15, 16) =>
                 {
                     out.push(n.to_string());
+                }
+                (Shape::Int { .. }, Some((name, n)))
+                    if *name != f.name && *n > 0 && self.rng.chance(1, 2) =>
+                {
+                    out.push(self.rng.below(*n).to_string());
                 }
                 _ => self.shape(&f.shape, out),
             }

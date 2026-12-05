@@ -12,6 +12,7 @@ mod report;
 mod shape;
 mod stream;
 mod supply;
+mod through;
 
 #[cfg(test)]
 mod stream_tests;
@@ -77,6 +78,12 @@ struct Region {
 /// What is known about a function before anything runs.
 struct Target<'a> {
     row: &'a Row,
+    /// What its result is filed under: the row's key, or for a call on a
+    /// stream of another file, the key and that file.
+    id: String,
+    /// The file whose streams the function is called on, when that is not
+    /// its own (`through`).
+    via: Option<String>,
     module: String,
     plan: Plan,
     /// What the definition is given for the functions it takes as
@@ -311,7 +318,7 @@ impl Ctx<'_> {
                     while let Some(t) = targets.get(next.fetch_add(1, Ordering::Relaxed)) {
                         let r = self.check_timed(t);
                         if let Ok(mut d) = done.lock() {
-                            d.push((t.row.key.clone(), r));
+                            d.push((t.id.clone(), r));
                         }
                     }
                 });
@@ -333,6 +340,7 @@ impl Ctx<'_> {
 
     fn check_one(&self, t: &Target<'_>) -> Result<FnResult> {
         let mut res = FnResult::new(t.row, &self.opts.name);
+        res.via.clone_from(&t.via);
         res.models = t.needs.models.iter().map(|m| m.name.to_owned()).collect();
         res.models.extend(
             t.needs
@@ -833,6 +841,8 @@ fn plan_all<'a>(
         };
         targets.push(Target {
             row,
+            id: row.key.clone(),
+            via: None,
             module: module_name(index, &row.name),
             plan,
             needs: supply.needs(a, row),
@@ -844,6 +854,13 @@ fn plan_all<'a>(
             cwd: unit.directory.clone(),
         });
     }
+    targets.extend(through::targets(
+        a,
+        entries,
+        supply,
+        &wanted,
+        override_flags.as_ref(),
+    ));
     Ok(targets)
 }
 
@@ -908,11 +925,13 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
             results.insert(key, r?);
         }
     }
-    let functions = a
+    let mut functions: Vec<FnResult> = a
         .rows
         .iter()
         .filter_map(|r| results.remove(&r.key))
         .collect();
+    // What is left are the calls on streams of another file.
+    functions.extend(results.into_values());
     Ok(Report {
         seed: opts.seed,
         count: opts.count,

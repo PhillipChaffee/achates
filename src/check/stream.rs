@@ -13,8 +13,9 @@ use crate::check::shape::Shape;
 use crate::emit::Analysis;
 use crate::emit::layout::{FieldAt, Layouts};
 use crate::emit::names::{self, int_ty};
+use crate::emit::order::for_each_expr;
 use crate::emit::project::emitted;
-use crate::ir::TranslationUnit;
+use crate::ir::{CastKind, Expr, ExprKind, TranslationUnit};
 use crate::types::{IntKind, IntType, RecordKind, TagName, Type, to_c};
 
 /// What the check does with one member of the record.
@@ -45,6 +46,18 @@ pub(crate) struct Member {
     pub(crate) role: Role,
 }
 
+/// A callback member that a file's own functions set to one of its
+/// functions (`stream->fill_buffer = fill_buffer;`): a stream of that file
+/// holds it, as the file's open function would have left it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Wire {
+    pub(crate) member: String,
+    /// The function's C name, in scope in a harness that includes the file.
+    pub(crate) function: String,
+    /// Its key among the analysis' rows, which the model's pointer carries.
+    pub(crate) key: String,
+}
+
 /// The emitted function that opens a stream on bytes held in memory.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Opener {
@@ -64,6 +77,8 @@ pub(crate) struct Stream {
     /// The record a function of this file keeps in `priv`, as a
     /// `Shape::Struct`: the stream is then given a generated one.
     own: Option<Box<Shape>>,
+    /// The callbacks a stream of this file holds.
+    pub(crate) wired: Vec<Wire>,
 }
 
 /// Members a record must have to be taken for mpv's `struct stream`.
@@ -173,16 +188,32 @@ impl Stream {
             members,
             open_bstr,
             own: None,
+            wired: Vec::new(),
         })
     }
 
     /// Makes this the stream of a file with its own `struct priv`, of the
-    /// shape `shape`. Opened by another file's function, its `priv` would
-    /// hold that file's record, so such a stream is never opened that way;
-    /// one whose record the check cannot make is left without any.
-    pub(crate) fn own_priv(&mut self, shape: Result<Shape, String>) {
+    /// shape `shape`, and the callbacks `wired`. Opened by another file's
+    /// function, its `priv` would hold that file's record, so such a stream
+    /// is never opened that way; one whose record the check cannot make is
+    /// left without any, and then without callbacks.
+    pub(crate) fn own_priv(&mut self, shape: Result<Shape, String>, wired: Vec<Wire>) {
         self.open_bstr = None;
         self.own = shape.ok().map(Box::new);
+        if self.own.is_some() {
+            self.wired = wired;
+        }
+    }
+
+    fn wire(&self, member: &str) -> Option<&Wire> {
+        self.wired.iter().find(|w| w.member == member)
+    }
+
+    fn member_offset(&self, name: &str) -> Option<u64> {
+        self.members
+            .iter()
+            .find(|m| m.name == name)
+            .map(|m| m.at.bytes(8).0)
     }
 
     pub(crate) fn priv_shape(&self) -> Option<&Shape> {
@@ -211,9 +242,15 @@ impl Stream {
         } else if let (Some(rd), Some(Shape::Struct { size, .. })) = (own, self.priv_shape()) {
             let _ = writeln!(
                 b,
-                "    if kind == \"P\" then\n      let a ← {rd}\n      let p ← (Talloc.ta_zalloc_size s (UInt.ofNat 64 {size}) : M Ptr)\n      (Mem.storeBytes p a.bytes : M Unit)\n      setVal s {} p\n    else if kind != \"Z\" then bad s!\"`{{kind}}` is not a stream\"",
+                "    if kind == \"P\" then\n      let a ← {rd}\n      let p ← (Talloc.ta_zalloc_size s (UInt.ofNat 64 {size}) : M Ptr)\n      (Mem.storeBytes p a.bytes : M Unit)\n      setVal s {} p",
                 self.priv_offset()
             );
+            for w in &self.wired {
+                if let Some(off) = self.member_offset(&w.member) {
+                    let _ = writeln!(b, "      setVal s {off} (Ptr.fn {:?})", w.key);
+                }
+            }
+            b.push_str("    else if kind != \"Z\" then bad s!\"`{kind}` is not a stream\"\n");
         } else {
             b.push_str("    if kind != \"Z\" then bad s!\"`{kind}` is not a stream\"\n");
         }
@@ -255,7 +292,10 @@ impl Stream {
                 (Role::Bits, FieldAt::Bytes(_)) => continue,
                 (Role::Str, _) => format!("obsStr v {off}"),
                 (Role::Owned, _) => format!("obsOwned v {off}"),
-                (Role::Fn, _) => format!("obsFn v {off}"),
+                (Role::Fn, _) => self.wire(&m.name).map_or_else(
+                    || format!("obsFn v {off}"),
+                    |w| format!("obsWired v {off} (Ptr.fn {:?})", w.key),
+                ),
                 (Role::Priv, _) => match (own, self.priv_shape()) {
                     (Some(ob), Some(Shape::Struct { size, align, .. })) => {
                         format!("obsPrivAs v {off} {size} {align} {ob}")
@@ -287,8 +327,12 @@ impl Stream {
             let pt = p.c_type();
             let _ = writeln!(
                 b,
-                "    if (k[0] == 'P') {{\n        {pt} *p = ta_zalloc_size(s, sizeof *p);\n        if (!p)\n            ck_die(\"out of memory\");\n        *p = {rd}();\n        s->priv = p;\n    }} else if (k[0] != 'Z') {{\n        ck_die(\"not a stream\");\n    }}"
+                "    if (k[0] == 'P') {{\n        {pt} *p = ta_zalloc_size(s, sizeof *p);\n        if (!p)\n            ck_die(\"out of memory\");\n        *p = {rd}();\n        s->priv = p;"
             );
+            for w in &self.wired {
+                let _ = writeln!(b, "        s->{} = {};", w.member, w.function);
+            }
+            b.push_str("    } else if (k[0] != 'Z') {\n        ck_die(\"not a stream\");\n    }\n");
         } else {
             b.push_str("    if (k[0] != 'Z')\n        ck_die(\"not a stream\");\n");
         }
@@ -328,11 +372,22 @@ impl Stream {
                 }
                 Role::Str => format!("ck_obs_cstr(v->{n});"),
                 Role::Owned => format!("ck_obs_owned(v->{n});"),
-                Role::Fn => format!("fputs(v->{n} ? \"fn\" : \"null\", stdout);"),
+                Role::Fn => self.wire(n).map_or_else(
+                    || format!("fputs(v->{n} ? \"fn\" : \"null\", stdout);"),
+                    |w| {
+                        format!(
+                            "fputs(v->{n} == {} ? \"wired\" : v->{n} ? \"fn\" : \"null\", stdout);",
+                            w.function
+                        )
+                    },
+                ),
                 Role::Priv => match (own, self.priv_shape()) {
+                    // Every `priv` of mpv is a talloc object, so its size
+                    // can be asked; one that is not crashes the harness,
+                    // which the comparison reports.
                     (Some(ob), Some(p)) => format!(
-                        "if (ck_entry(v)->kind == 'P' && v->{n} == ck_entry(v)->priv)\n        {ob}(*({} *)v->{n});\n    else\n        ck_obs_ptr(v->{n});",
-                        p.c_type()
+                        "if (ck_entry(v)->kind == 'P' && v->{n} == ck_entry(v)->priv) {{\n        {ob}(*({t} *)v->{n});\n    }} else if (v->{n} && ta_get_size(v->{n}) == sizeof({t})) {{\n        fputs(\"new\", stdout);\n        {ob}(*({t} *)v->{n});\n    }} else {{\n        ck_obs_ptr(v->{n});\n    }}",
+                        t = p.c_type()
                     ),
                     _ => format!("ck_obs_priv(v, v->{n});"),
                 },
@@ -344,6 +399,85 @@ impl Stream {
         b.push_str("    putchar(')');");
         b
     }
+}
+
+/// The function `e` designates, when it is a function's address.
+fn function_named(e: &Expr) -> Option<&str> {
+    match &e.kind {
+        ExprKind::Cast {
+            kind: CastKind::FunctionToPointerDecay | CastKind::NoOp | CastKind::BitCast,
+            operand,
+            ..
+        } => function_named(operand),
+        ExprKind::Func {
+            name,
+            builtin: false,
+        } => Some(name),
+        _ => None,
+    }
+}
+
+/// The callback member a call goes through, when its callee is read from
+/// a `struct stream` (`s->fill_buffer(...)`).
+pub(crate) fn called_member(e: &Expr) -> Option<&str> {
+    let ExprKind::Call {
+        callee,
+        direct: None,
+        ..
+    } = &e.kind
+    else {
+        return None;
+    };
+    let mut c = &**callee;
+    while let ExprKind::Cast { operand, .. } = &c.kind {
+        c = operand;
+    }
+    match &c.kind {
+        ExprKind::Member { base, field, .. } if is_stream_ptr(&base.ty.ty) => Some(field),
+        _ => None,
+    }
+}
+
+fn is_stream_ptr(t: &Type) -> bool {
+    matches!(t, Type::Pointer(p) if matches!(&p.ty, Type::Record { kind: RecordKind::Struct, name } if *name == TagName::Tag("stream".into())))
+}
+
+/// The callbacks the functions of `tu` (the unit of the function `key`)
+/// store in a `struct stream`, each a function of that unit. A member
+/// given two different functions is left out.
+pub(crate) fn wires(a: &Analysis, key: &str, tu: &TranslationUnit) -> Vec<Wire> {
+    let unit = a.unit_of(key);
+    let mut out: Vec<Wire> = Vec::new();
+    let mut clash = Vec::new();
+    for f in &tu.functions {
+        for_each_expr(&f.body, &mut |e| {
+            let ExprKind::Assign { lhs, rhs } = &e.kind else {
+                return;
+            };
+            let (ExprKind::Member { base, field, .. }, Some(name)) =
+                (&lhs.kind, function_named(rhs))
+            else {
+                return;
+            };
+            let Some(k) = a.resolve(key, name) else {
+                return;
+            };
+            if !is_stream_ptr(&base.ty.ty) || a.unit_of(&k) != unit {
+                return;
+            }
+            match out.iter().find(|w| w.member == *field) {
+                Some(w) if w.key != k => clash.push(field.clone()),
+                Some(_) => {}
+                None => out.push(Wire {
+                    member: field.clone(),
+                    function: name.to_owned(),
+                    key: k,
+                }),
+            }
+        });
+    }
+    out.retain(|w| !clash.contains(&w.member));
+    out
 }
 
 /// The part of the C harness that makes and reports streams; it needs

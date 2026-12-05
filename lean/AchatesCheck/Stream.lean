@@ -64,6 +64,12 @@ def obsFn (s : Ptr) (off : Nat) : H String := observe do
   let p ← (Mem.load Ptr (← fieldAt s off) : M Ptr)
   pure (if p == .null then "null" else "fn")
 
+/-- A callback the harness set to the file's function `was`: `wired` while it
+still holds it. The C side compares with the function it names. -/
+def obsWired (s : Ptr) (off : Nat) (was : Ptr) : H String := observe do
+  let p ← (Mem.load Ptr (← fieldAt s off) : M Ptr)
+  pure (if p == was then "wired" else if p == .null then "null" else "fn")
+
 /-- A pointer member the harness set to `was`: whether it still holds that. -/
 def obsFixed (s : Ptr) (off : Nat) (was : Ptr) : H String := observe do
   let p ← (Mem.load Ptr (← fieldAt s off) : M Ptr)
@@ -91,13 +97,24 @@ def obsPriv (s : Ptr) (off : Nat) : H String := observe do
     if p == was then obsBstr (← (Mem.loadAgg p 16 8 : M Agg)) else obsPtr p
   | _ => obsPtr p
 
-/-- The `priv` of a stream that was given a generated record of `size`
-bytes, while it is still that one: the record, as `f` prints it. -/
+/-- The `priv` of a stream of a file with its own record of `size` bytes:
+while it is the generated one, the record, as `f` prints it; a talloc object
+of that size that the call put there, `new` and the record; else where it
+points. -/
 def obsPrivAs (s : Ptr) (off size align : Nat) (f : Agg → H String) : H String := observe do
   let p ← (Mem.load Ptr (← fieldAt s off) : M Ptr)
-  match (← get).streams.find? (·.1 == s) with
-  | some (_, "P", was) =>
-    if p == was then f (← (Mem.loadAgg p size align : M Agg)) else obsPtr p
+  let given := match (← get).streams.find? (·.1 == s) with
+    | some (_, "P", was) => p == was
+    | _ => false
+  if given then return (← f (← (Mem.loadAgg p size align : M Agg)))
+  match p with
+  | .obj b 0 =>
+    match (← getThe Mem).blocks[b]? with
+    | some blk =>
+      if blk.live ∧ blk.kind == .talloc ∧ blk.data.size == size then
+        pure s!"new{← f (← (Mem.loadAgg p size align : M Agg))}"
+      else obsPtr p
+    | none => obsPtr p
   | _ => obsPtr p
 
 /-- An array of pointers without a terminator: `N` for a null pointer,

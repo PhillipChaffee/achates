@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use crate::check::format;
-use crate::check::stream::Stream;
+use crate::check::stream::{Stream, wires};
 use crate::emit::Analysis;
 use crate::emit::layout::Layouts;
 use crate::emit::order::for_each_expr;
@@ -502,14 +502,24 @@ impl<'a> Shapes<'a> {
     /// The stream a parameter of a function of `tu` points to. A file that
     /// defines `struct priv` keeps one in the stream's `priv`, so the
     /// streams its functions are given hold a generated one.
-    fn stream_param(&self, tu: &TranslationUnit, lay: &Layouts, mut st: Stream) -> Shape {
+    /// Its callbacks are those the file's own functions store in a stream.
+    fn stream_param(
+        &self,
+        fn_key: &str,
+        tu: &TranslationUnit,
+        lay: &Layouts,
+        mut st: Stream,
+    ) -> Shape {
         let key = (RecordKind::Struct, TagName::Tag("priv".into()));
         if tu.records.get(&key).is_some_and(|d| d.fields.is_some()) {
             let t = QualType::plain(Type::Record {
                 kind: key.0,
                 name: key.1.clone(),
             });
-            st.own_priv(self.record(tu, lay, &t, key.0, &key.1));
+            st.own_priv(
+                self.record(tu, lay, &t, key.0, &key.1),
+                wires(self.a, fn_key, tu),
+            );
         }
         Shape::Stream(Box::new(st))
     }
@@ -663,13 +673,14 @@ impl<'a> Shapes<'a> {
                     ))
                 }
             }
-            _ => self.object_param(tu, lay, t, p, &u),
+            _ => self.object_param(key, tu, lay, t, p, &u),
         }
     }
 
     /// A parameter that points to `p`, a record or a scalar.
     fn object_param(
         &self,
+        key: &str,
         tu: &TranslationUnit,
         lay: &Layouts,
         t: &QualType,
@@ -678,7 +689,7 @@ impl<'a> Shapes<'a> {
     ) -> Result<Shape, String> {
         if let Type::Record { kind, name } = &p.ty {
             if let Some(st) = Stream::of(self.a, tu, lay, *kind, name) {
-                return Ok(self.stream_param(tu, lay, st?));
+                return Ok(self.stream_param(key, tu, lay, st?));
             }
             // A record the file only declares: the function cannot look
             // into it, and the check has no object of it to pass.

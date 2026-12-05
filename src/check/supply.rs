@@ -121,6 +121,66 @@ pub(crate) struct Needs {
     pub(crate) stubs: Vec<String>,
 }
 
+/// How deep calls through pointers among a group of definitions that reach
+/// each other go before the model stops as unsupported.
+const DEPTH: usize = 8;
+
+/// The instances of a group of definitions that reach each other through
+/// pointers: a structure with one of each, defined by recursion on the
+/// depth of such calls, each level given the one below.
+fn group_instances(
+    inst: &mut String,
+    root: &str,
+    a: &Analysis,
+    n: usize,
+    adj: &str,
+    rows: &[&Row],
+    def: &dyn Fn(&Row) -> String,
+) {
+    let sig = |r: &Row| {
+        a.world
+            .exts
+            .get(&r.key)
+            .and_then(|x| x.as_ref().ok())
+            .cloned()
+            .unwrap_or_default()
+    };
+    let _ = writeln!(inst, "structure Group{n} where");
+    for (i, r) in rows.iter().enumerate() {
+        let _ = writeln!(inst, "  f{i} : {}", sig(r));
+    }
+    let stops: Vec<String> = rows
+        .iter()
+        .map(|r| {
+            let b = blanks(&sig(r));
+            let body =
+                "unsupported \"calls through pointers nested deeper than the check follows\"";
+            if b.is_empty() {
+                body.to_owned()
+            } else {
+                format!("fun{b} => {body}")
+            }
+        })
+        .collect();
+    let _ = writeln!(
+        inst,
+        "def group{n} {adj}: Nat → Group{n}\n  | 0 => ⟨{}⟩\n  | d + 1 =>\n    let r := group{n} d",
+        stops.join(", ")
+    );
+    for (i, r) in rows.iter().enumerate() {
+        let _ = writeln!(inst, "    letI : {root}.{} := ⟨r.f{i}⟩", ext_class(&r.key));
+    }
+    let defs: Vec<String> = rows.iter().map(|r| def(r)).collect();
+    let _ = writeln!(inst, "    ⟨{}⟩", defs.join(", "));
+    for (i, r) in rows.iter().enumerate() {
+        let _ = writeln!(
+            inst,
+            "instance {adj}: {root}.{} := ⟨(group{n} {DEPTH}).f{i}⟩",
+            ext_class(&r.key)
+        );
+    }
+}
+
 /// The parameters of the Lean type `sig`, as that many `_`.
 fn blanks(sig: &str) -> String {
     " _".repeat(sig.matches('→').count())
@@ -140,14 +200,16 @@ impl Supply {
             .iter()
             .find(|m| m.name == e && m.sig == arrow)
             .map_or_else(|| self.own_or_stub(a, e, open), How::Model);
-        if how == How::Own {
+        if how == How::Own && !self.own.iter().any(|o| o == e) {
             self.own.push(e.to_owned());
         }
-        self.decided.insert(e.to_owned(), how);
+        self.decided.entry(e.to_owned()).or_insert(how);
         true
     }
 
-    /// The decision for a function the check has no model for.
+    /// The decision for a function the check has no model for. One that
+    /// reaches itself through pointers is supplied all the same: its group
+    /// is defined by recursion on the depth of such calls ([`Self::instances`]).
     fn own_or_stub(&mut self, a: &Analysis, e: &str, open: &mut Vec<String>) -> How {
         let Some(row) = a.rows.iter().find(|r| r.key == e) else {
             return How::Stub(format!("the check has no model of {e}"));
@@ -156,21 +218,71 @@ impl Supply {
             return How::Stub(format!("{e} is not emitted"));
         }
         open.push(e.to_owned());
-        // A definition that needs itself, directly or through another,
-        // cannot be an instance of its own class.
         let ok = row
             .res
             .exts
             .iter()
-            .all(|x| !open.contains(x) && self.provide(a, x, open));
+            .all(|x| open.contains(x) || self.provide(a, x, open));
         open.pop();
         if ok {
             How::Own
         } else {
-            How::Stub(format!(
-                "{e} reaches itself through a pointer, which the check does not follow"
-            ))
+            How::Stub(format!("{e} needs a function without a Lean type"))
         }
+    }
+
+    /// The functions supplied by their own definition, in groups that reach
+    /// each other through pointers, each group after the groups it needs.
+    fn groups(&self, a: &Analysis) -> Vec<Vec<String>> {
+        let deps = |e: &str| -> Vec<&String> {
+            a.rows
+                .iter()
+                .find(|r| r.key == e)
+                .map(|r| r.res.exts.iter().filter(|x| self.own.contains(x)).collect())
+                .unwrap_or_default()
+        };
+        let reach = |from: &str| -> BTreeSet<String> {
+            let mut seen = BTreeSet::new();
+            let mut todo = deps(from);
+            while let Some(x) = todo.pop() {
+                if seen.insert(x.clone()) {
+                    todo.extend(deps(x));
+                }
+            }
+            seen
+        };
+        let reaches: BTreeMap<&String, BTreeSet<String>> =
+            self.own.iter().map(|e| (e, reach(e))).collect();
+        let mut done: BTreeSet<String> = BTreeSet::new();
+        let mut out = Vec::new();
+        while done.len() < self.own.len() {
+            let before = done.len();
+            for e in &self.own {
+                if done.contains(e) {
+                    continue;
+                }
+                let Some(mine) = reaches.get(e) else {
+                    continue;
+                };
+                let group: Vec<String> = self
+                    .own
+                    .iter()
+                    .filter(|x| {
+                        *x == e
+                            || (mine.contains(*x) && reaches.get(*x).is_some_and(|r| r.contains(e)))
+                    })
+                    .cloned()
+                    .collect();
+                if mine.iter().all(|x| done.contains(x) || group.contains(x)) {
+                    done.extend(group.iter().cloned());
+                    out.push(group);
+                }
+            }
+            if done.len() == before {
+                break;
+            }
+        }
+        out
     }
 
     /// Everything the definition of `row` is given, with what the
@@ -232,19 +344,35 @@ impl Supply {
                 How::Own => {}
             }
         }
-        for e in &self.own {
-            let Some(r) = a.rows.iter().find(|r| r.key == *e) else {
-                continue;
+        for (n, group) in self.groups(a).into_iter().enumerate() {
+            let rows: Vec<&Row> = group
+                .iter()
+                .filter_map(|e| a.rows.iter().find(|r| r.key == *e))
+                .collect();
+            let adj = if rows.iter().any(|r| r.res.adjacency) {
+                "[Adjacency] "
+            } else {
+                ""
             };
-            let _ = writeln!(
-                inst,
-                "instance {}: {root}.{} := ⟨{root}.{}.{} {}⟩",
-                if r.res.adjacency { "[Adjacency] " } else { "" },
-                ext_class(e),
-                r.module,
-                names::ident(&r.name),
-                harness::FUEL
-            );
+            let def = |r: &Row| {
+                format!(
+                    "{root}.{}.{} {}",
+                    r.module,
+                    names::ident(&r.name),
+                    harness::FUEL
+                )
+            };
+            match rows.as_slice() {
+                [r] if !r.res.exts.contains(&r.key) => {
+                    let _ = writeln!(
+                        inst,
+                        "instance {adj}: {root}.{} := ⟨{}⟩",
+                        ext_class(&r.key),
+                        def(r)
+                    );
+                }
+                _ => group_instances(&mut inst, root, a, n, adj, &rows, &def),
+            }
         }
         inst
     }

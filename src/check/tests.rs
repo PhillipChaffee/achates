@@ -84,10 +84,28 @@ pub(super) fn run_with(
     count: usize,
     tamper: Option<&check::Tamper>,
 ) -> Result<Report, String> {
+    run_files(tag, files, &[], given, functions, count, tamper)
+}
+
+/// Runs the check on the first of `files` and the files `more`, with the
+/// files `given` emitted beside them and not checked.
+pub(super) fn run_files(
+    tag: &str,
+    files: &Files,
+    more: &[&str],
+    given: &[&str],
+    functions: &[&str],
+    count: usize,
+    tamper: Option<&check::Tamper>,
+) -> Result<Report, String> {
     let go = || -> Result<Report> {
-        let dir = fixture_dir(tag, files, given)?;
+        let units: Vec<&str> = more.iter().chain(given).copied().collect();
+        let dir = fixture_dir(tag, files, &units)?;
         let entries = compdb::load(&dir.join("compile_commands.json"))?;
         let mut picked = compdb::select(&entries, files.first().map_or("", |f| f.0))?;
+        for m in more {
+            picked.extend(compdb::select(&entries, m)?);
+        }
         let mut beside = Vec::new();
         for g in given {
             for e in compdb::select(&entries, g)? {

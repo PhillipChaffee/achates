@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use anyhow::{Context as _, Result};
 
-use super::tests::{Files, result, run, run_with};
+use super::tests::{Files, result, run, run_files, run_with};
 use crate::check::{Report, Status};
 
 const STREAM: &Files = &[
@@ -152,4 +152,90 @@ fn a_function_of_a_file_given_beside_is_its_emitted_definition() {
         "{}",
         r.summary()
     );
+}
+
+const THROUGH: &Files = &[
+    (
+        "reader.c",
+        include_str!("../../tests/fixtures/check_through/reader.c"),
+    ),
+    (
+        "window.c",
+        include_str!("../../tests/fixtures/check_through/window.c"),
+    ),
+    (
+        "stream.h",
+        include_str!("../../tests/fixtures/check_through/stream.h"),
+    ),
+    (
+        "link.rsp",
+        include_str!("../../tests/fixtures/check_through/link.rsp"),
+    ),
+    (
+        "support.c",
+        include_str!("../../tests/fixtures/check_stream/support.c"),
+    ),
+    (
+        "misc/bstr.h",
+        include_str!("../../tests/fixtures/check_stream/misc/bstr.h"),
+    ),
+    (
+        "ta/ta.h",
+        include_str!("../../tests/fixtures/check_stream/ta/ta.h"),
+    ),
+    (
+        "common/msg.h",
+        include_str!("../../tests/fixtures/check_stream/common/msg.h"),
+    ),
+];
+
+#[test]
+fn callbacks_are_reached_through_a_function_of_another_file() {
+    // `window.c` stores its callbacks in the stream; `reader.c` calls them.
+    // `stream_read_some` is also called on streams of `window.c`, whose
+    // `fill_buffer` reaches itself through `stream_read_some`.
+    let r = match run_files(
+        "stream-through",
+        THROUGH,
+        &["window.c"],
+        &[],
+        &["stream_read_some", "stream_size", "window_open"],
+        200,
+        None,
+    ) {
+        Ok(r) => r,
+        Err(e) => panic!("{e}"),
+    };
+    let summary = r.summary();
+    for name in ["stream_read_some", "stream_size"] {
+        let f = r
+            .functions
+            .iter()
+            .find(|f| {
+                f.function == name && f.via.as_deref().is_some_and(|v| v.ends_with("window.c"))
+            })
+            .unwrap_or_else(|| panic!("no call of {name} on a stream of window.c:\n{summary}"));
+        assert_eq!(f.status, Status::CheckedSensitive, "{name}:\n{summary}");
+        assert!(f.compared > f.inputs / 4, "{name}: {f:?}");
+        assert!(
+            f.stops.iter().all(|s| !s.contains("reaches itself")),
+            "{:?}",
+            f.stops
+        );
+        let survivors = f.mutants.as_ref().map_or(0, |m| m.survivors.len());
+        assert!(
+            f.mutants.as_ref().is_some_and(|m| m
+                .survivors
+                .iter()
+                .all(|s| s.function.starts_with("window_"))),
+            "bugs are planted in the callbacks ({survivors} survived)"
+        );
+    }
+    assert!(
+        summary.contains("Calls on a stream of another file by status (2 in all)"),
+        "{summary}"
+    );
+    let open = result(&r, "window_open");
+    assert_eq!(open.via, None);
+    assert_eq!(open.status, Status::CheckedSensitive, "{summary}");
 }

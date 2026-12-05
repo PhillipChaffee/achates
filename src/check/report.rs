@@ -97,6 +97,10 @@ pub(crate) struct FnResult {
     pub(crate) file: String,
     pub(crate) line: u64,
     pub(crate) origin: Origin,
+    /// The file whose streams, with that file's callbacks, the function
+    /// was called on; none when it was given its own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) via: Option<String>,
     pub(crate) lean: Option<String>,
     pub(crate) status: Status,
     pub(crate) reasons: Vec<String>,
@@ -136,6 +140,7 @@ impl FnResult {
             file: row.file.clone(),
             line: row.line,
             origin: row.origin,
+            via: None,
             lean: emitted(row)
                 .then(|| format!("{root}.{}.{}", row.module, names::ident(&row.name))),
             status: Status::NotCheckable,
@@ -188,10 +193,14 @@ fn percent(part: usize, whole: usize) -> String {
 fn line(o: &mut String, f: &FnResult) {
     let _ = write!(
         o,
-        "{}:{} {}: {}",
+        "{}:{} {}{}: {}",
         f.file,
         f.line,
         f.function,
+        f.via
+            .as_ref()
+            .map(|v| format!(" on a stream of {v}"))
+            .unwrap_or_default(),
         f.status.label()
     );
     match f.status {
@@ -276,16 +285,33 @@ impl Report {
         for f in &self.functions {
             line(&mut o, f);
         }
-        for (title, pick) in [("Selected", true), ("Header", false)] {
+        for (title, pick) in [
+            ("Selected", Some(true)),
+            ("Header", Some(false)),
+            ("", None),
+        ] {
             let fs: Vec<&FnResult> = self
                 .functions
                 .iter()
-                .filter(|f| selected(f.origin) == pick)
+                .filter(|f| {
+                    pick.map_or_else(
+                        || f.via.is_some(),
+                        |p| f.via.is_none() && selected(f.origin) == p,
+                    )
+                })
                 .collect();
             if fs.is_empty() {
                 continue;
             }
-            let _ = writeln!(o, "\n{title} functions by status ({} in all):", fs.len());
+            let _ = if pick.is_some() {
+                writeln!(o, "\n{title} functions by status ({} in all):", fs.len())
+            } else {
+                writeln!(
+                    o,
+                    "\nCalls on a stream of another file by status ({} in all):",
+                    fs.len()
+                )
+            };
             for s in Status::ALL {
                 let n = fs.iter().filter(|f| f.status == s).count();
                 let _ = writeln!(o, "  {n:>4}  {}", s.label());
