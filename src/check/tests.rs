@@ -280,7 +280,8 @@ fn shapes() -> &'static Report {
     }
 }
 
-const SUPPORTED: [&str; 18] = [
+const SUPPORTED: [&str; 19] = [
+    "mode_level",
     "bstr_size",
     "bstr_rest",
     "c_length",
@@ -301,7 +302,7 @@ const SUPPORTED: [&str; 18] = [
     "block_via",
 ];
 
-const REFUSED: [(&str, &str); 15] = [
+const REFUSED: [(&str, &str); 16] = [
     ("pick_fn", "result type: a function pointer"),
     ("make_num", "result type: union num: a union"),
     (
@@ -347,6 +348,10 @@ const REFUSED: [(&str, &str); 15] = [
         "parameter type: ptr<ptr<int:i32>>: a pointer to a pointer that the function reads or passes on",
     ),
     ("copy_name", "needs external strcpy"),
+    (
+        "flag_on",
+        "parameter type: struct flags: has an anonymous member or a bit-field",
+    ),
 ];
 
 #[test]
@@ -383,7 +388,7 @@ fn each_refused_shape_of_argument_has_its_reason() {
             .any(|w| w.starts_with("variadic arguments:")),
         "{variadic:?}"
     );
-    assert_eq!(result(r, "flag_on").status, Status::NotEmitted);
+    assert_eq!(result(r, "offset_of_b").status, Status::NotEmitted);
 }
 
 #[test]

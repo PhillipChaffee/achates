@@ -134,3 +134,87 @@ impl FnEmitter<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{arith, compare, fits, result, wrap};
+    use crate::ir::BinOp;
+    use crate::types::{IntKind, IntType};
+
+    const fn int(bits: u32, signed: bool) -> IntType {
+        IntType {
+            kind: if signed { IntKind::Int } else { IntKind::UInt },
+            bits,
+            signed,
+        }
+    }
+
+    #[test]
+    fn a_value_fits_only_inside_the_range_of_its_type() {
+        assert_eq!(fits(127, int(8, true)), Some(127));
+        assert_eq!(fits(128, int(8, true)), None);
+        assert_eq!(fits(-128, int(8, true)), Some(-128));
+        assert_eq!(fits(255, int(8, false)), Some(255));
+        assert_eq!(fits(-1, int(8, false)), None);
+    }
+
+    #[test]
+    fn a_conversion_reduces_modulo_the_width() {
+        assert_eq!(wrap(300, int(8, false)), 44);
+        assert_eq!(wrap(-1, int(8, false)), 255);
+        assert_eq!(wrap(200, int(8, true)), -56);
+        assert_eq!(wrap(-200, int(8, true)), 56);
+    }
+
+    #[test]
+    fn signed_overflow_has_no_value_and_unsigned_wraps() {
+        let (s, u) = (int(32, true), int(32, false));
+        assert_eq!(result(1 << 31, s), None);
+        assert_eq!(result(1 << 32, u), Some(0));
+        assert_eq!(arith(BinOp::Add, i128::from(i32::MAX), 1, s, 0), None);
+        assert_eq!(arith(BinOp::Sub, 5, 6, u, 0), Some(0xffff_ffff));
+        assert_eq!(arith(BinOp::Mul, 1 << 20, 1 << 20, s, 0), None);
+        assert_eq!(arith(BinOp::Mul, i128::MAX, 2, s, 0), None);
+    }
+
+    #[test]
+    fn division_is_undefined_by_zero_and_for_the_least_value_by_minus_one() {
+        let s = int(32, true);
+        let min = i128::from(i32::MIN);
+        assert_eq!(arith(BinOp::Div, 7, -2, s, 0), Some(-3));
+        assert_eq!(arith(BinOp::Rem, -7, 2, s, 0), Some(-1));
+        assert_eq!(arith(BinOp::Div, 7, 0, s, 0), None);
+        assert_eq!(arith(BinOp::Rem, 7, 0, s, 0), None);
+        assert_eq!(arith(BinOp::Div, min, -1, s, 0), None);
+        assert_eq!(arith(BinOp::Rem, min, -1, s, 0), None);
+    }
+
+    #[test]
+    fn a_shift_needs_a_count_below_the_width_and_a_left_operand_that_fits() {
+        let s = int(32, true);
+        assert_eq!(arith(BinOp::Shl, 3, 0, s, 4), Some(48));
+        assert_eq!(arith(BinOp::Shl, 3, 0, s, 32), None);
+        assert_eq!(arith(BinOp::Shl, 3, 0, s, -1), None);
+        assert_eq!(arith(BinOp::Shl, -3, 0, s, 1), None);
+        assert_eq!(arith(BinOp::Shl, 1, 0, s, 31), None);
+        assert_eq!(arith(BinOp::Shl, 1, 0, int(32, false), 31), Some(1 << 31));
+        assert_eq!(arith(BinOp::Shr, -16, 0, s, 2), Some(-4));
+        assert_eq!(arith(BinOp::Shr, 16, 0, s, 32), None);
+    }
+
+    #[test]
+    fn bit_operations_and_comparisons() {
+        let s = int(32, true);
+        assert_eq!(arith(BinOp::BitAnd, 12, 10, s, 0), Some(8));
+        assert_eq!(arith(BinOp::BitOr, 12, 10, s, 0), Some(14));
+        assert_eq!(arith(BinOp::BitXor, 12, 10, s, 0), Some(6));
+        assert_eq!(arith(BinOp::Lt, 1, 2, s, 0), None);
+        assert_eq!(compare(BinOp::Lt, 1, 2), Some(true));
+        assert_eq!(compare(BinOp::Gt, 1, 2), Some(false));
+        assert_eq!(compare(BinOp::Le, 2, 2), Some(true));
+        assert_eq!(compare(BinOp::Ge, 1, 2), Some(false));
+        assert_eq!(compare(BinOp::Eq, 2, 2), Some(true));
+        assert_eq!(compare(BinOp::Ne, 2, 2), Some(false));
+        assert_eq!(compare(BinOp::Add, 2, 2), None);
+    }
+}

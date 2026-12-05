@@ -178,9 +178,14 @@ int scalar_member_braces(void) {
 const int shared_limits[3] = {3, 5, 8};
 
 /* An object whose initialiser names, before its definition, an object that
- * cannot be emitted cannot be emitted either. */
+ * cannot be emitted cannot be emitted either, whichever of the two is
+ * reached first, and neither can an object that names it in turn. */
 extern int *const late_bad;
+int *const *const early_names_bad = &late_bad;
+int *const *const *const early_names_early = &early_names_bad;
 int *const *const names_bad = &late_bad;
 int *const late_bad = &only_extern;
+
+int use_early_names(void) { return ***early_names_early; }
 
 int use_names_bad(void) { return **names_bad; }

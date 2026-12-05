@@ -45,3 +45,9 @@ The equality theorems between the emitted `misc/` and the rmpv port's Aeneas
 output, their generator (`achates equiv`) and the measured proof rate are
 described in [docs/equiv-report.md](docs/equiv-report.md); the bridge Lake
 project is `equiv/`.
+
+The second target is mpv's `stream/`: `pilot/stream/` holds the emitted
+Lean, `make check-stream` checks it against the compiled C, and
+`pilot/stream-checks/` drives a live `struct stream` on both sides. What
+is emitted, what is not and why is in
+[docs/pilot-stream.md](docs/pilot-stream.md).

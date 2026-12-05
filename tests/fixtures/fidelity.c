@@ -805,11 +805,33 @@ static int origin_kind(int v) {
     }
     return 0;
 }
+static int operator_kind(int v) {
+    switch (v) {
+    case (17 % 5) ^ 8:
+        return 1;
+    case (0xff & 0x30) >> 2:
+        return 2;
+    case ~5 + (3 <= 3) + (4 >= 5) + (1 != 2) + (2 == 2) + (1 < 0):
+        return 3;
+    case (0 && 9) + (5 || 0) + (2 && 0) + (0 || 7) + 60:
+        return 4;
+    case 0 ? 1 : +70 - 1:
+        return 5;
+    case 5u - 6u == 0xffffffffu ? 80 : 81:
+        return 6;
+    case __extension__ 90:
+        return 7;
+    }
+    return 0;
+}
 ll t_case_constant_expressions(void) {
     static const int probes[] = {4, 16, 9, -11, 40, 'b', 33, 46, 8, 0, 5};
     ll r = 0;
     for (size_t i = 0; i < sizeof probes / sizeof probes[0]; i++)
         r = r * 8 + origin_kind(probes[i]);
+    static const int more[] = {10, 12, -3, 62, 69, 80, 90, 81, 1};
+    for (size_t i = 0; i < sizeof more / sizeof more[0]; i++)
+        r = r * 8 + operator_kind(more[i]);
     return r;
 }
 

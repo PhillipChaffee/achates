@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::clang;
 use crate::compdb::{self, Entry, normalize};
 use crate::convert::{Unit, kind, raw_function_refs, tags_in, text};
-use crate::ir::{Function, Origin, RecordDef, TranslationUnit};
+use crate::ir::{Function, Global, Origin, RecordDef, TranslationUnit};
 use crate::probe;
 use crate::scan;
 use crate::target;
@@ -157,6 +157,49 @@ fn underlying(
     })
 }
 
+/// The globals the unit needs: those its functions name, those their
+/// initialisers name in turn, and every one the main file defines with
+/// external linkage. Adds the record and enum types they use.
+fn global_closure(
+    unit: &mut Unit<'_>,
+    decls: &[Value],
+    is_main: &dyn Fn(&str) -> bool,
+    mut todo: BTreeSet<String>,
+    record_keys: &mut BTreeSet<(RecordKind, TagName)>,
+    enum_names: &mut BTreeSet<TagName>,
+) -> BTreeMap<String, Global> {
+    // A variable the main file defines with external linkage belongs to the
+    // program whether or not a function of this file names it: another file
+    // may.
+    todo.extend(
+        decls
+            .iter()
+            .filter(|d| {
+                kind(d) == "VarDecl"
+                    && text(d, "storageClass").is_none()
+                    && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
+            })
+            .filter_map(|d| text(d, "name").map(str::to_owned)),
+    );
+    let mut globals = BTreeMap::new();
+    while let Some(name) = todo.pop_first() {
+        if globals.contains_key(&name) {
+            continue;
+        }
+        if let Some((g, named)) = unit.global(&name, is_main) {
+            tags_in(&g.ty, record_keys, enum_names);
+            if let Some(init) = &g.init {
+                for t in scan::types_of_expr(init) {
+                    tags_in(t, record_keys, enum_names);
+                }
+            }
+            todo.extend(named);
+            globals.insert(name, g);
+        }
+    }
+    globals
+}
+
 pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
     let args = compdb::clang_args(entry)?;
     let target = target::query(entry, &args)?;
@@ -206,36 +249,15 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
         functions.push(unit.function(h, origin, file));
     }
 
-    let (mut record_keys, mut enum_names, mut todo) = used_names(&functions);
-    // A variable the main file defines with external linkage belongs to the
-    // program whether or not a function of this file names it: another file
-    // may.
-    todo.extend(
-        raw.decls
-            .iter()
-            .filter(|d| {
-                kind(d) == "VarDecl"
-                    && text(d, "storageClass").is_none()
-                    && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
-            })
-            .filter_map(|d| text(d, "name").map(str::to_owned)),
+    let (mut record_keys, mut enum_names, todo) = used_names(&functions);
+    let globals = global_closure(
+        &mut unit,
+        &raw.decls,
+        &is_main,
+        todo,
+        &mut record_keys,
+        &mut enum_names,
     );
-    let mut globals = BTreeMap::new();
-    while let Some(name) = todo.pop_first() {
-        if globals.contains_key(&name) {
-            continue;
-        }
-        if let Some((g, named)) = unit.global(&name, &is_main) {
-            tags_in(&g.ty, &mut record_keys, &mut enum_names);
-            if let Some(init) = &g.init {
-                for t in scan::types_of_expr(init) {
-                    tags_in(t, &mut record_keys, &mut enum_names);
-                }
-            }
-            todo.extend(named);
-            globals.insert(name, g);
-        }
-    }
     let records = record_closure(&mut unit, record_keys, &mut enum_names);
     let mut enum_types = enum_types;
     let unnamed = unnamed_enum_members(&records, &enum_names);
