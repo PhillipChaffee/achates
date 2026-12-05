@@ -386,7 +386,8 @@ theorem bstrAt_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr}
 `host_call`, a step of the struct tier (`struct_step`): where the C side's
 next step is a call of a callee the theorem takes a contract for, at a
 known memory, and the Rust side's is a call of the world's, the two go on
-from answers the contract relates (`host_step`). The C side's `ub` agrees
+from answers the contract relates (`host_step`, or `host_step_last` where
+the C side returns the call's answer). The C side's `ub` agrees
 with anything, and its stop with the world's failure. The answers are
 named and taken apart, and every fact the C side read before the call is
 carried to the memory after it, which the contract says is `Unchanged`. -/
@@ -405,9 +406,27 @@ theorem host_step {α β γ δ : Type} {R : α → Mem → β → Prop} {Q : γ 
   · rw [hc, hr, except_bind_error, result_bind_fail]
     exact .inr (.inr ⟨e, rfl, hs, f, rfl⟩)
 
+/-- `host_step` where the call is the C side's last step, whose answer the
+C side returns (`let r ← f ..; return r`, which `simp` leaves as the call
+alone). -/
+theorem host_step_last {α β δ : Type} {R : α → Mem → β → Prop} {Q : α → Mem → δ → Prop}
+    {act : M α} {m0 : Mem} {rc : Aeneas.Std.Result β} {L : β → Aeneas.Std.Result δ}
+    (h : Equal R (fun _ => act) m0 rc)
+    (hok : ∀ a m1 b, R a m1 b → Agree Q (.ok (a, m1)) (L b)) :
+    Agree Q (act.run m0) (rc >>= L) := by
+  rcases equal_cases h with ⟨a, m1, hc, b, hr, hR⟩ | ⟨s, hc⟩ | ⟨e, hc, hs, f, hr⟩
+  · rw [hc, hr, result_bind_ok]
+    exact hok a m1 b hR
+  · rw [hc]
+    exact .inr (.inl ⟨_, rfl, trivial⟩)
+  · rw [hc, hr, result_bind_fail]
+    exact .inr (.inr ⟨e, rfl, hs, f, rfl⟩)
+
 -- A method that changes the world returns its result and the new world as
--- a pair, which the port's code takes apart with Aeneas's `uncurry`.
-attribute [equiv_unfold] Aeneas.Std.uncurry_apply_pair
+-- a pair, which the port's code takes apart with Aeneas's `uncurry`; and a
+-- function that ends a backend's handle takes it out of the stream first
+-- (`core.mem.replace`, `close_f` of `stream_lavf.c`).
+attribute [equiv_unfold] Aeneas.Std.uncurry_apply_pair Aeneas.Std.core.mem.replace
 
 open Lean Elab Tactic Meta
 
@@ -433,7 +452,7 @@ the contract's premises that are no value of the call (a region and its
 room) are hypotheses. The goal of the answers; throws where `d` is no
 contract of the goal's call. -/
 def applyContract (g : MVarId) (d : LocalDecl) : MetaM MVarId := do
-  let gs ← g.apply (mkConst ``host_step)
+  let gs ← try g.apply (mkConst ``host_step) catch _ => g.apply (mkConst ``host_step_last)
   let (xs, _, body) ← forallMetaTelescopeReducing d.type
   unless body.isAppOfArity ``Equiv.Equal 6 do throwError "not a contract"
   let some hg ← gs.findM? fun x => return (← x.getType).isAppOf ``Equiv.Equal
