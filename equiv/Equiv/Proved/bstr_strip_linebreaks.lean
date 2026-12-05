@@ -20,17 +20,17 @@ namespace Equiv.Gen
 
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_endswith0`, for the proof of `bstr_strip_linebreaks`. -/
-theorem bstr_strip_linebreaks.callee_bstr_endswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Ptr) (s_suffix : Aeneas.Std.Slice Aeneas.Std.U8) (h_suffix : Equiv.IsCStr m suffix s_suffix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_endswith0 fuel str suffix) m (rmpv_misc.bstr.bstr_endswith0 s_str s_suffix) := by
+theorem bstr_strip_linebreaks.callee_bstr_endswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Ptr) (s_suffix : Aeneas.Std.Slice Aeneas.Std.U8) (h_suffix : Equiv.IsCStr m suffix s_suffix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_endswith0 fuel str suffix) m (rmpv_misc.bstr.bstr_endswith0 s_str s_suffix) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_endswith, Misc.Misc.Bstr_h.bstr_endswith0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_endswith, rmpv_misc.bstr.bstr_endswith0, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `bstr_strip_linebreaks`. -/
-theorem bstr_strip_linebreaks.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+theorem bstr_strip_linebreaks.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_strip_linebreaks` and `rmpv_misc.bstr.bstr_strip_linebreaks`. Shape: bstr arguments, bstr view result. -/
-theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) :
+theorem bstr_strip_linebreaks (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
       (fun fuel => Misc.Misc.Bstr_c.bstr_strip_linebreaks fuel str) m
       (rmpv_misc.bstr.bstr_strip_linebreaks s_str) := by

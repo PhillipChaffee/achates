@@ -25,17 +25,17 @@ theorem bstr_find0.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aenea
 
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `bstr_find0`. -/
-theorem bstr_find0.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+theorem bstr_find0.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_startswith`, for the proof of `bstr_find0`. -/
-theorem bstr_find0.callee_bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
+theorem bstr_find0.callee_bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
 
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_find`, for the proof of `bstr_find0`. -/
-theorem bstr_find0.callee_bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Agg) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsBstr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_find fuel haystack needle) m (rmpv_misc.bstr.bstr_find s_haystack s_needle) := by
+theorem bstr_find0.callee_bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Agg) (s_needle : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_needle : Equiv.IsBstr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_find fuel haystack needle) m (rmpv_misc.bstr.bstr_find s_haystack s_needle) := by
   have h_bstr_splice := @bstr_find0.callee_bstr_splice
   have h_bstr_startswith := @bstr_find0.callee_bstr_startswith
   bstr_cases h_haystack
@@ -51,7 +51,7 @@ theorem bstr_find0.callee_bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (
 
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_h.bstr_find0` and `rmpv_misc.bstr.bstr_find0`. Shape: C string and bstr arguments, scalar result. -/
-theorem bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : Aeneas.Std.Slice Aeneas.Std.U8) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) :
+theorem bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
       (fun fuel => Misc.Misc.Bstr_h.bstr_find0 fuel haystack needle) m
       (rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by

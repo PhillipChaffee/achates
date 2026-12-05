@@ -20,7 +20,7 @@ namespace Equiv.Gen
 
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Bstr_h.bstr_equals` and `rmpv_misc.bstr.bstr_equals`. Shape: bstr arguments, scalar result. -/
-theorem bstr_equals [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsBstr m str2 s_str2) :
+theorem bstr_equals [Achates.Adjacency] (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str2 : Equiv.IsBstr m str2 s_str2) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
       (fun fuel => Misc.Misc.Bstr_h.bstr_equals fuel str1 str2) m
       (rmpv_misc.bstr.bstr_equals s_str1 s_str2) := by

@@ -39,7 +39,7 @@ because their Lake packages share names (both of `misc`'s are called
 | `Equiv/LoopCStr.lean`, `LoopLibc.lean`, `LoopWalk.lean` | Loop tier: `strchr`, `memchr` and pointer difference, walks over C strings |
 | `Equiv/LoopTactic.lean` | The loop tier's script (`loop_rule`, `call_step`, `split_contra`) and `equiv_tier3` |
 | `Equiv/Enum.lean` | The enumeration tier `equiv_enum`: a function of one 8-bit argument, on each of its 256 values |
-| `Equiv/Struct.lean` | A C struct in memory against a Rust struct, member by member (`FieldIs`, `BitsAre`, `CStrField`, `OptCStrField`, `BytesField`), `UnchangedBut` (memory unchanged but for a struct's bytes), and the struct tier `equiv_struct` |
+| `Equiv/Struct.lean` | A C struct in memory against a Rust struct, member by member (`FieldIs`, `BitsAre`, `CStrField`, `OptCStrField`, `BytesField`), the apartness of a buffer from a struct (`ApartAt`, `FieldApart`), `UnchangedIn` (memory unchanged but for the bytes of some regions), and the struct tier `equiv_struct` |
 | `Equiv/Structs.lean` | Generated when some theorem takes a struct by pointer (only `stream/` has one now): the relation (`Rel_<tag>`) of each such C struct to its Rust struct, and the maps from the port's `*Fn` enums to C function pointers |
 | `Equiv/Proved/` | Generated: one module for each theorem some tier proved, with that tier's script and budget, and a check of its axioms |
 | `Equiv/Proved.lean` | Generated: imports every module of `Equiv/Proved/` |
@@ -74,7 +74,10 @@ relation's doc names the members it leaves out; a theorem holds whatever
 the C side keeps there. A function that only reads the struct is stated
 with the memory unchanged; one whose Rust side returns the struct with its
 result, with the memory unchanged but for the struct's bytes and the struct
-still related afterwards.
+still related afterwards. A `void *` buffer against a `&mut [u8]` is a
+region holding the slice's bytes, at least as long as the C length
+argument and apart from the struct; the theorem says the C side writes
+nowhere else and leaves there the bytes of the slice Rust gives back.
 
 ## Setting up
 

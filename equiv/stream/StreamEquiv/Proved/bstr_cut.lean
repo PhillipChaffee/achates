@@ -23,7 +23,7 @@ namespace Equiv.StreamGen
 
 set_option maxHeartbeats 1000000 in
 /-- `Stream.Misc.Bstr_h.bstr_cut` and `rmpv_stream.rmpv_misc.bstr.bstr_cut`. Shape: bstr and scalar arguments, bstr view result. -/
-theorem bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) :
+theorem bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
       (fun fuel => Stream.Misc.Bstr_h.bstr_cut fuel str n) m
       (rmpv_stream.rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by

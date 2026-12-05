@@ -20,7 +20,7 @@ namespace Equiv.Gen
 
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Codepoint_width_c.is_valid_partial_sequence` and `rmpv_misc.codepoint_width.is_valid_partial_sequence`. Shape: bstr arguments, scalar result. -/
-theorem is_valid_partial_sequence (m : Achates.Mem) (seq : Achates.Agg) (s_seq : Aeneas.Std.Slice Aeneas.Std.U8) (h_seq : Equiv.IsBstr m seq s_seq) :
+theorem is_valid_partial_sequence (m : Achates.Mem) (seq : Achates.Agg) (s_seq : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_seq : Equiv.IsBstr m seq s_seq) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
       (fun fuel => Misc.Misc.Codepoint_width_c.is_valid_partial_sequence fuel seq) m
       (rmpv_misc.codepoint_width.is_valid_partial_sequence s_seq) := by

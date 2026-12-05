@@ -20,7 +20,7 @@ namespace Equiv.Gen
 
 set_option maxHeartbeats 1000000 in
 /-- `Misc.Misc.Path_utils_c.mp_path_is_absolute` and `rmpv_misc.path_utils.mp_path_is_absolute`. Shape: bstr arguments, scalar result. -/
-theorem mp_path_is_absolute (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (path : Achates.Agg) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsBstr m path s_path) :
+theorem mp_path_is_absolute (m : Achates.Mem) (h_statics : Equiv.StaticsReady m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
       (fun fuel => Misc.Misc.Path_utils_c.mp_path_is_absolute fuel path) m
       (rmpv_misc.path_utils.mp_path_is_absolute s_path) := by

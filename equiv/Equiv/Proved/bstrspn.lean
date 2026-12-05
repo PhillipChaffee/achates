@@ -20,7 +20,7 @@ namespace Equiv.Gen
 
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstrspn` and `rmpv_misc.bstr.bstrspn`. Shape: C string and bstr arguments, scalar result. -/
-theorem bstrspn (m : Achates.Mem) (str : Achates.Agg) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsBstr m str s_str) (accept : Achates.Ptr) (s_accept : Aeneas.Std.Slice Aeneas.Std.U8) (h_accept : Equiv.IsCStr m accept s_accept) :
+theorem bstrspn (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (accept : Achates.Ptr) (s_accept : Aeneas.Std.Slice Aeneas.Std.U8) (h_accept : Equiv.IsCStr m accept s_accept) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
       (fun fuel => Misc.Misc.Bstr_c.bstrspn fuel str accept) m
       (rmpv_misc.bstr.bstrspn s_str s_accept) := by

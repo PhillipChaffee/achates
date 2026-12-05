@@ -123,6 +123,20 @@ pub(crate) struct Port<'a> {
     /// The C function, by its Lean name, that the naming rule pairs with
     /// each Rust function, by the Rust function's full name.
     pub(crate) c_of: &'a BTreeMap<String, String>,
+    /// The names the emitted C gives the functions whose address it takes
+    /// (`Ptr.fn "<name>"`).
+    pub(crate) addressed: &'a BTreeSet<String>,
+}
+
+/// The name the emitted C gives the address of the C function `lean`:
+/// its module and name for a `static` function, its bare name otherwise;
+/// none when the C side never takes its address.
+fn fn_pointer<'a>(lean: &'a str, addressed: &BTreeSet<String>) -> Option<&'a str> {
+    let in_module = lean.split_once('.').map(|(_, rest)| rest)?;
+    let bare = lean.rsplit('.').next()?;
+    [in_module, bare]
+        .into_iter()
+        .find(|k| addressed.contains(*k))
 }
 
 /// The relation of one record and one Rust struct.
@@ -130,6 +144,11 @@ pub(crate) struct Port<'a> {
 pub(crate) struct Relation {
     /// Its name, inside the selection's namespace.
     pub(crate) name: String,
+    /// The name of the predicate that says a region shares no byte with
+    /// the struct and the regions its members point to, as the relation
+    /// relates them (`Apart_<tag>`).
+    pub(crate) apart: String,
+    /// The text of both definitions.
     pub(crate) text: String,
     /// The maps of function pointers it uses, by name, with their text.
     pub(crate) maps: BTreeMap<String, String>,
@@ -289,7 +308,9 @@ fn fn_map(port: &Port<'_>, ty: &str) -> Result<(String, String), String> {
             let c = dispatched(port, ty, v)
                 .and_then(|f| port.c_of.get(&f))
                 .ok_or_else(|| format!("no C function for `{ty}.{v}`"))?;
-            format!(".fn \"{c}\"")
+            let key = fn_pointer(c, port.addressed)
+                .ok_or_else(|| format!("the C side never takes the address of `{c}`"))?;
+            format!(".fn \"{key}\"")
         };
         let _ = write!(arms, "\n  | .{v} => {target}");
     }
@@ -338,50 +359,75 @@ fn char_ptr(ty: &str) -> Option<bool> {
     }
 }
 
-/// The fact for one member, at the field `field` of type `rty`, and the
-/// map of function pointers it uses; or why the member is left out.
-fn fact(
-    member: &Member,
-    field: &str,
-    rty: &str,
-    port: &Port<'_>,
-) -> Result<(String, Option<(String, String)>), String> {
+/// What the relation says of one member.
+struct Fact {
+    text: String,
+    /// The map of function pointers it uses, by name, with its text.
+    map: Option<(String, String)>,
+    /// For a pointer to memory, that the region it points to shares no
+    /// byte with the `k` bytes at `q`.
+    apart: Option<String>,
+}
+
+impl Fact {
+    fn plain(text: String) -> Self {
+        Self {
+            text,
+            map: None,
+            apart: None,
+        }
+    }
+}
+
+/// The fact for one member, at the field `field` of type `rty`; or why
+/// the member is left out.
+fn fact(member: &Member, field: &str, rty: &str, port: &Port<'_>) -> Result<Fact, String> {
     let (ty, o, v) = (unqualified(&member.ty), member.byte, format!("v.{field}"));
     let mismatch = || format!("`{}` ↔ `{rty}`", member.ty);
     if let Some((shift, width)) = member.bits {
         return match (ty, rty) {
-            ("_Bool:u8", "Bool") => Ok((
-                format!("Equiv.BitsAre m p {o} {shift} {width} {v}.toNat"),
-                None,
-            )),
+            ("_Bool:u8", "Bool") => Ok(Fact::plain(format!(
+                "Equiv.BitsAre m p {o} {shift} {width} {v}.toNat"
+            ))),
             _ => Err(format!("bit-field {}", mismatch())),
         };
     }
     if let Some(lean) = int_type(ty).filter(|l| rty == format!("Std.{l}")) {
-        return Ok((
-            format!("Equiv.FieldIs m p {o} Achates.{lean} ⟨{v}.bv⟩"),
-            None,
-        ));
+        return Ok(Fact::plain(format!(
+            "Equiv.FieldIs m p {o} Achates.{lean} ⟨{v}.bv⟩"
+        )));
     }
-    let text = match (ty, char_ptr(ty), rty) {
-        ("_Bool:u8", _, "Bool") => format!("Equiv.FieldIs m p {o} Bool {v}"),
-        (_, Some(true), "alloc.vec.Vec Std.U8") => format!("Equiv.CStrField m p {o} {v}.val"),
-        (_, Some(true), "Option (alloc.vec.Vec Std.U8)") => {
-            format!("Equiv.OptCStrField m p {o} ({v}.map (·.val))")
+    let (text, len) = match (ty, char_ptr(ty), rty) {
+        ("_Bool:u8", _, "Bool") => {
+            return Ok(Fact::plain(format!("Equiv.FieldIs m p {o} Bool {v}")));
         }
-        (_, Some(false), "alloc.vec.Vec Std.U8") => {
-            format!("Equiv.BytesField m p {o} {v}.val")
-        }
+        (_, Some(true), "alloc.vec.Vec Std.U8") => (
+            format!("Equiv.CStrField m p {o} {v}.val"),
+            format!("({v}.val.length + 1)"),
+        ),
+        (_, Some(true), "Option (alloc.vec.Vec Std.U8)") => (
+            format!("Equiv.OptCStrField m p {o} ({v}.map (·.val))"),
+            format!("(Equiv.optLen ({v}.map (·.val)))"),
+        ),
+        (_, Some(false), "alloc.vec.Vec Std.U8") => (
+            format!("Equiv.BytesField m p {o} {v}.val"),
+            format!("{v}.val.length"),
+        ),
         (t, _, e) if t.starts_with("ptr<fn(") => {
             let (name, map) = fn_map(port, e)?;
-            return Ok((
-                format!("Equiv.FieldIs m p {o} Achates.Ptr ({name} {v})"),
-                Some((name, map)),
-            ));
+            return Ok(Fact {
+                text: format!("Equiv.FieldIs m p {o} Achates.Ptr ({name} {v})"),
+                map: Some((name, map)),
+                apart: None,
+            });
         }
         _ => return Err(mismatch()),
     };
-    Ok((text, None))
+    Ok(Fact {
+        text,
+        map: None,
+        apart: Some(format!("Equiv.FieldApart m p {o} {len} q k")),
+    })
 }
 
 /// The relation of `record` and the Rust struct `ty`, or why there is
@@ -390,6 +436,7 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
     let fields =
         fields(port.text, ty).ok_or_else(|| format!("no fields of `{ty}` in the Aeneas output"))?;
     let mut facts = Vec::new();
+    let mut aparts = vec![format!("Equiv.ApartAt p {} q k", record.size)];
     let mut left = Vec::new();
     let mut maps = BTreeMap::new();
     for m in &record.members {
@@ -400,9 +447,10 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
             .ok_or_else(|| "no Rust field of that name".to_owned())
             .and_then(|(f, rty)| fact(m, f, rty, port));
         match got {
-            Ok((f, map)) => {
-                facts.push(f);
-                maps.extend(map);
+            Ok(f) => {
+                facts.push(f.text);
+                maps.extend(f.map);
+                aparts.extend(f.apart);
             }
             Err(why) => left.push(format!("`{}` ({why})", m.name)),
         }
@@ -413,6 +461,7 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
         return Err(format!("no member relates: {}", left.join(", ")));
     }
     let name = format!("Rel_{}", record.tag);
+    let apart = format!("Apart_{}", record.tag);
     let left = if left.is_empty() {
         "It leaves out no member.".to_owned()
     } else {
@@ -430,11 +479,22 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
         "/-- `struct {}` at `p` in `m` and the Rust `{ty}` `v`: each member below,\n\
          read where clang puts it ({} bytes, aligned to {}), holds the C value of\n\
          the Rust field of the same name. {left} -/\n\
-         def {name} (m : Achates.Mem) (p : Achates.Ptr) (v : {}.{ty}) : Prop :=\n  {body}\n",
-        record.tag, record.size, record.align, port.root
+         def {name} (m : Achates.Mem) (p : Achates.Ptr) (v : {root}.{ty}) : Prop :=\n  {body}\n\n\
+         /-- The `k` bytes at `q` share no byte with the `struct {}` at `p`, nor\n\
+         with any region a member of it points to as `{name}` relates them: what\n\
+         Rust's borrow rules give a `&mut` next to the struct. -/\n\
+         def {apart} (m : Achates.Mem) (p : Achates.Ptr) (v : {root}.{ty}) (q : Achates.Ptr)\n    \
+         (k : Nat) : Prop :=\n  {}\n",
+        record.tag,
+        record.size,
+        record.align,
+        record.tag,
+        aparts.join(" ∧\n  "),
+        root = port.root
     );
     Ok(Relation {
         name,
+        apart,
         text,
         maps,
         size: record.size,
@@ -535,11 +595,13 @@ mod tests {
             .map(|d| (d.name.clone(), d))
             .collect();
         let c_of = BTreeMap::from([("k.m.add".to_owned(), "C.M_c.add".to_owned())]);
+        let addressed = BTreeSet::from(["M_c.add".to_owned()]);
         f(&Port {
             text: PORT,
             root: "k",
             defs: &defs,
             c_of: &c_of,
+            addressed: &addressed,
         })
     }
 
@@ -599,7 +661,15 @@ mod tests {
         }
         let map = &r.maps["fn_m_HookFn"];
         assert!(map.contains("def fn_m_HookFn : k.m.HookFn → Achates.Ptr"));
-        assert!(map.contains("| .Null => .null\n  | .Add => .fn \"C.M_c.add\""));
+        assert!(map.contains("| .Null => .null\n  | .Add => .fn \"M_c.add\""));
+    }
+
+    #[test]
+    fn a_function_pointer_by_the_name_the_emitted_c_gives_it() {
+        let addressed = BTreeSet::from(["S.S_c.fill".to_owned(), "read".to_owned()]);
+        assert_eq!(fn_pointer("S.S.S_c.fill", &addressed), Some("S.S_c.fill"));
+        assert_eq!(fn_pointer("S.S.S_c.read", &addressed), Some("read"));
+        assert_eq!(fn_pointer("S.S.S_c.seek", &addressed), None);
     }
 
     #[test]

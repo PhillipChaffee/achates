@@ -2,8 +2,8 @@
   {
     "c": "col_dup",
     "file": "../.mpv/stream/cookies.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.cookies.col_dup` in the Aeneas output",
+    "rust": "rmpv_stream.cookies.col_dup",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -21,8 +21,8 @@
   {
     "c": "parse_line",
     "file": "../.mpv/stream/cookies.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.cookies.parse_line` in the Aeneas output",
+    "rust": "rmpv_stream.cookies.parse_line",
+    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -37,8 +37,8 @@
   {
     "c": "load_cookies_from",
     "file": "../.mpv/stream/cookies.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.cookies.load_cookies_from` in the Aeneas output",
+    "rust": "rmpv_stream.cookies.load_cookies_from",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.s_close, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.s_close, bstr_xappend, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -56,8 +56,8 @@
   {
     "c": "cookies_lavf",
     "file": "../.mpv/stream/cookies.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.cookies.cookies_lavf` in the Aeneas output",
+    "rust": "rmpv_stream.cookies.cookies_lavf",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.s_close, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.s_close, bstr_xappend, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2, ta_talloc_asprintf_append_buffer)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -91,8 +91,8 @@
   {
     "c": "mp_icy_new",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.mp_icy_new` in the Aeneas output",
+    "rust": "rmpv_stream.network.mp_icy_new",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -110,24 +110,34 @@
   {
     "c": "mp_icy_reset",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.mp_icy_reset` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "rust": "rmpv_stream.network.mp_icy_reset",
+    "status": "generated",
+    "shape": "struct pointer arguments, no result, struct given back",
+    "preconditions": [
+      "`i` (`ptr<struct mp_icy>`) points to a struct whose members hold the fields of `v_i`, as `Equiv.StreamGen.Rel_mp_icy` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nm : Achates.Mem\ni : Achates.Ptr\nv_i : rmpv_stream.network.MpIcy\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nleft✝² : StateT.run (i.add 1 0) m = Except.ok (i, m)\nright✝² : StateT.run (Achates.Mem.load Achates.U64 i) m = Except.ok ({ bv := v_i.metaint.bv }, m)\nw✝¹ w✝ : Achates.Ptr\nleft✝¹ : StateT.run (i.add 1 8) m = Except.ok (w✝¹, m)\nright✝¹ : StateT.run (Achates.Mem.load Achates.U64 w✝¹) m = Except.ok ({ bv := v_i.data_read.bv }, m)\nleft✝ : StateT.run (i.add 1 4160) m = Except.ok (w✝, m)\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 5197,
+        "seconds": 2.3,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "mp_icy_add_header",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.mp_icy_add_header` in the Aeneas output",
+    "rust": "rmpv_stream.network.mp_icy_add_header",
+    "status": "not generated: the C side takes external functions as parameters (bstr_case_startswith, bstr_split_tok, bstr_strip, bstr_xappend_asprintf, bstrcasecmp, bstrtoll)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -142,24 +152,34 @@
   {
     "c": "mp_icy_active",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.mp_icy_active` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "rust": "rmpv_stream.network.mp_icy_active",
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result",
+    "preconditions": [
+      "`i` (`ptr<const struct mp_icy>`) points to a struct whose members hold the fields of `v_i`, as `Equiv.StreamGen.Rel_mp_icy` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 2592,
+        "seconds": 2.2,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "mp_icy_process",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.mp_icy_process` in the Aeneas output",
+    "rust": "rmpv_stream.network.mp_icy_process",
+    "status": "not generated: the C side takes external functions as parameters (bstr_xappend_asprintf)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -174,8 +194,8 @@
   {
     "c": "mp_icy_get_metadata",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.mp_icy_get_metadata` in the Aeneas output",
+    "rust": "rmpv_stream.network.mp_icy_get_metadata",
+    "status": "not generated: the C side takes external functions as parameters (mp_parse_icy_metadata)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -190,8 +210,8 @@
   {
     "c": "mp_parse_icy_metadata",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.mp_parse_icy_metadata` in the Aeneas output",
+    "rust": "rmpv_stream.network.mp_parse_icy_metadata",
+    "status": "not generated: the C side is not emitted",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -209,8 +229,8 @@
   {
     "c": "header_to_utf8",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.header_to_utf8` in the Aeneas output",
+    "rust": "rmpv_stream.network.header_to_utf8",
+    "status": "not generated: the C side takes external functions as parameters (mp_charset_guess, mp_iconv_to_utf8)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -227,8 +247,8 @@
   {
     "c": "mp_parse_content_disposition",
     "file": "../.mpv/stream/network.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.network.mp_parse_content_disposition` in the Aeneas output",
+    "rust": "rmpv_stream.network.mp_parse_content_disposition",
+    "status": "not generated: the C side is not emitted",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -263,7 +283,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.0,
+        "seconds": 1.9,
         "result": "proved"
       }
     ],
@@ -289,7 +309,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.0,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -314,8 +334,8 @@
   {
     "c": "bstr_getline",
     "file": "../.mpv/misc/bstr.h",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_getline` in the Aeneas output",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_getline",
+    "status": "not generated: the C side takes external functions as parameters (bstr_splitchar)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -399,7 +419,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 36417,
-        "seconds": 4.4,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
@@ -409,16 +429,26 @@
     "c": "mp_url_unescape_inplace",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.mp_url_unescape_inplace",
-    "status": "no template yet: result `void` ↔ `Slice Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string arguments, no result, C string given back",
+    "preconditions": [
+      "`url` (`ptr<char:i8>`) points to live memory holding the bytes of `s_url` and then a NUL"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  s_url : Aeneas.Std.Slice Aeneas.Std.U8\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_url 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n        s_url { «end» := w✝.len } =\n      Aeneas.Std.Result.ok w✝\n  h_lt✝ : (↑w✝).length < 18446744073709551616\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 4975,
+        "seconds": 2.4,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -495,7 +525,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174038,
-        "seconds": 10.4,
+        "seconds": 10.2,
         "result": "proved"
       }
     ],
@@ -505,16 +535,30 @@
     "c": "ring_copy",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.ring_copy",
-    "status": "no template yet: argument `ptr<void>` ↔ `Slice Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "buffer and scalar and struct pointer arguments, scalar result, buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Statics.init` leaves them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`dst` (`ptr<void>`) points to live memory holding the bytes of `s_dst`, each of them written",
+      "`len` is at most the length of `s_dst`: the C side may use that many bytes at `dst`",
+      "the bytes of `dst` and of `s` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\ndst : Achates.Ptr\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nh_dst : Region m dst ↑s_dst\nlen pos : Achates.I32\nh_dst_room : Achates.SInt.toInt len ≤ ↑s_dst.length\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 677441,
+        "seconds": 35.4,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -1077,7 +1121,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.0,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -1106,7 +1150,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.0,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
@@ -1124,16 +1168,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.stream_tell' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
-    "first_error": "",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 100436,
-        "seconds": 6.9,
-        "result": "axioms not Lean's own: 'Equiv.StreamGen.stream_tell' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+        "heartbeats": 103573,
+        "seconds": 7.4,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -1157,8 +1201,8 @@
   {
     "c": "apply_keystream",
     "file": "../.mpv/stream/stream_aes_ctr.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_aes_ctr.apply_keystream` in the Aeneas output",
+    "rust": "rmpv_stream.stream_aes_ctr.apply_keystream",
+    "status": "not generated: the C side takes external functions as parameters (av_aes_crypt)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1173,8 +1217,8 @@
   {
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_aes_ctr.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_aes_ctr.fill_buffer`, but `rmpv_stream.stream_cb.fill_buffer` exists",
+    "rust": "rmpv_stream.stream_aes_ctr.fill_buffer",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, av_aes_crypt, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1192,8 +1236,8 @@
   {
     "c": "seek",
     "file": "../.mpv/stream/stream_aes_ctr.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_aes_ctr.seek`, but `rmpv_stream.stream_cb.seek` exists",
+    "rust": "rmpv_stream.stream_aes_ctr.seek",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1211,8 +1255,8 @@
   {
     "c": "get_size",
     "file": "../.mpv/stream/stream_aes_ctr.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_aes_ctr.get_size`, but `rmpv_stream.stream_cb.get_size` exists",
+    "rust": "rmpv_stream.stream_aes_ctr.get_size",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.get_size, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_cb_c.get_size, Stream.Stream_concat_c.get_size, Stream.Stream_file_c.get_size, Stream.Stream_lavf_c.get_size, Stream.Stream_slice_c.get_size)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1227,8 +1271,8 @@
   {
     "c": "s_close",
     "file": "../.mpv/stream/stream_aes_ctr.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_aes_ctr.s_close`, but `rmpv_stream.stream_cb.s_close` exists",
+    "rust": "rmpv_stream.stream_aes_ctr.s_close",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1245,8 +1289,8 @@
   {
     "c": "parse_url",
     "file": "../.mpv/stream/stream_aes_ctr.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_aes_ctr.parse_url` in the Aeneas output",
+    "rust": "rmpv_stream.stream_aes_ctr.parse_url",
+    "status": "not generated: the C side takes external functions as parameters (av_aes_alloc, av_aes_init, bstr_decode_hex, bstr_split_tok, mp_msg)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1264,8 +1308,8 @@
   {
     "c": "open2",
     "file": "../.mpv/stream/stream_aes_ctr.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_aes_ctr.open2`, but `rmpv_stream.stream_concat.open2` exists",
+    "rust": "rmpv_stream.stream_aes_ctr.open2",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close, av_aes_alloc, av_aes_init, bstr_decode_hex, bstr_split_tok, mp_cancel_test, mp_log_new, mp_msg)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1315,35 +1359,59 @@
   {
     "c": "open_f",
     "file": "../.mpv/stream/stream_avdevice.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_avdevice.open_f` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "rust": "rmpv_stream.stream_avdevice.open_f",
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Statics.init` leaves them",
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nstream : Achates.Ptr\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 43392,
+        "seconds": 4.2,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.fill_buffer",
-    "status": "no template yet: argument `ptr<void>` ↔ `Slice Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
+      "`max_len` is at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [
       "rmpv_stream.client.read_fn"
     ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "Aeneas axiom reached",
+    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nbuffer : Achates.Ptr\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nh_buffer : Region m buffer ↑s_buffer\nmax_len : Achates.I32\nh_buffer_room : Achates.SInt.toInt max_len ≤ ↑s_buffer.length\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 383658,
+        "seconds": 21.8,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -1362,13 +1430,13 @@
     ],
     "proved": null,
     "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n",
+    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 345783,
-        "seconds": 17.9,
+        "heartbeats": 553734,
+        "seconds": 28.1,
         "result": "unsolved goals"
       }
     ],
@@ -1479,13 +1547,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 228007,
-        "seconds": 12.8,
+        "heartbeats": 366974,
+        "seconds": 20.8,
         "result": "unsolved goals"
       }
     ],
@@ -1527,7 +1595,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 106998,
-        "seconds": 7.2,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -1573,24 +1641,35 @@
   {
     "c": "s_open",
     "file": "../.mpv/stream/stream_edl.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_edl.s_open` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "rust": "rmpv_stream.stream_edl.s_open",
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Statics.init` leaves them",
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nstream : Achates.Ptr\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 43375,
+        "seconds": 4.2,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "get_size",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_file.get_size`, but `rmpv_stream.stream_cb.get_size` exists",
+    "rust": "rmpv_stream.stream_file.get_size",
+    "status": "not generated: the C side takes external functions as parameters (fstat)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1605,8 +1684,8 @@
   {
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_file.fill_buffer`, but `rmpv_stream.stream_cb.fill_buffer` exists",
+    "rust": "rmpv_stream.stream_file.fill_buffer",
+    "status": "not generated: the C side takes external functions as parameters (fstat, mp_cancel_get_fd, mp_cancel_wait, mp_msg, poll, read)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1621,8 +1700,8 @@
   {
     "c": "write_buffer",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_file.write_buffer`, but `rmpv_stream.stream_h.Stream.write_buffer` exists",
+    "rust": "rmpv_stream.stream_file.write_buffer",
+    "status": "not generated: the C side takes external functions as parameters (write)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1637,8 +1716,8 @@
   {
     "c": "seek",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_file.seek`, but `rmpv_stream.stream_cb.seek` exists",
+    "rust": "rmpv_stream.stream_file.seek",
+    "status": "not generated: the C side takes external functions as parameters (lseek)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1653,8 +1732,8 @@
   {
     "c": "s_close",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_file.s_close`, but `rmpv_stream.stream_cb.s_close` exists",
+    "rust": "rmpv_stream.stream_file.s_close",
+    "status": "not generated: the C side takes external functions as parameters (close)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1669,8 +1748,8 @@
   {
     "c": "mp_file_url_to_filename",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_file.mp_file_url_to_filename` in the Aeneas output",
+    "rust": "rmpv_stream.stream_file.mp_file_url_to_filename",
+    "status": "not generated: the C side takes external functions as parameters (bstrcasecmp, mp_split_proto)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1688,8 +1767,8 @@
   {
     "c": "mp_file_get_path",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_file.mp_file_get_path` in the Aeneas output",
+    "rust": "rmpv_stream.stream_file.mp_file_get_path",
+    "status": "not generated: the C side takes external functions as parameters (bstrcasecmp, mp_split_proto)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1707,8 +1786,8 @@
   {
     "c": "check_stream_network",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_file.check_stream_network` in the Aeneas output",
+    "rust": "rmpv_stream.stream_file.check_stream_network",
+    "status": "not generated: the C side takes external functions as parameters (fstatfs)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1723,8 +1802,8 @@
   {
     "c": "open_f",
     "file": "../.mpv/stream/stream_file.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_file.open_f` in the Aeneas output",
+    "rust": "rmpv_stream.stream_file.open_f",
+    "status": "not generated: the C side takes external functions as parameters (__errno_location, bstrcasecmp, fcntl, fstat, fstatfs, lseek, mp_cancel_new, mp_cancel_set_parent, mp_msg, mp_split_proto, mp_strerror_buf, open, strstr, strtol)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1744,8 +1823,8 @@
   {
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_lavf.fill_buffer`, but `rmpv_stream.stream_cb.fill_buffer` exists",
+    "rust": "rmpv_stream.stream_lavf.fill_buffer",
+    "status": "not generated: the C side takes external functions as parameters (avio_read_partial)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1760,8 +1839,8 @@
   {
     "c": "write_buffer",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_lavf.write_buffer`, but `rmpv_stream.stream_h.Stream.write_buffer` exists",
+    "rust": "rmpv_stream.stream_lavf.write_buffer",
+    "status": "not generated: the C side takes external functions as parameters (avio_flush, avio_write)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1776,8 +1855,8 @@
   {
     "c": "seek",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_lavf.seek`, but `rmpv_stream.stream_cb.seek` exists",
+    "rust": "rmpv_stream.stream_lavf.seek",
+    "status": "not generated: the C side takes external functions as parameters (avio_seek)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1792,8 +1871,8 @@
   {
     "c": "get_size",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_lavf.get_size`, but `rmpv_stream.stream_cb.get_size` exists",
+    "rust": "rmpv_stream.stream_lavf.get_size",
+    "status": "not generated: the C side takes external functions as parameters (avio_size)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1808,8 +1887,8 @@
   {
     "c": "close_f",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_lavf.close_f` in the Aeneas output",
+    "rust": "rmpv_stream.stream_lavf.close_f",
+    "status": "not generated: the C side takes external functions as parameters (avio_close)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1824,8 +1903,8 @@
   {
     "c": "control",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_lavf.control`, but `rmpv_stream.stream_h.Stream.control` exists",
+    "rust": "rmpv_stream.stream_lavf.control",
+    "status": "not generated: the C side takes external functions as parameters (av_free, av_opt_get, av_opt_set, avio_seek_time, bstrcmp, mp_msg, mp_parse_icy_metadata, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1844,8 +1923,8 @@
   {
     "c": "interrupt_cb",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_lavf.interrupt_cb` in the Aeneas output",
+    "rust": "rmpv_stream.stream_lavf.interrupt_cb",
+    "status": "not generated: the C side takes external functions as parameters (mp_cancel_test)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1860,8 +1939,8 @@
   {
     "c": "mp_setup_av_network_options",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_lavf.mp_setup_av_network_options` in the Aeneas output",
+    "rust": "rmpv_stream.stream_lavf.mp_setup_av_network_options",
+    "status": "not generated: the C side is not emitted",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1881,8 +1960,8 @@
   {
     "c": "get_safe_protocols",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_lavf.get_safe_protocols` in the Aeneas output",
+    "rust": "rmpv_stream.stream_lavf.get_safe_protocols",
+    "status": "not generated: the C side takes external functions as parameters (mp_get_lavf_demuxers, mp_get_lavf_protocols)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1901,8 +1980,8 @@
   {
     "c": "get_unsafe_protocols",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_lavf.get_unsafe_protocols` in the Aeneas output",
+    "rust": "rmpv_stream.stream_lavf.get_unsafe_protocols",
+    "status": "not generated: the C side takes external functions as parameters (mp_get_lavf_demuxers, mp_get_lavf_protocols)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1921,8 +2000,8 @@
   {
     "c": "normalize_url",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_lavf.normalize_url` in the Aeneas output",
+    "rust": "rmpv_stream.stream_lavf.normalize_url",
+    "status": "not generated: the C side takes external functions as parameters (bstrcmp, mp_split_proto)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1940,8 +2019,8 @@
   {
     "c": "open_f",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_lavf.open_f` in the Aeneas output",
+    "rust": "rmpv_stream.stream_lavf.open_f",
+    "status": "not generated: the C side takes external functions as parameters (av_dict_free, av_dict_set, av_free, av_opt_get, avio_open2, bstr_eatstart, bstrcmp, mp_avdict_print_unset, mp_msg, mp_setup_av_network_options, mp_split_proto, ta_asprintf)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1960,8 +2039,8 @@
   {
     "c": "read_icy",
     "file": "../.mpv/stream/stream_lavf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_lavf.read_icy` in the Aeneas output",
+    "rust": "rmpv_stream.stream_lavf.read_icy",
+    "status": "not generated: the C side takes external functions as parameters (av_free, av_opt_get, av_opt_set, bstrcmp, mp_parse_icy_metadata)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1976,8 +2055,8 @@
   {
     "c": "bstr_equals0",
     "file": "../.mpv/misc/bstr.h",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_equals0` in the Aeneas output",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_equals0",
+    "status": "not generated: the C side takes external functions as parameters (bstrcmp)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1992,8 +2071,8 @@
   {
     "c": "bstr_equals",
     "file": "../.mpv/misc/bstr.h",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_equals` in the Aeneas output",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_equals",
+    "status": "not generated: the C side takes external functions as parameters (bstrcmp)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -2079,33 +2158,55 @@
   {
     "c": "mf_stream_open",
     "file": "../.mpv/stream/stream_mf.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_mf.mf_stream_open` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "rust": "rmpv_stream.stream_mf.mf_stream_open",
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Statics.init` leaves them",
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nstream : Achates.Ptr\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (stream.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 43358,
+        "seconds": 4.1,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "open_mpv",
     "file": "../.mpv/stream/stream_mpv.c",
-    "rust": null,
-    "status": "not matched: no `rmpv_stream.stream_mpv.open_mpv` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "rust": "rmpv_stream.stream_mpv.open_mpv",
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Statics.init` leaves them",
+      "`st` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_st`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\nst : Achates.Ptr\nv_st : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (st.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 43374,
+        "seconds": 4.6,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -2120,16 +2221,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.open_s' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
-    "first_error": "",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 608412,
-        "seconds": 30.3,
-        "result": "axioms not Lean's own: 'Equiv.StreamGen.open_s' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+        "heartbeats": 20137,
+        "seconds": 3.0,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2249,16 +2350,29 @@
     "c": "bs_fill_buffer",
     "file": "../.mpv/stream/stream_bstr.c",
     "rust": "rmpv_stream.stream_bstr.bs_fill_buffer",
-    "status": "no template yet: argument `ptr<void>` ↔ `Slice Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
+      "`len` is at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 4000469,
+        "seconds": 161.4,
+        "result": "out of heartbeats at `whnf`"
+      }
+    ],
     "cached": false
   },
   {
@@ -2273,16 +2387,16 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "proved": null,
-    "open_reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.bs_seek' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
-    "first_error": "",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 608525,
-        "seconds": 31.5,
-        "result": "axioms not Lean's own: 'Equiv.StreamGen.bs_seek' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+        "heartbeats": 20150,
+        "seconds": 2.8,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2301,13 +2415,13 @@
     "rust_axioms": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³³ : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 230124,
-        "seconds": 13.9,
+        "heartbeats": 370478,
+        "seconds": 21.3,
         "result": "unsolved goals"
       }
     ],
@@ -2317,7 +2431,7 @@
     "c": "stream_bstr_open2",
     "file": "../.mpv/stream/stream_bstr.c",
     "rust": "rmpv_stream.stream_bstr.stream_bstr_open2",
-    "status": "no template yet: argument `struct bstr` ↔ `alloc.vec.Vec Std.U8`",
+    "status": "no template yet: no apartness yet for `s` (`ptr<struct stream>`), given back, and `args` (`ptr<const struct stream_open_args>`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2335,8 +2449,8 @@
   {
     "c": "open2",
     "file": "../.mpv/stream/stream_env.c",
-    "rust": null,
-    "status": "not matched: naming rule gives `rmpv_stream.stream_env.open2`, but `rmpv_stream.stream_concat.open2` exists",
+    "rust": "rmpv_stream.stream_env.open2",
+    "status": "not generated: the C side takes external functions as parameters (bstr_eatstart, getenv, mp_msg, ta_xmemdup)",
     "shape": null,
     "preconditions": [],
     "assumptions": [

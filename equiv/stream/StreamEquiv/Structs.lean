@@ -11,32 +11,56 @@ namespace Equiv.StreamGen
 function the port calls for it. -/
 def fn_backend_ControlFn : rmpv_stream.backend.ControlFn → Achates.Ptr
   | .Null => .null
+  | .LavfControl => .fn "Stream.Stream_lavf_c.control"
 
 /-- The C function pointer that stands for each `backend.FillBufferFn`: null for
 `Null`, and for each other variant the C function paired with the Rust
 function the port calls for it. -/
 def fn_backend_FillBufferFn : rmpv_stream.backend.FillBufferFn → Achates.Ptr
   | .Null => .null
-  | .BsFillBuffer => .fn "Stream.Stream.Stream_bstr_c.bs_fill_buffer"
-  | .CbFillBuffer => .fn "Stream.Stream.Stream_cb_c.fill_buffer"
-  | .ConcatFillBuffer => .fn "Stream.Stream.Stream_concat_c.fill_buffer"
-  | .SliceFillBuffer => .fn "Stream.Stream.Stream_slice_c.fill_buffer"
+  | .BsFillBuffer => .fn "Stream.Stream_bstr_c.bs_fill_buffer"
+  | .CbFillBuffer => .fn "Stream.Stream_cb_c.fill_buffer"
+  | .ConcatFillBuffer => .fn "Stream.Stream_concat_c.fill_buffer"
+  | .SliceFillBuffer => .fn "Stream.Stream_slice_c.fill_buffer"
+  | .FileFillBuffer => .fn "Stream.Stream_file_c.fill_buffer"
+  | .AesCtrFillBuffer => .fn "Stream.Stream_aes_ctr_c.fill_buffer"
+  | .LavfFillBuffer => .fn "Stream.Stream_lavf_c.fill_buffer"
 
 /-- The C function pointer that stands for each `backend.SeekFn`: null for
 `Null`, and for each other variant the C function paired with the Rust
 function the port calls for it. -/
 def fn_backend_SeekFn : rmpv_stream.backend.SeekFn → Achates.Ptr
   | .Null => .null
-  | .BsSeek => .fn "Stream.Stream.Stream_bstr_c.bs_seek"
-  | .CbSeek => .fn "Stream.Stream.Stream_cb_c.seek"
-  | .ConcatSeek => .fn "Stream.Stream.Stream_concat_c.seek"
-  | .SliceSeek => .fn "Stream.Stream.Stream_slice_c.seek"
+  | .BsSeek => .fn "Stream.Stream_bstr_c.bs_seek"
+  | .CbSeek => .fn "Stream.Stream_cb_c.seek"
+  | .ConcatSeek => .fn "Stream.Stream_concat_c.seek"
+  | .SliceSeek => .fn "Stream.Stream_slice_c.seek"
+  | .FileSeek => .fn "Stream.Stream_file_c.seek"
+  | .AesCtrSeek => .fn "Stream.Stream_aes_ctr_c.seek"
+  | .LavfSeek => .fn "Stream.Stream_lavf_c.seek"
 
 /-- The C function pointer that stands for each `backend.WriteBufferFn`: null for
 `Null`, and for each other variant the C function paired with the Rust
 function the port calls for it. -/
 def fn_backend_WriteBufferFn : rmpv_stream.backend.WriteBufferFn → Achates.Ptr
   | .Null => .null
+  | .FileWriteBuffer => .fn "Stream.Stream_file_c.write_buffer"
+  | .LavfWriteBuffer => .fn "Stream.Stream_lavf_c.write_buffer"
+
+/-- `struct mp_icy` at `p` in `m` and the Rust `network.MpIcy` `v`: each member below,
+read where clang puts it (4168 bytes, aligned to 8), holds the C value of
+the Rust field of the same name. It leaves out `state` (`enum (anonymous at ../.mpv/stream/network.c:63:5)` ↔ `network.IcyState`), `meta_pending` (`unsigned long:u64` ↔ `Std.Usize`), `meta_pos` (`unsigned long:u64` ↔ `Std.Usize`), `meta_buf` (`array<char:i8; 4081>` ↔ `Array Std.U8 4081#usize`), `headers` (`struct bstr` ↔ `alloc.vec.Vec Std.U8`), `packet` (`struct bstr` ↔ `alloc.vec.Vec Std.U8`): the theorems hold whatever the C side keeps there. -/
+def Rel_mp_icy (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.network.MpIcy) : Prop :=
+  Equiv.FieldIs m p 0 Achates.U64 ⟨v.metaint.bv⟩ ∧
+  Equiv.FieldIs m p 8 Achates.U64 ⟨v.data_read.bv⟩ ∧
+  Equiv.FieldIs m p 4160 Bool v.dirty
+
+/-- The `k` bytes at `q` share no byte with the `struct mp_icy` at `p`, nor
+with any region a member of it points to as `Rel_mp_icy` relates them: what
+Rust's borrow rules give a `&mut` next to the struct. -/
+def Apart_mp_icy (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.network.MpIcy) (q : Achates.Ptr)
+    (k : Nat) : Prop :=
+  Equiv.ApartAt p 4168 q k
 
 /-- `struct stream` at `p` in `m` and the Rust `stream_h.Stream` `v`: each member below,
 read where clang puts it (224 bytes, aligned to 8), holds the C value of
@@ -76,11 +100,34 @@ def Rel_stream (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Str
   Equiv.FieldIs m p 208 Achates.U32 ⟨v.buffer_mask.bv⟩ ∧
   Equiv.BytesField m p 216 v.buffer.val
 
+/-- The `k` bytes at `q` share no byte with the `struct stream` at `p`, nor
+with any region a member of it points to as `Rel_stream` relates them: what
+Rust's borrow rules give a `&mut` next to the struct. -/
+def Apart_stream (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) (q : Achates.Ptr)
+    (k : Nat) : Prop :=
+  Equiv.ApartAt p 224 q k ∧
+  Equiv.FieldApart m p 88 (v.url.val.length + 1) q k ∧
+  Equiv.FieldApart m p 96 (v.path.val.length + 1) q k ∧
+  Equiv.FieldApart m p 104 (Equiv.optLen (v.effective_url.map (·.val))) q k ∧
+  Equiv.FieldApart m p 112 (Equiv.optLen (v.mime_type.map (·.val))) q k ∧
+  Equiv.FieldApart m p 120 (Equiv.optLen (v.server_filename.map (·.val))) q k ∧
+  Equiv.FieldApart m p 128 (Equiv.optLen (v.demuxer.map (·.val))) q k ∧
+  Equiv.FieldApart m p 136 (Equiv.optLen (v.lavf_type.map (·.val))) q k ∧
+  Equiv.FieldApart m p 216 v.buffer.val.length q k
+
 /-- `struct stream_open_args` at `p` in `m` and the Rust `stream_h.StreamOpenArgs` `v`: each member below,
 read where clang puts it (48 bytes, aligned to 8), holds the C value of
 the Rust field of the same name. It leaves out `global` (`ptr<struct mpv_global>` ↔ `global.MpvGlobal`), `cancel` (`ptr<struct mp_cancel>` ↔ `cancel.Cancel`), `sinfo` (`ptr<const struct stream_info_st>` ↔ `Option backend.StreamInfoRef`), `special_arg` (`ptr<void>` ↔ `backend.SpecialArg`): the theorems hold whatever the C side keeps there. -/
 def Rel_stream_open_args (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.StreamOpenArgs) : Prop :=
   Equiv.CStrField m p 16 v.url.val ∧
   Equiv.FieldIs m p 24 Achates.I32 ⟨v.flags.bv⟩
+
+/-- The `k` bytes at `q` share no byte with the `struct stream_open_args` at `p`, nor
+with any region a member of it points to as `Rel_stream_open_args` relates them: what
+Rust's borrow rules give a `&mut` next to the struct. -/
+def Apart_stream_open_args (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.StreamOpenArgs) (q : Achates.Ptr)
+    (k : Nat) : Prop :=
+  Equiv.ApartAt p 48 q k ∧
+  Equiv.FieldApart m p 16 (v.url.val.length + 1) q k
 
 end Equiv.StreamGen

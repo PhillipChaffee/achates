@@ -22,11 +22,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 247602,
-        "seconds": 17.7,
+        "seconds": 17.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp",
@@ -64,11 +64,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 37534,
-        "seconds": 3.9,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrrchr",
@@ -106,12 +106,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 129404,
-        "seconds": 9.9,
+        "heartbeats": 129407,
+        "seconds": 9.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrspn",
@@ -133,12 +133,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 129534,
-        "seconds": 9.4,
+        "heartbeats": 129539,
+        "seconds": 9.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find",
@@ -162,12 +162,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 546538,
-        "seconds": 35.9,
+        "heartbeats": 546540,
+        "seconds": 34.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_lstrip",
@@ -188,12 +188,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 356368,
-        "seconds": 24.8,
+        "heartbeats": 356383,
+        "seconds": 21.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_strip",
@@ -214,12 +214,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 953978,
-        "seconds": 60.2,
+        "heartbeats": 953957,
+        "seconds": 61.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_split",
@@ -274,12 +274,12 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316769,
-        "seconds": 23.8,
+        "heartbeats": 316773,
+        "seconds": 23.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrtoll",
@@ -351,12 +351,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 723146,
-        "seconds": 65.3,
+        "heartbeats": 723133,
+        "seconds": 67.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart",
@@ -398,7 +398,7 @@
     "c": "bstr_lower",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_lower",
-    "status": "no template yet: result `void` ↔ `Slice Std.U8`",
+    "status": "no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -660,11 +660,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37362,
-        "seconds": 4.9,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_hex",
@@ -741,11 +741,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 6480,
-        "seconds": 2.3,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -766,12 +766,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196815,
-        "seconds": 16.2,
+        "heartbeats": 196812,
+        "seconds": 15.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith",
@@ -795,12 +795,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52980,
-        "seconds": 5.8,
+        "heartbeats": 52979,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
@@ -824,12 +824,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82148,
-        "seconds": 7.4,
+        "heartbeats": 82151,
+        "seconds": 7.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -854,11 +854,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 30545,
-        "seconds": 4.0,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -898,12 +898,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324336,
-        "seconds": 23.3,
+        "heartbeats": 324335,
+        "seconds": 20.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -942,11 +942,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 21840,
-        "seconds": 3.6,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_tolower",
@@ -966,11 +966,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 52812,
-        "seconds": 6.2,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isupper",
@@ -990,11 +990,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16638,
-        "seconds": 3.4,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_p",
@@ -1121,12 +1121,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 55289,
-        "seconds": 5.5,
+        "heartbeats": 55290,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdLookup",
@@ -1148,11 +1148,11 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189095,
-        "seconds": 25.7,
+        "seconds": 24.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeJoins",
@@ -1174,11 +1174,11 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62299,
-        "seconds": 7.7,
+        "seconds": 7.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeDone",
@@ -1198,11 +1198,11 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 365,
-        "seconds": 1.9,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdToCharacterWidth",
@@ -1226,7 +1226,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "is_valid_partial_sequence",
@@ -1248,11 +1248,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 130846,
-        "seconds": 9.9,
+        "seconds": 9.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "term_disp_width",
@@ -2000,7 +2000,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalpha",
@@ -2020,11 +2020,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 27276,
-        "seconds": 4.4,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isdigit",
@@ -2048,7 +2048,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_islower",
@@ -2068,11 +2068,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16349,
-        "seconds": 3.3,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "lang_compare",
@@ -2179,11 +2179,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1673208,
-        "seconds": 90.3,
+        "seconds": 84.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_init",
@@ -2450,12 +2450,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1155530,
-        "seconds": 62.0,
+        "heartbeats": 1155508,
+        "seconds": 61.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -2479,12 +2479,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854604,
-        "seconds": 48.9,
+        "heartbeats": 854607,
+        "seconds": 48.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
@@ -2557,16 +2557,27 @@
     "c": "mp_path_strip_trailing_separator",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_path_strip_trailing_separator",
-    "status": "no template yet: result `void` ↔ `Slice Std.U8`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string arguments, no result, C string given back",
+    "preconditions": [
+      "the memory holds the static objects as `Statics.init` leaves them",
+      "`path` (`ptr<char:i8>`) points to live memory holding the bytes of `s_path` and then a NUL"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "memory: static tables against Aeneas constants",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady m\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nh_static_0 : Region m (Achates.Ptr.obj 15 0) (↑rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])\nh_path_b : ℕ\nh_path_o : ℤ\nh_path h_path_reg : Region m (Achates.Ptr.obj h_path_b h_path_o) (↑s_path ++ [0#uscalar])\nh_len : (↑s_path).length < 18446744073709551616\nh_ulen : (↑s_path).length < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits\nfuel : ℕ\nhfuel : 0 ≤ fuel\n",
+    "tries": [
+      {
+        "tier": 3,
+        "budget": 1000000,
+        "heartbeats": 31571,
+        "seconds": 5.2,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -2638,11 +2649,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 85640,
-        "seconds": 16.4,
+        "seconds": 17.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_join_bstr",
@@ -2775,12 +2786,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1826431,
-        "seconds": 152.7,
+        "heartbeats": 1826440,
+        "seconds": 138.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_split_proto",
@@ -2841,12 +2852,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 563435,
-        "seconds": 36.8,
+        "heartbeats": 563447,
+        "seconds": 37.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "rotl_u64",
@@ -2866,11 +2877,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39872,
-        "seconds": 4.5,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "splitmix64",

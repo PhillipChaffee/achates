@@ -280,7 +280,7 @@ fn equiv_without_prove_writes_the_statements_and_says_why_others_have_none() -> 
         "def Rel_counter (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_misc.fix.Counter) : Prop :=",
         "Equiv.FieldIs m p 0 Achates.I64 ⟨v.total.bv⟩ ∧",
         "Equiv.BitsAre m p 12 1 1 v.loud.toNat ∧",
-        "| .AddOne => .fn \"Misc.Fix_c.add_one\"",
+        "| .AddOne => .fn \"add_one\"",
     ] {
         assert!(structs.contains(fact), "missing `{fact}` in:\n{structs}");
     }

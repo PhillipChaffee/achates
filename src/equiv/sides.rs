@@ -75,6 +75,21 @@ fn transport_script(c: &str, rust: &str, p: &Proof) -> String {
     )
 }
 
+/// The names the emitted C gives the functions whose address it takes:
+/// each `Ptr.fn "<name>"` in a definition.
+fn addressed(c_defs: &BTreeMap<String, Def>) -> BTreeSet<String> {
+    const HEAD: &str = "Ptr.fn \"";
+    c_defs
+        .values()
+        .flat_map(|d| {
+            d.body
+                .match_indices(HEAD)
+                .map(|(i, _)| &d.body[i + HEAD.len()..])
+        })
+        .filter_map(|rest| rest.split_once('"').map(|(name, _)| name.to_owned()))
+        .collect()
+}
+
 impl Sides {
     pub(super) fn load(
         protos: BTreeMap<(String, String), Proto>,
@@ -152,11 +167,13 @@ impl Sides {
                 }
             }
         }
+        let addressed = addressed(&self.c_defs);
         let port = Port {
             text,
             root: &self.project.r_root,
             defs: &self.r_defs,
             c_of: &c_of,
+            addressed: &addressed,
         };
         let ns = self.project.namespace();
         for (tag, rt) in wanted {
@@ -169,6 +186,7 @@ impl Sides {
                     rel: format!("{ns}.{}", rel.name),
                     rust: format!("{}.{rt}", self.project.r_root),
                     size: rel.size,
+                    apart: format!("{ns}.{}", rel.apart),
                 };
                 self.relations.push(rel);
                 arg

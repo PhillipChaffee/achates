@@ -1,9 +1,10 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 36 of 36 generated theorems proved; `stream/` (`make
-equiv-stream`, outputs in `equiv/stream/`) 7 of 13, the other 6 being the
-first theorems about a `struct stream` in memory (`docs/equiv-report.md`,
-first section). Branch `phillip/happy-ptolemy-n7uzzt`.
+State: `misc/` 36 of 37 generated theorems proved (the new one changes a
+C string in place); `stream/` (`make equiv-stream`, outputs in
+`equiv/stream/`) 11 of 23, the open ones mostly writes through a pointer
+and `priv` (`docs/equiv-report.md`, the `stream/` section). Branch
+`phillip/happy-ptolemy-n7uzzt`.
 
 ## Run it
 
@@ -61,7 +62,13 @@ first section). Branch `phillip/happy-ptolemy-n7uzzt`.
   `lakefile.toml`, or `lake build <Root>Equiv.Structs` is an unknown target.
 - A Rust struct with an opaque member (Aeneas's `axiom msg.MpLog : Type`)
   brings that axiom into every theorem that names the struct, before any
-  proof: `#print axioms rmpv_stream.stream_h.Stream` lists the four.
+  proof. rmpv now defines those types (handles with an `id`), and its
+  `StreamChecks.lean` fails the build if `Stream` depends on an axiom again.
+- A member read at offset 0 has no `Ptr.add` on the C side: the relation's
+  `FieldIs m p 0` is rewritten to a read at `p` itself (`fieldIs_zero`).
+- The struct tier must solve each member's existential as soon as the C
+  read is rewritten (`exists_eq_left`); left as hypotheses, the enum
+  matches split exponentially (`bs_seek` ran out of heartbeats).
 - A Rust branch moved into a helper (rmpv's complexity splits) changes the
   Aeneas side only: the walk template follows loop-free helpers to the loops
   they start (`inner` in `walks.rs`), `let (a, b) ← f ..` is
@@ -70,11 +77,15 @@ first section). Branch `phillip/happy-ptolemy-n7uzzt`.
 
 ## Open
 
-- The `struct stream` theorems `stream_tell`, `bs_seek` and `open_s`
-  check with no error, but their axioms include the four opaque Rust types
-  of `stream_h.Stream`, so they do not count. Either rmpv defines those
-  types, or "proved" is widened to the axioms the Rust definitions already
-  depend on (never `sorryAx`). That is the user's decision.
+- Writes through a pointer: `mp_icy_reset`, `ring_copy`, the four
+  `open` functions, and the two in-place C string functions need store
+  and `memcpy` steps in the struct tier. The four `open` functions also
+  need the regions their members point to kept apart.
+- `priv`: `bs_get_size`, `bs_fill_buffer` and `stream_concat.c`'s
+  `get_size` read it; `Rel_stream` leaves it out.
+- `StaticsReady` names `Misc.Statics.init`. A `stream/` theorem that needs
+  its own static objects (the strings `ring_copy`'s `assert` reads) needs
+  it to name the selection's `Statics.init`.
 - Paired functions with no theorem template; most take an external
   function as a parameter (an indirect call through a struct's function
   pointer counts as one). This is the next real work.

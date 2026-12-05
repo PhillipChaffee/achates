@@ -26,6 +26,9 @@ enum Arg<'a> {
     /// A pointer to a NUL-terminated string; Rust takes the bytes before
     /// the NUL as a slice.
     CStr,
+    /// A pointer to bytes (`void *`); Rust takes them as a slice, whose
+    /// length the next parameter bounds.
+    Buffer,
     /// A pointer to a struct; Rust takes the struct, which the relation
     /// relates to the C struct in memory.
     Struct(&'a StructArg),
@@ -41,6 +44,9 @@ pub(crate) struct StructArg {
     /// The C struct's size in bytes: what a function that gives the
     /// struct back may write.
     pub(crate) size: u64,
+    /// The full name of the predicate that says a region shares no byte
+    /// with the struct and what its members point to.
+    pub(crate) apart: String,
 }
 
 /// The relation of each C struct and Rust struct, by the C tag and the
@@ -53,6 +59,7 @@ pub(crate) enum Passed {
     Scalar,
     Bstr,
     CStr,
+    Buffer,
     Struct,
 }
 
@@ -65,6 +72,8 @@ enum Res {
     Truth,
     /// A `struct bstr` view and a Rust slice, compared by bytes.
     Bstr,
+    /// Nothing on either side.
+    Unit,
 }
 
 /// A pair the templates cover.
@@ -81,7 +90,8 @@ pub(crate) struct Statement {
     /// The only argument is an 8-bit integer and the result is not a
     /// `bstr`.
     pub(crate) byte_arg: bool,
-    /// The relations of the struct arguments, by their full names.
+    /// The relations of the struct arguments and their apartness
+    /// predicates, by their full names.
     pub(crate) relations: Vec<String>,
     /// The C parameters by their Lean names, in order, and how each
     /// passes.
@@ -129,10 +139,16 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
             .map_err(|why| format!("argument `{ir}` ↔ `{rust}`: {why}"));
     }
     match (c_lean, rust) {
-        ("Agg", "Slice Std.U8") if ir == "struct bstr" => Ok(Arg::Bstr),
+        ("Agg", "Slice Std.U8" | "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Arg::Bstr),
         ("Ptr", "Slice Std.U8") if is_char_ptr(ir) => Ok(Arg::CStr),
+        ("Ptr", "Slice Std.U8") if matches!(ir, "ptr<void>" | "ptr<const void>") => Ok(Arg::Buffer),
         _ => Err(format!("argument `{ir}` ↔ `{rust}`")),
     }
+}
+
+/// A C pointer parameter the callee may write through: not to `const`.
+fn writable(ir: &str) -> bool {
+    ir.starts_with("ptr<") && !ir.starts_with("ptr<const ")
 }
 
 fn res(c_lean: &str, ir: &str, rust: &str) -> Result<Res, String> {
@@ -142,6 +158,7 @@ fn res(c_lean: &str, ir: &str, rust: &str) -> Result<Res, String> {
     match (c_lean, rust) {
         ("I32", "Bool") => Ok(Res::Truth),
         ("Agg", "Slice Std.U8") if ir == "struct bstr" => Ok(Res::Bstr),
+        ("Unit", "Unit") => Ok(Res::Unit),
         _ => Err(format!("result `{ir}` ↔ `{rust}`")),
     }
 }
@@ -190,15 +207,37 @@ fn unparen(t: &str) -> &str {
         .unwrap_or(t)
 }
 
-/// The parameters and result of a pair, and the struct parameter the Rust
-/// side gives back with its result, if it does; or why no template takes
-/// them.
+/// The parts of `t` as a right-nested product: `A × B × C` gives `A`,
+/// `B` and `C`; a part in parentheses stays whole.
+fn components(t: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut rest = t;
+    while let Some((a, b)) = pair_type(rest) {
+        out.push(unparen(a));
+        rest = b;
+    }
+    out.push(unparen(rest));
+    out
+}
+
+/// The parameters and result of a pair, and the parameters the Rust side
+/// gives back after its result, in the order it returns them.
+struct Signature<'a> {
+    params: Vec<Param<'a>>,
+    result: Res,
+    /// The Rust result is a tuple whose first part is the result; with a
+    /// C `void` result, every part is a parameter given back.
+    leading_result: bool,
+    back: Vec<usize>,
+}
+
+/// The parameters and result of a pair, or why no template takes them.
 fn signature<'a>(
     c: &'a Def,
     proto: &'a Proto,
     rust: &'a Def,
     structs: &'a StructArgs,
-) -> Result<(Vec<Param<'a>>, Res, Option<usize>), String> {
+) -> Result<Signature<'a>, String> {
     let c_params: Vec<(&(String, String), &String)> = c
         .params
         .iter()
@@ -230,16 +269,48 @@ fn signature<'a>(
     }
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
     let r_ret = unparen(rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret));
-    let Some((first, back)) = pair_type(r_ret) else {
-        return Ok((params, res(c_ret, &proto.ret, r_ret)?, None));
+    let parts = components(r_ret);
+    let (result, leading_result, backs) = match parts.split_first() {
+        Some(_) if c_ret == "Unit" && r_ret != "Unit" => (Res::Unit, false, &parts[..]),
+        Some((first, later)) => (res(c_ret, &proto.ret, first)?, true, later),
+        None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
     };
-    // A struct the Rust side takes by value and gives back: the C side
-    // changes it in place.
-    let k = params
-        .iter()
-        .position(|p| matches!(p.arg, Arg::Struct(_)) && p.rust == back)
-        .ok_or_else(|| "output through a pointer: Rust returns a tuple".to_owned())?;
-    Ok((params, res(c_ret, &proto.ret, unparen(first))?, Some(k)))
+    let back = given_back(&params, backs)?;
+    Ok(Signature {
+        params,
+        result,
+        leading_result,
+        back,
+    })
+}
+
+/// The parameters the Rust side gives back as `backs`: for each, in
+/// order, the next parameter of its type that the C side may write
+/// through; or why they cannot be told apart.
+fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String> {
+    let can = |p: &Param<'_>, ty: &str| {
+        matches!(p.arg, Arg::Struct(_) | Arg::Buffer | Arg::CStr) && writable(p.ir) && p.rust == ty
+    };
+    let mut out = Vec::new();
+    let mut from = 0;
+    for b in backs {
+        let candidates = params.iter().filter(|p| can(p, b)).count();
+        if candidates > backs.iter().filter(|x| *x == b).count() {
+            return Err(format!(
+                "output through a pointer: which `{b}` parameter the port gives back is ambiguous"
+            ));
+        }
+        let k = (from..params.len())
+            .find(|&k| params.get(k).is_some_and(|p| can(p, b)))
+            .ok_or_else(|| {
+                format!(
+                    "output through a pointer: Rust returns `{b}`, which no parameter gives back"
+                )
+            })?;
+        out.push(k);
+        from = k + 1;
+    }
+    Ok(out)
 }
 
 /// The statement for one pair, or why there is none. Its proof is
@@ -260,7 +331,8 @@ pub(crate) fn statement(
     adjacency: bool,
     structs: &StructArgs,
 ) -> Result<Statement, String> {
-    let (params, result, back) = signature(c, proto, rust, structs)?;
+    let sig = signature(c, proto, rust, structs)?;
+    let params = &sig.params;
     let mut binders = String::from(if adjacency {
         "[Achates.Adjacency] (m : Achates.Mem)"
     } else {
@@ -274,7 +346,7 @@ pub(crate) fn statement(
         binders.push_str(" (h_statics : Equiv.StaticsReady m)");
         pre.push("the memory holds the static objects as `Statics.init` leaves them".to_owned());
     }
-    for p in &params {
+    for p in params {
         let (binder, r_arg, kind, why) = param_text(p);
         let _ = write!(c_args, " {}", p.name);
         let _ = write!(binders, " {binder}");
@@ -282,7 +354,14 @@ pub(crate) fn statement(
         pre.extend(why);
         kinds.push(kind);
     }
-    let (rel, res_kind) = result_text(result, back.and_then(|k| params.get(k)));
+    for (binder, why) in lengths(params)?
+        .into_iter()
+        .chain(apartness(params, &sig.back)?)
+    {
+        let _ = write!(binders, " {binder}");
+        pre.push(why);
+    }
+    let (rel, res_kind) = result_text(&sig);
     kinds.sort_unstable();
     kinds.dedup();
     let arg_kinds = if kinds.is_empty() {
@@ -305,13 +384,14 @@ pub(crate) fn statement(
         cstr_arg: params.iter().any(|p| p.arg == Arg::CStr),
         byte_arg: matches!(params.as_slice(), [p] if matches!(p.arg, Arg::Scalar(_))
             && matches!(p.lean, "I8" | "U8"))
-            && !matches!(result, Res::Bstr),
+            && !matches!(sig.result, Res::Bstr),
         relations: params
             .iter()
             .filter_map(|p| match p.arg {
-                Arg::Struct(s) => Some(s.rel.clone()),
+                Arg::Struct(s) => Some([s.rel.clone(), s.apart.clone()]),
                 _ => None,
             })
+            .flatten()
             .collect(),
         passed: params
             .iter()
@@ -320,6 +400,7 @@ pub(crate) fn statement(
                     Arg::Scalar(_) => Passed::Scalar,
                     Arg::Bstr => Passed::Bstr,
                     Arg::CStr => Passed::CStr,
+                    Arg::Buffer => Passed::Buffer,
                     Arg::Struct(_) => Passed::Struct,
                 };
                 (p.name.to_owned(), how)
@@ -341,7 +422,8 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         ),
         Arg::Bstr => (
             format!(
-                "({n} : Achates.Agg) (s_{n} : Aeneas.Std.Slice Aeneas.Std.U8) (h_{n} : Equiv.IsBstr m {n} s_{n})"
+                "({n} : Achates.Agg) (s_{n} : {}) (h_{n} : Equiv.IsBstr m {n} s_{n})",
+                rust_bytes(p.rust)
             ),
             format!("s_{n}"),
             "bstr",
@@ -359,6 +441,16 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
                 "`{n}` (`{ir}`) points to live memory holding the bytes of `s_{n}` and then a NUL"
             )),
         ),
+        Arg::Buffer => (
+            format!(
+                "({n} : Achates.Ptr) (s_{n} : Aeneas.Std.Slice Aeneas.Std.U8) (h_{n} : Equiv.Region m {n} s_{n}.val)"
+            ),
+            format!("s_{n}"),
+            "buffer",
+            Some(format!(
+                "`{n}` (`{ir}`) points to live memory holding the bytes of `s_{n}`, each of them written"
+            )),
+        ),
         Arg::Struct(s) => (
             format!(
                 "({n} : Achates.Ptr) (v_{n} : {}) (h_{n} : {} m {n} v_{n})",
@@ -374,30 +466,158 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
     }
 }
 
-/// The relation of the results and the memory after, and the result's
-/// kind for the shape. With `back`, the struct parameter the Rust side
-/// gives back: the C side may change that struct's bytes and nothing else,
-/// and afterwards the struct relates to the one given back.
-fn result_text(result: Res, back: Option<&Param<'_>>) -> (String, String) {
-    let y = if back.is_some() { "y.1" } else { "y" };
-    let (rel, kind) = match result {
-        Res::Scalar(conv) => (format!("{y} = {}", apply(conv, "r")), "scalar"),
-        Res::Truth => (format!("r = Equiv.ofBool {y}"), "truth value"),
-        Res::Bstr => (format!("Equiv.IsBstr m' r {y}"), "bstr view"),
-    };
-    match back.map(|p| (p.name, p.arg)) {
-        Some((n, Arg::Struct(s))) => (
-            format!(
-                "Equiv.UnchangedBut m m' {n} {} ∧ {rel} ∧ {} m' {n} y.2",
-                s.size, s.rel
-            ),
-            format!("{kind} result, struct given back"),
-        ),
-        _ => (
-            format!("Equiv.Unchanged m m' ∧ {rel}"),
-            format!("{kind} result"),
-        ),
+/// The Lean type of the bytes a `bstr` argument is a view of.
+fn rust_bytes(rust: &str) -> &'static str {
+    if rust.starts_with("alloc.vec.Vec") {
+        "(Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)"
+    } else {
+        "(Aeneas.Std.Slice Aeneas.Std.U8)"
     }
+}
+
+/// The number of bytes at a pointer parameter's address that its Rust
+/// value stands for, as Lean text: none for a struct, whose bytes its
+/// predicates name.
+fn bytes_of(p: &Param<'_>) -> Option<String> {
+    match p.arg {
+        Arg::Buffer => Some(format!("s_{}.length", p.name)),
+        Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
+        _ => None,
+    }
+}
+
+/// For each buffer, that the integer parameter after it is at most the
+/// length of its slice: the C side may use that many bytes there. A
+/// buffer with no integer after it has no template.
+fn lengths(params: &[Param<'_>]) -> Result<Vec<(String, String)>, String> {
+    let mut out = Vec::new();
+    for (k, p) in params.iter().enumerate() {
+        if p.arg != Arg::Buffer {
+            continue;
+        }
+        let n = p.name;
+        let len = params
+            .get(k + 1)
+            .filter(|l| matches!(l.arg, Arg::Scalar(Conv::Fn(_))))
+            .ok_or_else(|| {
+                format!(
+                    "buffer `{n}` (`{}`) without a length parameter after it",
+                    p.ir
+                )
+            })?;
+        let value = if len.lean.starts_with('I') {
+            format!("Achates.SInt.toInt {} ≤ (s_{n}.length : Int)", len.name)
+        } else {
+            format!("Achates.UInt.toNat {} ≤ s_{n}.length", len.name)
+        };
+        out.push((
+            format!("(h_{n}_room : {value})"),
+            format!(
+                "`{}` is at most the length of `s_{n}`: the C side may use that many bytes at `{n}`",
+                len.name
+            ),
+        ));
+    }
+    Ok(out)
+}
+
+/// For each parameter given back and each other pointer parameter, that
+/// their bytes are apart, as Rust's borrow rules make a `&mut` and any
+/// other borrow; or why no predicate says so yet.
+fn apartness(params: &[Param<'_>], back: &[usize]) -> Result<Vec<(String, String)>, String> {
+    let mut out = Vec::new();
+    for &g in back {
+        let Some(gp) = params.get(g) else { continue };
+        for (k, o) in params.iter().enumerate() {
+            if k == g || matches!(o.arg, Arg::Scalar(_)) || (back.contains(&k) && k < g) {
+                continue;
+            }
+            let (a, b) = (gp.name, o.name);
+            let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
+                (Arg::Struct(s), _, _, Some(len)) => format!("{} m {a} v_{a} {b} {len}", s.apart),
+                (_, Arg::Struct(s), Some(len), _) => format!("{} m {b} v_{b} {a} {len}", s.apart),
+                (_, _, Some(la), Some(lb)) => format!("Equiv.ApartAt {a} {la} {b} {lb}"),
+                _ => {
+                    return Err(format!(
+                        "no apartness yet for `{a}` (`{}`), given back, and `{b}` (`{}`)",
+                        gp.ir, o.ir
+                    ));
+                }
+            };
+            out.push((
+                format!("(h_{a}_{b} : {fact})"),
+                format!(
+                    "the bytes of `{a}` and of `{b}` are apart, as Rust's borrow rules make them"
+                ),
+            ));
+        }
+    }
+    Ok(out)
+}
+
+/// The projection of the part `i` of `n` parts of a right-nested tuple
+/// `y`.
+fn proj(i: usize, n: usize) -> String {
+    let mut s = String::from("y");
+    for _ in 0..i {
+        s.push_str(".2");
+    }
+    if i + 1 < n {
+        s.push_str(".1");
+    }
+    s
+}
+
+/// The relation of the results and the memory after, and the result's
+/// kind for the shape. Each parameter given back is a region the C side
+/// may write, and nothing else; afterwards it relates to the value given
+/// back.
+fn result_text(sig: &Signature<'_>) -> (String, String) {
+    let offset = usize::from(sig.leading_result);
+    let n = offset + sig.back.len();
+    let y = proj(0, n);
+    let (rel, kind) = match sig.result {
+        Res::Scalar(conv) => (Some(format!("{y} = {}", apply(conv, "r"))), "scalar"),
+        Res::Truth => (Some(format!("r = Equiv.ofBool {y}")), "truth value"),
+        Res::Bstr => (Some(format!("Equiv.IsBstr m' r {y}")), "bstr view"),
+        Res::Unit => (None, "no"),
+    };
+    let mut regions = Vec::new();
+    let mut after = Vec::new();
+    let mut backs = Vec::new();
+    for (j, &k) in sig.back.iter().enumerate() {
+        let Some(p) = sig.params.get(k) else { continue };
+        let (name, yk) = (p.name, proj(offset + j, n));
+        match p.arg {
+            Arg::Struct(s) => {
+                regions.push(format!("({name}, {})", s.size));
+                after.push(format!("{} m' {name} {yk}", s.rel));
+                backs.push("struct");
+            }
+            Arg::Buffer => {
+                regions.push(format!("({name}, s_{name}.length)"));
+                after.push(format!("Equiv.Region m' {name} {yk}.val"));
+                backs.push("buffer");
+            }
+            _ => {
+                regions.push(format!("({name}, s_{name}.length + 1)"));
+                after.push(format!("Equiv.IsCStr m' {name} {yk}"));
+                backs.push("C string");
+            }
+        }
+    }
+    let frame = if regions.is_empty() {
+        "Equiv.Unchanged m m'".to_owned()
+    } else {
+        format!("Equiv.UnchangedIn m m' [{}]", regions.join(", "))
+    };
+    let parts: Vec<String> = std::iter::once(frame).chain(rel).chain(after).collect();
+    let mut kind = format!("{kind} result");
+    backs.dedup();
+    for b in backs {
+        let _ = write!(kind, ", {b} given back");
+    }
+    (parts.join(" ∧ "), kind)
 }
 
 #[cfg(test)]
@@ -462,6 +682,7 @@ mod tests {
                     rel: "Equiv.KGen.Rel_s".to_owned(),
                     rust: "k.m.S".to_owned(),
                     size: 24,
+                    apart: "Equiv.KGen.Apart_s".to_owned(),
                 }),
             ),
             (
@@ -493,7 +714,7 @@ mod tests {
             st.shape,
             "scalar and struct pointer arguments, scalar result"
         );
-        assert_eq!(st.relations, ["Equiv.KGen.Rel_s"]);
+        assert_eq!(st.relations, ["Equiv.KGen.Rel_s", "Equiv.KGen.Apart_s"]);
         assert_eq!(st.passed[0].1, Passed::Struct);
         let back = def(
             "R.f",
@@ -503,7 +724,7 @@ mod tests {
         let st = statement("t", &c, &proto, &back, false, false, &structs()).unwrap();
         assert!(
             st.text.contains(
-                "Equiv.UnchangedBut m m' p 24 ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' p y.2"
+                "Equiv.UnchangedIn m m' [(p, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' p y.2"
             ),
             "{}",
             st.text
@@ -548,5 +769,167 @@ mod tests {
         };
         let e = statement("t", &c, &p, &r, false, false, &StructArgs::new()).unwrap_err();
         assert!(e.starts_with("output through a pointer"));
+    }
+
+    #[test]
+    fn a_buffer_written_next_to_a_struct_read() {
+        let c = def(
+            "C.copy",
+            &[
+                ("fuel", "Nat"),
+                ("s", "Ptr"),
+                ("dst", "Ptr"),
+                ("len", "I32"),
+                ("pos", "I32"),
+            ],
+            "M I32",
+        );
+        let proto = Proto {
+            params: vec![
+                "ptr<struct s>".into(),
+                "ptr<void>".into(),
+                "int:i32".into(),
+                "int:i32".into(),
+            ],
+            ret: "int:i32".into(),
+        };
+        let r = def(
+            "R.copy",
+            &[
+                ("s", "m.S"),
+                ("dst", "Slice Std.U8"),
+                ("len", "Std.I32"),
+                ("pos", "Std.I32"),
+            ],
+            "Result (Std.I32 × (Slice Std.U8))",
+        );
+        let st = statement("t", &c, &proto, &r, false, false, &structs()).unwrap();
+        for part in [
+            "(dst : Achates.Ptr) (s_dst : Aeneas.Std.Slice Aeneas.Std.U8) (h_dst : Equiv.Region m dst s_dst.val)",
+            "(h_dst_room : Achates.SInt.toInt len ≤ (s_dst.length : Int))",
+            "(h_dst_s : Equiv.KGen.Apart_s m s v_s dst s_dst.length)",
+            "Equiv.UnchangedIn m m' [(dst, s_dst.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.Region m' dst y.2.val",
+            "(R.copy v_s s_dst (Equiv.i32 len) (Equiv.i32 pos))",
+        ] {
+            assert!(
+                st.text.contains(part),
+                "missing `{part}` in:
+{}",
+                st.text
+            );
+        }
+        assert_eq!(
+            st.shape,
+            "buffer and scalar and struct pointer arguments, scalar result, buffer given back"
+        );
+        // The same buffer with no length after it.
+        let short = Proto {
+            params: vec!["ptr<struct s>".into(), "ptr<void>".into()],
+            ret: "int:i32".into(),
+        };
+        let c2 = def(
+            "C.copy",
+            &[("fuel", "Nat"), ("s", "Ptr"), ("dst", "Ptr")],
+            "M I32",
+        );
+        let r2 = def(
+            "R.copy",
+            &[("s", "m.S"), ("dst", "Slice Std.U8")],
+            "Result (Std.I32 × (Slice Std.U8))",
+        );
+        let e = statement("t", &c2, &short, &r2, false, false, &structs()).unwrap_err();
+        assert!(e.contains("without a length parameter"), "{e}");
+    }
+
+    #[test]
+    fn a_struct_and_a_buffer_both_given_back() {
+        let c = def(
+            "C.fill",
+            &[
+                ("fuel", "Nat"),
+                ("s", "Ptr"),
+                ("buf", "Ptr"),
+                ("max", "I32"),
+            ],
+            "M I32",
+        );
+        let proto = Proto {
+            params: vec!["ptr<struct s>".into(), "ptr<void>".into(), "int:i32".into()],
+            ret: "int:i32".into(),
+        };
+        let r = def(
+            "R.fill",
+            &[("s", "m.S"), ("buf", "Slice Std.U8"), ("max", "Std.I32")],
+            "Result (Std.I32 × m.S × (Slice Std.U8))",
+        );
+        let st = statement("t", &c, &proto, &r, false, false, &structs()).unwrap();
+        assert!(
+            st.text.contains(
+                "Equiv.UnchangedIn m m' [(s, 24), (buf, s_buf.length)] ∧ y.1 = (Equiv.i32 r) ∧ \
+             Equiv.KGen.Rel_s m' s y.2.1 ∧ Equiv.Region m' buf y.2.2.val"
+            ),
+            "{}",
+            st.text
+        );
+        assert!(
+            st.text
+                .contains("(h_s_buf : Equiv.KGen.Apart_s m s v_s buf s_buf.length)")
+        );
+    }
+
+    #[test]
+    fn a_c_string_changed_in_place_for_a_void_result() {
+        let c = def("C.unescape", &[("fuel", "Nat"), ("url", "Ptr")], "M Unit");
+        let proto = Proto {
+            params: vec!["ptr<char:i8>".into()],
+            ret: "void".into(),
+        };
+        let r = def(
+            "R.unescape",
+            &[("url", "Slice Std.U8")],
+            "Result (Slice Std.U8)",
+        );
+        let st = statement("t", &c, &proto, &r, false, false, &StructArgs::new()).unwrap();
+        assert!(
+            st.text.contains(
+                "Equiv.UnchangedIn m m' [(url, s_url.length + 1)] ∧ Equiv.IsCStr m' url y"
+            ),
+            "{}",
+            st.text
+        );
+        assert_eq!(
+            st.shape,
+            "C string arguments, no result, C string given back"
+        );
+        // A `const` string cannot be the one given back.
+        let read = Proto {
+            params: vec!["ptr<const char:i8>".into()],
+            ret: "void".into(),
+        };
+        let e = statement("t", &c, &read, &r, false, false, &StructArgs::new()).unwrap_err();
+        assert!(e.starts_with("output through a pointer"), "{e}");
+    }
+
+    #[test]
+    fn a_bstr_argument_the_port_takes_as_a_vector() {
+        let c = def("C.f", &[("fuel", "Nat"), ("data", "Agg")], "M I32");
+        let proto = Proto {
+            params: vec!["struct bstr".into()],
+            ret: "int:i32".into(),
+        };
+        let r = def("R.f", &[("data", "alloc.vec.Vec Std.U8")], "Result Std.I32");
+        let st = statement("t", &c, &proto, &r, false, false, &StructArgs::new()).unwrap();
+        assert!(st.text.contains(
+            "(data : Achates.Agg) (s_data : (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_data : Equiv.IsBstr m data s_data)"
+        ), "{}", st.text);
+    }
+
+    #[test]
+    fn the_parts_of_a_product() {
+        assert_eq!(components("A × B × (C)"), ["A", "B", "C"]);
+        assert_eq!(components("A × (B × C)"), ["A", "B × C"]);
+        assert_eq!(proj(0, 1), "y");
+        assert_eq!(proj(1, 3), "y.2.1");
+        assert_eq!(proj(2, 3), "y.2.2");
     }
 }

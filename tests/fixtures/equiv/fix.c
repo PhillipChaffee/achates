@@ -50,3 +50,7 @@ struct counter {
 };
 
 long counter_total(struct counter *c) { return c->total + c->step; }
+
+/* The hook a counter starts with: the C side takes `add_one`'s address, so
+   the relation can say which C function the port's `AddOne` stands for. */
+int (*counter_default_hook)(int) = add_one;

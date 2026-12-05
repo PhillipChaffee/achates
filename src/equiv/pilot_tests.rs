@@ -199,7 +199,7 @@ fn the_committed_proofs_are_what_the_generator_writes() {
         protos: include_str!("testdata/misc_protos.json"),
         records: include_str!("testdata/misc_records.json"),
         out: ".",
-        generated: 36,
+        generated: 37,
     });
 }
 
@@ -212,6 +212,6 @@ fn the_committed_stream_proofs_are_what_the_generator_writes() {
         protos: include_str!("testdata/stream_protos.json"),
         records: include_str!("testdata/stream_records.json"),
         out: "stream",
-        generated: 13,
+        generated: 23,
     });
 }

@@ -88,26 +88,39 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | `stream/` | Functions |
 | --- | ---: |
 | C functions (selection and header helpers) | 126 |
-| paired with a Rust function | 71 |
-| theorems generated | 13 |
-| proved | 7 |
-| open: no error, but axioms of the Rust struct (below) | 3 |
-| open: reads a member the relation leaves out | 2 |
-| open: the Rust side calls an Aeneas axiom (`client.seek_fn`) | 1 |
-| no template yet: allocation (talloc parent or logger) | 4 |
-| no template yet: argument `ptr<void>` ↔ `Slice Std.U8` | 3 |
-| no template yet: argument `struct bstr` ↔ `alloc.vec.Vec Std.U8` | 1 |
-| no template yet: result `void` ↔ `Slice Std.U8` | 1 |
-| not generated: the C side is not emitted | 2 |
-| not generated: the C side takes external functions as parameters | 47 |
-| not matched: the naming rule gives another file's function | 16 |
-| not matched: no function of that name in the Aeneas output | 39 |
+| paired with a Rust function | 121 |
+| theorems generated | 23 |
+| proved | 11 |
+| open: the struct tier does not close it (below) | 8 |
+| open: the Rust side calls an Aeneas axiom (`stream_cb`'s `fill_buffer` and `seek`) | 2 |
+| open: out of heartbeats at the struct tier (`bs_fill_buffer`, reads `priv`) | 1 |
+| open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
+| no template yet: allocation (talloc parent or logger) | 6 |
+| no template yet: no apartness for two struct pointers (`stream_bstr_open2`) | 1 |
+| no template yet: parameter lists differ (`cookies.c`'s `parse_line`) | 1 |
+| not generated: the C side is not emitted | 5 |
+| not generated: the C side takes external functions as parameters | 85 |
+| not matched: no function of that name in the Aeneas output | 5 |
 
 Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
-1), and `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`
-(transport). `misc/` is unchanged: 36 of 36. Its `mp_rand_next` takes a
-`struct mp_rand_state` whose only member is an array, which the relations
-do not cover, so it gets no theorem.
+1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`
+(transport), and `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`
+(struct tier). Every proof has only Lean's three axioms.
+
+The 8 the struct tier leaves open, by what they need:
+
+| Theorems | What they need |
+| --- | --- |
+| `mp_icy_reset`, `ring_copy` | Writes: the C side stores into the struct or copies into the buffer, and the tier has no steps for a store yet |
+| `s_open` (edl), `open_f` (avdevice), `mf_stream_open`, `open_mpv` | Writes, and the regions a member points to kept apart from the struct and from each other |
+| `bs_get_size`, `stream_concat.c`'s `get_size` | A relation for `priv`, which `Rel_stream` leaves out |
+
+`misc/` now has 37 theorems, 36 proved. The new one is
+`mp_path_strip_trailing_separator` (a C string changed in place, from the
+full port); it is open for the same reason as `mp_url_unescape_inplace`:
+no tier writes yet. `mp_rand_next` takes a `struct mp_rand_state` whose
+only member is an array, which the relations do not cover, so it gets no
+theorem.
 
 **The relation.** For each struct a paired function takes by pointer, the
 generator writes `Rel_<tag>` (`equiv/stream/StreamEquiv/Structs.lean`)
@@ -121,26 +134,45 @@ predicates are in `equiv/Equiv/Struct.lean`):
 | integer | the same `Std` integer | `FieldIs`: the load at the member's offset gives the field's bits |
 | `_Bool` bit-field | `Bool` | `BitsAre`: the bits clang gives it hold 0 or 1 |
 | `char *` | `Vec U8`, `Option (Vec U8)` | `CStrField`, `OptCStrField`: a C string of the vector's bytes, or NULL for `none` |
-| `unsigned char *` | `Vec U8` | `BytesField`: the pointer reaches the vector's bytes, all written |
+| `unsigned char *` | `Vec U8` | `BytesField`: the pointer is to the first byte of a block that holds the vector's bytes, all written, and nothing else |
 | function pointer | a `*Fn` enum of the port | `FieldIs` of the C function the variant stands for: the C function paired with the Rust function the port's dispatcher calls for it, NULL for `Null` |
+
+`BytesField` takes the whole block because the port holds the buffer as a
+vector of its length: an index past it panics in Rust, and the same access
+is out of the block, so undefined, in C.
 
 `Rel_stream` relates 33 of `struct stream`'s 40 members. It leaves out
 `info`, `get_size` and `close` (a variant whose Rust function has no
 paired C function), `priv` (`void *` against the port's `Priv` enum of
-backend states), and `log`, `global`, `cancel` (opaque on the Rust side).
-Its doc lists them; a theorem holds whatever the C side keeps there.
+backend states), and `log`, `global` and `cancel`. Its doc lists them; a
+theorem holds whatever the C side keeps there.
 
-**The templates.**
+**Handles.** In the port, `log` is a structure and `global`, `cancel`
+(and, inside `priv`, `StreamCbInfo` and `AvioContext`) are handles, a
+structure with an `id` where the C has a pointer. The relation leaves them
+out: they are data passed along unread. No C function these theorems
+cover reads them, and an `id` has no meaning as a C address, so there is
+nothing true to relate it to. A theorem whose C side read one of them
+would not close, and would show up as open.
+
+**The templates.** `UnchangedIn m m' rs` says what the C call may change:
+every block keeps its size, liveness and kind, every byte outside the
+regions `rs` (a pointer and a length each) is unchanged, and the blocks the
+call made are dead again.
 
 | Shape | Theorem |
 | --- | --- |
 | The function only reads the struct (`stream_tell`) | If the struct at `s` is related to `v` and the other arguments are equal, the C result `r` and the Rust result `y` agree (`y = i64 r`), and the memory is unchanged |
-| The Rust side returns the struct with its result (`bs_seek`, `open_s`) | The same, except the memory may differ in the struct's bytes (`UnchangedBut m m' s 224`), and the struct the port returns is related to the C struct after the call |
+| The Rust side returns the struct with its result (`bs_seek`, `open_s`) | The same, except that the memory may differ in the struct's bytes (`UnchangedIn m m' [(s, 224)]`), and the struct the port returns is related to the C struct after the call |
+| A buffer: `void *dst` against `&mut [u8]` (`ring_copy`, the `fill_buffer` backends) | Hypotheses: `dst` holds the slice's bytes (`Region m dst s_dst`), the C length argument is at most the slice's length (`h_dst_room`), and the buffer shares no byte with the struct or any region its members point to (`Apart_<tag>`, what Rust's `&mut` gives). Claims: the C call writes nowhere but the slice's bytes (`UnchangedIn m m' [(dst, s_dst.length)]`), the results agree, and `dst` then holds the bytes of the slice Rust gives back |
+| A C string changed in place (`mp_url_unescape_inplace`, `mp_path_strip_trailing_separator`) | The C call writes nowhere but the string and its NUL, and the string then holds the bytes Rust gives back, with a NUL |
 
 What they do not claim: anything about a member the relation leaves out
-(the C function may read or, in the second shape, write it); anything about
-a struct whose buffer has bytes never written (`BytesField` needs every
-byte written, so the hypothesis is false there); anything about callbacks,
+(the C function may read or write it); anything about a struct whose
+buffer has bytes never written (`BytesField` needs every byte written, so
+the hypothesis is false there); anything for a C length argument longer
+than the slice (the hypothesis excludes it: C could then write past the
+slice inside the same block, where Rust panics); anything about callbacks,
 since a function that calls one takes an external function and gets no
 theorem.
 
@@ -151,18 +183,12 @@ the offsets and all 10 bits), and the size is 224. `stream_tell` on two concrete
 gives 993 (`pos` 1000, `buf_cur` 3, `buf_end` 10) and -3999999995 (`pos`
 5, `buf_end` 4000000000) in the compiled C and in the C model run on the
 same bytes. `bs_seek` and `open_s` are `return 1` in both languages.
-
-**Why three theorems that check do not count.** `stream_tell`, `bs_seek`
-and `open_s` check with no error under the struct tier. Their axioms are
-Lean's three and also `rmpv_stream.msg.MpLog`, `global.MpvGlobal`,
-`cancel.Cancel` and `client.StreamCbInfo`: the opaque types Aeneas declares
-as `axiom` for the Rust struct's `log`, `global` and `cancel` members and
-inside its `priv` (the callback backend's state).
-`#print axioms rmpv_stream.stream_h.Stream` lists the same four, so they
-come from the statement, not the proof. The rule (Lean's own axioms only)
-counts them as open. Two ways out, both outside this generator: rmpv
-defines those types, or the rule also admits the axioms the Rust
-definitions already depend on (never `sorryAx`). That is the user's call.
+`docs/research/struct-check/ring_copy_check.c` runs mpv's `ring_copy` on
+five rings (a wrap-around, a clip to the buffered bytes, a position before
+`buf_start`, an empty request, a position at `buf_end`), with canaries
+around a 10-byte `dst`: it writes only inside `dst`, leaves the struct and
+the ring as they were, and gives the results and bytes rmpv's `ring_copy`
+gives on the same rings.
 
 ## Result in one paragraph (first run)
 
