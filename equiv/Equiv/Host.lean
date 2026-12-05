@@ -363,50 +363,21 @@ theorem isCStr_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsCStr m p s) : IsCStr m' p s :=
   region_carry hu h
 
-/-! The members of a relation, as its predicates state them. -/
-
-theorem fieldIs_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int} {α : Type}
-    [CVal α] {x : α} (h : FieldIs m p o α x) : FieldIs m' p o α x := by
-  obtain ⟨q, h1, h2⟩ := h
-  obtain ⟨b, off, -, rfl, -⟩ := run_add_ok_obj h1
-  exact ⟨_, add_carry hu h1, load_carry hu h2⟩
-
-theorem bitsAre_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
-    {shift width n : Nat} (h : BitsAre m p o shift width n) : BitsAre m' p o shift width n := by
-  obtain ⟨q, h1, h2⟩ := h
-  obtain ⟨b, off, -, rfl, -⟩ := run_add_ok_obj h1
-  exact ⟨_, add_carry hu h1, loadBits_carry hu h2⟩
-
-theorem cStrField_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
-    {s : List Aeneas.Std.U8} (h : CStrField m p o s) : CStrField m' p o s := by
-  obtain ⟨q, hf, hr⟩ := h
-  exact ⟨q, fieldIs_carry hu hf, region_carry hu hr⟩
-
-theorem optCStrField_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
-    {s : Option (List Aeneas.Std.U8)} (h : OptCStrField m p o s) : OptCStrField m' p o s := by
+/-- What the struct tier leaves of an optional C string member, past its
+read: NULL, or a region. -/
+theorem optRegion_carry {m m' : Mem} (hu : Unchanged m m') {q : Ptr}
+    {s : Option (List Aeneas.Std.U8)} (h : OptRegion m q s) : OptRegion m' q s := by
   cases s with
-  | none => exact fieldIs_carry hu h
-  | some s => exact cStrField_carry hu h
+  | none => exact h
+  | some s => exact region_carry hu h
 
-theorem wholeRegion_carry {m m' : Mem} (hu : Unchanged m m') {b : Nat}
-    {s : List Aeneas.Std.U8} (h : WholeRegion m b s) : WholeRegion m' b s :=
-  ⟨region_carry hu h.1, blockOf_carry hu h.1 h.2⟩
-
-theorem bytesField_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
-    {s : List Aeneas.Std.U8} (h : BytesField m p o s) : BytesField m' p o s := by
-  obtain ⟨b, hf, hw⟩ := h
-  exact ⟨b, fieldIs_carry hu hf, wholeRegion_carry hu hw⟩
-
+/-- What the struct tier leaves of a `bstr` member, past its reads: a NULL
+`start` with no bytes, or a region. -/
 theorem bstrAt_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr}
     {s : List Aeneas.Std.U8} (h : BstrAt m p s) : BstrAt m' p s := by
   rcases h with h | h
   · exact .inl h
   · exact .inr (region_carry hu h)
-
-theorem bstrField_carry {m m' : Mem} (hu : Unchanged m m') {p : Ptr} {o : Int}
-    {s : List Aeneas.Std.U8} (h : BstrField m p o s) : BstrField m' p o s := by
-  obtain ⟨q, h1, h2, h3⟩ := h
-  exact ⟨q, fieldIs_carry hu h1, fieldIs_carry hu h2, bstrAt_carry hu h3⟩
 
 /-! ## The step
 
@@ -504,67 +475,55 @@ def reduceAnswer (e : Expr) : MetaM Expr := do
       else none
     return .done (part?.getD e))
 
-/-- The member predicates of a relation, each with the lemma that carries it
-to a memory unchanged from the one it holds of; the one that holds of an
-optional C string first, as its unfolded form is a `match` the struct tier
-leaves whole. -/
-def memberCarries : List Name :=
-  [``optCStrField_carry, ``bstrField_carry, ``bytesField_carry, ``cStrField_carry,
-    ``bstrAt_carry, ``wholeRegion_carry, ``fieldIs_carry, ``bitsAre_carry]
-
-/-- A fact `ty` about `m0` that is one of a relation's member predicates
-unfolded (`h`), carried by `hu : Unchanged m0 m1`: the same unfolded form
-with `m1` for `m0`, so that it rewrites the same fact of the goal. -/
-def memberCarried? (hu m0 ty h : Expr) : MetaM (Option Expr) := do
-  let body ← kabstract ty m0
-  unless body.hasLooseBVars do return none
-  let ty' := body.instantiate1 ((← inferType hu).getArg! 1)
-  for lem in memberCarries do
-    let s ← saveState
-    try
-      let pf ← mkAppM lem #[hu, h]
-      if ← isDefEq ty' (← inferType pf) then return some (← mkExpectedTypeHint pf ty')
-    catch _ => pure ()
-    s.restore
+/-- The read (`(act).run m0 = .ok ..`) or block size
+(`(blockOf m0 b).data.size = k`) the hypothesis `h` of type `ty` states,
+for `m1`, by `hu : Unchanged m0 m1`. -/
+def carriedEq? (hu m0 ty h : Expr) : MetaM (Option Expr) := do
+  let some (_, l, _) := ty.eq? | return none
+  let h ← mkExpectedTypeHint h ty
+  if l.isAppOfArity ``StateT.run 5 && l.getArg! 4 == m0 then
+    let lem? := match (l.getArg! 3).getAppFn.constName? with
+      | some ``Achates.Ptr.add => some ``add_carry
+      | some ``Achates.Mem.load => some ``load_carry
+      | some ``Achates.Mem.loadBits => some ``loadBits_carry
+      | some ``Achates.Mem.loadBytes => some ``loadBytes_carry
+      | _ => none
+    return ← lem?.mapM fun lem => mkAppM lem #[hu, h]
+  -- `(blockOf m0 b).data.size = k`, with a region of the block `b`.
+  if l.isAppOfArity ``Array.size 2 then
+    let blk := (l.getArg! 1).getAppArgs.back?.getD l
+    if blk.isAppOfArity ``Equiv.blockOf 2 && blk.getArg! 0 == m0 then
+      for r in ← getLCtx do
+        let rt ← instantiateMVars r.type
+        if rt.isAppOfArity ``Equiv.Region 3 && rt.getArg! 0 == m0 &&
+            (rt.getArg! 1).isAppOfArity ``Achates.Ptr.obj 2 &&
+            (rt.getArg! 1).getArg! 0 == blk.getArg! 1 then
+          return some (← mkAppM ``blockOf_carry #[hu, r.toExpr, h])
   return none
 
 /-- The fact `d` about `m0` for `m1`, by `hu : Unchanged m0 m1`: a read
-gives the same, a region holds the same bytes, an access or an addition
-is still defined, and a memory unchanged up to `m0` is up to `m1`. -/
+gives the same (kept out of `simp`'s hypotheses, `Known`, where it was), a
+region or an optional C string holds the same bytes, an access or an
+addition is still defined, and a memory unchanged up to `m0` is up to
+`m1`. -/
 def carried? (hu m0 : Expr) (d : LocalDecl) : MetaM (Option Expr) := do
   let ty ← instantiateMVars d.type
-  if let some (_, l, _) := ty.eq? then
-    if l.isAppOfArity ``StateT.run 5 && l.getArg! 4 == m0 then
-      let lem? := match (l.getArg! 3).getAppFn.constName? with
-        | some ``Achates.Ptr.add => some ``add_carry
-        | some ``Achates.Mem.load => some ``load_carry
-        | some ``Achates.Mem.loadBits => some ``loadBits_carry
-        | some ``Achates.Mem.loadBytes => some ``loadBytes_carry
-        | _ => none
-      return ← lem?.mapM fun lem => mkAppM lem #[hu, d.toExpr]
-    -- `(blockOf m0 b).data.size = k`, with a region of the block `b`.
-    if l.isAppOfArity ``Array.size 2 then
-      let blk := (l.getArg! 1).getAppArgs.back?.getD l
-      if blk.isAppOfArity ``Equiv.blockOf 2 && blk.getArg! 0 == m0 then
-        for r in ← getLCtx do
-          let rt ← instantiateMVars r.type
-          if rt.isAppOfArity ``Equiv.Region 3 && rt.getArg! 0 == m0 &&
-              (rt.getArg! 1).isAppOfArity ``Achates.Ptr.obj 2 &&
-              (rt.getArg! 1).getArg! 0 == blk.getArg! 1 then
-            return some (← mkAppM ``blockOf_carry #[hu, r.toExpr, d.toExpr])
-    return none
+  if ty.isAppOfArity ``Equiv.Known 1 then
+    let some pf ← carriedEq? hu m0 ty.appArg! d.toExpr | return none
+    return some (← mkExpectedTypeHint pf (mkApp (mkConst ``Equiv.Known) (← inferType pf)))
+  if ty.isEq then return ← carriedEq? hu m0 ty d.toExpr
   if ty.isAppOfArity ``Equiv.Unchanged 2 && ty.getArg! 1 == m0 then
     return some (← mkAppM ``Equiv.unchanged_trans #[d.toExpr, hu])
+  if ty.getAppNumArgs == 0 || ty.getArg! 0 != m0 then return none
   let lem? := match ty.getAppFn.constName? with
     | some ``Equiv.Region => some ``region_carry
     | some ``Equiv.IsCStr => some ``isCStr_carry
+    | some ``Equiv.OptRegion => some ``optRegion_carry
+    | some ``Equiv.BstrAt => some ``bstrAt_carry
     | some ``Equiv.AccessOk => some ``accessOk_carry
     | some ``Equiv.AddOk => some ``addOk_carry
     | _ => none
-  if let some lem := lem? then
-    if ty.getAppNumArgs > 0 && ty.getArg! 0 == m0 then return some (← mkAppM lem #[hu, d.toExpr])
-    return none
-  memberCarried? hu m0 ty d.toExpr
+  lem?.mapM fun lem => mkAppM lem #[hu, d.toExpr]
 
 /-- Every fact about the memory before the call carried to `m1`, the
 memory after it, where the contract says it is `Unchanged`; and, for each
