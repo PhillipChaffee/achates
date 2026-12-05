@@ -24,7 +24,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 247602,
-        "seconds": 19.4,
+        "seconds": 17.6,
         "result": "proved"
       }
     ],
@@ -55,7 +55,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 527377,
-        "seconds": 30.8,
+        "seconds": 29.3,
         "result": "proved"
       }
     ],
@@ -83,7 +83,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 37534,
-        "seconds": 4.5,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
@@ -130,7 +130,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 129407,
-        "seconds": 10.2,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
@@ -159,7 +159,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 129539,
-        "seconds": 10.3,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
@@ -189,8 +189,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 546553,
-        "seconds": 35.7,
+        "heartbeats": 546552,
+        "seconds": 35.5,
         "result": "proved"
       }
     ],
@@ -217,8 +217,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 356386,
-        "seconds": 24.0,
+        "heartbeats": 356383,
+        "seconds": 22.9,
         "result": "proved"
       }
     ],
@@ -245,8 +245,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 953973,
-        "seconds": 60.6,
+        "heartbeats": 953972,
+        "seconds": 57.6,
         "result": "proved"
       }
     ],
@@ -312,7 +312,7 @@
         "tier": 6,
         "budget": 4000000,
         "heartbeats": 316772,
-        "seconds": 24.6,
+        "seconds": 22.3,
         "result": "proved"
       }
     ],
@@ -396,8 +396,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 723178,
-        "seconds": 69.7,
+        "heartbeats": 723180,
+        "seconds": 70.3,
         "result": "proved"
       }
     ],
@@ -708,7 +708,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 878509,
-        "seconds": 53.7,
+        "seconds": 51.3,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -738,8 +738,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 760840,
-        "seconds": 45.1,
+        "heartbeats": 760839,
+        "seconds": 44.8,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -854,7 +854,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 6480,
-        "seconds": 2.3,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -881,8 +881,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196814,
-        "seconds": 16.5,
+        "heartbeats": 196813,
+        "seconds": 14.6,
         "result": "proved"
       }
     ],
@@ -912,8 +912,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52978,
-        "seconds": 6.4,
+        "heartbeats": 52979,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -943,8 +943,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82150,
-        "seconds": 7.4,
+        "heartbeats": 82151,
+        "seconds": 7.8,
         "result": "proved"
       }
     ],
@@ -975,7 +975,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 30545,
-        "seconds": 4.1,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -1006,7 +1006,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 553623,
-        "seconds": 30.6,
+        "seconds": 31.0,
         "result": "proved"
       }
     ],
@@ -1036,8 +1036,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324335,
-        "seconds": 23.1,
+        "heartbeats": 324336,
+        "seconds": 20.7,
         "result": "proved"
       }
     ],
@@ -1084,7 +1084,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 21839,
-        "seconds": 3.7,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -1110,7 +1110,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 52811,
-        "seconds": 6.3,
+        "seconds": 6.4,
         "result": "proved"
       }
     ],
@@ -1136,7 +1136,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16637,
-        "seconds": 3.2,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
@@ -1203,7 +1203,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 895566,
-        "seconds": 55.5,
+        "seconds": 52.9,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -1295,7 +1295,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 55290,
-        "seconds": 5.9,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
@@ -1323,7 +1323,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189111,
-        "seconds": 26.6,
+        "seconds": 24.7,
         "result": "proved"
       }
     ],
@@ -1351,7 +1351,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 7.4,
+        "seconds": 7.9,
         "result": "proved"
       }
     ],
@@ -1403,7 +1403,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 726,
-        "seconds": 2.2,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -1430,8 +1430,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130848,
-        "seconds": 10.0,
+        "heartbeats": 130846,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
@@ -2263,7 +2263,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37232,
-        "seconds": 5.7,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
@@ -2315,7 +2315,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16798,
-        "seconds": 3.4,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
@@ -2341,7 +2341,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16348,
-        "seconds": 3.4,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
@@ -2392,7 +2392,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 76053,
-        "seconds": 5.6,
+        "seconds": 5.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2479,7 +2479,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1673206,
-        "seconds": 94.3,
+        "seconds": 88.3,
         "result": "proved"
       }
     ],
@@ -2778,8 +2778,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1155513,
-        "seconds": 64.4,
+        "heartbeats": 1155512,
+        "seconds": 60.8,
         "result": "proved"
       }
     ],
@@ -2809,8 +2809,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854612,
-        "seconds": 50.0,
+        "heartbeats": 854610,
+        "seconds": 45.6,
         "result": "proved"
       }
     ],
@@ -2914,7 +2914,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 31573,
-        "seconds": 5.6,
+        "seconds": 5.5,
         "result": "unsolved goals"
       }
     ],
@@ -2997,7 +2997,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 85698,
-        "seconds": 17.8,
+        "seconds": 14.4,
         "result": "proved"
       }
     ],
@@ -3148,8 +3148,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1826868,
-        "seconds": 150.2,
+        "heartbeats": 1826862,
+        "seconds": 149.0,
         "result": "proved"
       }
     ],
@@ -3220,8 +3220,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 563466,
-        "seconds": 38.6,
+        "heartbeats": 563465,
+        "seconds": 34.9,
         "result": "proved"
       }
     ],
@@ -3247,7 +3247,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39872,
-        "seconds": 4.6,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
