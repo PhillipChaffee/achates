@@ -974,8 +974,8 @@ fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
         .values()
         .filter(|d| d.name.rsplit('.').nth(1) == Some(stem))
         .filter(|d| {
-            d.params.first().is_some_and(|(pn, pt)| {
-                pt == rt && d.body.contains(&format!("match {pn}.{field} with"))
+            d.params.first().is_some_and(|(name, ty)| {
+                ty == rt && d.body.contains(&format!("match {name}.{field} with"))
             })
         })
         .filter_map(|d| d.name.strip_prefix(&root).map(str::to_owned))
