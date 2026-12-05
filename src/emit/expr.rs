@@ -16,6 +16,7 @@ mod bits;
 mod call;
 mod fold;
 mod init;
+mod loose;
 pub(crate) mod recheck;
 
 /// The term of a null pointer constant.
@@ -37,6 +38,13 @@ pub(crate) enum Lv {
     Temp(String),
     /// An address term and a constant offset still to be added to it.
     Mem(String, u64),
+    /// The same, for an object known to be aligned only to `align`, less
+    /// than its type asks: a member of a packed record.
+    Loose {
+        ptr: String,
+        off: u64,
+        align: u64,
+    },
     /// A bit-field: `width` bits starting `shift` bits into the byte at
     /// the address term plus the offset.
     Bits {
@@ -152,7 +160,7 @@ impl FnEmitter<'_> {
 
     fn addr(&mut self, lv: Lv) -> String {
         match lv {
-            Lv::Mem(p, off) => self.at(&p, off),
+            Lv::Mem(p, off) | Lv::Loose { ptr: p, off, .. } => self.at(&p, off),
             Lv::Temp(_) => self.refuse("address of a variable held as a value (Achates bug)"),
             Lv::Bits { .. } => self.refuse("address of a bit-field"),
         }
@@ -162,6 +170,7 @@ impl FnEmitter<'_> {
         let ptr = match lv {
             Lv::Temp(name) => return name,
             Lv::Mem(p, off) => self.at(&p, off),
+            Lv::Loose { ptr, off, align } => return self.load_loose(&ptr, off, align, t),
             Lv::Bits { .. } => return self.load_bits(lv, t),
         };
         let ty = self.lty(t);
@@ -200,6 +209,10 @@ impl FnEmitter<'_> {
             }
             Lv::Mem(p, off) => {
                 self.store_to(&p, off, t, v);
+                v.to_owned()
+            }
+            Lv::Loose { ptr, off, align } => {
+                self.store_loose(&ptr, off, align, t, v);
                 v.to_owned()
             }
             Lv::Bits { .. } => self.store_bits(lv, t, v),
@@ -255,22 +268,7 @@ impl FnEmitter<'_> {
     pub(crate) fn lv(&mut self, e: &Expr) -> Lv {
         match &e.kind {
             ExprKind::Var(v) => self.var_lv(v),
-            ExprKind::Member { base, field, arrow } => {
-                if *arrow {
-                    let Type::Pointer(rec) = &base.ty.ty else {
-                        return Lv::Mem(self.refuse("`->` on a non-pointer"), 0);
-                    };
-                    let at = self.field_at(rec, field, &e.ty);
-                    let p = self.rv(base);
-                    Self::member_lv(p, 0, at)
-                } else {
-                    let at = self.field_at(&base.ty, field, &e.ty);
-                    match self.lv(base) {
-                        Lv::Mem(p, o) => Self::member_lv(p, o, at),
-                        _ => Lv::Mem(self.refuse("member of a scalar or of a bit-field"), 0),
-                    }
-                }
-            }
+            ExprKind::Member { base, field, arrow } => self.member_of(e, base, field, *arrow),
             ExprKind::Index { lhs, rhs } => self.index_lv(e, lhs, rhs),
             ExprKind::Unary {
                 op: UnaryOp::Deref,
@@ -710,6 +708,11 @@ impl FnEmitter<'_> {
     fn place(&mut self, e: &Expr) -> Lv {
         match self.lv(e) {
             Lv::Mem(p, off) => Lv::Mem(self.at(&p, off), 0),
+            Lv::Loose { ptr, off, align } => Lv::Loose {
+                ptr: self.at(&ptr, off),
+                off: 0,
+                align,
+            },
             Lv::Bits {
                 ptr,
                 off,
@@ -995,6 +998,11 @@ impl Lv {
         match self {
             Self::Temp(n) => Self::Temp(n.clone()),
             Self::Mem(p, o) => Self::Mem(p.clone(), *o),
+            Self::Loose { ptr, off, align } => Self::Loose {
+                ptr: ptr.clone(),
+                off: *off,
+                align: *align,
+            },
             Self::Bits {
                 ptr,
                 off,

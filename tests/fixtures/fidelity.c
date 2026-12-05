@@ -591,6 +591,36 @@ ll t_order_reread_changed(void) {
     struct order_box b = {4, order_bump};
     return order_mix(b.v, b.step(&b));
 }
+/* A member of a packed record sits at any address, and is accessed at the
+ * alignment the record gives it; libav's unaligned reads go through one. */
+union unaligned_64 { unsigned long long l; } __attribute__((packed, may_alias));
+struct packed_rec { char c; int v; long long w; } __attribute__((packed));
+struct packed_outer { char c; struct packed_rec in; } __attribute__((packed));
+ll t_packed_union_read(void) {
+    unsigned char buf[16];
+    for (int i = 0; i < 16; i++) buf[i] = (unsigned char)(i * 17 + 1);
+    return (ll)(((const union unaligned_64 *)(buf + 3))->l >> 8);
+}
+ll t_packed_union_write(void) {
+    unsigned char buf[16] = {0};
+    ((union unaligned_64 *)(buf + 5))->l = 0x0102030405060708ull;
+    return buf[5] * 1000 + buf[12] * 10 + buf[4];
+}
+ll t_packed_member(void) {
+    struct packed_outer o;
+    o.c = 1;
+    o.in.c = 2;
+    o.in.v = 0x12345678;
+    o.in.w = -5;
+    o.in.v += 3;
+    struct packed_rec *r = &o.in;
+    r->w *= 7;
+    return o.in.v + r->w + o.c + r->c + (ll)sizeof o;
+}
+ll t_packed_initialiser(void) {
+    struct packed_rec r = {1, 2};
+    return r.c + r.v * 10 + r.w * 100;
+}
 /* The model keeps no NaN payload or sign, so it cannot give a NaN's bytes. */
 ll t_nan_bytes(void) {
     volatile double zero = 0.0;

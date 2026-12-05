@@ -67,7 +67,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 38] = [
+const REFUSED: [(&str, &str); 39] = [
     (
         "nan_tests",
         "compiler builtin `__builtin_isinf` is not modelled",
@@ -190,6 +190,10 @@ const REFUSED: [(&str, &str); 38] = [
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
     ),
     (
+        "packed_nested_initialiser",
+        "initialiser of a record or array in a packed record",
+    ),
+    (
         "write_beside_read",
         "an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order",
     ),
@@ -207,7 +211,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 114, "{summary}");
+    assert_eq!(got.len(), 115, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()

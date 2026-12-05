@@ -129,8 +129,11 @@ impl FnEmitter<'_> {
                 };
                 self.init_bits(lv, &f.ty, &v);
             }
-            Lv::Mem(p, o) => self.init_at(&p, o, &f.ty, init),
-            Lv::Temp(_) => {}
+            Lv::Mem(p, o) => match self.loose_member(rec, o - off, &f.ty) {
+                Some(align) => self.init_loose(&p, o, align, &f.ty, init),
+                None => self.init_at(&p, o, &f.ty, init),
+            },
+            Lv::Temp(_) | Lv::Loose { .. } => {}
         }
     }
 
