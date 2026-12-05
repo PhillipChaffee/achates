@@ -743,6 +743,7 @@ pub(crate) fn analyse(entries: &[&Entry]) -> Result<Analysis> {
         }
     }
     w.addressed.clear();
+    w.addressed_types.clear();
     let mut rows = Vec::new();
     for _ in 0..8 {
         let before = (w.refused.clone(), w.addressed.clone());

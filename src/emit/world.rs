@@ -545,6 +545,10 @@ pub(crate) struct World {
     /// Every function whose address is taken somewhere, as its address
     /// names it, with what the name means from the taking unit.
     pub(crate) addressed: BTreeMap<String, Option<Sig>>,
+    /// The C type of each function in `addressed`: a call through a
+    /// pointer of an incompatible type is undefined (C11 6.5.2.2p9), so
+    /// such a function is not one the call may reach.
+    pub(crate) addressed_types: BTreeMap<String, crate::types::FnType>,
     /// What each selection function may do to memory its caller sees.
     pub(crate) summaries: BTreeMap<String, Summary>,
     /// Functions whose address is taken, by number of parameters.

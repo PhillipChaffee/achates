@@ -445,7 +445,13 @@ impl FnEmitter<'_> {
                     .cloned()
                     .unwrap_or_else(|| name.clone());
                 let sig = match &e.ty.ty {
-                    Type::Function(ft) => self.sig_of(ft),
+                    Type::Function(ft) => {
+                        self.w
+                            .addressed_types
+                            .entry(id.clone())
+                            .or_insert_with(|| (**ft).clone());
+                        self.sig_of(ft)
+                    }
                     _ => None,
                 };
                 self.w.addressed.entry(id.clone()).or_insert(sig);
