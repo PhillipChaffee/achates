@@ -50,6 +50,34 @@ fn reachable_headers(raw: &clang::RawTu) -> Vec<&Value> {
     out
 }
 
+/// Keeps of the main file's functions those `only` names and those they
+/// call, transitively; an error names a function `only` names that the
+/// file does not define.
+fn keep_only(raw: &mut clang::RawTu, only: &BTreeSet<String>, file: &str) -> Result<()> {
+    let by_name: HashMap<String, Value> = raw
+        .functions
+        .iter()
+        .filter_map(|f| Some((text(f, "name")?.to_owned(), f.clone())))
+        .collect();
+    if let Some(n) = only.iter().find(|n| !by_name.contains_key(*n)) {
+        anyhow::bail!("{file} defines no function `{n}`");
+    }
+    let mut todo = only.clone();
+    let mut keep = BTreeSet::new();
+    while let Some(n) = todo.pop_first() {
+        if let Some(f) = by_name.get(&n)
+            && keep.insert(n)
+        {
+            let mut more = BTreeSet::new();
+            raw_function_refs(f, &mut more);
+            todo.extend(more.into_iter().filter(|m| !keep.contains(m)));
+        }
+    }
+    raw.functions
+        .retain(|f| text(f, "name").is_some_and(|n| keep.contains(n)));
+    Ok(())
+}
+
 /// The definitions of `keys` and of every record their fields reach.
 fn record_closure(
     unit: &mut Unit<'_>,
@@ -203,7 +231,12 @@ fn global_closure(
 pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
     let args = compdb::clang_args(entry)?;
     let target = target::query(entry, &args)?;
-    let raw = clang::load_ast(entry, &args)?;
+    let mut raw = clang::load_ast(entry, &args)?;
+    if let Some(only) = &entry.only {
+        keep_only(&mut raw, only, &entry.file)?;
+    }
+    // A file taken in part brings only what its functions name.
+    let whole = entry.only.is_none();
     let is_main = |f: &str| normalize(&entry.directory.join(f)) == entry.path;
     let headers = if with_inlines {
         reachable_headers(&raw)
@@ -221,11 +254,9 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
         .iter()
         .chain(headers.iter().copied())
         .collect();
-    roots.extend(
-        raw.decls.iter().filter(|d| {
-            kind(d) == "VarDecl" && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
-        }),
-    );
+    roots.extend(raw.decls.iter().filter(|d| {
+        whole && kind(d) == "VarDecl" && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
+    }));
     let enum_types = probe::run(entry, &args, &mut unit, &roots)?;
     let def_file = |v: &Value| {
         clang::node_loc(v).map_or_else(String::new, |l| {
@@ -252,7 +283,7 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
     let (mut record_keys, mut enum_names, todo) = used_names(&functions);
     let globals = global_closure(
         &mut unit,
-        &raw.decls,
+        if whole { &raw.decls } else { &[] },
         &is_main,
         todo,
         &mut record_keys,

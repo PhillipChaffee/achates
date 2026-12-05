@@ -203,6 +203,53 @@ pub(crate) const HOST: &[HostCall] = &[
         named: false,
     },
     HostCall {
+        c: "fstatfs",
+        contracts: &[HostContract {
+            def: "Equiv.Host.fstatfs",
+            method: "fstatfs_type",
+            words: "returns 0 exactly where the world's `fstatfs_type` says it succeeded, writes \
+                    no byte of the model's memory but the 120 bytes of the `struct statfs` it is \
+                    handed, and there, on success, leaves `f_type` (byte 0) as the world's \
+                    `fstatfs_type` returns it",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_cancel_get_fd",
+        contracts: &[HostContract {
+            def: "Equiv.Host.cancelGetFd",
+            method: "mp_cancel_get_fd",
+            words: "returns the descriptor the world's `mp_cancel_get_fd` returns for the object \
+                    the pointer and the port's handle name (both NULL, or `names` relates them), \
+                    and writes no byte of the model's memory",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "mp_cancel_wait",
+        contracts: &[HostContract {
+            def: "Equiv.Host.cancelWait",
+            method: "mp_cancel_wait",
+            words: "with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with \
+                    200 ms for the object the pointer and the port's handle name (both NULL, or \
+                    `names` relates them), and writes no byte of the model's memory",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "poll",
+        contracts: &[HostContract {
+            def: "Equiv.Host.poll",
+            method: "poll_in",
+            words: "on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that \
+                    `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at \
+                    least 0 and 1 otherwise, writes no byte of the model's memory but those 16 \
+                    bytes, and sets `POLLIN` in the second one's `revents` exactly where the \
+                    world's `poll_in` says `c` is readable",
+        }],
+        named: false,
+    },
+    HostCall {
         c: "read",
         contracts: &[HostContract {
             def: "Equiv.Host.read",

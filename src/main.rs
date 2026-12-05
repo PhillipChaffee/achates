@@ -40,9 +40,11 @@ enum Command {
     Survey {
         #[arg(long)]
         compile_commands: PathBuf,
-        /// Path prefix such as `misc/`, or a glob such as `misc/b*.c`.
-        #[arg(long)]
-        select: String,
+        /// Path prefix such as `misc/`, or a glob such as `misc/b*.c`;
+        /// `<files>:<f>,<g>` takes only the functions `f`, `g` of the
+        /// files and what they call there. May be given several times.
+        #[arg(long, required = true)]
+        select: Vec<String>,
         #[command(flatten)]
         inlines: Inlines,
     },
@@ -51,8 +53,9 @@ enum Command {
     Emit {
         #[arg(long)]
         compile_commands: PathBuf,
-        #[arg(long)]
-        select: String,
+        /// Files as `survey` selects them; may be given several times.
+        #[arg(long, required = true)]
+        select: Vec<String>,
         /// Directory of the Lake project to write.
         #[arg(long)]
         out: PathBuf,
@@ -73,8 +76,9 @@ enum Command {
     Check {
         #[arg(long)]
         compile_commands: PathBuf,
-        #[arg(long)]
-        select: String,
+        /// Files as `survey` selects them; may be given several times.
+        #[arg(long, required = true)]
+        select: Vec<String>,
         /// More files to emit and not check, selected like `--select`;
         /// may be given several times. A function of theirs that the
         /// checked ones call is then its emitted definition, where
@@ -119,8 +123,9 @@ enum Command {
     Dump {
         #[arg(long)]
         compile_commands: PathBuf,
-        #[arg(long)]
-        select: String,
+        /// Files as `survey` selects them; may be given several times.
+        #[arg(long, required = true)]
+        select: Vec<String>,
         #[arg(long)]
         function: String,
         #[command(flatten)]
@@ -135,8 +140,9 @@ enum Command {
 struct EquivArgs {
     #[arg(long)]
     compile_commands: PathBuf,
-    #[arg(long)]
-    select: String,
+    /// Files as `survey` selects them; may be given several times.
+    #[arg(long, required = true)]
+    select: Vec<String>,
     /// The project `achates emit` wrote for the selection.
     #[arg(long)]
     c_project: PathBuf,
@@ -184,9 +190,9 @@ fn run(cli: Cli) -> Result<String> {
             inlines,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select(&entries, &select)?;
+            let picked = compdb::select_all(&entries, &select)?;
             let with = !inlines.no_reachable_inlines;
-            Ok(survey::render(&survey::run(&picked, with)?))
+            Ok(survey::render(&survey::run(&refs(&picked), with)?))
         }
         Command::Emit {
             compile_commands,
@@ -196,10 +202,10 @@ fn run(cli: Cli) -> Result<String> {
             runtime,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select(&entries, &select)?;
+            let picked = compdb::select_all(&entries, &select)?;
             let runtime = runtime
                 .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/lean")));
-            emit::run(&picked, &emit::Options { out, name, runtime })
+            emit::run(&refs(&picked), &emit::Options { out, name, runtime })
         }
         Command::Equiv(args) => run_equiv(args),
         Command::Check {
@@ -219,14 +225,12 @@ fn run(cli: Cli) -> Result<String> {
             json,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let mut picked = compdb::select(&entries, &select)?;
+            let mut picked = compdb::select_all(&entries, &select)?;
             let mut given = Vec::new();
-            for w in &with {
-                for e in compdb::select(&entries, w)? {
-                    if !picked.iter().any(|p| p.path == e.path) {
-                        given.push(e.path.clone());
-                        picked.push(e);
-                    }
+            for e in compdb::select_all(&entries, &with)? {
+                if !picked.iter().any(|p| p.path == e.path) {
+                    given.push(e.path.clone());
+                    picked.push(e);
                 }
             }
             let opts = check::Options {
@@ -245,7 +249,7 @@ fn run(cli: Cli) -> Result<String> {
                 link_file,
                 given,
             };
-            check_report(&check::run(&picked, &opts, None)?, json.as_deref())
+            check_report(&check::run(&refs(&picked), &opts, None)?, json.as_deref())
         }
         Command::Dump {
             compile_commands,
@@ -255,10 +259,20 @@ fn run(cli: Cli) -> Result<String> {
             json,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select(&entries, &select)?;
-            run_dump(&picked, &function, !inlines.no_reachable_inlines, json)
+            let picked = compdb::select_all(&entries, &select)?;
+            run_dump(
+                &refs(&picked),
+                &function,
+                !inlines.no_reachable_inlines,
+                json,
+            )
         }
     }
+}
+
+/// The entries `picked` as the commands take them.
+fn refs(picked: &[compdb::Entry]) -> Vec<&compdb::Entry> {
+    picked.iter().collect()
 }
 
 /// Writes the check's report as JSON to `json`, if given, and returns its
@@ -307,9 +321,9 @@ fn run_dump(
 
 fn run_equiv(a: EquivArgs) -> Result<String> {
     let entries = compdb::load(&a.compile_commands)?;
-    let picked = compdb::select(&entries, &a.select)?;
+    let picked = compdb::select_all(&entries, &a.select)?;
     equiv::run(
-        &picked,
+        &refs(&picked),
         &equiv::Options {
             c_project: a.c_project,
             rust_lean: a.rust_lean,

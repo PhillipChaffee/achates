@@ -45,7 +45,6 @@
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_bstr_c.bs_fill_buffer",
       "Stream.Stream_bstr_c.bs_get_size",
@@ -102,7 +101,6 @@
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_bstr_c.bs_fill_buffer",
       "Stream.Stream_bstr_c.bs_get_size",
@@ -633,7 +631,6 @@
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.open2",
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_cb_c.open_cb",
@@ -647,7 +644,6 @@
       "Stream.Stream_lavf_c.close_f",
       "Stream.Stream_lavf_c.get_safe_protocols",
       "Stream.Stream_lavf_c.get_unsafe_protocols",
-      "Stream.Stream_lavf_c.interrupt_cb",
       "Stream.Stream_lavf_c.open_f",
       "Stream.Stream_memory_c.open2",
       "Stream.Stream_mf_c.mf_stream_open",
@@ -735,7 +731,6 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_c.stream_create_instance",
       "Stream.Stream_cb_c.s_close",
@@ -1283,7 +1278,6 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_cb_c.s_close",
       "Stream.Stream_concat_c.s_close",
@@ -1408,7 +1402,6 @@
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_bstr_c.bs_fill_buffer",
       "Stream.Stream_bstr_c.bs_get_size",
@@ -1462,7 +1455,6 @@
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_bstr_c.bs_fill_buffer",
       "Stream.Stream_bstr_c.bs_get_size",
@@ -1774,7 +1766,6 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_cb_c.s_close",
       "Stream.Stream_concat_c.s_close",
@@ -1827,7 +1818,6 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_c.stream_create_instance",
       "Stream.Stream_cb_c.s_close",
@@ -1931,15 +1921,7 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [
-      "Stream.Stream_aes_ctr_c.get_size",
-      "Stream.Stream_bstr_c.bs_get_size",
-      "Stream.Stream_cb_c.get_size",
-      "Stream.Stream_concat_c.get_size",
-      "Stream.Stream_file_c.get_size",
-      "Stream.Stream_lavf_c.get_size",
-      "Stream.Stream_slice_c.get_size"
-    ],
+    "externals": [],
     "models": [],
     "adjacency": false
   },
@@ -1951,22 +1933,11 @@
     "lean": "Stream.Stream.Stream_cb_c.s_close",
     "status": "emitted",
     "reasons": [],
-    "assumptions": [
-      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
-    ],
+    "assumptions": [],
     "externals": [
-      "Stream.Stream_aes_ctr_c.priv_destructor",
-      "Stream.Stream_aes_ctr_c.s_close",
-      "Stream.Stream_cb_c.s_close",
-      "Stream.Stream_concat_c.s_close",
-      "Stream.Stream_file_c.s_close",
-      "Stream.Stream_lavf_c.close_f",
-      "Stream.Stream_slice_c.s_close",
       "av_free"
     ],
-    "models": [
-      "ta_free"
-    ],
+    "models": [],
     "adjacency": false
   },
   {
@@ -2122,7 +2093,6 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_cb_c.s_close",
       "Stream.Stream_concat_c.s_close",
@@ -2546,7 +2516,6 @@
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_bstr_c.bs_fill_buffer",
       "Stream.Stream_bstr_c.bs_get_size",
@@ -3016,7 +2985,6 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_cb_c.s_close",
       "Stream.Stream_concat_c.s_close",
@@ -3073,7 +3041,6 @@
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
-      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_aes_ctr_c.seek",
       "Stream.Stream_bstr_c.bs_fill_buffer",

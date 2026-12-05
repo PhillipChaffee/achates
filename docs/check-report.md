@@ -185,10 +185,14 @@ definition *and* the model together.
 | --- | --- |
 | `strncasecmp`, `strcasecmp` | C locale; glibc's result, the difference of the lower-cased bytes |
 | `memrchr` | GNU `memrchr` |
-| `mp_log2`, `mp_round_next_power_of_2` | mpv's `common/common.c` |
 | `strtoll` | glibc's `__isoc23_strtoll`, which the compiled C calls (`0b` prefix accepted); `errno` not modelled; a base outside 0 and 2 to 36 is `unsupported` |
 | `vsnprintf` (`AchatesCheck/Printf.lean`) | C11 7.21.6.1 in the C locale: `d i u o x X` with `hh h l ll j z t`, `c`, `s`, `f F`, `%%`; flags, width, precision and `*`. `%f` prints the exact decimal value rounded to the precision, a tie to even, as glibc does; infinities as glibc spells them. Arguments are read through the runtime's `VaList`, so a wrong type is undefined as for `va_arg`. Undefined as C says: invalid specifications, flags or lengths on conversions they do not apply to, `%s` of null, a buffer too small, overlap. `unsupported`: `e g a p n`, wide characters, `long double`, a NaN (glibc prints its sign, which Lean's `Float` does not keep), widths above 2^20 |
 | `vsscanf` (`AchatesCheck/Scanf.lean`) | C11 7.21.6.2 in the C locale: white space, literal text, `%%`, `*`, widths, `d i u o x X` with every length modifier, `c`, `s`, `n`. Undefined as C says: a value the target cannot represent, a wrong target type, a target that overlaps the input, `%n` with `*` or a width. `unsupported`: the floating-point conversions and `[`, and every case where glibc does what C does not say: a lone `0x` (glibc reads 0), a negative number for an unsigned conversion (glibc negates it), `%Nc` cut short (glibc counts it), end of input after a suppressed conversion (glibc returns `EOF`), `%i` of `0b` (C23 binary, C17 zero) |
+
+`mp_log2` and `mp_round_next_power_of_2`, check models before, are now
+emitted: the `misc/` selection takes them from `common/common.c`
+(`--select common/common.c:mp_round_next_power_of_2`), and the `stream/`
+check gets them with `--with`.
 
 `ta_xstrdup` and `ta_xstrndup`, check models before, are now in the runtime
 (`lean/Achates/Talloc.lean`), because the evaluation-order analysis needs

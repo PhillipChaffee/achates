@@ -118,6 +118,56 @@ def fstat {H : Type} (f : I32 → Ptr → M I32)
         (y.1.1 = true → FieldIs m' st 24 U32 ⟨y.1.2.1.bv⟩ ∧ FieldIs m' st 48 I64 ⟨y.1.2.2.bv⟩))
       (fun _ => f fd st) m (g h (i32 fd))
 
+/-- `fstatfs (fd, buf)` against the world's `fstatfs_type`: given 120
+writable bytes at `buf` (a `struct statfs` of x86-64 glibc), the C callee
+returns 0 exactly where the world's says it succeeded, writes no byte of
+the model's memory but those 120, and on success leaves there `f_type` (a
+64-bit member at byte 0) as the world's returns it. On failure it says
+nothing of what is in them. -/
+def fstatfs {H : Type} (f : I32 → Ptr → M I32)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.Result ((Bool × Aeneas.Std.I64) × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr), Writable m buf 120 8 →
+    Equal (fun r m' y => UnchangedIn m m' [(buf, 120)] ∧ (y.1.1 = true ↔ r = 0) ∧
+        (y.1.1 = true → FieldIs m' buf 0 I64 ⟨y.1.2.bv⟩))
+      (fun _ => f fd buf) m (g h (i32 fd))
+
+/-- `mp_cancel_get_fd (c)` against the world's: the same descriptor for
+the object both name, and no byte of the model's memory written (the pipe
+it may make is the world's). -/
+def cancelGetFd {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → M I32)
+    (g : H → rmpv_stream.cancel.Cancel → Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.cancel.Cancel), Named names c k.ptr →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 r) (fun _ => f c) m (g h k)
+
+/-- `mp_cancel_wait (c, 0.2)` against the world's for 200 ms: the same
+answer for the object both name, and no byte of the model's memory
+written. `stream_file.c` waits 0.2 s (`RETRY_TIMEOUT`, the `double`
+`0x3fc999999999999a`); the port passes the same time in milliseconds. -/
+def cancelWait {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → F64 → M Bool)
+    (g : H → rmpv_stream.cancel.Cancel → Aeneas.Std.I32 → Aeneas.Std.Result (Bool × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.cancel.Cancel), Named names c k.ptr →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = r) (fun _ => f c (Float.ofBits 0x3fc999999999999a)) m
+      (g h k 200#i32)
+
+/-- The `poll` of `stream_file.c`'s `fill_buffer` against the world's
+`poll_in`: from 16 writable bytes at `fds` that hold two `struct pollfd`
+of x86-64 glibc, `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` (`POLLIN` is 1),
+`poll (fds, c >= 0 ? 2 : 1, -1)` writes no byte of the model's memory but
+those 16, and leaves in the second one's `revents` (16 bits at byte 14) a
+value with `POLLIN` set exactly where the world's `poll_in (fd, c)` says
+`c` is readable. Its result, which the C side does not read, is not
+compared. -/
+def poll {H : Type} (f : Ptr → U64 → I32 → M I32)
+    (g : H → Aeneas.Std.I32 → Aeneas.Std.I32 → Aeneas.Std.Result (Bool × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (fds : Ptr) (fd c : I32), Writable m fds 16 4 →
+    FieldIs m fds 0 I32 fd → FieldIs m fds 4 I16 1 → FieldIs m fds 6 I16 0 →
+    FieldIs m fds 8 I32 c → FieldIs m fds 12 I16 1 → FieldIs m fds 14 I16 0 →
+    Equal (fun _ m' y => UnchangedIn m m' [(fds, 16)] ∧
+        ∃ v : I16, FieldIs m' fds 14 I16 v ∧ (y.1 = true ↔ SInt.band (SInt.toS 32 v) 1 ≠ 0))
+      (fun _ => f fds (SInt.toU 64 (if decide (c ≥ (0 : I32)) then (2 : I32) else (1 : I32)))
+        (SInt.ofInt 32 (-1)))
+      m (g h (i32 fd) (i32 c))
+
 /-- `read (fd, buf, len)` against the world's: from a memory where `buf`
 holds the bytes of the port's buffer `s` and `len` is at least 0 and at
 most their number, the C callee returns what the world's returns (the C

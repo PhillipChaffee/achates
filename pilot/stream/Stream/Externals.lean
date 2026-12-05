@@ -16,10 +16,6 @@ class Ext.Stream_Stream_aes_ctr_c_fill_buffer where
 class Ext.Stream_Stream_aes_ctr_c_get_size where
   call : Ptr → M I64
 
-/-- C function `Stream.Stream_aes_ctr_c.priv_destructor`. -/
-class Ext.Stream_Stream_aes_ctr_c_priv_destructor where
-  call : Ptr → M Unit
-
 /-- C function `Stream.Stream_aes_ctr_c.s_close`. -/
 class Ext.Stream_Stream_aes_ctr_c_s_close where
   call : Ptr → M Unit

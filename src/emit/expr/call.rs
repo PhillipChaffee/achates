@@ -3,6 +3,8 @@
 
 use std::fmt::Write as _;
 
+use crate::types::FnType;
+
 use super::{
     Expr, ExprKind, FloatKind, FnEmitter, K, QualType, Sig, Target, Type, is_va_list_ptr, names,
     va_rank, va_spelling,
@@ -33,6 +35,7 @@ impl FnEmitter<'_> {
                 };
                 self.of_bool(&format!("({v}.{f})"), &e.ty)
             }
+            ("__builtin_clz" | "__builtin_clzl" | "__builtin_clzll", [x]) => self.clz(e, x),
             ("__builtin_va_start", [list, _last]) => {
                 let p = self.rv(list);
                 match (self.va_args.clone(), self.va_call.clone()) {
@@ -58,6 +61,28 @@ impl FnEmitter<'_> {
             }
             _ => self.refuse(format!("compiler builtin `{name}` is not modelled")),
         }
+    }
+
+    /// `__builtin_clz` and its wider forms: the number of zero bits above
+    /// the highest set bit of an unsigned value, undefined for 0.
+    fn clz(&mut self, e: &Expr, x: &Expr) -> String {
+        let (K::Int(arg), K::Int(res)) = (self.kind(&x.ty), self.kind(&e.ty)) else {
+            return self.refuse("`__builtin_clz` of a value that is not an integer");
+        };
+        if arg.signed {
+            return self.refuse("`__builtin_clz` of a signed value");
+        }
+        let v = self.rv(x);
+        let (at, rt, ns) = (names::int_ty(arg), names::int_ty(res), names::int_ns(res));
+        let top = arg.bits - 1;
+        self.bind(
+            &rt,
+            &format!(
+                "(if {v} == (0 : {at}) then ub \"__builtin_clz of 0\" \
+                 else pure ({ns}.ofInt {} ({top} - (Nat.log2 {v}.toNat : Int))))",
+                res.bits
+            ),
+        )
     }
 
     /// `va_arg(list, t)`: the next variadic argument, read as `t`, which
@@ -140,13 +165,20 @@ impl FnEmitter<'_> {
         }
     }
 
-    fn indirect(&mut self, callee: &Expr, sig: &Sig) -> String {
+    fn indirect(&mut self, callee: &Expr, ft: &FnType, sig: &Sig) -> String {
         let p = self.rv(callee);
         let cands: Vec<String> = self
             .w
             .addressed
             .iter()
-            .filter(|(_, s)| s.as_ref() == Some(sig))
+            .filter(|(id, s)| {
+                s.as_ref() == Some(sig)
+                    && self
+                        .w
+                        .addressed_types
+                        .get(*id)
+                        .is_some_and(|t| compatible(t, ft))
+            })
             .map(|(id, _)| id.clone())
             .collect();
         let mut text = format!("(match {p} with");
@@ -224,7 +256,9 @@ impl FnEmitter<'_> {
         if self.in_static {
             return self.refuse("function call in a static initialiser");
         }
-        let Some(sig) = pointee_fn(&callee.ty).and_then(|ft| self.sig_of(ft)) else {
+        let Some((ft, sig)) =
+            pointee_fn(&callee.ty).and_then(|ft| Some((ft.clone(), self.sig_of(ft)?)))
+        else {
             return self.refuse("call of something that is not a function with a prototype");
         };
         if args.len() < sig.params.len() || (args.len() > sig.params.len() && !sig.variadic) {
@@ -235,7 +269,7 @@ impl FnEmitter<'_> {
         // where another order could give another result.
         let head = match direct {
             Some(name) => self.callee_text(name, &sig).map(|h| format!("{h} ARGS")),
-            None => Some(self.indirect(callee, &sig)),
+            None => Some(self.indirect(callee, &ft, &sig)),
         };
         let (fixed, values) = self.arguments(args, &sig);
         self.read_after(before);
@@ -268,7 +302,21 @@ fn builtin_name<'a>(callee: &Expr, direct: Option<&'a str>) -> Option<&'a str> {
 }
 
 /// The function type a callee of pointer type points to.
-fn pointee_fn(t: &QualType) -> Option<&crate::types::FnType> {
+/// Whether a function of type `a` may be called through a pointer to `b`:
+/// the same return type, the same parameter types (their own qualifiers
+/// aside) and both variadic or neither. Types the rule does not equate,
+/// such as an enum and its integer type, count as incompatible, which
+/// leaves the call `unsupported` there.
+fn compatible(a: &FnType, b: &FnType) -> bool {
+    a.prototyped
+        && b.prototyped
+        && a.variadic == b.variadic
+        && a.ret.ty == b.ret.ty
+        && a.params.len() == b.params.len()
+        && a.params.iter().zip(&b.params).all(|(p, q)| p.ty == q.ty)
+}
+
+fn pointee_fn(t: &QualType) -> Option<&FnType> {
     match &t.ty {
         Type::Pointer(p) => match &p.ty {
             Type::Function(ft) => Some(ft.as_ref()),

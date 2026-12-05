@@ -230,6 +230,8 @@ cases! {
     t_plain_char_is_signed => SameAsC,
     t_negate_unsigned => SameAsC,
     t_bitops => SameAsC,
+    t_clz => SameAsC,
+    t_clz_zero => Ub("__builtin_clz of 0"),
     t_signed_overflow => Ub("signed overflow in addition"),
     t_div_truncates => SameAsC,
     t_div_zero => Ub("division by zero"),
@@ -552,4 +554,24 @@ fn unemitted_callee_becomes_a_parameter() {
         module.contains("def g [Ext.puts] (fuel : Nat) : M I32"),
         "{module}"
     );
+}
+
+#[test]
+fn a_call_through_a_pointer_reaches_only_functions_of_a_compatible_type() {
+    // Both take a pointer and return an `int`, so their Lean types are
+    // the same; C calls `via_void` through an `int (*)(int *)` only with
+    // undefined behaviour.
+    let src = "static int via_int(int *p) { return *p + 1; }\nstatic int via_void(void *p) { return p != 0; }\nint (*keep)(void *) = via_void;\nint call(int (*f)(int *), int *x) { return f(x); }\nint take(int *x) { return call(via_int, x); }\n";
+    let (dir, summary) = emit_fixture("by_type", src).expect("emission runs");
+    let module =
+        std::fs::read_to_string(dir.join("lean/Fix/Fidelity_c.lean")).expect("module written");
+    let _ = std::fs::remove_dir_all(dir);
+    assert!(summary.contains(" call: emitted"), "{summary}");
+    let call = module
+        .split("def call")
+        .nth(1)
+        .and_then(|r| r.split("\ndef ").next())
+        .unwrap_or("");
+    assert!(call.contains("Ptr.fn \"Fidelity_c.via_int\""), "{module}");
+    assert!(!call.contains("via_void"), "{module}");
 }

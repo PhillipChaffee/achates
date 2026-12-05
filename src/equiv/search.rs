@@ -121,6 +121,9 @@ pub(crate) enum CLoop {
     Template,
     /// No template fits, and why.
     NoTemplate(String),
+    /// A loop is reached, and no template was tried: the theorem's shape
+    /// takes a struct apart, which the loop templates do not.
+    Untried,
 }
 
 /// What both sides reach, and how the statement passes memory: what the
@@ -317,8 +320,9 @@ pub(crate) const ARITH: &str = "arithmetic or unfolding";
 
 /// The tier a failure at `tier` points to, or why none would help.
 ///
-/// What no tier has comes first, whatever the failure: an Aeneas axiom, a
-/// C loop the invariant template does not fit. After the transport or the
+/// What no tier has comes first, whatever the failure: an Aeneas axiom;
+/// at the struct tier, its own failure; a C loop the invariant template
+/// does not fit. After the transport or the
 /// enumeration tier, the theorem goes on as if it had neither: at the tier
 /// its shape predicts without them. A theorem at the loop tier
 /// or the tables tier has no other tier to go to. Then a Rust recursion
@@ -438,12 +442,14 @@ fn unhelped(failure: &Failure, r: &Reach) -> Option<Next> {
 /// The stops of the shapes no other tier serves: a loop with no template,
 /// and the last tiers of the loop, table and struct shapes.
 fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
-    if let CLoop::NoTemplate(why) = &r.c_loop {
-        return Some(Next::Stop(format!("{C_LOOP}: {why}")));
-    }
     let budget = matches!(failure, Failure::Budget { .. });
+    // The struct tier walks the loops it meets: its own failure is the
+    // one to report.
     if tier == STRUCT {
         return Some(stop(if budget { BUDGET } else { STRUCT_LEFT }));
+    }
+    if let CLoop::NoTemplate(why) = &r.c_loop {
+        return Some(Next::Stop(format!("{C_LOOP}: {why}")));
     }
     if tier == LOOP || r.c_loop == CLoop::Template {
         return Some(stop(if budget { BUDGET } else { LOOP_SCRIPT }));
@@ -659,6 +665,16 @@ mod tests {
         };
         assert_eq!(decide(TRANSPORT, &script, &moved), Next::Tier(STRUCT));
         assert_eq!(tiers()[STRUCT].label, "struct");
+        // A loop the struct tier walked: its failure is the struct
+        // tier's, not a loop template's (`stream_resize_buffer`'s callees
+        // loop).
+        let looping = Reach {
+            c_loop: CLoop::Untried,
+            ..moved
+        };
+        assert_eq!(predict(&looping), TRANSPORT);
+        assert_eq!(decide(STRUCT, &script, &looping), stop(STRUCT_LEFT));
+        assert_eq!(decide(STRUCT, &budget, &looping), stop(BUDGET));
     }
 
     #[test]

@@ -553,6 +553,22 @@
     "ret": "int:i32"
   },
   {
+    "file": "common.c",
+    "function": "mp_log2",
+    "params": [
+      "unsigned int:u32"
+    ],
+    "ret": "unsigned int:u32"
+  },
+  {
+    "file": "common.c",
+    "function": "mp_round_next_power_of_2",
+    "params": [
+      "unsigned int:u32"
+    ],
+    "ret": "unsigned int:u32"
+  },
+  {
     "file": "ctype.h",
     "function": "mp_isalnum",
     "params": [

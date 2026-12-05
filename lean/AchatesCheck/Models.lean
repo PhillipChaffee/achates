@@ -50,19 +50,6 @@ def memrchr (s : Ptr) (c : I32) (n : U64) : M Ptr := do
   | some i => s.add 1 i
   | none => pure .null
 
-/-- mpv's `mp_log2` (`common/common.c`): the position of the highest set
-bit, and 0 for 0. -/
-def mp_log2 (v : U32) : M U32 := pure (UInt.ofNat 32 v.toNat.log2)
-
-/-- mpv's `mp_round_next_power_of_2` (`common/common.c`): `v` if it is a
-power of two, 1 for 0, the next power of two otherwise, and 0 when that is
-2^32. -/
-def mp_round_next_power_of_2 (v : U32) : M U32 :=
-  let n := v.toNat
-  if n = 0 then pure 1
-  else if 2 ^ n.log2 = n then pure v
-  else pure (UInt.ofNat 32 (2 ^ (n.log2 + 1)))
-
 /-- The value of a digit character in bases up to 36. -/
 def digit (b : UInt8) : Option Nat :=
   let n := b.toNat

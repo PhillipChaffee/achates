@@ -2,6 +2,7 @@ import Achates
 import Misc.Statics
 import Misc.Externals
 import Misc.Misc.Bstr_c
+import Misc.Misc.Bstr_c.Part2
 import Misc.Misc.Bstr_h
 
 /-! Emitted by Achates from C; do not edit. -/
@@ -80,7 +81,7 @@ def ms_bom_guess (fuel : Nat) (buf : Agg) : M Ptr := do
 /-- C function `mp_charset_guess`, ../.mpv/misc/charset_conv.c:101.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/
-def mp_charset_guess [Ext.mp_log2] [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (log : Ptr) (buf : Agg) (user_cp : Ptr) (flags : I32) : M Ptr := do
+def mp_charset_guess [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (log : Ptr) (buf : Agg) (user_cp : Ptr) (flags : I32) : M Ptr := do
   let buf_p ← Mem.alloca 16 8
   let result : Ptr ← (do
     let mut talloc_ctx_v : Ptr := talloc_ctx
@@ -132,7 +133,7 @@ def mp_charset_guess [Ext.mp_log2] [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (t
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_iconv_to_utf8 [Adjacency] [Ext.mp_append_utf8_bstr] [Ext.mp_log2] (fuel : Nat) (log : Ptr) (buf : Agg) (cp : Ptr) (flags : I32) : M Agg := do
+def mp_iconv_to_utf8 [Adjacency] [Ext.mp_append_utf8_bstr] (fuel : Nat) (log : Ptr) (buf : Agg) (cp : Ptr) (flags : I32) : M Agg := do
   let buf_p ← Mem.alloca 16 8
   let result : Agg ← (do
     let mut log_v : Ptr := log

@@ -96,10 +96,6 @@ class Ext.mp_append_escaped_string where
 class Ext.mp_append_utf8_bstr where
   call : Ptr → Ptr → U32 → M Unit
 
-/-- C function `mp_log2`. -/
-class Ext.mp_log2 where
-  call : U32 → M U32
-
 /-- C function `mp_make_wakeup_pipe`. -/
 class Ext.mp_make_wakeup_pipe where
   call : Ptr → M I32
@@ -111,10 +107,6 @@ class Ext.mp_msg where
 /-- C function `mp_raw_time_ns`. -/
 class Ext.mp_raw_time_ns where
   call : M U64
-
-/-- C function `mp_round_next_power_of_2`. -/
-class Ext.mp_round_next_power_of_2 where
-  call : U32 → M U32
 
 /-- C function `mp_time_ns`. -/
 class Ext.mp_time_ns where

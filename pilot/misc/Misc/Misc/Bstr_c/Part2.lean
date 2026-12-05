@@ -1,6 +1,7 @@
 import Achates
 import Misc.Statics
 import Misc.Externals
+import Misc.Common.Common_c
 import Misc.Misc.Bstr_c
 import Misc.Misc.Bstr_h
 import Misc.Misc.Ctype_h
@@ -439,6 +440,259 @@ def bstr_sscanf [Ext.vsscanf] (fuel : Nat) (str : Agg) (format : Ptr) («variadi
   Mem.popFrame [str_p, va_2]
   VaList.checkEnded «va call»
   VaList.leave «va args»
+  pure result
+
+/-- C function `bstr_parse_utf8_code_length`, ../.mpv/misc/bstr.c:256.
+-/
+def bstr_parse_utf8_code_length (fuel : Nat) (b : U8) : M I32 := do
+  let mut b_v : U8 := b
+  if (decide ((UInt.toS 32 b_v) < (128 : I32))) then
+    return (1 : I32)
+  let t1 : U32 ← Common.Common_c.mp_log2 fuel (SInt.toU 32 (SInt.bxor (UInt.toS 32 b_v) (255 : I32)))
+  let mut bytes_1 : I32 := (UInt.toS 32 ((SInt.toU 32 (7 : I32)) - t1))
+  return (if ((decide (bytes_1 ≥ (2 : I32))) && (decide (bytes_1 ≤ (4 : I32)))) then bytes_1 else (SInt.ofInt 32 (-1)))
+
+/-- C function `bstr_decode_partial_utf8`, ../.mpv/misc/bstr.c:264.
+-/
+def bstr_decode_partial_utf8 (fuel : Nat) (s : Ptr) : M I32 := do
+  let mut s_v : Ptr := s
+  let t1 : Ptr ← Ptr.add s_v 1 8
+  let t2 : U64 ← Mem.load U64 t1
+  if (t2 == (SInt.toU 64 (0 : I32))) then
+    return (SInt.ofInt 32 (-1))
+  let t3 : Ptr ← Mem.load Ptr s_v
+  let t4 : Ptr ← Ptr.add t3 1 (SInt.toInt (0 : I32))
+  let t5 : U8 ← Mem.load U8 t4
+  let mut codepoint_1 : U32 := (UInt.toU 32 t5)
+  let t6 : Ptr ← Mem.load Ptr s_v
+  let t7 : Ptr ← Ptr.add t6 1 1
+  Mem.store s_v t7
+  let t8 : Ptr ← Ptr.add s_v 1 8
+  let t9 : U64 ← Mem.load U64 t8
+  let t10 : U64 := (t9 - 1)
+  Mem.store t8 t10
+  if (decide (codepoint_1 ≥ (SInt.toU 32 (128 : I32)))) then
+    let t11 : I32 ← Misc.Bstr_c.bstr_parse_utf8_code_length fuel (UInt.toU 8 codepoint_1)
+    let mut bytes_2 : I32 := t11
+    if (decide (bytes_2 < (1 : I32))) then
+      return (SInt.ofInt 32 (-1))
+    let t12 : I32 ← SInt.shr (127 : I32) (SInt.toInt bytes_2)
+    let t13 : U32 := (UInt.band codepoint_1 (SInt.toU 32 t12))
+    codepoint_1 := t13
+    let mut n_3 : I32 := (1 : I32)
+    for _ in Fuel.mk fuel do
+      if !(decide (n_3 < bytes_2)) then break
+      for _ in Once.mk do
+        let t14 : Ptr ← Ptr.add s_v 1 8
+        let t15 : U64 ← Mem.load U64 t14
+        if (!(t15 != 0)) then
+          return (SInt.ofInt 32 (-2))
+        let t16 : Ptr ← Mem.load Ptr s_v
+        let t17 : Ptr ← Ptr.add t16 1 (SInt.toInt (0 : I32))
+        let t18 : U8 ← Mem.load U8 t17
+        let mut tmp_4 : I32 := (UInt.toS 32 t18)
+        if ((SInt.band tmp_4 (192 : I32)) != (128 : I32)) then
+          return (SInt.ofInt 32 (-2))
+        let t19 : U32 ← UInt.shl codepoint_1 (SInt.toInt (6 : I32))
+        let t20 : U32 := (UInt.bor t19 (SInt.toU 32 (SInt.band tmp_4 (SInt.bnot (192 : I32)))))
+        codepoint_1 := t20
+        let t21 : Ptr ← Mem.load Ptr s_v
+        let t22 : Ptr ← Ptr.add t21 1 1
+        Mem.store s_v t22
+        let t23 : Ptr ← Ptr.add s_v 1 8
+        let t24 : U64 ← Mem.load U64 t23
+        let t25 : U64 := (t24 - 1)
+        Mem.store t23 t25
+      let t26 : I32 := n_3
+      let t27 : I32 ← SInt.add t26 1
+      n_3 := t27
+    if ((decide (codepoint_1 > (SInt.toU 32 (1114111 : I32)))) || ((decide (codepoint_1 ≥ (SInt.toU 32 (55296 : I32)))) && (decide (codepoint_1 ≤ (SInt.toU 32 (57343 : I32)))))) then
+      return (SInt.ofInt 32 (-1))
+    let mut t31 : I32 := default
+    if (bytes_2 == (2 : I32)) then
+      t31 := (128 : I32)
+    else
+      let t28 : I32 ← SInt.mul (5 : I32) bytes_2
+      let t29 : I32 ← SInt.sub t28 (4 : I32)
+      let t30 : I32 ← SInt.shl (1 : I32) (SInt.toInt t29)
+      t31 := t30
+    let mut min_5 : U32 := (SInt.toU 32 t31)
+    if (decide (codepoint_1 < min_5)) then
+      return (SInt.ofInt 32 (-3))
+  return (UInt.toS 32 codepoint_1)
+
+/-- C function `bstr_decode_utf8`, ../.mpv/misc/bstr.c:295.
+-/
+def bstr_decode_utf8 (fuel : Nat) (s : Agg) (out_next : Ptr) : M I32 := do
+  let s_p ← Mem.alloca 16 8
+  let result : I32 ← (do
+    Mem.storeAgg s_p s 8
+    let mut out_next_v : Ptr := out_next
+    let t1 : I32 ← Misc.Bstr_c.bstr_decode_partial_utf8 fuel s_p
+    let mut res_1 : I32 := t1
+    if ((decide (res_1 ≥ (0 : I32))) && (out_next_v != Ptr.null)) then
+      let t2 : Agg ← Mem.loadAgg s_p 16 8
+      Mem.storeAgg out_next_v t2 8
+    return res_1
+    : M I32)
+  Mem.popFrame [s_p]
+  pure result
+
+/-- C function `bstr_split_utf8`, ../.mpv/misc/bstr.c:303.
+-/
+def bstr_split_utf8 (fuel : Nat) (str : Agg) (out_next : Ptr) : M Agg := do
+  let str_p ← Mem.alloca 16 8
+  let rest_1 ← Mem.alloca 16 8
+  let cl3 ← Mem.alloca 16 8
+  let result : Agg ← (do
+    Mem.storeAgg str_p str 8
+    let mut out_next_v : Ptr := out_next
+    Mem.undefine rest_1 16
+    let t1 : Agg ← Mem.loadAgg str_p 16 8
+    let t2 : I32 ← Misc.Bstr_c.bstr_decode_utf8 fuel t1 rest_1
+    let mut code_2 : I32 := t2
+    if (decide (code_2 < (0 : I32))) then
+      Mem.undefine cl3 16
+      Mem.store cl3 Ptr.null
+      let t4 : Ptr ← Ptr.add cl3 1 8
+      Mem.zero t4 8
+      let t5 : Agg ← Mem.loadAgg cl3 16 8
+      return t5
+    if (out_next_v != Ptr.null) then
+      let t6 : Agg ← Mem.loadAgg rest_1 16 8
+      Mem.storeAgg out_next_v t6 8
+    let t7 : Agg ← Mem.loadAgg str_p 16 8
+    let t8 : Ptr ← Ptr.add str_p 1 8
+    let t9 : U64 ← Mem.load U64 t8
+    let t10 : Ptr ← Ptr.add rest_1 1 8
+    let t11 : U64 ← Mem.load U64 t10
+    let t12 : Agg ← Misc.Bstr_c.bstr_splice fuel t7 (0 : I32) (UInt.toS 32 (t9 - t11))
+    return t12
+    : M Agg)
+  Mem.popFrame [str_p, rest_1, cl3]
+  pure result
+
+/-- C function `bstr_validate_utf8`, ../.mpv/misc/bstr.c:314.
+-/
+def bstr_validate_utf8 (fuel : Nat) (s : Agg) : M I32 := do
+  let s_p ← Mem.alloca 16 8
+  let result : I32 ← (do
+    Mem.storeAgg s_p s 8
+    for _ in Fuel.mk fuel do
+      let t1 : Ptr ← Ptr.add s_p 1 8
+      let t2 : U64 ← Mem.load U64 t1
+      if !(t2 != 0) then break
+      let t3 : Agg ← Mem.loadAgg s_p 16 8
+      let t4 : I32 ← Misc.Bstr_c.bstr_decode_utf8 fuel t3 s_p
+      if (decide (t4 < (0 : I32))) then
+        let t5 : Ptr ← Mem.load Ptr s_p
+        let t6 : Ptr ← Ptr.add t5 1 (SInt.toInt (0 : I32))
+        let t7 : U8 ← Mem.load U8 t6
+        let mut codepoint_1 : U32 := (UInt.toU 32 t7)
+        let t8 : I32 ← Misc.Bstr_c.bstr_parse_utf8_code_length fuel (UInt.toU 8 codepoint_1)
+        let mut bytes_2 : I32 := t8
+        let mut t11 : Bool := false
+        if (decide (bytes_2 > (1 : I32))) then
+          let t9 : Ptr ← Ptr.add s_p 1 8
+          let t10 : U64 ← Mem.load U64 t9
+          t11 := (decide (t10 < (SInt.toU 64 (6 : I32))))
+        if t11 then
+          let mut n_3 : I32 := (1 : I32)
+          for _ in Fuel.mk fuel do
+            if !(decide (n_3 < bytes_2)) then break
+            let mut j19 := false
+            for _ in Once.mk do
+              let t12 : Ptr ← Ptr.add s_p 1 8
+              let t13 : U64 ← Mem.load U64 t12
+              if (decide ((SInt.toU 64 n_3) ≥ t13)) then
+                let t14 : Ptr ← Ptr.add s_p 1 8
+                let t15 : U64 ← Mem.load U64 t14
+                return (UInt.toS 32 (UInt.neg ((SInt.toU 64 bytes_2) - t15)))
+              let t16 : Ptr ← Mem.load Ptr s_p
+              let t17 : Ptr ← Ptr.add t16 1 (SInt.toInt n_3)
+              let t18 : U8 ← Mem.load U8 t17
+              let mut tmp_4 : I32 := (UInt.toS 32 t18)
+              if ((SInt.band tmp_4 (192 : I32)) != (128 : I32)) then
+                j19 := true
+                break
+            if j19 then break
+            let t20 : I32 := n_3
+            let t21 : I32 ← SInt.add t20 1
+            n_3 := t21
+        return (SInt.ofInt 32 (-8))
+    return (0 : I32)
+    : M I32)
+  Mem.popFrame [s_p]
+  pure result
+
+/-- C function `bstr_sanitize_utf8_latin1`, ../.mpv/misc/bstr.c:339.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
+-/
+def bstr_sanitize_utf8_latin1 [Adjacency] [Ext.mp_append_utf8_bstr] (fuel : Nat) (talloc_ctx : Ptr) (s : Agg) : M Agg := do
+  let s_p ← Mem.alloca 16 8
+  let new_1 ← Mem.alloca 16 8
+  let left_2 ← Mem.alloca 16 8
+  let cl8 ← Mem.alloca 16 8
+  let cl26 ← Mem.alloca 16 8
+  let result : Agg ← (do
+    let mut talloc_ctx_v : Ptr := talloc_ctx
+    Mem.storeAgg s_p s 8
+    Mem.store new_1 Ptr.null
+    let t1 : Ptr ← Ptr.add new_1 1 8
+    Mem.zero t1 8
+    let t2 : Agg ← Mem.loadAgg s_p 16 8
+    Mem.storeAgg left_2 t2 8
+    let t3 : Ptr ← Mem.load Ptr s_p
+    let mut first_ok_3 : Ptr := t3
+    for _ in Fuel.mk fuel do
+      let t4 : Ptr ← Ptr.add left_2 1 8
+      let t5 : U64 ← Mem.load U64 t4
+      if !(t5 != 0) then break
+      let t6 : Agg ← Mem.loadAgg left_2 16 8
+      let t7 : I32 ← Misc.Bstr_c.bstr_decode_utf8 fuel t6 left_2
+      let mut r_4 : I32 := t7
+      if (decide (r_4 < (0 : I32))) then
+        Mem.undefine cl8 16
+        Mem.store cl8 first_ok_3
+        let t9 : Ptr ← Mem.load Ptr left_2
+        let t10 : I64 ← Ptr.diff t9 first_ok_3 1
+        let t11 : Ptr ← Ptr.add cl8 1 8
+        Mem.store t11 (SInt.toU 64 t10)
+        let t12 : Agg ← Mem.loadAgg cl8 16 8
+        Misc.Bstr_c.bstr_xappend fuel talloc_ctx_v new_1 t12
+        let t13 : Ptr ← Mem.load Ptr left_2
+        let t14 : Ptr ← Ptr.add t13 1 (SInt.toInt (0 : I32))
+        let t15 : U8 ← Mem.load U8 t14
+        Ext.mp_append_utf8_bstr.call talloc_ctx_v new_1 (UInt.toU 32 t15)
+        let t16 : Ptr ← Mem.load Ptr left_2
+        let t17 : Ptr ← Ptr.add t16 1 (SInt.toInt (1 : I32))
+        Mem.store left_2 t17
+        let t18 : Ptr ← Ptr.add left_2 1 8
+        let t19 : U64 ← Mem.load U64 t18
+        let t20 : U64 := (t19 - (SInt.toU 64 (1 : I32)))
+        Mem.store t18 t20
+        let t21 : Ptr ← Mem.load Ptr left_2
+        first_ok_3 := t21
+    let t22 : Ptr ← Mem.load Ptr new_1
+    if (!(t22 != Ptr.null)) then
+      let t23 : Agg ← Mem.loadAgg s_p 16 8
+      return t23
+    let t24 : Ptr ← Mem.load Ptr left_2
+    let t25 : Bool ← Ptr.ne first_ok_3 t24
+    if t25 then
+      Mem.undefine cl26 16
+      Mem.store cl26 first_ok_3
+      let t27 : Ptr ← Mem.load Ptr left_2
+      let t28 : I64 ← Ptr.diff t27 first_ok_3 1
+      let t29 : Ptr ← Ptr.add cl26 1 8
+      Mem.store t29 (SInt.toU 64 t28)
+      let t30 : Agg ← Mem.loadAgg cl26 16 8
+      Misc.Bstr_c.bstr_xappend fuel talloc_ctx_v new_1 t30
+    let t31 : Agg ← Mem.loadAgg new_1 16 8
+    return t31
+    : M Agg)
+  Mem.popFrame [s_p, new_1, left_2, cl8, cl26]
   pure result
 
 /-- C function `bstr_case_endswith`, ../.mpv/misc/bstr.c:421.

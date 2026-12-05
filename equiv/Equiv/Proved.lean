@@ -8,6 +8,7 @@ import Equiv.Proved.bstr_lstrip
 import Equiv.Proved.bstr_strip
 import Equiv.Proved.bstr_splice
 import Equiv.Proved.bstr_strip_linebreaks
+import Equiv.Proved.bstr_parse_utf8_code_length
 import Equiv.Proved.h_to_i
 import Equiv.Proved.bstr0
 import Equiv.Proved.bstr_cut

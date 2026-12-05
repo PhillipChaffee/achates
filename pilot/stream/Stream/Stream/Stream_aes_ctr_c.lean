@@ -161,7 +161,7 @@ def get_size [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_bstr_c_bs
 /-- C function `s_close`, ../.mpv/stream/stream_aes_ctr.c:99.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def s_close [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] (fuel : Nat) (s : Ptr) : M Unit := do
+def s_close [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] (fuel : Nat) (s : Ptr) : M Unit := do
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add s_v 1 80
   let t2 : Ptr ← Mem.load Ptr t1
@@ -277,7 +277,7 @@ def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bs
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bstr_split_tok] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
+def open2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bstr_split_tok] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
   let args2_3 ← Mem.alloca 48 8
   let result : I32 ← (do
     let mut stream_v : Ptr := stream

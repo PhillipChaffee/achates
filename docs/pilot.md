@@ -77,6 +77,8 @@ show where a sequential translation stops.
   function: 8 open theorems are C `for` loops over a `bstr`.
 - Give `achates equiv` the six pure externals (`strncasecmp`, `memrchr`,
   `mp_log2`, `strtoll`, `strcasecmp`, `mp_round_next_power_of_2`) as
-  instances; that unblocks 25 pairs.
+  instances; that unblocks 25 pairs. Done for `mp_log2` and
+  `mp_round_next_power_of_2`: they are now emitted from `common/common.c`
+  beside `misc/`, so their callees get the emitted definition.
 - Drop the `Vec` capacity pattern in the port, which leaves 22 Aeneas
   bodies resting on assumptions.

@@ -582,7 +582,7 @@ def stream_create [Adjacency] [Ext.Stream_Stream_c_stream_create_instance] [Ext.
 /-- C function `free_stream`, ../.mpv/stream/stream.c:814.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def free_stream [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] (fuel : Nat) (s : Ptr) : M Unit := do
+def free_stream [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] (fuel : Nat) (s : Ptr) : M Unit := do
   let mut s_v : Ptr := s
   if (!(s_v != Ptr.null)) then
     return ()
@@ -592,7 +592,6 @@ def free_stream [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream
     let t3 : Ptr ← Ptr.add s_v 1 48
     let t4 : Ptr ← Mem.load Ptr t3
     (match t4 with
-      | Ptr.fn "Stream.Stream_aes_ctr_c.priv_destructor" => Ext.Stream_Stream_aes_ctr_c_priv_destructor.call s_v
       | Ptr.fn "Stream.Stream_aes_ctr_c.s_close" => Ext.Stream_Stream_aes_ctr_c_s_close.call s_v
       | Ptr.fn "Stream.Stream_cb_c.s_close" => Ext.Stream_Stream_cb_c_s_close.call s_v
       | Ptr.fn "Stream.Stream_concat_c.s_close" => Ext.Stream_Stream_concat_c_s_close.call s_v
@@ -607,7 +606,7 @@ def free_stream [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream
 /-- C function `open_output_stream`, ../.mpv/stream/stream.c:501.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open_output_stream [Adjacency] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] (fuel : Nat) (filename : Ptr) (global : Ptr) : M Ptr := do
+def open_output_stream [Adjacency] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] (fuel : Nat) (filename : Ptr) (global : Ptr) : M Ptr := do
   let mut filename_v : Ptr := filename
   let mut global_v : Ptr := global
   let t1 : I32 ← SInt.shl (1 : I32) (SInt.toInt (2 : I32))
@@ -1563,7 +1562,7 @@ def stream_read_complete [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_S
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def stream_read_file2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (filename : Ptr) (talloc_ctx : Ptr) (flags : I32) (global : Ptr) (max_size : I32) : M Agg := do
+def stream_read_file2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (filename : Ptr) (talloc_ctx : Ptr) (flags : I32) (global : Ptr) (max_size : I32) : M Agg := do
   let res_1 ← Mem.alloca 16 8
   let result : Agg ← (do
     let mut filename_v : Ptr := filename
@@ -1597,7 +1596,7 @@ def stream_read_file2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def stream_read_file [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_priv_destructor] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (filename : Ptr) (talloc_ctx : Ptr) (global : Ptr) (max_size : I32) : M Agg := do
+def stream_read_file [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (filename : Ptr) (talloc_ctx : Ptr) (global : Ptr) (max_size : I32) : M Agg := do
   let mut filename_v : Ptr := filename
   let mut talloc_ctx_v : Ptr := talloc_ctx
   let mut global_v : Ptr := global

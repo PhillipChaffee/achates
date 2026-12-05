@@ -1,7 +1,7 @@
 import Achates
 import Misc.Statics
 import Misc.Externals
-import Misc.Misc.Bstr_c
+import Misc.Misc.Bstr_c.Part2
 import Misc.Misc.Bstr_h
 import Misc.Misc.Bstr_h.Part3
 
@@ -118,7 +118,7 @@ def is_valid_partial_sequence (fuel : Nat) (seq : Agg) : M Bool := do
 /-- C function `term_disp_width`, ../.mpv/misc/codepoint_width.c:680.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/
-def term_disp_width [Ext.mp_log2] (fuel : Nat) (str : Agg) (max_width : I32) (cut_pos : Ptr) : M I32 := do
+def term_disp_width (fuel : Nat) (str : Agg) (max_width : I32) (cut_pos : Ptr) : M I32 := do
   let str_p ← Mem.alloca 16 8
   let current_width_4 ← Mem.alloca 4 4
   let cp_5 ← Mem.alloca 4 4

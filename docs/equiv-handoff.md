@@ -158,13 +158,28 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   not reached.
 - Callees taken as parameters (`src/equiv/links.rs`) get their emitted
   definitions or a contract. What is left, in the order it pays:
-  - `mp_round_next_power_of_2` blocks 20 `stream/` functions on the C
-    side now that `mp_msg` has a contract. It and `mp_log2` (7 in
-    `misc/`) are defined in `common/common.c`, outside both selections:
-    emit them, or check a contract against the compiled function on all
-    2^32 inputs.
+  - `mp_round_next_power_of_2` and `mp_log2` are emitted from
+    `common/common.c` beside `misc/` (`--select
+    common/common.c:mp_round_next_power_of_2`). Their own theorems are
+    open: `mp_log2` is `31 - Nat.log2 v` in the C model
+    (`__builtin_clz`) and `31 - U32.leading_zeros v` in the port; a lemma
+    `v ≠ 0 → U32.leading_zeros v = 31 - Nat.log2 v.toNat` should close
+    both.
+  - 22 new `stream/` theorems stop at the struct tier, most with "`simp`
+    failed: maximum number of steps exceeded" on the memory after the
+    members' reads (`equiv/stream/open/Open.lean` has each first
+    error). They are the dispatchers' callers, so the dispatchers' needs
+    below come first.
   - More libc contracts the port models: `memrchr` (8 in `misc/`),
-    `strcasecmp`, `strtoll`.
+    `strcasecmp` (`mp_charset_is_utf8`, and `mp_charset_guess` through
+    it), `strtoll`.
+  - `ta_xmemdup` (2 in `stream/`) could get a runtime model as
+    `ta_xstrdup` has; its callers allocate.
+  - `stream_create_instance` (blocks 11) is not emitted: it needs the
+    `Ext` treatment for outside objects (`mp_null_log`'s value,
+    `demux_conf`'s address) and `offsetof` in `stream_conf`'s static
+    initialiser (`layout.rs` can ask clang with `__builtin_offsetof`).
+    Its callers would then most likely stop at allocation.
   - Contracts of callees in a cycle through a function pointer
     (`get_size`, `fill_buffer`) are assumed, not discharged: that needs
     one induction on the fuel over the whole cycle.
@@ -186,8 +201,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - The `get_size` of `stream_aes_ctr.c` and `stream_slice.c` read their
     inner stream through `p->inner`, which no relation covers.
   - `stream_cb.c` calls the client's callbacks through pointers the C
-    model does not know (`unsupported`; `size_fn` is resolved over the
-    selection's `get_size` functions, which a client's callback is not).
+    model does not know (`unsupported`; a call through a pointer reaches
+    only functions of a compatible C type, and no function of the
+    selection has the type of `size_fn` or `close_fn`).
     The port has them as methods of the world; Achates would have to
     make such a call an external callee.
   - A frozen world: a contract holds for every state of the world, as the
