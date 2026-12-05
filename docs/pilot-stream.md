@@ -72,7 +72,29 @@ that is compiled with clang, run, and compared with the Lean model
   `stream_aes_ctr.c`. An initialiser of a record inside a packed record is
   refused.
 
-`pilot/misc` is byte for byte what it was before these changes.
+- **Calls through a pointer reach only functions of a compatible type.**
+  A call through a pointer may reach a function whose address the
+  selection takes. Before, every such function whose Lean signature
+  matched was a candidate. Now its C type must also be compatible with the
+  pointer's (the same return type and parameter types, both prototyped,
+  both variadic or neither; C11 6.5.2.2p9 makes any other call undefined).
+  Two Lean signatures are equal more often than two C types: `void *`
+  and `struct stream *` are both `Ptr`. So `stream_cb.c` no longer lists
+  the 7 stream `get_size` functions as what the client's `size_fn` may be,
+  and `free_stream`, `s_close` and `stream_read_file` no longer list
+  `priv_destructor` of `stream_aes_ctr.c` (a talloc destructor, `int
+  (*)(void *)`) beside the `close` callbacks (`void (*)(struct stream
+  *)`). A call that reaches no candidate is `unsupported`, as a call to a
+  function outside the selection always was.
+- **`__builtin_clz`, `__builtin_clzl` and `__builtin_clzll`** are modelled:
+  `ub` on 0, and otherwise the width minus one minus `Nat.log2` of the
+  argument. `mp_log2` of `common/common.c` uses it.
+
+`pilot/misc` was byte for byte what it was before the bit-field and packed
+record changes. `make pilot-emit` now also emits `mp_log2` and
+`mp_round_next_power_of_2` of `common/common.c` into `pilot/misc`
+(`--select common/common.c:mp_round_next_power_of_2`); `stream/` calls the
+second through `stream_resize_buffer`.
 
 ## Limits of the bit-field model
 
@@ -107,8 +129,9 @@ initialiser.
 
 ## The check
 
-`make check-stream` emits `misc/` beside `stream/` (`--with misc/`), so
-what `stream/` calls there (`bstr_*`, `mp_split_proto`) is the emitted
+`make check-stream` emits `misc/` and `mp_round_next_power_of_2` of
+`common/common.c` beside `stream/` (`--with`), so what `stream/` calls there
+(`bstr_*`, `mp_split_proto`, `mp_round_next_power_of_2`) is the emitted
 definition, not a model. Seed 1, 2,000 inputs per function, up to 8
 planted bugs per function, 1,014 seconds on four shared cores, of which
 437 build the Lean driver.
@@ -231,3 +254,7 @@ planted bugs.
   `apply_keystream` in `stream_aes_ctr.c`).
 - `stream_read_complete`'s zero padding is not checked against the C (see
   above); a theorem about it should state the padding.
+- `get_size` and `s_close` of `stream_cb.c` now reach no function through
+  the client's `size_fn` and `close_fn` (no candidate has a compatible
+  type), so they lost the `Ext` binders of the backends' callbacks; the
+  call is `unsupported`. `s_close` keeps `av_free`.

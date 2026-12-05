@@ -27,7 +27,11 @@ achates emit --compile-commands PATH --select misc/ --out DIR --name Misc
 ```
 
 writes a Lake project to `DIR` and prints, for every function, whether it was
-emitted and why not. `lean/` holds the runtime; `pilot/misc/` holds the
+emitted and why not. `--select` may be given more than once. A selector names
+a folder (`misc/`), a file (`misc/bstr.c`), or single functions of a file
+(`common/common.c:mp_log2,mp_round_next_power_of_2`): those functions and the
+functions of the same file they call. `make pilot-emit` adds
+`mp_round_next_power_of_2` of `common/common.c` to `misc/` this way. `lean/` holds the runtime; `pilot/misc/` holds the
 output for mpv's `misc/`; `make ci` builds both.
 
 ```sh
