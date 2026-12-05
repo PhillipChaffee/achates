@@ -11,12 +11,12 @@ use crate::equiv::lean::Def;
 /// full name of the structure and the parameters after the world's.
 pub(super) fn host_params(rust: &Def) -> (Option<String>, &[(String, String)]) {
     match rust.params.as_slice() {
-        [(_, inst), (_, w), rest @ ..] if w == "H" => inst
+        [(_, inst), (_, w), after @ ..] if w == "H" => inst
             .strip_suffix(" H")
             .filter(|s| s.ends_with("host.Host"))
             .map_or((None, &rust.params[..]), |s| {
                 let root = rust.name.split('.').next().unwrap_or_default();
-                (Some(format!("{root}.{s}")), rest)
+                (Some(format!("{root}.{s}")), after)
             }),
         _ => (None, &rust.params),
     }
