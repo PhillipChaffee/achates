@@ -1,0 +1,103 @@
+{
+  "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
+  "theorems": {
+    "bstr0": {
+      "key": "a21bcde346e912810598431a38fcf95ac948a46bd33adb7e724fb3dd88185016",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 57,
+          "seconds": 2.2,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.bstr0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_cut": {
+      "key": "6a73e2e5838c0c87072cecc266df57826f54cc492d3e1d4bb2d8dfdd80034fe6",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 59,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_startswith": {
+      "key": "32515807499c494276cbdbc8d5d74b93c3bfa9853a0283e5820d7f5788ca99cb",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 70,
+          "seconds": 2.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.bstr_startswith' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_startswith0": {
+      "key": "1b09697967226b7ff7430a3bfdb8438c4710076f11dd1477bc5aec223980d76c",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 77,
+          "seconds": 2.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.bstr_startswith0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "check_origin": {
+      "key": "7ef1a4e84ae2efcbda9874287d977f61b83f3bc26ce7d3f594ef36b071cf55e0",
+      "proved": 1,
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 174038,
+          "seconds": 10.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.check_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "combine_origin": {
+      "key": "9b5dc284f6d3e32b2ed527d6880e5c84e2953c7033fdcfebf44f52ddd2b50748",
+      "proved": 1,
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 106998,
+          "seconds": 7.2,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.combine_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "hex2dec": {
+      "key": "8e09e99edf071698c1413e1fd4b010583480e1082eebfb315bc01f762008f1a4",
+      "proved": 7,
+      "tries": [
+        {
+          "tier": 7,
+          "budget": 4000000,
+          "heartbeats": 36417,
+          "seconds": 4.6,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.hex2dec' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    }
+  }
+}

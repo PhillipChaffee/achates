@@ -1,0 +1,1132 @@
+[
+  {
+    "file": "bstr.h",
+    "function": "bstr0",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_cut",
+    "params": [
+      "struct bstr",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_eatstart0",
+    "params": [
+      "ptr<struct bstr>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_equals",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_equals0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_getline",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_startswith",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_startswith0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstrcasecmp0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstrdup",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstrdup0",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstrto0",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "bswap.h",
+    "function": "av_bswap32",
+    "params": [
+      "unsigned int:u32"
+    ],
+    "ret": "unsigned int:u32"
+  },
+  {
+    "file": "bswap.h",
+    "function": "av_bswap64",
+    "params": [
+      "unsigned long:u64"
+    ],
+    "ret": "unsigned long:u64"
+  },
+  {
+    "file": "cookies.c",
+    "function": "col_dup",
+    "params": [
+      "ptr<void>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "cookies.c",
+    "function": "cookies_lavf",
+    "params": [
+      "ptr<void>",
+      "ptr<struct mpv_global>",
+      "ptr<struct mp_log>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "cookies.c",
+    "function": "load_cookies_from",
+    "params": [
+      "ptr<void>",
+      "ptr<struct mpv_global>",
+      "ptr<struct mp_log>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<struct cookie_list_type>"
+  },
+  {
+    "file": "cookies.c",
+    "function": "parse_line",
+    "params": [
+      "ptr<ptr<char:i8>>",
+      "ptr<ptr<char:i8>>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "network.c",
+    "function": "header_to_utf8",
+    "params": [
+      "ptr<void>",
+      "ptr<struct stream>",
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "network.c",
+    "function": "mp_icy_active",
+    "params": [
+      "ptr<const struct mp_icy>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "network.c",
+    "function": "mp_icy_add_header",
+    "params": [
+      "ptr<struct mp_icy>",
+      "struct bstr"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "network.c",
+    "function": "mp_icy_get_metadata",
+    "params": [
+      "ptr<struct mp_icy>",
+      "ptr<struct stream>"
+    ],
+    "ret": "ptr<struct mp_tags>"
+  },
+  {
+    "file": "network.c",
+    "function": "mp_icy_new",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "ptr<struct mp_icy>"
+  },
+  {
+    "file": "network.c",
+    "function": "mp_icy_process",
+    "params": [
+      "ptr<struct mp_icy>",
+      "ptr<const char:i8>",
+      "unsigned long:u64",
+      "ptr<fn(ptr<void>, ptr<const char:i8>, unsigned long:u64) -> void>",
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "network.c",
+    "function": "mp_icy_reset",
+    "params": [
+      "ptr<struct mp_icy>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "network.c",
+    "function": "mp_parse_content_disposition",
+    "params": [
+      "ptr<void>",
+      "ptr<struct stream>",
+      "struct bstr"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "network.c",
+    "function": "mp_parse_icy_metadata",
+    "params": [
+      "ptr<struct stream>",
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "ptr<struct mp_tags>"
+  },
+  {
+    "file": "stream.c",
+    "function": "check_origin",
+    "params": [
+      "int:i32",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "free_stream",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream.c",
+    "function": "hex2dec",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "match_proto",
+    "params": [
+      "ptr<const char:i8>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<const char:i8>"
+  },
+  {
+    "file": "stream.c",
+    "function": "mp_url_escape",
+    "params": [
+      "ptr<void>",
+      "ptr<const char:i8>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "stream.c",
+    "function": "mp_url_unescape",
+    "params": [
+      "ptr<void>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "stream.c",
+    "function": "mp_url_unescape_inplace",
+    "params": [
+      "ptr<char:i8>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream.c",
+    "function": "open_output_stream",
+    "params": [
+      "ptr<const char:i8>",
+      "ptr<struct mpv_global>"
+    ],
+    "ret": "ptr<struct stream>"
+  },
+  {
+    "file": "stream.c",
+    "function": "ring_copy",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_control",
+    "params": [
+      "ptr<struct stream>",
+      "int:i32",
+      "ptr<void>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_create",
+    "params": [
+      "ptr<const char:i8>",
+      "int:i32",
+      "ptr<struct mp_cancel>",
+      "ptr<struct mpv_global>"
+    ],
+    "ret": "ptr<struct stream>"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_create_instance",
+    "params": [
+      "ptr<const struct stream_info_st>",
+      "ptr<struct stream_open_args>",
+      "ptr<ptr<struct stream>>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_create_with_args",
+    "params": [
+      "ptr<struct stream_open_args>",
+      "ptr<ptr<struct stream>>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_drop_buffers",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_get_proto_list",
+    "params": [
+      "_Bool:u8"
+    ],
+    "ret": "ptr<ptr<char:i8>>"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_get_size",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_has_proto",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_peek",
+    "params": [
+      "ptr<struct stream>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_print_proto_list",
+    "params": [
+      "ptr<struct mp_log>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_char_fallback",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_complete",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_file",
+    "params": [
+      "ptr<const char:i8>",
+      "ptr<void>",
+      "ptr<struct mpv_global>",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_file2",
+    "params": [
+      "ptr<const char:i8>",
+      "ptr<void>",
+      "int:i32",
+      "ptr<struct mpv_global>",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_more",
+    "params": [
+      "ptr<struct stream>",
+      "int:i32"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_partial",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_peek",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_read_unbuffered",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_rebase_position",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_resize_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "int:i32",
+      "int:i32"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_seek",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_seek_skip",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_seek_unbuffered",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_skip_bom",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_skip_read",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "stream.c",
+    "function": "stream_write_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream.h",
+    "function": "stream_tell",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream_aes_ctr.c",
+    "function": "apply_keystream",
+    "params": [
+      "ptr<struct priv>",
+      "unsigned long:u64",
+      "ptr<unsigned char:u8>",
+      "int:i32"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_aes_ctr.c",
+    "function": "fill_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_aes_ctr.c",
+    "function": "get_size",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream_aes_ctr.c",
+    "function": "open2",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<const struct stream_open_args>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_aes_ctr.c",
+    "function": "parse_url",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_aes_ctr.c",
+    "function": "priv_destructor",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_aes_ctr.c",
+    "function": "s_close",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_aes_ctr.c",
+    "function": "seek",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_avdevice.c",
+    "function": "open_f",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_bstr.c",
+    "function": "bs_fill_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_bstr.c",
+    "function": "bs_get_size",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream_bstr.c",
+    "function": "bs_seek",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_bstr.c",
+    "function": "stream_bstr_open2",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<const struct stream_open_args>",
+      "struct bstr"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_cb.c",
+    "function": "fill_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_cb.c",
+    "function": "get_size",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream_cb.c",
+    "function": "open_cb",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_cb.c",
+    "function": "s_close",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_cb.c",
+    "function": "seek",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_concat.c",
+    "function": "combine_origin",
+    "params": [
+      "int:i32",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_concat.c",
+    "function": "fill_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_concat.c",
+    "function": "get_size",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream_concat.c",
+    "function": "open2",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<const struct stream_open_args>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_concat.c",
+    "function": "s_close",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_concat.c",
+    "function": "seek",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_concat.c",
+    "function": "stream_concat_open",
+    "params": [
+      "ptr<struct mpv_global>",
+      "ptr<struct mp_cancel>",
+      "ptr<ptr<struct stream>>",
+      "int:i32"
+    ],
+    "ret": "ptr<struct stream>"
+  },
+  {
+    "file": "stream_edl.c",
+    "function": "s_open",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_env.c",
+    "function": "open2",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<const struct stream_open_args>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "check_stream_network",
+    "params": [
+      "int:i32"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "fill_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "get_size",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "mp_file_get_path",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "mp_file_url_to_filename",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "open_f",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<const struct stream_open_args>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "s_close",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "seek",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_file.c",
+    "function": "write_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "close_f",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "control",
+    "params": [
+      "ptr<struct stream>",
+      "int:i32",
+      "ptr<void>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "fill_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "get_safe_protocols",
+    "params": [],
+    "ret": "ptr<ptr<char:i8>>"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "get_size",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "get_unsafe_protocols",
+    "params": [],
+    "ret": "ptr<ptr<char:i8>>"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "interrupt_cb",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "mp_setup_av_network_options",
+    "params": [
+      "ptr<ptr<struct AVDictionary>>",
+      "ptr<const char:i8>",
+      "ptr<struct mpv_global>",
+      "ptr<struct mp_log>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "normalize_url",
+    "params": [
+      "ptr<void>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "open_f",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "read_icy",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "ptr<struct mp_tags>"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "seek",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_lavf.c",
+    "function": "write_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_memory.c",
+    "function": "open2",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<const struct stream_open_args>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_memory.c",
+    "function": "stream_memory_open",
+    "params": [
+      "ptr<struct mpv_global>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "ptr<struct stream>"
+  },
+  {
+    "file": "stream_mf.c",
+    "function": "mf_stream_open",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_mpv.c",
+    "function": "open_mpv",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_null.c",
+    "function": "open_s",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_slice.c",
+    "function": "fill_buffer",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<void>",
+      "int:i32"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_slice.c",
+    "function": "get_size",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "long:i64"
+  },
+  {
+    "file": "stream_slice.c",
+    "function": "open2",
+    "params": [
+      "ptr<struct stream>",
+      "ptr<const struct stream_open_args>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_slice.c",
+    "function": "parse_slice_range",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "stream_slice.c",
+    "function": "s_close",
+    "params": [
+      "ptr<struct stream>"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "stream_slice.c",
+    "function": "seek",
+    "params": [
+      "ptr<struct stream>",
+      "long:i64"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ta.h",
+    "function": "ta_oom_p",
+    "params": [
+      "ptr<void>"
+    ],
+    "ret": "ptr<void>"
+  },
+  {
+    "file": "ta.h",
+    "function": "ta_oom_s",
+    "params": [
+      "ptr<char:i8>"
+    ],
+    "ret": "ptr<char:i8>"
+  }
+]

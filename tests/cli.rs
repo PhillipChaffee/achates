@@ -314,9 +314,11 @@ fn equiv_prove_searches_caches_and_reports_each_outcome() -> R<()> {
         assert!(out.contains(line), "missing `{line}` in:\n{out}");
     }
     let proved = std::fs::read_to_string(dir.join("lake/Equiv/Proved.lean"))?;
+    assert!(proved.contains("import Equiv.Proved.add_one\n"), "{proved}");
+    let add_one = std::fs::read_to_string(dir.join("lake/Equiv/Proved/add_one.lean"))?;
     assert!(
-        proved.contains("#print axioms Equiv.Gen.add_one"),
-        "{proved}"
+        add_one.contains("#print axioms Equiv.Gen.add_one"),
+        "{add_one}"
     );
     let cache = std::fs::read_to_string(dir.join("lake/tiers.json"))?;
     assert!(cache.contains("\"add_one\""), "{cache}");

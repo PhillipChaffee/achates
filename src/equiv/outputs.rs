@@ -1,11 +1,13 @@
-//! What `achates equiv` writes: the proved and open theorem files,
-//! `results.json`, and the summary it prints.
+//! What `achates equiv` writes: a module for each proved theorem and one
+//! that imports them all, the open theorems' file, `results.json`, and the
+//! summary it prints.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use anyhow::Result;
 
+use super::project::Project;
 use super::prove::{self, Goal, Tier};
 use super::{Options, Outcome, Row};
 
@@ -20,18 +22,16 @@ fn with_budget(goal: &Goal, tier: &Tier) -> String {
 
 pub(super) fn write_outputs(
     opts: &Options,
+    project: &Project,
     goals: &[Goal],
     tiers: &[Tier],
     outcomes: Option<&Vec<Outcome>>,
     rows: &mut [Row],
 ) -> Result<()> {
-    let mut proved = String::from(prove::HEADER);
-    let mut checks = String::new();
-    let mut open = String::from(
-        "/-! The generated theorems no tier proved, each with the script of its\n\
-         last try and that try's first error. This file is not built. -/\n\n",
-    );
-    open.push_str(prove::HEADER);
+    let ns = project.namespace();
+    let mut modules: Vec<(String, String)> = Vec::new();
+    let mut open = String::new();
+    let mut open_imports: BTreeSet<String> = BTreeSet::new();
     let fallback = Tier {
         label: String::new(),
         tactic: "skip".to_owned(),
@@ -41,28 +41,20 @@ pub(super) fn write_outputs(
         let o = outcomes.and_then(|o| o.get(i));
         let row = rows
             .iter_mut()
-            .find(|r| r.c == g.name && r.status == "generated");
+            .find(|r| r.theorem.as_deref() == Some(g.name.as_str()));
         if let Some((t, o)) = o.and_then(|o| Some((o.entry.proved?, o))) {
             let tier = tiers.get(t).unwrap_or(&fallback);
-            let _ = writeln!(proved, "{}", with_budget(g, tier));
-            // The build checks the axioms too: the message must be the one
-            // the run accepted, which named only Lean's own. The checks go
-            // after every theorem: `#print axioms` waits for the proof, and
-            // in between it would stop the theorems from being checked in
-            // parallel.
-            if let Some(ax) = &o.entry.axioms {
-                let _ = writeln!(
-                    checks,
-                    "/-- info: {ax} -/\n#guard_msgs (whitespace := lax) in\n#print axioms Equiv.Gen.{}\n",
-                    g.name
-                );
-            }
+            modules.push((
+                g.name.clone(),
+                module_text(project, g, tier, o.entry.axioms.as_deref()),
+            ));
             if let Some(r) = row {
                 r.proved = Some(tier.label.clone());
                 r.tries.clone_from(&o.entry.tries);
                 r.cached = o.cached;
             }
         } else {
+            open_imports.extend(g.imports.iter().cloned());
             write_open(
                 &mut open,
                 g,
@@ -78,18 +70,67 @@ pub(super) fn write_outputs(
             t.first_error = None;
         }
     }
-    proved.push_str(&checks);
-    proved.push_str("end Equiv.Gen\n");
-    open.push_str("end Equiv.Gen\n");
     if opts.prove {
-        std::fs::write(opts.lake_dir.join("Equiv/Proved.lean"), proved)?;
+        write_proved(project, &modules)?;
     }
-    std::fs::create_dir_all(opts.lake_dir.join("open"))?;
-    std::fs::write(opts.lake_dir.join("open/Open.lean"), open)?;
+    let open = format!(
+        "/-! The generated theorems no tier proved, each with the script of its\n\
+         last try and that try's first error. This file is not built. -/\n\n{}{open}end {ns}\n",
+        project.header(&open_imports.into_iter().collect::<Vec<_>>())
+    );
+    std::fs::create_dir_all(project.out.join("open"))?;
+    std::fs::write(project.out.join("open/Open.lean"), open)?;
     std::fs::write(
-        opts.lake_dir.join("results.json"),
+        project.out.join("results.json"),
         serde_json::to_string_pretty(&rows)? + "\n",
     )?;
+    Ok(())
+}
+
+/// The module of the theorem `g`, proved at `tier`: the header, the
+/// theorem, and the check that its axioms are `axioms`, the ones the run
+/// accepted (Lean's own), when the run reported them.
+fn module_text(project: &Project, g: &Goal, tier: &Tier, axioms: Option<&str>) -> String {
+    let ns = project.namespace();
+    let mut text = project.header(&g.imports);
+    let _ = writeln!(text, "{}", with_budget(g, tier));
+    if let Some(ax) = axioms {
+        let _ = writeln!(
+            text,
+            "/-- info: {ax} -/\n#guard_msgs (whitespace := lax) in\n#print axioms {ns}.{}\n",
+            g.name
+        );
+    }
+    let _ = writeln!(text, "end {ns}");
+    text
+}
+
+/// Writes each proved theorem's module (`modules`, by theorem name, with
+/// its text), removes the modules of theorems no longer proved, and
+/// writes the module that imports them all.
+fn write_proved(project: &Project, modules: &[(String, String)]) -> Result<()> {
+    let dir = project.proved_dir();
+    std::fs::create_dir_all(&dir)?;
+    for e in crate::fsx::read_dir(&dir)? {
+        let path = e?.path();
+        let stale = path.extension().is_some_and(|x| x == "lean")
+            && path
+                .file_stem()
+                .is_none_or(|n| !modules.iter().any(|(m, _)| n.to_string_lossy() == m.as_str()));
+        if stale {
+            std::fs::remove_file(path)?;
+        }
+    }
+    let mut all = String::new();
+    for (name, text) in modules {
+        std::fs::write(dir.join(format!("{name}.lean")), text)?;
+        let _ = writeln!(all, "import {}", project.module(name));
+    }
+    all.push_str(
+        "\n/-! Generated by `achates equiv`; do not edit. Every proved theorem,\n\
+         one module each. -/\n",
+    );
+    std::fs::write(project.proved_file(), all)?;
     Ok(())
 }
 
@@ -134,6 +175,25 @@ fn tried(r: &Row, tiers: &[Tier]) -> String {
     )
 }
 
+/// A status without what is particular to one function: the list in
+/// brackets at its end, and the Rust names the naming rule gave or found.
+fn reason(status: &str) -> String {
+    let cut = status.find(" (").unwrap_or(status.len());
+    let mut out = String::new();
+    for (i, part) in status.get(..cut).unwrap_or(status).split('`').enumerate() {
+        if i % 2 == 0 {
+            out.push_str(part);
+        } else if part.starts_with("rmpv_") {
+            out.push_str("`..`");
+        } else {
+            out.push('`');
+            out.push_str(part);
+            out.push('`');
+        }
+    }
+    out
+}
+
 pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
     let mut s = String::new();
     let count = |f: &dyn Fn(&Row) -> bool| rows.iter().filter(|r| f(r)).count();
@@ -171,9 +231,7 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
     for r in rows {
         let key = r.shape.as_ref().map_or_else(
             || {
-                let st = &r.status;
-                let cut = st.find(" (").or_else(|| st.find(": `")).unwrap_or(st.len());
-                st.get(..cut).unwrap_or(st).to_owned()
+                reason(&r.status)
             },
             |sh| format!("generated: {sh}"),
         );
@@ -231,4 +289,29 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
         );
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reason;
+
+    #[test]
+    fn a_reason_names_no_function() {
+        assert_eq!(
+            reason("not matched: no `rmpv_stream.ta.ta_oom_s` in the Aeneas output"),
+            "not matched: no `..` in the Aeneas output"
+        );
+        assert_eq!(
+            reason("not matched: naming rule gives `rmpv_a.b`, but `rmpv_a.d` exists"),
+            "not matched: naming rule gives `..`, but `..` exists"
+        );
+        assert_eq!(
+            reason("not generated: the C side takes external functions as parameters (mp_msg)"),
+            "not generated: the C side takes external functions as parameters"
+        );
+        assert_eq!(
+            reason("no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`"),
+            "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`"
+        );
+    }
 }

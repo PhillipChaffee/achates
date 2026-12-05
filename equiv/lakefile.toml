@@ -1,5 +1,5 @@
 name = "equiv"
-defaultTargets = ["Equiv"]
+defaultTargets = ["Equiv", "StreamEquiv"]
 
 [[require]]
 name = "achates"
@@ -10,8 +10,9 @@ path = "../lean"
 name = "aeneas"
 path = "/home/user/spike-aeneas/dist/backends/lean"
 
-# The two generated sides are built here as libraries of this package rather
-# than required as packages: both of their Lake packages are named `misc`.
+# The two generated sides of each selection are built here as libraries of
+# this package rather than required as packages: their Lake packages share
+# names (both of `misc`'s are named `misc`).
 [[lean_lib]]
 name = "Misc"
 srcDir = "../pilot/misc"
@@ -23,5 +24,25 @@ srcDir = "../../rmpv/pilot/misc-lean"
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
 [[lean_lib]]
+name = "Stream"
+srcDir = "../pilot/stream"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "StreamRec"
+srcDir = "../../rmpv/pilot/stream-lean"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+# The tactics and lemmas, and the proofs of `misc/` (`Equiv/Proved/`), one
+# module for each theorem.
+[[lean_lib]]
 name = "Equiv"
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+# The proofs of `stream/`, which `achates equiv --out stream` writes; they
+# may import those of `misc/`.
+[[lean_lib]]
+name = "StreamEquiv"
+srcDir = "stream"
+roots = ["StreamEquiv.Proved"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }

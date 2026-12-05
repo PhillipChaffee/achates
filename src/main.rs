@@ -140,6 +140,11 @@ struct EquivArgs {
     /// The bridge Lake project that builds both sides.
     #[arg(long)]
     lake_dir: PathBuf,
+    /// Where the outputs go: the Lake project itself (the default) for the
+    /// selection whose proofs are its library `Equiv`, or a directory of
+    /// it that is the source directory of the library `<Root>Equiv`.
+    #[arg(long)]
+    out: Option<PathBuf>,
     /// Search for proofs; without it only the statements are written.
     #[arg(long)]
     prove: bool,
@@ -291,6 +296,7 @@ fn run_equiv(a: EquivArgs) -> Result<String> {
         &equiv::Options {
             c_project: a.c_project,
             rust_lean: a.rust_lean,
+            out: a.out.unwrap_or_else(|| a.lake_dir.clone()),
             lake_dir: a.lake_dir,
             prove: a.prove,
             jobs: a.jobs,

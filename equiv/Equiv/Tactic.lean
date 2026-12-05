@@ -11,8 +11,12 @@ becomes its natural number (`bv_omega`'s rewriting, plus sign extension,
 signed comparison and the overflow tests), the `if`s that introduces are
 split, and `omega` decides the rest. `bv_decide` would be faster, but it
 checks its certificate by compiled code and adds an axiom the kernel does
-not check, so no tier uses it. -/
-macro "bvk" : tactic => `(tactic| ((try simp only [bitvec_to_nat, BitVec.toNat_signExtend,
+not check, so no tier uses it. A shift of a literal by a literal (an
+enumerator written `1 << 2` on both sides) is computed first: `omega`
+cannot decide `x = 1 * 2 ^ n` for an `n` it does not know. -/
+macro "bvk" : tactic => `(tactic| ((try simp only [BitVec.reduceToInt, Int.reduceToNat,
+    BitVec.reduceShiftLeft, BitVec.reduceHShiftLeft, BitVec.reduceUShiftRight,
+    BitVec.reduceHShiftRight, BitVec.reduceSShiftRight, bitvec_to_nat, BitVec.toNat_signExtend,
     BitVec.sle_iff_toInt_le, BitVec.slt_iff_toInt_lt, BitVec.toInt_eq_toNat_cond,
     BitVec.saddOverflow, BitVec.ssubOverflow, BitVec.uaddOverflow, BitVec.usubOverflow,
     BitVec.smulOverflow, BitVec.umulOverflow, Bool.or_eq_true, decide_eq_true_eq,

@@ -13,3 +13,4 @@ import Equiv.Tier2
 import Equiv.Proved
 import Equiv.LoopTactic
 import Equiv.OffsetsCalls
+import Equiv.Enum

@@ -31,6 +31,8 @@ pub(crate) struct Summary {
     pub(crate) unfold: Vec<String>,
     /// The Rust function.
     pub(crate) rust: String,
+    /// Modules of other selections' proofs the tactic uses.
+    pub(crate) imports: Vec<String>,
 }
 
 impl Summary {
@@ -53,6 +55,7 @@ impl Summary {
             tactic,
             unfold,
             rust: rust.to_owned(),
+            imports: Vec::new(),
         })
     }
 

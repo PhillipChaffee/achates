@@ -1,15 +1,20 @@
-# equiv: C and Rust sides of misc/ in one Lean project
+# equiv: C and Rust sides of each selection in one Lean project
 
-This Lake project builds both halves of the equality theorems:
+This Lake project builds both halves of the equality theorems, for every
+selection:
 
 | Library | Source | What |
 | --- | --- | --- |
 | `Misc` | `../pilot/misc` | mpv's `misc/` as Achates emits it, on the runtime in `../lean` |
 | `MiscRec` | `../../rmpv/pilot/misc-lean` | the rmpv port as Aeneas translates it (`-loops-to-rec`) |
-| `Equiv` | here | the correspondence, the proof tiers, the general lemmas, and the proved theorems |
+| `Stream` | `../pilot/stream` | mpv's `stream/` as Achates emits it |
+| `StreamRec` | `../../rmpv/pilot/stream-lean` | the port of `stream/`, which holds its own translation of `misc` (`rmpv_stream.rmpv_misc`) |
+| `Equiv` | here | the correspondence, the proof tiers, the general lemmas, and the proved theorems of `misc/` |
+| `StreamEquiv` | `stream/` | the proved theorems of `stream/` |
 
-Both generated sides are libraries of this package, not required packages,
-because both of their Lake packages are called `misc`. Neither is edited.
+The generated sides are libraries of this package, not required packages,
+because their Lake packages share names (both of `misc`'s are called
+`misc`). None is edited.
 
 | File | Content |
 | --- | --- |
@@ -33,17 +38,29 @@ because both of their Lake packages are called `misc`. Neither is edited.
 | `Equiv/LoopStore.lean`, `LoopRegion.lean`, `LoopFrame.lean` | Loop tier memory: locals stored more than once, a pointer walking a caller's region, bodies whose callees have frames |
 | `Equiv/LoopCStr.lean`, `LoopLibc.lean`, `LoopWalk.lean` | Loop tier: `strchr`, `memchr` and pointer difference, walks over C strings |
 | `Equiv/LoopTactic.lean` | The loop tier's script (`loop_rule`, `call_step`, `split_contra`) and `equiv_tier3` |
-| `Equiv/Proved.lean` | Generated: the theorems some tier proved, each with that tier's script and budget, and a check of its axioms |
+| `Equiv/Enum.lean` | The enumeration tier `equiv_enum`: a function of one 8-bit argument, on each of its 256 values |
+| `Equiv/Proved/` | Generated: one module for each theorem some tier proved, with that tier's script and budget, and a check of its axioms |
+| `Equiv/Proved.lean` | Generated: imports every module of `Equiv/Proved/` |
 | `open/Open.lean` | Generated, not built: the theorems no tier proved, each with its first error |
 | `results.json`, `summary.txt` | Generated: per function, what happened, with each theorem's tries |
 | `tiers.json` | Generated: the search cache, per theorem its outcome, tries, budgets and times, under a key of everything the outcome depends on |
 | `attempts/` | Generated, not committed: one Lean file per try |
+| `stream/` | The same generated files for `stream/`, with its proofs in `stream/StreamEquiv/Proved/` |
 
-`make equiv` (in the repository root) regenerates the generated files and
-builds the project; `make equiv-build` only builds it, which checks the
-committed proofs and their axioms. A theorem whose `tiers.json` entry still
-holds is not run again; `achates equiv --prove --no-cache` searches every
-theorem. The report is `../docs/equiv-report.md`.
+`make equiv` (in the repository root) regenerates the generated files of
+`misc/` and builds the project, `make equiv-stream` those of `stream/`;
+`make equiv-build` only builds it, which checks the committed proofs and
+their axioms. A theorem whose `tiers.json` entry still holds is not run
+again; `achates equiv --prove --no-cache` searches every theorem. The report
+is `../docs/equiv-report.md`.
+
+`achates equiv --out DIR` writes a selection's files into `DIR`, which must
+be the source directory of a library `<Root>Equiv` of this project (`Root`
+being the C side's root namespace). Without it the files go here, and the
+proofs into `Equiv`. A theorem of such a selection about a function the
+first selection proved too (`stream/`'s copy of `bstr_cut`) is proved by
+that theorem, imported from `Equiv/Proved/` (the transport tier), and a
+caller uses it as a step the same way.
 
 ## Setting up
 
@@ -57,5 +74,6 @@ mkdir -p equiv/.lake
 ln -s /home/user/spike-aeneas/lean/.lake/packages equiv/.lake/packages
 ```
 
-`lake build` from clean then takes about 4 minutes on 4 cores, most of it
-the Aeneas output (`MiscRec.RmpvMisc`, 3.5 minutes).
+`lake build` from clean then takes about 4 minutes on 4 cores for `misc/`,
+most of it the Aeneas output (`MiscRec.RmpvMisc`, 3.5 minutes), and as much
+again for `StreamRec.RmpvStream`.

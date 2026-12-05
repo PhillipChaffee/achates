@@ -56,6 +56,9 @@ pub(crate) struct Statement {
     pub(crate) bstr_arg: bool,
     /// Some argument is a C string (`IsCStr` hypothesis).
     pub(crate) cstr_arg: bool,
+    /// The only argument is an 8-bit integer and the result is not a
+    /// `bstr`.
+    pub(crate) byte_arg: bool,
     /// The C parameters by their Lean names, in order, and how each
     /// passes.
     pub(crate) passed: Vec<(String, Passed)>,
@@ -266,6 +269,9 @@ pub(crate) fn statement(
         preconditions: pre,
         bstr_arg: params.iter().any(|p| p.arg == Arg::Bstr),
         cstr_arg: params.iter().any(|p| p.arg == Arg::CStr),
+        byte_arg: matches!(params.as_slice(), [p] if matches!(p.arg, Arg::Scalar(_))
+            && matches!(p.lean, "I8" | "U8"))
+            && !matches!(result, Res::Bstr),
         passed: params
             .iter()
             .map(|p| {

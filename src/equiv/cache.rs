@@ -4,7 +4,7 @@
 //! the theorem is searched again; its time still serves as the cost
 //! estimate that orders the queue.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
@@ -12,12 +12,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::equiv::lean::Def;
-use crate::equiv::prove::{Goal, HEADER, Tier};
+use crate::equiv::project::Project;
+use crate::equiv::prove::{Goal, Tier};
 use crate::equiv::sha256::Sha256;
 
 /// Bumped when the search itself (the prediction, the failure mapping,
 /// the try limit) changes, which the hashed files do not show.
-const SEARCH_VERSION: &str = "equiv-search 3";
+const SEARCH_VERSION: &str = "equiv-search 4";
 
 /// One try, as recorded.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -132,39 +133,105 @@ fn files(dir: &Path, keep: &dyn Fn(&Path) -> bool, out: &mut Vec<PathBuf>) -> Re
     Ok(())
 }
 
+/// The Lake configuration as far as the theorems of `project` see it:
+/// the packages it requires and the libraries its attempt files import,
+/// without comments. Another selection's libraries are not part of it.
+fn lake_config(text: &str, project: &Project) -> String {
+    let names: Vec<String> = project
+        .imports()
+        .iter()
+        .map(|i| format!("name = \"{}\"", i.split('.').next().unwrap_or(i)))
+        .collect();
+    let keep = |block: &str| {
+        block.starts_with("[[require]]")
+            || (block.starts_with("[[lean_lib]]") && block.lines().any(|l| names.iter().any(|n| n == l)))
+    };
+    let mut blocks: Vec<String> = Vec::new();
+    for line in text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        if line.starts_with('[') || blocks.is_empty() {
+            blocks.push(String::new());
+        }
+        if let Some(b) = blocks.last_mut() {
+            b.push_str(line);
+            b.push('\n');
+        }
+    }
+    blocks.into_iter().filter(|b| keep(b)).collect()
+}
+
+/// The files of the library `lib` (in `dir`) that the modules `roots`
+/// import, directly or through each other, in name order. A module of the
+/// library that no attempt file reaches, such as a generated proof, is
+/// not among them.
+fn imported(dir: &Path, lib: &str, roots: &[String]) -> Result<Vec<PathBuf>> {
+    let file = |module: &str| -> Option<PathBuf> {
+        let rest = module.strip_prefix(lib)?.strip_prefix('.')?;
+        let p = dir.join(rest.replace('.', "/")).with_extension("lean");
+        p.is_file().then_some(p)
+    };
+    let mut todo: Vec<PathBuf> = roots.iter().filter_map(|m| file(m)).collect();
+    let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
+    while let Some(p) = todo.pop() {
+        if !seen.insert(p.clone()) {
+            continue;
+        }
+        let text = crate::fsx::read_to_string(&p)?;
+        todo.extend(
+            text.lines()
+                .filter_map(|l| l.strip_prefix("import "))
+                .filter_map(|m| file(m.trim())),
+        );
+    }
+    Ok(seen.into_iter().collect())
+}
+
 /// The part of every key that does not depend on the theorem: the
 /// search's version, the attempt header, every tier's script and budget,
 /// the toolchain (`lean --version` and `lean-toolchain`), the Lake
-/// configuration and manifest (which pins Mathlib), every Lean file of
-/// the path packages the manifest names (the Achates runtime, the Aeneas
-/// library) and of the Equiv library, except the generated
-/// `Proved.lean`. The two generated sides enter per theorem, by the
-/// definitions it reaches.
-pub(crate) fn global_key(lake_dir: &Path, tiers: &[Tier], toolchain: &str) -> Result<String> {
+/// configuration as the theorems see it ([`lake_config`]) and the
+/// manifest (which pins Mathlib), every Lean file of the path packages the
+/// manifest names (the Achates runtime, the Aeneas library) and of the
+/// Equiv library as far as the attempt files import it ([`imported`]).
+/// The two generated sides
+/// enter per theorem, by the definitions it reaches; so do the proofs of
+/// another selection a theorem uses.
+pub(crate) fn global_key(project: &Project, tiers: &[Tier], toolchain: &str) -> Result<String> {
+    let lake_dir = project.lake_dir.as_path();
     let mut h = Sha256::default();
     feed(&mut h, SEARCH_VERSION.as_bytes());
-    feed(&mut h, HEADER.as_bytes());
+    feed(&mut h, project.header(&[]).as_bytes());
     for t in tiers {
         feed(&mut h, t.label.as_bytes());
         feed(&mut h, t.tactic.as_bytes());
         feed(&mut h, &t.budget.to_le_bytes());
     }
     feed(&mut h, toolchain.as_bytes());
-    let mut paths = Vec::new();
-    for f in ["lean-toolchain", "lakefile.toml", "lake-manifest.json"] {
+    // Each file with the name it is hashed under, which does not depend
+    // on where the checkout is.
+    let mut paths: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for f in ["lean-toolchain", "lake-manifest.json"] {
         let p = lake_dir.join(f);
         if p.exists() {
-            paths.push(p);
+            paths.push((p, PathBuf::from(f)));
         }
     }
+    let config = lake_dir.join("lakefile.toml");
+    if config.exists() {
+        feed(
+            &mut h,
+            lake_config(&crate::fsx::read_to_string(&config)?, project).as_bytes(),
+        );
+    }
     let lean = |p: &Path| p.extension().is_some_and(|x| x == "lean");
-    let mut lib = Vec::new();
-    files(
-        &lake_dir.join("Equiv"),
-        &|p| lean(p) && p.file_name().is_none_or(|n| n != "Proved.lean"),
-        &mut lib,
-    )?;
-    paths.extend(lib);
+    let (dir, name) = project.library();
+    for p in imported(&dir, name, &project.imports())? {
+        let rel = Path::new(name).join(p.strip_prefix(&dir).unwrap_or(&p));
+        paths.push((p, rel));
+    }
     let manifest: Value = std::fs::read_to_string(lake_dir.join("lake-manifest.json"))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
@@ -191,13 +258,13 @@ pub(crate) fn global_key(lake_dir: &Path, tiers: &[Tier], toolchain: &str) -> Re
             },
             &mut pkg,
         )?;
-        paths.extend(pkg);
+        for p in pkg {
+            let rel = p.strip_prefix(lake_dir).unwrap_or(&p).to_owned();
+            paths.push((p, rel));
+        }
     }
-    for p in paths {
+    for (p, rel) in paths {
         let text = crate::fsx::read(&p)?;
-        // The path relative to the Lake project, so the key does not
-        // depend on where the checkout is.
-        let rel = p.strip_prefix(lake_dir).unwrap_or(&p);
         feed(&mut h, rel.to_string_lossy().as_bytes());
         feed(&mut h, &text);
     }
@@ -205,8 +272,9 @@ pub(crate) fn global_key(lake_dir: &Path, tiers: &[Tier], toolchain: &str) -> Re
 }
 
 /// The key of one theorem: the global part, the statement, the unfold
-/// list its scripts get, its own loop script if it has one, and the
-/// digest of the definitions it reaches.
+/// list its scripts get, its own loop script and transport script if it
+/// has them, the modules it imports, and the digest of the definitions it
+/// reaches (with the text of those modules).
 pub(crate) fn key(global: &str, goal: &Goal) -> String {
     let mut h = Sha256::default();
     feed(&mut h, global.as_bytes());
@@ -218,6 +286,12 @@ pub(crate) fn key(global: &str, goal: &Goal) -> String {
     feed(&mut h, goal.sources.as_bytes());
     if let Some(s) = &goal.script {
         feed(&mut h, s.as_bytes());
+    }
+    if let Some(s) = &goal.transport {
+        feed(&mut h, s.as_bytes());
+    }
+    for i in &goal.imports {
+        feed(&mut h, i.as_bytes());
     }
     h.hex()
 }
@@ -280,7 +354,8 @@ mod tests {
         )?;
         std::fs::write(dir.join("Equiv/Proved.lean"), "-- generated\n")?;
         let tiers = crate::equiv::search::tiers();
-        let k = |tiers: &[Tier], tc: &str| global_key(&dir, tiers, tc);
+        let project = Project::sample(&dir);
+        let k = |tiers: &[Tier], tc: &str| global_key(&project, tiers, tc);
         let base = k(&tiers, "Lean 4.36.0")?;
         assert_eq!(base, k(&tiers, "Lean 4.36.0")?);
         assert_ne!(base, k(&tiers, "Lean 4.37.0")?);
@@ -293,6 +368,35 @@ mod tests {
         std::fs::write(dir.join("Equiv/Proved.lean"), "-- generated again\n")?;
         std::fs::write(dir.join("runtime/.lake/Built.lean"), "y")?;
         assert_eq!(base, k(&tiers, "Lean 4.36.0")?);
+        // Nor do the proofs of one module each, nor a module no attempt
+        // file imports.
+        std::fs::create_dir_all(dir.join("Equiv/Proved"))?;
+        std::fs::write(dir.join("Equiv/Proved/f.lean"), "-- generated\n")?;
+        std::fs::write(dir.join("Equiv/Other.lean"), "-- elsewhere\n")?;
+        assert_eq!(base, k(&tiers, "Lean 4.36.0")?);
+        // A module an imported one imports does.
+        std::fs::write(dir.join("Equiv/Tactic.lean"), "import Equiv.Other\n")?;
+        let with_other = k(&tiers, "Lean 4.36.0")?;
+        std::fs::write(dir.join("Equiv/Other.lean"), "-- changed\n")?;
+        assert_ne!(with_other, k(&tiers, "Lean 4.36.0")?);
+        std::fs::write(
+            dir.join("Equiv/Tactic.lean"),
+            "macro \"t\" : tactic => `(tactic| rfl)\n",
+        )?;
+        assert_eq!(base, k(&tiers, "Lean 4.36.0")?);
+        // The configuration counts as far as the theorems see it: not
+        // another selection's library, nor a comment.
+        let lib = |name: &str, src: &str| format!("[[lean_lib]]\nname = \"{name}\"\nsrcDir = \"{src}\"\n");
+        std::fs::write(dir.join("lakefile.toml"), lib("Misc", "a"))?;
+        let config = k(&tiers, "Lean 4.36.0")?;
+        assert_ne!(base, config);
+        std::fs::write(
+            dir.join("lakefile.toml"),
+            format!("name = \"equiv\"\n# the C side\n{}\n{}", lib("Misc", "a"), lib("Stream", "b")),
+        )?;
+        assert_eq!(config, k(&tiers, "Lean 4.36.0")?);
+        std::fs::write(dir.join("lakefile.toml"), lib("Misc", "c"))?;
+        assert_ne!(config, k(&tiers, "Lean 4.36.0")?);
         std::fs::write(dir.join("Equiv/Tactic.lean"), "-- changed\n")?;
         let lib = k(&tiers, "Lean 4.36.0")?;
         assert_ne!(base, lib);

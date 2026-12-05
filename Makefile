@@ -1,5 +1,5 @@
 .PHONY: fmt lint test lean pilot-emit pilot-build check-misc check-misc-fast check-stream \
-	check-stream-fast stream-scenario ci equiv equiv-build
+	check-stream-fast stream-scenario ci equiv equiv-stream equiv-build
 
 # Lean may be unpacked under ~/.local/lean. It goes last: that directory also
 # holds a clang without system headers, which must not shadow the real one.
@@ -119,6 +119,7 @@ ci: lint test lean pilot-emit pilot-build check-misc-fast check-stream-fast stre
 # Lake packages.
 RMPV ?= $(CURDIR)/../rmpv
 RMPV_LEAN ?= $(RMPV)/pilot/misc-lean/MiscRec/RmpvMisc.lean
+RMPV_STREAM_LEAN ?= $(RMPV)/pilot/stream-lean/StreamRec/RmpvStream.lean
 
 equiv:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ] && [ -f "$(RMPV_LEAN)" ]; then \
@@ -130,7 +131,20 @@ equiv:
 		echo "equiv skipped: needs $(MPV_COMPILE_COMMANDS) and $(RMPV_LEAN)"; \
 	fi
 
-# Checks the committed proofs (equiv/Equiv/Proved.lean) and their axioms without
-# running the search.
+# The same for mpv's stream/ (pilot/stream) and its port, into equiv/stream.
+# Run `make equiv` first: a stream/ theorem about a misc/ function is proved by
+# the misc/ theorem.
+equiv-stream:
+	@if [ -f "$(MPV_COMPILE_COMMANDS)" ] && [ -f "$(RMPV_STREAM_LEAN)" ]; then \
+		cargo run --locked --quiet -- equiv --compile-commands "$(MPV_COMPILE_COMMANDS)" \
+			--select stream/ --c-project pilot/stream --rust-lean "$(RMPV_STREAM_LEAN)" \
+			--lake-dir equiv --out equiv/stream --prove > equiv/stream/summary.txt \
+		&& $(MAKE) equiv-build; \
+	else \
+		echo "equiv-stream skipped: needs $(MPV_COMPILE_COMMANDS) and $(RMPV_STREAM_LEAN)"; \
+	fi
+
+# Checks the committed proofs (equiv/Equiv/Proved, equiv/stream/StreamEquiv/Proved)
+# and their axioms without running the search.
 equiv-build:
 	cd equiv && lake build

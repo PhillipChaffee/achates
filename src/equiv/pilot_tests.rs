@@ -1,12 +1,13 @@
-//! The pilot: `achates equiv` on mpv's `misc/` as committed. With the
-//! tiers the cache records, the generator writes the proofs Lean checked
-//! (`equiv/Equiv/Proved.lean`) and the open theorems (`equiv/open`) again,
-//! byte for byte.
+//! The pilots: `achates equiv` on mpv's `misc/` and `stream/` as
+//! committed. With the tiers the cache records, the generator writes the
+//! proofs Lean checked (`equiv/Equiv/Proved/`, `equiv/stream/StreamEquiv/Proved/`)
+//! and the open theorems (`open/Open.lean`) again, byte for byte.
 //!
-//! The C side is the committed `pilot/misc`; the Rust side is the Aeneas
-//! output of the rmpv port (`testdata/rmpv_misc.lean`), and the C
-//! prototypes, which come from mpv's build, are recorded in
-//! `testdata/misc_protos.json`.
+//! The C side is the committed `pilot/<selection>`; the Rust side is the
+//! Aeneas output of the rmpv port, in a directory named after its library
+//! as in rmpv (`testdata/MiscRec/RmpvMisc.lean`), and the C prototypes,
+//! which come from mpv's build, are recorded in
+//! `testdata/<selection>_protos.json`.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -19,8 +20,8 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-fn protos() -> BTreeMap<(String, String), Proto> {
-    let list: Vec<Value> = serde_json::from_str(include_str!("testdata/misc_protos.json")).unwrap();
+fn protos(json: &str) -> BTreeMap<(String, String), Proto> {
+    let list: Vec<Value> = serde_json::from_str(json).unwrap();
     let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap().to_owned();
     list.iter()
         .map(|v| {
@@ -42,17 +43,75 @@ fn protos() -> BTreeMap<(String, String), Proto> {
         .collect()
 }
 
-#[test]
-fn the_committed_proofs_are_what_the_generator_writes() {
-    let lake_dir = std::env::temp_dir().join(format!("achates-pilot-{}", std::process::id()));
+/// A selection as committed: its emitted C, the Aeneas output and the C
+/// prototypes it was run with, and where its outputs are in `equiv/`.
+struct Pilot {
+    name: &'static str,
+    c_project: &'static str,
+    rust_lean: &'static str,
+    protos: &'static str,
+    /// The outputs' directory, relative to `equiv/`.
+    out: &'static str,
+    generated: usize,
+}
+
+/// Copies the files of `from`, if it exists, into `to`.
+fn copy_dir(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).into_iter().flatten() {
+        let p = e.unwrap().path();
+        if p.is_file() {
+            std::fs::copy(&p, to.join(p.file_name().unwrap())).unwrap();
+        }
+    }
+}
+
+fn same(written: &Path, kept: &Path) {
+    let w = std::fs::read_to_string(written).unwrap();
+    let k = std::fs::read_to_string(kept).unwrap();
+    assert!(
+        w == k,
+        "{} differs from {}",
+        written.display(),
+        kept.display()
+    );
+}
+
+/// The names of the files in `dir`, sorted.
+fn names(dir: &Path) -> Vec<String> {
+    let mut v: Vec<String> = std::fs::read_dir(dir)
+        .map(|d| {
+            d.map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort();
+    v
+}
+
+/// Writes the outputs of `pilot` with the tiers its committed cache
+/// records, in a copy of the bridge that holds what it reads (the Lake
+/// configuration, the first selection's proofs), and compares them with
+/// the committed ones.
+fn check(pilot: &Pilot) {
+    let lake_dir = std::env::temp_dir().join(format!(
+        "achates-pilot-{}-{}",
+        std::process::id(),
+        pilot.name
+    ));
     let _ = std::fs::remove_dir_all(&lake_dir);
-    std::fs::create_dir_all(lake_dir.join("Equiv")).unwrap();
     let committed = root().join("equiv");
-    std::fs::copy(committed.join("tiers.json"), lake_dir.join("tiers.json")).unwrap();
+    copy_dir(&committed.join("Equiv/Proved"), &lake_dir.join("Equiv/Proved"));
+    std::fs::copy(committed.join("lakefile.toml"), lake_dir.join("lakefile.toml")).unwrap();
+    let out = lake_dir.join(pilot.out);
+    let kept = committed.join(pilot.out);
+    std::fs::create_dir_all(&out).unwrap();
+    std::fs::copy(kept.join("tiers.json"), out.join("tiers.json")).unwrap();
     let opts = Options {
-        c_project: root().join("pilot/misc"),
-        rust_lean: root().join("src/equiv/testdata/rmpv_misc.lean"),
+        c_project: root().join(pilot.c_project),
+        rust_lean: root().join("src/equiv/testdata").join(pilot.rust_lean),
         lake_dir: lake_dir.clone(),
+        out: out.clone(),
         prove: true,
         jobs: 1,
         no_cache: false,
@@ -61,14 +120,14 @@ fn the_committed_proofs_are_what_the_generator_writes() {
     let status: Vec<Value> =
         serde_json::from_str(&std::fs::read_to_string(opts.c_project.join("status.json")).unwrap())
             .unwrap();
-    let sides = Sides::load(protos(), &opts, &status).unwrap();
+    let sides = Sides::load(protos(pilot.protos), &opts, &status).unwrap();
     let (mut rows, mut goals) = (Vec::new(), Vec::new());
     for e in &status {
         let (row, goal) = sides.pair(e);
         rows.push(row);
         goals.extend(goal.map(|(g, _)| g));
     }
-    let cached = cache::load(&lake_dir.join("tiers.json"));
+    let cached = cache::load(&out.join("tiers.json"));
     let outcomes: Vec<Outcome> = goals
         .iter()
         .map(|g| Outcome {
@@ -77,26 +136,53 @@ fn the_committed_proofs_are_what_the_generator_writes() {
         })
         .collect();
     let tiers = search::tiers();
-    write_outputs(&opts, &goals, &tiers, Some(&outcomes), &mut rows).unwrap();
-    let same = |written: &Path, kept: &Path| {
-        let w = std::fs::read_to_string(written).unwrap();
-        let k = std::fs::read_to_string(kept).unwrap();
-        assert!(
-            w == k,
-            "{} differs from {}",
-            written.display(),
-            kept.display()
-        );
-    };
-    same(
-        &lake_dir.join("Equiv/Proved.lean"),
-        &committed.join("Equiv/Proved.lean"),
-    );
-    same(
-        &lake_dir.join("open/Open.lean"),
-        &committed.join("open/Open.lean"),
-    );
+    write_outputs(
+        &opts,
+        &sides.project,
+        &goals,
+        &tiers,
+        Some(&outcomes),
+        &mut rows,
+    )
+    .unwrap();
+    let project = &sides.project;
+    let lib = project.proved_lib();
+    let proved = Path::new(&lib).join("Proved");
+    assert_eq!(names(&out.join(&proved)), names(&kept.join(&proved)));
+    for n in names(&kept.join(&proved)) {
+        same(&out.join(&proved).join(&n), &kept.join(&proved).join(&n));
+    }
+    let all = Path::new(&lib).join("Proved.lean");
+    same(&out.join(&all), &kept.join(&all));
+    same(&out.join("open/Open.lean"), &kept.join("open/Open.lean"));
     let summary = super::summary(&rows, &tiers);
-    assert!(summary.contains("theorems generated: 36"), "{summary}");
+    assert!(
+        summary.contains(&format!("theorems generated: {}\n", pilot.generated)),
+        "{summary}"
+    );
     let _ = std::fs::remove_dir_all(lake_dir);
+}
+
+#[test]
+fn the_committed_proofs_are_what_the_generator_writes() {
+    check(&Pilot {
+        name: "misc",
+        c_project: "pilot/misc",
+        rust_lean: "MiscRec/RmpvMisc.lean",
+        protos: include_str!("testdata/misc_protos.json"),
+        out: ".",
+        generated: 36,
+    });
+}
+
+#[test]
+fn the_committed_stream_proofs_are_what_the_generator_writes() {
+    check(&Pilot {
+        name: "stream",
+        c_project: "pilot/stream",
+        rust_lean: "StreamRec/RmpvStream.lean",
+        protos: include_str!("testdata/stream_protos.json"),
+        out: "stream",
+        generated: 7,
+    });
 }

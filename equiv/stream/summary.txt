@@ -1,0 +1,154 @@
+C functions (selection and header helpers): 126
+paired with a Rust function: 71
+theorems generated: 7
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 0
+    1  generated: C string and bstr arguments, scalar result
+    1  generated: C string arguments, bstr view result
+    1  generated: bstr and scalar arguments, bstr view result
+    1  generated: bstr arguments, scalar result
+    3  generated: scalar arguments, scalar result
+    4  no template yet: allocation: the C side takes a talloc parent or a logger
+   10  no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+    1  no template yet: result `void` ↔ `Slice Std.U8`
+    4  not generated: the C side is not emitted
+   45  not generated: the C side takes external functions as parameters
+   16  not matched: naming rule gives `..`, but `..` exists
+   39  not matched: no `..` in the Aeneas output
+proved at tier 0: 0
+proved at tier 1: 2
+proved at tier 2: 0
+proved at tier 3: 0
+proved at tables: 0
+proved at loop: 0
+proved at tier 2m: 0
+proved at enum: 1
+proved at transport: 4
+outcomes from the cache, not run again: 0
+tries this run: 7 (7 theorems with one, 0 with two)
+
+col_dup -> -: not matched: no `rmpv_stream.cookies.col_dup` in the Aeneas output
+parse_line -> -: not matched: no `rmpv_stream.cookies.parse_line` in the Aeneas output
+load_cookies_from -> -: not matched: no `rmpv_stream.cookies.load_cookies_from` in the Aeneas output
+cookies_lavf -> -: not matched: no `rmpv_stream.cookies.cookies_lavf` in the Aeneas output
+ta_oom_p -> -: not matched: no `rmpv_stream.ta.ta_oom_p` in the Aeneas output
+mp_icy_new -> -: not matched: no `rmpv_stream.network.mp_icy_new` in the Aeneas output
+mp_icy_reset -> -: not matched: no `rmpv_stream.network.mp_icy_reset` in the Aeneas output
+mp_icy_add_header -> -: not matched: no `rmpv_stream.network.mp_icy_add_header` in the Aeneas output
+mp_icy_active -> -: not matched: no `rmpv_stream.network.mp_icy_active` in the Aeneas output
+mp_icy_process -> -: not matched: no `rmpv_stream.network.mp_icy_process` in the Aeneas output
+mp_icy_get_metadata -> -: not matched: no `rmpv_stream.network.mp_icy_get_metadata` in the Aeneas output
+mp_parse_icy_metadata -> -: not matched: no `rmpv_stream.network.mp_parse_icy_metadata` in the Aeneas output
+header_to_utf8 -> -: not matched: no `rmpv_stream.network.header_to_utf8` in the Aeneas output
+mp_parse_content_disposition -> -: not matched: no `rmpv_stream.network.mp_parse_content_disposition` in the Aeneas output
+bstr0 -> rmpv_stream.rmpv_misc.bstr.bstr0: generated, proved at transport, 1 try (transport)
+bstr_cut -> rmpv_stream.rmpv_misc.bstr.bstr_cut: generated, proved at transport, 1 try (transport)
+bstr_eatstart0 -> rmpv_stream.rmpv_misc.bstr.bstr_eatstart0: not generated: the C side takes external functions as parameters (bstr_eatstart)
+bstr_getline -> -: not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_getline` in the Aeneas output
+bstrcasecmp0 -> rmpv_stream.rmpv_misc.bstr.bstrcasecmp0: not generated: the C side takes external functions as parameters (bstrcasecmp)
+bstrto0 -> rmpv_stream.rmpv_misc.bstr.bstrto0: no template yet: allocation: the C side takes a talloc parent or a logger
+bstrdup0 -> rmpv_stream.rmpv_misc.bstr.bstrdup0: no template yet: allocation: the C side takes a talloc parent or a logger
+hex2dec -> rmpv_stream.stream.hex2dec: generated, proved at enum, 1 try (enum)
+mp_url_unescape_inplace -> rmpv_stream.stream.mp_url_unescape_inplace: no template yet: result `void` ↔ `Slice Std.U8`
+mp_url_unescape -> rmpv_stream.stream.mp_url_unescape: no template yet: allocation: the C side takes a talloc parent or a logger
+mp_url_escape -> rmpv_stream.stream.mp_url_escape: no template yet: allocation: the C side takes a talloc parent or a logger
+match_proto -> rmpv_stream.stream.match_proto: not generated: the C side takes external functions as parameters (mp_is_url, strncasecmp)
+check_origin -> rmpv_stream.stream.check_origin: generated, proved at tier 1, 1 try (tier 1)
+ring_copy -> rmpv_stream.stream.ring_copy: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+stream_resize_buffer -> rmpv_stream.stream.stream_resize_buffer: not generated: the C side takes external functions as parameters (mp_msg, mp_round_next_power_of_2)
+stream_create_instance -> rmpv_stream.stream.stream_create_instance: not generated: the C side is not emitted
+stream_create_with_args -> rmpv_stream.stream.stream_create_with_args: not generated: the C side takes external functions as parameters (Stream.Stream_c.stream_create_instance, mp_cancel_test, mp_log_new, mp_msg)
+stream_create -> rmpv_stream.stream.stream_create: not generated: the C side takes external functions as parameters (Stream.Stream_c.stream_create_instance, mp_cancel_test, mp_log_new, mp_msg)
+open_output_stream -> rmpv_stream.stream.open_output_stream: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close, mp_cancel_test, mp_log_new, mp_msg)
+stream_read_unbuffered -> rmpv_stream.stream.stream_read_unbuffered: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test)
+stream_read_more -> rmpv_stream.stream.stream_read_more: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_read_partial -> rmpv_stream.stream.stream_read_partial: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_read_char_fallback -> rmpv_stream.stream.stream_read_char_fallback: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_read -> rmpv_stream.stream.stream_read: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_peek -> rmpv_stream.stream.stream_peek: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_read_peek -> rmpv_stream.stream.stream_read_peek: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_write_buffer -> rmpv_stream.stream.stream_write_buffer: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer)
+stream_skip_read -> rmpv_stream.stream.stream_skip_read: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_drop_buffers -> rmpv_stream.stream.stream_drop_buffers: not generated: the C side takes external functions as parameters (mp_msg, mp_round_next_power_of_2)
+stream_rebase_position -> rmpv_stream.stream.stream_rebase_position: not generated: the C side takes external functions as parameters (mp_msg, mp_round_next_power_of_2)
+stream_seek_unbuffered -> rmpv_stream.stream.stream_seek_unbuffered: not generated: the C side is not emitted
+stream_seek -> rmpv_stream.stream.stream_seek: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_seek_skip -> rmpv_stream.stream.stream_seek_skip: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_control -> rmpv_stream.stream.stream_control: not generated: the C side takes external functions as parameters (Stream.Stream_lavf_c.control)
+stream_get_size -> rmpv_stream.stream.stream_get_size: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.get_size, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_cb_c.get_size, Stream.Stream_concat_c.get_size, Stream.Stream_file_c.get_size, Stream.Stream_lavf_c.get_size, Stream.Stream_slice_c.get_size)
+free_stream -> rmpv_stream.stream.free_stream: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close)
+stream_skip_bom -> rmpv_stream.stream.stream_skip_bom: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+stream_read_complete -> rmpv_stream.stream.stream_read_complete: not generated: the C side is not emitted
+stream_read_file -> rmpv_stream.stream.stream_read_file: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close, mp_cancel_test, mp_log_new, mp_msg, stream_read_complete)
+stream_read_file2 -> rmpv_stream.stream.stream_read_file2: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close, mp_cancel_test, mp_log_new, mp_msg, stream_read_complete)
+stream_get_proto_list -> rmpv_stream.stream.stream_get_proto_list: not generated: the C side takes external functions as parameters (Stream.Stream_lavf_c.get_safe_protocols, Stream.Stream_lavf_c.get_unsafe_protocols)
+stream_print_proto_list -> rmpv_stream.stream.stream_print_proto_list: not generated: the C side takes external functions as parameters (Stream.Stream_lavf_c.get_safe_protocols, Stream.Stream_lavf_c.get_unsafe_protocols, mp_msg)
+stream_has_proto -> rmpv_stream.stream.stream_has_proto: not generated: the C side takes external functions as parameters (Stream.Stream_lavf_c.get_safe_protocols, Stream.Stream_lavf_c.get_unsafe_protocols)
+bstr_startswith0 -> rmpv_stream.rmpv_misc.bstr.bstr_startswith0: generated, proved at transport, 1 try (transport)
+bstr_startswith -> rmpv_stream.rmpv_misc.bstr.bstr_startswith: generated, proved at transport, 1 try (transport)
+stream_tell -> rmpv_stream.stream.stream_tell: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+priv_destructor -> -: not matched: no `rmpv_stream.stream_aes_ctr.priv_destructor` in the Aeneas output
+apply_keystream -> -: not matched: no `rmpv_stream.stream_aes_ctr.apply_keystream` in the Aeneas output
+fill_buffer -> -: not matched: naming rule gives `rmpv_stream.stream_aes_ctr.fill_buffer`, but `rmpv_stream.stream_cb.fill_buffer` exists
+seek -> -: not matched: naming rule gives `rmpv_stream.stream_aes_ctr.seek`, but `rmpv_stream.stream_cb.seek` exists
+get_size -> -: not matched: naming rule gives `rmpv_stream.stream_aes_ctr.get_size`, but `rmpv_stream.stream_cb.get_size` exists
+s_close -> -: not matched: naming rule gives `rmpv_stream.stream_aes_ctr.s_close`, but `rmpv_stream.stream_cb.s_close` exists
+parse_url -> -: not matched: no `rmpv_stream.stream_aes_ctr.parse_url` in the Aeneas output
+open2 -> -: not matched: naming rule gives `rmpv_stream.stream_aes_ctr.open2`, but `rmpv_stream.stream_concat.open2` exists
+av_bswap64 -> -: not matched: no `rmpv_stream.bswap.av_bswap64` in the Aeneas output
+av_bswap32 -> -: not matched: no `rmpv_stream.bswap.av_bswap32` in the Aeneas output
+open_f -> -: not matched: no `rmpv_stream.stream_avdevice.open_f` in the Aeneas output
+fill_buffer -> rmpv_stream.stream_cb.fill_buffer: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+seek -> rmpv_stream.stream_cb.seek: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+get_size -> rmpv_stream.stream_cb.get_size: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.get_size, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_cb_c.get_size, Stream.Stream_concat_c.get_size, Stream.Stream_file_c.get_size, Stream.Stream_lavf_c.get_size, Stream.Stream_slice_c.get_size)
+s_close -> rmpv_stream.stream_cb.s_close: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close, av_free)
+open_cb -> rmpv_stream.stream_cb.open_cb: not generated: the C side takes external functions as parameters (mp_cancel_new, mp_cancel_set_cb, mp_cancel_set_parent, mp_msg, mp_split_proto, mp_streamcb_lookup)
+fill_buffer -> rmpv_stream.stream_concat.fill_buffer: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+seek -> rmpv_stream.stream_concat.seek: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+get_size -> rmpv_stream.stream_concat.get_size: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+s_close -> rmpv_stream.stream_concat.s_close: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close)
+combine_origin -> rmpv_stream.stream_concat.combine_origin: generated, proved at tier 1, 1 try (tier 1)
+open2 -> rmpv_stream.stream_concat.open2: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.get_size, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_cb_c.get_size, Stream.Stream_concat_c.get_size, Stream.Stream_file_c.get_size, Stream.Stream_lavf_c.get_size, Stream.Stream_slice_c.get_size, mp_msg)
+stream_concat_open -> rmpv_stream.stream_concat.stream_concat_open: not generated: the C side takes external functions as parameters (Stream.Stream_c.stream_create_instance, mp_cancel_test, mp_log_new, mp_msg)
+s_open -> -: not matched: no `rmpv_stream.stream_edl.s_open` in the Aeneas output
+get_size -> -: not matched: naming rule gives `rmpv_stream.stream_file.get_size`, but `rmpv_stream.stream_cb.get_size` exists
+fill_buffer -> -: not matched: naming rule gives `rmpv_stream.stream_file.fill_buffer`, but `rmpv_stream.stream_cb.fill_buffer` exists
+write_buffer -> -: not matched: naming rule gives `rmpv_stream.stream_file.write_buffer`, but `rmpv_stream.stream_h.Stream.write_buffer` exists
+seek -> -: not matched: naming rule gives `rmpv_stream.stream_file.seek`, but `rmpv_stream.stream_cb.seek` exists
+s_close -> -: not matched: naming rule gives `rmpv_stream.stream_file.s_close`, but `rmpv_stream.stream_cb.s_close` exists
+mp_file_url_to_filename -> -: not matched: no `rmpv_stream.stream_file.mp_file_url_to_filename` in the Aeneas output
+mp_file_get_path -> -: not matched: no `rmpv_stream.stream_file.mp_file_get_path` in the Aeneas output
+check_stream_network -> -: not matched: no `rmpv_stream.stream_file.check_stream_network` in the Aeneas output
+open_f -> -: not matched: no `rmpv_stream.stream_file.open_f` in the Aeneas output
+fill_buffer -> -: not matched: naming rule gives `rmpv_stream.stream_lavf.fill_buffer`, but `rmpv_stream.stream_cb.fill_buffer` exists
+write_buffer -> -: not matched: naming rule gives `rmpv_stream.stream_lavf.write_buffer`, but `rmpv_stream.stream_h.Stream.write_buffer` exists
+seek -> -: not matched: naming rule gives `rmpv_stream.stream_lavf.seek`, but `rmpv_stream.stream_cb.seek` exists
+get_size -> -: not matched: naming rule gives `rmpv_stream.stream_lavf.get_size`, but `rmpv_stream.stream_cb.get_size` exists
+close_f -> -: not matched: no `rmpv_stream.stream_lavf.close_f` in the Aeneas output
+control -> -: not matched: naming rule gives `rmpv_stream.stream_lavf.control`, but `rmpv_stream.stream_h.Stream.control` exists
+interrupt_cb -> -: not matched: no `rmpv_stream.stream_lavf.interrupt_cb` in the Aeneas output
+mp_setup_av_network_options -> -: not matched: no `rmpv_stream.stream_lavf.mp_setup_av_network_options` in the Aeneas output
+get_safe_protocols -> -: not matched: no `rmpv_stream.stream_lavf.get_safe_protocols` in the Aeneas output
+get_unsafe_protocols -> -: not matched: no `rmpv_stream.stream_lavf.get_unsafe_protocols` in the Aeneas output
+normalize_url -> -: not matched: no `rmpv_stream.stream_lavf.normalize_url` in the Aeneas output
+open_f -> -: not matched: no `rmpv_stream.stream_lavf.open_f` in the Aeneas output
+read_icy -> -: not matched: no `rmpv_stream.stream_lavf.read_icy` in the Aeneas output
+bstr_equals0 -> -: not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_equals0` in the Aeneas output
+bstr_equals -> -: not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_equals` in the Aeneas output
+ta_oom_s -> -: not matched: no `rmpv_stream.ta.ta_oom_s` in the Aeneas output
+open2 -> rmpv_stream.stream_memory.open2: not generated: the C side takes external functions as parameters (bstr_decode_hex, bstr_eatstart, mp_msg, ta_xmemdup)
+stream_memory_open -> rmpv_stream.stream_memory.stream_memory_open: not generated: the C side takes external functions as parameters (Stream.Stream_c.stream_create_instance, mp_cancel_test, mp_log_new, mp_msg)
+bstrdup -> rmpv_stream.rmpv_misc.bstr.bstrdup: not generated: the C side takes external functions as parameters (ta_xmemdup)
+mf_stream_open -> -: not matched: no `rmpv_stream.stream_mf.mf_stream_open` in the Aeneas output
+open_mpv -> -: not matched: no `rmpv_stream.stream_mpv.open_mpv` in the Aeneas output
+open_s -> rmpv_stream.stream_null.open_s: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+fill_buffer -> rmpv_stream.stream_slice.fill_buffer: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_cb_c.fill_buffer, Stream.Stream_concat_c.fill_buffer, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+seek -> rmpv_stream.stream_slice.seek: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)
+get_size -> rmpv_stream.stream_slice.get_size: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.get_size, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_cb_c.get_size, Stream.Stream_concat_c.get_size, Stream.Stream_file_c.get_size, Stream.Stream_lavf_c.get_size, Stream.Stream_slice_c.get_size)
+s_close -> rmpv_stream.stream_slice.s_close: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close)
+parse_slice_range -> rmpv_stream.stream_slice.parse_slice_range: not generated: the C side is not emitted
+open2 -> rmpv_stream.stream_slice.open2: not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_create_instance, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.s_close, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.s_close, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.s_close, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.parse_slice_range, Stream.Stream_slice_c.s_close, Stream.Stream_slice_c.seek, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2)
+bs_fill_buffer -> rmpv_stream.stream_bstr.bs_fill_buffer: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+bs_seek -> rmpv_stream.stream_bstr.bs_seek: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+bs_get_size -> rmpv_stream.stream_bstr.bs_get_size: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+stream_bstr_open2 -> rmpv_stream.stream_bstr.stream_bstr_open2: no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`
+open2 -> -: not matched: naming rule gives `rmpv_stream.stream_env.open2`, but `rmpv_stream.stream_concat.open2` exists
