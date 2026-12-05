@@ -827,4 +827,4 @@ macro_rules
       all_goals try region_frame
       all_goals try optregion_frame
       all_goals try bstr_frame
-      all_goals try first | rfl | (simp_all; done) | bv_close))
+      all_goals try first | rfl | (simp_all; done) | bvk))
