@@ -282,7 +282,28 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
     }
     let _ = writeln!(s);
     rows_text(&mut s, rows, tiers);
+    contracts_text(&mut s, rows);
     s
+}
+
+/// Each contract the rows' theorems assume, by its hypothesis, in words:
+/// what `assumes` at the end of a row names.
+fn contracts_text(s: &mut String, rows: &[Row]) {
+    let mut words: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for c in rows.iter().flat_map(|r| &r.contracts) {
+        if let Some(name) = c.split('`').find(|p| p.starts_with("contract_")) {
+            words.entry(name).or_default().insert(c);
+        }
+    }
+    if words.is_empty() {
+        return;
+    }
+    let _ = writeln!(s, "\nThe contracts the theorems assume, in words:");
+    for (name, ws) in &words {
+        for w in ws {
+            let _ = writeln!(s, "{name}: {w}");
+        }
+    }
 }
 
 /// One line for each row: its pair, its status and its outcome.
@@ -324,7 +345,26 @@ fn assumed(r: &Row) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::reason;
+    use super::super::Row;
+    use super::{contracts_text, reason};
+
+    #[test]
+    fn the_summary_ends_with_each_contract_in_words() {
+        let mut a = Row::new("f", "f.c", &serde_json::Value::Null);
+        a.contracts = vec!["`close` (`contract_close`) writes nothing".to_owned()];
+        let mut b = Row::new("g", "g.c", &serde_json::Value::Null);
+        b.contracts.clone_from(&a.contracts);
+        let mut s = String::new();
+        contracts_text(&mut s, &[a, b]);
+        assert_eq!(
+            s,
+            "\nThe contracts the theorems assume, in words:\n\
+             contract_close: `close` (`contract_close`) writes nothing\n"
+        );
+        let mut none = String::new();
+        contracts_text(&mut none, &[]);
+        assert!(none.is_empty());
+    }
 
     #[test]
     fn a_reason_names_no_function() {
