@@ -10,6 +10,12 @@ import StreamEquiv.Proved.bstr_startswith
 import StreamEquiv.Proved.stream_tell
 import StreamEquiv.Proved.stream_concat_get_size
 import StreamEquiv.Proved.combine_origin
+import StreamEquiv.Proved.stream_file_write_buffer
+import StreamEquiv.Proved.stream_file_seek
+import StreamEquiv.Proved.stream_file_s_close
+import StreamEquiv.Proved.stream_lavf_seek
+import StreamEquiv.Proved.stream_lavf_get_size
+import StreamEquiv.Proved.close_f
 import StreamEquiv.Proved.bstr_equals0
 import StreamEquiv.Proved.bstr_equals
 import StreamEquiv.Proved.open_s

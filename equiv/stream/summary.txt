@@ -1,31 +1,36 @@
 C functions (selection and header helpers): 126
 paired with a Rust function: 121
-theorems generated: 32
+theorems generated: 40
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
 theorems with callees given their emitted definitions: 9
-theorems that assume contracts about callees: 7
+theorems that assume contracts about callees: 15
     3  generated: C string and bstr arguments, scalar result
     1  generated: C string arguments, bstr view result
     1  generated: C string arguments, no result, C string given back
     1  generated: bstr and scalar arguments, bstr view result
     2  generated: bstr arguments, scalar result
+    2  generated: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back
+    3  generated: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back
     1  generated: buffer and scalar and struct pointer arguments, scalar result, buffer given back
-    1  generated: buffer and scalar and struct pointer arguments, scalar result, struct given back
-    3  generated: buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back
-    2  generated: scalar and struct pointer arguments, scalar result, struct given back
+    1  generated: buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back
+    3  generated: scalar and struct pointer arguments and the outside world, scalar result, struct given back
+    1  generated: scalar and struct pointer arguments, scalar result, struct given back
     3  generated: scalar arguments, scalar result
+    2  generated: struct pointer arguments and the outside world, no result, struct given back
+    6  generated: struct pointer arguments and the outside world, scalar result, struct given back
     1  generated: struct pointer arguments, no result, struct given back
     2  generated: struct pointer arguments, scalar result
-   11  generated: struct pointer arguments, scalar result, struct given back
+    7  generated: struct pointer arguments, scalar result, struct given back
     9  no template yet: allocation: the C side takes a talloc parent or a logger
     1  no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
     1  no template yet: argument `ptr<void>` ↔ `stream_h.Stream`
     1  no template yet: no apartness yet for `s`
+    1  no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
     1  no template yet: parameter lists differ: C has 2, Rust has 1
     1  no template yet: parameter lists differ: C has 2, Rust has 3
     1  no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`
-    7  not generated: a callee left a parameter has no contract
-   62  not generated: callees with neither a definition nor a contract
+    8  not generated: a callee left a parameter has no contract
+   52  not generated: callees with neither a definition nor a contract
     5  not generated: the C side is not emitted
     5  not matched: no `..` in the Aeneas output
 proved at tier 0: 0
@@ -37,13 +42,13 @@ proved at loop: 0
 proved at tier 2m: 0
 proved at enum: 1
 proved at transport: 7
-proved at struct: 7
-outcomes from the cache, not run again: 0
-tries this run: 32 (32 theorems with one, 0 with two)
-open:   8  Aeneas axiom reached
-open:   1  budget: out of heartbeats at the top tier for its shape
+proved at struct: 13
+outcomes from the cache, not run again: 26
+tries this run: 14 (14 theorems with one, 0 with two)
+open:   2  budget: out of heartbeats at the top tier for its shape
+open:   6  loop: no invariant template fits the C loop: 
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
-open:   5  struct: what the members' reads leave is not closed by tier 1's steps
+open:   8  struct: what the members' reads leave is not closed by tier 1's steps
 
 col_dup -> rmpv_stream.cookies.col_dup: no template yet: allocation: the C side takes a talloc parent or a logger
 parse_line -> rmpv_stream.cookies.parse_line: no template yet: parameter lists differ: C has 2, Rust has 3
@@ -51,98 +56,98 @@ load_cookies_from -> rmpv_stream.cookies.load_cookies_from: not generated: calle
 cookies_lavf -> rmpv_stream.cookies.cookies_lavf: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 ta_oom_p -> -: not matched: no `rmpv_stream.ta.ta_oom_p` in the Aeneas output
 mp_icy_new -> rmpv_stream.network.mp_icy_new: no template yet: allocation: the C side takes a talloc parent or a logger
-mp_icy_reset -> rmpv_stream.network.mp_icy_reset: generated, proved at struct, 1 try (struct)
+mp_icy_reset -> rmpv_stream.network.mp_icy_reset: generated, proved at struct, 1 try (struct), cached
 mp_icy_add_header -> rmpv_stream.network.mp_icy_add_header: not generated: callees with neither a definition nor a contract (bstr_xappend_asprintf)
-mp_icy_active -> rmpv_stream.network.mp_icy_active: generated, proved at struct, 1 try (struct)
+mp_icy_active -> rmpv_stream.network.mp_icy_active: generated, proved at struct, 1 try (struct), cached
 mp_icy_process -> rmpv_stream.network.mp_icy_process: not generated: callees with neither a definition nor a contract (bstr_xappend_asprintf)
 mp_icy_get_metadata -> rmpv_stream.network.mp_icy_get_metadata: not generated: callees with neither a definition nor a contract (mp_parse_icy_metadata)
 mp_parse_icy_metadata -> rmpv_stream.network.mp_parse_icy_metadata: not generated: the C side is not emitted
 header_to_utf8 -> rmpv_stream.network.header_to_utf8: not generated: callees with neither a definition nor a contract (mp_charset_guess)
 mp_parse_content_disposition -> rmpv_stream.network.mp_parse_content_disposition: not generated: the C side is not emitted
-bstr0 -> rmpv_stream.rmpv_misc.bstr.bstr0: generated, proved at transport, 1 try (transport)
-bstr_cut -> rmpv_stream.rmpv_misc.bstr.bstr_cut: generated, proved at transport, 1 try (transport)
+bstr0 -> rmpv_stream.rmpv_misc.bstr.bstr0: generated, proved at transport, 1 try (transport), cached
+bstr_cut -> rmpv_stream.rmpv_misc.bstr.bstr_cut: generated, proved at transport, 1 try (transport), cached
 bstr_eatstart0 -> rmpv_stream.rmpv_misc.bstr.bstr_eatstart0: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 bstr_getline -> rmpv_stream.rmpv_misc.bstr.bstr_getline: no template yet: parameter lists differ: C has 2, Rust has 1
-bstrcasecmp0 -> rmpv_stream.rmpv_misc.bstr.bstrcasecmp0: generated, proved at transport, 1 try (transport); assumes contract_strncasecmp_misc
+bstrcasecmp0 -> rmpv_stream.rmpv_misc.bstr.bstrcasecmp0: generated, proved at transport, 1 try (transport), cached; assumes contract_strncasecmp_misc
 bstrto0 -> rmpv_stream.rmpv_misc.bstr.bstrto0: no template yet: allocation: the C side takes a talloc parent or a logger
 bstrdup0 -> rmpv_stream.rmpv_misc.bstr.bstrdup0: no template yet: allocation: the C side takes a talloc parent or a logger
-hex2dec -> rmpv_stream.stream.hex2dec: generated, proved at enum, 1 try (enum)
-mp_url_unescape_inplace -> rmpv_stream.stream.mp_url_unescape_inplace: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
+hex2dec -> rmpv_stream.stream.hex2dec: generated, proved at enum, 1 try (enum), cached
+mp_url_unescape_inplace -> rmpv_stream.stream.mp_url_unescape_inplace: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
 mp_url_unescape -> rmpv_stream.stream.mp_url_unescape: no template yet: allocation: the C side takes a talloc parent or a logger
 mp_url_escape -> rmpv_stream.stream.mp_url_escape: no template yet: allocation: the C side takes a talloc parent or a logger
 match_proto -> rmpv_stream.stream.match_proto: no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`
-check_origin -> rmpv_stream.stream.check_origin: generated, proved at tier 1, 1 try (tier 1)
-ring_copy -> rmpv_stream.stream.ring_copy: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
-stream_resize_buffer -> rmpv_stream.stream.stream_resize_buffer: not generated: callees with neither a definition nor a contract (mp_msg)
+check_origin -> rmpv_stream.stream.check_origin: generated, proved at tier 1, 1 try (tier 1), cached
+ring_copy -> rmpv_stream.stream.ring_copy: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+stream_resize_buffer -> rmpv_stream.stream.stream_resize_buffer: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
 stream_create_instance -> rmpv_stream.stream.stream_create_instance: not generated: the C side is not emitted
 stream_create_with_args -> rmpv_stream.stream.stream_create_with_args: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 stream_create -> rmpv_stream.stream.stream_create: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 open_output_stream -> rmpv_stream.stream.open_output_stream: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
-stream_read_unbuffered -> rmpv_stream.stream.stream_read_unbuffered: generated, open after 1 try (tier 0): Aeneas axiom reached; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_file_c_fill_buffer, contract_Stream_Stream_file_c_write_buffer, contract_Stream_Stream_lavf_c_fill_buffer, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer
-stream_read_more -> rmpv_stream.stream.stream_read_more: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_read_partial -> rmpv_stream.stream.stream_read_partial: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_read_char_fallback -> rmpv_stream.stream.stream_read_char_fallback: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_read -> rmpv_stream.stream.stream_read: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_peek -> rmpv_stream.stream.stream_peek: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_read_peek -> rmpv_stream.stream.stream_read_peek: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_write_buffer -> rmpv_stream.stream.stream_write_buffer: generated, open after 1 try (tier 0): Aeneas axiom reached; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_file_c_fill_buffer, contract_Stream_Stream_file_c_write_buffer, contract_Stream_Stream_lavf_c_fill_buffer, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer
-stream_skip_read -> rmpv_stream.stream.stream_skip_read: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_drop_buffers -> rmpv_stream.stream.stream_drop_buffers: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_rebase_position -> rmpv_stream.stream.stream_rebase_position: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_seek_unbuffered -> rmpv_stream.stream.stream_seek_unbuffered: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_seek -> rmpv_stream.stream.stream_seek: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_seek_skip -> rmpv_stream.stream.stream_seek_skip: not generated: callees with neither a definition nor a contract (mp_msg)
+stream_read_unbuffered -> rmpv_stream.stream.stream_read_unbuffered: generated, open after 1 try (struct): loop: no invariant template fits the C loop: ; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_file_c_fill_buffer, contract_write, contract_avio_read_partial, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_mp_cancel_test
+stream_read_more -> rmpv_stream.stream.stream_read_more: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_read_partial -> rmpv_stream.stream.stream_read_partial: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_read_char_fallback -> rmpv_stream.stream.stream_read_char_fallback: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_read -> rmpv_stream.stream.stream_read: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_peek -> rmpv_stream.stream.stream_peek: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_read_peek -> rmpv_stream.stream.stream_read_peek: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_write_buffer -> rmpv_stream.stream.stream_write_buffer: generated, open after 1 try (struct): loop: no invariant template fits the C loop: ; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_file_c_fill_buffer, contract_write, contract_avio_read_partial, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer
+stream_skip_read -> rmpv_stream.stream.stream_skip_read: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_drop_buffers -> rmpv_stream.stream.stream_drop_buffers: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_rebase_position -> rmpv_stream.stream.stream_rebase_position: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_seek_unbuffered -> rmpv_stream.stream.stream_seek_unbuffered: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_seek -> rmpv_stream.stream.stream_seek: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_seek_skip -> rmpv_stream.stream.stream_seek_skip: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
 stream_control -> rmpv_stream.stream.stream_control: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.control: no template yet: argument `ptr<void>` ↔ `backend.ControlArg`)
-stream_get_size -> rmpv_stream.stream.stream_get_size: generated, open after 1 try (tier 0): Aeneas axiom reached; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_cb_c_get_size, contract_Stream_Stream_file_c_get_size, contract_Stream_Stream_lavf_c_get_size, contract_Stream_Stream_slice_c_get_size
+stream_get_size -> rmpv_stream.stream.stream_get_size: generated, open after 1 try (struct): loop: no invariant template fits the C loop: ; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_cb_c_get_size, contract_fstat, contract_avio_size, contract_Stream_Stream_slice_c_get_size
 free_stream -> rmpv_stream.stream.free_stream: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.priv_destructor: not matched: no `rmpv_stream.stream_aes_ctr.priv_destructor` in the Aeneas output)
-stream_skip_bom -> rmpv_stream.stream.stream_skip_bom: not generated: callees with neither a definition nor a contract (mp_msg)
-stream_read_complete -> rmpv_stream.stream.stream_read_complete: not generated: callees with neither a definition nor a contract (mp_msg)
+stream_skip_bom -> rmpv_stream.stream.stream_skip_bom: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+stream_read_complete -> rmpv_stream.stream.stream_read_complete: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
 stream_read_file -> rmpv_stream.stream.stream_read_file: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 stream_read_file2 -> rmpv_stream.stream.stream_read_file2: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 stream_get_proto_list -> rmpv_stream.stream.stream_get_proto_list: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)
-stream_print_proto_list -> rmpv_stream.stream.stream_print_proto_list: not generated: callees with neither a definition nor a contract (mp_msg)
+stream_print_proto_list -> rmpv_stream.stream.stream_print_proto_list: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)
 stream_has_proto -> rmpv_stream.stream.stream_has_proto: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)
-bstr_startswith0 -> rmpv_stream.rmpv_misc.bstr.bstr_startswith0: generated, proved at transport, 1 try (transport)
-bstr_startswith -> rmpv_stream.rmpv_misc.bstr.bstr_startswith: generated, proved at transport, 1 try (transport)
-stream_tell -> rmpv_stream.stream.stream_tell: generated, proved at struct, 1 try (struct)
+bstr_startswith0 -> rmpv_stream.rmpv_misc.bstr.bstr_startswith0: generated, proved at transport, 1 try (transport), cached
+bstr_startswith -> rmpv_stream.rmpv_misc.bstr.bstr_startswith: generated, proved at transport, 1 try (transport), cached
+stream_tell -> rmpv_stream.stream.stream_tell: generated, proved at struct, 1 try (struct), cached
 priv_destructor -> -: not matched: no `rmpv_stream.stream_aes_ctr.priv_destructor` in the Aeneas output
 apply_keystream -> rmpv_stream.stream_aes_ctr.apply_keystream: not generated: callees with neither a definition nor a contract (av_aes_crypt)
 fill_buffer -> rmpv_stream.stream_aes_ctr.fill_buffer: not generated: callees with neither a definition nor a contract (av_aes_crypt)
-seek -> rmpv_stream.stream_aes_ctr.seek: not generated: callees with neither a definition nor a contract (mp_msg)
-get_size -> rmpv_stream.stream_aes_ctr.get_size: generated, open after 1 try (tier 0): Aeneas axiom reached; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_cb_c_get_size, contract_Stream_Stream_file_c_get_size, contract_Stream_Stream_lavf_c_get_size, contract_Stream_Stream_slice_c_get_size
+seek -> rmpv_stream.stream_aes_ctr.seek: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+get_size -> rmpv_stream.stream_aes_ctr.get_size: generated, open after 1 try (struct): loop: no invariant template fits the C loop: ; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_cb_c_get_size, contract_fstat, contract_avio_size, contract_Stream_Stream_slice_c_get_size
 s_close -> rmpv_stream.stream_aes_ctr.s_close: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.priv_destructor: not matched: no `rmpv_stream.stream_aes_ctr.priv_destructor` in the Aeneas output)
 parse_url -> rmpv_stream.stream_aes_ctr.parse_url: not generated: callees with neither a definition nor a contract (av_aes_alloc)
 open2 -> rmpv_stream.stream_aes_ctr.open2: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 av_bswap64 -> -: not matched: no `rmpv_stream.bswap.av_bswap64` in the Aeneas output
 av_bswap32 -> -: not matched: no `rmpv_stream.bswap.av_bswap32` in the Aeneas output
-open_f -> rmpv_stream.stream_avdevice.open_f: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
-fill_buffer -> rmpv_stream.stream_cb.fill_buffer: generated, open after 1 try (tier 0): Aeneas axiom reached
-seek -> rmpv_stream.stream_cb.seek: generated, open after 1 try (tier 0): Aeneas axiom reached
-get_size -> rmpv_stream.stream_cb.get_size: generated, open after 1 try (tier 0): Aeneas axiom reached; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_cb_c_get_size, contract_Stream_Stream_file_c_get_size, contract_Stream_Stream_lavf_c_get_size, contract_Stream_Stream_slice_c_get_size
+open_f -> rmpv_stream.stream_avdevice.open_f: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+fill_buffer -> rmpv_stream.stream_cb.fill_buffer: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+seek -> rmpv_stream.stream_cb.seek: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+get_size -> rmpv_stream.stream_cb.get_size: generated, open after 1 try (struct): loop: no invariant template fits the C loop: ; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_cb_c_get_size, contract_fstat, contract_avio_size, contract_Stream_Stream_slice_c_get_size
 s_close -> rmpv_stream.stream_cb.s_close: not generated: callees with neither a definition nor a contract (av_free)
 open_cb -> rmpv_stream.stream_cb.open_cb: not generated: callees with neither a definition nor a contract (mp_cancel_new)
-fill_buffer -> rmpv_stream.stream_concat.fill_buffer: not generated: callees with neither a definition nor a contract (mp_msg)
-seek -> rmpv_stream.stream_concat.seek: not generated: callees with neither a definition nor a contract (mp_msg)
-get_size -> rmpv_stream.stream_concat.get_size: generated, proved at struct, 1 try (struct)
+fill_buffer -> rmpv_stream.stream_concat.fill_buffer: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+seek -> rmpv_stream.stream_concat.seek: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+get_size -> rmpv_stream.stream_concat.get_size: generated, proved at struct, 1 try (struct), cached
 s_close -> rmpv_stream.stream_concat.s_close: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.priv_destructor: not matched: no `rmpv_stream.stream_aes_ctr.priv_destructor` in the Aeneas output)
-combine_origin -> rmpv_stream.stream_concat.combine_origin: generated, proved at tier 1, 1 try (tier 1)
-open2 -> rmpv_stream.stream_concat.open2: not generated: callees with neither a definition nor a contract (mp_msg)
+combine_origin -> rmpv_stream.stream_concat.combine_origin: generated, proved at tier 1, 1 try (tier 1), cached
+open2 -> rmpv_stream.stream_concat.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
 stream_concat_open -> rmpv_stream.stream_concat.stream_concat_open: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
-s_open -> rmpv_stream.stream_edl.s_open: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
-get_size -> rmpv_stream.stream_file.get_size: not generated: callees with neither a definition nor a contract (fstat)
-fill_buffer -> rmpv_stream.stream_file.fill_buffer: not generated: callees with neither a definition nor a contract (fstat)
-write_buffer -> rmpv_stream.stream_file.write_buffer: not generated: callees with neither a definition nor a contract (write)
-seek -> rmpv_stream.stream_file.seek: not generated: callees with neither a definition nor a contract (lseek)
-s_close -> rmpv_stream.stream_file.s_close: not generated: callees with neither a definition nor a contract (close)
+s_open -> rmpv_stream.stream_edl.s_open: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+get_size -> rmpv_stream.stream_file.get_size: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_fstat
+fill_buffer -> rmpv_stream.stream_file.fill_buffer: not generated: callees with neither a definition nor a contract (mp_cancel_get_fd)
+write_buffer -> rmpv_stream.stream_file.write_buffer: generated, proved at struct, 1 try (struct); assumes contract_write
+seek -> rmpv_stream.stream_file.seek: generated, proved at struct, 1 try (struct); assumes contract_lseek_lseek_set
+s_close -> rmpv_stream.stream_file.s_close: generated, proved at struct, 1 try (struct); assumes contract_close
 mp_file_url_to_filename -> rmpv_stream.stream_file.mp_file_url_to_filename: no template yet: allocation: the C side takes a talloc parent or a logger
 mp_file_get_path -> rmpv_stream.stream_file.mp_file_get_path: no template yet: allocation: the C side takes a talloc parent or a logger
 check_stream_network -> rmpv_stream.stream_file.check_stream_network: not generated: callees with neither a definition nor a contract (fstatfs)
 open_f -> rmpv_stream.stream_file.open_f: not generated: callees with neither a definition nor a contract (__errno_location)
-fill_buffer -> rmpv_stream.stream_lavf.fill_buffer: not generated: callees with neither a definition nor a contract (avio_read_partial)
+fill_buffer -> rmpv_stream.stream_lavf.fill_buffer: generated, open after 1 try (struct): budget: out of heartbeats at the top tier for its shape; assumes contract_avio_read_partial
 write_buffer -> rmpv_stream.stream_lavf.write_buffer: not generated: callees with neither a definition nor a contract (avio_flush)
-seek -> rmpv_stream.stream_lavf.seek: not generated: callees with neither a definition nor a contract (avio_seek)
-get_size -> rmpv_stream.stream_lavf.get_size: not generated: callees with neither a definition nor a contract (avio_size)
-close_f -> rmpv_stream.stream_lavf.close_f: not generated: callees with neither a definition nor a contract (avio_close)
+seek -> rmpv_stream.stream_lavf.seek: generated, proved at struct, 1 try (struct); assumes contract_avio_seek
+get_size -> rmpv_stream.stream_lavf.get_size: generated, proved at struct, 1 try (struct); assumes contract_avio_size
+close_f -> rmpv_stream.stream_lavf.close_f: generated, proved at struct, 1 try (struct); assumes contract_avio_close
 control -> rmpv_stream.stream_lavf.control: not generated: callees with neither a definition nor a contract (av_free)
 interrupt_cb -> rmpv_stream.stream_lavf.interrupt_cb: no template yet: argument `ptr<void>` ↔ `stream_h.Stream`
 mp_setup_av_network_options -> rmpv_stream.stream_lavf.mp_setup_av_network_options: not generated: the C side is not emitted
@@ -151,23 +156,43 @@ get_unsafe_protocols -> rmpv_stream.stream_lavf.get_unsafe_protocols: not genera
 normalize_url -> rmpv_stream.stream_lavf.normalize_url: no template yet: allocation: the C side takes a talloc parent or a logger
 open_f -> rmpv_stream.stream_lavf.open_f: not generated: callees with neither a definition nor a contract (av_dict_free)
 read_icy -> rmpv_stream.stream_lavf.read_icy: not generated: callees with neither a definition nor a contract (av_free)
-bstr_equals0 -> rmpv_stream.rmpv_misc.bstr.bstr_equals0: generated, proved at transport, 1 try (transport)
-bstr_equals -> rmpv_stream.rmpv_misc.bstr.bstr_equals: generated, proved at transport, 1 try (transport)
+bstr_equals0 -> rmpv_stream.rmpv_misc.bstr.bstr_equals0: generated, proved at transport, 1 try (transport), cached
+bstr_equals -> rmpv_stream.rmpv_misc.bstr.bstr_equals: generated, proved at transport, 1 try (transport), cached
 ta_oom_s -> -: not matched: no `rmpv_stream.ta.ta_oom_s` in the Aeneas output
-open2 -> rmpv_stream.stream_memory.open2: not generated: callees with neither a definition nor a contract (mp_msg)
+open2 -> rmpv_stream.stream_memory.open2: not generated: callees with neither a definition nor a contract (ta_xmemdup)
 stream_memory_open -> rmpv_stream.stream_memory.stream_memory_open: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 bstrdup -> rmpv_stream.rmpv_misc.bstr.bstrdup: not generated: callees with neither a definition nor a contract (ta_xmemdup)
-mf_stream_open -> rmpv_stream.stream_mf.mf_stream_open: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
-open_mpv -> rmpv_stream.stream_mpv.open_mpv: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
-open_s -> rmpv_stream.stream_null.open_s: generated, proved at struct, 1 try (struct)
-fill_buffer -> rmpv_stream.stream_slice.fill_buffer: not generated: callees with neither a definition nor a contract (mp_msg)
-seek -> rmpv_stream.stream_slice.seek: not generated: callees with neither a definition nor a contract (mp_msg)
-get_size -> rmpv_stream.stream_slice.get_size: generated, open after 1 try (tier 0): Aeneas axiom reached; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_cb_c_get_size, contract_Stream_Stream_file_c_get_size, contract_Stream_Stream_lavf_c_get_size, contract_Stream_Stream_slice_c_get_size
+mf_stream_open -> rmpv_stream.stream_mf.mf_stream_open: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+open_mpv -> rmpv_stream.stream_mpv.open_mpv: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+open_s -> rmpv_stream.stream_null.open_s: generated, proved at struct, 1 try (struct), cached
+fill_buffer -> rmpv_stream.stream_slice.fill_buffer: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+seek -> rmpv_stream.stream_slice.seek: not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)
+get_size -> rmpv_stream.stream_slice.get_size: generated, open after 1 try (struct): loop: no invariant template fits the C loop: ; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_cb_c_get_size, contract_fstat, contract_avio_size, contract_Stream_Stream_slice_c_get_size
 s_close -> rmpv_stream.stream_slice.s_close: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.priv_destructor: not matched: no `rmpv_stream.stream_aes_ctr.priv_destructor` in the Aeneas output)
 parse_slice_range -> rmpv_stream.stream_slice.parse_slice_range: not generated: the C side is not emitted
 open2 -> rmpv_stream.stream_slice.open2: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
-bs_fill_buffer -> rmpv_stream.stream_bstr.bs_fill_buffer: generated, open after 1 try (struct): budget: out of heartbeats at the top tier for its shape
-bs_seek -> rmpv_stream.stream_bstr.bs_seek: generated, proved at struct, 1 try (struct)
-bs_get_size -> rmpv_stream.stream_bstr.bs_get_size: generated, proved at struct, 1 try (struct)
+bs_fill_buffer -> rmpv_stream.stream_bstr.bs_fill_buffer: generated, open after 1 try (struct), cached: budget: out of heartbeats at the top tier for its shape
+bs_seek -> rmpv_stream.stream_bstr.bs_seek: generated, proved at struct, 1 try (struct), cached
+bs_get_size -> rmpv_stream.stream_bstr.bs_get_size: generated, proved at struct, 1 try (struct), cached
 stream_bstr_open2 -> rmpv_stream.stream_bstr.stream_bstr_open2: no template yet: no apartness yet for `s` (`ptr<struct stream>`), given back, and `args` (`ptr<const struct stream_open_args>`)
 open2 -> rmpv_stream.stream_env.open2: not generated: callees with neither a definition nor a contract (getenv)
+
+The contracts the theorems assume, in words:
+contract_Stream_Stream_aes_ctr_c_fill_buffer: `fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state
+contract_Stream_Stream_aes_ctr_c_get_size: `get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state
+contract_Stream_Stream_cb_c_get_size: `get_size` (stream_cb.c) (`contract_Stream_Stream_cb_c_get_size`) agrees with `rmpv_stream.stream_cb.get_size` as its own theorem would state
+contract_Stream_Stream_concat_c_fill_buffer: `fill_buffer` (stream_concat.c) (`contract_Stream_Stream_concat_c_fill_buffer`) agrees with `rmpv_stream.stream_concat.fill_buffer` as its own theorem would state
+contract_Stream_Stream_file_c_fill_buffer: `fill_buffer` (stream_file.c) (`contract_Stream_Stream_file_c_fill_buffer`) agrees with `rmpv_stream.stream_file.fill_buffer` as its own theorem would state
+contract_Stream_Stream_lavf_c_write_buffer: `write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state
+contract_Stream_Stream_slice_c_fill_buffer: `fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state
+contract_Stream_Stream_slice_c_get_size: `get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state
+contract_avio_close: `avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory
+contract_avio_read_partial: `avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back
+contract_avio_seek: `avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory
+contract_avio_size: `avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory
+contract_close: `close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared
+contract_fstat: `fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them
+contract_lseek_lseek_set: `lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory
+contract_mp_cancel_test: `mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory
+contract_strncasecmp_misc: `strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
+contract_write: `write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory

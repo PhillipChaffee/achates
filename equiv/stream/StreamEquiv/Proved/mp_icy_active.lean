@@ -28,7 +28,7 @@ theorem mp_icy_active (m : Achates.Mem) (i : Achates.Ptr) (v_i : rmpv_stream.net
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
       (fun fuel => Stream.Stream.Network_c.mp_icy_active fuel i) m
       (rmpv_stream.network.mp_icy_active v_i) := by
-  equiv_struct [Stream.Stream.Network_c.mp_icy_active, rmpv_stream.network.mp_icy_active, Equiv.StreamGen.Rel_mp_icy, Equiv.StreamGen.Apart_mp_icy, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Network_c.mp_icy_active, rmpv_stream.network.mp_icy_active, Equiv.StreamGen.Rel_mp_icy, Equiv.StreamGen.Apart_mp_icy, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /-- info: 'Equiv.StreamGen.mp_icy_active' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

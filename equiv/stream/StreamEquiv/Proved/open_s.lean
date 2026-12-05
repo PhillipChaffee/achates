@@ -28,7 +28,7 @@ theorem open_s (m : Achates.Mem) (stream : Achates.Ptr) (v_stream : rmpv_stream.
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2)
       (fun fuel => Stream.Stream.Stream_null_c.open_s fuel stream) m
       (rmpv_stream.stream_null.open_s v_stream) := by
-  equiv_struct [Stream.Stream.Stream_null_c.open_s, rmpv_stream.stream_null.open_s, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_null_c.open_s, rmpv_stream.stream_null.open_s, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /-- info: 'Equiv.StreamGen.open_s' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

@@ -6,6 +6,18 @@ each C struct a theorem takes by pointer and its Rust struct. -/
 
 namespace Equiv.StreamGen
 
+/-- The C function pointer that stands for each `backend.CloseFn`: null for
+`Null`, and for each other variant the C function paired with the Rust
+function the port calls for it. -/
+def fn_backend_CloseFn : rmpv_stream.backend.CloseFn → Achates.Ptr
+  | .Null => .null
+  | .CbClose => .fn "Stream.Stream_cb_c.s_close"
+  | .ConcatClose => .fn "Stream.Stream_concat_c.s_close"
+  | .SliceClose => .fn "Stream.Stream_slice_c.s_close"
+  | .FileClose => .fn "Stream.Stream_file_c.s_close"
+  | .AesCtrClose => .fn "Stream.Stream_aes_ctr_c.s_close"
+  | .LavfCloseF => .fn "Stream.Stream_lavf_c.close_f"
+
 /-- The C function pointer that stands for each `backend.ControlFn`: null for
 `Null`, and for each other variant the C function paired with the Rust
 function the port calls for it. -/
@@ -25,6 +37,19 @@ def fn_backend_FillBufferFn : rmpv_stream.backend.FillBufferFn → Achates.Ptr
   | .FileFillBuffer => .fn "Stream.Stream_file_c.fill_buffer"
   | .AesCtrFillBuffer => .fn "Stream.Stream_aes_ctr_c.fill_buffer"
   | .LavfFillBuffer => .fn "Stream.Stream_lavf_c.fill_buffer"
+
+/-- The C function pointer that stands for each `backend.GetSizeFn`: null for
+`Null`, and for each other variant the C function paired with the Rust
+function the port calls for it. -/
+def fn_backend_GetSizeFn : rmpv_stream.backend.GetSizeFn → Achates.Ptr
+  | .Null => .null
+  | .BsGetSize => .fn "Stream.Stream_bstr_c.bs_get_size"
+  | .CbGetSize => .fn "Stream.Stream_cb_c.get_size"
+  | .ConcatGetSize => .fn "Stream.Stream_concat_c.get_size"
+  | .SliceGetSize => .fn "Stream.Stream_slice_c.get_size"
+  | .FileGetSize => .fn "Stream.Stream_file_c.get_size"
+  | .AesCtrGetSize => .fn "Stream.Stream_aes_ctr_c.get_size"
+  | .LavfGetSize => .fn "Stream.Stream_lavf_c.get_size"
 
 /-- The C function pointer that stands for each `backend.SeekFn`: null for
 `Null`, and for each other variant the C function paired with the Rust
@@ -68,12 +93,14 @@ def Apart_mp_icy (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.network.Mp
 
 /-- `struct stream` at `p` in `m` and the Rust `stream_h.Stream` `v`: each member below,
 read where clang puts it (224 bytes, aligned to 8), holds the C value of
-the Rust field of the same name. It leaves out `info` (`ptr<const struct stream_info_st>` ↔ `backend.StreamInfoRef`), `get_size` (no C function for `backend.GetSizeFn.BsGetSize`), `close` (no C function for `backend.CloseFn.CbClose`), `priv` (`ptr<void>` ↔ `backend.Priv`), `log` (`ptr<struct mp_log>` ↔ `msg.MpLog`), `global` (`ptr<struct mpv_global>` ↔ `global.MpvGlobal`), `cancel` (`ptr<struct mp_cancel>` ↔ `cancel.Cancel`): the theorems hold whatever the C side keeps there. -/
+the Rust field of the same name. It leaves out `info` (`ptr<const struct stream_info_st>` ↔ `backend.StreamInfoRef`), `priv` (`ptr<void>` ↔ `backend.Priv`), `log` (`ptr<struct mp_log>` ↔ `msg.MpLog`), `global` (`ptr<struct mpv_global>` ↔ `global.MpvGlobal`), `cancel` (`ptr<struct mp_cancel>` ↔ `cancel.Cancel`): the theorems hold whatever the C side keeps there. -/
 def Rel_stream (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
   Equiv.FieldIs m p 8 Achates.Ptr (fn_backend_FillBufferFn v.fill_buffer) ∧
   Equiv.FieldIs m p 16 Achates.Ptr (fn_backend_WriteBufferFn v.write_buffer) ∧
   Equiv.FieldIs m p 24 Achates.Ptr (fn_backend_SeekFn v.seek) ∧
+  Equiv.FieldIs m p 32 Achates.Ptr (fn_backend_GetSizeFn v.get_size) ∧
   Equiv.FieldIs m p 40 Achates.Ptr (fn_backend_ControlFn v.control) ∧
+  Equiv.FieldIs m p 48 Achates.Ptr (fn_backend_CloseFn v.close) ∧
   Equiv.FieldIs m p 56 Achates.I64 ⟨v.pos.bv⟩ ∧
   Equiv.FieldIs m p 64 Achates.I32 ⟨v.eof.bv⟩ ∧
   Equiv.FieldIs m p 68 Achates.I32 ⟨v.mode.bv⟩ ∧
@@ -202,6 +229,14 @@ points to a `struct priv` of `stream_slice.c` that `Rel_priv_stream_slice` relat
 `w` as `backend.Priv.Slicing w` in `priv_`. -/
 def Backend_stream_slice (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
   ∃ q w, v.priv_ = rmpv_stream.backend.Priv.Slicing w ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧ Rel_priv_stream_slice m q w
+
+/-- The `struct stream` at `p` runs on `stream_lavf.c`'s backend: its member `priv`
+points to an object of the outside world, not NULL, which `names`
+relates to the handle `k` the port keeps as `backend.Priv.Lavf k` in `priv_`. -/
+def Backend_stream_lavf (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem)
+    (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  ∃ q k, v.priv_ = rmpv_stream.backend.Priv.Lavf k ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧
+    q ≠ Achates.Ptr.null ∧ names q k.id
 
 /-- `struct stream_open_args` at `p` in `m` and the Rust `stream_h.StreamOpenArgs` `v`: each member below,
 read where clang puts it (48 bytes, aligned to 8), holds the C value of

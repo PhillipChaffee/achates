@@ -140,12 +140,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 58274,
-        "seconds": 5.2,
+        "heartbeats": 58407,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_icy_add_header",
@@ -186,12 +186,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7187,
-        "seconds": 2.5,
+        "heartbeats": 7212,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_icy_process",
@@ -313,11 +313,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.2,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_cut",
@@ -341,11 +341,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.1,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_eatstart0",
@@ -414,7 +414,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrto0",
@@ -478,11 +478,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 36416,
-        "seconds": 5.0,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_url_unescape_inplace",
@@ -510,7 +510,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_url_unescape",
@@ -594,11 +594,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174038,
-        "seconds": 10.5,
+        "seconds": 10.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ring_copy",
@@ -620,23 +620,23 @@
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nlen pos : Achates.I32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nleft✝⁴² : 0 ≤ Achates.SInt.toInt len\nright✝⁴² : Achates.SInt.toInt len ≤ ↑s_dst.length\nw✝⁵ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_s.effective_url)\n",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nlen pos : Achates.I32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nleft✝⁴⁴ : 0 ≤ Achates.SInt.toInt len\nright✝⁴⁴ : Achates.SInt.toInt len ≤ ↑s_dst.length\nw✝⁵ : Achates.Ptr\nright✝⁴³ : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_s.effective_url)\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1029653,
-        "seconds": 53.5,
+        "heartbeats": 1054150,
+        "seconds": 52.0,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_resize_buffer",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_resize_buffer",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -740,7 +740,7 @@
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_unbuffered",
     "status": "generated",
-    "shape": "buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back",
+    "shape": "buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
@@ -750,52 +750,32 @@
     ],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.avio.SEEK_SET",
-      "rmpv_stream.avio.avio_read_partial",
-      "rmpv_stream.avio.avio_seek",
-      "rmpv_stream.avio.avio_size",
-      "rmpv_stream.cancel.mp_cancel_get_fd",
-      "rmpv_stream.cancel.mp_cancel_test",
-      "rmpv_stream.cancel.mp_cancel_wait",
-      "rmpv_stream.client.has_size_fn",
-      "rmpv_stream.client.read_fn",
-      "rmpv_stream.client.seek_fn",
-      "rmpv_stream.client.size_fn",
-      "rmpv_stream.msg.MSGL_DEBUG",
-      "rmpv_stream.msg.MSGL_ERR",
-      "rmpv_stream.msg.MSGL_TRACE",
-      "rmpv_stream.msg.MSGL_V",
-      "rmpv_stream.msg.MSGL_WARN",
-      "rmpv_stream.msg.mp_msg",
-      "rmpv_stream.os.fstat",
-      "rmpv_stream.os.lseek_set",
-      "rmpv_stream.os.poll_in",
-      "rmpv_stream.os.read"
-    ],
+    "rust_axioms": [],
     "contracts": [
       "`fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state",
       "`fill_buffer` (stream_concat.c) (`contract_Stream_Stream_concat_c_fill_buffer`) agrees with `rmpv_stream.stream_concat.fill_buffer` as its own theorem would state",
       "`fill_buffer` (stream_file.c) (`contract_Stream_Stream_file_c_fill_buffer`) agrees with `rmpv_stream.stream_file.fill_buffer` as its own theorem would state",
-      "`write_buffer` (stream_file.c) (`contract_Stream_Stream_file_c_write_buffer`) agrees with `rmpv_stream.stream_file.write_buffer` as its own theorem would state",
-      "`fill_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_fill_buffer`) agrees with `rmpv_stream.stream_lavf.fill_buffer` as its own theorem would state",
+      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
-      "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state"
+      "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
+      "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_fill_buffer",
       "Stream.Stream.Stream_cb_c.fill_buffer",
-      "Misc.Misc.Thread_tools_c.mp_cancel_test"
+      "Stream.Stream.Stream_file_c.write_buffer",
+      "Stream.Stream.Stream_lavf_c.fill_buffer"
     ],
     "proved": null,
-    "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nh_s : Rel_stream m s v_s\nbuf : Achates.Ptr\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nh_buf : Region m buf ↑s_buf\nlen : Achates.I32\nh_buf_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ ↑s_buf.length\nh_s_buf : Apart_stream m s v_s buf s_buf.length\n",
+    "open_reason": "loop: no invariant template fits the C loop: ",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nlen : Achates.I32\ninst✝⁷ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝⁶ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝⁵ : Stream.Ext.Stream_Stream_file_c_fill_buffer\n",
     "tries": [
       {
-        "tier": 0,
-        "budget": 400000,
-        "heartbeats": 260366,
-        "seconds": 18.8,
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 890367,
+        "seconds": 51.8,
         "result": "unsolved goals"
       }
     ],
@@ -805,7 +785,7 @@
     "c": "stream_read_more",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_more",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -826,7 +806,7 @@
     "c": "stream_read_partial",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_partial",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -847,7 +827,7 @@
     "c": "stream_read_char_fallback",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_char_fallback",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -868,7 +848,7 @@
     "c": "stream_read",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -889,7 +869,7 @@
     "c": "stream_peek",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_peek",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -910,7 +890,7 @@
     "c": "stream_read_peek",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_peek",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -932,7 +912,7 @@
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_write_buffer",
     "status": "generated",
-    "shape": "buffer and scalar and struct pointer arguments, scalar result, struct given back",
+    "shape": "buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
@@ -942,35 +922,32 @@
     ],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.avio.avio_error",
-      "rmpv_stream.avio.avio_flush",
-      "rmpv_stream.avio.avio_write",
-      "rmpv_stream.os.write"
-    ],
+    "rust_axioms": [],
     "contracts": [
       "`fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state",
       "`fill_buffer` (stream_concat.c) (`contract_Stream_Stream_concat_c_fill_buffer`) agrees with `rmpv_stream.stream_concat.fill_buffer` as its own theorem would state",
       "`fill_buffer` (stream_file.c) (`contract_Stream_Stream_file_c_fill_buffer`) agrees with `rmpv_stream.stream_file.fill_buffer` as its own theorem would state",
-      "`write_buffer` (stream_file.c) (`contract_Stream_Stream_file_c_write_buffer`) agrees with `rmpv_stream.stream_file.write_buffer` as its own theorem would state",
-      "`fill_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_fill_buffer`) agrees with `rmpv_stream.stream_lavf.fill_buffer` as its own theorem would state",
+      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_fill_buffer",
-      "Stream.Stream.Stream_cb_c.fill_buffer"
+      "Stream.Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream.Stream_file_c.write_buffer",
+      "Stream.Stream.Stream_lavf_c.fill_buffer"
     ],
     "proved": null,
-    "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nh_s : Rel_stream m s v_s\nbuf : Achates.Ptr\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nh_buf : Region m buf ↑s_buf\nlen : Achates.I32\nh_buf_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ ↑s_buf.length\nh_s_buf : Apart_stream m s v_s buf s_buf.length\n",
+    "open_reason": "loop: no invariant template fits the C loop: ",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
-        "tier": 0,
-        "budget": 400000,
-        "heartbeats": 263545,
-        "seconds": 20.2,
-        "result": "unsolved goals"
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 4003956,
+        "seconds": 251.4,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": false
@@ -979,7 +956,7 @@
     "c": "stream_skip_read",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_skip_read",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1000,7 +977,7 @@
     "c": "stream_drop_buffers",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_drop_buffers",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1021,7 +998,7 @@
     "c": "stream_rebase_position",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_rebase_position",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1042,7 +1019,7 @@
     "c": "stream_seek_unbuffered",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_seek_unbuffered",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1063,7 +1040,7 @@
     "c": "stream_seek",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_seek",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1084,7 +1061,7 @@
     "c": "stream_seek_skip",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_seek_skip",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1124,39 +1101,36 @@
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_get_size",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
     ],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.avio.avio_size",
-      "rmpv_stream.client.has_size_fn",
-      "rmpv_stream.client.size_fn",
-      "rmpv_stream.os.fstat"
-    ],
+    "rust_axioms": [],
     "contracts": [
       "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
       "`get_size` (stream_cb.c) (`contract_Stream_Stream_cb_c_get_size`) agrees with `rmpv_stream.stream_cb.get_size` as its own theorem would state",
-      "`get_size` (stream_file.c) (`contract_Stream_Stream_file_c_get_size`) agrees with `rmpv_stream.stream_file.get_size` as its own theorem would state",
-      "`get_size` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_get_size`) agrees with `rmpv_stream.stream_lavf.get_size` as its own theorem would state",
+      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
-      "Stream.Stream.Stream_concat_c.get_size"
+      "Stream.Stream.Stream_concat_c.get_size",
+      "Stream.Stream.Stream_file_c.get_size",
+      "Stream.Stream.Stream_lavf_c.get_size"
     ],
     "proved": null,
-    "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nh_s : Rel_stream m s v_s\ninst✝⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ncontract_Stream_Stream_aes_ctr_c_get_size :\n  ∀ (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream),\n    Rel_stream m s v_s →\n      Equal (fun r m' y => UnchangedIn m m' [(s, 224)] ∧ y.1 = i64 r ∧ Rel_stream m' s y.2)\n        (fun x => Stream.Ext.Stream_Stream_aes_ctr_c_get_size.call s) m (rmpv_stream.stream_aes_ctr.get_size v_s)\ninst✝³ : Stream.Ext.Stream_Stream_cb_c_get_size\n",
+    "open_reason": "loop: no invariant template fits the C loop: ",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
-        "tier": 0,
-        "budget": 400000,
-        "heartbeats": 9270,
-        "seconds": 3.0,
-        "result": "unsolved goals"
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 4003937,
+        "seconds": 306.2,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": false
@@ -1185,7 +1159,7 @@
     "c": "stream_skip_bom",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_skip_bom",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1207,7 +1181,7 @@
     "c": "stream_read_complete",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_complete",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1291,7 +1265,7 @@
     "c": "stream_print_proto_list",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_print_proto_list",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1354,11 +1328,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 1.9,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith",
@@ -1385,11 +1359,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.1,
+        "seconds": 1.9,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_tell",
@@ -1412,12 +1386,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 17467,
-        "seconds": 3.1,
+        "heartbeats": 18632,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "priv_destructor",
@@ -1480,7 +1454,7 @@
     "c": "seek",
     "file": "../.mpv/stream/stream_aes_ctr.c",
     "rust": "rmpv_stream.stream_aes_ctr.seek",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1502,38 +1476,35 @@
     "file": "../.mpv/stream/stream_aes_ctr.c",
     "rust": "rmpv_stream.stream_aes_ctr.get_size",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
     ],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.avio.avio_size",
-      "rmpv_stream.client.has_size_fn",
-      "rmpv_stream.client.size_fn",
-      "rmpv_stream.os.fstat"
-    ],
+    "rust_axioms": [],
     "contracts": [
       "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
       "`get_size` (stream_cb.c) (`contract_Stream_Stream_cb_c_get_size`) agrees with `rmpv_stream.stream_cb.get_size` as its own theorem would state",
-      "`get_size` (stream_file.c) (`contract_Stream_Stream_file_c_get_size`) agrees with `rmpv_stream.stream_file.get_size` as its own theorem would state",
-      "`get_size` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_get_size`) agrees with `rmpv_stream.stream_lavf.get_size` as its own theorem would state",
+      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
-      "Stream.Stream.Stream_concat_c.get_size"
+      "Stream.Stream.Stream_concat_c.get_size",
+      "Stream.Stream.Stream_file_c.get_size",
+      "Stream.Stream.Stream_lavf_c.get_size"
     ],
     "proved": null,
-    "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nh_s : Rel_stream m s v_s\ninst✝⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ncontract_Stream_Stream_aes_ctr_c_get_size :\n  ∀ (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream),\n    Rel_stream m s v_s →\n      Equal (fun r m' y => UnchangedIn m m' [(s, 224)] ∧ y.1 = i64 r ∧ Rel_stream m' s y.2)\n        (fun x => Stream.Ext.Stream_Stream_aes_ctr_c_get_size.call s) m (rmpv_stream.stream_aes_ctr.get_size v_s)\ninst✝³ : Stream.Ext.Stream_Stream_cb_c_get_size\n",
+    "open_reason": "loop: no invariant template fits the C loop: ",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝³ : Stream.Ext.Stream_Stream_cb_c_get_size\ninst✝² : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\ninst✝¹ : Stream.Ext.avio_size\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\n",
     "tries": [
       {
-        "tier": 0,
-        "budget": 400000,
-        "heartbeats": 12604,
-        "seconds": 3.1,
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 624780,
+        "seconds": 34.4,
         "result": "unsolved goals"
       }
     ],
@@ -1654,24 +1625,24 @@
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝³⁹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝³⁸ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 52829,
-        "seconds": 5.2,
+        "heartbeats": 59060,
+        "seconds": 5.3,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.fill_buffer",
     "status": "generated",
-    "shape": "buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back",
+    "shape": "buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back",
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
@@ -1680,90 +1651,85 @@
     ],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.client.read_fn"
-    ],
+    "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nh_s : Rel_stream m s v_s\nbuffer : Achates.Ptr\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nh_buffer : Region m buffer ↑s_buffer\nmax_len : Achates.I32\nh_buffer_room : 0 ≤ Achates.SInt.toInt max_len ∧ Achates.SInt.toInt max_len ≤ ↑s_buffer.length\nh_s_buffer : Apart_stream m s v_s buffer s_buffer.length\nx✝¹ : ℕ\n",
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nmax_len : Achates.I32\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nleft✝⁴⁴ : 0 ≤ Achates.SInt.toInt max_len\n",
     "tries": [
       {
-        "tier": 0,
-        "budget": 400000,
-        "heartbeats": 3359,
-        "seconds": 2.3,
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 415638,
+        "seconds": 28.2,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.seek",
     "status": "generated",
-    "shape": "scalar and struct pointer arguments, scalar result, struct given back",
+    "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
     ],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.client.seek_fn"
-    ],
+    "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nh_s : Rel_stream m s v_s\nnewpos : Achates.I64\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n⊢ Agree\n    (fun r m' y =>\n      UnchangedIn m m' [(s, 224)] ∧\n        y.1.bv = r.bv ∧\n",
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_s.effective_url)\n",
     "tries": [
       {
-        "tier": 0,
-        "budget": 400000,
-        "heartbeats": 13083,
-        "seconds": 2.8,
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 532802,
+        "seconds": 30.9,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.get_size",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
     ],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.client.has_size_fn",
-      "rmpv_stream.client.size_fn"
-    ],
+    "rust_axioms": [],
     "contracts": [
       "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
       "`get_size` (stream_cb.c) (`contract_Stream_Stream_cb_c_get_size`) agrees with `rmpv_stream.stream_cb.get_size` as its own theorem would state",
-      "`get_size` (stream_file.c) (`contract_Stream_Stream_file_c_get_size`) agrees with `rmpv_stream.stream_file.get_size` as its own theorem would state",
-      "`get_size` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_get_size`) agrees with `rmpv_stream.stream_lavf.get_size` as its own theorem would state",
+      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
-      "Stream.Stream.Stream_concat_c.get_size"
+      "Stream.Stream.Stream_concat_c.get_size",
+      "Stream.Stream.Stream_file_c.get_size",
+      "Stream.Stream.Stream_lavf_c.get_size"
     ],
     "proved": null,
-    "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nh_s : Rel_stream m s v_s\ninst✝⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ncontract_Stream_Stream_aes_ctr_c_get_size :\n  ∀ (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream),\n    Rel_stream m s v_s →\n      Equal (fun r m' y => UnchangedIn m m' [(s, 224)] ∧ y.1 = i64 r ∧ Rel_stream m' s y.2)\n        (fun x => Stream.Ext.Stream_Stream_aes_ctr_c_get_size.call s) m (rmpv_stream.stream_aes_ctr.get_size v_s)\ninst✝³ : Stream.Ext.Stream_Stream_cb_c_get_size\n",
+    "open_reason": "loop: no invariant template fits the C loop: ",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝³ : Stream.Ext.Stream_Stream_cb_c_get_size\ninst✝² : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\ninst✝¹ : Stream.Ext.avio_size\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\n",
     "tries": [
       {
-        "tier": 0,
-        "budget": 400000,
-        "heartbeats": 3622,
-        "seconds": 2.1,
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 224981,
+        "seconds": 18.3,
         "result": "unsolved goals"
       }
     ],
@@ -1814,7 +1780,7 @@
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.fill_buffer",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1835,7 +1801,7 @@
     "c": "seek",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.seek",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1873,12 +1839,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 32440,
+        "heartbeats": 36438,
         "seconds": 4.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -1924,13 +1890,13 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open2",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.open2",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1984,41 +1950,53 @@
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝³⁹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝³⁸ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 52767,
-        "seconds": 5.2,
+        "heartbeats": 58964,
+        "seconds": 5.6,
+        "result": "unsolved goals"
+      }
+    ],
+    "cached": true
+  },
+  {
+    "c": "get_size",
+    "file": "../.mpv/stream/stream_file.c",
+    "rust": "rmpv_stream.stream_file.get_size",
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them"
+    ],
+    "linked": [],
+    "proved": null,
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝ : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁶ : rmpv_stream.stream_file.Priv\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 2532404,
+        "seconds": 100.3,
         "result": "unsolved goals"
       }
     ],
     "cached": false
   },
   {
-    "c": "get_size",
-    "file": "../.mpv/stream/stream_file.c",
-    "rust": "rmpv_stream.stream_file.get_size",
-    "status": "not generated: callees with neither a definition nor a contract (fstat)",
-    "shape": null,
-    "preconditions": [],
-    "assumptions": [],
-    "adjacency": false,
-    "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
-  },
-  {
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.fill_buffer",
-    "status": "not generated: callees with neither a definition nor a contract (fstat)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_cancel_get_fd)",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -2036,54 +2014,93 @@
     "c": "write_buffer",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.write_buffer",
-    "status": "not generated: callees with neither a definition nor a contract (write)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says",
+      "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
+      "`len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 42128,
+        "seconds": 5.0,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "seek",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.seek",
-    "status": "not generated: callees with neither a definition nor a contract (lseek)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 67227,
+        "seconds": 6.3,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "s_close",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.s_close",
-    "status": "not generated: callees with neither a definition nor a contract (close)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, no result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 55737,
+        "seconds": 6.4,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -2173,18 +2190,33 @@
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.fill_buffer",
-    "status": "not generated: callees with neither a definition nor a contract (avio_read_partial)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says",
+      "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
+      "`max_len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 4020430,
+        "seconds": 237.8,
+        "result": "out of heartbeats at `whnf`"
+      }
+    ],
     "cached": false
   },
   {
@@ -2209,54 +2241,90 @@
     "c": "seek",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.seek",
-    "status": "not generated: callees with neither a definition nor a contract (avio_seek)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 79266,
+        "seconds": 7.3,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "get_size",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.get_size",
-    "status": "not generated: callees with neither a definition nor a contract (avio_size)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 40546,
+        "seconds": 4.7,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "close_f",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.close_f",
-    "status": "not generated: callees with neither a definition nor a contract (avio_close)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, no result, struct given back",
+    "preconditions": [
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 41183,
+        "seconds": 5.0,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -2290,9 +2358,7 @@
     "preconditions": [],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.cancel.mp_cancel_test"
-    ],
+    "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
@@ -2454,11 +2520,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 2.0,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals",
@@ -2485,11 +2551,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.1,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ta_oom_s",
@@ -2513,7 +2579,7 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.open2",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (ta_xmemdup)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2587,17 +2653,17 @@
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝³⁹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝³⁸ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 52682,
-        "seconds": 5.5,
+        "heartbeats": 58710,
+        "seconds": 5.8,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_mpv",
@@ -2616,17 +2682,17 @@
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_st : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_st.effective_url)\nw✝⁴ : Achates.Ptr\nright✝³⁹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_st.mime_type)\nw✝³ : Achates.Ptr\nright✝³⁸ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_st.server_filename)\n",
+    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_st : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_st.effective_url)\nw✝⁴ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_st.mime_type)\nw✝³ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_st.server_filename)\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 52756,
-        "seconds": 5.4,
+        "heartbeats": 58970,
+        "seconds": 5.8,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_s",
@@ -2649,18 +2715,18 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 26771,
-        "seconds": 3.6,
+        "heartbeats": 30307,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.fill_buffer",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2681,7 +2747,7 @@
     "c": "seek",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.seek",
-    "status": "not generated: callees with neither a definition nor a contract (mp_msg)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2703,38 +2769,35 @@
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.get_size",
     "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says"
     ],
     "assumptions": [],
     "adjacency": false,
-    "rust_axioms": [
-      "rmpv_stream.avio.avio_size",
-      "rmpv_stream.client.has_size_fn",
-      "rmpv_stream.client.size_fn",
-      "rmpv_stream.os.fstat"
-    ],
+    "rust_axioms": [],
     "contracts": [
       "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
       "`get_size` (stream_cb.c) (`contract_Stream_Stream_cb_c_get_size`) agrees with `rmpv_stream.stream_cb.get_size` as its own theorem would state",
-      "`get_size` (stream_file.c) (`contract_Stream_Stream_file_c_get_size`) agrees with `rmpv_stream.stream_file.get_size` as its own theorem would state",
-      "`get_size` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_get_size`) agrees with `rmpv_stream.stream_lavf.get_size` as its own theorem would state",
+      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
-      "Stream.Stream.Stream_concat_c.get_size"
+      "Stream.Stream.Stream_concat_c.get_size",
+      "Stream.Stream.Stream_file_c.get_size",
+      "Stream.Stream.Stream_lavf_c.get_size"
     ],
     "proved": null,
-    "open_reason": "Aeneas axiom reached",
-    "first_error": "unsolved goals\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nh_s : Rel_stream m s v_s\nh_s_backend : Backend_stream_slice m s v_s\ninst✝⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ncontract_Stream_Stream_aes_ctr_c_get_size :\n  ∀ (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream),\n    Rel_stream m s v_s →\n      Equal (fun r m' y => UnchangedIn m m' [(s, 224)] ∧ y.1 = i64 r ∧ Rel_stream m' s y.2)\n        (fun x => Stream.Ext.Stream_Stream_aes_ctr_c_get_size.call s) m (rmpv_stream.stream_aes_ctr.get_size v_s)\n",
+    "open_reason": "loop: no invariant template fits the C loop: ",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝³ : Stream.Ext.Stream_Stream_cb_c_get_size\ninst✝² : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\ninst✝¹ : Stream.Ext.avio_size\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\n",
     "tries": [
       {
-        "tier": 0,
-        "budget": 400000,
-        "heartbeats": 145903,
-        "seconds": 10.1,
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 694193,
+        "seconds": 38.6,
         "result": "unsolved goals"
       }
     ],
@@ -2827,12 +2890,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4006777,
-        "seconds": 220.7,
+        "heartbeats": 4007204,
+        "seconds": 217.3,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bs_seek",
@@ -2855,12 +2918,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 26797,
-        "seconds": 3.6,
+        "heartbeats": 30342,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bs_get_size",
@@ -2883,12 +2946,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 32899,
-        "seconds": 4.2,
+        "heartbeats": 36911,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_bstr_open2",

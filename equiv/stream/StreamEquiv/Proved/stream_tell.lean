@@ -28,7 +28,7 @@ theorem stream_tell (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.strea
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i64 r))
       (fun fuel => Stream.Stream.Stream_h.stream_tell fuel s) m
       (rmpv_stream.stream.stream_tell v_s) := by
-  equiv_struct [Stream.Stream.Stream_h.stream_tell, rmpv_stream.stream.stream_tell, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_h.stream_tell, rmpv_stream.stream.stream_tell, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /-- info: 'Equiv.StreamGen.stream_tell' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
