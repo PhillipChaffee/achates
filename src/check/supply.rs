@@ -69,12 +69,6 @@ pub(crate) const EXT_MODELS: &[ExtModel] = &[
         sig: "Ptr → M Bool",
         what: "mpv's mp_cancel_test (misc/thread_tools.c) without a cancel object: false; with one it is unsupported",
     },
-    ExtModel {
-        name: "ta_xmemdup",
-        lean: "AchatesCheck.Models.ta_xmemdup",
-        sig: "Ptr → Ptr → U64 → M Ptr",
-        what: "talloc's ta_xmemdup (ta/ta_utils.c)",
-    },
 ];
 
 /// How one function an emitted definition takes as a parameter is supplied.

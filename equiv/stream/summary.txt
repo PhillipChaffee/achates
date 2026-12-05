@@ -22,17 +22,17 @@ theorems that assume contracts about callees: 38
     1  generated: struct pointer arguments, no result, struct given back
     2  generated: struct pointer arguments, scalar result
     7  generated: struct pointer arguments, scalar result, struct given back
-   10  no template yet: allocation: the C side takes a talloc parent or a logger
+   11  no template yet: allocation: the C side takes a talloc parent or a logger
     1  no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
     1  no template yet: argument `ptr<struct stream>` ↔ `Option stream_h.Stream`
     1  no template yet: argument `ptr<void>` ↔ `stream_h.Stream`
     1  no template yet: no apartness yet for `s`
-    1  no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
+    2  no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
     1  no template yet: parameter lists differ: C has 2, Rust has 1
     1  no template yet: parameter lists differ: C has 2, Rust has 3
     1  no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`
     4  not generated: a callee left a parameter has no contract
-   30  not generated: callees with neither a definition nor a contract
+   28  not generated: callees with neither a definition nor a contract
     5  not generated: the C side is not emitted
     5  not matched: no `..` in the Aeneas output
 proved at tier 0: 0
@@ -64,7 +64,7 @@ mp_icy_active -> rmpv_stream.network.mp_icy_active: generated, proved at struct,
 mp_icy_process -> rmpv_stream.network.mp_icy_process: not generated: callees with neither a definition nor a contract (bstr_xappend_asprintf)
 mp_icy_get_metadata -> rmpv_stream.network.mp_icy_get_metadata: not generated: callees with neither a definition nor a contract (mp_parse_icy_metadata)
 mp_parse_icy_metadata -> rmpv_stream.network.mp_parse_icy_metadata: not generated: the C side is not emitted
-header_to_utf8 -> rmpv_stream.network.header_to_utf8: not generated: callees with neither a definition nor a contract (mp_charset_guess)
+header_to_utf8 -> rmpv_stream.network.header_to_utf8: not generated: callees with neither a definition nor a contract (mp_iconv_to_utf8)
 mp_parse_content_disposition -> rmpv_stream.network.mp_parse_content_disposition: not generated: the C side is not emitted
 bstr0 -> rmpv_stream.rmpv_misc.bstr.bstr0: generated, proved at transport, 1 try (transport)
 bstr_cut -> rmpv_stream.rmpv_misc.bstr.bstr_cut: generated, proved at transport, 1 try (transport)
@@ -161,9 +161,9 @@ read_icy -> rmpv_stream.stream_lavf.read_icy: not generated: callees with neithe
 bstr_equals0 -> rmpv_stream.rmpv_misc.bstr.bstr_equals0: generated, proved at transport, 1 try (transport)
 bstr_equals -> rmpv_stream.rmpv_misc.bstr.bstr_equals: generated, proved at transport, 1 try (transport)
 ta_oom_s -> -: not matched: no `rmpv_stream.ta.ta_oom_s` in the Aeneas output
-open2 -> rmpv_stream.stream_memory.open2: not generated: callees with neither a definition nor a contract (ta_xmemdup)
+open2 -> rmpv_stream.stream_memory.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
 stream_memory_open -> rmpv_stream.stream_memory.stream_memory_open: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
-bstrdup -> rmpv_stream.rmpv_misc.bstr.bstrdup: not generated: callees with neither a definition nor a contract (ta_xmemdup)
+bstrdup -> rmpv_stream.rmpv_misc.bstr.bstrdup: no template yet: allocation: the C side takes a talloc parent or a logger
 mf_stream_open -> rmpv_stream.stream_mf.mf_stream_open: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
 open_mpv -> rmpv_stream.stream_mpv.open_mpv: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
 open_s -> rmpv_stream.stream_null.open_s: generated, proved at struct, 1 try (struct)

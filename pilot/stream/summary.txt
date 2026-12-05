@@ -165,7 +165,7 @@ Reasons a function was not emitted, by number of functions:
 
 Assumptions, by number of emitted functions that rest on them:
     61  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
-    49  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+    50  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
     10  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
      1  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
 
@@ -190,6 +190,7 @@ Modelled functions, by number of emitted functions that depend on them:
      3  strchr
      3  strncmp
      3  ta_set_parent
+     3  ta_xmemdup
      2  ta_new_context
      1  ta_set_destructor
      1  ta_steal_
@@ -241,7 +242,6 @@ Functions taken as parameters, by number of emitted functions that depend on the
      3  bstr_split_tok
      3  fstat
      3  mp_parse_icy_metadata (in the selection: not emitted, or in a call cycle across files)
-     3  ta_xmemdup
      2  av_aes_alloc
      2  av_aes_crypt
      2  av_aes_init

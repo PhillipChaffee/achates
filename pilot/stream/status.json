@@ -2774,14 +2774,14 @@
     "externals": [
       "bstr_decode_hex",
       "bstr_eatstart",
-      "mp_msg",
-      "ta_xmemdup"
+      "mp_msg"
     ],
     "models": [
       "abort",
       "strlen",
       "ta_dbg_set_loc",
       "ta_set_parent",
+      "ta_xmemdup",
       "ta_zalloc_size"
     ],
     "adjacency": false
@@ -2819,13 +2819,13 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
-    "externals": [
-      "ta_xmemdup"
-    ],
+    "externals": [],
     "models": [
-      "ta_dbg_set_loc"
+      "ta_dbg_set_loc",
+      "ta_xmemdup"
     ],
     "adjacency": false
   },
@@ -3163,8 +3163,7 @@
     "externals": [
       "bstr_eatstart",
       "getenv",
-      "mp_msg",
-      "ta_xmemdup"
+      "mp_msg"
     ],
     "models": [
       "abort",
@@ -3172,6 +3171,7 @@
       "ta_dbg_set_loc",
       "ta_free",
       "ta_set_parent",
+      "ta_xmemdup",
       "ta_xstrndup",
       "ta_zalloc_size"
     ],

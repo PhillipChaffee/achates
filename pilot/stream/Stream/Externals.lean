@@ -392,10 +392,6 @@ class Ext.ta_asprintf where
 class Ext.ta_talloc_asprintf_append_buffer where
   call : Ptr → Ptr → List VArg → M Ptr
 
-/-- C function `ta_xmemdup`. -/
-class Ext.ta_xmemdup where
-  call : Ptr → Ptr → U64 → M Ptr
-
 /-- C function `write`. -/
 class Ext.write where
   call : I32 → Ptr → U64 → M I64

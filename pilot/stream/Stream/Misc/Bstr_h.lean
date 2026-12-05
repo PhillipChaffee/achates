@@ -235,9 +235,10 @@ def bstr_equals0 [Adjacency] [Ext.bstrcmp] (fuel : Nat) (str1 : Agg) (str2 : Ptr
   pure result
 
 /-- C function `bstrdup`, ../.mpv/misc/bstr.h:51.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def bstrdup [Ext.ta_xmemdup] (fuel : Nat) (talloc_ctx : Ptr) (str : Agg) : M Agg := do
+def bstrdup (fuel : Nat) (talloc_ctx : Ptr) (str : Agg) : M Agg := do
   let str_p ← Mem.alloca 16 8
   let r_1 ← Mem.alloca 16 8
   let result : Agg ← (do
@@ -253,7 +254,7 @@ def bstrdup [Ext.ta_xmemdup] (fuel : Nat) (talloc_ctx : Ptr) (str : Agg) : M Agg
       let t5 : Ptr ← Mem.load Ptr str_p
       let t6 : Ptr ← Ptr.add str_p 1 8
       let t7 : U64 ← Mem.load U64 t6
-      let t8 : Ptr ← Ext.ta_xmemdup.call talloc_ctx_v t5 t7
+      let t8 : Ptr ← Talloc.ta_xmemdup talloc_ctx_v t5 t7
       let t9 : Ptr ← Talloc.ta_dbg_set_loc t8 Statics.str_290
       Mem.store r_1 t9
     let t10 : Agg ← Mem.loadAgg r_1 16 8

@@ -60,6 +60,23 @@ def strncasecmp (f : Ptr → Ptr → U64 → M I32)
     k.val = n.toNat → Upto m p s k.val → Upto m q t k.val →
     Equal (fun r m' y => Unchanged m m' ∧ y = i32 r) (fun _ => f p q n) m (g s t k)
 
+/-- The contract of libc's `strcasecmp`, taken as the parameter `f`,
+against the port's model of it, `g` (`clib::strcasecmp`, which is its
+`strncasecmp` with the count `usize::MAX`): from a memory where `p` and
+`q` hold the C strings `s` and `t` (`IsCStr`), `f p q` returns what
+`g s t` returns, and writes nothing.
+
+As for `strncasecmp`, it claims the value where C fixes only the sign,
+and it holds where `tolower` changes only `A` to `Z`: checked against
+glibc on x86-64, in the C locale and in `C.UTF-8`, by
+`docs/research/contract-check/strcasecmp_check.c`. -/
+def strcasecmp (f : Ptr → Ptr → M I32)
+    (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result Aeneas.Std.I32) : Prop :=
+  ∀ (m : Mem) (p q : Ptr) (s t : Aeneas.Std.Slice Aeneas.Std.U8),
+    IsCStr m p s → IsCStr m q t →
+    Equal (fun r m' y => Unchanged m m' ∧ y = i32 r) (fun _ => f p q) m (g s t)
+
 /-! ## Proofs that use a contract
 
 A proof calls a callee taken as a parameter as it calls a function that

@@ -19,7 +19,7 @@ namespace Stream.Stream.Stream_memory_c
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open2 [Ext.bstr_decode_hex] [Ext.bstr_eatstart] [Ext.mp_msg] [Ext.ta_xmemdup] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
+def open2 [Ext.bstr_decode_hex] [Ext.bstr_eatstart] [Ext.mp_msg] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
   let data_1 ← Mem.alloca 16 8
   let result : I32 ← (do
     let mut stream_v : Ptr := stream
