@@ -10,12 +10,15 @@ mod mutate;
 mod process;
 mod report;
 mod shape;
+mod stream;
+mod supply;
 
+#[cfg(test)]
+mod stream_tests;
 #[cfg(test)]
 mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
@@ -26,7 +29,7 @@ use anyhow::{Result, bail};
 
 use crate::compdb::Entry;
 use crate::emit::order::for_each_expr;
-use crate::emit::project::{emitted, ext_class};
+use crate::emit::project::emitted;
 use crate::emit::{self, Analysis, Row, names};
 use crate::ir::{ExprKind, Origin};
 use crate::tools;
@@ -35,6 +38,7 @@ use input::{Dictionary, Gen};
 use process::{IDLE, Ran, Runner, c_runner, first_error, run_limited};
 pub(crate) use report::{FnResult, Report, Status};
 use shape::{Plan, Shapes};
+use supply::{EXT_MODELS, Needs, Supply};
 
 #[derive(Debug, Clone)]
 pub(crate) struct Options {
@@ -57,68 +61,6 @@ pub(crate) struct Options {
     pub(crate) link_file: Option<PathBuf>,
 }
 
-/// A function outside the selection that the check supplies a model for.
-#[derive(Debug)]
-struct ExtModel {
-    name: &'static str,
-    lean: &'static str,
-    /// The Lean type the model has; a C declaration that maps to another
-    /// type is not this function.
-    sig: &'static str,
-    what: &'static str,
-}
-
-const EXT_MODELS: &[ExtModel] = &[
-    ExtModel {
-        name: "vsnprintf",
-        lean: "AchatesCheck.Printf.vsnprintf",
-        sig: "Ptr → U64 → Ptr → Ptr → M I32",
-        what: "C vsnprintf in the C locale for the conversions d i u o x X c s f F %, with glibc's spelling of infinities and NaNs; other conversions are unsupported",
-    },
-    ExtModel {
-        name: "vsscanf",
-        lean: "AchatesCheck.Scanf.vsscanf",
-        sig: "Ptr → Ptr → Ptr → M I32",
-        what: "C vsscanf in the C locale for the conversions d i u o x X c s n and %, with C23's %i; floating-point conversions and the cases where glibc and C differ are unsupported",
-    },
-    ExtModel {
-        name: "strncasecmp",
-        lean: "AchatesCheck.Models.strncasecmp",
-        sig: "Ptr → Ptr → U64 → M I32",
-        what: "POSIX strncasecmp in the C locale, returning the difference of the lower-cased bytes as glibc does",
-    },
-    ExtModel {
-        name: "strcasecmp",
-        lean: "AchatesCheck.Models.strcasecmp",
-        sig: "Ptr → Ptr → M I32",
-        what: "POSIX strcasecmp in the C locale, returning the difference of the lower-cased bytes as glibc does",
-    },
-    ExtModel {
-        name: "memrchr",
-        lean: "AchatesCheck.Models.memrchr",
-        sig: "Ptr → I32 → U64 → M Ptr",
-        what: "GNU memrchr",
-    },
-    ExtModel {
-        name: "mp_log2",
-        lean: "AchatesCheck.Models.mp_log2",
-        sig: "U32 → M U32",
-        what: "mpv's mp_log2 (common/common.c)",
-    },
-    ExtModel {
-        name: "mp_round_next_power_of_2",
-        lean: "AchatesCheck.Models.mp_round_next_power_of_2",
-        sig: "U32 → M U32",
-        what: "mpv's mp_round_next_power_of_2 (common/common.c)",
-    },
-    ExtModel {
-        name: "strtoll",
-        lean: "AchatesCheck.Models.strtoll",
-        sig: "Ptr → Ptr → I32 → M I64",
-        what: "glibc's __isoc23_strtoll, which the compiled C calls for strtoll: C23 strtoll with the 0b prefix; errno is not modelled",
-    },
-];
-
 /// The lines of one function's definition.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Region {
@@ -133,11 +75,9 @@ struct Target<'a> {
     row: &'a Row,
     module: String,
     plan: Plan,
-    models: Vec<&'static ExtModel>,
-    /// Functions of the selection the emitted code takes as parameters,
-    /// supplied by their own emitted definitions, callees first: key, Lean
-    /// name, and whether the definition takes `Adjacency`.
-    selection: Vec<(String, String, bool)>,
+    /// What the definition is given for the functions it takes as
+    /// parameters.
+    needs: Needs,
     /// The file the function's text is in and the unit's main file.
     def_file: PathBuf,
     main_file: PathBuf,
@@ -389,11 +329,18 @@ impl Ctx<'_> {
 
     fn check_one(&self, t: &Target<'_>) -> Result<FnResult> {
         let mut res = FnResult::new(t.row, &self.opts.name);
-        res.models = t.models.iter().map(|m| m.name.to_owned()).collect();
+        res.models = t.needs.models.iter().map(|m| m.name.to_owned()).collect();
         res.models.extend(
-            t.selection
+            t.needs
+                .own
                 .iter()
-                .map(|(k, _, _)| format!("{k} (its emitted definition)")),
+                .map(|k| format!("{k} (its emitted definition)")),
+        );
+        res.models.extend(
+            t.needs
+                .stubs
+                .iter()
+                .map(|k| format!("{k} (not supplied: unsupported when reached)")),
         );
         let dir = self.run_dir(t);
         // Nothing from an earlier run may stand in for this one's files.
@@ -645,9 +592,14 @@ fn sort_cases(
 ) -> (Vec<(usize, String)>, BTreeMap<usize, String>) {
     let mut bad: BTreeMap<usize, String> = BTreeMap::new();
     let mut c_input = Vec::new();
+    let mut stops: BTreeMap<&str, usize> = BTreeMap::new();
     for (i, (case, l)) in cases.iter().zip(lean).enumerate() {
         res.layout_dependent += usize::from(compare::depends_on_layout(l));
-        match compare::class(l) {
+        let class = compare::class(l);
+        if matches!(class, Class::Undefined | Class::Unsupported) {
+            *stops.entry(l.as_str()).or_default() += 1;
+        }
+        match class {
             Class::Ok => c_input.push((i, format!("R {case}"))),
             Class::Aborts => c_input.push((i, format!("A {case}"))),
             Class::Undefined => res.undefined += 1,
@@ -659,6 +611,13 @@ fn sort_cases(
             }
         }
     }
+    let mut by_count: Vec<(usize, &str)> = stops.into_iter().map(|(l, n)| (n, l)).collect();
+    by_count.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(b.1)));
+    res.stops = by_count
+        .into_iter()
+        .take(3)
+        .map(|(n, l)| format!("{n} inputs: {}", l.chars().take(200).collect::<String>()))
+        .collect();
     (c_input, bad)
 }
 
@@ -681,6 +640,7 @@ fn finish(res: &mut FnResult, bad: BTreeMap<usize, String>, cases: &[String], le
             "no generated input has a defined result in the model ({} undefined, {} unsupported of {})",
             res.undefined, res.unsupported, res.inputs
         )];
+        res.reasons.extend(res.stops.iter().cloned());
         Status::NotCheckable
     } else if res.mutants.as_ref().is_some_and(|m| m.caught > 0) {
         Status::CheckedSensitive
@@ -702,51 +662,12 @@ fn lake(dir: &Path, args: &[&str]) -> Result<Ran> {
     )
 }
 
-/// `Check/Instances.lean`: the models and the selection functions the
-/// targets' definitions take as parameters.
-fn instances(root: &str, targets: &[Target<'_>]) -> String {
-    let mut inst = format!(
-        "import {root}\nimport AchatesCheck\n\n/-! The models `achates check` supplies for functions the emitted code\ntakes as parameters. Written by `achates check`; do not edit. -/\n\nopen Achates\n\n"
-    );
-    let used: BTreeSet<&str> = targets
-        .iter()
-        .flat_map(|t| t.models.iter().map(|m| m.name))
-        .collect();
-    for m in EXT_MODELS.iter().filter(|m| used.contains(m.name)) {
-        let _ = writeln!(
-            inst,
-            "instance : {root}.{} := ⟨{}⟩",
-            ext_class(m.name),
-            m.lean
-        );
-    }
-    // Selection functions after the models, each after what it needs; one
-    // that takes `Adjacency` passes on the answer of the function it is
-    // supplied to.
-    let mut done: Vec<&str> = Vec::new();
-    for t in targets {
-        for (k, lean, adjacency) in &t.selection {
-            if done.contains(&k.as_str()) {
-                continue;
-            }
-            done.push(k);
-            let _ = writeln!(
-                inst,
-                "instance {}: {root}.{} := ⟨{lean} {}⟩",
-                if *adjacency { "[Adjacency] " } else { "" },
-                ext_class(k),
-                harness::FUEL
-            );
-        }
-    }
-    inst
-}
-
 /// Writes the driver project for `targets` and builds it. A function whose
 /// module does not compile is taken out and reported, and the rest is
 /// built again.
 fn build_driver(
     opts: &Options,
+    instances: &str,
     targets: &mut Vec<Target<'_>>,
     failed: &mut Vec<(String, String)>,
 ) -> Result<PathBuf> {
@@ -769,8 +690,7 @@ fn build_driver(
     )?;
     put(&dir.join("lean-toolchain"), "leanprover/lean4:v4.36.0\n")?;
     tools::build_runtime(&opts.runtime)?;
-    let inst = instances(root, targets);
-    put(&check.join("Instances.lean"), &inst)?;
+    put(&check.join("Instances.lean"), instances)?;
     for t in targets.iter() {
         let lean_name = format!("{root}.{}.{}", t.row.module, names::ident(&t.row.name));
         put(
@@ -837,50 +757,37 @@ fn build_driver(
     }
 }
 
-/// What the check supplies for the functions an emitted definition takes
-/// as parameters.
-#[derive(Default)]
-struct Supply {
-    models: Vec<&'static ExtModel>,
-    /// Keys of selection functions supplied by their emitted definitions,
-    /// in an order in which each comes after what it needs.
-    selection: Vec<String>,
-}
-
-impl Supply {
-    /// Whether `e` can be supplied: by a model of the check, or, for a
-    /// function of the selection that is emitted but taken as a parameter
-    /// (it is reached through a pointer from a file that cannot import
-    /// it), by its own definition, when everything that needs can be
-    /// supplied in turn and it does not need itself.
-    fn add(&mut self, a: &Analysis, e: &str, open: &mut Vec<String>) -> bool {
-        let arrow = a.world.exts.get(e).and_then(|x| x.as_ref().ok());
-        if let Some(m) = EXT_MODELS
-            .iter()
-            .find(|m| m.name == e && Some(m.sig) == arrow.map(String::as_str))
-        {
-            if !self.models.iter().any(|x| x.name == m.name) {
-                self.models.push(m);
-            }
-            return true;
+/// The plan of a function's inputs, if it has one, and why it cannot be
+/// checked, if it cannot; what it and its inputs call is supplied on the way.
+fn planned(
+    shapes: &Shapes<'_>,
+    a: &Analysis,
+    row: &Row,
+    supply: &mut Supply,
+) -> (Option<Plan>, Vec<String>) {
+    let mut reasons = Vec::new();
+    for e in &row.res.exts {
+        if !supply.provide(a, e, &mut Vec::new()) {
+            reasons.push(format!("needs external {e}"));
         }
-        if self.selection.iter().any(|k| k == e) {
-            return true;
-        }
-        let Some(row) = a.rows.iter().find(|r| r.key == e) else {
-            return false;
-        };
-        if !emitted(row) || open.iter().any(|k| k == e) {
-            return false;
-        }
-        open.push(e.to_owned());
-        let ok = row.res.exts.iter().all(|x| x != e && self.add(a, x, open));
-        open.pop();
-        if ok {
-            self.selection.push(e.to_owned());
-        }
-        ok
     }
+    let plan = match shapes.plan(&row.key) {
+        Ok(p) => Some(p),
+        Err(e) => {
+            reasons.extend(e);
+            None
+        }
+    };
+    // What the harness itself calls to make the inputs needs supplying
+    // as much as what the function needs.
+    for e in plan.iter().flat_map(Plan::helpers) {
+        if let Some(r) = a.rows.iter().find(|r| r.key == e) {
+            for x in &r.res.exts {
+                supply.provide(a, x, &mut Vec::new());
+            }
+        }
+    }
+    (plan, reasons)
 }
 
 /// Decides for every wanted function whether it can be checked: a target
@@ -889,6 +796,7 @@ fn plan_all<'a>(
     entries: &[&Entry],
     opts: &Options,
     a: &'a Analysis,
+    supply: &mut Supply,
     results: &mut BTreeMap<String, FnResult>,
 ) -> Result<Vec<Target<'a>>> {
     let shapes = Shapes::new(a);
@@ -903,32 +811,7 @@ fn plan_all<'a>(
             results.insert(row.key.clone(), res);
             continue;
         }
-        let mut reasons = Vec::new();
-        let mut supply = Supply::default();
-        for e in &row.res.exts {
-            if !supply.add(a, e, &mut Vec::new()) {
-                reasons.push(format!("needs external {e}"));
-            }
-        }
-        let Supply { models, selection } = supply;
-        let selection: Vec<(String, String, bool)> = selection
-            .into_iter()
-            .filter_map(|k| {
-                let r = a.rows.iter().find(|r| r.key == k)?;
-                Some((
-                    k,
-                    format!("{}.{}.{}", opts.name, r.module, names::ident(&r.name)),
-                    r.res.adjacency,
-                ))
-            })
-            .collect();
-        let plan = match shapes.plan(&row.key) {
-            Ok(p) => Some(p),
-            Err(e) => {
-                reasons.extend(e);
-                None
-            }
-        };
+        let (plan, reasons) = planned(&shapes, a, row, supply);
         let unit = a.unit_of(&row.key).and_then(|i| entries.get(i));
         let ir = a.function(&row.key);
         let (Some(plan), true, Some(unit), Some((f, _, _))) = (plan, reasons.is_empty(), unit, ir)
@@ -942,8 +825,7 @@ fn plan_all<'a>(
             row,
             module: module_name(index, &row.name),
             plan,
-            models,
-            selection,
+            needs: supply.needs(a, row),
             def_file: PathBuf::from(&f.def_file),
             main_file: unit.path.clone(),
             regions: regions(a, row, &PathBuf::from(&f.def_file), &unit.path),
@@ -984,12 +866,14 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
         f(&emitted_dir)?;
     }
     let mut results: BTreeMap<String, FnResult> = BTreeMap::new();
-    let mut targets = plan_all(entries, opts, &a, &mut results)?;
+    let mut supply = Supply::default();
+    let mut targets = plan_all(entries, opts, &a, &mut supply, &mut results)?;
     let mut build_seconds = 0.0;
     if !targets.is_empty() {
         let mut failed = Vec::new();
         let build_started = Instant::now();
-        let driver = build_driver(opts, &mut targets, &mut failed)?;
+        let instances = supply.instances(&opts.name, &a);
+        let driver = build_driver(opts, &instances, &mut targets, &mut failed)?;
         build_seconds = build_started.elapsed().as_secs_f64();
         for (key, why) in failed {
             if let Some(row) = a.rows.iter().find(|r| r.key == key) {

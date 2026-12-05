@@ -14,7 +14,7 @@ use crate::compdb;
 
 /// The files of a fixture: (path in its directory, text). The first is
 /// the one compiled.
-type Files = [(&'static str, &'static str)];
+pub(super) type Files = [(&'static str, &'static str)];
 
 const CHECK: &Files = &[("check.c", include_str!("../../tests/fixtures/check.c"))];
 
@@ -56,7 +56,7 @@ fn fixture_dir(tag: &str, files: &Files) -> Result<PathBuf> {
     Ok(dir)
 }
 
-fn run(
+pub(super) fn run(
     tag: &str,
     files: &Files,
     functions: &[&str],
@@ -77,7 +77,8 @@ fn run(
             mutants: 24,
             jobs: 2,
             cflags_file: None,
-            link_file: None,
+            // A fixture that needs more than its one file names it here.
+            link_file: Some(dir.join("link.rsp")).filter(|p| p.exists()),
         };
         let r = check::run(&picked, &opts, tamper);
         let _ = std::fs::remove_dir_all(&dir);
@@ -108,7 +109,7 @@ fn honest() -> &'static Report {
     }
 }
 
-fn result<'a>(r: &'a Report, name: &str) -> &'a FnResult {
+pub(super) fn result<'a>(r: &'a Report, name: &str) -> &'a FnResult {
     r.functions
         .iter()
         .find(|f| f.function == name)
@@ -280,7 +281,7 @@ fn shapes() -> &'static Report {
     }
 }
 
-const SUPPORTED: [&str; 19] = [
+const SUPPORTED: [&str; 22] = [
     "mode_level",
     "bstr_size",
     "bstr_rest",
@@ -300,9 +301,14 @@ const SUPPORTED: [&str; 19] = [
     "no_object",
     "new_block",
     "block_via",
+    // A `void *` is a byte buffer; a pointer the check has no object for,
+    // as a member or to a record the file only declares, is null.
+    "raw_pointer",
+    "held",
+    "opaque_null",
 ];
 
-const REFUSED: [(&str, &str); 16] = [
+const REFUSED: [(&str, &str); 12] = [
     ("pick_fn", "result type: a function pointer"),
     ("make_num", "result type: union num: a union"),
     (
@@ -328,26 +334,13 @@ const REFUSED: [(&str, &str); 16] = [
         "parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length",
     ),
     (
-        "raw_pointer",
-        "parameter type: a `void *` that is not only handed to talloc as a parent",
-    ),
-    (
         "indexed",
         "parameter type: ptr<int:i32>: a pointer used as an array without an evident length",
-    ),
-    (
-        "held",
-        "parameter type: struct holder: member `p` is a pointer member",
-    ),
-    (
-        "opaque_null",
-        "parameter type: a pointer to struct opaque: declared but not defined in this file",
     ),
     (
         "pass_on",
         "parameter type: ptr<ptr<int:i32>>: a pointer to a pointer that the function reads or passes on",
     ),
-    ("copy_name", "needs external strcpy"),
     (
         "flag_on",
         "parameter type: struct flags: has an anonymous member or a bit-field",
@@ -389,6 +382,17 @@ fn each_refused_shape_of_argument_has_its_reason() {
         "{variadic:?}"
     );
     assert_eq!(result(r, "offset_of_b").status, Status::NotEmitted);
+    // What a function needs and the check has no model of stops every
+    // input here, and the reason names it.
+    let needy = result(r, "copy_name");
+    assert_eq!(needy.status, Status::NotCheckable, "{needy:?}");
+    assert!(
+        needy
+            .reasons
+            .iter()
+            .any(|w| w.ends_with("unsupported the check has no model of strcpy")),
+        "{needy:?}"
+    );
 }
 
 #[test]

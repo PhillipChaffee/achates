@@ -115,6 +115,10 @@ pub(crate) struct FnResult {
     /// Inputs whose result in the model depends on `Adjacency`: the two
     /// answers gave different results, and C had to agree with one.
     pub(crate) layout_dependent: usize,
+    /// Why the model stopped on the inputs it gives no result: the most
+    /// frequent messages, each with the number of inputs.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) stops: Vec<String>,
     /// The first disagreement, in input order.
     pub(crate) first: Option<Disagreement>,
     /// External functions the check supplied a model for.
@@ -143,6 +147,7 @@ impl FnResult {
             unsupported: 0,
             disagreements: 0,
             layout_dependent: 0,
+            stops: Vec::new(),
             first: None,
             models: Vec::new(),
             mutants: None,
@@ -226,6 +231,11 @@ fn line(o: &mut String, f: &FnResult) {
         }
     }
     o.push('\n');
+    if !matches!(f.status, Status::NotCheckable | Status::NotEmitted) {
+        for s in &f.stops {
+            let _ = writeln!(o, "  stopped: {s}");
+        }
+    }
     if let Some(d) = &f.first {
         let _ = writeln!(
             o,

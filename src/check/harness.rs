@@ -7,7 +7,7 @@
 use std::fmt::Write as _;
 
 use crate::check::format;
-use crate::check::shape::{Plan, Shape};
+use crate::check::shape::{Field, Plan, Shape};
 use crate::emit::names::int_ty;
 use crate::types::FloatKind;
 
@@ -34,7 +34,11 @@ fn lean_ty(s: &Shape) -> String {
         | Shape::Ptr { .. }
         | Shape::Format(_)
         | Shape::VaList
-        | Shape::StrList { .. } => "Ptr".into(),
+        | Shape::StrList { .. }
+        | Shape::Bytes
+        | Shape::Null
+        | Shape::List { .. }
+        | Shape::Stream(_) => "Ptr".into(),
     }
 }
 
@@ -100,6 +104,8 @@ fn is_agg(s: &Shape) -> bool {
 
 #[derive(Debug, Default)]
 struct Lean {
+    /// Root namespace of the emitted Lean.
+    root: String,
     defs: String,
     n: usize,
 }
@@ -126,7 +132,13 @@ impl Lean {
             Shape::Bstr => format!("  bstr {owned}"),
             Shape::CStr => "  cstr".to_owned(),
             Shape::TallocCtx => "  tallocCtx".to_owned(),
-            Shape::Slot { .. } => "  pure Ptr.null".to_owned(),
+            Shape::Slot { .. } | Shape::Null => "  pure Ptr.null".to_owned(),
+            Shape::Bytes => "  pure (← buffer false false).1".to_owned(),
+            Shape::Stream(st) => {
+                let own = st.priv_shape().map(|p| self.reader(p, true));
+                st.lean_reader(&self.root, FUEL, own.as_deref())
+            }
+            Shape::List { elem } => format!("  ptrList {}", self.reader(elem, owned)),
             Shape::VaList => "  vaList".to_owned(),
             Shape::StrList { .. } => "  strList".to_owned(),
             Shape::Format(kind) => format_reader(*kind),
@@ -181,7 +193,14 @@ impl Lean {
             | Shape::Slot { .. }
             | Shape::Format(_)
             | Shape::VaList
+            | Shape::Bytes
+            | Shape::Null
             | Shape::StrList { .. } => "  obsPtr v".to_owned(),
+            Shape::Stream(st) => {
+                let own = st.priv_shape().map(|p| self.observer(p));
+                st.lean_observer(own.as_deref())
+            }
+            Shape::List { elem } => format!("  obsList v {}", self.observer(elem)),
             Shape::Struct { fields, .. } => {
                 let mut b = String::from("  observe do\n    let mut out := \"{\"\n");
                 for (i, f) in fields.iter().enumerate() {
@@ -239,7 +258,10 @@ pub(crate) fn lean_module(
     instances: bool,
     adjacency: bool,
 ) -> String {
-    let mut g = Lean::default();
+    let mut g = Lean {
+        root: root.to_owned(),
+        ..Lean::default()
+    };
     let mut run = String::from(if adjacency {
         "def run [Adjacency] : H String := do\n"
     } else {
@@ -248,10 +270,10 @@ pub(crate) fn lean_module(
     let mut args = String::new();
     let mut after = String::new();
     for (i, (_, s)) in plan.params.iter().enumerate() {
-        let r = g.reader(s, false);
+        let r = g.reader(s, plan.owned.contains(&i));
         let _ = writeln!(run, "  let a{i} ← {r}");
         let _ = write!(args, " a{i}");
-        if matches!(s, Shape::Ptr { .. }) {
+        if matches!(s, Shape::Ptr { .. } | Shape::Stream(_)) {
             let o = g.observer(s);
             let _ = writeln!(after, "    out := out ++ \" a{i}=\" ++ (← {o} a{i})");
         }
@@ -322,7 +344,7 @@ const C_RUNTIME: &str = r#"
 #include <time.h>
 #include <unistd.h>
 
-enum { CK_BUF, CK_TALLOC_BUF, CK_OBJ, CK_CTX };
+enum { CK_BUF, CK_TALLOC_BUF, CK_OBJ, CK_CTX, CK_STREAM };
 struct ck_in { const unsigned char *base; size_t size; int kind; };
 static struct ck_in ck_ins[256];
 static int ck_ninputs;
@@ -378,6 +400,27 @@ static void ck_reg(const void *p, size_t size, int kind)
 }
 
 static int ck_hex(char c) { return c <= '9' ? c - '0' : c - 'a' + 10; }
+
+/* The arrays of pointers the input made, and how many pointers each holds. */
+static struct { const void *base; long n; } ck_lists[64];
+static int ck_nlists;
+
+static void ck_list(const void *p, size_t n)
+{
+    if (ck_nlists == 64)
+        ck_die("too many lists");
+    ck_lists[ck_nlists].base = p;
+    ck_lists[ck_nlists++].n = (long)n;
+}
+
+static long ck_list_len(const void *p)
+{
+    for (int i = 0; p && i < ck_nlists; i++) {
+        if (ck_lists[i].base == p)
+            return ck_lists[i].n;
+    }
+    return -1;
+}
 
 #ifdef CK_TALLOC
 #include "ta/ta.h"
@@ -561,6 +604,10 @@ static void ck_obs_inputs(void)
     }
 }
 
+"#;
+
+/// The loop of every C harness, after the helpers.
+const C_MAIN: &str = r#"
 static void ck_case(int expect_abort);
 
 /* Each input line is `INDEX MODE TOKENS`. Mode `R` runs the call and prints
@@ -582,6 +629,7 @@ int main(int argc, char **argv)
             line[n - 1] = 0;
         ck_pos = line;
         ck_ninputs = 0;
+        ck_nlists = 0;
         const char *idx = ck_tok();
         const char *mode = ck_tok();
         printf("%s ", idx);
@@ -600,6 +648,9 @@ int main(int argc, char **argv)
         /* One line per input reaches the pipe before the next call, so a
            crash is pinned to its input. */
         fflush(stdout);
+#ifdef CK_STREAM_RUNTIME
+        ck_streams_free();
+#endif
         for (int i = 0; i < ck_ninputs; i++) {
             if (ck_ins[i].kind == CK_BUF || ck_ins[i].kind == CK_OBJ)
                 free((void *)ck_ins[i].base);
@@ -639,7 +690,18 @@ impl C {
             Shape::Bstr => format!("    return ck_bstr({});", u8::from(owned)),
             Shape::CStr => "    return ck_cstr();".to_owned(),
             Shape::TallocCtx => "    return ck_ctx();".to_owned(),
-            Shape::Slot { .. } | Shape::VaList => "    return NULL;".to_owned(),
+            Shape::Slot { .. } | Shape::VaList | Shape::Null => "    return NULL;".to_owned(),
+            Shape::Bytes => "    size_t n;\n    return ck_buf(0, 0, &n);".to_owned(),
+            Shape::Stream(st) => {
+                let own = st.priv_shape().map(|p| self.reader(p, true));
+                st.c_reader(own.as_deref())
+            }
+            Shape::List { elem } => {
+                let r = self.reader(elem, owned);
+                format!(
+                    "    const char *t = ck_tok();\n    if (t[0] == 'N')\n        return NULL;\n    size_t n = strtoull(t + 1, NULL, 10);\n    {ty} v = malloc((n + 1) * sizeof *v);\n    if (!v)\n        ck_die(\"out of memory\");\n    for (size_t i = 0; i < n; i++)\n        v[i] = {r}();\n    ck_reg(v, n * sizeof *v, CK_OBJ);\n    ck_list(v, n);\n    return v;"
+                )
+            }
             Shape::StrList { c_type } => format!(
                 "    const char *t = ck_tok();\n    if (t[0] == 'N')\n        return NULL;\n    size_t n = strtoull(t + 1, NULL, 10);\n    char **v = malloc((n + 1) * sizeof *v);\n    if (!v)\n        ck_die(\"out of memory\");\n    for (size_t i = 0; i < n; i++)\n        v[i] = ck_cstr();\n    v[n] = NULL;\n    ck_reg(v, (n + 1) * sizeof *v, CK_OBJ);\n    return ({c_type})v;"
             ),
@@ -663,7 +725,7 @@ impl C {
                             "    for (int i = 0; i < {len}; i++)\n        v.{}[i] = {r}();",
                             f.name
                         );
-                    } else {
+                    } else if f.shape != Shape::Null {
                         let r = self.reader(&f.shape, owned);
                         let _ = writeln!(b, "    v.{} = {r}();", f.name);
                     }
@@ -686,6 +748,36 @@ impl C {
         name
     }
 
+    /// The body of the observer of a structure with these members.
+    fn observe_fields(&mut self, fields: &[Field]) -> String {
+        let mut b = String::from("    putchar('{');\n");
+        for (i, f) in fields.iter().enumerate() {
+            if i > 0 {
+                b.push_str("    putchar(',');\n");
+            }
+            if let Shape::Array { elem, len, .. } = &f.shape {
+                let o = self.observer(elem);
+                let _ = writeln!(
+                    b,
+                    "    putchar('[');\n    for (int i = 0; i < {len}; i++) {{\n        {o}(v.{}[i]);\n        putchar(',');\n    }}\n    putchar(']');",
+                    f.name
+                );
+            } else {
+                let o = self.observer(&f.shape);
+                // A member that is a pointer to a function converts
+                // to the observer's `void *` only when told to.
+                let cast = if f.shape == Shape::Null {
+                    "(void *)"
+                } else {
+                    ""
+                };
+                let _ = writeln!(b, "    {o}({cast}v.{});", f.name);
+            }
+        }
+        b.push_str("    putchar('}');");
+        b
+    }
+
     fn observer(&mut self, s: &Shape) -> String {
         let ty = s.c_type();
         let body = match s {
@@ -705,28 +797,20 @@ impl C {
             | Shape::Slot { .. }
             | Shape::Format(_)
             | Shape::VaList
+            | Shape::Bytes
+            | Shape::Null
             | Shape::StrList { .. } => "    ck_obs_ptr(v);".to_owned(),
-            Shape::Struct { fields, .. } => {
-                let mut b = String::from("    putchar('{');\n");
-                for (i, f) in fields.iter().enumerate() {
-                    if i > 0 {
-                        b.push_str("    putchar(',');\n");
-                    }
-                    if let Shape::Array { elem, len, .. } = &f.shape {
-                        let o = self.observer(elem);
-                        let _ = writeln!(
-                            b,
-                            "    putchar('[');\n    for (int i = 0; i < {len}; i++) {{\n        {o}(v.{}[i]);\n        putchar(',');\n    }}\n    putchar(']');",
-                            f.name
-                        );
-                    } else {
-                        let o = self.observer(&f.shape);
-                        let _ = writeln!(b, "    {o}(v.{});", f.name);
-                    }
-                }
-                b.push_str("    putchar('}');");
-                b
+            Shape::Stream(st) => {
+                let own = st.priv_shape().map(|p| self.observer(p));
+                st.c_observer(own.as_deref())
             }
+            Shape::List { elem } => {
+                let o = self.observer(elem);
+                format!(
+                    "    long n = ck_list_len(v);\n    if (n < 0) {{\n        ck_obs_ptr(v);\n        return;\n    }}\n    putchar('[');\n    for (long i = 0; i < n; i++) {{\n        {o}(v[i]);\n        putchar(',');\n    }}\n    putchar(']');"
+                )
+            }
+            Shape::Struct { fields, .. } => self.observe_fields(fields),
             Shape::Array { elem, .. } => return self.observer(elem),
             Shape::Ptr { pointee, .. } => {
                 let o = self.observer(pointee);
@@ -753,11 +837,11 @@ pub(crate) fn c_harness(includes: &[String], function: &str, plan: &Plan) -> Str
         if *s == Shape::VaList {
             continue;
         }
-        let r = g.reader(s, false);
+        let r = g.reader(s, plan.owned.contains(&i));
         let _ = writeln!(read, "    {} a{i} = {r}();", s.c_type());
         args.push(format!("a{i}"));
         decls.push(format!("{} a{i}", s.c_type()));
-        if matches!(s, Shape::Ptr { .. }) {
+        if matches!(s, Shape::Ptr { .. } | Shape::Stream(_)) {
             let o = g.observer(s);
             let _ = writeln!(after, "    fputs(\" a{i}=\", stdout);\n    {o}(a{i});");
         }
@@ -811,14 +895,20 @@ fn c_prelude(includes: &[String], plan: &Plan) -> String {
     for inc in includes {
         let _ = writeln!(s, "#include \"{inc}\"");
     }
-    if plan.any(&|x| matches!(x, Shape::Bstr)) {
+    let stream = plan.any(&|x| matches!(x, Shape::Stream(_)));
+    if stream || plan.any(&|x| matches!(x, Shape::Bstr)) {
         s.push_str("#include \"misc/bstr.h\"\n#define CK_BSTR 1\n");
     }
-    if plan.any(&|x| matches!(x, Shape::Bstr | Shape::TallocCtx)) {
+    if stream || plan.any(&|x| matches!(x, Shape::Bstr | Shape::TallocCtx)) {
         s.push_str("#define CK_TALLOC 1\n");
     }
     let _ = writeln!(s, "#define CK_SECONDS {CK_SECONDS}");
     s.push_str(C_RUNTIME);
+    if stream {
+        s.push_str("#define CK_STREAM_RUNTIME 1\n");
+        s.push_str(crate::check::stream::C_RUNTIME);
+    }
+    s.push_str(C_MAIN);
     s
 }
 

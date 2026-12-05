@@ -134,4 +134,34 @@ def strtoll (s endp : Ptr) (base : I32) : M I64 := strtollWith true s endp base
 show that the check tells the two apart. -/
 def strtollC17 (s endp : Ptr) (base : I32) : M I64 := strtollWith false s endp base
 
+/-- What the check's streams hold where the C harness stores mpv's
+`mp_null_log`, the log that prints nothing. It designates no object, as the
+emitted code never looks into a log. -/
+def nullLog : Ptr := .addr 0x6c6f67
+
+/-- mpv's `mp_msg` (`common/msg.c`) on `mp_null_log`: `mp_msg_level` gives
+that log the level -1, so a message of level 0 or more is dropped before its
+format is read, and nothing changes. Any other log, and a negative level,
+are unsupported. -/
+def mp_msg (log : Ptr) (lev : I32) (_format : Ptr) (_args : List VArg) : M Unit := do
+  if log != nullLog then unsupported "mp_msg on a log other than mp_null_log"
+  if lev.toInt < 0 then unsupported "mp_msg with a negative level"
+
+/-- mpv's `mp_cancel_test` (`misc/thread_tools.c`) without a cancel object:
+false. With one it reads an atomic flag another thread may set, which the
+check does not make. -/
+def mp_cancel_test (c : Ptr) : M Bool :=
+  if c == .null then pure false else unsupported "mp_cancel_test on a cancel object"
+
+/-- talloc's `ta_xmemdup` (`ta/ta_utils.c`): a copy of `size` bytes under
+`parent`, or null for a null pointer, where a size other than 0 fails an
+`assert`. Allocation does not fail in the model. -/
+def ta_xmemdup (parent p : Ptr) (size : U64) : M Ptr := do
+  if p == .null then
+    if size.toNat != 0 then throw (.assertFail "!size" "ta/ta_utils.c" 68 "ta_memdup")
+    return .null
+  let r ← Talloc.ta_alloc_size parent size
+  discard <| Libc.memcpy r p size
+  pure r
+
 end AchatesCheck.Models

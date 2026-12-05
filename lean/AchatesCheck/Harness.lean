@@ -26,6 +26,11 @@ structure St where
   vargs : List VArg := []
   /-- Objects a scanf-like call stores into, reported after the call. -/
   slots : Array (Ptr × Nat) := #[]
+  /-- The streams the input created: how each was opened, and the `priv`
+  it had then. -/
+  streams : Array (Ptr × String × Ptr) := #[]
+  /-- The arrays of pointers the input created, and how many each holds. -/
+  lists : Array (Ptr × Nat) := #[]
 
 abbrev H := StateT St M
 
