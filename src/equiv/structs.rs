@@ -309,20 +309,35 @@ fn variants(text: &str, ty: &str) -> Option<Vec<String>> {
 }
 
 /// The Rust function the port calls for the variant `v` of `ty`: the one
-/// every arm `| ty.v => f ...` calls, when every such arm that calls a
-/// function of the port calls the same one.
+/// every arm `| ty.v => f ...` (or `| ty.v => let x ← f ...`) calls, when
+/// every such arm that calls a function of the port calls the same one.
+/// A function that matches on `ty` itself is no such function: it
+/// dispatches again (Aeneas writes a `_` arm out once for each variant,
+/// so a caller's arm for `v` can call the dispatcher).
 fn dispatched(port: &Port<'_>, ty: &str, v: &str) -> Option<String> {
     let arm = format!("| {ty}.{v} =>");
+    let matches = format!("| {ty}.");
     let called: BTreeSet<String> = port
         .defs
         .values()
         .flat_map(|d| {
-            d.body
-                .match_indices(&arm)
-                .filter_map(|(i, _)| d.body.get(i + arm.len()..)?.split_whitespace().next())
+            d.body.match_indices(&arm).filter_map(|(i, _)| {
+                let mut words = d.body.get(i + arm.len()..)?.split_whitespace();
+                let first = words.next()?;
+                if first == "let" {
+                    words.find(|w| *w == "←")?;
+                    words.next()
+                } else {
+                    Some(first)
+                }
+            })
         })
         .map(|callee| format!("{}.{callee}", port.root))
-        .filter(|f| port.defs.get(f).is_some_and(|d| !d.axiom))
+        .filter(|f| {
+            port.defs
+                .get(f)
+                .is_some_and(|d| !d.axiom && !d.body.contains(&matches))
+        })
         .collect();
     let mut it = called.into_iter();
     match (it.next(), it.next()) {
@@ -883,6 +898,38 @@ mod tests {
         };
         let e = backend(&lost, &rel, &host, "m.Host", &port).err().unwrap();
         assert_eq!(e, "no variant holds `gone.Priv`");
+    }
+
+    #[test]
+    fn a_dispatcher_is_no_function_of_its_variant() {
+        // `call_get` matches on the enum and calls each variant's function,
+        // one through a bind; `get` calls the dispatcher in each arm that
+        // Aeneas writes out for its `_`.
+        let text = "namespace k\n\n\
+            inductive m.GetFn where\n| Null : m.GetFn\n| A : m.GetFn\n| B : m.GetFn\n\n\
+            def m.call_get (s : m.S) : Result Std.I32 := do\n  match s.get with\n  \
+            | m.GetFn.Null => fail panic\n  | m.GetFn.A =>\n    let (i, s1) ←\n      \
+            a.get s\n    ok i\n  | m.GetFn.B =>\n    b.get s\n\n\
+            def m.get (s : m.S) : Result Std.I32 := do\n  match s.get with\n  \
+            | m.GetFn.Null => ok 0#i32\n  | m.GetFn.A =>\n    m.call_get s\n  \
+            | m.GetFn.B =>\n    m.call_get s\n\n\
+            def a.get (s : m.S) : Result Std.I32 := do\n  ok 1#i32\n\n\
+            def b.get (s : m.S) : Result Std.I32 := do\n  ok 2#i32\n\nend k\n";
+        let defs: BTreeMap<String, Def> = crate::equiv::lean::parse(text)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        let (c_of, addressed) = (BTreeMap::new(), BTreeSet::new());
+        let port = Port {
+            text,
+            root: "k",
+            defs: &defs,
+            c_of: &c_of,
+            addressed: &addressed,
+        };
+        assert_eq!(dispatched(&port, "m.GetFn", "A").as_deref(), Some("k.a.get"));
+        assert_eq!(dispatched(&port, "m.GetFn", "B").as_deref(), Some("k.b.get"));
+        assert_eq!(dispatched(&port, "m.GetFn", "Null"), None);
     }
 
     #[test]
