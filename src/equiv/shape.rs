@@ -48,6 +48,10 @@ pub(crate) struct StructArg {
     /// The full name of the predicate that says a region shares no byte
     /// with the struct and what its members point to.
     pub(crate) apart: String,
+    /// The full name of the predicate that says what its members point to
+    /// shares no byte with the struct itself; none when no member points
+    /// to memory.
+    pub(crate) own: Option<String>,
     /// The backends the struct can run on, by the stem of their file and
     /// so by the port's module of their functions.
     pub(crate) backends: BTreeMap<String, BackendArg>,
@@ -609,11 +613,20 @@ fn lengths(params: &[Param<'_>]) -> Result<Vec<(String, String)>, String> {
 
 /// For each parameter given back and each other pointer parameter, that
 /// their bytes are apart, as Rust's borrow rules make a `&mut` and any
-/// other borrow; or why no predicate says so yet.
+/// other borrow; or why no predicate says so yet. A struct given back
+/// whose members point to memory is also apart from what they point to:
+/// Rust keeps a member's bytes in an allocation of their own.
 fn apartness(params: &[Param<'_>], back: &[usize]) -> Result<Vec<(String, String)>, String> {
     let mut out = Vec::new();
     for &g in back {
         let Some(gp) = params.get(g) else { continue };
+        if let Arg::Struct(StructArg { own: Some(own), .. }) = gp.arg {
+            let a = gp.name;
+            out.push((
+                format!("(h_{a}_own : {own} m {a} v_{a})"),
+                format!("what the members of `{a}` point to lies outside its bytes"),
+            ));
+        }
         for (k, o) in params.iter().enumerate() {
             if k == g || matches!(o.arg, Arg::Scalar(_)) || (back.contains(&k) && k < g) {
                 continue;
@@ -772,6 +785,7 @@ mod tests {
                     rust: "k.m.S".to_owned(),
                     size: 24,
                     apart: "Equiv.KGen.Apart_s".to_owned(),
+                    own: Some("Equiv.KGen.Own_s".to_owned()),
                     backends: BTreeMap::from([(
                         "bk".to_owned(),
                         BackendArg {
@@ -813,6 +827,7 @@ mod tests {
             "scalar and struct pointer arguments, scalar result"
         );
         assert_eq!(st.relations, ["Equiv.KGen.Rel_s", "Equiv.KGen.Apart_s"]);
+        assert!(!st.text.contains("h_p_own"), "{}", st.text);
         assert_eq!(st.passed[0].1, Passed::Struct);
         let back = def(
             "R.f",
@@ -831,6 +846,8 @@ mod tests {
             st.shape,
             "scalar and struct pointer arguments, scalar result, struct given back"
         );
+        // Given back, what its members point to lies outside it.
+        assert!(st.text.contains("(h_p_own : Equiv.KGen.Own_s m p v_p)"));
         // A function of the backend's module that matches on the field
         // holding the backend's state: the struct runs on that backend.
         let mut on = def(

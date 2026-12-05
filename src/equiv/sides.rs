@@ -245,6 +245,7 @@ impl Sides {
                     rust: format!("{}.{rt}", self.project.r_root),
                     size: rel.size,
                     apart: format!("{ns}.{}", rel.apart),
+                    own: rel.own.as_ref().map(|o| format!("{ns}.{o}")),
                     backends: BTreeMap::new(),
                 };
                 self.relations.push(rel);
@@ -987,6 +988,7 @@ fn backends(
         add(Relation {
             name,
             apart: String::new(),
+            own: None,
             text,
             maps,
             size: 0,

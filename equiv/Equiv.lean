@@ -17,4 +17,5 @@ import Equiv.Enum
 import Equiv.Write
 import Equiv.Copy
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
