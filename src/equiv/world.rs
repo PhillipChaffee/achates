@@ -7,6 +7,33 @@ use std::collections::BTreeSet;
 
 use crate::equiv::lean::Def;
 
+/// A backend whose state is an object of the outside world: its C file
+/// keeps a pointer to the object in the host struct's `void *` member,
+/// and the port keeps the world's handle of it in a variant of its enum of
+/// backend states. The world's `names` relate the two.
+pub(crate) struct Handle {
+    /// The C file's stem, which is also the port's module of its
+    /// functions.
+    pub(crate) stem: &'static str,
+    /// The host struct's member that points to the object.
+    pub(crate) member: &'static str,
+    /// The port's type of the handle, as the Aeneas output names its
+    /// structure; the world names the object by its `id`.
+    pub(crate) ty: &'static str,
+}
+
+/// The backends whose state is an object of the outside world, each read
+/// from the C: `stream_lavf.c`'s `open_f` keeps the `AVIOContext *` that
+/// `avio_open2` gave (never NULL there: it then reads `avio->av_class`) in
+/// `stream->priv`, and each of its functions reads it back as
+/// `AVIOContext *avio = s->priv`; the port keeps the world's `AvioContext`
+/// in `Priv::Lavf`.
+pub(crate) const HANDLES: &[Handle] = &[Handle {
+    stem: "stream_lavf",
+    member: "priv",
+    ty: "avio.AvioContext",
+}];
+
 /// The port's outside world, when the Rust function takes it first: the
 /// full name of the structure and the parameters after the world's.
 pub(super) fn host_params(rust: &Def) -> (Option<String>, &[(String, String)]) {

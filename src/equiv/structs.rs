@@ -16,6 +16,7 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use super::lean::Def;
+use super::world::Handle;
 use crate::compdb::Entry;
 use crate::emit::layout::{self, FieldAt, Layouts};
 use crate::ir::{RecordDef, TranslationUnit};
@@ -610,19 +611,7 @@ pub(crate) fn backend(
     let (Some(stem), Some(payload)) = (own.owner.as_deref(), payload(own)) else {
         return Err(format!("{} is not a record of one file", own.named()));
     };
-    let (en, var) =
-        holder(port.text, &payload).ok_or_else(|| format!("no variant holds `{payload}`"))?;
-    let member = host
-        .members
-        .iter()
-        .find(|m| m.name == own.tag && unqualified(&m.ty) == "ptr<void>")
-        .ok_or_else(|| format!("{} has no `void *{}`", host.named(), own.tag))?;
-    let fields = fields(port.text, host_ty)
-        .ok_or_else(|| format!("no fields of `{host_ty}` in the Aeneas output"))?;
-    let (field, _) = fields
-        .iter()
-        .find(|(_, t)| t == en)
-        .ok_or_else(|| format!("no field of `{host_ty}` holds `{en}`"))?;
+    let (en, var, o, field) = slot(host, &own.tag, host_ty, &payload, port)?;
     let name = format!("Backend_{stem}");
     let text = format!(
         "/-- The {host} at `p` runs on `{stem}.c`'s backend: its member `{tag}`\n\
@@ -634,14 +623,66 @@ pub(crate) fn backend(
         tag = own.tag,
         own_named = own.named(),
         rel = rel.name,
-        o = member.byte,
         root = port.root
     );
-    Ok(Backend {
-        name,
-        field: field.clone(),
-        text,
-    })
+    Ok(Backend { name, field, text })
+}
+
+/// Where the host struct `host` (the Rust `host_ty`) keeps a backend's
+/// state, whose Rust type is `payload`: the enum and its variant that hold
+/// `payload`, the byte of the host's `void *` member `member`, and the
+/// host's Rust field of that enum. Or why there is none.
+fn slot<'a>(
+    host: &Record,
+    member: &str,
+    host_ty: &str,
+    payload: &str,
+    port: &Port<'a>,
+) -> Result<(&'a str, &'a str, u64, String), String> {
+    let (en, var) =
+        holder(port.text, payload).ok_or_else(|| format!("no variant holds `{payload}`"))?;
+    let byte = host
+        .members
+        .iter()
+        .find(|m| m.name == member && unqualified(&m.ty) == "ptr<void>")
+        .ok_or_else(|| format!("{} has no `void *{member}`", host.named()))?
+        .byte;
+    let fields = fields(port.text, host_ty)
+        .ok_or_else(|| format!("no fields of `{host_ty}` in the Aeneas output"))?;
+    let (field, _) = fields
+        .iter()
+        .find(|(_, t)| t == en)
+        .ok_or_else(|| format!("no field of `{host_ty}` holds `{en}`"))?;
+    Ok((en, var, byte, field.clone()))
+}
+
+/// The predicate that the host struct `host` (the Rust `host_ty`) runs on
+/// the backend `h`, whose state is an object of the outside world: the
+/// host's `void *` member points to it, not NULL, and the world's `names`
+/// relate that pointer to the `id` of the handle the port keeps in the
+/// variant that holds one. Or why there is none.
+pub(crate) fn handle_backend(
+    h: &Handle,
+    host: &Record,
+    host_ty: &str,
+    port: &Port<'_>,
+) -> Result<Backend, String> {
+    let (en, var, o, field) = slot(host, h.member, host_ty, h.ty, port)?;
+    let name = format!("Backend_{}", h.stem);
+    let text = format!(
+        "/-- The {host} at `p` runs on `{stem}.c`'s backend: its member `{tag}`\n\
+         points to an object of the outside world, not NULL, which `names`\n\
+         relates to the handle `k` the port keeps as `{en}.{var} k` in `{field}`. -/\n\
+         def {name} (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem)\n    \
+         (p : Achates.Ptr) (v : {root}.{host_ty}) : Prop :=\n  \
+         ∃ q k, v.{field} = {root}.{en}.{var} k ∧ Equiv.FieldIs m p {o} Achates.Ptr q ∧\n    \
+         q ≠ Achates.Ptr.null ∧ names q k.id\n",
+        host = host.named(),
+        stem = h.stem,
+        tag = h.member,
+        root = port.root
+    );
+    Ok(Backend { name, field, text })
 }
 
 /// The module of the relations: their maps of function pointers once
@@ -841,7 +882,8 @@ mod tests {
     fn a_backend_by_the_variant_that_holds_its_record() {
         let text = "namespace k\n\n\
             structure bk.Priv where\n  data : alloc.vec.Vec Std.U8\n\n\
-            inductive m.Priv where\n| Null : m.Priv\n| Bk : bk.Priv → m.Priv\n\n\
+            structure w.Hd where\n  id : Std.U64\n\n\
+            inductive m.Priv where\n| Null : m.Priv\n| Bk : bk.Priv → m.Priv\n| Hd : w.Hd → m.Priv\n\n\
             structure m.Host where\n  pos : Std.I64\n  priv_ : m.Priv\n\nend k\n";
         let (defs, c_of, addressed) = (BTreeMap::new(), BTreeMap::new(), BTreeSet::new());
         let port = Port {
@@ -892,6 +934,27 @@ mod tests {
         };
         let e = backend(&own, &rel, &bare, "m.Host", &port).err().unwrap();
         assert_eq!(e, "`struct host` has no `void *priv`");
+        // A backend whose state is an object of the world: a handle.
+        let hd = Handle {
+            stem: "hd",
+            member: "priv",
+            ty: "w.Hd",
+        };
+        let b = handle_backend(&hd, &host, "m.Host", &port).unwrap();
+        assert_eq!((b.name.as_str(), b.field.as_str()), ("Backend_hd", "priv_"));
+        assert!(
+            b.text.contains(
+                "∃ q k, v.priv_ = k.m.Priv.Hd k ∧ Equiv.FieldIs m p 8 Achates.Ptr q ∧\n    \
+                 q ≠ Achates.Ptr.null ∧ names q k.id\n"
+            ),
+            "{}",
+            b.text
+        );
+        let e = handle_backend(&hd, &bare, "m.Host", &port).err().unwrap();
+        assert_eq!(e, "`struct host` has no `void *priv`");
+        let gone = Handle { ty: "w.Gone", ..hd };
+        let e = handle_backend(&gone, &host, "m.Host", &port).err().unwrap();
+        assert_eq!(e, "no variant holds `w.Gone`");
         let lost = Record {
             owner: Some("gone".to_owned()),
             ..own

@@ -260,7 +260,7 @@ impl Sides {
                         stem,
                         BackendArg {
                             pred: format!("{ns}.{}", b.name),
-                            rel: format!("{ns}.{}", rel.name),
+                            rel: Some(format!("{ns}.{}", rel.name)),
                             field: b.field,
                             matchers,
                         },
@@ -269,6 +269,31 @@ impl Sides {
                     rel.text.push_str(&b.text);
                     if !self.relations.iter().any(|r| r.name == rel.name) {
                         self.relations.push(rel);
+                    }
+                }
+                // The backends whose state is an object of the world.
+                for h in world::HANDLES {
+                    let Ok(b) = structs::handle_backend(h, host, &rt, &port) else {
+                        continue;
+                    };
+                    let matchers = matchers(&port, h.stem, &rt, &b.field);
+                    let pred = format!("{ns}.{}", b.name);
+                    let (field, rel) = (b.field, None);
+                    let backend = BackendArg {
+                        pred,
+                        rel,
+                        field,
+                        matchers,
+                    };
+                    arg.backends.insert(h.stem.to_owned(), backend);
+                    if !self.relations.iter().any(|r| r.name == b.name) {
+                        self.relations.push(Relation {
+                            name: b.name,
+                            apart: String::new(),
+                            text: b.text,
+                            maps: BTreeMap::new(),
+                            size: 0,
+                        });
                     }
                 }
                 arg

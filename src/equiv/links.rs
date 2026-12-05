@@ -782,10 +782,19 @@ pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
         &format!("(fun fuel => {} fuel", l.head),
         1,
     );
-    if !l.binders.is_empty() {
+    // The world's names, where the statement takes them already (for a
+    // backend whose state is an object of the world), are bound once.
+    let bound = text.contains(NAMES_BINDER);
+    let binders: Vec<&str> = l
+        .binders
+        .iter()
+        .map(String::as_str)
+        .filter(|b| !(bound && *b == NAMES_BINDER))
+        .collect();
+    if !binders.is_empty() {
         text = text.replacen(
             " :\n    Equiv.Equal",
-            &format!(" {} :\n    Equiv.Equal", l.binders.join(" ")),
+            &format!(" {} :\n    Equiv.Equal", binders.join(" ")),
             1,
         );
     }
@@ -1084,5 +1093,22 @@ mod tests {
             "/-- `S.f` and `r.f`. Shape: x.\nCallees given their emitted definitions: `g`.\n\
              Assumed, each a hypothesis `contract_..`:\n* `h` holds -/\ntheorem"
         ));
+        // A statement that binds the world's names (a handle's backend)
+        // keeps them, and the contracts that take them share them.
+        let named = text.replace(
+            "(m : Achates.Mem)",
+            &format!("{NAMES_BINDER} (m : Achates.Mem)"),
+        );
+        let l = Linked {
+            binders: vec![
+                "[S.Ext.h]".to_owned(),
+                NAMES_BINDER.to_owned(),
+                "(contract_h : P names)".to_owned(),
+            ],
+            ..l
+        };
+        let out = apply(&named, "S.f", &l);
+        assert_eq!(out.matches(NAMES_BINDER).count(), 1, "{out}");
+        assert!(out.contains("(m : Achates.Mem) [S.Ext.h] (contract_h : P names) :\n"));
     }
 }

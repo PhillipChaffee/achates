@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use crate::equiv::lean::Def;
+use crate::equiv::links::NAMES_BINDER;
 use crate::equiv::structs::pointee_tag;
 use crate::equiv::world::{calls_with, host_params, world_binders};
 
@@ -58,8 +59,10 @@ pub(crate) struct StructArg {
 pub(crate) struct BackendArg {
     /// The full name of the predicate that the struct runs on it.
     pub(crate) pred: String,
-    /// The full name of the relation of the backend's own record.
-    pub(crate) rel: String,
+    /// The full name of the relation of the backend's own record; none
+    /// where the state is an object of the outside world, whose `names`
+    /// the predicate then takes first.
+    pub(crate) rel: Option<String>,
     /// The Rust struct's field the port matches on to reach the state.
     pub(crate) field: String,
     /// The functions of the backend's module that match on `field` of
@@ -295,8 +298,10 @@ fn signature<'a>(
         // the C side then reads the backend's own record.
         let backend = match arg {
             Arg::Struct(s) => s.backends.get(module).filter(|b| {
-                rust.body.contains(&format!("match {rn}.{} with", b.field))
-                    || b.matchers.iter().any(|f| calls_with(&rust.body, f, rn))
+                let (body, field) = (&rust.body, &b.field);
+                body.contains(&format!("match {rn}.{field} with"))
+                    || body.contains(&format!("core.mem.replace {rn}.{field} "))
+                    || b.matchers.iter().any(|f| calls_with(body, f, rn))
             }),
             _ => None,
         };
@@ -391,6 +396,11 @@ pub(crate) fn statement(
         .as_deref()
         .map(|h| format!("{} ", world_binders(h)))
         .unwrap_or_default();
+    // A backend whose state is an object of the world takes its names.
+    let handle = |p: &Param<'_>| p.backend.is_some_and(|b| b.rel.is_none());
+    if params.iter().any(handle) {
+        let _ = write!(binders, "{NAMES_BINDER} ");
+    }
     binders.push_str(if adjacency {
         "[Achates.Adjacency] (m : Achates.Mem)"
     } else {
@@ -458,7 +468,7 @@ pub(crate) fn statement(
                     names.extend(
                         p.backend
                             .iter()
-                            .flat_map(|b| [b.pred.clone(), b.rel.clone()]),
+                            .flat_map(|b| std::iter::once(b.pred.clone()).chain(b.rel.clone())),
                     );
                     names
                 }
@@ -533,7 +543,8 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
                 s.rel
             );
             if let Some(b) = p.backend {
-                let _ = write!(binder, " (h_{n}_backend : {} m {n} v_{n})", b.pred);
+                let names = if b.rel.is_none() { " names" } else { "" };
+                let _ = write!(binder, " (h_{n}_backend : {}{names} m {n} v_{n})", b.pred);
                 let _ = write!(
                     why,
                     ", and it runs on this function's backend: its state is related to the port's as `{}` says",
@@ -777,7 +788,7 @@ mod tests {
                         "bk".to_owned(),
                         BackendArg {
                             pred: "Equiv.KGen.Backend_bk".to_owned(),
-                            rel: "Equiv.KGen.Rel_priv_bk".to_owned(),
+                            rel: Some("Equiv.KGen.Rel_priv_bk".to_owned()),
                             field: "priv_".to_owned(),
                             matchers: vec!["bk.priv_fd".to_owned()],
                         },
