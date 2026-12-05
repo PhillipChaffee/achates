@@ -205,7 +205,7 @@ fn the_committed_proofs_are_what_the_generator_writes() {
         protos: include_str!("testdata/misc_protos.json"),
         records: include_str!("testdata/misc_records.json"),
         out: ".",
-        generated: 47,
+        generated: 48,
     });
 }
 

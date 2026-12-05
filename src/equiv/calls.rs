@@ -1001,8 +1001,8 @@ mod tests {
         )];
         // Every callee needs its theorem, but none needs to merge.
         let splice: Vec<Summary> = summaries().into_iter().take(1).collect();
-        let s = contract_steps(c, "r", &passed, &splice, &[], &contracts, &c_defs)
-            .expect("a script");
+        let s =
+            contract_steps(c, "r", &passed, &splice, &[], &contracts, &c_defs).expect("a script");
         let lines: Vec<&str> = s.lines().collect();
         assert_eq!(
             lines.get(..2),

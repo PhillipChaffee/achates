@@ -1,7 +1,7 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 38 of 43 generated theorems proved; `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 23 of 40, the open
+State: `misc/` 42 of 48 generated theorems proved; `stream/`
+(`make equiv-stream`, outputs in `equiv/stream/`) 23 of 64, the open
 ones mostly copies into a buffer, writes through a pointer, and calls of
 the outside world the struct tier has no step for yet
 (`docs/equiv-report.md`, the `stream/` section). Callees a C function
@@ -130,6 +130,16 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `m.blocks.size = m.blocks.size + 1 + 1`. With a lemma for it (tried, not
   committed) they stop later, at the `bstrcasecmp` call whose `bstr` is
   read from the local that `bstr_splice`'s result was stored in.
+- A `bitvec_to_nat` lemma about an Aeneas scalar must say `UScalar.bv x`,
+  not `x.bv` (the abbreviation `U32.bv`, which `simp` does not reduce on
+  `UScalar.mk v`), and the width as a literal (`@BitVec.toNat 32 ..`), not
+  `UScalarTy.U32.numBits`, or `omega` sees two atoms for one value
+  (`Equiv/Log2.lean`).
+- `omega` cannot compare `2 ^ a` with `2 ^ b`: a leaf `x <<< a = y <<< b`
+  whose amounts are equal by arithmetic needs `shift_congr` (tier 1).
+- A theorem with libc contracts relates the literals it passes to the
+  port's with `static_strings`, as the callee-step script does; without
+  it `call_step` cannot prove the contract's `IsCStr` of a literal.
 
 ## Open
 
@@ -158,23 +168,19 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   not reached.
 - Callees taken as parameters (`src/equiv/links.rs`) get their emitted
   definitions or a contract. What is left, in the order it pays:
-  - `mp_round_next_power_of_2` and `mp_log2` are emitted from
-    `common/common.c` beside `misc/` (`--select
-    common/common.c:mp_round_next_power_of_2`). Their own theorems are
-    open: `mp_log2` is `31 - Nat.log2 v` in the C model
-    (`__builtin_clz`) and `31 - U32.leading_zeros v` in the port; a lemma
-    `v ≠ 0 → U32.leading_zeros v = 31 - Nat.log2 v.toNat` should close
-    both.
   - 22 new `stream/` theorems stop at the struct tier, most with "`simp`
     failed: maximum number of steps exceeded" on the memory after the
     members' reads (`equiv/stream/open/Open.lean` has each first
     error). They are the dispatchers' callers, so the dispatchers' needs
     below come first.
   - More libc contracts the port models: `memrchr` (8 in `misc/`),
-    `strcasecmp` (`mp_charset_is_utf8`, and `mp_charset_guess` through
-    it), `strtoll`.
-  - `ta_xmemdup` (2 in `stream/`) could get a runtime model as
-    `ta_xstrdup` has; its callers allocate.
+    `strtoll`. `strcasecmp` has one (`mp_charset_is_utf8` is proved);
+    `mp_charset_guess` still has no theorem: its C side calls `mp_msg`
+    and takes a talloc parent and a log, which the port's function does
+    not take.
+  - `ta_xmemdup` is now a runtime model; its callers stop at templates
+    instead (`bstrdup`: allocation; `stream_memory.c`'s `open2`: output
+    through a pointer). `stream_env.c`'s `open2` still stops at `getenv`.
   - `stream_create_instance` (blocks 11) is not emitted: it needs the
     `Ext` treatment for outside objects (`mp_null_log`'s value,
     `demux_conf`'s address) and `offsetof` in `stream_conf`'s static

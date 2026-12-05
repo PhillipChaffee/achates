@@ -21,7 +21,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 39 of 47 proved
+## Status now: 42 of 48 proved
 
 The sections after this one describe the first run (13 of 36) and are kept
 as the record of how the search, budgets and cache were set. What changed
@@ -44,14 +44,24 @@ try, in 17 minutes with one Lean process.
 emitted beside `misc/` (`--select common/common.c:mp_round_next_power_of_2`),
 so their callers get the emitted definition. That made 4 more theorems
 (47) and proved one more, `bstr_parse_utf8_code_length` (enum tier). The
-two functions' own theorems are open: `mp_log2` is `31 - Nat.log2 v` in
-the C model (`__builtin_clz`) and `31 - U32.leading_zeros v` in the port,
-and no lemma relates the two yet.
+two functions' own theorems were open: `mp_log2` is `31 - Nat.log2 v` in
+the C model (`__builtin_clz`) and `31 - U32.leading_zeros v` in the port.
+
+Both are now proved at tier 1. `Equiv/Log2.lean` adds to `bvk`'s
+`bitvec_to_nat` set the port's `leading_zeros` as the C model's
+`31 - Nat.log2 v` (32 at 0), and `Nat.log2` of a `w`-bit value as
+`min (log2Of x) (w - 1)`, which gives `omega` the bound `log2 < w`.
+`mp_round_next_power_of_2` also needs `shift_congr` in tier 1: its leaf
+`1 <<< a = 1 <<< b` has amounts equal only by arithmetic, and `omega`
+takes `2 ^ a` and `2 ^ b` for two unknowns. The third new one is
+`mp_charset_is_utf8`, generated now that `strcasecmp` has a contract
+(the `stream/` section, "Callees taken as parameters"). The last search
+of all 48 ran from an empty cache in 22 minutes with one Lean process.
 
 | Tier | Script | Budget | Proved |
 | --- | --- | ---: | --- |
 | 0 | `equiv_tier0` | 4M | `ucdGraphemeDone` |
-| 1 | `equiv_tier1` | 8M | `h_to_i`, `mp_isalnum`, `mp_isalpha`, `mp_isdigit`, `mp_islower`, `mp_isspace`, `mp_isupper`, `mp_tolower`, `rotl_u64`, `ucdToCharacterWidth` |
+| 1 | `equiv_tier1` | 8M | `h_to_i`, `mp_isalnum`, `mp_isalpha`, `mp_isdigit`, `mp_islower`, `mp_isspace`, `mp_isupper`, `mp_log2`, `mp_round_next_power_of_2`, `mp_tolower`, `rotl_u64`, `ucdToCharacterWidth` |
 | 2 | `equiv_tier2` (one step list, `Equiv/Tier2.lean`) | 4M | `bstr0`, `bstr_cut`, `bstr_endswith`, `bstr_endswith0`, `bstr_equals`, `bstr_equals0`, `bstr_startswith`, `bstr_startswith0`, `bstrcmp`, `bstrcmp0`, `is_valid_partial_sequence` |
 | 2m | `equiv_tier2m`: tier 2 with the branches of an `if` that only assigns merged | 4M | `bstr_splice` |
 | 3 | `equiv_tier3`: C calls `memchr`/`strchr`, no C loop | 1M | `bstrchr`, `mp_path_is_absolute` |
@@ -114,10 +124,10 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | open: it takes the outside world, and the struct tier has no step yet for what it does with it ("The outside world"; `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract) | 31 |
 | open: out of heartbeats at the struct tier (`bs_fill_buffer`, see "Copies"; `stream_get_size`, `stream_seek_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 4 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
-| no template yet: allocation (talloc parent or logger) | 10 |
-| no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, `stream_concat.c`'s `open2`, `free_stream`) | 8 |
+| no template yet: allocation (talloc parent or logger) | 11 |
+| no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c` and `stream_memory.c`, `free_stream`) | 9 |
 | not generated: the C side is not emitted | 5 |
-| not generated: a callee has neither a definition nor a contract | 30 |
+| not generated: a callee has neither a definition nor a contract | 28 |
 | not generated: a callee in a cycle has no contract | 4 |
 | not matched: no function of that name in the Aeneas output | 5 |
 
@@ -377,6 +387,27 @@ so the `mpv` program runs in the C locale, the one every C program starts
 in. A program that embeds libmpv may set `LC_CTYPE`: mpv checks only
 `LC_NUMERIC` (`check_locale` in `player/main.c`).
 
+**The contract of `strcasecmp`** (`Equiv.Contract.strcasecmp`). From a
+memory where `p` and `q` hold the C strings `s` and `t` (`IsCStr`),
+`strcasecmp (p, q)` returns what the port's `clib::strcasecmp (s, t)`
+(its `strncasecmp` with the count `usize::MAX`) returns, and writes
+nothing. It claims the value as `strncasecmp`'s does, in the same
+locales. `docs/research/contract-check/strcasecmp_check.c` compares glibc
+2.39's `strcasecmp` (x86-64, where glibc picks an AVX2 or EVEX version
+that reads 32 bytes at a time) with a copy of the port's model: every
+pair of one-byte strings, 14 words against each other, strings of 1 to
+300 bytes in mixed case that differ at their last byte or in length, and
+strings of 0 to 80 bytes that end where an unmapped page begins. 73883
+cases, none differs, in the C locale and in `C.UTF-8`; a planted change
+(the model returning only the sign) differs on 513. A theorem that
+assumes it relates the literals it passes to the port's
+(`static_strings`), as the callee-step script does. `mp_charset_is_utf8`
+is proved with it. `mp_charset_guess` still has no theorem: its C side
+takes a talloc parent and a log and calls `mp_msg`, and the port's
+function takes neither. In `stream/`, `header_to_utf8` now stops at
+`mp_iconv_to_utf8` instead (its port calls `mp_append_utf8_bstr`, which
+allocates).
+
 **What it changed.** Before, 85 paired functions of `stream/` got no
 theorem because their C side takes callees as parameters. Then, with the
 callees' values, then with the contracts of the outside world as well
@@ -388,9 +419,9 @@ the world:
 | --- | ---: | ---: | ---: |
 | theorem generated and proved (then `bstr_equals`, `bstr_equals0`, `bstrcasecmp0`, by transport; with the world also the `seek`, `write_buffer` and `s_close` of `stream_file.c` and the `seek`, `get_size` and `close_f` of `stream_lavf.c`) | 3 | 9 | 9 |
 | theorem generated, open (then: the Rust side reaches an Aeneas axiom; later: no step yet, "The outside world") | 6 | 8 | 32 |
-| no template yet for the function's own shape | 7 | 8 | 10 |
+| no template yet for the function's own shape | 7 | 8 | 12 |
 | not generated: a callee in a cycle has no contract | 7 | 8 | 4 |
-| not generated: a callee has neither a definition nor a contract | 62 | 52 | 30 |
+| not generated: a callee has neither a definition nor a contract | 62 | 52 | 28 |
 
 `misc/` has 6 more theorems (43) and 2 more proved (38): `bstrcasecmp`
 and `bstrcasecmp0`, which assume the contract of `strncasecmp`.
@@ -457,17 +488,17 @@ that itself matches on the enum. Aeneas writes `stream_get_size`'s
 `BsGetSize` had two callees, `stream_bstr.bs_get_size` and
 `backend.call_get_size`, and got none.
 
-**What blocks the rest.** The first callee each row names, for the 30
+**What blocks the rest.** The first callee each row names, for the 28
 with neither a definition nor a contract (52 before
 `mp_round_next_power_of_2` was emitted and the four contracts below were
-added):
+added, 30 before `ta_xmemdup` became a runtime model):
 
 | Callee | Functions |
 | --- | ---: |
 | `stream_create_instance` (11) and `mp_parse_icy_metadata`, functions of `stream/` whose C side is not emitted | 12 |
 | FFmpeg: `av_free` (3), `av_aes_crypt` (2), `avio_flush`, `av_dict_free`, `av_aes_alloc` | 8 |
 | libc: `errno` (`__errno_location`), `getenv` | 2 |
-| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `ta_xmemdup` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), `mp_charset_guess`) | 8 |
+| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), `mp_iconv_to_utf8`) | 6 |
 
 `fstatfs`, `poll`, `mp_cancel_get_fd` and `mp_cancel_wait` got contracts
 (`equiv/Equiv/Host.lean`); `host_check.c`
@@ -487,9 +518,10 @@ The rest were left:
 * `getenv` returns memory of the environment, outside the model, and its
   only caller (`stream_env.c`'s `open2`) also calls `ta_xmemdup`; `errno`
   is the first of many callees of `stream_file.c`'s `open_f`.
-* `ta_xmemdup` could get a runtime model as `ta_xstrdup` has
-  (`lean/Achates/Talloc.lean`); its callers allocate, which no template
-  takes yet.
+* `ta_xmemdup` is now a runtime model, as `ta_xstrdup` is
+  (`lean/Achates/Talloc.lean`; `check-stream-fast` checks it through
+  `bstrdup`). Its callers stop at templates instead: `bstrdup` at
+  allocation, `stream_memory.c`'s `open2` at output through a pointer.
 
 The 4 with a callee in a cycle and no contract (8 before: `free_stream`
 and the `s_close` of `stream_aes_ctr.c`, `stream_concat.c` and
