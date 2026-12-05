@@ -144,7 +144,8 @@ fn lake_config(text: &str, project: &Project) -> String {
         .collect();
     let keep = |block: &str| {
         block.starts_with("[[require]]")
-            || (block.starts_with("[[lean_lib]]") && block.lines().any(|l| names.iter().any(|n| n == l)))
+            || (block.starts_with("[[lean_lib]]")
+                && block.lines().any(|l| names.iter().any(|n| n == l)))
     };
     let mut blocks: Vec<String> = Vec::new();
     for line in text
@@ -386,13 +387,19 @@ mod tests {
         assert_eq!(base, k(&tiers, "Lean 4.36.0")?);
         // The configuration counts as far as the theorems see it: not
         // another selection's library, nor a comment.
-        let lib = |name: &str, src: &str| format!("[[lean_lib]]\nname = \"{name}\"\nsrcDir = \"{src}\"\n");
+        let lib = |name: &str, src: &str| {
+            format!("[[lean_lib]]\nname = \"{name}\"\nsrcDir = \"{src}\"\n")
+        };
         std::fs::write(dir.join("lakefile.toml"), lib("Misc", "a"))?;
         let config = k(&tiers, "Lean 4.36.0")?;
         assert_ne!(base, config);
         std::fs::write(
             dir.join("lakefile.toml"),
-            format!("name = \"equiv\"\n# the C side\n{}\n{}", lib("Misc", "a"), lib("Stream", "b")),
+            format!(
+                "name = \"equiv\"\n# the C side\n{}\n{}",
+                lib("Misc", "a"),
+                lib("Stream", "b")
+            ),
         )?;
         assert_eq!(config, k(&tiers, "Lean 4.36.0")?);
         std::fs::write(dir.join("lakefile.toml"), lib("Misc", "c"))?;

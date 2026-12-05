@@ -109,8 +109,15 @@ fn check(pilot: &Pilot) {
     ));
     let _ = std::fs::remove_dir_all(&lake_dir);
     let committed = root().join("equiv");
-    copy_dir(&committed.join("Equiv/Proved"), &lake_dir.join("Equiv/Proved"));
-    std::fs::copy(committed.join("lakefile.toml"), lake_dir.join("lakefile.toml")).unwrap();
+    copy_dir(
+        &committed.join("Equiv/Proved"),
+        &lake_dir.join("Equiv/Proved"),
+    );
+    std::fs::copy(
+        committed.join("lakefile.toml"),
+        lake_dir.join("lakefile.toml"),
+    )
+    .unwrap();
     let out = lake_dir.join(pilot.out);
     let kept = committed.join(pilot.out);
     std::fs::create_dir_all(&out).unwrap();
@@ -128,7 +135,13 @@ fn check(pilot: &Pilot) {
     let status: Vec<Value> =
         serde_json::from_str(&std::fs::read_to_string(opts.c_project.join("status.json")).unwrap())
             .unwrap();
-    let sides = Sides::load(protos(pilot.protos), &records(pilot.records), &opts, &status).unwrap();
+    let sides = Sides::load(
+        protos(pilot.protos),
+        &records(pilot.records),
+        &opts,
+        &status,
+    )
+    .unwrap();
     sides.write_structs().unwrap();
     let (mut rows, mut goals) = (Vec::new(), Vec::new());
     for e in &status {
@@ -199,6 +212,6 @@ fn the_committed_stream_proofs_are_what_the_generator_writes() {
         protos: include_str!("testdata/stream_protos.json"),
         records: include_str!("testdata/stream_records.json"),
         out: "stream",
-        generated: 7,
+        generated: 13,
     });
 }

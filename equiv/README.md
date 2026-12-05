@@ -39,13 +39,15 @@ because their Lake packages share names (both of `misc`'s are called
 | `Equiv/LoopCStr.lean`, `LoopLibc.lean`, `LoopWalk.lean` | Loop tier: `strchr`, `memchr` and pointer difference, walks over C strings |
 | `Equiv/LoopTactic.lean` | The loop tier's script (`loop_rule`, `call_step`, `split_contra`) and `equiv_tier3` |
 | `Equiv/Enum.lean` | The enumeration tier `equiv_enum`: a function of one 8-bit argument, on each of its 256 values |
+| `Equiv/Struct.lean` | A C struct in memory against a Rust struct, member by member (`FieldIs`, `BitsAre`, `CStrField`, `OptCStrField`, `BytesField`), `UnchangedBut` (memory unchanged but for a struct's bytes), and the struct tier `equiv_struct` |
+| `Equiv/Structs.lean` | Generated when some theorem takes a struct by pointer (only `stream/` has one now): the relation (`Rel_<tag>`) of each such C struct to its Rust struct, and the maps from the port's `*Fn` enums to C function pointers |
 | `Equiv/Proved/` | Generated: one module for each theorem some tier proved, with that tier's script and budget, and a check of its axioms |
 | `Equiv/Proved.lean` | Generated: imports every module of `Equiv/Proved/` |
 | `open/Open.lean` | Generated, not built: the theorems no tier proved, each with its first error |
 | `results.json`, `summary.txt` | Generated: per function, what happened, with each theorem's tries |
 | `tiers.json` | Generated: the search cache, per theorem its outcome, tries, budgets and times, under a key of everything the outcome depends on |
 | `attempts/` | Generated, not committed: one Lean file per try |
-| `stream/` | The same generated files for `stream/`, with its proofs in `stream/StreamEquiv/Proved/` |
+| `stream/` | The same generated files for `stream/`, with its proofs in `stream/StreamEquiv/Proved/` and its relations in `stream/StreamEquiv/Structs.lean` |
 
 `make equiv` (in the repository root) regenerates the generated files of
 `misc/` and builds the project, `make equiv-stream` those of `stream/`;
@@ -61,6 +63,18 @@ proofs into `Equiv`. A theorem of such a selection about a function the
 first selection proved too (`stream/`'s copy of `bstr_cut`) is proved by
 that theorem, imported from `Equiv/Proved/` (the transport tier), and a
 caller uses it as a step the same way.
+
+A function that takes a struct by pointer gets a theorem when the generator
+can relate the struct: from clang's layout of the C struct and the Aeneas
+definition of the Rust struct, it writes `Rel_<tag>`, one fact for each
+member whose C type and Rust field type it knows (integers, `_Bool`
+bit-fields, `char *` as a byte vector or an optional one, `unsigned char *`
+as a byte vector, and function pointers as the port's `*Fn` enums). The
+relation's doc names the members it leaves out; a theorem holds whatever
+the C side keeps there. A function that only reads the struct is stated
+with the memory unchanged; one whose Rust side returns the struct with its
+result, with the memory unchanged but for the struct's bytes and the struct
+still related afterwards.
 
 ## Setting up
 

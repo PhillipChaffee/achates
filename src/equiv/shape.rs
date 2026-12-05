@@ -393,7 +393,10 @@ fn result_text(result: Res, back: Option<&Param<'_>>) -> (String, String) {
             ),
             format!("{kind} result, struct given back"),
         ),
-        _ => (format!("Equiv.Unchanged m m' ∧ {rel}"), format!("{kind} result")),
+        _ => (
+            format!("Equiv.Unchanged m m' ∧ {rel}"),
+            format!("{kind} result"),
+        ),
     }
 }
 
@@ -470,7 +473,11 @@ mod tests {
 
     #[test]
     fn a_struct_pointer_read_and_given_back() {
-        let c = def("C.f", &[("fuel", "Nat"), ("p", "Ptr"), ("x", "I64")], "M I32");
+        let c = def(
+            "C.f",
+            &[("fuel", "Nat"), ("p", "Ptr"), ("x", "I64")],
+            "M I32",
+        );
         let proto = Proto {
             params: vec!["ptr<struct s>".into(), "long:i64".into()],
             ret: "int:i32".into(),
@@ -482,7 +489,10 @@ mod tests {
         ));
         assert!(st.text.contains("Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)"));
         assert!(st.text.contains("(R.f v_p (Equiv.i64 x))"));
-        assert_eq!(st.shape, "scalar and struct pointer arguments, scalar result");
+        assert_eq!(
+            st.shape,
+            "scalar and struct pointer arguments, scalar result"
+        );
         assert_eq!(st.relations, ["Equiv.KGen.Rel_s"]);
         assert_eq!(st.passed[0].1, Passed::Struct);
         let back = def(

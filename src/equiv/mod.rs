@@ -168,10 +168,12 @@ fn c_side(entries: &[&Entry]) -> Result<(Protos, BTreeMap<String, Record>)> {
                 .next()
                 .unwrap_or(&f.def_file)
                 .to_owned();
-            let proto = protos.entry((base, f.name.clone())).or_insert_with(|| Proto {
-                params: f.params.iter().map(|p| p.ty.to_string()).collect(),
-                ret: f.ret.to_string(),
-            });
+            let proto = protos
+                .entry((base, f.name.clone()))
+                .or_insert_with(|| Proto {
+                    params: f.params.iter().map(|p| p.ty.to_string()).collect(),
+                    ret: f.ret.to_string(),
+                });
             tags.extend(
                 proto
                     .params

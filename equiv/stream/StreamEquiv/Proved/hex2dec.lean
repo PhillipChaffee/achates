@@ -4,6 +4,7 @@ import Equiv.Tables
 import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
+import Equiv.Struct
 import Misc
 import MiscRec
 import Stream

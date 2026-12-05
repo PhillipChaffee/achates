@@ -83,13 +83,7 @@ impl Sides {
         status: &[Value],
     ) -> Result<Self> {
         let r_defs = defs_of(std::slice::from_ref(&opts.rust_lean))?;
-        let project = Project::derive(
-            status,
-            &r_defs,
-            &opts.rust_lean,
-            &opts.lake_dir,
-            &opts.out,
-        )?;
+        let project = Project::derive(status, &r_defs, &opts.rust_lean, &opts.lake_dir, &opts.out)?;
         let mut c_files = Vec::new();
         lean_files(&project.c_dir(&opts.c_project), &mut c_files)?;
         let proved = if opts.no_cache {
@@ -188,7 +182,10 @@ impl Sides {
         if self.relations.is_empty() {
             return None;
         }
-        let imports = ["Equiv.Struct".to_owned(), self.project.rust_library().to_owned()];
+        let imports = [
+            "Equiv.Struct".to_owned(),
+            self.project.rust_library().to_owned(),
+        ];
         Some(structs::module(
             &imports,
             &self.project.namespace(),
@@ -507,6 +504,33 @@ impl Sides {
         }
     }
 
+    /// What a theorem with struct arguments needs: their `relations`, and
+    /// the maps of function pointers the relations use, unfolded by the
+    /// struct tier; the module of the relations imported; and its text in
+    /// the theorem's sources.
+    fn add_relations(
+        &self,
+        relations: &[String],
+        unfold: &mut Vec<String>,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        let Some(text) = self.structs_text() else {
+            return;
+        };
+        let ns = self.project.namespace();
+        let maps: BTreeSet<String> = self
+            .relations
+            .iter()
+            .flat_map(|r| r.maps.keys())
+            .map(|m| format!("{ns}.{m}"))
+            .collect();
+        unfold.extend(relations.iter().cloned());
+        unfold.extend(maps);
+        imports.insert(self.project.structs_module());
+        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    }
+
     /// The row of one `status.json` entry, and its goal if a template applies.
     pub(super) fn pair(&self, e: &Value) -> (Row, Option<(Goal, Reach)>) {
         let get = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
@@ -569,17 +593,7 @@ impl Sides {
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
         let with_struct = !st.relations.is_empty();
-        reach.args = if with_struct {
-            Args::Struct
-        } else if st.bstr_arg {
-            Args::Bstrs
-        } else if st.cstr_arg {
-            Args::CStrings
-        } else if st.byte_arg {
-            Args::Byte
-        } else {
-            Args::Scalars
-        };
+        reach.args = args_of(&st);
         row.shape = Some(st.shape);
         row.preconditions = st.preconditions;
         // The loop and callee scripts take no struct apart.
@@ -596,20 +610,8 @@ impl Sides {
             }
             None => (None, BTreeSet::new(), sources),
         };
-        if let (true, Some(text)) = (with_struct, self.structs_text()) {
-            // The relations, and the maps of function pointers they use,
-            // are unfolded by the struct tier.
-            let ns = self.project.namespace();
-            let maps: BTreeSet<String> = self
-                .relations
-                .iter()
-                .flat_map(|r| r.maps.keys())
-                .map(|m| format!("{ns}.{m}"))
-                .collect();
-            unfold.extend(st.relations.iter().cloned());
-            unfold.extend(maps);
-            imports.insert(self.project.structs_module());
-            sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        if with_struct {
+            self.add_relations(&st.relations, &mut unfold, &mut imports, &mut sources);
         }
         let transport = self.transport(&lean_name, &rust).map(|(t, p)| {
             imports.insert(p.module.clone());
@@ -627,6 +629,22 @@ impl Sides {
             imports: imports.into_iter().collect(),
         };
         (row, Some((goal, reach)))
+    }
+}
+
+/// The kind of arguments a theorem takes, which the tier it starts at
+/// depends on.
+fn args_of(st: &shape::Statement) -> Args {
+    if !st.relations.is_empty() {
+        Args::Struct
+    } else if st.bstr_arg {
+        Args::Bstrs
+    } else if st.cstr_arg {
+        Args::CStrings
+    } else if st.byte_arg {
+        Args::Byte
+    } else {
+        Args::Scalars
     }
 }
 

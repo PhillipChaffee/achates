@@ -1,78 +1,107 @@
 {
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
+    "bs_get_size": {
+      "key": "c7769a951423d952549e24e311c3e4bb73c284eacdbdd829971aa211239b739a",
+      "proved": null,
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 230124,
+          "seconds": 13.9,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n"
+        }
+      ]
+    },
+    "bs_seek": {
+      "key": "1889419737b901a73b98e6923b43da11efda561acc8b59b7c9aec96d9a5f3371",
+      "proved": null,
+      "reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.bs_seek' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 608525,
+          "seconds": 31.5,
+          "result": "axioms not Lean's own: 'Equiv.StreamGen.bs_seek' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+        }
+      ]
+    },
     "bstr0": {
-      "key": "a21bcde346e912810598431a38fcf95ac948a46bd33adb7e724fb3dd88185016",
+      "key": "1f7e9596c68c67239de89be3ecd3a100888db2115c9f885fa733a3dee515baa8",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 57,
-          "seconds": 2.2,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr0' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_cut": {
-      "key": "6a73e2e5838c0c87072cecc266df57826f54cc492d3e1d4bb2d8dfdd80034fe6",
+      "key": "d4e2879c9c0ac07d8de258030049891d0c78e2e0e60a419ed69432949129e90b",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 59,
-          "seconds": 2.1,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_startswith": {
-      "key": "32515807499c494276cbdbc8d5d74b93c3bfa9853a0283e5820d7f5788ca99cb",
+      "key": "09f8e1ddeab3af421e654df17c08997af27f39346a51da3c955e45786c4d4ba9",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 70,
-          "seconds": 2.3,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr_startswith' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_startswith0": {
-      "key": "1b09697967226b7ff7430a3bfdb8438c4710076f11dd1477bc5aec223980d76c",
+      "key": "4cd1f02a69d4257d43ce0fb0e1bc7e558d4401c7fcadb76f2ec939df29c8d761",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 77,
-          "seconds": 2.1,
+          "seconds": 2.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr_startswith0' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "check_origin": {
-      "key": "7ef1a4e84ae2efcbda9874287d977f61b83f3bc26ce7d3f594ef36b071cf55e0",
+      "key": "455a116ff6653f83c859404ab18a9114ed85b592045993e61b15175775749180",
       "proved": 1,
       "tries": [
         {
           "tier": 1,
           "budget": 8000000,
           "heartbeats": 174038,
-          "seconds": 10.8,
+          "seconds": 10.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.check_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "combine_origin": {
-      "key": "9b5dc284f6d3e32b2ed527d6880e5c84e2953c7033fdcfebf44f52ddd2b50748",
+      "key": "c3881a78c182a61f1713e0e980422231533533f20e091bdf2266879ec5f8fb97",
       "proved": 1,
       "tries": [
         {
@@ -86,18 +115,76 @@
       "axioms": "'Equiv.StreamGen.combine_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "hex2dec": {
-      "key": "8e09e99edf071698c1413e1fd4b010583480e1082eebfb315bc01f762008f1a4",
+      "key": "a3eec8ac08d6dfde810a59f0e8d98ec843f7781019dcd9f7fc5e8178d659e6c8",
       "proved": 7,
       "tries": [
         {
           "tier": 7,
           "budget": 4000000,
           "heartbeats": 36417,
-          "seconds": 4.6,
+          "seconds": 4.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.hex2dec' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "open_s": {
+      "key": "1f9bc42b1b32aea54a316ba7f76aa7494dd054d055ef019f6d5b7fce2e9898bf",
+      "proved": null,
+      "reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.open_s' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 608412,
+          "seconds": 30.3,
+          "result": "axioms not Lean's own: 'Equiv.StreamGen.open_s' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+        }
+      ]
+    },
+    "stream_cb_seek": {
+      "key": "db2b291e1846baf8e30a5852044dc3f2fe08e3bc4397afccf717ed9e42c1e404",
+      "proved": null,
+      "reason": "Aeneas axiom reached",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 345783,
+          "seconds": 17.9,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n"
+        }
+      ]
+    },
+    "stream_concat_get_size": {
+      "key": "94b868dd4e10fa85c228154e8377a6195ddf12cbeb8a320589316673a4e15bf2",
+      "proved": null,
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 228007,
+          "seconds": 12.8,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n"
+        }
+      ]
+    },
+    "stream_tell": {
+      "key": "59f32619e713d527723aef8ca84a5557f34dd6f6d9662d8d9dadb6034877cc9c",
+      "proved": null,
+      "reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.stream_tell' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 100436,
+          "seconds": 6.9,
+          "result": "axioms not Lean's own: 'Equiv.StreamGen.stream_tell' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+        }
+      ]
     }
   }
 }

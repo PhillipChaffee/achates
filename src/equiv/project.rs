@@ -454,7 +454,13 @@ mod tests {
         let r = defs(
             "namespace rmpv_misc\n\ndef bstr.bstr0 (s : Slice Std.U8) : Result Std.U8 := do\n  ok 0#u8\n\nend rmpv_misc\n",
         );
-        let p = Project::derive(&status, &r, Path::new("x/MiscRec/RmpvMisc.lean"), &dir, &dir)?;
+        let p = Project::derive(
+            &status,
+            &r,
+            Path::new("x/MiscRec/RmpvMisc.lean"),
+            &dir,
+            &dir,
+        )?;
         assert_eq!(
             (p.c_root.as_str(), p.r_root.as_str()),
             ("Misc", "rmpv_misc")
@@ -569,8 +575,12 @@ mod tests {
         // Another crate's function, and a theorem that assumes the static
         // objects, have none.
         assert!(
-            p.counterpart(&proofs, "Stream.Misc.Bstr_h.bstr_cut", "rmpv_misc.bstr.bstr_cut")
-                .is_none()
+            p.counterpart(
+                &proofs,
+                "Stream.Misc.Bstr_h.bstr_cut",
+                "rmpv_misc.bstr.bstr_cut"
+            )
+            .is_none()
         );
         assert!(
             p.counterpart(

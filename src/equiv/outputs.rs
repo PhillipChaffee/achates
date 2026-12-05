@@ -114,9 +114,11 @@ fn write_proved(project: &Project, modules: &[(String, String)]) -> Result<()> {
     for e in crate::fsx::read_dir(&dir)? {
         let path = e?.path();
         let stale = path.extension().is_some_and(|x| x == "lean")
-            && path
-                .file_stem()
-                .is_none_or(|n| !modules.iter().any(|(m, _)| n.to_string_lossy() == m.as_str()));
+            && path.file_stem().is_none_or(|n| {
+                !modules
+                    .iter()
+                    .any(|(m, _)| n.to_string_lossy() == m.as_str())
+            });
         if stale {
             std::fs::remove_file(path)?;
         }
@@ -229,12 +231,10 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
     );
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for r in rows {
-        let key = r.shape.as_ref().map_or_else(
-            || {
-                reason(&r.status)
-            },
-            |sh| format!("generated: {sh}"),
-        );
+        let key = r
+            .shape
+            .as_ref()
+            .map_or_else(|| reason(&r.status), |sh| format!("generated: {sh}"));
         *by.entry(key).or_default() += 1;
     }
     for (k, n) in &by {

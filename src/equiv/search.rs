@@ -335,16 +335,7 @@ pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
         return n;
     }
     if tier == TRANSPORT || tier == ENUM {
-        let args = if tier == ENUM && r.args == Args::Byte {
-            Args::Scalars
-        } else {
-            r.args
-        };
-        return Next::Tier(predict(&Reach {
-            proved_by: None,
-            args,
-            ..r.clone()
-        }));
+        return after_shortcut(tier, r);
     }
     if let Some(n) = final_stop(tier, failure, r) {
         return n;
@@ -361,30 +352,55 @@ pub(crate) fn decide(tier: usize, failure: &Failure, r: &Reach) -> Next {
         };
     }
     if tier == TIER3 {
-        return match failure {
-            Failure::Budget { .. } => stop(BUDGET),
-            Failure::Script(line) => {
-                Next::Stop(format!("tier {tier}'s script does not apply: {line}"))
-            }
-            _ if r.reads_statics => stop(STATICS),
-            _ => stop(MEMORY),
-        };
+        return tier3_stop(failure, r);
     }
     if r.reads_statics || residual.is_some_and(|res| res.statics) {
         return stop(STATICS);
     }
     if tier == MERGED {
-        return match failure {
-            Failure::Budget { .. } => stop(BUDGET),
-            Failure::Script(line) => Next::Stop(format!("tier 2m's script does not apply: {line}")),
-            Failure::Unsolved(res) if res.memory == Left::CString || r.args == Args::CStrings => {
-                stop(CSTR)
-            }
-            Failure::Unsolved(res) if res.memory != Left::Nothing => stop(MEMORY),
-            _ => stop(ARITH),
-        };
+        return merged_stop(failure, r);
     }
     climb(tier, failure, r)
+}
+
+/// After the transport or the enumeration tier: the tier the theorem's
+/// shape predicts without them (an 8-bit argument counts as a scalar).
+fn after_shortcut(tier: usize, r: &Reach) -> Next {
+    let args = if tier == ENUM && r.args == Args::Byte {
+        Args::Scalars
+    } else {
+        r.args
+    };
+    Next::Tier(predict(&Reach {
+        proved_by: None,
+        args,
+        ..r.clone()
+    }))
+}
+
+/// Why tier 3, the last tier for a Rust recursion, left the theorem open.
+fn tier3_stop(failure: &Failure, r: &Reach) -> Next {
+    match failure {
+        Failure::Budget { .. } => stop(BUDGET),
+        Failure::Script(line) => {
+            Next::Stop(format!("tier {TIER3}'s script does not apply: {line}"))
+        }
+        _ if r.reads_statics => stop(STATICS),
+        _ => stop(MEMORY),
+    }
+}
+
+/// Why tier 2m, the last of the memory tiers, left the theorem open.
+fn merged_stop(failure: &Failure, r: &Reach) -> Next {
+    match failure {
+        Failure::Budget { .. } => stop(BUDGET),
+        Failure::Script(line) => Next::Stop(format!("tier 2m's script does not apply: {line}")),
+        Failure::Unsolved(res) if res.memory == Left::CString || r.args == Args::CStrings => {
+            stop(CSTR)
+        }
+        Failure::Unsolved(res) if res.memory != Left::Nothing => stop(MEMORY),
+        _ => stop(ARITH),
+    }
 }
 
 fn stop(s: &str) -> Next {
@@ -592,16 +608,16 @@ mod tests {
             ..bstr()
         };
         assert_eq!(decide(TRANSPORT, &script, &moved(bstr())), Next::Tier(2));
-        assert_eq!(decide(TRANSPORT, &script, &moved(template)), Next::Tier(LOOP));
+        assert_eq!(
+            decide(TRANSPORT, &script, &moved(template)),
+            Next::Tier(LOOP)
+        );
         let byte = Reach {
             args: Args::Byte,
             ..scalar(true)
         };
         assert_eq!(decide(ENUM, &script, &byte), Next::Tier(1));
-        assert_eq!(
-            decide(TRANSPORT, &script, &moved(byte)),
-            Next::Tier(ENUM)
-        );
+        assert_eq!(decide(TRANSPORT, &script, &moved(byte)), Next::Tier(ENUM));
         // What no tier could change still stops.
         let stopped = Failure::Stopped("killed".into());
         assert_eq!(

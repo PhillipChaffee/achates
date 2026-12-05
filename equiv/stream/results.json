@@ -263,7 +263,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.2,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -289,7 +289,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -399,7 +399,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 36417,
-        "seconds": 4.6,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
@@ -495,7 +495,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174038,
-        "seconds": 10.8,
+        "seconds": 10.4,
         "result": "proved"
       }
     ],
@@ -505,7 +505,7 @@
     "c": "ring_copy",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.ring_copy",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
+    "status": "no template yet: argument `ptr<void>` ↔ `Slice Std.U8`",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -817,7 +817,7 @@
     "c": "stream_seek_unbuffered",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_seek_unbuffered",
-    "status": "not generated: the C side is not emitted",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -836,7 +836,7 @@
     "c": "stream_seek",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_seek",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -855,7 +855,7 @@
     "c": "stream_seek_skip",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_seek_skip",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -924,7 +924,7 @@
     "c": "stream_skip_bom",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_skip_bom",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -944,7 +944,7 @@
     "c": "stream_read_complete",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_complete",
-    "status": "not generated: the C side is not emitted",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -963,10 +963,11 @@
     "c": "stream_read_file",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close, mp_cancel_test, mp_log_new, mp_msg, stream_read_complete)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.s_close, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.s_close, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
+      "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": true,
@@ -981,10 +982,11 @@
     "c": "stream_read_file2",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file2",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.s_close, Stream.Stream_lavf_c.close_f, Stream.Stream_slice_c.s_close, mp_cancel_test, mp_log_new, mp_msg, stream_read_complete)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.s_close, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.s_close, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.s_close, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.s_close, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
+      "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": true,
@@ -1075,7 +1077,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -1104,7 +1106,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.3,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -1114,16 +1116,26 @@
     "c": "stream_tell",
     "file": "../.mpv/stream/stream.h",
     "rust": "rmpv_stream.stream.stream_tell",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.stream_tell' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
+    "first_error": "",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 100436,
+        "seconds": 6.9,
+        "result": "axioms not Lean's own: 'Equiv.StreamGen.stream_tell' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+      }
+    ],
     "cached": false
   },
   {
@@ -1320,7 +1332,7 @@
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.fill_buffer",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
+    "status": "no template yet: argument `ptr<void>` ↔ `Slice Std.U8`",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1338,18 +1350,28 @@
     "c": "seek",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.seek",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [
       "rmpv_stream.client.seek_fn"
     ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "Aeneas axiom reached",
+    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 345783,
+        "seconds": 17.9,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -1409,7 +1431,7 @@
     "c": "fill_buffer",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.fill_buffer",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1428,7 +1450,7 @@
     "c": "seek",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.seek",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1447,16 +1469,26 @@
     "c": "get_size",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.get_size",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 228007,
+        "seconds": 12.8,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -2080,16 +2112,26 @@
     "c": "open_s",
     "file": "../.mpv/stream/stream_null.c",
     "rust": "rmpv_stream.stream_null.open_s",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.open_s' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
+    "first_error": "",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 608412,
+        "seconds": 30.3,
+        "result": "axioms not Lean's own: 'Equiv.StreamGen.open_s' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+      }
+    ],
     "cached": false
   },
   {
@@ -2115,7 +2157,7 @@
     "c": "seek",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.seek",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.seek, mp_cancel_test, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2188,7 +2230,7 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.open2",
-    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_create_instance, Stream.Stream_c.stream_seek_unbuffered, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.s_close, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.s_close, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.s_close, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.parse_slice_range, Stream.Stream_slice_c.s_close, Stream.Stream_slice_c.seek, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2)",
+    "status": "not generated: the C side takes external functions as parameters (Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream_aes_ctr_c.get_size, Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream_aes_ctr_c.s_close, Stream.Stream_aes_ctr_c.seek, Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream_bstr_c.bs_get_size, Stream.Stream_bstr_c.bs_seek, Stream.Stream_c.stream_create_instance, Stream.Stream_cb_c.fill_buffer, Stream.Stream_cb_c.get_size, Stream.Stream_cb_c.s_close, Stream.Stream_cb_c.seek, Stream.Stream_concat_c.fill_buffer, Stream.Stream_concat_c.get_size, Stream.Stream_concat_c.s_close, Stream.Stream_concat_c.seek, Stream.Stream_file_c.fill_buffer, Stream.Stream_file_c.get_size, Stream.Stream_file_c.s_close, Stream.Stream_file_c.seek, Stream.Stream_file_c.write_buffer, Stream.Stream_lavf_c.close_f, Stream.Stream_lavf_c.fill_buffer, Stream.Stream_lavf_c.get_size, Stream.Stream_lavf_c.seek, Stream.Stream_lavf_c.write_buffer, Stream.Stream_slice_c.fill_buffer, Stream.Stream_slice_c.get_size, Stream.Stream_slice_c.parse_slice_range, Stream.Stream_slice_c.s_close, Stream.Stream_slice_c.seek, mp_cancel_test, mp_log_new, mp_msg, mp_round_next_power_of_2)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2207,7 +2249,7 @@
     "c": "bs_fill_buffer",
     "file": "../.mpv/stream/stream_bstr.c",
     "rust": "rmpv_stream.stream_bstr.bs_fill_buffer",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
+    "status": "no template yet: argument `ptr<void>` ↔ `Slice Std.U8`",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -2223,39 +2265,59 @@
     "c": "bs_seek",
     "file": "../.mpv/stream/stream_bstr.c",
     "rust": "rmpv_stream.stream_bstr.bs_seek",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "no error, but the theorem's axioms are not Lean's own (or were never reported): 'Equiv.StreamGen.bs_seek' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]",
+    "first_error": "",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 608525,
+        "seconds": 31.5,
+        "result": "axioms not Lean's own: 'Equiv.StreamGen.bs_seek' depends on axioms: [propext,\n Classical.choice,\n Quot.sound,\n rmpv_stream.cancel.Cancel,\n rmpv_stream.client.StreamCbInfo,\n rmpv_stream.global.MpvGlobal,\n rmpv_stream.msg.MpLog]"
+      }
+    ],
     "cached": false
   },
   {
     "c": "bs_get_size",
     "file": "../.mpv/stream/stream_bstr.c",
     "rust": "rmpv_stream.stream_bstr.bs_get_size",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase h_1\nm : Achates.Mem\ns : Achates.Ptr\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝³⁰ : Achates.Ptr\nleft✝³² : StateT.run (s.add 1 8) m = Except.ok (w✝³⁰, m)\nright✝³⁰ :\n  StateT.run (Achates.Mem.load Achates.Ptr w✝³⁰) m =\n    Except.ok\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 230124,
+        "seconds": 13.9,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "stream_bstr_open2",
     "file": "../.mpv/stream/stream_bstr.c",
     "rust": "rmpv_stream.stream_bstr.stream_bstr_open2",
-    "status": "no template yet: argument `ptr<struct stream>` ↔ `stream_h.Stream`",
+    "status": "no template yet: argument `struct bstr` ↔ `alloc.vec.Vec Std.U8`",
     "shape": null,
     "preconditions": [],
     "assumptions": [

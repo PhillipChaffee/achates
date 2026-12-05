@@ -13,12 +13,12 @@ theorems for every `Adjacency` (the C side compares pointers the layout may make
     6  generated: scalar arguments, truth value result
     6  no template yet: allocation: the C side takes a talloc parent or a logger
     1  no template yet: argument `const ptr<unsigned long:u64>` ↔ `Std.U64`
-    1  no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`
+    1  no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
     1  no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
-    4  no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`
-    1  no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`
-    1  no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`
-   11  no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
+    4  no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
+    1  no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+    1  no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v`
+   11  no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
     2  no template yet: parameter lists differ: C has 1, Rust has 2
     1  no template yet: parameter lists differ: C has 2, Rust has 3
     2  no template yet: parameter lists differ: C has 3, Rust has 2
@@ -36,6 +36,7 @@ proved at loop: 9
 proved at tier 2m: 1
 proved at enum: 8
 proved at transport: 0
+proved at struct: 0
 outcomes from the cache, not run again: 36
 tries this run: 0 (0 theorems with one, 0 with two)
 
@@ -55,8 +56,8 @@ bstrtoll -> rmpv_misc.bstr.bstrtoll: not generated: the C side takes external fu
 bstrtod -> -: not matched: no `rmpv_misc.bstr.bstrtod` in the Aeneas output
 bstr_splitchar -> rmpv_misc.bstr.bstr_splitchar: no template yet: parameter lists differ: C has 3, Rust has 2
 bstr_strip_linebreaks -> rmpv_misc.bstr.bstr_strip_linebreaks: generated, proved at loop, 1 try (loop), cached
-bstr_eatstart -> rmpv_misc.bstr.bstr_eatstart: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`
-bstr_eatend -> rmpv_misc.bstr.bstr_eatend: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`
+bstr_eatstart -> rmpv_misc.bstr.bstr_eatstart: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
+bstr_eatend -> rmpv_misc.bstr.bstr_eatend: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 bstr_lower -> rmpv_misc.bstr.bstr_lower: no template yet: result `void` ↔ `Slice Std.U8`
 bstr_sscanf -> -: not matched: no `rmpv_misc.bstr.bstr_sscanf` in the Aeneas output
 bstr_parse_utf8_code_length -> rmpv_misc.bstr.bstr_parse_utf8_code_length: not generated: the C side takes external functions as parameters (mp_log2)
@@ -99,7 +100,7 @@ ucdGraphemeDone -> rmpv_misc.codepoint_width.ucd_grapheme_done: generated, prove
 ucdToCharacterWidth -> rmpv_misc.codepoint_width.ucd_to_character_width: generated, proved at tier 1, 1 try (tier 1), cached
 is_valid_partial_sequence -> rmpv_misc.codepoint_width.is_valid_partial_sequence: generated, proved at tier 2, 1 try (tier 2), cached
 term_disp_width -> rmpv_misc.codepoint_width.term_disp_width: not generated: the C side takes external functions as parameters (mp_log2)
-bstr_eatstart0 -> rmpv_misc.bstr.bstr_eatstart0: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`
+bstr_eatstart0 -> rmpv_misc.bstr.bstr_eatstart0: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 queue_dtor -> -: not matched: no `rmpv_misc.dispatch.queue_dtor` in the Aeneas output
 mp_dispatch_create -> -: not matched: no `rmpv_misc.dispatch.mp_dispatch_create` in the Aeneas output
 mp_dispatch_set_wakeup_fn -> -: not matched: no `rmpv_misc.dispatch.mp_dispatch_set_wakeup_fn` in the Aeneas output
@@ -134,7 +135,7 @@ read_str -> rmpv_misc.json.read_str: not generated: the C side takes external fu
 read_sub -> rmpv_misc.json.read_sub: not generated: the C side takes external functions as parameters (__errno_location, mp_append_escaped_string, strtod, strtoll)
 json_parse -> rmpv_misc.json.json_parse: not generated: the C side takes external functions as parameters (__errno_location, mp_append_escaped_string, strtod, strtoll)
 write_json_str -> rmpv_misc.json.write_json_str: not generated: the C side takes external functions as parameters (vsnprintf)
-add_indent -> rmpv_misc.json.add_indent: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`
+add_indent -> rmpv_misc.json.add_indent: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
 json_append -> rmpv_misc.json.json_append: not generated: the C side takes external functions as parameters (vsnprintf)
 json_append_str -> rmpv_misc.json.json_append_str: not generated: the C side takes external functions as parameters (vsnprintf)
 json_write -> rmpv_misc.json.json_write: not generated: the C side takes external functions as parameters (vsnprintf)
@@ -149,19 +150,19 @@ mp_match_lang -> rmpv_misc.language.mp_match_lang: not generated: the C side tak
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: not generated: the C side takes external functions as parameters (memrchr, strncasecmp)
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
-node_init -> rmpv_misc.node.node_init: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_array_add -> rmpv_misc.node.node_array_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_add -> rmpv_misc.node.node_map_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_add_string -> rmpv_misc.node.node_map_add_string: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_add_double -> rmpv_misc.node.node_map_add_double: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_add_flag -> rmpv_misc.node.node_map_add_flag: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_get -> rmpv_misc.node.node_map_get: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
-node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`
+node_init -> rmpv_misc.node.node_init: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_array_add -> rmpv_misc.node.node_array_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add -> rmpv_misc.node.node_map_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_string -> rmpv_misc.node.node_map_add_string: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_double -> rmpv_misc.node.node_map_add_double: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_flag -> rmpv_misc.node.node_map_add_flag: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_get -> rmpv_misc.node.node_map_get: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 equal_mpv_value -> rmpv_misc.node.equal_mpv_value: no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
-equal_mpv_node -> rmpv_misc.node.equal_mpv_node: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`
+equal_mpv_node -> rmpv_misc.node.equal_mpv_node: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2), cached
 bstrto0 -> rmpv_misc.bstr.bstrto0: no template yet: allocation: the C side takes a talloc parent or a logger
@@ -180,13 +181,13 @@ mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: not generated: the 
 mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: not generated: the C side takes external functions as parameters (stat)
 mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: not generated: the C side takes external functions as parameters (stat)
 mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
-mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`
+mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: not generated: the C side takes external functions as parameters (mkdir, stat)
 bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop), cached
 rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1), cached
 splitmix64 -> rmpv_misc.random.splitmix64: no template yet: argument `const ptr<unsigned long:u64>` ↔ `Std.U64`
 mp_rand_seed -> rmpv_misc.random.mp_rand_seed: not generated: the C side takes external functions as parameters (av_random_bytes, mp_raw_time_ns)
-mp_rand_next -> rmpv_misc.random.mp_rand_next: no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`
+mp_rand_next -> rmpv_misc.random.mp_rand_next: no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v` (`array<unsigned long:u64; 4>` ↔ `Array Std.U64 4#usize`)
 mp_rand_next_double -> -: not matched: no `rmpv_misc.random.mp_rand_next_double` in the Aeneas output
 mp_rand_in_range32 -> rmpv_misc.random.mp_rand_in_range32: not generated: the C side takes external functions as parameters (mp_round_next_power_of_2)
 mp_rendezvous -> -: not matched: no `rmpv_misc.rendezvous.mp_rendezvous` in the Aeneas output

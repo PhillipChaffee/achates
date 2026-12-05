@@ -7,14 +7,16 @@ it without a person, and count.
 
 ```sh
 make equiv         # regenerate the statements, search, build (about 20 min from an empty cache, 20 s with nothing changed)
-make equiv-build   # only check the committed proofs and their axioms (about 6 min when Proved.lean changed)
+make equiv-stream  # the same for mpv's stream/ into equiv/stream (about 3 min from an empty cache); run make equiv first
+make equiv-build   # only check the committed proofs and their axioms (about 15 min when every module changed)
 ```
 
 | Path | Content |
 | --- | --- |
 | `src/equiv/` | `achates equiv`: name mapping, templates, the search (`search.rs`), the worker pool (`prove.rs`), the cache (`cache.rs`) |
 | `equiv/` | The bridge Lake project (`equiv/README.md`): both sides, the correspondence library, the tier scripts and lemmas |
-| `equiv/Equiv/Proved.lean` | Generated: the theorems some tier proved, each with that tier's script and budget, then a check of each proof's axioms. Built by `make equiv-build`. |
+| `equiv/Equiv/Proved/`, `equiv/Equiv/Proved.lean` | Generated: one module for each theorem some tier proved, with that tier's script and budget, then a check of the proof's axioms; `Proved.lean` imports them all. Built by `make equiv-build`. |
+| `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/` and its struct relations in `StreamEquiv/Structs.lean` |
 | `equiv/open/Open.lean` | Generated, not built: every open theorem, stated, with the script of its last try and that try's first error |
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 174 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
@@ -57,8 +59,9 @@ What made the difference, in the order it was added:
 * **Callee theorems as steps** (`call_step`, `calls_run`,
   `src/equiv/calls.rs`): a caller does not unfold a proved callee. Each
   callee theorem is written before the main one as
-  `<main>.callee_<callee>`, so `Proved.lean` holds 57 theorems: 36 main
-  ones, each with an axiom check, and 21 callee copies. A theorem's
+  `<main>.callee_<callee>`, so the 36 modules of `Equiv/Proved/` hold 53
+  theorems: 36 main ones, each with an axiom check, and 17 callee copies.
+  A theorem's
   reported heartbeats are the sum over these, checked against the tier's
   budget.
 * **The C model:** `Ptr.diff` is `ub` when the difference does not fit
@@ -73,6 +76,93 @@ Not covered: the paired functions with no theorem template (52 of them
 take an external function as a parameter). 36 is the number generated, not
 the number of functions in `misc/`. Notes for whoever continues are in
 `docs/equiv-handoff.md`.
+
+## stream/, and theorems about a struct in memory
+
+`make equiv-stream` runs the same generator on mpv's `stream/`
+(`pilot/stream`) and its port (`rmpv_stream`) in the same bridge project.
+The names it needs (roots, libraries, namespace) come from the selection.
+A `stream/` theorem about a function `misc/` already proved (the port's
+copy of `bstr_cut`) is proved by that theorem (the transport tier).
+
+| `stream/` | Functions |
+| --- | ---: |
+| C functions (selection and header helpers) | 126 |
+| paired with a Rust function | 71 |
+| theorems generated | 13 |
+| proved | 7 |
+| open: no error, but axioms of the Rust struct (below) | 3 |
+| open: reads a member the relation leaves out | 2 |
+| open: the Rust side calls an Aeneas axiom (`client.seek_fn`) | 1 |
+| no template yet: allocation (talloc parent or logger) | 4 |
+| no template yet: argument `ptr<void>` ↔ `Slice Std.U8` | 3 |
+| no template yet: argument `struct bstr` ↔ `alloc.vec.Vec Std.U8` | 1 |
+| no template yet: result `void` ↔ `Slice Std.U8` | 1 |
+| not generated: the C side is not emitted | 2 |
+| not generated: the C side takes external functions as parameters | 47 |
+| not matched: the naming rule gives another file's function | 16 |
+| not matched: no function of that name in the Aeneas output | 39 |
+
+Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
+1), and `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`
+(transport). `misc/` is unchanged: 36 of 36. Its `mp_rand_next` takes a
+`struct mp_rand_state` whose only member is an array, which the relations
+do not cover, so it gets no theorem.
+
+**The relation.** For each struct a paired function takes by pointer, the
+generator writes `Rel_<tag>` (`equiv/stream/StreamEquiv/Structs.lean`)
+from clang's layout of the C struct and the Aeneas definition of the Rust
+struct, with nothing written by hand. It is a conjunction of one fact per
+member, each saying what the C side reads at the member's place (the
+predicates are in `equiv/Equiv/Struct.lean`):
+
+| C member | Rust field | Fact |
+| --- | --- | --- |
+| integer | the same `Std` integer | `FieldIs`: the load at the member's offset gives the field's bits |
+| `_Bool` bit-field | `Bool` | `BitsAre`: the bits clang gives it hold 0 or 1 |
+| `char *` | `Vec U8`, `Option (Vec U8)` | `CStrField`, `OptCStrField`: a C string of the vector's bytes, or NULL for `none` |
+| `unsigned char *` | `Vec U8` | `BytesField`: the pointer reaches the vector's bytes, all written |
+| function pointer | a `*Fn` enum of the port | `FieldIs` of the C function the variant stands for: the C function paired with the Rust function the port's dispatcher calls for it, NULL for `Null` |
+
+`Rel_stream` relates 33 of `struct stream`'s 40 members. It leaves out
+`info`, `get_size` and `close` (a variant whose Rust function has no
+paired C function), `priv` (`void *` against the port's `Priv` enum of
+backend states), and `log`, `global`, `cancel` (opaque on the Rust side).
+Its doc lists them; a theorem holds whatever the C side keeps there.
+
+**The templates.**
+
+| Shape | Theorem |
+| --- | --- |
+| The function only reads the struct (`stream_tell`) | If the struct at `s` is related to `v` and the other arguments are equal, the C result `r` and the Rust result `y` agree (`y = i64 r`), and the memory is unchanged |
+| The Rust side returns the struct with its result (`bs_seek`, `open_s`) | The same, except the memory may differ in the struct's bytes (`UnchangedBut m m' s 224`), and the struct the port returns is related to the C struct after the call |
+
+What they do not claim: anything about a member the relation leaves out
+(the C function may read or, in the second shape, write it); anything about
+a struct whose buffer has bytes never written (`BytesField` needs every
+byte written, so the hypothesis is false there); anything about callbacks,
+since a function that calls one takes an external function and gets no
+theorem.
+
+**Checked against the compiled C.** `docs/research/struct-check/stream_layout.c`,
+built with mpv's flags, prints the offset of 26 members and the bit of
+each of the 10 bit-fields: they are the places `Rel_stream` reads (23 of
+the offsets and all 10 bits), and the size is 224. `stream_tell` on two concrete structs
+gives 993 (`pos` 1000, `buf_cur` 3, `buf_end` 10) and -3999999995 (`pos`
+5, `buf_end` 4000000000) in the compiled C and in the C model run on the
+same bytes. `bs_seek` and `open_s` are `return 1` in both languages.
+
+**Why three theorems that check do not count.** `stream_tell`, `bs_seek`
+and `open_s` check with no error under the struct tier. Their axioms are
+Lean's three and also `rmpv_stream.msg.MpLog`, `global.MpvGlobal`,
+`cancel.Cancel` and `client.StreamCbInfo`: the opaque types Aeneas declares
+as `axiom` for the Rust struct's `log`, `global` and `cancel` members and
+inside its `priv` (the callback backend's state).
+`#print axioms rmpv_stream.stream_h.Stream` lists the same four, so they
+come from the statement, not the proof. The rule (Lean's own axioms only)
+counts them as open. Two ways out, both outside this generator: rmpv
+defines those types, or the rule also admits the axioms the Rust
+definitions already depend on (never `sorryAx`). That is the user's call.
 
 ## Result in one paragraph (first run)
 

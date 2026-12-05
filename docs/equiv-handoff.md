@@ -1,7 +1,9 @@
 # Equiv: notes for whoever continues
 
-State: 36 of 36 generated theorems proved (`docs/equiv-report.md`, first
-section). Branch `phillip/happy-ptolemy-n7uzzt`.
+State: `misc/` 36 of 36 generated theorems proved; `stream/` (`make
+equiv-stream`, outputs in `equiv/stream/`) 7 of 13, the other 6 being the
+first theorems about a `struct stream` in memory (`docs/equiv-report.md`,
+first section). Branch `phillip/happy-ptolemy-n7uzzt`.
 
 ## Run it
 
@@ -12,6 +14,9 @@ section). Branch `phillip/happy-ptolemy-n7uzzt`.
   `equiv/lakefile.toml`). Worktrees must be siblings of the checkout.
 - One theorem: `achates equiv ... --only name --prove` (no cache, no
   output files; without `--prove` it prints the predicted tier).
+- `make equiv-stream` after `make equiv`: a `stream/` theorem about a
+  `misc/` function is proved by the `misc/` theorem (transport tier), and
+  its cache key holds that proof.
 - A cold full search takes about 30 min at `--jobs 2`; building
   `Equiv.Proved` takes about 10 min and more than 4.6 GB.
 
@@ -49,6 +54,14 @@ section). Branch `phillip/happy-ptolemy-n7uzzt`.
 - Bump `SEARCH_VERSION` in `src/equiv/cache.rs` when a script changes, or
   the cache hides the change.
 - `typos` runs in `make ci` over Lean files too; short hypothesis names failed it.
+- The Rust library a theorem imports is the directory the Aeneas file is
+  in (`MiscRec/RmpvMisc.lean`); the pilot tests keep that layout under
+  `src/equiv/testdata/`.
+- A later selection's library needs `globs = ["<Root>Equiv.+"]` in
+  `lakefile.toml`, or `lake build <Root>Equiv.Structs` is an unknown target.
+- A Rust struct with an opaque member (Aeneas's `axiom msg.MpLog : Type`)
+  brings that axiom into every theorem that names the struct, before any
+  proof: `#print axioms rmpv_stream.stream_h.Stream` lists the four.
 - A Rust branch moved into a helper (rmpv's complexity splits) changes the
   Aeneas side only: the walk template follows loop-free helpers to the loops
   they start (`inner` in `walks.rs`), `let (a, b) ← f ..` is
@@ -57,8 +70,14 @@ section). Branch `phillip/happy-ptolemy-n7uzzt`.
 
 ## Open
 
-- Paired functions with no theorem template; 52 take an external function
-  as a parameter. This is the next real work.
+- The `struct stream` theorems `stream_tell`, `bs_seek` and `open_s`
+  check with no error, but their axioms include the four opaque Rust types
+  of `stream_h.Stream`, so they do not count. Either rmpv defines those
+  types, or "proved" is widened to the axioms the Rust definitions already
+  depend on (never `sorryAx`). That is the user's decision.
+- Paired functions with no theorem template; most take an external
+  function as a parameter (an indirect call through a struct's function
+  pointer counts as one). This is the next real work.
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.

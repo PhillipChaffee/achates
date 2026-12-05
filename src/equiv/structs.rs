@@ -49,7 +49,9 @@ pub(crate) struct Member {
 pub(crate) fn pointee_tag(ir: &str) -> Option<&str> {
     let inner = ir.strip_prefix("ptr<")?.strip_suffix('>')?;
     let inner = inner.strip_prefix("const ").unwrap_or(inner);
-    inner.strip_prefix("struct ").filter(|t| !t.contains(['<', ' ']))
+    inner
+        .strip_prefix("struct ")
+        .filter(|t| !t.contains(['<', ' ']))
 }
 
 /// The structs of `tu` named in `tags`, as clang lays them out when it
@@ -336,17 +338,17 @@ fn char_ptr(ty: &str) -> Option<bool> {
     }
 }
 
-/// The fact for one member, at the field `f` of type `rty`, and the map of
-/// function pointers it uses; or why the member is left out.
+/// The fact for one member, at the field `field` of type `rty`, and the
+/// map of function pointers it uses; or why the member is left out.
 fn fact(
-    m: &Member,
-    f: &str,
+    member: &Member,
+    field: &str,
     rty: &str,
     port: &Port<'_>,
 ) -> Result<(String, Option<(String, String)>), String> {
-    let (ty, o, v) = (unqualified(&m.ty), m.byte, format!("v.{f}"));
-    let mismatch = || format!("`{}` ↔ `{rty}`", m.ty);
-    if let Some((shift, width)) = m.bits {
+    let (ty, o, v) = (unqualified(&member.ty), member.byte, format!("v.{field}"));
+    let mismatch = || format!("`{}` ↔ `{rty}`", member.ty);
+    if let Some((shift, width)) = member.bits {
         return match (ty, rty) {
             ("_Bool:u8", "Bool") => Ok((
                 format!("Equiv.BitsAre m p {o} {shift} {width} {v}.toNat"),
@@ -356,7 +358,10 @@ fn fact(
         };
     }
     if let Some(lean) = int_type(ty).filter(|l| rty == format!("Std.{l}")) {
-        return Ok((format!("Equiv.FieldIs m p {o} Achates.{lean} ⟨{v}.bv⟩"), None));
+        return Ok((
+            format!("Equiv.FieldIs m p {o} Achates.{lean} ⟨{v}.bv⟩"),
+            None,
+        ));
     }
     let text = match (ty, char_ptr(ty), rty) {
         ("_Bool:u8", _, "Bool") => format!("Equiv.FieldIs m p {o} Bool {v}"),
@@ -382,8 +387,8 @@ fn fact(
 /// The relation of `record` and the Rust struct `ty`, or why there is
 /// none: a struct without fields Aeneas's way relates nothing.
 pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Relation, String> {
-    let fields = fields(port.text, ty)
-        .ok_or_else(|| format!("no fields of `{ty}` in the Aeneas output"))?;
+    let fields =
+        fields(port.text, ty).ok_or_else(|| format!("no fields of `{ty}` in the Aeneas output"))?;
     let mut facts = Vec::new();
     let mut left = Vec::new();
     let mut maps = BTreeMap::new();
@@ -401,6 +406,11 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
             }
             Err(why) => left.push(format!("`{}` ({why})", m.name)),
         }
+    }
+    if facts.is_empty() && !left.is_empty() {
+        // A theorem would then hold for any C struct and any Rust value:
+        // false whenever the function reads the struct.
+        return Err(format!("no member relates: {}", left.join(", ")));
     }
     let name = format!("Rel_{}", record.tag);
     let left = if left.is_empty() {
@@ -598,14 +608,15 @@ mod tests {
             members: vec![member("gone", "int:i32", 0, None)],
             ..record()
         };
-        let r = with_port(|p| relation(&empty, "m.Rec", p)).unwrap();
-        assert!(r.text.contains(":=\n  True\n"), "{}", r.text);
+        let e = with_port(|p| relation(&empty, "m.Rec", p)).unwrap_err();
+        assert_eq!(e, "no member relates: `gone` (no Rust field of that name)");
         let none = Record {
             members: vec![],
             ..record()
         };
         let r = with_port(|p| relation(&none, "m.Rec", p)).unwrap();
         assert!(r.text.contains("It leaves out no member."));
+        assert!(r.text.contains(":=\n  True\n"), "{}", r.text);
         let e = with_port(|p| relation(&record(), "m.Missing", p)).unwrap_err();
         assert_eq!(e, "no fields of `m.Missing` in the Aeneas output");
         let e = with_port(|p| fn_map(p, "m.Rec")).unwrap_err();
@@ -615,7 +626,11 @@ mod tests {
     #[test]
     fn the_module_holds_each_map_once() {
         let r = with_port(|p| relation(&record(), "m.Rec", p)).unwrap();
-        let text = module(&["Equiv.Struct".to_owned()], "Equiv.KGen", [&r, &r].into_iter());
+        let text = module(
+            &["Equiv.Struct".to_owned()],
+            "Equiv.KGen",
+            [&r, &r].into_iter(),
+        );
         assert!(text.starts_with("import Equiv.Struct\n"));
         assert!(text.contains("namespace Equiv.KGen\n"));
         assert!(text.ends_with("end Equiv.KGen\n"));
