@@ -13,6 +13,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use crate::check::input::Dictionary;
 use crate::check::shape::{Plan, Shape, Shapes};
 use crate::check::stream::{Stream, called_member};
 use crate::check::supply::Supply;
@@ -174,18 +175,14 @@ fn callback_regions(a: &Analysis, w: &Wired<'_>, members: &[(String, usize)]) ->
     out
 }
 
-/// The targets that call a function of another file on streams of each
-/// file whose functions store callbacks; `wanted` limits the callers.
-pub(super) fn targets<'a>(
+/// The functions of the selection, among those `wanted`, that take a
+/// stream and that a C file of another unit can call.
+fn callers<'a>(
     a: &'a Analysis,
-    entries: &[&Entry],
-    supply: &mut Supply,
+    shapes: &Shapes<'_>,
     wanted: &dyn Fn(&Row) -> bool,
-    cflags: Option<&Vec<String>>,
-) -> Vec<Target<'a>> {
-    let shapes = Shapes::new(a);
-    let callers: Vec<Caller<'a>> = a
-        .rows
+) -> Vec<Caller<'a>> {
+    a.rows
         .iter()
         .filter(|r| emitted(r) && wanted(r))
         .filter(|r| {
@@ -203,7 +200,55 @@ pub(super) fn targets<'a>(
                     members: reached(a, &r.key),
                 })
         })
-        .collect();
+        .collect()
+}
+
+/// Supplies what `row` calls, the callbacks of `w`, and what the harness
+/// calls to make the streams of `plan`.
+fn provide(a: &Analysis, supply: &mut Supply, row: &Row, w: &Wired<'_>, plan: &Plan) {
+    let helpers = plan.helpers();
+    let helper_exts = a
+        .rows
+        .iter()
+        .filter(|r| helpers.contains(&r.key))
+        .flat_map(|r| &r.res.exts);
+    for e in row
+        .res
+        .exts
+        .iter()
+        .chain(w.stream.wired.iter().map(|x| &x.key))
+        .chain(helper_exts)
+    {
+        supply.provide(a, e, &mut Vec::new());
+    }
+}
+
+/// The constants of `row` and of the callbacks of `w`, for the generator.
+fn merged_dictionary(a: &Analysis, row: &Row, w: &Wired<'_>) -> Dictionary {
+    let mut dict = dictionary(a, &row.key);
+    for wire in &w.stream.wired {
+        let d = dictionary(a, &wire.key);
+        dict.strings.extend(d.strings);
+        dict.ints.extend(d.ints);
+    }
+    dict.strings.sort();
+    dict.strings.dedup();
+    dict.ints.sort_unstable();
+    dict.ints.dedup();
+    dict
+}
+
+/// The targets that call a function of another file on streams of each
+/// file whose functions store callbacks; `wanted` limits the callers.
+pub(super) fn targets<'a>(
+    a: &'a Analysis,
+    entries: &[&Entry],
+    supply: &mut Supply,
+    wanted: &dyn Fn(&Row) -> bool,
+    cflags: Option<&Vec<String>>,
+) -> Vec<Target<'a>> {
+    let shapes = Shapes::new(a);
+    let callers = callers(a, &shapes, wanted);
     let mut out = Vec::new();
     for w in wired_streams(a, &shapes, entries) {
         let here: Vec<_> = callers
@@ -217,35 +262,7 @@ pub(super) fn targets<'a>(
             };
             let row = *row;
             let plan = on_stream(plan, &w);
-            for e in row
-                .res
-                .exts
-                .iter()
-                .chain(w.stream.wired.iter().map(|x| &x.key))
-            {
-                supply.provide(a, e, &mut Vec::new());
-            }
-            // What the harness calls to make the streams in the record.
-            for h in plan.helpers() {
-                for e in a
-                    .rows
-                    .iter()
-                    .filter(|r| r.key == h)
-                    .flat_map(|r| &r.res.exts)
-                {
-                    supply.provide(a, e, &mut Vec::new());
-                }
-            }
-            let mut dict = dictionary(a, &row.key);
-            for wire in &w.stream.wired {
-                let d = dictionary(a, &wire.key);
-                dict.strings.extend(d.strings);
-                dict.ints.extend(d.ints);
-            }
-            dict.strings.sort();
-            dict.strings.dedup();
-            dict.ints.sort_unstable();
-            dict.ints.dedup();
+            provide(a, supply, row, &w, &plan);
             let stem = Path::new(&w.entry.path)
                 .file_stem()
                 .map_or_else(String::new, |s| s.to_string_lossy().into_owned());
@@ -262,7 +279,7 @@ pub(super) fn targets<'a>(
                 def_file: w.def_file.clone(),
                 main_file: w.entry.path.clone(),
                 plan,
-                dict,
+                dict: merged_dictionary(a, row, &w),
                 cflags: cflags.cloned().unwrap_or_else(|| own_cflags(w.entry)),
                 cwd: w.entry.directory.clone(),
             });

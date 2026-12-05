@@ -231,9 +231,9 @@ impl Supply {
         }
     }
 
-    /// The functions supplied by their own definition, in groups that reach
-    /// each other through pointers, each group after the groups it needs.
-    fn groups(&self, a: &Analysis) -> Vec<Vec<String>> {
+    /// For each function supplied by its own definition, the others of
+    /// them it reaches through pointers.
+    fn reaches(&self, a: &Analysis) -> BTreeMap<String, BTreeSet<String>> {
         let deps = |e: &str| -> Vec<&String> {
             a.rows
                 .iter()
@@ -251,26 +251,30 @@ impl Supply {
             }
             seen
         };
-        let reaches: BTreeMap<&String, BTreeSet<String>> =
-            self.own.iter().map(|e| (e, reach(e))).collect();
+        self.own.iter().map(|e| (e.clone(), reach(e))).collect()
+    }
+
+    /// The functions supplied by their own definition, in groups that reach
+    /// each other through pointers, each group after the groups it needs.
+    fn groups(&self, a: &Analysis) -> Vec<Vec<String>> {
+        let reaches = self.reaches(a);
+        let each_other = |x: &String, e: &String| {
+            x == e
+                || (reaches.get(e).is_some_and(|r| r.contains(x))
+                    && reaches.get(x).is_some_and(|r| r.contains(e)))
+        };
         let mut done: BTreeSet<String> = BTreeSet::new();
         let mut out = Vec::new();
-        while done.len() < self.own.len() {
+        loop {
             let before = done.len();
             for e in &self.own {
-                if done.contains(e) {
-                    continue;
-                }
-                let Some(mine) = reaches.get(e) else {
+                let Some(mine) = reaches.get(e).filter(|_| !done.contains(e)) else {
                     continue;
                 };
                 let group: Vec<String> = self
                     .own
                     .iter()
-                    .filter(|x| {
-                        *x == e
-                            || (mine.contains(*x) && reaches.get(*x).is_some_and(|r| r.contains(e)))
-                    })
+                    .filter(|x| each_other(x, e))
                     .cloned()
                     .collect();
                 if mine.iter().all(|x| done.contains(x) || group.contains(x)) {
@@ -279,10 +283,9 @@ impl Supply {
                 }
             }
             if done.len() == before {
-                break;
+                return out;
             }
         }
-        out
     }
 
     /// Everything the definition of `row` is given, with what the

@@ -215,9 +215,7 @@ impl FnEmitter<'_> {
         direct: Option<&str>,
     ) -> String {
         let before = self.read_before(e);
-        if let Some(name) = direct
-            && matches!(&callee.kind, ExprKind::Cast { operand, .. } if matches!(operand.kind, ExprKind::Func { builtin: true, .. }))
-        {
+        if let Some(name) = builtin_name(callee, direct) {
             if !before.is_empty() {
                 return self.refuse("a compiler builtin whose operands C does not sequence");
             }
@@ -226,14 +224,7 @@ impl FnEmitter<'_> {
         if self.in_static {
             return self.refuse("function call in a static initialiser");
         }
-        let ft = match &callee.ty.ty {
-            Type::Pointer(p) => match &p.ty {
-                Type::Function(ft) => Some(ft.as_ref()),
-                _ => None,
-            },
-            _ => None,
-        };
-        let Some(sig) = ft.and_then(|ft| self.sig_of(ft)) else {
+        let Some(sig) = pointee_fn(&callee.ty).and_then(|ft| self.sig_of(ft)) else {
             return self.refuse("call of something that is not a function with a prototype");
         };
         if args.len() < sig.params.len() || (args.len() > sig.params.len() && !sig.variadic) {
@@ -251,11 +242,7 @@ impl FnEmitter<'_> {
         let Some(head) = head else {
             return "default".into();
         };
-        let mut applied = String::new();
-        for a in &fixed {
-            applied.push(' ');
-            applied.push_str(a);
-        }
+        let applied: String = fixed.iter().flat_map(|a| [" ", a.as_str()]).collect();
         let mut app = head.replace(" ARGS", &applied);
         // A `va_list` passed by value is a pointer to the caller's object.
         for (a, v) in args.iter().zip(&values) {
@@ -269,5 +256,24 @@ impl FnEmitter<'_> {
         } else {
             self.bind(&sig.ret, &app)
         }
+    }
+}
+
+/// The name of the compiler builtin a call names directly, if it is one.
+fn builtin_name<'a>(callee: &Expr, direct: Option<&'a str>) -> Option<&'a str> {
+    direct.filter(|_| {
+        matches!(&callee.kind, ExprKind::Cast { operand, .. }
+            if matches!(operand.kind, ExprKind::Func { builtin: true, .. }))
+    })
+}
+
+/// The function type a callee of pointer type points to.
+fn pointee_fn(t: &QualType) -> Option<&crate::types::FnType> {
+    match &t.ty {
+        Type::Pointer(p) => match &p.ty {
+            Type::Function(ft) => Some(ft.as_ref()),
+            _ => None,
+        },
+        _ => None,
     }
 }

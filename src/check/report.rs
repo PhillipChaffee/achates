@@ -280,15 +280,13 @@ impl Report {
         self.functions.iter().any(|f| f.status == Status::Disagrees)
     }
 
-    pub(crate) fn summary(&self) -> String {
-        let mut o = String::new();
-        for f in &self.functions {
-            line(&mut o, f);
-        }
+    /// How many functions have each status: selected ones, header ones,
+    /// and the calls on a stream of another file.
+    fn status_counts(&self, o: &mut String) {
         for (title, pick) in [
-            ("Selected", Some(true)),
-            ("Header", Some(false)),
-            ("", None),
+            ("Selected functions", Some(true)),
+            ("Header functions", Some(false)),
+            ("Calls on a stream of another file", None),
         ] {
             let fs: Vec<&FnResult> = self
                 .functions
@@ -303,20 +301,16 @@ impl Report {
             if fs.is_empty() {
                 continue;
             }
-            let _ = if pick.is_some() {
-                writeln!(o, "\n{title} functions by status ({} in all):", fs.len())
-            } else {
-                writeln!(
-                    o,
-                    "\nCalls on a stream of another file by status ({} in all):",
-                    fs.len()
-                )
-            };
+            let _ = writeln!(o, "\n{title} by status ({} in all):", fs.len());
             for s in Status::ALL {
                 let n = fs.iter().filter(|f| f.status == s).count();
                 let _ = writeln!(o, "  {n:>4}  {}", s.label());
             }
         }
+    }
+
+    /// Why functions are not checkable, the commonest reason first.
+    fn reasons(&self, o: &mut String) {
         let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
         for f in self
             .functions
@@ -338,6 +332,15 @@ impl Report {
                 let _ = writeln!(o, "  {n:>4}  {r}");
             }
         }
+    }
+
+    pub(crate) fn summary(&self) -> String {
+        let mut o = String::new();
+        for f in &self.functions {
+            line(&mut o, f);
+        }
+        self.status_counts(&mut o);
+        self.reasons(&mut o);
         let checked: Vec<&FnResult> = self.functions.iter().filter(|f| f.inputs > 0).collect();
         let sum = |g: &dyn Fn(&FnResult) -> usize| checked.iter().map(|f| g(f)).sum::<usize>();
         let _ = writeln!(

@@ -52,26 +52,31 @@ impl FnEmitter<'_> {
     /// aligned to `known`: loose when that leaves it less aligned than its
     /// type `t` asks.
     fn member_at(&mut self, ptr: String, off: u64, known: u64, at: FieldAt, t: &QualType) -> Lv {
-        let FieldAt::Bytes(fo) = at else {
+        let FieldAt::Bytes(at_byte) = at else {
             return Self::member_lv(ptr, off, at);
         };
-        let align = aligned_to(known, fo);
+        let align = aligned_to(known, at_byte);
         if align < self.natural_align(t) {
             Lv::Loose {
                 ptr,
-                off: off + fo,
+                off: off + at_byte,
                 align,
             }
         } else {
-            Lv::Mem(ptr, off + fo)
+            Lv::Mem(ptr, off + at_byte)
         }
     }
 
-    /// The alignment of the member at byte `fo` of a record of type
+    /// The alignment of the member at byte `at_byte` of a record of type
     /// `rec`, when that is less than its type `t` asks.
-    pub(crate) fn loose_member(&mut self, rec: &QualType, fo: u64, t: &QualType) -> Option<u64> {
+    pub(crate) fn loose_member(
+        &mut self,
+        rec: &QualType,
+        at_byte: u64,
+        t: &QualType,
+    ) -> Option<u64> {
         let known = self.natural_align(rec);
-        let align = aligned_to(known, fo);
+        let align = aligned_to(known, at_byte);
         (align < self.natural_align(t)).then_some(align)
     }
 
