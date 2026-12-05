@@ -1,11 +1,15 @@
 # Equiv: notes for whoever continues
 
 State: `misc/` 38 of 43 generated theorems proved; `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 17 of 32, the open
-ones mostly copies into a buffer, writes through a pointer, and Rust
-sides that reach an Aeneas axiom (`docs/equiv-report.md`, the `stream/`
-section). Callees a C function takes as parameters get their emitted
-definitions or a contract ("Callees taken as parameters" there). Branch
+(`make equiv-stream`, outputs in `equiv/stream/`) 23 of 40, the open
+ones mostly copies into a buffer, writes through a pointer, and calls of
+the outside world the struct tier has no step for yet
+(`docs/equiv-report.md`, the `stream/` section). Callees a C function
+takes as parameters get their emitted definitions or a contract
+("Callees taken as parameters" there). The port reaches the world outside
+`stream/` through the trait `Host` (rmpv 20f5e7b); a theorem that takes
+the world holds for every world, and assumes a contract for each of the
+world's methods its Rust side reaches ("The outside world" there). Branch
 `phillip/happy-ptolemy-n7uzzt`.
 
 ## Run it
@@ -22,6 +26,16 @@ definitions or a contract ("Callees taken as parameters" there). Branch
   its cache key holds that proof.
 - A cold full search takes about 30 min at `--jobs 2`; building
   `Equiv.Proved` takes about 10 min and more than 4.6 GB.
+- A search with `--prove`, `--only` too, first runs `lake build` on every
+  goal's imports (`prove::build_imports`), and Lake builds what is out of
+  date in parallel, one Lean process per module. Where memory is short,
+  build the imports one module at a time first (`lake build <module>` in
+  turn), then search with `--jobs 1`.
+- The new Rust Lean of a worktree of rmpv: `lakefile.toml` reads
+  `../../rmpv/pilot/*-lean`. To build against another checkout without
+  editing it, bind-mount that checkout's `pilot/stream-lean` and
+  `pilot/misc-lean` over those paths in a private mount namespace
+  (`unshare --mount`).
 
 ## Machine
 
@@ -88,6 +102,26 @@ definitions or a contract ("Callees taken as parameters" there). Branch
 - A callee theorem's instance binders are explicit in its `have`
   (`(inst_<name> : C)`, `explicit_instances` in `src/equiv/calls.rs`):
   `call_step` gives a callee's theorem one argument per binder, in order.
+- The port's `let (a, h1) ← inst.m h ..` is `Aeneas.Std.uncurry` applied to
+  a pair: `uncurry_apply_pair` is in `equiv_unfold` (`Equiv/Host.lean`),
+  or the Rust side stops at the first call of the world.
+- `host_call` carries the struct tier's own forms of what the C side read
+  (`Known` reads, `OptRegion`, `BstrAt`, regions, defined accesses) across
+  a call that writes nothing (`carried?`). A form the tier starts to keep
+  needs a carry there too: before the copy round's forms were carried,
+  `s_close` split the facts left behind and ran out of heartbeats.
+- `applyContract` finds a contract's premises among the hypotheses by
+  `isDefEq` at reducible transparency, so a premise must have a
+  hypothesis's exact form. The buffer template's `h_<buf>_room` is
+  `0 ≤ len ∧ len ≤ length`, which `casesm*` splits into the contracts' two
+  premises.
+- A C function that returns the world's answer (`let r ← f ..; return r`)
+  is the call alone once `simp` has removed the bind, so `host_step`
+  (`act.run m >>= K`) does not apply; `host_call` then tries
+  `host_step_last`.
+- `Equiv.Host` imports `StreamRec`, so `Equiv` does not import it; it is a
+  root of its own in `lakefile.toml`. Its text enters the cache key of the
+  theorems that take the world only.
 - `bstr_case_startswith`, `bstr_case_endswith` and `mp_charset_is_utf16`
   stop at their third local: `equiv_mem` does not simplify
   `m.blocks.size = m.blocks.size + 1 + 1`. With a lemma for it (tried, not
@@ -121,23 +155,41 @@ definitions or a contract ("Callees taken as parameters" there). Branch
   not reached.
 - Callees taken as parameters (`src/equiv/links.rs`) get their emitted
   definitions or a contract. What is left, in the order it pays:
-  - The port proposal (report, "A proposal for the port"): 74 of the 85
-    `stream/` functions this work was about reach an opaque module or a
-    `Vec` function Aeneas has no model of, on the Rust side.
-  - `mp_msg` has no contract and blocks 23 `stream/` functions on the C
-    side.
+  - `mp_round_next_power_of_2` blocks 20 `stream/` functions on the C
+    side now that `mp_msg` has a contract. It and `mp_log2` (7 in
+    `misc/`) are defined in `common/common.c`, outside both selections:
+    emit them, or check a contract against the compiled function on all
+    2^32 inputs.
   - More libc contracts the port models: `memrchr` (8 in `misc/`),
-    `strcasecmp`, `strtoll`. `mp_log2` (7) and `mp_round_next_power_of_2`
-    are defined in `common/common.c`, outside both selections: emit
-    them, or check a contract against the compiled function on all 2^32
-    inputs.
-  - `structs.rs`'s `dispatched`: skip a callee that itself matches on
-    the enum, so that `Rel_stream` relates `get_size`
-    (`stream_get_size`'s `_ =>` arm is one arm per variant after
-    Aeneas).
+    `strcasecmp`, `strtoll`.
   - Contracts of callees in a cycle through a function pointer
     (`get_size`, `fill_buffer`) are assumed, not discharged: that needs
     one induction on the fuel over the whole cycle.
+- The outside world (report, "The outside world"). What is left:
+  - `stream_file.c`'s `get_size`: steps for `Mem.undefine` of a local, for
+    `Writable` of a local (the `fstat` contract's premise), and a carry
+    across a call that writes into a local (`UnchangedIn` with the
+    local's block apart from every fact carried). `stream_lavf.c`'s
+    `fill_buffer` needs the same carry for its buffer (`Apart_stream`).
+  - The dispatchers (`stream_get_size`, `stream_read_unbuffered`,
+    `stream_write_buffer`): the cases given their definitions read the
+    backend's state through `priv`, and a dispatcher's theorem takes no
+    backend predicate. They need a relation of `priv` for whichever
+    backend the port's `priv_` holds (a disjunction of the
+    `Backend_<file>`, `Backend_stream_lavf` with the theorem's `names`),
+    and a step that applies a callee's stated contract inside the struct
+    tier. `stream_read_unbuffered`'s `mp_cancel_test` call needs `names`
+    for `stream->cancel`, which no relation gives yet (`Named`).
+  - The `get_size` of `stream_aes_ctr.c` and `stream_slice.c` read their
+    inner stream through `p->inner`, which no relation covers.
+  - `stream_cb.c` calls the client's callbacks through pointers the C
+    model does not know (`unsupported`; `size_fn` is resolved over the
+    selection's `get_size` functions, which a client's callback is not).
+    The port has them as methods of the world; Achates would have to
+    make such a call an external callee.
+  - A frozen world: a contract holds for every state of the world, as the
+    C model keeps none. A function that calls the world twice with the
+    same arguments (a `read` loop) needs a C model with a world state.
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.

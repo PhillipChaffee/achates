@@ -33,6 +33,12 @@ and `Quot.sound` only. Seven came later (the `stream/` section):
 `mp_path_strip_trailing_separator`, and six that take `strncasecmp` as a
 parameter and assume its contract, of which `bstrcasecmp` and
 `bstrcasecmp0` are proved. `equiv/open/Open.lean` holds the other five.
+The last search of all 43 ran from an empty cache against rmpv 20f5e7b,
+whose `RmpvMisc.lean` has 108 axioms (110 before: `resize_append` no
+longer calls `Vec::capacity` and `Vec::reserve_exact`, so it and its
+callers `bstr_xappend` and `add_indent` are free of axioms; they still
+have no template: allocation). It proved the same 38, each on its first
+try, in 17 minutes with one Lean process.
 
 | Tier | Script | Budget | Proved |
 | --- | --- | ---: | --- |
@@ -94,29 +100,34 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | --- | ---: |
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
-| theorems generated | 32 |
-| proved | 17 |
+| theorems generated | 40 |
+| proved | 23 |
 | open: the struct tier does not close it (below) | 5 |
-| open: the Rust side calls an Aeneas axiom (`stream_cb`'s `fill_buffer` and `seek`, and 6 that take callees as parameters) | 8 |
+| open: it takes the outside world, and the struct tier has no step yet for what it does with it ("The outside world") | 10 |
 | open: out of heartbeats at the struct tier (`bs_fill_buffer`: the tier has its copy steps, but the main loop needs more time and memory than the budget, see "Copies") | 1 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | no template yet: allocation (talloc parent or logger) | 9 |
-| no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`) | 6 |
+| no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, `stream_concat.c`'s `open2`) | 7 |
 | not generated: the C side is not emitted | 5 |
-| not generated: a callee has neither a definition nor a contract | 62 |
-| not generated: a callee in a cycle has no contract | 7 |
+| not generated: a callee has neither a definition nor a contract | 52 |
+| not generated: a callee in a cycle has no contract | 8 |
 | not matched: no function of that name in the Aeneas output | 5 |
 
 The last two "not generated" rows were 85 functions whose C side takes
 callees as parameters, before the generator gave such callees values
-("Callees taken as parameters", below).
+("Callees taken as parameters", below). The port now reaches the world
+outside `stream/` through a trait, and the C side's callees of that world
+get contracts ("The outside world"): that made 8 more theorems (32
+before), and the Rust side of every paired function free of axioms.
 
 Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
 1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`,
 `bstr_equals`, `bstr_equals0` and `bstrcasecmp0` (transport), and
 `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`, `mp_icy_reset`,
-`bs_get_size` and `stream_concat.c`'s `get_size` (struct tier). Every
-proof has only Lean's three axioms.
+`bs_get_size` and `stream_concat.c`'s `get_size` (struct tier), and, with
+a contract with the outside world each, the `seek`, `write_buffer` and
+`s_close` of `stream_file.c` and the `seek`, `get_size` and `close_f` of
+`stream_lavf.c` (struct tier). Every proof has only Lean's three axioms.
 
 The 5 the struct tier leaves open, by what they need:
 
@@ -154,11 +165,10 @@ predicates are in `equiv/Equiv/Struct.lean`):
 vector of its length: an index past it panics in Rust, and the same access
 is out of the block, so undefined, in C.
 
-`Rel_stream` relates 33 of `struct stream`'s 40 members. It leaves out
-`info`, `get_size` and `close` (a variant whose Rust function has no
-paired C function), `priv` (`void *` against the port's `Priv` enum of
-backend states), and `log`, `global` and `cancel`. Its doc lists them; a
-theorem holds whatever the C side keeps there.
+`Rel_stream` relates 35 of `struct stream`'s 40 members. It leaves out
+`info`, `priv` (`void *` against the port's `Priv` enum of backend
+states), and `log`, `global` and `cancel`. Its doc lists them; a theorem
+holds whatever the C side keeps there.
 
 **Backends.** `priv` is related for one backend at a time, outside
 `Rel_stream`. Each backend's file defines its own `struct priv`, and the
@@ -182,10 +192,11 @@ predicate.
 **Handles.** In the port, `log` is a structure and `global`, `cancel`
 (and, inside `priv`, `StreamCbInfo` and `AvioContext`) are handles, a
 structure with an `id` where the C has a pointer. The relation leaves them
-out: they are data passed along unread. No C function these theorems
-cover reads them, and an `id` has no meaning as a C address, so there is
-nothing true to relate it to. A theorem whose C side read one of them
-would not close, and would show up as open.
+out: an `id` has no meaning as a C address. Where a contract with the
+outside world needs one, the world's `names` relate the pointer and the
+handle ("The outside world"): `Backend_stream_lavf` does so for
+`stream_lavf.c`'s `priv`. Nothing relates `cancel` yet, which the
+contract of `stream_read_unbuffered`'s `mp_cancel_test` call needs.
 
 **The templates.** `UnchangedIn m m' rs` says what the C call may change:
 every block keeps its size, liveness and kind, every byte outside the
@@ -204,9 +215,13 @@ What they do not claim: anything about a member the relation leaves out
 buffer has bytes never written (`BytesField` needs every byte written, so
 the hypothesis is false there); anything for a C length argument longer
 than the slice (the hypothesis excludes it: C could then write past the
-slice inside the same block, where Rust panics); anything about callbacks,
-since a function that calls one takes an external function and gets no
-theorem.
+slice inside the same block, where Rust panics); anything about the
+client's callbacks: the C model makes a call through a pointer it does not
+know `unsupported`, which agrees with nothing, so such a theorem stays
+open (`stream_cb.c`'s `fill_buffer` and `seek`). A function that takes
+the outside world has the same shapes; its theorem holds for every world,
+and takes a contract for each callee of the world it reaches ("The
+outside world").
 
 **Writes.** The struct tier follows the C side's stores. A store, an
 addition to a pointer, a read and a `memcpy` each become an `if`: defined,
@@ -337,15 +352,17 @@ in. A program that embeds libmpv may set `LC_CTYPE`: mpv checks only
 `LC_NUMERIC` (`check_locale` in `player/main.c`).
 
 **What it changed.** Before, 85 paired functions of `stream/` got no
-theorem because their C side takes callees as parameters. Now:
+theorem because their C side takes callees as parameters. Then, with the
+callees' values, and now, with the contracts of the outside world as well
+("The outside world"):
 
-| The 85 | Functions |
-| --- | ---: |
-| theorem generated and proved (`bstr_equals`, `bstr_equals0`, `bstrcasecmp0`, by transport) | 3 |
-| theorem generated, open: the Rust side reaches an Aeneas axiom | 6 |
-| no template yet for the function's own shape | 7 |
-| not generated: a callee in a cycle has no contract | 7 |
-| not generated: a callee has neither a definition nor a contract | 62 |
+| The 85 | Then | Now |
+| --- | ---: | ---: |
+| theorem generated and proved (then `bstr_equals`, `bstr_equals0`, `bstrcasecmp0`, by transport; now also the `seek`, `write_buffer` and `s_close` of `stream_file.c` and the `seek`, `get_size` and `close_f` of `stream_lavf.c`) | 3 | 9 |
+| theorem generated, open (then: the Rust side reaches an Aeneas axiom; now: no step yet, "The outside world") | 6 | 8 |
+| no template yet for the function's own shape | 7 | 8 |
+| not generated: a callee in a cycle has no contract | 7 | 8 |
+| not generated: a callee has neither a definition nor a contract | 62 | 52 |
 
 `misc/` has 6 more theorems (43) and 2 more proved (38): `bstrcasecmp`
 and `bstrcasecmp0`, which assume the contract of `strncasecmp`.
@@ -359,8 +376,8 @@ The ten functions the work started with:
 | `bstr_getline` | no template | `bstr_splitchar` gets its definition; C gives the rest back through `struct bstr *rest`, the port returns it: C has 2 parameters, Rust 1 |
 | `match_proto` | no template | `strncasecmp` has its contract and `mp_is_url` its definition; C returns a pointer into `url` or NULL, the port an `Option<usize>` offset |
 | `mp_file_url_to_filename`, `mp_file_get_path` | no template | Allocation: they return a string allocated under a talloc parent |
-| `stream_get_size` | open | Its Rust side reaches `avio_size`, `client::size_fn` and `fstat`, Aeneas axioms. The relation also leaves out `get_size` (below) |
-| `stream_drop_buffers`, `stream_rebase_position`, `stream_resize_buffer` | not generated | `mp_msg` (mpv's logger, reached through `stream_resize_buffer`'s `MP_DBG`) has neither a definition nor a contract, and the port's `msg` module is opaque. `stream_resize_buffer` also allocates and calls `mp_round_next_power_of_2` (`common/common.c`, outside both selections) |
+| `stream_get_size` | open | Its Rust side is free of axioms now, and `Rel_stream` relates `get_size`. It calls `get_size` through a function pointer: the cases given their definitions read `priv`, which its theorem does not relate, and the struct tier has no step for the callees that get a stated contract ("The outside world") |
+| `stream_drop_buffers`, `stream_rebase_position`, `stream_resize_buffer` | not generated | `mp_msg` has a contract now. `stream_resize_buffer` calls `mp_round_next_power_of_2` (`common/common.c`, outside both selections), which has neither a definition nor a contract, and allocates |
 
 **Contracts each theorem assumes.** Each is a hypothesis of the theorem
 and is named in its documentation, in `results.json` (`contracts`) and in
@@ -373,9 +390,10 @@ and is named in its documentation, in `results.json` (`contracts`) and in
 | `misc/` `canonicalize` | open: no loop template fits | `lang_compare` | the same |
 | `stream/` `bstrcasecmp0` | proved, by `misc/`'s theorem | `bstrcasecmp` of `misc/` | the same, for the `strncasecmp` `misc/`'s `bstrcasecmp` calls (`contract_strncasecmp_misc`) |
 | `stream/` `bstr_equals`, `bstr_equals0` | proved, by `misc/`'s theorems | `bstrcmp` of `misc/` | nothing |
-| `stream/` `stream_get_size`, and the `get_size` of `stream_aes_ctr.c`, `stream_cb.c` and `stream_slice.c` | open: Aeneas axioms | `bs_get_size`, `stream_concat.c`'s `get_size` | the `get_size` of `stream_aes_ctr.c`, `stream_cb.c`, `stream_file.c`, `stream_lavf.c` and `stream_slice.c` each agree with their Rust function as their own theorem states |
-| `stream/` `stream_read_unbuffered` | open: Aeneas axioms | `bs_fill_buffer`, `stream_cb.c`'s `fill_buffer`, `mp_cancel_test` of `misc/` | the `fill_buffer` of `stream_aes_ctr.c`, `stream_concat.c`, `stream_file.c`, `stream_lavf.c` and `stream_slice.c`, and the `write_buffer` of `stream_file.c` and `stream_lavf.c`, each agree with their Rust function as their own theorem states |
-| `stream/` `stream_write_buffer` | open: Aeneas axioms | `bs_fill_buffer`, `stream_cb.c`'s `fill_buffer` | the same 7 |
+| `stream/` `stream_get_size`, and the `get_size` of `stream_aes_ctr.c`, `stream_cb.c` and `stream_slice.c` | open: "The outside world" says what stops them | `bs_get_size`, and the `get_size` of `stream_concat.c`, `stream_file.c` and `stream_lavf.c` | the outside world's `fstat` and `avio_size` (`contract_fstat`, `contract_avio_size`, "The outside world"); the `get_size` of `stream_aes_ctr.c`, `stream_cb.c` and `stream_slice.c` each agree with their Rust function as their own theorem states |
+| `stream/` `stream_read_unbuffered` | open: the same | `bs_fill_buffer`, the `fill_buffer` of `stream_cb.c` and `stream_lavf.c`, `stream_file.c`'s `write_buffer` | the outside world's `write`, `avio_read_partial` and `mp_cancel_test`; the `fill_buffer` of `stream_aes_ctr.c`, `stream_concat.c`, `stream_file.c` and `stream_slice.c`, and `stream_lavf.c`'s `write_buffer`, each agree with their Rust function as their own theorem states |
+| `stream/` `stream_write_buffer` | open: the same | the same | the same but `mp_cancel_test` |
+| `stream/` the 8 functions of `stream_file.c` and `stream_lavf.c` that take the world | "The outside world" | none | one contract each with the outside world |
 
 The contracts of the `stream/` rows are about callees that cannot get
 their definitions, for one of two reasons:
@@ -389,131 +407,232 @@ their definitions, for one of two reasons:
   the same way. The callee's own theorem assumes the others in turn, so
   these contracts are not discharged: that needs one induction on the
   fuel over the whole cycle, which the generator does not write.
-* A callee of the callee has no value: the functions of `stream_file.c`
-  and `stream_lavf.c` call `fstat`, `read`, `avio_size`, ... They get no
-  theorem, and the contract is the statement their theorem would have.
+* A callee of the callee has no value: `stream_file.c`'s `fill_buffer`
+  calls `mp_cancel_get_fd` and `poll`, `stream_lavf.c`'s `write_buffer`
+  calls `avio_write` and `avio_flush`, which have no contract. They get
+  no theorem, and the contract is the statement their theorem would
+  have. The functions of these two files that call only the world's
+  methods with contracts get their definitions.
 
-`Rel_stream` leaves out `get_size`. `src/equiv/structs.rs` pairs a
-variant of the port's `GetSizeFn` with the one function that every match
-arm on it calls. Aeneas writes `stream_get_size`'s `_ => call_get_size(s)`
-as one arm per variant, so `BsGetSize` has two callees,
-`stream_bstr.bs_get_size` and `backend.call_get_size`, and gets none.
-Until `dispatched` skips a callee that itself matches on the enum, the C
-side of the four `get_size` theorems may call through a pointer the
-model does not know (`unsupported`, which agrees with nothing), and they
-cannot be proved even without the axioms.
+`Rel_stream` relates `get_size` and `close`. `dispatched`
+(`src/equiv/structs.rs`) pairs a variant of the port's `GetSizeFn` with
+the one function that every match arm on it calls, and skips a callee
+that itself matches on the enum. Aeneas writes `stream_get_size`'s
+`_ => call_get_size(s)` as one arm per variant, so before that skip
+`BsGetSize` had two callees, `stream_bstr.bs_get_size` and
+`backend.call_get_size`, and got none.
 
-**What blocks the rest.** The first callee each row names, for the 62
-with neither a definition nor a contract:
+**What blocks the rest.** The first callee each row names, for the 52
+with neither a definition nor a contract (62 before the contracts with
+the outside world):
 
 | Callee | Functions |
 | --- | ---: |
-| `mp_msg` (mpv's logger, `common/msg.c`) | 23 |
+| `mp_round_next_power_of_2` (`common/common.c`, outside both selections; most reach it through `stream_resize_buffer`) | 20 |
 | `stream_create_instance` (11) and `mp_parse_icy_metadata`, functions of `stream/` whose C side is not emitted | 12 |
-| FFmpeg: `avio_read_partial`, `avio_flush`, `avio_seek`, `avio_size`, `avio_close`, `av_free` (3), `av_aes_crypt` (2), `av_aes_alloc`, `av_dict_free` | 12 |
-| libc: `fstat` (2), `write`, `lseek`, `close`, `fstatfs`, `errno` (`__errno_location`), `getenv` | 8 |
-| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `ta_xmemdup`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), `mp_charset_guess`, `mp_cancel_new`) | 7 |
+| FFmpeg: `av_free` (3), `av_aes_crypt` (2), `avio_flush`, `av_dict_free`, `av_aes_alloc` | 8 |
+| libc: `fstatfs`, `errno` (`__errno_location`), `getenv` | 3 |
+| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `ta_xmemdup` (2), `mp_cancel_get_fd`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), `mp_charset_guess`, `mp_cancel_new`) | 9 |
 
-The 7 with a callee in a cycle and no contract: `free_stream` and the
+Some of these are methods of the port's world too (`fstatfs_type`,
+`getenv`, `avio_flush`, `mp_get_lavf_demuxers`) and could get contracts.
+None of their callers would then be proved with today's tiers: they read
+an object of the world through a pointer (`avio->error` after
+`avio_flush`), fill a local the way `fstat` does (`struct statfs`, the
+`pollfd`s of `poll`), return a `char **`, or allocate.
+
+The 8 with a callee in a cycle and no contract: `free_stream` and the
 `s_close` of `stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c`
 (`stream_aes_ctr.c`'s `priv_destructor` has no Rust function of that
-name), `stream_get_proto_list` and `stream_has_proto`
-(`get_safe_protocols` returns a `char **`, the port a vector of vectors:
-no template), and `stream_control` (`stream_lavf.c`'s `control` takes a
-`void *` argument, the port a `ControlArg`).
+name), `stream_get_proto_list`, `stream_print_proto_list` and
+`stream_has_proto` (`get_safe_protocols` returns a `char **`, the port a
+vector of vectors: no template), and `stream_control` (`stream_lavf.c`'s
+`control` takes a `void *` argument, the port a `ControlArg`).
 
-Contracts for these callees would not be enough: the Rust side of 74 of
-the 85 reaches an opaque module or a `Vec` function Aeneas has no model
-of (the next section).
+The Rust side of every paired function is free of axioms now ("The
+outside world").
 
-### A proposal for the port: the outside world as a trait
+### The outside world
 
-Not applied: this branch does not edit rmpv.
+rmpv 20f5e7b made the change this section proposed before. The port now
+reaches everything outside `stream/` through one trait, `Host`
+(`crates/stream/src/host.rs` in rmpv): the logger, `mp_cancel`, the
+global context, the client's callbacks, the system calls, libavformat,
+`cdouble`, and the freeing of a stream. Aeneas translates the trait as
+`structure rmpv_stream.host.Host (Self : Type _)`, with one field per
+method. A function that reaches the world takes `{H : Type _}
+(hostHostInst : host.Host H) (h : H)` first, then its C parameters in C
+order. A function that changes the world returns the new `H` right after
+its C result. `RmpvStream.lean` has no axiom now (it had 111).
+`RmpvMisc.lean` has 108 (110 before: `resize_append` changed).
 
-The port calls libc, FFmpeg and the parts of mpv outside `stream/`
-through modules that `pilot/stream-lean/translate.sh` makes opaque:
-`msg`, `cancel`, `global`, `client`, `os`, `avio` and `cdouble` of
-`rmpv_stream`, and `cprintf` of `rmpv_misc`. Aeneas gives each function,
-constant and type of an opaque module an `axiom`. `RmpvStream.lean` has
-111: 105 from the seven `rmpv_stream` modules (among them the log levels
-`MSGL_*` and the `drop` of four handle types), 2 from `cprintf`, and 4
-from Rust's library that Aeneas's has no model of (`Vec::capacity`,
-`Vec::reserve_exact`, `RefCell`, a thread-local key). A theorem whose
-Rust side reaches one cannot count: its `#print axioms` lists it.
+**Pairing.** `host_params` (`src/equiv/world.rs`) drops the instance and
+the state from the Rust parameters, and the generator drops the new
+state from the Rust result, before it compares arities and shapes. A
+theorem binds the world as `(H : Type) (inst : rmpv_stream.host.Host H)
+(h : H)`, so it holds for every type of state, every instance and every
+state. Its shape then says "and the outside world". 16 of the 40
+`stream/` theorems take the world.
 
-The change proposed for rmpv:
+**Contracts.** The C side calls the same functions as parameters
+(`[Ext.<name>]`, "Callees taken as parameters"). For each such callee
+that the Rust side reaches as a method of the world, the theorem takes a
+contract: a hypothesis that relates the C callee to the method of
+`inst`. The contracts are in `equiv/Equiv/Host.lean`. `HOST` in
+`src/equiv/links.rs` names them, with the words that each theorem's
+documentation, `results.json` and `summary.txt` give. A theorem takes
+only the contracts of the methods its Rust side reaches. `lseek` has two
+contracts, `lseekSet` and `lseekEnd`, one for each way the C calls it.
 
-1. Put the functions of the seven `rmpv_stream` modules behind one trait
-   of `crates/stream`, one method each, and make every function that
-   reaches one generic over it:
+Each contract has the form `∀ m h args, premises → Equal R (fun _ => f
+args) m (g h args')`, where `f` is the C callee and `g` is the method.
+Where the C callee returns, the method returns, and `R` relates the two
+answers. Where the C callee is undefined, nothing is claimed. Where it
+stops (`abort`), the method fails.
 
-   ```rust
-   pub trait Host {
-       fn mp_msg(&mut self, log: &MpLog, lev: i32, format: &[u8], args: &[CArg<'_>]);
-       fn mp_cancel_test(&mut self, c: &Cancel) -> bool;
-       fn fstat(&mut self, fd: i32) -> (bool, u32, i64);
-       fn avio_read_partial(&mut self, s: &mut AvioContext, buf: &mut [u8], size: i32) -> i32;
-       // ... one method for each public function of msg, cancel, global,
-       // client, os, avio and cdouble, and one to release each handle
-       // in place of its `Drop`
-   }
-   // The log levels become plain constants outside the trait:
-   pub const MSGL_ERR: i32 = 1;
+What a contract claims of memory: the C callee writes no byte of the
+model's memory except in the buffer it is given. Each callee's
+documentation guarantees this of the program's objects. Achates does not
+model `errno`. The world's own state (the kernel's, the logger's,
+FFmpeg's) is not in the model's memory: the port keeps it in `h`, not in
+its values, so a write there is no write of the model's memory. A C
+function that reads `errno` after a call needs `__errno_location`, which
+has no contract, so it gets no theorem (`stream_file.c`'s `open_f`).
 
-   pub fn stream_read_unbuffered<H: Host>(h: &mut H, s: &mut Stream, buf: &mut [u8]) -> i32
-   ```
+| Contract | The C call | The method | Premises | Claims |
+| --- | --- | --- | --- | --- |
+| `mpMsg` | `mp_msg (log, lev, fmt, ...)` | `mp_msg` | `fmt` is a C string of the port's format bytes; the variadic arguments are the port's `CArg`s, one by one (`ArgsAre`) | returns where the method returns; writes no byte. The loggers are not related |
+| `cancelTest` | `mp_cancel_test (c)` | `mp_cancel_test` | `c` and the port's handle name the same object, or both are NULL (`Named`) | the same answer; writes no byte |
+| `fstat` | `fstat (fd, st)` | `fstat` | 144 writable bytes at `st` | returns 0 exactly where the method says it succeeded; writes only those 144 bytes; on success, `st_mode` (32 bits at byte 24) and `st_size` (64 bits at byte 48) hold what the method returns. On failure it says nothing of them |
+| `read` | `read (fd, buf, len)` | `read` | `buf` holds the port's buffer; `len` is from 0 to its length | the same result (the C `ssize_t` as the `int` the C side keeps); writes only the `len` bytes at `buf`; leaves at `buf` the buffer the method gives back |
+| `write` | `write (fd, buf, len)` | `write` | as `read` | the same result; writes no byte |
+| `lseekSet` | `lseek (fd, off, SEEK_SET)` | `lseek_set` | none | the same result; writes no byte |
+| `lseekEnd` | `lseek (fd, 0, SEEK_END)` | `lseek_end` | none | the same result; writes no byte |
+| `close` | `close (fd)` | `close` | none | returns where the method returns; writes no byte. The result is not compared: the C side does not read it |
+| `avioSize` | `avio_size (c)` | `avio_size` | `names c k.id` | the same result; writes no byte |
+| `avioSeek` | `avio_seek (c, off, SEEK_SET)` | `avio_seek` | `names c k.id` | the same result; writes no byte |
+| `avioClose` | `avio_close (c)` | `avio_close` | `names c k.id` | the same result; writes no byte (the context it frees is FFmpeg's, not the model's) |
+| `avioReadPartial` | `avio_read_partial (c, buf, size)` | `avio_read_partial` | `names c k.id`, and as `read` | as `read` |
 
-   The program has one implementation, the code the modules hold now.
-2. In `translate.sh`, take these modules out of `opaque`. Aeneas
-   translates a trait to a structure with one field per method, and a
-   generic function takes an instance of it as an argument (checked on
-   its own probe: `pub trait Codec` becomes `structure Codec (Self : Type
-   _)`, and `p19_generic_score<C: Codec>` takes `(CodecInst : Codec C)`,
-   `/home/user/spike-aeneas/out/accepted/Accepted.lean`). No axiom is
-   left on these paths.
-3. In Achates, a theorem then holds for every host: for each `Self` and
-   `inst : Host Self`, if each C external the function calls agrees with
-   its method of `inst` (a contract, as for `strncasecmp`), the two
-   functions agree. A contract is then a hypothesis about the host the
-   theorem is applied to, not a claim about libc. Each contract still
-   has to be checked against the compiled C function, as `strncasecmp`'s
-   is.
+The choices behind them:
 
-What it unlocks. The 121 paired functions of `stream/`, by the opaque
-modules their Rust side reaches (from the calls in `RmpvStream.lean`):
+* **Both sides talk to the same world.** The port's world is abstract
+  (every `H` and every instance), so a contract is a hypothesis about the
+  world a theorem is applied to. It is not a claim about libc alone. Of
+  the C callee alone, a contract says only where it may write. The rest
+  of it couples the two sides: the same answer and, for `read`, the same
+  bytes in the buffer, as when both make the same call on the same file.
+  rmpv's one implementation (`crates/stream/src/real/`) makes that call
+  (`nix::unistd::read` on `buffer[..len]`). An earlier version related
+  only the first `n` bytes that `read` returned. That made the buffer
+  template's claim false for a world that gives back other bytes after
+  them.
+* **A frozen world.** A contract holds for every state `h`. The C model
+  keeps no state of the world, so a C callee answers as a function of its
+  arguments and the memory. A theorem therefore covers every world that
+  answers each call as a function of the call's arguments. Any one answer
+  to one call comes from such a world, so a function that never calls the
+  world twice with the same arguments loses nothing. A function that
+  calls `read` twice with the same arguments would lose something: in the
+  real world the second call can answer differently. No theorem proved
+  here calls the world more than once.
+* **Handles.** The C side's pointer to an object of the world (an
+  `AVIOContext *`, a `struct mp_cancel *`) and the port's handle (a
+  structure with an `id`) are related by `names`. A theorem takes `names`
+  for every naming. `names p n` says that `p` and `n` name the same
+  object. The C logger (`struct mp_log *`) and the port's (`MpLog`, a
+  value) are not related: `mp_msg` answers nothing.
+* **The handle a backend keeps.** `stream_lavf.c` keeps its
+  `AVIOContext *` in `stream->priv`, and the port keeps the world's
+  `AvioContext` in `Priv::Lavf`. `Backend_stream_lavf names m s v` says
+  that the member points to an object, not NULL, that `names` relates to
+  the port's handle. `world::HANDLES` names this backend, from the C:
+  `open_f` sets `priv` only after `avio_open2` succeeded, and after it has
+  read `avio->av_class`, so `priv` is not NULL there. A theorem about a
+  function of that backend takes the predicate, and its contracts share
+  its `names`. A Rust function that takes the state out with
+  `core.mem.replace` (`close_f`) reaches the backend as one that matches
+  on it does.
+* **`mp_msg`'s variadic arguments** are related one by one, not through
+  the text they print. The C side passes the format and its arguments.
+  The port passes the same format's bytes and a slice of `CArg`. The same
+  format with the same arguments prints the same text, so the contract
+  claims nothing about `printf`'s formatting. `ArgIs` relates an integer
+  of the same width and value, the same bits of a `double`, a string's
+  bytes (NUL-terminated at the C pointer) or NULL, or a pointer of any
+  value (`%p` prints an address the port does not have).
+* **A length from 0.** `read`, `write` and `avio_read_partial` take the
+  length as an `int` on both sides. On the C side, a negative `int`
+  becomes a huge `size_t` (`read`, `write`), so the C callee could write
+  past the buffer. The port's `buffer[..len as usize]` panics. The
+  contracts leave a negative length out. The buffer template asks the
+  same of the function's own length (`h_<buffer>_room`).
 
-| The Rust side reaches | Paired functions | Free of axioms after the change |
-| --- | ---: | --- |
-| no opaque module | 40 | already |
-| some of `msg`, `cancel`, `client`, `os`, `avio`, and nothing else | 57 | yes |
-| also `global` (`open_cb` of `stream_cb.c`) | 1 | yes |
-| also `Vec::capacity` or `Vec::reserve_exact`, or `cprintf` | 23 | only if the port stops calling the first two and `cprintf` is translated or joins the trait |
+**Checked against the compiled C.**
+`docs/research/contract-check/host_check.c` checks, against glibc 2.39 on
+x86-64, what the contracts assume of the C ABI and of each call.
+`struct stat` is 144 bytes, `st_mode` is a 32-bit member at byte 24, and
+`st_size` is a 64-bit member at byte 48. `SEEK_SET` is 0 and `SEEK_END`
+is 2, the values the emitted `seek` and `open_f` pass. On a file and a
+pipe: `fstat` writes only the struct; `read` of 3 bytes writes only
+those 3; `write` leaves its buffer as it was; `lseek` gives the offset
+asked for, and -1 on a pipe.
 
-The 57: `stream_read_unbuffered`, `stream_read_more`,
-`stream_read_partial`, `stream_read_char_fallback`, `stream_read`,
-`stream_peek`, `stream_read_peek`, `stream_skip_read`,
-`stream_seek_unbuffered`, `stream_seek`, `stream_seek_skip`,
-`stream_skip_bom`, `stream_read_complete`, `stream_get_size`,
-`free_stream`, `stream_write_buffer`, `stream_resize_buffer`,
-`stream_drop_buffers`, `stream_rebase_position`,
-`stream_get_proto_list`, `stream_has_proto`, `stream_print_proto_list`;
-the `fill_buffer`, `seek`, `get_size` and `s_close` of
-`stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c` (11, as
-`stream_concat.c`'s `get_size` is already free); `parse_url` of
-`stream_aes_ctr.c`; `open2` of `stream_concat.c`, `stream_env.c` and
-`stream_memory.c`; the `fill_buffer`, `write_buffer`, `seek`,
-`get_size`, `s_close` and `open_f` of `stream_file.c`, and its
-`check_stream_network`; the `fill_buffer`, `write_buffer`, `seek`,
-`get_size`, `close_f`, `get_safe_protocols`, `get_unsafe_protocols` and
-`interrupt_cb` of `stream_lavf.c`; the `fill_buffer`, `seek`,
-`get_size` and `s_close` of `stream_cb.c`; and
-`parse_slice_range` (whose C side is not emitted).
+**The step.** `host_call` (`Equiv/Host.lean`) is a step of the struct
+tier: the tier's loop tries `struct_step` last, and `Equiv.Host` extends
+it. The step applies where the C side's next step calls a callee that the
+theorem has a contract for, at a known memory, and the Rust side's next
+step calls the world. It applies the contract (`host_step`, or
+`host_step_last` where the C side returns the call's answer, as
+`stream_lavf.c`'s `get_size` does). The C side's `ub` agrees with
+anything, and its stop agrees with the world's failure.
+Otherwise both sides go on from answers the contract relates. The step
+finds the contract's premises among the hypotheses. It names the answers
+and takes them apart (the world's tuple, through `Aeneas.Std.uncurry`).
+Where the contract says that the call wrote nothing, it carries every
+fact the C side read before the call to the memory after it: a read, a
+region, an optional C string, a `bstr`, a defined access.
 
-A Rust side free of axioms is needed, not enough. The C side then needs
-a contract for each external it calls (`mp_msg`, `fstat`,
-`avio_read_partial`, ...), and most of these functions change the stream
-or allocate, which needs the struct tier's writes and an allocation
-template.
+**Results.** Of the 16 theorems that take the world, 6 are proved, each
+on its first try at the struct tier, with Lean's three axioms only:
+
+| Theorem | Outcome | Contracts it assumes |
+| --- | --- | --- |
+| `stream_file.c`'s `seek` | proved (67k heartbeats) | `lseekSet` |
+| `stream_file.c`'s `write_buffer` | proved (42k) | `write` |
+| `stream_file.c`'s `s_close` | proved (56k) | `close` |
+| `stream_lavf.c`'s `seek` | proved (79k) | `avioSeek` |
+| `stream_lavf.c`'s `get_size` | proved (41k) | `avioSize` |
+| `stream_lavf.c`'s `close_f` | proved (41k) | `avioClose` |
+| `stream_file.c`'s `get_size` | open | `fstat` |
+| `stream_lavf.c`'s `fill_buffer` | open | `avioReadPartial` |
+| `stream_get_size`, and the `get_size` of `stream_aes_ctr.c`, `stream_cb.c` and `stream_slice.c` | open | `fstat` and `avioSize`; the `get_size` of `stream_aes_ctr.c`, `stream_cb.c` and `stream_slice.c` as their own theorems state (`stream_cb.c`'s `get_size` takes them because Achates resolves its call of `size_fn` over the selection's `get_size` functions) |
+| `stream_read_unbuffered` | open | `write`, `avioReadPartial` and `cancelTest`; the `fill_buffer` of `stream_aes_ctr.c`, `stream_concat.c`, `stream_file.c` and `stream_slice.c`, and `stream_lavf.c`'s `write_buffer`, as their own theorems state |
+| `stream_write_buffer` | open | the same but `cancelTest` |
+| `stream_cb.c`'s `fill_buffer` and `seek` | open | none |
+
+What a proved theorem says, for `stream_lavf.c`'s `seek`: for every type
+of world state, every instance of `Host`, every state and every naming
+`names`, and every memory where `s` points to a `struct stream` related to
+the port's `v` (`Rel_stream`) whose `priv` points to the context that
+`names` relates to the port's `AvioContext` in `Priv::Lavf`
+(`Backend_stream_lavf`): if mpv's `avio_seek` agrees with the world's on
+every context both name (`contract_avio_seek`), then `seek (s, newpos)`
+and the port's `seek` agree. Where the C returns `r`, the port returns `r`
+too, with a new world and a stream that the C struct is related to in the
+memory after the call, and the C call wrote no byte outside the struct's
+224. Where the C is undefined, nothing is claimed; where it stops, the
+port fails.
+
+What stops the other 10, by what they need:
+
+| Theorems | What stops them |
+| --- | --- |
+| `stream_file.c`'s `get_size` | A call that writes into a local. The C side's `struct stat` is a local (`Mem.alloca`, then `Mem.undefine`), and `fstat` writes into it. The tier has no step for `Mem.undefine`, nor for the premise that the local is writable (`Writable`), nor for carrying the reads before the call across one that writes into a local (`UnchangedIn`, not `Unchanged`) |
+| `stream_lavf.c`'s `fill_buffer` | A call that writes into the caller's buffer: `avio_read_partial` writes into `buffer`, so the stream's reads must be carried across `UnchangedIn`, with the buffer apart from the stream (`Apart_stream`). Without that carry the tier runs out of heartbeats (4M, 240 s) |
+| `stream_get_size`, `stream_read_unbuffered`, `stream_write_buffer` | Calls through a function pointer. The cases that get their definitions read the backend's state through `priv` (`bs_get_size` its `bstr` record, the `get_size` of `stream_file.c` and `stream_lavf.c` their descriptor and context), and these theorems take no backend predicate, so nothing relates what `priv` points to. The struct tier also has no step for a callee that gets a stated contract (its own theorem). `stream_read_unbuffered`'s `mp_cancel_test` needs `names` for `stream->cancel`, which no relation gives. `stream_get_size` and `stream_write_buffer` run out of heartbeats (300 s and 240 s) |
+| the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | They read their inner stream from their record (`p->inner`), which no relation covers (`Rel_priv_stream_slice` leaves `inner` out; `stream_aes_ctr.c`'s record has no relation), and call `stream_get_size` on it, in a cycle with the dispatcher |
+| `stream_cb.c`'s `fill_buffer`, `seek` and `get_size` | They call the client's callbacks through pointers the C model does not know: `unsupported`, which agrees with nothing. Achates resolves the call of `size_fn` over the selection's `get_size` functions, and a client's callback is none of them. A contract cannot help: the call is not a call of an external callee |
 
 ## Result in one paragraph (first run)
 

@@ -218,6 +218,6 @@ fn the_committed_stream_proofs_are_what_the_generator_writes() {
         protos: include_str!("testdata/stream_protos.json"),
         records: include_str!("testdata/stream_records.json"),
         out: "stream",
-        generated: 32,
+        generated: 40,
     });
 }
