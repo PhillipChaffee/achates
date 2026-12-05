@@ -1,259 +1,637 @@
-../.mpv/stream/cookies.c:49 col_dup: checked and sensitive; 10000 inputs, 9772 compared, 0 aborts confirmed, 228 undefined, 0 unsupported, out of contract 3%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+../.mpv/stream/cookies.c:49 col_dup: checked and sensitive; 2000 inputs, 1944 compared, 0 aborts confirmed, 56 undefined, 0 unsupported, out of contract 3%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 56 inputs: ub arithmetic on a null pointer
 ../.mpv/stream/cookies.c:59 parse_line: not checkable: parameter type: ptr<ptr<char:i8>>: a pointer to a pointer that the function reads or passes on
-../.mpv/stream/cookies.c:78 load_cookies_from: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external bstr_xappend; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; needs external stream_read_complete; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct mp_log: declared but not defined in this file; parameter type: a pointer to struct mpv_global: declared but not defined in this file
-../.mpv/stream/cookies.c:117 cookies_lavf: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external bstr_xappend; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; needs external stream_read_complete; needs external ta_talloc_asprintf_append_buffer; parameter type: a pointer to struct mp_log: declared but not defined in this file; parameter type: a pointer to struct mpv_global: declared but not defined in this file
-../.mpv/ta/ta.h:161 ta_oom_p: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent
-../.mpv/stream/network.c:76 mp_icy_new: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
-../.mpv/stream/network.c:81 mp_icy_reset: checked and sensitive; 10000 inputs, 9137 compared, 0 aborts confirmed, 863 undefined, 0 unsupported, out of contract 9%; mutants caught 14 of 14 generated (0 by timeout; 0 equivalent; 14 compiled, 14 candidates)
-../.mpv/stream/network.c:93 mp_icy_add_header: not checkable: needs external bstr_case_startswith; needs external bstr_split_tok; needs external bstr_strip; needs external bstr_xappend_asprintf; needs external bstrcasecmp; needs external bstrtoll
-../.mpv/stream/network.c:114 mp_icy_active: checked and sensitive; 10000 inputs, 9138 compared, 0 aborts confirmed, 862 undefined, 0 unsupported, out of contract 9%; mutants caught 2 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
-../.mpv/stream/network.c:119 mp_icy_process: not checkable: needs external bstr_xappend_asprintf; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a function pointer
-../.mpv/stream/network.c:172 mp_icy_get_metadata: not checkable: needs external mp_parse_icy_metadata; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/cookies.c:78 load_cookies_from: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported mp_msg on a log other than mp_null_log
+../.mpv/stream/cookies.c:117 cookies_lavf: checked and sensitive; 2000 inputs, 227 compared, 0 aborts confirmed, 0 undefined, 1773 unsupported, out of contract 0%; mutants caught 2 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 27 candidates)
+  stopped: 1773 inputs: unsupported mp_msg on a log other than mp_null_log
+  survivor /home/user/rmpv/formal/.mpv/stream/cookies.c:125:9 (in cookies_lavf) statement: `list = load_cookies_from(tmp, global, log, file);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/cookies.c:133:9 (in cookies_lavf) statement: `list = list->next;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/cookies.c:136:5 (in cookies_lavf) statement: `talloc_free(tmp);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/cookies.c:101:13 (in load_cookies_from) statement: `new->name = col_dup(new, cols[5]);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/cookies.c:105:13 (in load_cookies_from) statement: `new->secure = (*(cols[3]) == 't') || (*(cols[3]) == 'T');` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/cookies.c:107:13 (in load_cookies_from) statement: `list = new;` -> `;`
+../.mpv/ta/ta.h:161 ta_oom_p: checked and sensitive; 2000 inputs, 1913 compared, 87 aborts confirmed, 0 undefined, 0 unsupported, out of contract 5%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/stream/network.c:76 mp_icy_new: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/stream/network.c:81 mp_icy_reset: checked and sensitive; 2000 inputs, 1828 compared, 0 aborts confirmed, 172 undefined, 0 unsupported, out of contract 9%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 14 candidates)
+  stopped: 172 inputs: ub dereference of a null pointer
+../.mpv/stream/network.c:93 mp_icy_add_header: checked and sensitive; 2000 inputs, 1909 compared, 0 aborts confirmed, 91 undefined, 0 unsupported, out of contract 5%; mutants caught 5 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 90 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub ta_alloc_size: not a talloc allocation
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:103:44 (in mp_icy_add_header) constant: `10` -> `11`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:104:18 (in mp_icy_add_header) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:105:13 (in mp_icy_add_header) statement: `i->metaint = mi;` -> `;`
+../.mpv/stream/network.c:114 mp_icy_active: checked and sensitive; 2000 inputs, 1821 compared, 0 aborts confirmed, 179 undefined, 0 unsupported, out of contract 9%; mutants caught 2 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 179 inputs: ub dereference of a null pointer
+../.mpv/stream/network.c:119 mp_icy_process: not checkable: parameter type: a function pointer
+../.mpv/stream/network.c:172 mp_icy_get_metadata: checked, agreement not shown to be sensitive; 2000 inputs, 925 compared, 0 aborts confirmed, 176 undefined, 899 unsupported, out of contract 9%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 21 candidates)
+  stopped: 899 inputs: unsupported mp_parse_icy_metadata is not emitted
+  stopped: 176 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:176:5 (in mp_icy_get_metadata) statement: `i->dirty = false;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:196:11 (in mp_parse_icy_metadata) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:197:9 (in mp_parse_icy_metadata) statement: `packet = bstr_cut(packet, i + head.len);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:200:13 (in mp_parse_icy_metadata) statement: `packet = bstr_splice(packet, 0, end);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:204:82 (in mp_parse_icy_metadata) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:205:21 (in mp_parse_icy_metadata) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:208:17 (in mp_parse_icy_metadata) statement: `allocated = true;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:209:17 (in mp_parse_icy_metadata) statement: `packet = conv;` -> `;`
 ../.mpv/stream/network.c:180 mp_parse_icy_metadata: not emitted: object `demux_conf` is defined outside the selection
-../.mpv/stream/network.c:221 header_to_utf8: not checkable: needs external mp_charset_guess; needs external mp_iconv_to_utf8; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/network.c:230 mp_parse_content_disposition: not emitted: object `demux_conf` is defined outside the selection; an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-../.mpv/misc/bstr.h:61 bstr0: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
-../.mpv/misc/bstr.h:226 bstr_cut: checked and sensitive; 10000 inputs, 9587 compared, 0 aborts confirmed, 413 undefined, 0 unsupported, out of contract 5%; mutants caught 9 of 12 generated (0 by timeout; 0 equivalent; 12 compiled, 12 candidates)
+../.mpv/stream/network.c:221 header_to_utf8: checked and sensitive; 2000 inputs, 1179 compared, 0 aborts confirmed, 98 undefined, 723 unsupported, out of contract 5%; mutants caught 1 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 723 inputs: unsupported the check has no model of mp_append_utf8_bstr
+  stopped: 98 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:223:67 (in header_to_utf8) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:224:57 (in header_to_utf8) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/network.c:226:9 (in header_to_utf8) statement: `talloc_steal(tmp, conv.start);` -> `;`
+../.mpv/stream/network.c:230 mp_parse_content_disposition: not emitted: object `demux_conf` is defined outside the selection
+../.mpv/misc/bstr.h:61 bstr0: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/misc/bstr.h:226 bstr_cut: checked and sensitive; 2000 inputs, 1916 compared, 0 aborts confirmed, 84 undefined, 0 unsupported, out of contract 5%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 12 candidates)
+  stopped: 84 inputs: ub arithmetic on a null pointer
   survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:230:15 (in bstr_cut) comparison: `<` -> `<=`
-  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:230:17 (in bstr_cut) constant: `0` -> `1`
-  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:233:21 (in bstr_cut) comparison: `>` -> `>=`
-../.mpv/misc/bstr.h:290 bstr_eatstart0: not checkable: needs external bstr_eatstart
-../.mpv/misc/bstr.h:155 bstr_getline: not checkable: needs external bstr_splitchar
-../.mpv/misc/bstr.h:280 bstrcasecmp0: not checkable: needs external bstrcasecmp
-../.mpv/misc/bstr.h:45 bstrto0: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
-../.mpv/misc/bstr.h:39 bstrdup0: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
-../.mpv/stream/stream.c:139 hex2dec: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 17 of 17 generated (0 by timeout; 0 equivalent; 17 compiled, 17 candidates)
-../.mpv/stream/stream.c:151 mp_url_unescape_inplace: checked and sensitive; 10000 inputs, 9820 compared, 0 aborts confirmed, 180 undefined, 0 unsupported, out of contract 2%; mutants caught 24 of 24 generated (0 by timeout; 0 equivalent; 24 compiled, 37 candidates)
-../.mpv/stream/stream.c:173 mp_url_unescape: checked and sensitive; 10000 inputs, 9814 compared, 0 aborts confirmed, 186 undefined, 0 unsupported, out of contract 2%; mutants caught 24 of 24 generated (0 by timeout; 0 equivalent; 24 compiled, 38 candidates)
-../.mpv/stream/stream.c:195 mp_url_escape: checked and sensitive; 10000 inputs, 9791 compared, 0 aborts confirmed, 209 undefined, 0 unsupported, out of contract 2%; mutants caught 22 of 24 generated (0 by timeout; 0 equivalent; 24 compiled, 25 candidates)
-  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:197:54 (in mp_url_escape) constant: `3` -> `4`
+../.mpv/misc/bstr.h:290 bstr_eatstart0: checked, agreement not shown to be sensitive; 2000 inputs, 1798 compared, 0 aborts confirmed, 202 undefined, 0 unsupported, out of contract 11%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 156 inputs: ub dereference of a null pointer
+  stopped: 46 inputs: ub memcmp with a null pointer
+  survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:63:62 (in bstr0) constant: `0` -> `1`
+../.mpv/misc/bstr.h:155 bstr_getline: checked, agreement not shown to be sensitive; 2000 inputs, 1936 compared, 0 aborts confirmed, 64 undefined, 0 unsupported, out of contract 4%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 64 inputs: ub arithmetic on a null pointer
+../.mpv/misc/bstr.h:280 bstrcasecmp0: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/misc/bstr.h:45 bstrto0: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/misc/bstr.h:39 bstrdup0: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/stream/stream.c:139 hex2dec: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 17 candidates)
+../.mpv/stream/stream.c:151 mp_url_unescape_inplace: checked and sensitive; 2000 inputs, 1967 compared, 0 aborts confirmed, 33 undefined, 0 unsupported, out of contract 2%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 37 candidates)
+  stopped: 33 inputs: ub string function applied to a pointer to no object
+../.mpv/stream/stream.c:173 mp_url_unescape: checked and sensitive; 2000 inputs, 1962 compared, 0 aborts confirmed, 38 undefined, 0 unsupported, out of contract 2%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 38 candidates)
+  stopped: 38 inputs: ub string function applied to a pointer to no object
+../.mpv/stream/stream.c:195 mp_url_escape: checked and sensitive; 2000 inputs, 1956 compared, 0 aborts confirmed, 44 undefined, 0 unsupported, out of contract 3%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 25 candidates)
+  stopped: 44 inputs: ub string function applied to a pointer to no object
   survivor /home/user/rmpv/formal/.mpv/stream/stream.c:197:58 (in mp_url_escape) constant: `1` -> `2`
-../.mpv/stream/stream.c:218 match_proto: not checkable: needs external mp_is_url
-../.mpv/stream/stream.c:233 check_origin: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+../.mpv/stream/stream.c:218 match_proto: checked and sensitive; 2000 inputs, 1929 compared, 0 aborts confirmed, 71 undefined, 0 unsupported, out of contract 4%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 12 candidates)
+  stopped: 40 inputs: ub strncasecmp with a null pointer
+  stopped: 31 inputs: ub string function applied to a pointer to no object
+../.mpv/stream/stream.c:233 check_origin: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 4 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:242:37 (in check_origin) logical: `||` -> `&&`
   survivor /home/user/rmpv/formal/.mpv/stream/stream.c:244:9 (in check_origin) statement: `break;` -> `;`
   survivor /home/user/rmpv/formal/.mpv/stream/stream.c:249:9 (in check_origin) statement: `break;` -> `;`
-../.mpv/stream/stream.c:259 ring_copy: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:292 stream_resize_buffer: not checkable: needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream.c:259 ring_copy: checked and sensitive; 2000 inputs, 1889 compared, 38 aborts confirmed, 73 undefined, 0 unsupported, out of contract 6%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 26 candidates)
+  stopped: 59 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub access of 1 bytes at offset 1 of an object of 1 bytes
+  stopped: 1 inputs: ub access of 14 bytes at offset 0 of an object of 8 bytes
+../.mpv/stream/stream.c:292 stream_resize_buffer: checked and sensitive; 2000 inputs, 603 compared, 1104 aborts confirmed, 62 undefined, 231 unsupported, out of contract 59%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 40 candidates)
+  stopped: 197 inputs: unsupported allocation of 536870912 bytes
+  stopped: 50 inputs: ub arithmetic on a null pointer
+  stopped: 16 inputs: unsupported allocation of 268435456 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:310:5 (in stream_resize_buffer) statement: `MP_DBG(s, "resize stream to %d bytes, drop %d bytes\n", new, skip);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:319:5 (in stream_resize_buffer) statement: `mp_assert(new_len == old_used_len - skip);` -> `;`
 ../.mpv/stream/stream.c:334 stream_create_instance: not emitted: object `stream_conf`: object `m_option_type_byte_size` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_bool` is defined outside the selection; object `mp_null_log` is defined outside the selection; object `demux_conf` is defined outside the selection
-../.mpv/stream/stream.c:443 stream_create_with_args: not checkable: needs external Stream.Stream_c.stream_create_instance; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member; parameter type: ptr<ptr<struct stream>>: a pointer to a pointer that the function reads or passes on
-../.mpv/stream/stream.c:487 stream_create: not checkable: needs external Stream.Stream_c.stream_create_instance; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct mp_cancel: declared but not defined in this file; parameter type: a pointer to struct mpv_global: member `log` is a pointer member
-../.mpv/stream/stream.c:501 open_output_stream: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct mpv_global: member `log` is a pointer member
-../.mpv/stream/stream.c:516 stream_read_unbuffered: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:542 stream_read_more: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:615 stream_read_partial: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:633 stream_read_char_fallback: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:639 stream_read: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:655 stream_peek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:663 stream_read_peek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:669 stream_write_buffer: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:688 stream_skip_read: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:707 stream_drop_buffers: not checkable: needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:718 stream_rebase_position: not checkable: needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:725 stream_seek_unbuffered: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-../.mpv/stream/stream.c:753 stream_seek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:791 stream_seek_skip: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:803 stream_control: not checkable: needs external Stream.Stream_lavf_c.control; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:809 stream_get_size: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:814 free_stream: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:827 stream_skip_bom: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream.c:852 stream_read_complete: not emitted: an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
-../.mpv/stream/stream.c:894 stream_read_file: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; needs external stream_read_complete; parameter type: a pointer to struct mpv_global: member `log` is a pointer member
-../.mpv/stream/stream.c:901 stream_read_file2: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; needs external stream_read_complete; parameter type: a pointer to struct mpv_global: member `log` is a pointer member
-../.mpv/stream/stream.c:916 stream_get_proto_list: not checkable: needs external Stream.Stream_lavf_c.get_safe_protocols; needs external Stream.Stream_lavf_c.get_unsafe_protocols
-../.mpv/stream/stream.c:941 stream_print_proto_list: not checkable: needs external Stream.Stream_lavf_c.get_safe_protocols; needs external Stream.Stream_lavf_c.get_unsafe_protocols; needs external mp_msg; parameter type: a pointer to struct mp_log: declared but not defined in this file
-../.mpv/stream/stream.c:955 stream_has_proto: not checkable: needs external Stream.Stream_lavf_c.get_safe_protocols; needs external Stream.Stream_lavf_c.get_unsafe_protocols
-../.mpv/misc/bstr.h:245 bstr_startswith0: checked and sensitive; 10000 inputs, 9761 compared, 0 aborts confirmed, 239 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+../.mpv/stream/stream.c:443 stream_create_with_args: not checkable: parameter type: ptr<ptr<struct stream>>: a pointer to a pointer that the function reads or passes on
+../.mpv/stream/stream.c:487 stream_create: checked and sensitive; 2000 inputs, 0 compared, 34 aborts confirmed, 0 undefined, 1966 unsupported, out of contract 2%; mutants caught 2 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 26 candidates)
+  stopped: 1966 inputs: unsupported Stream.Stream_c.stream_create_instance is not emitted
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:452:9 (in stream_create_with_args) statement: `r = stream_create_instance(args->sinfo, args, ret);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:455:13 (in stream_create_with_args) statement: `r = stream_create_instance(stream_list[i], args, ret);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:457:17 (in stream_create_with_args) statement: `break;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:458:19 (in stream_create_with_args) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:474:13 (in stream_create_with_args) statement: `mp_err(log, "No protocol handler found to open URL %s\n", args->url);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:478:13 (in stream_create_with_args) statement: `mp_err(log, "Failed to open %s.\n", args->url);` -> `;`
+../.mpv/stream/stream.c:501 open_output_stream: checked and sensitive; 2000 inputs, 0 compared, 56 aborts confirmed, 0 undefined, 1944 unsupported, out of contract 3%; mutants caught 1 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 1944 inputs: unsupported Stream.Stream_c.stream_create_instance is not emitted
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:505:11 (in open_output_stream) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:506:9 (in open_output_stream) statement: `free_stream(s);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:507:9 (in open_output_stream) statement: `s = NULL;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:820:9 (in free_stream) statement: `s->close(s);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:821:5 (in free_stream) statement: `talloc_free(s);` -> `;`
+../.mpv/stream/stream.c:516 stream_read_unbuffered: checked and sensitive; 2000 inputs, 1843 compared, 48 aborts confirmed, 109 undefined, 0 unsupported, out of contract 8%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 22 candidates)
+  stopped: 79 inputs: ub arithmetic on a null pointer
+  stopped: 8 inputs: ub memcpy with a null pointer
+  stopped: 2 inputs: ub access of 2 bytes at offset 0 of an object of 0 bytes
+../.mpv/stream/stream.c:542 stream_read_more: checked and sensitive; 2000 inputs, 1224 compared, 430 aborts confirmed, 110 undefined, 236 unsupported, out of contract 27%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 61 candidates)
+  stopped: 191 inputs: unsupported allocation of 536870912 bytes
+  stopped: 79 inputs: ub arithmetic on a null pointer
+  stopped: 21 inputs: unsupported allocation of 268435456 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:576:26 (in stream_read_more) arithmetic: `-` -> `+`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:590:9 (in stream_read_more) statement: `mp_assert(s->buf_end >= buf_alloc);` -> `;`
+../.mpv/stream/stream.c:615 stream_read_partial: checked and sensitive; 2000 inputs, 1753 compared, 113 aborts confirmed, 130 undefined, 4 unsupported, out of contract 13%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 19 candidates)
+  stopped: 78 inputs: ub arithmetic on a null pointer
+  stopped: 6 inputs: ub memcpy with a null pointer
+  stopped: 3 inputs: ub access of 1 bytes at offset 0 of an object of 0 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:625:29 (in stream_read_partial) constant: `1` -> `2`
+../.mpv/stream/stream.c:633 stream_read_char_fallback: checked and sensitive; 2000 inputs, 1767 compared, 100 aborts confirmed, 131 undefined, 2 unsupported, out of contract 12%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 20 candidates)
+  stopped: 118 inputs: ub arithmetic on a null pointer
+  stopped: 5 inputs: ub pointer arithmetic leaves the object: offset 2 of 1 bytes
+  stopped: 2 inputs: ub access of 1 bytes at offset 1 of an object of 1 bytes
+../.mpv/stream/stream.c:639 stream_read: checked and sensitive; 2000 inputs, 1837 compared, 46 aborts confirmed, 115 undefined, 2 unsupported, out of contract 8%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 11 candidates)
+  stopped: 76 inputs: ub arithmetic on a null pointer
+  stopped: 4 inputs: ub access of 1 bytes at offset 0 of an object of 0 bytes
+  stopped: 4 inputs: ub access of 4 bytes at offset 0 of an object of 0 bytes
+../.mpv/stream/stream.c:655 stream_peek: checked and sensitive; 2000 inputs, 1227 compared, 416 aborts confirmed, 118 undefined, 239 unsupported, out of contract 27%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 62 candidates)
+  stopped: 192 inputs: unsupported allocation of 536870912 bytes
+  stopped: 88 inputs: ub arithmetic on a null pointer
+  stopped: 24 inputs: unsupported allocation of 268435456 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:590:9 (in stream_read_more) statement: `mp_assert(s->buf_end >= buf_alloc);` -> `;`
+../.mpv/stream/stream.c:663 stream_read_peek: checked and sensitive; 2000 inputs, 1679 compared, 125 aborts confirmed, 145 undefined, 51 unsupported, out of contract 14%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 27 candidates)
+  stopped: 80 inputs: ub arithmetic on a null pointer
+  stopped: 40 inputs: unsupported allocation of 536870912 bytes
+  stopped: 8 inputs: ub access of 1 bytes at offset 0 of an object of 0 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:261:5 (in ring_copy) statement: `mp_assert(len >= 0);` -> `;`
+../.mpv/stream/stream.c:669 stream_write_buffer: checked, agreement not shown to be sensitive; 2000 inputs, 1945 compared, 0 aborts confirmed, 55 undefined, 0 unsupported, out of contract 3%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 55 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:676:18 (in stream_write_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:677:21 (in stream_write_buffer) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:678:9 (in stream_write_buffer) statement: `s->pos += w;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:678:16 (in stream_write_buffer) arithmetic: `+=` -> `-=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:679:9 (in stream_write_buffer) statement: `buf = (char *)buf + w;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:679:27 (in stream_write_buffer) arithmetic: `+` -> `-`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:680:9 (in stream_write_buffer) statement: `len -= w;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:680:13 (in stream_write_buffer) arithmetic: `-=` -> `+=`
+../.mpv/stream/stream.c:688 stream_skip_read: checked and sensitive; 2000 inputs, 1811 compared, 43 aborts confirmed, 138 undefined, 8 unsupported, out of contract 9%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 130 inputs: ub arithmetic on a null pointer
+  stopped: 7 inputs: unsupported allocation of 536870912 bytes
+  stopped: 2 inputs: ub pointer arithmetic leaves the object: offset 2 of 1 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:695:13 (in stream_skip_read) statement: `continue;` -> `;`
+../.mpv/stream/stream.c:707 stream_drop_buffers: checked and sensitive; 2000 inputs, 1927 compared, 0 aborts confirmed, 61 undefined, 12 unsupported, out of contract 3%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 8 candidates)
+  stopped: 57 inputs: ub arithmetic on a null pointer
+  stopped: 9 inputs: unsupported allocation of 536870912 bytes
+  stopped: 2 inputs: unsupported allocation of 268435456 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:712:32 (in stream_drop_buffers) constant: `0` -> `1`
+../.mpv/stream/stream.c:718 stream_rebase_position: checked and sensitive; 2000 inputs, 1927 compared, 0 aborts confirmed, 59 undefined, 14 unsupported, out of contract 3%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 11 candidates)
+  stopped: 57 inputs: ub arithmetic on a null pointer
+  stopped: 12 inputs: unsupported allocation of 536870912 bytes
+  stopped: 1 inputs: ub signed overflow in addition: 9223372036854775809 does not fit in 64 bits
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:709:5 (in stream_drop_buffers) statement: `s->pos = stream_tell(s);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:712:32 (in stream_drop_buffers) constant: `0` -> `1`
+../.mpv/stream/stream.c:725 stream_seek_unbuffered: checked and sensitive; 2000 inputs, 1786 compared, 0 aborts confirmed, 209 undefined, 5 unsupported, out of contract 11%; mutants caught 4 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+  stopped: 160 inputs: ub call through a null pointer
+  stopped: 47 inputs: ub arithmetic on a null pointer
+  stopped: 4 inputs: unsupported allocation of 536870912 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:734:13 (in stream_seek_unbuffered) statement: `MP_ERR(s, "Cannot seek forward in this stream\n");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:737:20 (in stream_seek_unbuffered) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:738:13 (in stream_seek_unbuffered) statement: `MP_ERR(s, "Cannot seek backward in linear streams!\n");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:741:32 (in stream_seek_unbuffered) comparison: `<=` -> `<`
+../.mpv/stream/stream.c:753 stream_seek: checked and sensitive; 2000 inputs, 1793 compared, 20 aborts confirmed, 187 undefined, 0 unsupported, out of contract 11%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 25 candidates)
+  stopped: 107 inputs: ub call through a null pointer
+  stopped: 67 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub access of 1 bytes at offset 1 of an object of 1 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:760:13 (in stream_seek) comparison: `<` -> `<=`
+../.mpv/stream/stream.c:791 stream_seek_skip: checked and sensitive; 2000 inputs, 1751 compared, 22 aborts confirmed, 222 undefined, 5 unsupported, out of contract 13%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 13 candidates)
+  stopped: 108 inputs: ub call through a null pointer
+  stopped: 101 inputs: ub arithmetic on a null pointer
+  stopped: 4 inputs: unsupported allocation of 536870912 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:798:32 (in stream_seek_skip) comparison: `>` -> `>=`
+../.mpv/stream/stream.c:803 stream_control: checked, agreement not shown to be sensitive; 2000 inputs, 1956 compared, 0 aborts confirmed, 44 undefined, 0 unsupported, out of contract 3%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 44 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream.c:809 stream_get_size: checked and sensitive; 2000 inputs, 1951 compared, 0 aborts confirmed, 49 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 49 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream.c:814 free_stream: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:820:9 (in free_stream) statement: `s->close(s);` -> `;`
+../.mpv/stream/stream.c:827 stream_skip_bom: checked and sensitive; 2000 inputs, 1760 compared, 91 aborts confirmed, 141 undefined, 8 unsupported, out of contract 12%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 8 candidates)
+  stopped: 107 inputs: ub arithmetic on a null pointer
+  stopped: 7 inputs: unsupported allocation of 536870912 bytes
+  stopped: 4 inputs: ub access of 4 bytes at offset 0 of an object of 1 bytes
+../.mpv/stream/stream.c:852 stream_read_complete: checked and sensitive; 2000 inputs, 1508 compared, 396 aborts confirmed, 90 undefined, 6 unsupported, out of contract 25%; mutants caught 4 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 44 candidates)
+  stopped: 84 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub access of 1000 bytes at offset 0 of an object of 2 bytes
+  stopped: 1 inputs: ub access of 1000 bytes at offset 0 of an object of 8 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:870:19 (in stream_read_complete) constant: `1000` -> `1001`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:884:13 (in stream_read_complete) statement: `talloc_free(buf);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:887:44 (in stream_read_complete) arithmetic: `>>` -> `<<`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:890:30 (in stream_read_complete) constant: `0` -> `1`
+../.mpv/stream/stream.c:894 stream_read_file: checked, agreement not shown to be sensitive; 2000 inputs, 0 compared, 44 aborts confirmed, 0 undefined, 1956 unsupported, out of contract 3%; mutants caught 0 of 5 generated (0 by timeout; 0 equivalent; 4 compiled, 5 candidates)
+  stopped: 1956 inputs: unsupported Stream.Stream_c.stream_create_instance is not emitted
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:904:24 (in stream_read_file2) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:908:13 (in stream_read_file2) statement: `mp_err(s->log, "Failed to open %s (not a file).\n", filename);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:910:13 (in stream_read_file2) statement: `res = stream_read_complete(s, talloc_ctx, max_size);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:912:5 (in stream_read_file2) statement: `free_stream(s);` -> `;`
+../.mpv/stream/stream.c:901 stream_read_file2: checked and sensitive; 2000 inputs, 0 compared, 44 aborts confirmed, 0 undefined, 1956 unsupported, out of contract 3%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 8 candidates)
+  stopped: 1956 inputs: unsupported Stream.Stream_c.stream_create_instance is not emitted
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:904:24 (in stream_read_file2) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:908:13 (in stream_read_file2) statement: `mp_err(s->log, "Failed to open %s (not a file).\n", filename);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:910:13 (in stream_read_file2) statement: `res = stream_read_complete(s, talloc_ctx, max_size);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:912:5 (in stream_read_file2) statement: `free_stream(s);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:820:9 (in free_stream) statement: `s->close(s);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:821:5 (in free_stream) statement: `talloc_free(s);` -> `;`
+../.mpv/stream/stream.c:916 stream_get_proto_list: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of mp_get_lavf_demuxers
+../.mpv/stream/stream.c:941 stream_print_proto_list: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported mp_msg on a log other than mp_null_log
+../.mpv/stream/stream.c:955 stream_has_proto: checked and sensitive; 2000 inputs, 203 compared, 0 aborts confirmed, 48 undefined, 1749 unsupported, out of contract 3%; mutants caught 4 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 11 candidates)
+  stopped: 1749 inputs: unsupported the check has no model of mp_get_lavf_demuxers
+  stopped: 48 inputs: ub string function applied to a pointer to no object
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:964:22 (in stream_has_proto) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:965:45 (in stream_has_proto) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:967:17 (in stream_has_proto) statement: `break;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream.c:971:9 (in stream_has_proto) statement: `talloc_free(get_protocols);` -> `;`
+../.mpv/misc/bstr.h:245 bstr_startswith0: checked and sensitive; 2000 inputs, 1949 compared, 0 aborts confirmed, 51 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 51 inputs: ub memcmp with a null pointer
   survivor /home/user/rmpv/formal/.mpv/misc/bstr.h:63:62 (in bstr0) constant: `0` -> `1`
-../.mpv/misc/bstr.h:238 bstr_startswith: checked and sensitive; 10000 inputs, 9517 compared, 0 aborts confirmed, 483 undefined, 0 unsupported, out of contract 5%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
-../.mpv/stream/stream.h:385 stream_tell: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_aes_ctr.c:39 priv_destructor: not checkable: needs external av_free; parameter type: a `void *` that is not only handed to talloc as a parent
-../.mpv/stream/stream_aes_ctr.c:48 apply_keystream: not checkable: needs external av_aes_crypt; parameter type: a pointer to struct priv: member `inner` is a pointer member; parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length
-../.mpv/stream/stream_aes_ctr.c:77 fill_buffer: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external av_aes_crypt; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_aes_ctr.c:87 seek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_aes_ctr.c:93 get_size: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_aes_ctr.c:99 s_close: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_aes_ctr.c:105 parse_url: not checkable: needs external av_aes_alloc; needs external av_aes_init; needs external bstr_decode_hex; needs external bstr_split_tok; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_aes_ctr.c:141 open2: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external av_aes_alloc; needs external av_aes_init; needs external bstr_decode_hex; needs external bstr_split_tok; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
-/usr/include/x86_64-linux-gnu/libavutil/bswap.h:75 av_bswap64: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
-/usr/include/x86_64-linux-gnu/libavutil/bswap.h:68 av_bswap32: checked, agreement not shown to be sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
-../.mpv/stream/stream_avdevice.c:20 open_f: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_cb.c:23 fill_buffer: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_cb.c:29 seek: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_cb.c:35 get_size: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_cb.c:48 s_close: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; needs external av_free; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_cb.c:54 open_cb: not checkable: needs external mp_cancel_new; needs external mp_cancel_set_cb; needs external mp_cancel_set_parent; needs external mp_msg; needs external mp_split_proto; needs external mp_streamcb_lookup; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_concat.c:32 fill_buffer: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_concat.c:47 seek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.get_size; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_concat.c:76 get_size: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_concat.c:82 s_close: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_concat.c:91 combine_origin: checked and sensitive; 10000 inputs, 10000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 9 of 9 generated (0 by timeout; 0 equivalent; 9 compiled, 9 candidates)
-../.mpv/stream/stream_concat.c:102 open2: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
-../.mpv/stream/stream_concat.c:163 stream_concat_open: not checkable: needs external Stream.Stream_c.stream_create_instance; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct mp_cancel: declared but not defined in this file; parameter type: a pointer to struct mpv_global: declared but not defined in this file; parameter type: ptr<ptr<struct stream>>: a pointer to a pointer that the function reads or passes on
-../.mpv/stream/stream_edl.c:6 s_open: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_file.c:102 get_size: not checkable: needs external fstat; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_file.c:115 fill_buffer: not checkable: needs external fstat; needs external mp_cancel_get_fd; needs external mp_cancel_wait; needs external mp_msg; needs external poll; needs external read; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_file.c:155 write_buffer: not checkable: needs external write; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_file.c:161 seek: not checkable: needs external lseek; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_file.c:167 s_close: not checkable: needs external close; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_file.c:175 mp_file_url_to_filename: not checkable: needs external bstrcasecmp; needs external mp_split_proto
-../.mpv/stream/stream_file.c:192 mp_file_get_path: not checkable: needs external bstrcasecmp; needs external mp_split_proto
-../.mpv/stream/stream_file.c:215 check_stream_network: not checkable: needs external fstatfs
-../.mpv/stream/stream_file.c:276 open_f: not checkable: needs external __errno_location; needs external bstrcasecmp; needs external fcntl; needs external fstat; needs external fstatfs; needs external lseek; needs external mp_cancel_new; needs external mp_cancel_set_parent; needs external mp_msg; needs external mp_split_proto; needs external mp_strerror_buf; needs external open; needs external strstr; needs external strtol; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
-../.mpv/stream/stream_lavf.c:57 fill_buffer: not checkable: needs external avio_read_partial; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_lavf.c:64 write_buffer: not checkable: needs external avio_flush; needs external avio_write; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_lavf.c:74 seek: not checkable: needs external avio_seek; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_lavf.c:83 get_size: not checkable: needs external avio_size; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_lavf.c:89 close_f: not checkable: needs external avio_close; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_lavf.c:101 control: not checkable: needs external av_free; needs external av_opt_get; needs external av_opt_set; needs external avio_seek_time; needs external bstrcmp; needs external mp_msg; needs external mp_parse_icy_metadata; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_lavf.c:148 interrupt_cb: not checkable: needs external mp_cancel_test; parameter type: a `void *` that is not only handed to talloc as a parent
+../.mpv/misc/bstr.h:238 bstr_startswith: checked and sensitive; 2000 inputs, 1920 compared, 0 aborts confirmed, 80 undefined, 0 unsupported, out of contract 4%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 80 inputs: ub memcmp with a null pointer
+../.mpv/stream/stream.h:385 stream_tell: checked and sensitive; 2000 inputs, 1947 compared, 0 aborts confirmed, 53 undefined, 0 unsupported, out of contract 3%; mutants caught 2 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 49 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub signed overflow in addition: 9223372036854775809 does not fit in 64 bits
+  stopped: 1 inputs: ub signed overflow in addition: 9223372036854775863 does not fit in 64 bits
+../.mpv/stream/stream_aes_ctr.c:39 priv_destructor: not checkable: no generated input has a defined result in the model (1300 undefined, 700 unsupported of 2000); 700 inputs: unsupported the check has no model of av_free; 194 inputs: ub pointer arithmetic leaves the object: offset 8 of 0 bytes; 122 inputs: ub pointer arithmetic leaves the object: offset 8 of 2 bytes
+../.mpv/stream/stream_aes_ctr.c:48 apply_keystream: not checkable: parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length
+../.mpv/stream/stream_aes_ctr.c:77 fill_buffer: checked, agreement not shown to be sensitive; 2000 inputs, 957 compared, 105 aborts confirmed, 475 undefined, 463 unsupported, out of contract 29%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 37 candidates)
+  stopped: 463 inputs: unsupported the check has no model of av_aes_crypt
+  stopped: 303 inputs: ub dereference of a null pointer
+  stopped: 135 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:82:11 (in fill_buffer) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:82:13 (in fill_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:83:9 (in fill_buffer) statement: `apply_keystream(p, pos, buffer, r);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:56:16 (in apply_keystream) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:63:48 (in apply_keystream) constant: `8` -> `9`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:65:66 (in apply_keystream) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:68:41 (in apply_keystream) arithmetic: `+` -> `-`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:73:9 (in apply_keystream) statement: `offset = 0;` -> `;`
+../.mpv/stream/stream_aes_ctr.c:87 seek: checked, agreement not shown to be sensitive; 2000 inputs, 1459 compared, 6 aborts confirmed, 531 undefined, 4 unsupported, out of contract 27%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 315 inputs: ub dereference of a null pointer
+  stopped: 120 inputs: ub arithmetic on a null pointer
+  stopped: 89 inputs: ub call through a null pointer
+../.mpv/stream/stream_aes_ctr.c:93 get_size: checked, agreement not shown to be sensitive; 2000 inputs, 1596 compared, 0 aborts confirmed, 404 undefined, 0 unsupported, out of contract 21%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 327 inputs: ub dereference of a null pointer
+  stopped: 77 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_aes_ctr.c:99 s_close: checked and sensitive; 2000 inputs, 1599 compared, 0 aborts confirmed, 401 undefined, 0 unsupported, out of contract 20%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 342 inputs: ub dereference of a null pointer
+  stopped: 59 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_aes_ctr.c:105 parse_url: checked, agreement not shown to be sensitive; 2000 inputs, 490 compared, 0 aborts confirmed, 1510 undefined, 0 unsupported, out of contract 76%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 24 candidates)
+  stopped: 1510 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:110:72 (in parse_url) logical: `||` -> `&&`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:119:52 (in parse_url) comparison: `!=` -> `==`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:126:16 (in parse_url) comparison: `!=` -> `==`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:127:9 (in parse_url) statement: `MP_ERR(stream, "The IV must have 32 hex digits: '%s'\n", stream->url);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:131:5 (in parse_url) statement: `p->aes = av_aes_alloc();` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:132:17 (in parse_url) logical: `||` -> `&&`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:132:69 (in parse_url) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:136:5 (in parse_url) statement: `stream->path = bstrto0(stream, inner_url);` -> `;`
+../.mpv/stream/stream_aes_ctr.c:141 open2: checked and sensitive; 2000 inputs, 477 compared, 0 aborts confirmed, 1523 undefined, 0 unsupported, out of contract 77%; mutants caught 3 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 16 candidates)
+  stopped: 1523 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:144:5 (in open2) statement: `talloc_set_destructor(p, priv_destructor);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:162:9 (in open2) statement: `MP_FATAL(stream, "Inner stream '%s' is a directory\n", p->inner->url);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:163:9 (in open2) statement: `free_stream(p->inner);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:169:9 (in open2) statement: `stream->seekable = true;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:174:5 (in open2) statement: `stream->stream_origin = p->inner->stream_origin;` -> `;`
+/usr/include/x86_64-linux-gnu/libavutil/bswap.h:75 av_bswap64: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+/usr/include/x86_64-linux-gnu/libavutil/bswap.h:68 av_bswap32: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+../.mpv/stream/stream_avdevice.c:20 open_f: checked and sensitive; 2000 inputs, 1947 compared, 0 aborts confirmed, 53 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 53 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_cb.c:23 fill_buffer: not checkable: no generated input has a defined result in the model (2000 undefined, 0 unsupported of 2000); 1619 inputs: ub call through a null pointer; 381 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_cb.c:29 seek: not checkable: no generated input has a defined result in the model (2000 undefined, 0 unsupported of 2000); 1625 inputs: ub call through a null pointer; 375 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_cb.c:35 get_size: checked and sensitive; 2000 inputs, 1624 compared, 0 aborts confirmed, 376 undefined, 0 unsupported, out of contract 19%; mutants caught 1 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 376 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_cb.c:41:18 (in get_size) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_cb.c:41:21 (in get_size) constant: `0` -> `1`
+../.mpv/stream/stream_cb.c:48 s_close: not checkable: no generated input has a defined result in the model (2000 undefined, 0 unsupported of 2000); 1645 inputs: ub call through a null pointer; 355 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_cb.c:54 open_cb: not checkable: no generated input has a defined result in the model (32 undefined, 1968 unsupported of 2000); 1968 inputs: unsupported the check has no model of mp_streamcb_lookup; 32 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_concat.c:32 fill_buffer: checked and sensitive; 2000 inputs, 594 compared, 44 aborts confirmed, 1361 undefined, 1 unsupported, out of contract 71%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 341 inputs: ub dereference of a null pointer
+  stopped: 194 inputs: ub arithmetic on a null pointer
+  stopped: 15 inputs: ub access of 8 bytes at offset 8 of an object of 8 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:36:12 (in fill_buffer) constant: `1` -> `2`
+../.mpv/stream/stream_concat.c:47 seek: checked and sensitive; 2000 inputs, 1006 compared, 11 aborts confirmed, 983 undefined, 0 unsupported, out of contract 50%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 17 candidates)
+  stopped: 512 inputs: ub arithmetic on a null pointer
+  stopped: 106 inputs: ub call through a null pointer
+  stopped: 14 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+../.mpv/stream/stream_concat.c:76 get_size: checked, agreement not shown to be sensitive; 2000 inputs, 1639 compared, 0 aborts confirmed, 361 undefined, 0 unsupported, out of contract 18%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 361 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_concat.c:82 s_close: checked and sensitive; 2000 inputs, 1573 compared, 0 aborts confirmed, 427 undefined, 0 unsupported, out of contract 22%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 360 inputs: ub arithmetic on a null pointer
+  stopped: 25 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+  stopped: 22 inputs: ub access of 8 bytes at offset 8 of an object of 8 bytes
+../.mpv/stream/stream_concat.c:91 combine_origin: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 8 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+../.mpv/stream/stream_concat.c:102 open2: checked and sensitive; 2000 inputs, 1801 compared, 0 aborts confirmed, 199 undefined, 0 unsupported, out of contract 10%; mutants caught 1 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 33 candidates)
+  stopped: 199 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:119:29 (in open2) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:130:15 (in open2) comparison: `!=` -> `==`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:130:40 (in open2) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:133:24 (in open2) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:134:44 (in open2) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:135:21 (in open2) arithmetic: `+=` -> `-=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:148:9 (in open2) statement: `stream->seek = seek;` -> `;`
+../.mpv/stream/stream_concat.c:163 stream_concat_open: not checkable: parameter type: ptr<ptr<struct stream>>: a pointer to a pointer that the function reads or passes on
+../.mpv/stream/stream_edl.c:6 s_open: checked and sensitive; 2000 inputs, 1958 compared, 0 aborts confirmed, 42 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 42 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_file.c:102 get_size: not checkable: no generated input has a defined result in the model (345 undefined, 1655 unsupported of 2000); 1655 inputs: unsupported the check has no model of fstat; 297 inputs: ub dereference of a null pointer; 48 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_file.c:115 fill_buffer: not checkable: no generated input has a defined result in the model (391 undefined, 1609 unsupported of 2000); 809 inputs: unsupported the check has no model of pthread_mutex_lock; 800 inputs: unsupported the check has no model of read; 391 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_file.c:155 write_buffer: not checkable: no generated input has a defined result in the model (424 undefined, 1576 unsupported of 2000); 1576 inputs: unsupported the check has no model of write; 358 inputs: ub dereference of a null pointer; 66 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_file.c:161 seek: not checkable: no generated input has a defined result in the model (369 undefined, 1631 unsupported of 2000); 1631 inputs: unsupported the check has no model of lseek; 328 inputs: ub dereference of a null pointer; 41 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_file.c:167 s_close: checked, agreement not shown to be sensitive; 2000 inputs, 767 compared, 0 aborts confirmed, 404 undefined, 829 unsupported, out of contract 21%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 829 inputs: unsupported the check has no model of close
+  stopped: 404 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:171:9 (in s_close) statement: `close(p->fd);` -> `;`
+../.mpv/stream/stream_file.c:175 mp_file_url_to_filename: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 8 generated (0 by timeout; 7 equivalent; 1 compiled, 13 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:181:5 (in mp_file_url_to_filename) statement: `mp_url_unescape_inplace(filename);` -> `;`
+../.mpv/stream/stream_file.c:192 mp_file_get_path: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 8 generated (0 by timeout; 6 equivalent; 2 compiled, 14 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:194:37 (in mp_file_get_path) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:181:5 (in mp_file_url_to_filename) statement: `mp_url_unescape_inplace(filename);` -> `;`
+../.mpv/stream/stream_file.c:215 check_stream_network: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of fstatfs
+../.mpv/stream/stream_file.c:276 open_f: not checkable: no generated input has a defined result in the model (1156 undefined, 844 unsupported of 2000); 843 inputs: unsupported the check has no model of open; 774 inputs: ub strncmp with a null pointer; 210 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_lavf.c:57 fill_buffer: not checkable: no generated input has a defined result in the model (59 undefined, 1941 unsupported of 2000); 1941 inputs: unsupported the check has no model of avio_read_partial; 59 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_lavf.c:64 write_buffer: not checkable: no generated input has a defined result in the model (51 undefined, 1949 unsupported of 2000); 1949 inputs: unsupported the check has no model of avio_write; 51 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_lavf.c:74 seek: not checkable: no generated input has a defined result in the model (56 undefined, 1944 unsupported of 2000); 1944 inputs: unsupported the check has no model of avio_seek; 56 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_lavf.c:83 get_size: not checkable: no generated input has a defined result in the model (46 undefined, 1954 unsupported of 2000); 1954 inputs: unsupported the check has no model of avio_size; 46 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_lavf.c:89 close_f: checked, agreement not shown to be sensitive; 2000 inputs, 347 compared, 0 aborts confirmed, 60 undefined, 1593 unsupported, out of contract 3%; mutants caught 0 of 2 generated (0 by timeout; 0 equivalent; 1 compiled, 2 candidates)
+  stopped: 1593 inputs: unsupported the check has no model of avio_close
+  stopped: 60 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:98:9 (in close_f) statement: `avio_close(avio);` -> `;`
+../.mpv/stream/stream_lavf.c:101 control: checked, agreement not shown to be sensitive; 2000 inputs, 1807 compared, 0 aborts confirmed, 142 undefined, 51 unsupported, out of contract 8%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 22 candidates)
+  stopped: 48 inputs: ub arithmetic on a null pointer
+  stopped: 27 inputs: unsupported the check has no model of av_opt_get
+  stopped: 21 inputs: unsupported the check has no model of avio_seek_time
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:109:13 (in control) statement: `stream_drop_buffers(s);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:110:20 (in control) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:112:9 (in control) statement: `break;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:132:22 (in control) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:133:80 (in control) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:134:24 (in control) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:142:16 (in control) constant: `1` -> `2`
+../.mpv/stream/stream_lavf.c:148 interrupt_cb: not checkable: no generated input has a defined result in the model (2000 undefined, 0 unsupported of 2000); 185 inputs: ub pointer arithmetic leaves the object: offset 168 of 0 bytes; 116 inputs: ub pointer arithmetic leaves the object: offset 168 of 1 bytes; 115 inputs: ub pointer arithmetic leaves the object: offset 168 of 7 bytes
 ../.mpv/stream/stream_lavf.c:156 mp_setup_av_network_options: not emitted: object `mp_network_conf`: object `m_option_type_string_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value); object `m_option_type_string` is defined outside the selection; object `m_option_type_bool` is defined outside the selection; object `m_option_type_double` is defined outside the selection; object `stream_lavf_conf`: object `m_option_type_keyvalue_list` is defined outside the selection; OffsetOfExpr: `offsetof` (clang does not print its value)
-../.mpv/stream/stream_lavf.c:249 get_safe_protocols: not checkable: needs external mp_get_lavf_demuxers; needs external mp_get_lavf_protocols
-../.mpv/stream/stream_lavf.c:283 get_unsafe_protocols: not checkable: needs external mp_get_lavf_demuxers; needs external mp_get_lavf_protocols
-../.mpv/stream/stream_lavf.c:319 normalize_url: not checkable: needs external bstrcmp; needs external mp_split_proto
-../.mpv/stream/stream_lavf.c:331 open_f: not checkable: needs external av_dict_free; needs external av_dict_set; needs external av_free; needs external av_opt_get; needs external avio_open2; needs external bstr_eatstart; needs external bstrcmp; needs external mp_avdict_print_unset; needs external mp_msg; needs external mp_setup_av_network_options; needs external mp_split_proto; needs external ta_asprintf; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_lavf.c:456 read_icy: not checkable: needs external av_free; needs external av_opt_get; needs external av_opt_set; needs external bstrcmp; needs external mp_parse_icy_metadata; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/misc/bstr.h:275 bstr_equals0: not checkable: needs external bstrcmp
-../.mpv/misc/bstr.h:267 bstr_equals: not checkable: needs external bstrcmp
-../.mpv/ta/ta.h:174 ta_oom_s: checked and sensitive; 10000 inputs, 9778 compared, 222 aborts confirmed, 0 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
-../.mpv/stream/stream_memory.c:21 open2: not checkable: needs external bstr_decode_hex; needs external bstr_eatstart; needs external mp_msg; needs external ta_xmemdup; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
-../.mpv/stream/stream_memory.c:50 stream_memory_open: not checkable: needs external Stream.Stream_c.stream_create_instance; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct mpv_global: declared but not defined in this file
-../.mpv/misc/bstr.h:51 bstrdup: not checkable: needs external ta_xmemdup
-../.mpv/stream/stream_mf.c:29 mf_stream_open: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_mpv.c:23 open_mpv: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_null.c:25 open_s: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_slice.c:34 fill_buffer: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external mp_cancel_test; needs external mp_msg; parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_slice.c:50 seek: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_slice.c:58 get_size: not checkable: needs external Stream.Stream_aes_ctr_c.get_size; needs external Stream.Stream_cb_c.get_size; needs external Stream.Stream_file_c.get_size; needs external Stream.Stream_lavf_c.get_size; needs external Stream.Stream_slice_c.get_size; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_slice.c:71 s_close: not checkable: needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_slice_c.s_close; parameter type: a pointer to struct stream: member `info` is a pointer member
+../.mpv/stream/stream_lavf.c:249 get_safe_protocols: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of mp_get_lavf_demuxers
+../.mpv/stream/stream_lavf.c:283 get_unsafe_protocols: not checkable: no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000); 2000 inputs: unsupported the check has no model of mp_get_lavf_demuxers
+../.mpv/stream/stream_lavf.c:319 normalize_url: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:322:18 (in normalize_url) constant: `0` -> `1`
+../.mpv/stream/stream_lavf.c:331 open_f: not checkable: no generated input has a defined result in the model (64 undefined, 1936 unsupported of 2000); 1471 inputs: unsupported the check has no model of av_dict_free; 460 inputs: unsupported the check has no model of av_dict_set; 64 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_lavf.c:456 read_icy: checked, agreement not shown to be sensitive; 2000 inputs, 69 compared, 0 aborts confirmed, 362 undefined, 1569 unsupported, out of contract 19%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 7 compiled, 12 candidates)
+  stopped: 1569 inputs: unsupported the check has no model of av_opt_get
+  stopped: 314 inputs: ub dereference of a null pointer
+  stopped: 48 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:465:35 (in read_icy) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:470:33 (in read_icy) comparison: `<` -> `<=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:470:35 (in read_icy) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:471:9 (in read_icy) statement: `icy_packet = NULL;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:479:9 (in read_icy) statement: `res = mp_parse_icy_metadata(s, bstr0(icy_header), packet);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:484:5 (in read_icy) statement: `av_free(icy_header);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_lavf.c:485:5 (in read_icy) statement: `av_free(icy_packet);` -> `;`
+../.mpv/misc/bstr.h:275 bstr_equals0: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+../.mpv/misc/bstr.h:267 bstr_equals: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 5 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+../.mpv/ta/ta.h:174 ta_oom_s: checked and sensitive; 2000 inputs, 1962 compared, 38 aborts confirmed, 0 undefined, 0 unsupported, out of contract 2%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/stream/stream_memory.c:21 open2: checked and sensitive; 2000 inputs, 1790 compared, 0 aborts confirmed, 210 undefined, 0 unsupported, out of contract 11%; mutants caught 2 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 210 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_memory.c:27:9 (in open2) statement: `bstr_eatstart0(&data, "memory://");` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_memory.c:30:9 (in open2) statement: `data = *(bstr *)args->special_arg;` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_memory.c:35:9 (in open2) statement: `MP_FATAL(stream, "Invalid data.\n");` -> `;`
+../.mpv/stream/stream_memory.c:50 stream_memory_open: checked and sensitive; 2000 inputs, 0 compared, 44 aborts confirmed, 0 undefined, 1956 unsupported, out of contract 3%; mutants caught 1 of 5 generated (0 by timeout; 0 equivalent; 5 compiled, 5 candidates)
+  stopped: 1956 inputs: unsupported Stream.Stream_c.stream_create_instance is not emitted
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_memory.c:52:19 (in stream_memory_open) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_memory.c:52:22 (in stream_memory_open) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_memory.c:63:5 (in stream_memory_open) statement: `stream_create_with_args(&sargs, &s);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_memory.c:64:5 (in stream_memory_open) statement: `MP_HANDLE_OOM(s);` -> `;`
+../.mpv/misc/bstr.h:51 bstrdup: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/stream/stream_mf.c:29 mf_stream_open: checked and sensitive; 2000 inputs, 1938 compared, 0 aborts confirmed, 62 undefined, 0 unsupported, out of contract 4%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 62 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_mpv.c:23 open_mpv: checked and sensitive; 2000 inputs, 1952 compared, 0 aborts confirmed, 48 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 48 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_null.c:25 open_s: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/stream/stream_slice.c:34 fill_buffer: checked and sensitive; 2000 inputs, 1478 compared, 51 aborts confirmed, 470 undefined, 1 unsupported, out of contract 26%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 416 inputs: ub arithmetic on a null pointer
+  stopped: 3 inputs: ub signed overflow in subtraction: 9223372036854776377 does not fit in 64 bits
+  stopped: 2 inputs: ub access of 3 bytes at offset 0 of an object of 1 bytes
+../.mpv/stream/stream_slice.c:50 seek: checked and sensitive; 2000 inputs, 1191 compared, 12 aborts confirmed, 787 undefined, 10 unsupported, out of contract 40%; mutants caught 4 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 336 inputs: ub dereference of a null pointer
+  stopped: 95 inputs: ub call through a null pointer
+  stopped: 87 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_slice.c:58 get_size: checked and sensitive; 2000 inputs, 1561 compared, 0 aborts confirmed, 439 undefined, 0 unsupported, out of contract 22%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 421 inputs: ub arithmetic on a null pointer
+  stopped: 2 inputs: ub signed overflow in subtraction: 9223372036854775809 does not fit in 64 bits
+  stopped: 2 inputs: ub signed overflow in subtraction: 9223372036854775811 does not fit in 64 bits
+../.mpv/stream/stream_slice.c:71 s_close: checked and sensitive; 2000 inputs, 1618 compared, 0 aborts confirmed, 382 undefined, 0 unsupported, out of contract 20%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 382 inputs: ub arithmetic on a null pointer
 ../.mpv/stream/stream_slice.c:77 parse_slice_range: not emitted: object `m_option_type_byte_size` is defined outside the selection
-../.mpv/stream/stream_slice.c:145 open2: not checkable: needs external Stream.Stream_aes_ctr_c.fill_buffer; needs external Stream.Stream_aes_ctr_c.priv_destructor; needs external Stream.Stream_aes_ctr_c.s_close; needs external Stream.Stream_aes_ctr_c.seek; needs external Stream.Stream_c.stream_create_instance; needs external Stream.Stream_c.stream_seek_unbuffered; needs external Stream.Stream_cb_c.s_close; needs external Stream.Stream_concat_c.fill_buffer; needs external Stream.Stream_concat_c.s_close; needs external Stream.Stream_concat_c.seek; needs external Stream.Stream_file_c.fill_buffer; needs external Stream.Stream_file_c.s_close; needs external Stream.Stream_file_c.seek; needs external Stream.Stream_file_c.write_buffer; needs external Stream.Stream_lavf_c.close_f; needs external Stream.Stream_lavf_c.fill_buffer; needs external Stream.Stream_lavf_c.seek; needs external Stream.Stream_lavf_c.write_buffer; needs external Stream.Stream_slice_c.fill_buffer; needs external Stream.Stream_slice_c.parse_slice_range; needs external Stream.Stream_slice_c.s_close; needs external Stream.Stream_slice_c.seek; needs external mp_cancel_test; needs external mp_log_new; needs external mp_msg; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
-../.mpv/stream/stream_bstr.c:25 bs_fill_buffer: not checkable: parameter type: a `void *` that is not only handed to talloc as a parent; parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_bstr.c:36 bs_seek: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_bstr.c:41 bs_get_size: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member
-../.mpv/stream/stream_bstr.c:47 stream_bstr_open2: not checkable: parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
-../.mpv/stream/stream_env.c:23 open2: not checkable: needs external bstr_eatstart; needs external getenv; needs external mp_msg; needs external ta_xmemdup; parameter type: a pointer to struct stream: member `info` is a pointer member; parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
+../.mpv/stream/stream_slice.c:145 open2: not checkable: no generated input has a defined result in the model (34 undefined, 1966 unsupported of 2000); 1966 inputs: unsupported Stream.Stream_slice_c.parse_slice_range is not emitted; 34 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_bstr.c:25 bs_fill_buffer: checked and sensitive; 2000 inputs, 1444 compared, 0 aborts confirmed, 556 undefined, 0 unsupported, out of contract 28%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 300 inputs: ub dereference of a null pointer
+  stopped: 120 inputs: ub arithmetic on a null pointer
+  stopped: 56 inputs: ub memcpy with a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_bstr.c:29:30 (in bs_fill_buffer) comparison: `>` -> `>=`
+../.mpv/stream/stream_bstr.c:36 bs_seek: checked and sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 1 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+../.mpv/stream/stream_bstr.c:41 bs_get_size: checked, agreement not shown to be sensitive; 2000 inputs, 1613 compared, 0 aborts confirmed, 387 undefined, 0 unsupported, out of contract 20%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 387 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream_bstr.c:47 stream_bstr_open2: checked and sensitive; 2000 inputs, 1956 compared, 0 aborts confirmed, 44 undefined, 0 unsupported, out of contract 3%; mutants caught 6 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+  stopped: 44 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_bstr.c:57:5 (in stream_bstr_open2) statement: `ta_set_parent(data.start, p);` -> `;`
+../.mpv/stream/stream_env.c:23 open2: not checkable: no generated input has a defined result in the model (43 undefined, 1957 unsupported of 2000); 1957 inputs: unsupported the check has no model of getenv; 43 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream.c:814 free_stream on a stream of /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:102:5 (in s_close) statement: `free_stream(p->inner);` -> `;`
+../.mpv/stream/stream.c:814 free_stream on a stream of /home/user/rmpv/formal/.mpv/stream/stream_cb.c: checked, agreement not shown to be sensitive; 2000 inputs, 375 compared, 0 aborts confirmed, 1625 undefined, 0 unsupported, out of contract 82%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 1625 inputs: ub call through a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_cb.c:51:5 (in s_close) statement: `p->info.close_fn(p->info.cookie);` -> `;`
+../.mpv/stream/stream.c:814 free_stream on a stream of /home/user/rmpv/formal/.mpv/stream/stream_concat.c: checked and sensitive; 2000 inputs, 1926 compared, 0 aborts confirmed, 74 undefined, 0 unsupported, out of contract 4%; mutants caught 2 of 4 generated (0 by timeout; 0 equivalent; 4 compiled, 4 candidates)
+  stopped: 27 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+  stopped: 21 inputs: ub access of 8 bytes at offset 8 of an object of 8 bytes
+  stopped: 12 inputs: ub access of 8 bytes at offset 24 of an object of 24 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:86:18 (in s_close) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:87:9 (in s_close) statement: `free_stream(p->streams[n]);` -> `;`
+../.mpv/stream/stream.c:814 free_stream on a stream of /home/user/rmpv/formal/.mpv/stream/stream_file.c: checked, agreement not shown to be sensitive; 2000 inputs, 1196 compared, 0 aborts confirmed, 0 undefined, 804 unsupported, out of contract 0%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  stopped: 804 inputs: unsupported the check has no model of close
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:171:9 (in s_close) statement: `close(p->fd);` -> `;`
+../.mpv/stream/stream.c:814 free_stream on a stream of /home/user/rmpv/formal/.mpv/stream/stream_slice.c: checked, agreement not shown to be sensitive; 2000 inputs, 2000 compared, 0 aborts confirmed, 0 undefined, 0 unsupported, out of contract 0%; mutants caught 0 of 1 generated (0 by timeout; 0 equivalent; 1 compiled, 1 candidates)
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_slice.c:74:5 (in s_close) statement: `free_stream(p->inner);` -> `;`
+../.mpv/stream/stream.c:809 stream_get_size on a stream of /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c: checked, agreement not shown to be sensitive; 2000 inputs, 1905 compared, 0 aborts confirmed, 95 undefined, 0 unsupported, out of contract 5%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 95 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream.c:809 stream_get_size on a stream of /home/user/rmpv/formal/.mpv/stream/stream_bstr.c: checked, agreement not shown to be sensitive; 2000 inputs, 1951 compared, 0 aborts confirmed, 49 undefined, 0 unsupported, out of contract 3%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 49 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream.c:809 stream_get_size on a stream of /home/user/rmpv/formal/.mpv/stream/stream_cb.c: checked and sensitive; 2000 inputs, 1949 compared, 0 aborts confirmed, 51 undefined, 0 unsupported, out of contract 3%; mutants caught 1 of 3 generated (0 by timeout; 0 equivalent; 3 compiled, 3 candidates)
+  stopped: 51 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_cb.c:41:18 (in get_size) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_cb.c:41:21 (in get_size) constant: `0` -> `1`
+../.mpv/stream/stream.c:809 stream_get_size on a stream of /home/user/rmpv/formal/.mpv/stream/stream_concat.c: checked, agreement not shown to be sensitive; 2000 inputs, 1953 compared, 0 aborts confirmed, 47 undefined, 0 unsupported, out of contract 3%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 47 inputs: ub arithmetic on a null pointer
+../.mpv/stream/stream.c:809 stream_get_size on a stream of /home/user/rmpv/formal/.mpv/stream/stream_file.c: checked, agreement not shown to be sensitive; 2000 inputs, 306 compared, 0 aborts confirmed, 54 undefined, 1640 unsupported, out of contract 3%; mutants caught 0 of 7 generated (0 by timeout; 0 equivalent; 7 compiled, 7 candidates)
+  stopped: 1640 inputs: unsupported the check has no model of fstat
+  stopped: 54 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:106:27 (in get_size) comparison: `==` -> `!=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:106:30 (in get_size) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:107:34 (in get_size) logical: `&&` -> `||`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:108:21 (in get_size) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:109:24 (in get_size) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:109:27 (in get_size) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:112:13 (in get_size) constant: `1` -> `2`
+../.mpv/stream/stream.c:809 stream_get_size on a stream of /home/user/rmpv/formal/.mpv/stream/stream_slice.c: checked and sensitive; 2000 inputs, 1905 compared, 0 aborts confirmed, 95 undefined, 0 unsupported, out of contract 5%; mutants caught 6 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 81 inputs: ub arithmetic on a null pointer
+  stopped: 3 inputs: ub signed overflow in subtraction: 9223372036854775809 does not fit in 64 bits
+  stopped: 3 inputs: ub signed overflow in subtraction: 9223372036854775810 does not fit in 64 bits
+../.mpv/stream/stream.c:615 stream_read_partial on a stream of /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c: checked, agreement not shown to be sensitive; 2000 inputs, 1221 compared, 184 aborts confirmed, 177 undefined, 418 unsupported, out of contract 18%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 37 candidates)
+  stopped: 415 inputs: unsupported the check has no model of av_aes_crypt
+  stopped: 112 inputs: ub arithmetic on a null pointer
+  stopped: 6 inputs: ub memcpy with a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:82:11 (in fill_buffer) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:82:13 (in fill_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:83:9 (in fill_buffer) statement: `apply_keystream(p, pos, buffer, r);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:56:16 (in apply_keystream) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:63:48 (in apply_keystream) constant: `8` -> `9`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:65:66 (in apply_keystream) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:68:41 (in apply_keystream) arithmetic: `+` -> `-`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:73:9 (in apply_keystream) statement: `offset = 0;` -> `;`
+../.mpv/stream/stream.c:615 stream_read_partial on a stream of /home/user/rmpv/formal/.mpv/stream/stream_bstr.c: checked and sensitive; 2000 inputs, 1728 compared, 113 aborts confirmed, 155 undefined, 4 unsupported, out of contract 14%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 77 inputs: ub arithmetic on a null pointer
+  stopped: 7 inputs: ub memcpy with a null pointer
+  stopped: 3 inputs: unsupported allocation of 536870912 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_bstr.c:29:30 (in bs_fill_buffer) comparison: `>` -> `>=`
+../.mpv/stream/stream.c:615 stream_read_partial on a stream of /home/user/rmpv/formal/.mpv/stream/stream_cb.c: checked, agreement not shown to be sensitive; 2000 inputs, 928 compared, 118 aborts confirmed, 954 undefined, 0 unsupported, out of contract 54%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 889 inputs: ub call through a null pointer
+  stopped: 45 inputs: ub arithmetic on a null pointer
+  stopped: 2 inputs: ub access of 5 bytes at offset 2 of an object of 4 bytes
+../.mpv/stream/stream.c:615 stream_read_partial on a stream of /home/user/rmpv/formal/.mpv/stream/stream_concat.c: checked and sensitive; 2000 inputs, 1192 compared, 159 aborts confirmed, 648 undefined, 1 unsupported, out of contract 41%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 140 inputs: ub arithmetic on a null pointer
+  stopped: 8 inputs: ub access of 8 bytes at offset 8 of an object of 8 bytes
+  stopped: 5 inputs: ub pointer arithmetic leaves the object: offset 120 of 8 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:36:12 (in fill_buffer) constant: `1` -> `2`
+../.mpv/stream/stream.c:615 stream_read_partial on a stream of /home/user/rmpv/formal/.mpv/stream/stream_file.c: checked, agreement not shown to be sensitive; 2000 inputs, 892 compared, 134 aborts confirmed, 67 undefined, 907 unsupported, out of contract 10%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 22 candidates)
+  stopped: 465 inputs: unsupported the check has no model of read
+  stopped: 442 inputs: unsupported the check has no model of pthread_mutex_lock
+  stopped: 48 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:122:27 (in fill_buffer) constant: `2` -> `3`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:126:24 (in fill_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:126:28 (in fill_buffer) constant: `2` -> `3`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:132:24 (in fill_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:132:57 (in fill_buffer) arithmetic: `++` -> `--`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:134:17 (in fill_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:139:37 (in fill_buffer) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:139:52 (in fill_buffer) logical: `&&` -> `||`
+../.mpv/stream/stream.c:615 stream_read_partial on a stream of /home/user/rmpv/formal/.mpv/stream/stream_slice.c: checked and sensitive; 2000 inputs, 1736 compared, 153 aborts confirmed, 111 undefined, 0 unsupported, out of contract 14%; mutants caught 3 of 6 generated (0 by timeout; 0 equivalent; 6 compiled, 6 candidates)
+  stopped: 64 inputs: ub arithmetic on a null pointer
+  stopped: 4 inputs: ub signed overflow in subtraction: 9223372036854775809 does not fit in 64 bits
+  stopped: 2 inputs: ub access of 9 bytes at offset 0 of an object of 2 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_slice.c:41:37 (in fill_buffer) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_slice.c:42:21 (in fill_buffer) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_slice.c:44:60 (in fill_buffer) arithmetic: `-` -> `+`
+../.mpv/stream/stream.c:753 stream_seek on a stream of /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c: checked, agreement not shown to be sensitive; 2000 inputs, 1516 compared, 35 aborts confirmed, 260 undefined, 189 unsupported, out of contract 15%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 37 candidates)
+  stopped: 183 inputs: unsupported the check has no model of av_aes_crypt
+  stopped: 148 inputs: ub call through a null pointer
+  stopped: 97 inputs: ub arithmetic on a null pointer
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:82:11 (in fill_buffer) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:82:13 (in fill_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:83:9 (in fill_buffer) statement: `apply_keystream(p, pos, buffer, r);` -> `;`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:56:16 (in apply_keystream) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:63:48 (in apply_keystream) constant: `8` -> `9`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:65:66 (in apply_keystream) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:68:41 (in apply_keystream) arithmetic: `+` -> `-`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_aes_ctr.c:73:9 (in apply_keystream) statement: `offset = 0;` -> `;`
+../.mpv/stream/stream.c:753 stream_seek on a stream of /home/user/rmpv/formal/.mpv/stream/stream_bstr.c: checked and sensitive; 2000 inputs, 1793 compared, 20 aborts confirmed, 187 undefined, 0 unsupported, out of contract 11%; mutants caught 5 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 9 candidates)
+  stopped: 107 inputs: ub call through a null pointer
+  stopped: 67 inputs: ub arithmetic on a null pointer
+  stopped: 1 inputs: ub access of 1 bytes at offset 1 of an object of 1 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_bstr.c:29:20 (in bs_fill_buffer) logical: `||` -> `&&`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_bstr.c:29:30 (in bs_fill_buffer) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_bstr.c:30:16 (in bs_fill_buffer) constant: `0` -> `1`
+../.mpv/stream/stream.c:753 stream_seek on a stream of /home/user/rmpv/formal/.mpv/stream/stream_cb.c: checked, agreement not shown to be sensitive; 2000 inputs, 884 compared, 16 aborts confirmed, 1097 undefined, 3 unsupported, out of contract 56%; mutants caught 0 of 2 generated (0 by timeout; 0 equivalent; 2 compiled, 2 candidates)
+  stopped: 1031 inputs: ub call through a null pointer
+  stopped: 55 inputs: ub arithmetic on a null pointer
+  stopped: 3 inputs: unsupported allocation of 536870912 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_cb.c:32:52 (in seek) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_cb.c:32:55 (in seek) constant: `0` -> `1`
+../.mpv/stream/stream.c:753 stream_seek on a stream of /home/user/rmpv/formal/.mpv/stream/stream_concat.c: checked and sensitive; 2000 inputs, 1359 compared, 23 aborts confirmed, 609 undefined, 9 unsupported, out of contract 32%; mutants caught 7 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 170 inputs: ub call through a null pointer
+  stopped: 139 inputs: ub arithmetic on a null pointer
+  stopped: 8 inputs: ub access of 8 bytes at offset 16 of an object of 16 bytes
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_concat.c:36:12 (in fill_buffer) constant: `1` -> `2`
+../.mpv/stream/stream.c:753 stream_seek on a stream of /home/user/rmpv/formal/.mpv/stream/stream_file.c: checked, agreement not shown to be sensitive; 2000 inputs, 866 compared, 12 aborts confirmed, 179 undefined, 943 unsupported, out of contract 10%; mutants caught 0 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 25 candidates)
+  stopped: 573 inputs: unsupported the check has no model of lseek
+  stopped: 190 inputs: unsupported the check has no model of pthread_mutex_lock
+  stopped: 175 inputs: unsupported the check has no model of read
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:164:43 (in seek) comparison: `!=` -> `==`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:164:53 (in seek) arithmetic: `-` -> `+`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:164:54 (in seek) constant: `1` -> `2`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:126:24 (in fill_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:132:57 (in fill_buffer) arithmetic: `++` -> `--`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:134:17 (in fill_buffer) constant: `0` -> `1`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:139:37 (in fill_buffer) comparison: `>` -> `>=`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_file.c:139:52 (in fill_buffer) logical: `&&` -> `||`
+../.mpv/stream/stream.c:753 stream_seek on a stream of /home/user/rmpv/formal/.mpv/stream/stream_slice.c: checked and sensitive; 2000 inputs, 1613 compared, 35 aborts confirmed, 344 undefined, 8 unsupported, out of contract 19%; mutants caught 6 of 8 generated (0 by timeout; 0 equivalent; 8 compiled, 10 candidates)
+  stopped: 132 inputs: ub call through a null pointer
+  stopped: 88 inputs: ub arithmetic on a null pointer
+  stopped: 14 inputs: ub signed overflow in subtraction: 9223372036854775808 does not fit in 64 bits
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_slice.c:41:37 (in fill_buffer) comparison: `>=` -> `>`
+  survivor /home/user/rmpv/formal/.mpv/stream/stream_slice.c:42:21 (in fill_buffer) constant: `1` -> `2`
+../.mpv/stream/stream.c:669 stream_write_buffer on a stream of /home/user/rmpv/formal/.mpv/stream/stream_file.c: checked, agreement not shown to be sensitive; 2000 inputs, 918 compared, 0 aborts confirmed, 38 undefined, 1044 unsupported, out of contract 2%; mutants caught 0 of 0 generated (0 by timeout; 0 equivalent; 0 compiled, 0 candidates)
+  stopped: 1044 inputs: unsupported the check has no model of write
+  stopped: 38 inputs: ub arithmetic on a null pointer
 
 Selected functions by status (109 in all):
-     9  checked and sensitive
-     1  checked, agreement not shown to be sensitive
+    58  checked and sensitive
+    17  checked, agreement not shown to be sensitive
      0  disagrees
-    92  not checkable
-     7  not emitted
+    29  not checkable
+     5  not emitted
 
 Header functions by status (17 in all):
-     6  checked and sensitive
-     3  checked, agreement not shown to be sensitive
+    12  checked and sensitive
+     5  checked, agreement not shown to be sensitive
      0  disagrees
-     8  not checkable
+     0  not checkable
+     0  not emitted
+
+Calls on a stream of another file by status (24 in all):
+     9  checked and sensitive
+    15  checked, agreement not shown to be sensitive
+     0  disagrees
+     0  not checkable
      0  not emitted
 
 Reasons a function is not checkable, by number of functions:
-    68  parameter type: a pointer to struct stream: member `info` is a pointer member
-    40  needs external mp_msg
-    29  needs external mp_cancel_test
-    24  parameter type: a `void *` that is not only handed to talloc as a parent
-    19  needs external Stream.Stream_aes_ctr_c.fill_buffer
-    19  needs external Stream.Stream_concat_c.fill_buffer
-    19  needs external Stream.Stream_file_c.fill_buffer
-    19  needs external Stream.Stream_file_c.write_buffer
-    19  needs external Stream.Stream_lavf_c.fill_buffer
-    19  needs external Stream.Stream_lavf_c.write_buffer
-    19  needs external Stream.Stream_slice_c.fill_buffer
-    12  needs external Stream.Stream_aes_ctr_c.priv_destructor
-    12  needs external Stream.Stream_aes_ctr_c.s_close
-    12  needs external Stream.Stream_cb_c.s_close
-    12  needs external Stream.Stream_concat_c.s_close
-    12  needs external Stream.Stream_file_c.s_close
-    12  needs external Stream.Stream_lavf_c.close_f
-    12  needs external Stream.Stream_slice_c.s_close
-    11  needs external Stream.Stream_c.stream_create_instance
-    11  needs external mp_log_new
-     8  needs external Stream.Stream_aes_ctr_c.seek
-     8  needs external Stream.Stream_c.stream_seek_unbuffered
-     8  needs external Stream.Stream_concat_c.seek
-     8  needs external Stream.Stream_file_c.seek
-     8  needs external Stream.Stream_lavf_c.seek
-     8  needs external Stream.Stream_slice_c.seek
-     8  parameter type: a pointer to struct stream_open_args: member `global` is a pointer member
-     6  needs external Stream.Stream_aes_ctr_c.get_size
-     6  needs external Stream.Stream_cb_c.get_size
-     6  needs external Stream.Stream_file_c.get_size
-     6  needs external Stream.Stream_lavf_c.get_size
-     6  needs external Stream.Stream_slice_c.get_size
-     6  needs external bstrcmp
-     6  needs external mp_split_proto
-     5  needs external av_free
-     5  needs external bstrcasecmp
-     4  needs external bstr_eatstart
-     4  needs external stream_read_complete
-     4  parameter type: a pointer to struct mpv_global: declared but not defined in this file
-     4  parameter type: a pointer to struct mpv_global: member `log` is a pointer member
-     3  needs external Stream.Stream_lavf_c.get_safe_protocols
-     3  needs external Stream.Stream_lavf_c.get_unsafe_protocols
-     3  needs external av_opt_get
-     3  needs external bstr_decode_hex
-     3  needs external bstr_split_tok
-     3  needs external fstat
-     3  needs external mp_parse_icy_metadata
-     3  needs external ta_xmemdup
-     3  parameter type: a pointer to struct mp_log: declared but not defined in this file
-     2  needs external av_aes_alloc
-     2  needs external av_aes_crypt
-     2  needs external av_aes_init
-     2  needs external av_opt_set
-     2  needs external bstr_xappend
-     2  needs external bstr_xappend_asprintf
-     2  needs external fstatfs
-     2  needs external lseek
-     2  needs external mp_cancel_new
-     2  needs external mp_cancel_set_parent
-     2  needs external mp_get_lavf_demuxers
-     2  needs external mp_get_lavf_protocols
-     2  parameter type: a pointer to struct mp_cancel: declared but not defined in this file
+     6  no generated input has a defined result in the model (0 undefined, 2000 unsupported of 2000)
+     4  no generated input has a defined result in the model (2000 undefined, 0 unsupported of 2000)
+     3  2000 inputs: unsupported the check has no model of mp_get_lavf_demuxers
+     2  2000 inputs: unsupported mp_msg on a log other than mp_null_log
      2  parameter type: ptr<ptr<struct stream>>: a pointer to a pointer that the function reads or passes on
-     1  needs external Stream.Stream_lavf_c.control
-     1  needs external Stream.Stream_slice_c.parse_slice_range
-     1  needs external __errno_location
-     1  needs external av_dict_free
-     1  needs external av_dict_set
-     1  needs external avio_close
-     1  needs external avio_flush
-     1  needs external avio_open2
-     1  needs external avio_read_partial
-     1  needs external avio_seek
-     1  needs external avio_seek_time
-     1  needs external avio_size
-     1  needs external avio_write
-     1  needs external bstr_case_startswith
-     1  needs external bstr_splitchar
-     1  needs external bstr_strip
-     1  needs external bstrtoll
-     1  needs external close
-     1  needs external fcntl
-     1  needs external getenv
-     1  needs external mp_avdict_print_unset
-     1  needs external mp_cancel_get_fd
-     1  needs external mp_cancel_set_cb
-     1  needs external mp_cancel_wait
-     1  needs external mp_charset_guess
-     1  needs external mp_iconv_to_utf8
-     1  needs external mp_is_url
-     1  needs external mp_setup_av_network_options
-     1  needs external mp_streamcb_lookup
-     1  needs external mp_strerror_buf
-     1  needs external open
-     1  needs external poll
-     1  needs external read
-     1  needs external strstr
-     1  needs external strtol
-     1  needs external ta_asprintf
-     1  needs external ta_talloc_asprintf_append_buffer
-     1  needs external write
+     1  115 inputs: ub pointer arithmetic leaves the object: offset 168 of 7 bytes
+     1  116 inputs: ub pointer arithmetic leaves the object: offset 168 of 1 bytes
+     1  122 inputs: ub pointer arithmetic leaves the object: offset 8 of 2 bytes
+     1  1471 inputs: unsupported the check has no model of av_dict_free
+     1  1576 inputs: unsupported the check has no model of write
+     1  1619 inputs: ub call through a null pointer
+     1  1625 inputs: ub call through a null pointer
+     1  1631 inputs: unsupported the check has no model of lseek
+     1  1645 inputs: ub call through a null pointer
+     1  1655 inputs: unsupported the check has no model of fstat
+     1  185 inputs: ub pointer arithmetic leaves the object: offset 168 of 0 bytes
+     1  194 inputs: ub pointer arithmetic leaves the object: offset 8 of 0 bytes
+     1  1941 inputs: unsupported the check has no model of avio_read_partial
+     1  1944 inputs: unsupported the check has no model of avio_seek
+     1  1949 inputs: unsupported the check has no model of avio_write
+     1  1954 inputs: unsupported the check has no model of avio_size
+     1  1957 inputs: unsupported the check has no model of getenv
+     1  1966 inputs: unsupported Stream.Stream_slice_c.parse_slice_range is not emitted
+     1  1968 inputs: unsupported the check has no model of mp_streamcb_lookup
+     1  2000 inputs: unsupported the check has no model of fstatfs
+     1  210 inputs: ub arithmetic on a null pointer
+     1  297 inputs: ub dereference of a null pointer
+     1  32 inputs: ub arithmetic on a null pointer
+     1  328 inputs: ub dereference of a null pointer
+     1  34 inputs: ub arithmetic on a null pointer
+     1  355 inputs: ub arithmetic on a null pointer
+     1  358 inputs: ub dereference of a null pointer
+     1  375 inputs: ub arithmetic on a null pointer
+     1  381 inputs: ub arithmetic on a null pointer
+     1  391 inputs: ub arithmetic on a null pointer
+     1  41 inputs: ub arithmetic on a null pointer
+     1  43 inputs: ub arithmetic on a null pointer
+     1  46 inputs: ub arithmetic on a null pointer
+     1  460 inputs: unsupported the check has no model of av_dict_set
+     1  48 inputs: ub arithmetic on a null pointer
+     1  51 inputs: ub arithmetic on a null pointer
+     1  56 inputs: ub arithmetic on a null pointer
+     1  59 inputs: ub arithmetic on a null pointer
+     1  64 inputs: ub arithmetic on a null pointer
+     1  66 inputs: ub arithmetic on a null pointer
+     1  700 inputs: unsupported the check has no model of av_free
+     1  774 inputs: ub strncmp with a null pointer
+     1  800 inputs: unsupported the check has no model of read
+     1  809 inputs: unsupported the check has no model of pthread_mutex_lock
+     1  843 inputs: unsupported the check has no model of open
+     1  no generated input has a defined result in the model (1156 undefined, 844 unsupported of 2000)
+     1  no generated input has a defined result in the model (1300 undefined, 700 unsupported of 2000)
+     1  no generated input has a defined result in the model (32 undefined, 1968 unsupported of 2000)
+     1  no generated input has a defined result in the model (34 undefined, 1966 unsupported of 2000)
+     1  no generated input has a defined result in the model (345 undefined, 1655 unsupported of 2000)
+     1  no generated input has a defined result in the model (369 undefined, 1631 unsupported of 2000)
+     1  no generated input has a defined result in the model (391 undefined, 1609 unsupported of 2000)
+     1  no generated input has a defined result in the model (424 undefined, 1576 unsupported of 2000)
+     1  no generated input has a defined result in the model (43 undefined, 1957 unsupported of 2000)
+     1  no generated input has a defined result in the model (46 undefined, 1954 unsupported of 2000)
+     1  no generated input has a defined result in the model (51 undefined, 1949 unsupported of 2000)
+     1  no generated input has a defined result in the model (56 undefined, 1944 unsupported of 2000)
+     1  no generated input has a defined result in the model (59 undefined, 1941 unsupported of 2000)
+     1  no generated input has a defined result in the model (64 undefined, 1936 unsupported of 2000)
      1  parameter type: a function pointer
-     1  parameter type: a pointer to struct priv: member `inner` is a pointer member
      1  parameter type: ptr<ptr<char:i8>>: a pointer to a pointer that the function reads or passes on
      1  parameter type: ptr<unsigned char:u8>: a pointer to bytes without an evident length
 
-Inputs: 190000 run through the model for 19 functions; 186115 compared with compiled C, 222 aborts confirmed, 3663 undefined, 0 unsupported, 0 disagreements; 0 with a result that depends on the layout.
-Mutants: 147 generated of 175 candidates, 0 set aside as equivalent, 147 compiled, 139 caught (0 of them by timeout only), 8 survived (0 timed out where that does not count).
-Seed 1, 10000 inputs per function, at most 24 mutants per function. Time: 154 s, of which 32 s building the Lean driver.
+Inputs: 280000 run through the model for 140 functions; 177491 compared with compiled C, 4570 aborts confirmed, 36073 undefined, 61866 unsupported, 0 disagreements; 0 with a result that depends on the layout.
+Mutants: 559 generated of 1214 candidates, 13 set aside as equivalent, 541 compiled, 339 caught (0 of them by timeout only), 202 survived (0 timed out where that does not count).
+Seed 1, 2000 inputs per function, at most 8 mutants per function. Time: 1014 s, of which 437 s building the Lean driver.

@@ -58,13 +58,16 @@ check-misc:
 	cargo run --locked --release --quiet -- $(CHECK_ARGS) --work target/check-misc \
 		--json pilot/misc/check.json > pilot/misc/check.txt
 
-# A few functions of each kind, with fewer inputs, for every CI run.
+# A few functions of each kind, with fewer inputs, for every CI run. The
+# whole report is printed when the check fails, a disagreement included.
 check-misc-fast:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
 		cargo run --locked --release --quiet -- $(CHECK_ARGS) --work target/check-fast \
 			--count 2000 --mutants 8 --function bstrcmp --function bstr_split_tok \
 			--function mp_rand_in_range32 --function bstrdup0 --function mp_isspace \
-			--function bstr_decode_utf8 | tail -n 4; \
+			--function bstr_decode_utf8 > target/check-fast.txt \
+			|| { cat target/check-fast.txt; exit 1; }; \
+		tail -n 4 target/check-fast.txt; \
 	else \
 		echo "check-misc-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
@@ -72,22 +75,28 @@ check-misc-fast:
 # Every emitted function of stream/ against the compiled mpv C, with planted
 # bugs; writes pilot/stream/check.json. misc/ is emitted beside it, so that
 # what stream/ calls there (bstr_*, mp_split_proto) is the emitted definition
-# and needs no model. About half an hour on four cores.
+# and needs no model. Every file whose functions store the stream's
+# callbacks also has its callbacks called through stream.c. 2,000 inputs and
+# up to 8 planted bugs per function: about 17 minutes on four shared cores, of
+# which about 7 minutes build the Lean driver of some 140 functions.
 check-stream:
 	cargo run --locked --release --quiet -- $(CHECK_STREAM_ARGS) --work target/check-stream \
-		--json pilot/stream/check.json > pilot/stream/check.txt
+		--count 2000 --mutants 8 --json pilot/stream/check.json > pilot/stream/check.txt
 
-# A few functions of each kind, with fewer inputs, for every CI run.
+# A few functions of each kind for every CI run; stream_read_partial is also
+# called on a stream of each file that stores its own callbacks.
 check-stream-fast:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ]; then \
 		cargo run --locked --release --quiet -- $(CHECK_STREAM_ARGS) \
 			--work target/check-stream-fast --count 2000 --mutants 8 \
 			--function mp_url_unescape --function mp_url_escape --function check_origin \
 			--function mp_icy_reset --function mp_icy_active --function combine_origin \
-			--function ring_copy --function stream_read_partial --function stream_seek \
+			--function ring_copy --function stream_read_partial --function stream_seek_skip \
 			--function stream_skip_bom --function bs_fill_buffer \
 			--function stream_bstr_open2 --function normalize_url \
-			| tail -n 4; \
+			> target/check-stream-fast.txt \
+			|| { cat target/check-stream-fast.txt; exit 1; }; \
+		tail -n 4 target/check-stream-fast.txt; \
 	else \
 		echo "check-stream-fast skipped: $(MPV_COMPILE_COMMANDS) not found (set MPV_COMPILE_COMMANDS)"; \
 	fi
