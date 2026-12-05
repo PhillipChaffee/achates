@@ -2,6 +2,7 @@ import StreamEquiv.Proved.mp_icy_reset
 import StreamEquiv.Proved.mp_icy_active
 import StreamEquiv.Proved.bstr0
 import StreamEquiv.Proved.bstr_cut
+import StreamEquiv.Proved.bstrcasecmp0
 import StreamEquiv.Proved.hex2dec
 import StreamEquiv.Proved.check_origin
 import StreamEquiv.Proved.bstr_startswith0
@@ -9,6 +10,8 @@ import StreamEquiv.Proved.bstr_startswith
 import StreamEquiv.Proved.stream_tell
 import StreamEquiv.Proved.stream_concat_get_size
 import StreamEquiv.Proved.combine_origin
+import StreamEquiv.Proved.bstr_equals0
+import StreamEquiv.Proved.bstr_equals
 import StreamEquiv.Proved.open_s
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.bs_get_size
