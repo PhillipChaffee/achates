@@ -927,8 +927,14 @@ mod tests {
             c_of: &c_of,
             addressed: &addressed,
         };
-        assert_eq!(dispatched(&port, "m.GetFn", "A").as_deref(), Some("k.a.get"));
-        assert_eq!(dispatched(&port, "m.GetFn", "B").as_deref(), Some("k.b.get"));
+        assert_eq!(
+            dispatched(&port, "m.GetFn", "A").as_deref(),
+            Some("k.a.get")
+        );
+        assert_eq!(
+            dispatched(&port, "m.GetFn", "B").as_deref(),
+            Some("k.b.get")
+        );
         assert_eq!(dispatched(&port, "m.GetFn", "Null"), None);
     }
 

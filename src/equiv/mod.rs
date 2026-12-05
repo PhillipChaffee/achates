@@ -23,6 +23,7 @@ mod shape;
 mod sides;
 mod structs;
 mod walks;
+mod world;
 
 #[cfg(test)]
 mod pilot_tests;

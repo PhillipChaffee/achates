@@ -15,6 +15,7 @@ use super::prove::Goal;
 use super::search::{self, Args, CLoop, Reach};
 use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
+use super::world;
 use super::{Options, Row, cache, calls, defs_of, lean_files, loops, sha256, walks};
 
 /// The module of the contracts with the port's outside world, and its
@@ -704,8 +705,8 @@ impl Sides {
             return (row, None);
         };
         let reached = self.reached(&lean_name, &rust);
-        let world = shape::takes_world(r_def)
-            .then(|| shape::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
+        let world = world::takes_world(r_def)
+            .then(|| world::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
         let linked = match self.link(c_def, world) {
             Ok(l) => l,
             Err(why) => {

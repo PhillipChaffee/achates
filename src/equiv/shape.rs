@@ -1,11 +1,12 @@
 //! The templates: from the C and Rust signatures of a pair, the Lean
 //! statement of their equality, or the reason no template applies.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
+use crate::equiv::world::{calls_with, host_params, world_binders};
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -256,80 +257,6 @@ struct Signature<'a> {
     /// Where the Rust result holds the world after the call, among its
     /// parts: no part of the C side's result.
     world: Option<usize>,
-}
-
-/// The port's outside world, when the Rust function takes it first, as
-/// Aeneas translates a function generic in the trait `Host`
-/// (`(hostHostInst : host.Host H) (h : H)`): the full name of the
-/// structure and the parameters after the world's.
-fn host_params(rust: &Def) -> (Option<String>, &[(String, String)]) {
-    match rust.params.as_slice() {
-        [(_, inst), (_, w), rest @ ..] if w == "H" => inst
-            .strip_suffix(" H")
-            .filter(|s| s.ends_with("host.Host"))
-            .map_or((None, &rust.params[..]), |s| {
-                let root = rust.name.split('.').next().unwrap_or_default();
-                (Some(format!("{root}.{s}")), rest)
-            }),
-        _ => (None, &rust.params),
-    }
-}
-
-/// The Rust function takes the port's outside world.
-pub(crate) fn takes_world(rust: &Def) -> bool {
-    host_params(rust).0.is_some()
-}
-
-/// The methods of the port's outside world that the definitions `defs`
-/// call: `inst.m` for the instance `inst` each one takes first.
-pub(crate) fn world_methods<'a>(defs: impl IntoIterator<Item = &'a Def>) -> BTreeSet<String> {
-    let ident = |c: char| c.is_alphanumeric() || c == '_';
-    let mut out = BTreeSet::new();
-    for d in defs {
-        let (Some(_), Some((inst, _))) = (host_params(d).0, d.params.first()) else {
-            continue;
-        };
-        let head = format!("{inst}.");
-        for (i, _) in d.body.match_indices(&head) {
-            let before = d.body.get(..i).and_then(|b| b.chars().next_back());
-            if before.is_some_and(|c| ident(c) || c == '.') {
-                continue;
-            }
-            let rest = d.body.get(i + head.len()..).unwrap_or_default();
-            let name: String = rest.chars().take_while(|c| ident(*c)).collect();
-            if !name.is_empty() {
-                out.insert(name);
-            }
-        }
-    }
-    out
-}
-
-/// `body` calls `f` with `arg` first: `f arg` and then no more of a name.
-fn calls_with(body: &str, f: &str, arg: &str) -> bool {
-    let call = format!("{f} {arg}");
-    body.match_indices(&call).any(|(i, _)| {
-        body.get(i + call.len()..)
-            .and_then(|r| r.chars().next())
-            .is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == '.'))
-    })
-}
-
-/// The binders a theorem gives the port's outside world (the structure
-/// `host`): every type of state, every instance and every state, so the
-/// theorem holds for every world.
-pub(crate) fn world_binders(host: &str) -> String {
-    format!("(H : Type) (inst : {host} H) (h : H)")
-}
-
-/// `binders` without the world's type and instance, which a callee's
-/// statement then shares with its caller's: a contract or a step stated
-/// by a callee's theorem is about the caller's world, in every state.
-pub(crate) fn shared_world(binders: &str) -> &str {
-    binders
-        .strip_prefix("(H : Type) (inst : ")
-        .and_then(|r| r.split_once(" H) "))
-        .map_or(binders, |(_, rest)| rest)
 }
 
 /// The parameters and result of a pair, or why no template takes them.
@@ -986,7 +913,7 @@ mod tests {
         r.body = "let i ← bk.priv_fd s\n  let (i1, h1) ← hostHostInst.lseek_set h i x\n  \
                   ok (i1, h1, s)"
             .to_owned();
-        assert!(takes_world(&r));
+        assert!(crate::equiv::world::takes_world(&r));
         let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
         for part in [
             "theorem t (H : Type) (inst : k.host.Host H) (h : H) (m : Achates.Mem)",
@@ -1003,7 +930,10 @@ mod tests {
             "scalar and struct pointer arguments and the outside world, scalar result, struct \
              given back"
         );
-        assert_eq!(world_methods([&r]), BTreeSet::from(["lseek_set".to_owned()]));
+        assert_eq!(
+            crate::equiv::world::world_methods([&r]),
+            std::collections::BTreeSet::from(["lseek_set".to_owned()])
+        );
         // A C `void` function: the world and the struct given back.
         let cv = def("C.close", &[("fuel", "Nat"), ("p", "Ptr")], "M Unit");
         let vproto = Proto {
@@ -1035,35 +965,11 @@ mod tests {
         };
         let rw = def("k.m.log", &world, "Result H");
         let st = statement("t", &cw, &wproto, &rw, None, false, &structs()).unwrap();
-        assert!(st.text.contains("Equiv.Equal (fun r m' y => Equiv.Unchanged m m')"));
+        assert!(
+            st.text
+                .contains("Equiv.Equal (fun r m' y => Equiv.Unchanged m m')")
+        );
         assert_eq!(st.shape, "no arguments and the outside world, no result");
-    }
-
-    #[test]
-    fn the_world_of_a_callee_is_its_callers() {
-        assert_eq!(
-            shared_world("(H : Type) (inst : k.host.Host H) (h : H) (m : Achates.Mem)"),
-            "(h : H) (m : Achates.Mem)"
-        );
-        assert_eq!(shared_world("(m : Achates.Mem)"), "(m : Achates.Mem)");
-        // Methods of the instance each definition takes, and no other.
-        let mut d = def(
-            "k.m.f",
-            &[("hostHostInst", "host.Host H"), ("h", "H")],
-            "Result H",
-        );
-        d.body = "let a ← hostHostInst.read h\n  let b ← x.hostHostInst.write h\n  \
-                  myhostHostInst.close h"
-            .to_owned();
-        let mut plain = def("k.m.g", &[("hostHostInst", "m.T")], "Result Std.I32");
-        plain.body = "hostHostInst.fstat".to_owned();
-        assert!(!takes_world(&plain));
-        assert_eq!(
-            world_methods([&d, &plain]),
-            BTreeSet::from(["read".to_owned()])
-        );
-        assert!(calls_with("bk.priv_fd s\n", "bk.priv_fd", "s"));
-        assert!(!calls_with("bk.priv_fd s1", "bk.priv_fd", "s"));
     }
 
     #[test]

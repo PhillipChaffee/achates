@@ -1002,7 +1002,13 @@ mod tests {
         let host = |c: &str| HOST.iter().find(|h| h.c == c).expect(c);
         let set = BTreeSet::from(["lseek_set".to_owned()]);
         let mut one = Linked::default();
-        assume_host(host("lseek"), "S.Ext.lseek", "contract_lseek", Some(&set), &mut one);
+        assume_host(
+            host("lseek"),
+            "S.Ext.lseek",
+            "contract_lseek",
+            Some(&set),
+            &mut one,
+        );
         assert_eq!(
             one.binders,
             [
@@ -1014,15 +1020,30 @@ mod tests {
         // No method of the callee reached: every contract.
         let mut all = Linked::default();
         let none = BTreeSet::new();
-        assume_host(host("lseek"), "S.Ext.lseek", "contract_lseek", Some(&none), &mut all);
+        assume_host(
+            host("lseek"),
+            "S.Ext.lseek",
+            "contract_lseek",
+            Some(&none),
+            &mut all,
+        );
         assert_eq!(all.host.len(), 2);
         // Contracts that take the world's names share one binder.
         let mut named = Linked::default();
         for c in ["avio_seek", "avio_size"] {
-            assume_host(host(c), &format!("S.Ext.{c}"), &format!("contract_{c}"), None, &mut named);
+            assume_host(
+                host(c),
+                &format!("S.Ext.{c}"),
+                &format!("contract_{c}"),
+                None,
+                &mut named,
+            );
         }
         assert!(named.names);
-        assert_eq!(named.binders.iter().filter(|b| *b == NAMES_BINDER).count(), 1);
+        assert_eq!(
+            named.binders.iter().filter(|b| *b == NAMES_BINDER).count(),
+            1
+        );
         assert!(named.binders.contains(
             &"(contract_avio_seek : Equiv.Host.avioSeek names S.Ext.avio_seek.call inst.avio_seek)"
                 .to_owned()
