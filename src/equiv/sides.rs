@@ -9,12 +9,13 @@ use anyhow::Result;
 use serde_json::Value;
 
 use super::lean::{self, Def};
+use super::links::{self, Library, Linked, Linker, Stated};
 use super::project::{self, Project, Proof};
 use super::prove::Goal;
 use super::search::{self, Args, CLoop, Reach};
 use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
-use super::{Options, Row, cache, calls, defs_of, lean_files, loops, sha256, strings, walks};
+use super::{Options, Row, cache, calls, defs_of, lean_files, loops, sha256, walks};
 
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
@@ -55,6 +56,10 @@ pub(super) struct Sides {
     structs: StructArgs,
     /// The relations made, in the order of their structs.
     relations: Vec<Relation>,
+    /// The selection's emitted C as theorems link it, and the first
+    /// selection's, whose functions this one's may call.
+    own: Library,
+    other: Option<Library>,
 }
 
 /// The last part of a dotted name.
@@ -73,6 +78,33 @@ fn transport_script(c: &str, rust: &str, p: &Proof) -> String {
          show @{rust} = @{} by with_unfolding_all rfl]\napply {} <;> assumption",
         p.c, p.rust, p.theorem
     )
+}
+
+/// [`transport_script`] for a statement whose C side gives values to
+/// instance binders (`linked`): the C side is equal to the other
+/// selection's applied to the same arguments (`args`) by unfolding, and
+/// the contracts that name this selection's copy of a Rust function are
+/// rewritten to name the other's, as its theorem states them.
+fn transport_linked(rust: &str, p: &Proof, args: &str, linked: &Linked, r_root: &str) -> String {
+    let mut s = format!(
+        "rw [show @{rust} = @{} by with_unfolding_all rfl]\n",
+        p.rust
+    );
+    for (h, f) in &linked.rust {
+        if let Some(other) = f.strip_prefix(&format!("{r_root}.")) {
+            let _ = writeln!(
+                s,
+                "rw [show @{f} = @{other} by with_unfolding_all rfl] at {h}"
+            );
+        }
+    }
+    let _ = write!(
+        s,
+        "refine Equiv.equal_c_congr (c' := fun fuel => {} fuel{args}) (by with_unfolding_all rfl) ?_\n\
+         apply {} <;> assumption",
+        p.c, p.theorem
+    );
+    s
 }
 
 /// The names the emitted C gives the functions whose address it takes:
@@ -110,9 +142,22 @@ impl Sides {
                 .filter_map(|(name, e)| Some((name, e.proved?)))
                 .collect()
         };
+        let c_defs = defs_of(&c_files)?;
+        let externals = project.c_dir(&opts.c_project).join("Externals.lean");
+        let own = Library::new(
+            &project.c_root,
+            c_defs.clone(),
+            &std::fs::read_to_string(&externals).unwrap_or_default(),
+        );
+        let other = match project.first_c() {
+            Some((root, dir)) => Library::load(root, &dir)?,
+            None => None,
+        };
         let mut sides = Self {
             proved,
-            c_defs: defs_of(&c_files)?,
+            c_defs,
+            own,
+            other,
             r_defs,
             protos,
             proofs: project.first_proofs()?,
@@ -341,9 +386,20 @@ impl Sides {
     /// The first selection's theorem of the C function `c` paired with
     /// `rust`, if it has one, with the script that proves this
     /// selection's theorem by it.
-    fn transport(&self, c: &str, rust: &str) -> Option<(String, &Proof)> {
+    fn transport(
+        &self,
+        c: &str,
+        rust: &str,
+        linked: &Linked,
+        args: &str,
+    ) -> Option<(String, &Proof)> {
         let p = self.project.counterpart(&self.proofs, c, rust)?;
-        Some((transport_script(c, rust, p), p))
+        let script = if linked.head == c && linked.rust.is_empty() {
+            transport_script(c, rust, p)
+        } else {
+            transport_linked(rust, p, args, linked, &self.project.r_root)
+        };
+        Some((script, p))
     }
 
     /// The theorem of the emitted C function `lean_name`, to use as a
@@ -355,7 +411,11 @@ impl Sides {
     fn summary(&self, lean_name: &str) -> Option<calls::Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;
-        let plain = !reach.reads_statics && reach.axioms.is_empty() && !row.adjacency;
+        let plain = !reach.reads_statics
+            && reach.axioms.is_empty()
+            && !row.adjacency
+            && !row.stated
+            && row.linked.is_empty();
         if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_)) {
             return None;
         }
@@ -440,6 +500,30 @@ impl Sides {
         s.folded.extend(statics);
         reach.c_loop = CLoop::Template;
         Some(s)
+    }
+
+    /// The script of a theorem whose instance binders are all libc
+    /// callees with contracts ([`calls::contract_steps`]), with the
+    /// definitions it leaves folded.
+    fn contract_script(
+        &self,
+        c_def: &Def,
+        passed: &[(String, shape::Passed)],
+        linked: &Linked,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        if linked.libc.is_empty()
+            || linked.stated
+            || !linked.emitted.is_empty()
+            || !reach.axioms.is_empty()
+        {
+            return None;
+        }
+        let summaries = self.summaries(c_def);
+        let script =
+            calls::contract_steps(c_def, passed, &summaries, &linked.libc, &self.c_defs).ok()?;
+        reach.c_loop = CLoop::Template;
+        Some(Scripted::of(script, &summaries))
     }
 
     /// The proof of a scalar function's theorem by the theorems of the
@@ -588,7 +672,6 @@ impl Sides {
             return (row, None);
         }
         row.rust = Some(rust.clone());
-        let externals = strings(e, "externals");
         let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
         let found = (
             self.c_defs.get(&lean_name),
@@ -603,20 +686,16 @@ impl Sides {
             };
             return (row, None);
         };
-        if !externals.is_empty() {
-            row.status = format!(
-                "not generated: the C side takes external functions as parameters ({})",
-                externals.join(", ")
-            );
-            return (row, None);
-        }
-        let Reached {
-            c: c_reach,
-            r: r_reach,
-            mut reach,
-            sources,
-        } = self.reached(&lean_name, &rust);
-        row.rust_axioms.clone_from(&reach.axioms);
+        let linked = match self.link(c_def) {
+            Ok(l) => l,
+            Err(why) => {
+                row.status = format!("not generated: {why}");
+                return (row, None);
+            }
+        };
+        row.adjacency |= linked.adjacency;
+        let reached = self.reached(&lean_name, &rust);
+        row.rust_axioms.clone_from(&reached.reach.axioms);
         let thm = self
             .theorems
             .get(&lean_name)
@@ -627,7 +706,7 @@ impl Sides {
             c_def,
             proto,
             r_def,
-            reach.reads_statics.then_some(init.as_str()),
+            reached.reach.reads_statics.then_some(init.as_str()),
             row.adjacency,
             &self.structs,
         ) {
@@ -639,15 +718,50 @@ impl Sides {
         };
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
+        row.contracts.clone_from(&linked.contracts);
+        row.linked.clone_from(&linked.emitted);
+        row.stated = linked.stated;
+        let goal = self.goal(thm, c_def, &rust, &st, &linked, reached, &mut row);
+        (row, Some(goal))
+    }
+
+    /// The goal of a statement `st` of the C definition `c_def` and
+    /// `rust`, whose instance binders get the values `linked`: the
+    /// statement with them, the scripts that may prove it, and what the
+    /// proof unfolds, imports and depends on.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the parts of one pair, which `pair` computed in turn"
+    )]
+    fn goal(
+        &self,
+        thm: String,
+        c_def: &Def,
+        rust: &str,
+        st: &shape::Statement,
+        linked: &Linked,
+        reached: Reached,
+        row: &mut Row,
+    ) -> (Goal, Reach) {
+        let Reached {
+            c: c_reach,
+            r: r_reach,
+            mut reach,
+            sources,
+        } = reached;
         let with_struct = !st.relations.is_empty();
-        reach.args = args_of(&st);
-        row.shape = Some(st.shape);
-        row.preconditions = st.preconditions;
-        // The loop and callee scripts take no struct apart.
+        reach.args = args_of(st);
+        row.shape = Some(st.shape.clone());
+        row.preconditions.clone_from(&st.preconditions);
+        // The loop and callee scripts take no struct apart, and no value
+        // of an instance binder; a libc callee's contract is a step.
+        let plain = linked.binders.is_empty() && linked.emitted.is_empty();
         let scripted = if with_struct {
             None
+        } else if plain {
+            self.loop_script(c_def, rust, &st.passed, row, &mut reach)
         } else {
-            self.loop_script(c_def, &rust, &st.passed, &row, &mut reach)
+            self.contract_script(c_def, &st.passed, linked, &mut reach)
         };
         let mut unfold = self.unfold(&c_reach, &r_reach);
         let (script, mut imports, mut sources) = match scripted {
@@ -657,25 +771,127 @@ impl Sides {
             }
             None => (None, BTreeSet::new(), sources),
         };
-        if with_struct {
-            self.add_relations(&st.relations, &mut unfold, &mut imports, &mut sources);
+        self.add_linked(linked, &mut unfold, &mut sources);
+        let relations: Vec<String> = st
+            .relations
+            .iter()
+            .chain(&linked.relations)
+            .cloned()
+            .collect();
+        if !relations.is_empty() {
+            self.add_relations(&relations, &mut unfold, &mut imports, &mut sources);
         }
-        let transport = self.transport(&lean_name, &rust).map(|(t, p)| {
-            imports.insert(p.module.clone());
-            sources = sha256::hex(format!("{sources}\n{}", p.text).as_bytes());
-            reach.proved_by = Some(p.theorem.clone());
-            t
+        let args = st.passed.iter().fold(String::new(), |mut a, (n, _)| {
+            let _ = write!(a, " {n}");
+            a
         });
+        let transport = self
+            .transport(&c_def.name, rust, linked, &args)
+            .map(|(t, p)| {
+                imports.insert(p.module.clone());
+                sources = sha256::hex(format!("{sources}\n{}", p.text).as_bytes());
+                reach.proved_by = Some(p.theorem.clone());
+                t
+            });
         let goal = Goal {
             name: thm,
-            text: st.text,
+            text: links::apply(&st.text, &c_def.name, linked),
             unfold,
             sources,
             script,
             transport,
             imports: imports.into_iter().collect(),
         };
-        (row, Some((goal, reach)))
+        (goal, reach)
+    }
+
+    /// The values of the instance binders of `c_def`, or why one has none.
+    fn link(&self, c_def: &Def) -> Result<Linked, String> {
+        let stated = |name: &str| self.stated(name);
+        Linker::new(
+            &self.own,
+            self.other.as_ref(),
+            self.project.misc_crate(),
+            &stated,
+        )
+        .link(c_def)
+    }
+
+    /// The statement of the theorem of the selection's C function
+    /// `lean_name`, for the contract of a caller that takes it as a
+    /// parameter; or why there is none.
+    fn stated(&self, lean_name: &str) -> Result<Stated, String> {
+        let e = self
+            .emitted
+            .get(lean_name)
+            .ok_or_else(|| "the C side is not emitted".to_owned())?;
+        let (file, c_name, rust) = self
+            .names_of(e)
+            .ok_or_else(|| "no file or name".to_owned())?;
+        if let Some(why) = self.unmatched(&rust, &c_name) {
+            return Err(why);
+        }
+        let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
+        let found = (
+            self.c_defs.get(lean_name),
+            self.protos.get(&(base.clone(), c_name.clone())),
+            self.r_defs.get(&rust),
+        );
+        let (Some(c_def), Some(proto), Some(r_def)) = found else {
+            return Err("C definition or prototype not found".to_owned());
+        };
+        let statics = self.reached(lean_name, &rust).reach.reads_statics;
+        let init = self.project.statics_init();
+        let adjacency = e.get("adjacency").and_then(Value::as_bool) == Some(true);
+        let name = short_name(lean_name);
+        let st = shape::statement(
+            name,
+            c_def,
+            proto,
+            r_def,
+            statics.then_some(init.as_str()),
+            adjacency,
+            &self.structs,
+        )
+        .map_err(|why| format!("no template yet: {why}"))?;
+        let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
+            .ok_or_else(|| "the statement is not read back".to_owned())?;
+        Ok(Stated {
+            binders: s.binders,
+            statement: s.statement,
+            c: lean_name.to_owned(),
+            rust,
+            label: format!("`{c_name}` ({base})"),
+            relations: st.relations,
+        })
+    }
+
+    /// What the emitted definitions `linked` gives as values add to a
+    /// goal: the ones without a loop are unfolded with the C side, every
+    /// one is in its sources; the Rust functions its contracts name stay
+    /// folded.
+    fn add_linked(&self, linked: &Linked, unfold: &mut Vec<String>, sources: &mut String) {
+        unfold.retain(|n| !linked.rust.iter().any(|(_, f)| f == n));
+        let mut digest = String::new();
+        for name in &linked.emitted {
+            let lib = [Some(&self.own), self.other.as_ref()]
+                .into_iter()
+                .flatten()
+                .find(|l| l.defs.contains_key(name));
+            let Some(lib) = lib else {
+                continue;
+            };
+            let reach = lean::reach(&lib.defs, name, &[]);
+            for n in &reach {
+                if lib.defs.get(n).is_some_and(|d| !d.recursive()) && !unfold.contains(n) {
+                    unfold.push(n.clone());
+                }
+            }
+            digest.push_str(&cache::defs_digest(&lib.defs, &reach));
+        }
+        if !digest.is_empty() {
+            *sources = sha256::hex(format!("{sources}\n{digest}").as_bytes());
+        }
     }
 }
 

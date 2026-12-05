@@ -8,6 +8,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.Contracts
 import Misc
 import MiscRec
 
@@ -20,6 +21,192 @@ set_option linter.unusedVariables false
 set_option linter.concreteInstances false
 
 namespace Equiv.Gen
+
+/- First error of loop:
+The main goal is
+  Agree (fun r m' y => Unchanged m m' ∧ y = r)
+    (do
+      let p ←
+        do
+          let p ←
+            StateT.run (Achates.Mem.storeBytes (Achates.Ptr.obj m.blocks.size 0) s.bytes 8)
+                {
+                  blocks :=
+                    ((m.blocks.push
+                              { data := Array.replicate 16 Achates.MByte.undef, align := 8,
+                                kind := Achates.BlockKind.stack }).push
+-/
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `bstr_case_startswith`. -/
+theorem bstr_case_startswith.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstrcasecmp`, for the proof of `bstr_case_startswith`. -/
+theorem bstr_case_startswith.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str2 : Equiv.IsBstr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcasecmp fuel str1 str2) m (rmpv_misc.bstr.bstrcasecmp s_str1 s_str2) := by
+  have h_strncasecmp := contract_strncasecmp
+  unfold Equiv.Contract.strncasecmp at h_strncasecmp
+  bstr_cases h_str1
+  bstr_cases h_str2
+  ev_run [Misc.Misc.Bstr_c.bstrcasecmp, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstr_case_startswith` and `rmpv_misc.bstr.bstr_case_startswith`. Shape: bstr arguments, scalar result.
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem bstr_case_startswith (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (v_prefix : Achates.Agg) (s_v_prefix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_case_startswith fuel s v_prefix) m
+      (rmpv_misc.bstr.bstr_case_startswith s_s s_v_prefix) := by
+  have h_strncasecmp := contract_strncasecmp
+  unfold Equiv.Contract.strncasecmp at h_strncasecmp
+  have h_bstr_splice := @bstr_case_startswith.callee_bstr_splice
+  have h_bstrcasecmp := @bstr_case_startswith.callee_bstrcasecmp
+  bstr_cases h_s
+  bstr_cases h_v_prefix
+  ev_run [Misc.Misc.Bstr_c.bstr_case_startswith, rmpv_misc.bstr.bstr_case_startswith] 0
+  calls_run
+  contract_fuel
+
+/- First error of loop:
+The main goal is
+  Agree (fun r m' y => Unchanged m m' ∧ y = r)
+    (do
+      let p ←
+        do
+          let p ←
+            StateT.run (Achates.Mem.storeBytes (Achates.Ptr.obj m.blocks.size 0) s.bytes 8)
+                {
+                  blocks :=
+                    ((m.blocks.push
+                              { data := Array.replicate 16 Achates.MByte.undef, align := 8,
+                                kind := Achates.BlockKind.stack }).push
+-/
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_cut`, for the proof of `bstr_case_endswith`. -/
+theorem bstr_case_endswith.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstrcasecmp`, for the proof of `bstr_case_endswith`. -/
+theorem bstr_case_endswith.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str2 : Equiv.IsBstr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcasecmp fuel str1 str2) m (rmpv_misc.bstr.bstrcasecmp s_str1 s_str2) := by
+  have h_strncasecmp := contract_strncasecmp
+  unfold Equiv.Contract.strncasecmp at h_strncasecmp
+  bstr_cases h_str1
+  bstr_cases h_str2
+  ev_run [Misc.Misc.Bstr_c.bstrcasecmp, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstr_case_endswith` and `rmpv_misc.bstr.bstr_case_endswith`. Shape: bstr arguments, scalar result.
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem bstr_case_endswith (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (suffix : Achates.Agg) (s_suffix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_suffix : Equiv.IsBstr m suffix s_suffix) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_case_endswith fuel s suffix) m
+      (rmpv_misc.bstr.bstr_case_endswith s_s s_suffix) := by
+  have h_strncasecmp := contract_strncasecmp
+  unfold Equiv.Contract.strncasecmp at h_strncasecmp
+  have h_bstr_cut := @bstr_case_endswith.callee_bstr_cut
+  have h_bstrcasecmp := @bstr_case_endswith.callee_bstrcasecmp
+  bstr_cases h_s
+  bstr_cases h_suffix
+  ev_run [Misc.Misc.Bstr_c.bstr_case_endswith, rmpv_misc.bstr.bstr_case_endswith] 0
+  calls_run
+  contract_fuel
+
+/- First error of loop:
+The main goal is
+  Agree (fun r m' y => Unchanged m m' ∧ y = r)
+    (do
+      let p ←
+        do
+          let p ←
+            StateT.run (Achates.Mem.storeBytes (Achates.Ptr.obj m.blocks.size 0) s.bytes 8)
+                {
+                  blocks :=
+                    ((m.blocks.push
+                              { data := Array.replicate 16 Achates.MByte.undef, align := 8,
+                                kind := Achates.BlockKind.stack }).push
+-/
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr0`, for the proof of `mp_charset_is_utf16`. -/
+theorem mp_charset_is_utf16.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `mp_charset_is_utf16`. -/
+theorem mp_charset_is_utf16.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstrcasecmp`, for the proof of `mp_charset_is_utf16`. -/
+theorem mp_charset_is_utf16.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str2 : Equiv.IsBstr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcasecmp fuel str1 str2) m (rmpv_misc.bstr.bstrcasecmp s_str1 s_str2) := by
+  have h_strncasecmp := contract_strncasecmp
+  unfold Equiv.Contract.strncasecmp at h_strncasecmp
+  bstr_cases h_str1
+  bstr_cases h_str2
+  ev_run [Misc.Misc.Bstr_c.bstrcasecmp, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_case_startswith`, for the proof of `mp_charset_is_utf16`. -/
+theorem mp_charset_is_utf16.callee_bstr_case_startswith (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (v_prefix : Achates.Agg) (s_v_prefix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_c.bstr_case_startswith fuel s v_prefix) m (rmpv_misc.bstr.bstr_case_startswith s_s s_v_prefix) := by
+  have h_strncasecmp := contract_strncasecmp
+  unfold Equiv.Contract.strncasecmp at h_strncasecmp
+  have h_bstr_splice := @mp_charset_is_utf16.callee_bstr_splice
+  have h_bstrcasecmp := @mp_charset_is_utf16.callee_bstrcasecmp
+  bstr_cases h_s
+  bstr_cases h_v_prefix
+  ev_run [Misc.Misc.Bstr_c.bstr_case_startswith, rmpv_misc.bstr.bstr_case_startswith] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Charset_conv_c.mp_charset_is_utf16` and `rmpv_misc.charset_conv.mp_charset_is_utf16`. Shape: C string arguments, scalar result.
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem mp_charset_is_utf16 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (user_cp : Achates.Ptr) (s_user_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_user_cp : Equiv.IsCStr m user_cp s_user_cp) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Charset_conv_c.mp_charset_is_utf16 fuel user_cp) m
+      (rmpv_misc.charset_conv.mp_charset_is_utf16 s_user_cp) := by
+  have h_strncasecmp := contract_strncasecmp
+  unfold Equiv.Contract.strncasecmp at h_strncasecmp
+  have h_bstr0 := @mp_charset_is_utf16.callee_bstr0
+  have h_bstr_case_startswith := @mp_charset_is_utf16.callee_bstr_case_startswith
+  cstr_cases h_user_cp
+  ev_run [Misc.Misc.Charset_conv_c.mp_charset_is_utf16, Misc.Statics.str_27, Misc.Statics.str_28, rmpv_misc.charset_conv.mp_charset_is_utf16] 0
+  calls_run
+  contract_fuel
+
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  lang : Achates.Agg
+  s_lang : Aeneas.Std.Slice Aeneas.Std.U8
+  inst✝ : Misc.Ext.strncasecmp
+  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp
+  left✝² : lang.bytes.size = 16
+  w✝ : Achates.Ptr
+  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝
+  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)
+  right✝ : Region m w✝ ↑s_lang
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Language_c.canonicalize` and `rmpv_misc.language.canonicalize`. Shape: bstr arguments, bstr view result.
+Callees given their emitted definitions: `Misc.Misc.Language_c.lang_compare`.
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (lang : Achates.Agg) (s_lang : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_lang : Equiv.IsBstr m lang s_lang) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => @Misc.Misc.Language_c.canonicalize ⟨Misc.Misc.Language_c.lang_compare fuel⟩ fuel lang) m
+      (rmpv_misc.language.canonicalize s_lang) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Language_c.canonicalize, Misc.Misc.Language_c.lang_compare, Misc.Statics.g_Misc_Language_c_langmap, Misc.Sys.Stdlib_bsearch_h.bsearch, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower, rmpv_misc.language.canonicalize, rmpv_misc.language.lang_compare, rmpv_misc.language.tables.LANGMAP]
 
 /- First error of tier 3:
 unsolved goals

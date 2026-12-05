@@ -154,6 +154,8 @@ pub(crate) const MERGES: usize = 4;
 ///
 /// * A transport script: the transport tier, which does no work of its
 ///   own.
+/// * A Rust side that reaches an Aeneas axiom: tier 0, the cheapest, since
+///   no proof of it counts; the try still checks the statement.
 /// * A struct argument: the struct tier, the only one that takes its
 ///   relation apart.
 /// * A C loop the invariant template fits: the loop tier, the only one
@@ -172,6 +174,12 @@ pub(crate) const MERGES: usize = 4;
 pub(crate) fn predict(r: &Reach) -> usize {
     if r.proved_by.is_some() {
         return TRANSPORT;
+    }
+    // A theorem whose Rust side reaches an Aeneas axiom cannot count,
+    // whatever proves it: the cheapest tier, which still checks the
+    // statement.
+    if !r.axioms.is_empty() {
+        return 0;
     }
     if r.args == Args::Struct {
         return STRUCT;
@@ -560,6 +568,13 @@ mod tests {
             ..template
         };
         assert_eq!(predict(&moved), TRANSPORT);
+        // `stream_get_size`, whose Rust side reaches `os.fstat`.
+        let opaque = Reach {
+            axioms: vec!["rmpv_stream.os.fstat".into()],
+            args: Args::Struct,
+            ..bstr()
+        };
+        assert_eq!(predict(&opaque), 0);
         // `ucdLookup`: scalars and static tables.
         let tables = Reach {
             reads_statics: true,

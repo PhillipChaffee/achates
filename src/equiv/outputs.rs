@@ -229,6 +229,16 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
             format!(" ({})", layout.join(", "))
         }
     );
+    let _ = writeln!(
+        s,
+        "theorems with callees given their emitted definitions: {}",
+        count(&|r| r.status == "generated" && !r.linked.is_empty())
+    );
+    let _ = writeln!(
+        s,
+        "theorems that assume contracts about callees: {}",
+        count(&|r| r.status == "generated" && !r.contracts.is_empty())
+    );
     let mut by: BTreeMap<String, usize> = BTreeMap::new();
     for r in rows {
         let key = r
@@ -271,10 +281,16 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
         let _ = writeln!(s, "open: {n:>3}  {k}");
     }
     let _ = writeln!(s);
+    rows_text(&mut s, rows, tiers);
+    s
+}
+
+/// One line for each row: its pair, its status and its outcome.
+fn rows_text(s: &mut String, rows: &[Row], tiers: &[Tier]) {
     for r in rows {
         let _ = writeln!(
             s,
-            "{} -> {}: {}{}",
+            "{} -> {}: {}{}{}",
             r.c,
             r.rust.as_deref().unwrap_or("-"),
             r.status,
@@ -285,10 +301,25 @@ pub(super) fn summary(rows: &[Row], tiers: &[Tier]) -> String {
                     .open_reason
                     .as_ref()
                     .map(|o| format!(", open after {}: {o}", tried(r, tiers))))
-                .unwrap_or_default()
+                .unwrap_or_default(),
+            assumed(r)
         );
     }
-    s
+}
+
+/// The contracts a row's theorem assumes, by their hypotheses, for its
+/// line of the summary.
+fn assumed(r: &Row) -> String {
+    let names: Vec<&str> = r
+        .contracts
+        .iter()
+        .filter_map(|c| c.split('`').find(|p| p.starts_with("contract_")))
+        .collect();
+    if names.is_empty() {
+        String::new()
+    } else {
+        format!("; assumes {}", names.join(", "))
+    }
 }
 
 #[cfg(test)]

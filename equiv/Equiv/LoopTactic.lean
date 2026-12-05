@@ -330,6 +330,10 @@ syntax "bstr_arg" : tactic
 /-- An argument of a callee is a C string of the caller's memory. -/
 syntax "cstr_arg" : tactic
 
+/-- A hypothesis of a callee's contract about its arguments
+(`Equiv/Contracts.lean`). -/
+syntax "contract_arg" : tactic
+
 open Lean Elab Tactic Meta in
 /-- A step at a call of a function that has a theorem in the context (a
 hypothesis `∀ .., Equal ..`), which stays folded on both sides. Where the
@@ -420,7 +424,7 @@ elab "call_step" : tactic => withMainContext do
           try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
           first | done | rfl))
       for nm in names do
-        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg))
+        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg | contract_arg))
       evalTactic (← `(tactic| case' hk => intro _ _ _ hreq hq))
     else
       evalTactic (← `(tactic|
@@ -786,7 +790,7 @@ elab "ev_call" n:term : tactic => withMainContext do
         try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
         first | done | rfl))
     for nm in names do
-      evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg))
+      evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg | contract_arg))
     -- The C result has a name the script can use: `r_<function>`.
     let res := mkIdent (Name.mkSimple s!"r_{cf.getString!}")
     if any then

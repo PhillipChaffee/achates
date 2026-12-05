@@ -21,15 +21,18 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 174 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 36 of 36 proved
+## Status now: 38 of 43 proved
 
 The sections after this one describe the first run (13 of 36) and are kept
 as the record of how the search, budgets and cache were set. What changed
 since:
 
-**All 36 generated theorems are proved without a person**, each on its
-first try, from an empty cache, with `propext`, `Classical.choice` and
-`Quot.sound` only. `equiv/open/Open.lean` is empty. `make ci` passes.
+**The first 36 generated theorems are proved without a person**, each on
+its first try, from an empty cache, with `propext`, `Classical.choice`
+and `Quot.sound` only. Seven came later (the `stream/` section):
+`mp_path_strip_trailing_separator`, and six that take `strncasecmp` as a
+parameter and assume its contract, of which `bstrcasecmp` and
+`bstrcasecmp0` are proved. `equiv/open/Open.lean` holds the other five.
 
 | Tier | Script | Budget | Proved |
 | --- | --- | ---: | --- |
@@ -72,10 +75,12 @@ Two theorems were reported false by agents and were not:
 (`docs/research/splice-check/t.c` is the compiled check). No port bug was
 found.
 
-Not covered: the paired functions with no theorem template (52 of them
-take an external function as a parameter). 36 is the number generated, not
-the number of functions in `misc/`. Notes for whoever continues are in
-`docs/equiv-handoff.md`.
+Not covered: the paired functions with no theorem template. 41 of them
+call a callee that has neither a definition nor a contract (`memrchr`,
+`mp_log2` and `vsnprintf` 7 or 8 each); `equiv/summary.txt` names it for
+each. 36 is the number generated in that run, not the number of
+functions in `misc/` (43 now: the `stream/` section). Notes for whoever
+continues are in `docs/equiv-handoff.md`.
 
 ## stream/, and theorems about a struct in memory
 
@@ -89,24 +94,29 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | --- | ---: |
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
-| theorems generated | 23 |
-| proved | 14 |
+| theorems generated | 32 |
+| proved | 17 |
 | open: the struct tier does not close it (below) | 5 |
-| open: the Rust side calls an Aeneas axiom (`stream_cb`'s `fill_buffer` and `seek`) | 2 |
+| open: the Rust side calls an Aeneas axiom (`stream_cb`'s `fill_buffer` and `seek`, and 6 that take callees as parameters) | 8 |
 | open: out of heartbeats at the struct tier (`bs_fill_buffer`: a local copy of `data`, then a `memcpy`) | 1 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
-| no template yet: allocation (talloc parent or logger) | 6 |
-| no template yet: no apartness for two struct pointers (`stream_bstr_open2`) | 1 |
-| no template yet: parameter lists differ (`cookies.c`'s `parse_line`) | 1 |
+| no template yet: allocation (talloc parent or logger) | 9 |
+| no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`) | 6 |
 | not generated: the C side is not emitted | 5 |
-| not generated: the C side takes external functions as parameters | 85 |
+| not generated: a callee has neither a definition nor a contract | 62 |
+| not generated: a callee in a cycle has no contract | 7 |
 | not matched: no function of that name in the Aeneas output | 5 |
 
+The last two "not generated" rows were 85 functions whose C side takes
+callees as parameters, before the generator gave such callees values
+("Callees taken as parameters", below).
+
 Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
-1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`
-(transport), and `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`,
-`mp_icy_reset`, `bs_get_size` and `stream_concat.c`'s `get_size` (struct
-tier). Every proof has only Lean's three axioms.
+1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`,
+`bstr_equals`, `bstr_equals0` and `bstrcasecmp0` (transport), and
+`stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`, `mp_icy_reset`,
+`bs_get_size` and `stream_concat.c`'s `get_size` (struct tier). Every
+proof has only Lean's three axioms.
 
 The 5 the struct tier leaves open, by what they need:
 
@@ -115,10 +125,12 @@ The 5 the struct tier leaves open, by what they need:
 | `ring_copy` | Steps for a copy into the buffer: `memcpy` and the port's `index_mut` and `copy_from_slice`, what the buffer holds after the copies, the strings of the `assert`, and the arithmetic that links the C side's `unsigned` lengths to the port's `usize` ones |
 | `s_open` (edl), `open_f` (avdevice), `mf_stream_open`, `open_mpv` | Writes, and the regions a member points to kept apart from the struct and from each other |
 
-`misc/` now has 37 theorems, 36 proved. The new one is
-`mp_path_strip_trailing_separator` (a C string changed in place, from the
-full port); it is open for the same reason as `mp_url_unescape_inplace`:
-no tier writes yet. `mp_rand_next` takes a `struct mp_rand_state` whose
+`misc/` now has 43 theorems, 38 proved. `mp_path_strip_trailing_separator`
+(a C string changed in place, from the full port) is open for the same
+reason as `mp_url_unescape_inplace`: no tier writes yet. The other 6 new
+ones take `strncasecmp` as a parameter and assume its contract
+("Callees taken as parameters"); `bstrcasecmp` and `bstrcasecmp0` are
+proved. `mp_rand_next` takes a `struct mp_rand_state` whose
 only member is an array, which the relations do not cover, so it gets no
 theorem.
 
@@ -238,6 +250,250 @@ around a 10-byte `dst`: it writes only inside `dst`, leaves the struct and
 the ring as they were, and gives the results and bytes rmpv's `ring_copy`
 gives on the same rings.
 
+### Callees taken as parameters
+
+Achates emits each C file as a Lean module. A call is a direct call when
+the caller's module can import the callee's. Otherwise the callee is an
+instance binder `[Ext.<name>]`, a class of `<Root>/Externals.lean` with
+one method `call`, and every caller of the caller takes the binder too.
+This happens for four reasons in `stream/`:
+
+| Reason | Example |
+| --- | --- |
+| A struct's function pointer: each function the pointer may hold is a binder | `stream_read_unbuffered` takes the 7 `fill_buffer` and `write_buffer` functions of the backends |
+| A function of a later file, or a recursion across files | the `get_size` of `stream_aes_ctr.c` and of `stream_slice.c` call `stream_get_size`, which calls them back through `s->get_size` |
+| A function of `misc/`, which `pilot/misc` emits | `bstr_equals` calls `bstrcmp` |
+| A function of libc or FFmpeg, or of mpv outside both selections | `fstat`, `avio_read_partial`, `mp_msg` |
+
+The generator (`src/equiv/links.rs`) gives each binder a value in the
+theorem:
+
+* **The callee's emitted definition**, at the caller's fuel:
+  `@F _ ⟨G fuel⟩ fuel args`. `_` stands for a binder the theorem keeps
+  (`Adjacency`, or the variable of a contract). The callee's own binders
+  get values in turn. Nothing is assumed about such a callee. A callee
+  that takes itself as a parameter (through the binders of its own
+  callees) gets no definition: the value would never end.
+* **A variable with a contract**: a hypothesis `contract_<name>` of the
+  theorem that relates the variable to the callee's Rust counterpart. For
+  a libc function the port models, the contract is written by hand in
+  `equiv/Equiv/Contracts.lean`. For a function of the selection, the
+  contract is the statement of the callee's own theorem, with the call of
+  the variable as its C side.
+* **Neither**: no theorem. The row names the callee.
+
+Each theorem's documentation lists the callees given their definitions
+and every contract it assumes, in words. `results.json` has them per row
+(`linked`, `contracts`), and `summary.txt` ends each such row with
+`assumes …`.
+
+**Proofs.** A theorem whose callees get their definitions, about a
+function that the first selection proved (the port's copy of a `misc/`
+function), is proved by that theorem (`Equiv.equal_c_congr`): the two C
+sides are equal by unfolding, and a contract's Rust function is the first
+selection's. A theorem that assumes a libc contract is proved like one that
+calls a function with a theorem: the contract, unfolded, is the hypothesis
+that `call_step` takes, and the contract's conditions on the arguments are
+goals of their own (`contract_arg`). A callee's theorem that assumes
+contracts is a step of its caller's proof like any other.
+
+**The contract of `strncasecmp`** (`Equiv.Contract.strncasecmp`). From a
+memory where `p` and `q` hold the slices `s` and `t` (each a C string, or
+a region at least as long as the count `n`), `strncasecmp (p, q, n)` returns
+what the port's `clib::strncasecmp (s, t, n)` returns, and writes nothing.
+C fixes only the sign of the result. The contract claims more: the result
+is the difference of the first two bytes that differ after `tolower`, and
+`tolower` changes only `A` to `Z`.
+`docs/research/contract-check/strncasecmp_check.c` compares glibc 2.39's
+`strncasecmp` (x86-64) with a copy of the port's model, on every pair of
+bytes, and on 12 words against each other at every count from 0 to 8:
+66322 cases, none differs, in the C locale and in `C.UTF-8`. An 8-bit
+locale such as ISO-8859-1 also maps letters from 0xC0 on, and there the
+contract does not hold (not run: no such locale is installed on this
+machine). mpv never calls `setlocale`,
+so the `mpv` program runs in the C locale, the one every C program starts
+in. A program that embeds libmpv may set `LC_CTYPE`: mpv checks only
+`LC_NUMERIC` (`check_locale` in `player/main.c`).
+
+**What it changed.** Before, 85 paired functions of `stream/` got no
+theorem because their C side takes callees as parameters. Now:
+
+| The 85 | Functions |
+| --- | ---: |
+| theorem generated and proved (`bstr_equals`, `bstr_equals0`, `bstrcasecmp0`, by transport) | 3 |
+| theorem generated, open: the Rust side reaches an Aeneas axiom | 6 |
+| no template yet for the function's own shape | 7 |
+| not generated: a callee in a cycle has no contract | 7 |
+| not generated: a callee has neither a definition nor a contract | 62 |
+
+`misc/` has 6 more theorems (43) and 2 more proved (38): `bstrcasecmp`
+and `bstrcasecmp0`, which assume the contract of `strncasecmp`.
+
+The ten functions the work started with:
+
+| Function | Now | What stops it |
+| --- | --- | --- |
+| `bstrcasecmp0` | proved | Nothing; it assumes `strncasecmp`'s contract |
+| `bstr_eatstart0` | no template | `bstr_eatstart` (`misc/`) gets its definition; the function changes `*s`, a `struct bstr *`, and no template covers that |
+| `bstr_getline` | no template | `bstr_splitchar` gets its definition; C gives the rest back through `struct bstr *rest`, the port returns it: C has 2 parameters, Rust 1 |
+| `match_proto` | no template | `strncasecmp` has its contract and `mp_is_url` its definition; C returns a pointer into `url` or NULL, the port an `Option<usize>` offset |
+| `mp_file_url_to_filename`, `mp_file_get_path` | no template | Allocation: they return a string allocated under a talloc parent |
+| `stream_get_size` | open | Its Rust side reaches `avio_size`, `client::size_fn` and `fstat`, Aeneas axioms. The relation also leaves out `get_size` (below) |
+| `stream_drop_buffers`, `stream_rebase_position`, `stream_resize_buffer` | not generated | `mp_msg` (mpv's logger, reached through `stream_resize_buffer`'s `MP_DBG`) has neither a definition nor a contract, and the port's `msg` module is opaque. `stream_resize_buffer` also allocates and calls `mp_round_next_power_of_2` (`common/common.c`, outside both selections) |
+
+**Contracts each theorem assumes.** Each is a hypothesis of the theorem
+and is named in its documentation, in `results.json` (`contracts`) and in
+`summary.txt`.
+
+| Theorem | Outcome | Callees given their definitions | Assumed |
+| --- | --- | --- | --- |
+| `misc/` `bstrcasecmp`, `bstrcasecmp0` | proved | none | `strncasecmp`: libc's returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing (`contract_strncasecmp`) |
+| `misc/` `bstr_case_startswith`, `bstr_case_endswith`, `mp_charset_is_utf16` | open: the steps stop at their third local (`docs/equiv-handoff.md`) | none | the same |
+| `misc/` `canonicalize` | open: no loop template fits | `lang_compare` | the same |
+| `stream/` `bstrcasecmp0` | proved, by `misc/`'s theorem | `bstrcasecmp` of `misc/` | the same, for the `strncasecmp` `misc/`'s `bstrcasecmp` calls (`contract_strncasecmp_misc`) |
+| `stream/` `bstr_equals`, `bstr_equals0` | proved, by `misc/`'s theorems | `bstrcmp` of `misc/` | nothing |
+| `stream/` `stream_get_size`, and the `get_size` of `stream_aes_ctr.c`, `stream_cb.c` and `stream_slice.c` | open: Aeneas axioms | `bs_get_size`, `stream_concat.c`'s `get_size` | the `get_size` of `stream_aes_ctr.c`, `stream_cb.c`, `stream_file.c`, `stream_lavf.c` and `stream_slice.c` each agree with their Rust function as their own theorem states |
+| `stream/` `stream_read_unbuffered` | open: Aeneas axioms | `bs_fill_buffer`, `stream_cb.c`'s `fill_buffer`, `mp_cancel_test` of `misc/` | the `fill_buffer` of `stream_aes_ctr.c`, `stream_concat.c`, `stream_file.c`, `stream_lavf.c` and `stream_slice.c`, and the `write_buffer` of `stream_file.c` and `stream_lavf.c`, each agree with their Rust function as their own theorem states |
+| `stream/` `stream_write_buffer` | open: Aeneas axioms | `bs_fill_buffer`, `stream_cb.c`'s `fill_buffer` | the same 7 |
+
+The contracts of the `stream/` rows are about callees that cannot get
+their definitions, for one of two reasons:
+
+* The callee is in a cycle with the function. `stream_get_size` calls
+  `s->get_size`; the `get_size` of `stream_aes_ctr.c` and
+  `stream_slice.c` call `stream_get_size` on their inner stream; the
+  emitted `get_size` of `stream_cb.c` dispatches its call of the
+  client's `size_fn` over the selection's `get_size` functions. The
+  `fill_buffer` of the three wrapping backends read their inner stream
+  the same way. The callee's own theorem assumes the others in turn, so
+  these contracts are not discharged: that needs one induction on the
+  fuel over the whole cycle, which the generator does not write.
+* A callee of the callee has no value: the functions of `stream_file.c`
+  and `stream_lavf.c` call `fstat`, `read`, `avio_size`, ... They get no
+  theorem, and the contract is the statement their theorem would have.
+
+`Rel_stream` leaves out `get_size`. `src/equiv/structs.rs` pairs a
+variant of the port's `GetSizeFn` with the one function that every match
+arm on it calls. Aeneas writes `stream_get_size`'s `_ => call_get_size(s)`
+as one arm per variant, so `BsGetSize` has two callees,
+`stream_bstr.bs_get_size` and `backend.call_get_size`, and gets none.
+Until `dispatched` skips a callee that itself matches on the enum, the C
+side of the four `get_size` theorems may call through a pointer the
+model does not know (`unsupported`, which agrees with nothing), and they
+cannot be proved even without the axioms.
+
+**What blocks the rest.** The first callee each row names, for the 62
+with neither a definition nor a contract:
+
+| Callee | Functions |
+| --- | ---: |
+| `mp_msg` (mpv's logger, `common/msg.c`) | 23 |
+| `stream_create_instance` (11) and `mp_parse_icy_metadata`, functions of `stream/` whose C side is not emitted | 12 |
+| FFmpeg: `avio_read_partial`, `avio_flush`, `avio_seek`, `avio_size`, `avio_close`, `av_free` (3), `av_aes_crypt` (2), `av_aes_alloc`, `av_dict_free` | 12 |
+| libc: `fstat` (2), `write`, `lseek`, `close`, `fstatfs`, `errno` (`__errno_location`), `getenv` | 8 |
+| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `ta_xmemdup`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), `mp_charset_guess`, `mp_cancel_new`) | 7 |
+
+The 7 with a callee in a cycle and no contract: `free_stream` and the
+`s_close` of `stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c`
+(`stream_aes_ctr.c`'s `priv_destructor` has no Rust function of that
+name), `stream_get_proto_list` and `stream_has_proto`
+(`get_safe_protocols` returns a `char **`, the port a vector of vectors:
+no template), and `stream_control` (`stream_lavf.c`'s `control` takes a
+`void *` argument, the port a `ControlArg`).
+
+Contracts for these callees would not be enough: the Rust side of 74 of
+the 85 reaches an opaque module or a `Vec` function Aeneas has no model
+of (the next section).
+
+### A proposal for the port: the outside world as a trait
+
+Not applied: this branch does not edit rmpv.
+
+The port calls libc, FFmpeg and the parts of mpv outside `stream/`
+through modules that `pilot/stream-lean/translate.sh` makes opaque:
+`msg`, `cancel`, `global`, `client`, `os`, `avio` and `cdouble` of
+`rmpv_stream`, and `cprintf` of `rmpv_misc`. Aeneas gives each function,
+constant and type of an opaque module an `axiom`. `RmpvStream.lean` has
+111: 105 from the seven `rmpv_stream` modules (among them the log levels
+`MSGL_*` and the `drop` of four handle types), 2 from `cprintf`, and 4
+from Rust's library that Aeneas's has no model of (`Vec::capacity`,
+`Vec::reserve_exact`, `RefCell`, a thread-local key). A theorem whose
+Rust side reaches one cannot count: its `#print axioms` lists it.
+
+The change proposed for rmpv:
+
+1. Put the functions of the seven `rmpv_stream` modules behind one trait
+   of `crates/stream`, one method each, and make every function that
+   reaches one generic over it:
+
+   ```rust
+   pub trait Host {
+       fn mp_msg(&mut self, log: &MpLog, lev: i32, format: &[u8], args: &[CArg<'_>]);
+       fn mp_cancel_test(&mut self, c: &Cancel) -> bool;
+       fn fstat(&mut self, fd: i32) -> (bool, u32, i64);
+       fn avio_read_partial(&mut self, s: &mut AvioContext, buf: &mut [u8], size: i32) -> i32;
+       // ... one method for each public function of msg, cancel, global,
+       // client, os, avio and cdouble, and one to release each handle
+       // in place of its `Drop`
+   }
+   // The log levels become plain constants outside the trait:
+   pub const MSGL_ERR: i32 = 1;
+
+   pub fn stream_read_unbuffered<H: Host>(h: &mut H, s: &mut Stream, buf: &mut [u8]) -> i32
+   ```
+
+   The program has one implementation, the code the modules hold now.
+2. In `translate.sh`, take these modules out of `opaque`. Aeneas
+   translates a trait to a structure with one field per method, and a
+   generic function takes an instance of it as an argument (checked on
+   its own probe: `pub trait Codec` becomes `structure Codec (Self : Type
+   _)`, and `p19_generic_score<C: Codec>` takes `(CodecInst : Codec C)`,
+   `/home/user/spike-aeneas/out/accepted/Accepted.lean`). No axiom is
+   left on these paths.
+3. In Achates, a theorem then holds for every host: for each `Self` and
+   `inst : Host Self`, if each C external the function calls agrees with
+   its method of `inst` (a contract, as for `strncasecmp`), the two
+   functions agree. A contract is then a hypothesis about the host the
+   theorem is applied to, not a claim about libc. Each contract still
+   has to be checked against the compiled C function, as `strncasecmp`'s
+   is.
+
+What it unlocks. The 121 paired functions of `stream/`, by the opaque
+modules their Rust side reaches (from the calls in `RmpvStream.lean`):
+
+| The Rust side reaches | Paired functions | Free of axioms after the change |
+| --- | ---: | --- |
+| no opaque module | 40 | already |
+| some of `msg`, `cancel`, `client`, `os`, `avio`, and nothing else | 57 | yes |
+| also `global` (`open_cb` of `stream_cb.c`) | 1 | yes |
+| also `Vec::capacity` or `Vec::reserve_exact`, or `cprintf` | 23 | only if the port stops calling the first two and `cprintf` is translated or joins the trait |
+
+The 57: `stream_read_unbuffered`, `stream_read_more`,
+`stream_read_partial`, `stream_read_char_fallback`, `stream_read`,
+`stream_peek`, `stream_read_peek`, `stream_skip_read`,
+`stream_seek_unbuffered`, `stream_seek`, `stream_seek_skip`,
+`stream_skip_bom`, `stream_read_complete`, `stream_get_size`,
+`free_stream`, `stream_write_buffer`, `stream_resize_buffer`,
+`stream_drop_buffers`, `stream_rebase_position`,
+`stream_get_proto_list`, `stream_has_proto`, `stream_print_proto_list`;
+the `fill_buffer`, `seek`, `get_size` and `s_close` of
+`stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c` (11, as
+`stream_concat.c`'s `get_size` is already free); `parse_url` of
+`stream_aes_ctr.c`; `open2` of `stream_concat.c`, `stream_env.c` and
+`stream_memory.c`; the `fill_buffer`, `write_buffer`, `seek`,
+`get_size`, `s_close` and `open_f` of `stream_file.c`, and its
+`check_stream_network`; the `fill_buffer`, `write_buffer`, `seek`,
+`get_size`, `close_f`, `get_safe_protocols`, `get_unsafe_protocols` and
+`interrupt_cb` of `stream_lavf.c`; the `fill_buffer`, `seek`,
+`get_size` and `s_close` of `stream_cb.c`; and
+`parse_slice_range` (whose C side is not emitted).
+
+A Rust side free of axioms is needed, not enough. The C side then needs
+a contract for each external it calls (`mp_msg`, `fstat`,
+`avio_read_partial`, ...), and most of these functions change the stream
+or allocate, which needs the struct tier's writes and an allocation
+template.
+
 ## Result in one paragraph (first run)
 
 Of the 174 C functions of the emitted project (141 of `misc/`, 33 header
@@ -350,10 +606,15 @@ What "proved equal" does **not** cover:
   bstr_equals [Achates.Adjacency] (m : Achates.Mem) …` holds for every
   `Adjacency`, so for every layout. Two generated theorems take it,
   `bstr_equals` and `bstr_equals0`.
-* **Externals.** No generated theorem has an external C function (one the
-  emitted code takes as a type-class parameter): 57 functions were not
-  generated for that reason. A theorem for them would have to assume a
-  correspondence between the external and the port's version of it.
+* **Externals.** In the first run no generated theorem had an external C
+  function (one the emitted code takes as a type-class parameter): 57
+  functions were not generated for that reason. Now a theorem gives each
+  such callee its emitted definition where one exists, and otherwise
+  assumes a contract, a hypothesis that relates the callee to the port's
+  version of it. The theorem's documentation lists each contract, and so
+  does the `stream/` section ("Callees taken as parameters"). What a
+  proved theorem with a contract says holds only where the callee does
+  what its contract says.
 * **The C model's named assumptions.** `bstrcmp` and `bstr_startswith`
   call the runtime's `memcmp`, which returns the difference of the first
   differing bytes (`cmp-byte-difference` in `pilot/misc/status.json`).

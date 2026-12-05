@@ -1,5 +1,5 @@
 {
-  "//": "full-lint's bundled .jscpd.json, plus the generated trees: pilot/misc and pilot/stream are Lean emitted from mpv's misc/ and stream/ with the reports `achates check` writes beside them, and equiv/results.json, equiv/tiers.json, equiv/summary.txt, equiv/open and equiv/wip are written by `achates equiv`; src/equiv/testdata and tests/fixtures are test inputs. Their repetition is the generator's, not code anyone maintains.",
+  "//": "full-lint's bundled .jscpd.json, plus the generated trees: pilot/misc and pilot/stream are Lean emitted from mpv's misc/ and stream/ with the reports `achates check` writes beside them, and equiv/results.json, equiv/tiers.json, equiv/summary.txt, equiv/open and equiv/wip, and the same files of the stream/ selection under equiv/stream, are written by `achates equiv`; src/equiv/testdata and tests/fixtures are test inputs. Their repetition is the generator's, not code anyone maintains.",
   "threshold": 5,
   "ignore": [
     "**/init-*-repo/templates/**",
@@ -15,6 +15,10 @@
     "equiv/summary.txt",
     "equiv/open/**",
     "equiv/wip/**",
+    "equiv/stream/results.json",
+    "equiv/stream/tiers.json",
+    "equiv/stream/summary.txt",
+    "equiv/stream/open/**",
     "src/equiv/testdata/**",
     "tests/fixtures/**"
   ]

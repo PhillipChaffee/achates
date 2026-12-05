@@ -1,4 +1,5 @@
 import Equiv.Proved.bstrcmp
+import Equiv.Proved.bstrcasecmp
 import Equiv.Proved.bstrchr
 import Equiv.Proved.bstrcspn
 import Equiv.Proved.bstrspn
@@ -13,6 +14,7 @@ import Equiv.Proved.bstr_cut
 import Equiv.Proved.bstr_endswith
 import Equiv.Proved.bstr_endswith0
 import Equiv.Proved.bstr_startswith
+import Equiv.Proved.bstrcasecmp0
 import Equiv.Proved.bstrcmp0
 import Equiv.Proved.mp_isspace
 import Equiv.Proved.mp_tolower

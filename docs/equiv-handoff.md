@@ -1,10 +1,11 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 36 of 37 generated theorems proved (the new one changes a
-C string in place); `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 14 of 23, the open ones mostly copies into a buffer
-and writes through a pointer (`docs/equiv-report.md`, the `stream/`
-section). Branch
+State: `misc/` 38 of 43 generated theorems proved; `stream/`
+(`make equiv-stream`, outputs in `equiv/stream/`) 17 of 32, the open
+ones mostly copies into a buffer, writes through a pointer, and Rust
+sides that reach an Aeneas axiom (`docs/equiv-report.md`, the `stream/`
+section). Callees a C function takes as parameters get their emitted
+definitions or a contract ("Callees taken as parameters" there). Branch
 `phillip/happy-ptolemy-n7uzzt`.
 
 ## Run it
@@ -75,6 +76,23 @@ section). Branch
   they start (`inner` in `walks.rs`), `let (a, b) ← f ..` is
   `Aeneas.Std.uncurry` (`sym_step_loop` applies `uncurry_apply_pair`), and
   `head_split` finds the Rust side's test under the binds of the rest.
+- There are two `sym_step_mem` macros, one in `Equiv/Lemmas.lean` (it
+  splits) and one in `Equiv/LoopTactic.lean` (it does not). A file that
+  imports both gets an ambiguous `sym_step_mem`, so tier 2
+  (`Equiv/Tier2.lean`) cannot import `LoopTactic`. A theorem that assumes a
+  contract is therefore proved by the callee-step script (`ev_run`,
+  `calls_run`), never by tier 2.
+- A libc contract's C side takes no fuel, so `call_step` leaves the
+  callee's fuel as a goal of type `Nat`. `contract_fuel` closes it with 0
+  (`Equiv/Contracts.lean`).
+- A callee theorem's instance binders are explicit in its `have`
+  (`(inst_<name> : C)`, `explicit_instances` in `src/equiv/calls.rs`):
+  `call_step` gives a callee's theorem one argument per binder, in order.
+- `bstr_case_startswith`, `bstr_case_endswith` and `mp_charset_is_utf16`
+  stop at their third local: `equiv_mem` does not simplify
+  `m.blocks.size = m.blocks.size + 1 + 1`. With a lemma for it (tried, not
+  committed) they stop later, at the `bstrcasecmp` call whose `bstr` is
+  read from the local that `bstr_splice`'s result was stored in.
 
 ## Open
 
@@ -88,9 +106,25 @@ section). Branch
   `bs_fill_buffer` also copies `p->data` into a local (`Mem.alloca`,
   `loadAgg`, `storeAgg`) and then `memcpy`s: the struct tier has no
   steps for either yet.
-- Paired functions with no theorem template; most take an external
-  function as a parameter (an indirect call through a struct's function
-  pointer counts as one). This is the next real work.
+- Callees taken as parameters (`src/equiv/links.rs`) get their emitted
+  definitions or a contract. What is left, in the order it pays:
+  - The port proposal (report, "A proposal for the port"): 74 of the 85
+    `stream/` functions this work was about reach an opaque module or a
+    `Vec` function Aeneas has no model of, on the Rust side.
+  - `mp_msg` has no contract and blocks 23 `stream/` functions on the C
+    side.
+  - More libc contracts the port models: `memrchr` (8 in `misc/`),
+    `strcasecmp`, `strtoll`. `mp_log2` (7) and `mp_round_next_power_of_2`
+    are defined in `common/common.c`, outside both selections: emit
+    them, or check a contract against the compiled function on all 2^32
+    inputs.
+  - `structs.rs`'s `dispatched`: skip a callee that itself matches on
+    the enum, so that `Rel_stream` relates `get_size`
+    (`stream_get_size`'s `_ =>` arm is one arm per variant after
+    Aeneas).
+  - Contracts of callees in a cycle through a function pointer
+    (`get_size`, `fill_buffer`) are assumed, not discharged: that needs
+    one induction on the fuel over the whole cycle.
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.
