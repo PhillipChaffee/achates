@@ -48,8 +48,10 @@ claims are checked against glibc on x86-64 by
 
 * the result is the difference of the first two bytes that differ after
   `tolower`, each read as an `unsigned char`;
-* `tolower` changes only `A` to `Z`: true in the C locale and in glibc's
-  UTF-8 locales, false in an 8-bit locale such as ISO-8859-1. -/
+* `tolower` changes only `A` to `Z`: true in the C locale and in
+  `C.UTF-8`, where the check ran. An 8-bit locale such as ISO-8859-1 also
+  maps letters from 0xC0 on, and there the contract does not hold (not
+  run: no such locale is installed here). -/
 def strncasecmp (f : Ptr → Ptr → U64 → M I32)
     (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Usize →
       Aeneas.Std.Result Aeneas.Std.I32) : Prop :=

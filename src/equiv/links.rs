@@ -126,7 +126,7 @@ pub(crate) const LIBC: &[Libc] = &[Libc {
     rust: "clib.strncasecmp",
     words: "returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes \
             nothing: the difference of the first two bytes that differ after `tolower`, as glibc \
-            gives it, where `tolower` changes only `A` to `Z` (the C and UTF-8 locales)",
+            gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)",
 }];
 
 /// A callee's own theorem, as a contract states it.
