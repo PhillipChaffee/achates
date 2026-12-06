@@ -6,6 +6,7 @@ import StreamEquiv.Proved.bstrcasecmp0
 import StreamEquiv.Proved.bstrdup0
 import StreamEquiv.Proved.hex2dec
 import StreamEquiv.Proved.check_origin
+import StreamEquiv.Proved.stream_get_size
 import StreamEquiv.Proved.bstr_startswith0
 import StreamEquiv.Proved.bstr_startswith
 import StreamEquiv.Proved.stream_tell
@@ -13,6 +14,7 @@ import StreamEquiv.Proved.stream_avdevice_open_f
 import StreamEquiv.Proved.stream_concat_get_size
 import StreamEquiv.Proved.combine_origin
 import StreamEquiv.Proved.s_open
+import StreamEquiv.Proved.stream_file_get_size
 import StreamEquiv.Proved.stream_file_write_buffer
 import StreamEquiv.Proved.stream_file_seek
 import StreamEquiv.Proved.stream_file_s_close

@@ -264,6 +264,79 @@ def Backend_stream_lavf (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : A
   ∃ q k, v.priv_ = rmpv_stream.backend.Priv.Lavf k ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧
     q ≠ Achates.Ptr.null ∧ names q k.id
 
+/-- The function `close` of the stream at `p` stands for one that runs on
+its own backend: for each variant of `v.close` whose C function runs on a
+backend with a predicate, that predicate holds; and the member holds no
+C function that calls through a pointer to a function the selection does
+not know (a client's callback). -/
+def Backends_stream_close (names : Achates.Ptr → Aeneas.Std.U64 → Prop)
+    (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  (v.close = .ConcatClose → Equiv.StreamGen.Backend_stream_concat m p v) ∧
+  (v.close = .SliceClose → Equiv.StreamGen.Backend_stream_slice m p v) ∧
+  (v.close = .FileClose → Equiv.StreamGen.Backend_stream_file m p v) ∧
+  (v.close = .LavfCloseF → Equiv.StreamGen.Backend_stream_lavf names m p v)
+
+/-- The function `control` of the stream at `p` stands for one that runs on
+its own backend: for each variant of `v.control` whose C function runs on a
+backend with a predicate, that predicate holds; and the member holds no
+C function that calls through a pointer to a function the selection does
+not know (a client's callback). -/
+def Backends_stream_control (names : Achates.Ptr → Aeneas.Std.U64 → Prop)
+    (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  (v.control = .LavfControl → Equiv.StreamGen.Backend_stream_lavf names m p v)
+
+/-- The function `fill_buffer` of the stream at `p` stands for one that runs on
+its own backend: for each variant of `v.fill_buffer` whose C function runs on a
+backend with a predicate, that predicate holds; and the member holds no
+C function that calls through a pointer to a function the selection does
+not know (a client's callback). -/
+def Backends_stream_fill_buffer (names : Achates.Ptr → Aeneas.Std.U64 → Prop)
+    (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  (v.fill_buffer = .BsFillBuffer → Equiv.StreamGen.Backend_stream_bstr m p v) ∧
+  (v.fill_buffer = .CbFillBuffer → False) ∧
+  (v.fill_buffer = .ConcatFillBuffer → Equiv.StreamGen.Backend_stream_concat m p v) ∧
+  (v.fill_buffer = .SliceFillBuffer → Equiv.StreamGen.Backend_stream_slice m p v) ∧
+  (v.fill_buffer = .FileFillBuffer → Equiv.StreamGen.Backend_stream_file m p v) ∧
+  (v.fill_buffer = .LavfFillBuffer → Equiv.StreamGen.Backend_stream_lavf names m p v)
+
+/-- The function `get_size` of the stream at `p` stands for one that runs on
+its own backend: for each variant of `v.get_size` whose C function runs on a
+backend with a predicate, that predicate holds; and the member holds no
+C function that calls through a pointer to a function the selection does
+not know (a client's callback). -/
+def Backends_stream_get_size (names : Achates.Ptr → Aeneas.Std.U64 → Prop)
+    (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  (v.get_size = .BsGetSize → Equiv.StreamGen.Backend_stream_bstr m p v) ∧
+  (v.get_size = .CbGetSize → False) ∧
+  (v.get_size = .ConcatGetSize → Equiv.StreamGen.Backend_stream_concat m p v) ∧
+  (v.get_size = .SliceGetSize → Equiv.StreamGen.Backend_stream_slice m p v) ∧
+  (v.get_size = .FileGetSize → Equiv.StreamGen.Backend_stream_file m p v) ∧
+  (v.get_size = .LavfGetSize → Equiv.StreamGen.Backend_stream_lavf names m p v)
+
+/-- The function `seek` of the stream at `p` stands for one that runs on
+its own backend: for each variant of `v.seek` whose C function runs on a
+backend with a predicate, that predicate holds; and the member holds no
+C function that calls through a pointer to a function the selection does
+not know (a client's callback). -/
+def Backends_stream_seek (names : Achates.Ptr → Aeneas.Std.U64 → Prop)
+    (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  (v.seek = .BsSeek → Equiv.StreamGen.Backend_stream_bstr m p v) ∧
+  (v.seek = .CbSeek → False) ∧
+  (v.seek = .ConcatSeek → Equiv.StreamGen.Backend_stream_concat m p v) ∧
+  (v.seek = .SliceSeek → Equiv.StreamGen.Backend_stream_slice m p v) ∧
+  (v.seek = .FileSeek → Equiv.StreamGen.Backend_stream_file m p v) ∧
+  (v.seek = .LavfSeek → Equiv.StreamGen.Backend_stream_lavf names m p v)
+
+/-- The function `write_buffer` of the stream at `p` stands for one that runs on
+its own backend: for each variant of `v.write_buffer` whose C function runs on a
+backend with a predicate, that predicate holds; and the member holds no
+C function that calls through a pointer to a function the selection does
+not know (a client's callback). -/
+def Backends_stream_write_buffer (names : Achates.Ptr → Aeneas.Std.U64 → Prop)
+    (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  (v.write_buffer = .FileWriteBuffer → Equiv.StreamGen.Backend_stream_file m p v) ∧
+  (v.write_buffer = .LavfWriteBuffer → Equiv.StreamGen.Backend_stream_lavf names m p v)
+
 /-- `struct stream_open_args` at `p` in `m` and the Rust `stream_h.StreamOpenArgs` `v`: each member below,
 read where clang puts it (48 bytes, aligned to 8), holds the C value of
 the Rust field of the same name. It leaves out `global` (`ptr<struct mpv_global>` ↔ `global.MpvGlobal`), `cancel` (`ptr<struct mp_cancel>` ↔ `cancel.Cancel`), `sinfo` (`ptr<const struct stream_info_st>` ↔ `Option backend.StreamInfoRef`), `special_arg` (`ptr<void>` ↔ `backend.SpecialArg`): the theorems hold whatever the C side keeps there. -/
