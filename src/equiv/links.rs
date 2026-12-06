@@ -173,6 +173,23 @@ pub(crate) const LIBC: &[Libc] = &[
                 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same \
                 floor, and writes nothing",
     },
+    Libc {
+        c: "vsnprintf",
+        contract: "Equiv.Contract.vsnprintf",
+        args: "⟨{misc}.cprintf.PrintfArg.Int, {misc}.cprintf.PrintfArg.UInt, \
+               {misc}.cprintf.PrintfArg.Long, {misc}.cprintf.PrintfArg.ULong, \
+               {misc}.cprintf.PrintfArg.Double, {misc}.cprintf.PrintfArg.Str⟩ \
+               {misc}.cprintf.PrintfError.Failed",
+        rust: "cprintf.vsnprintf",
+        words: "given a format C string, a `va_list` whose next arguments are the port's \
+                arguments one by one (an `int` or `long` as an integer of its width and value, a \
+                `double` as its bits, a C string as its bytes, NULL as none) and `size` \
+                writable bytes, does what the port's `cprintf::vsnprintf` says: where the port \
+                gives the text, returns its length and writes only its first `size - 1` bytes \
+                at most and a NUL; where the port fails as glibc does, returns -1 and writes \
+                nothing past the `size` bytes; where the port refuses the call, nothing is \
+                claimed",
+    },
 ];
 
 /// A function outside the selection that the port calls through its
