@@ -1,5 +1,6 @@
 import Equiv.Host
 import Equiv.CStr
+import Equiv.Alloc
 
 /-! # Locals a function hands to the outside world
 
@@ -27,15 +28,6 @@ fstat(fd, &st)` in `stream_file.c`'s `get_size`):
 
 namespace Equiv
 open Achates Equiv.Host
-
-theorem push_modify_size {α : Type} (a : Array α) (x : α) (f : α → α) :
-    (a.push x).modify a.size f = a.push (f x) := by
-  apply Array.ext_getElem?
-  intro i
-  rw [Array.getElem?_modify, Array.getElem?_push, Array.getElem?_push]
-  by_cases h : i = a.size
-  · subst h; simp
-  · simp [h, Ne.symm h]
 
 /-- A new local left undefined: the block is pushed with undefined bytes
 already, so the memory stays as it is. -/
