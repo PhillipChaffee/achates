@@ -1,6 +1,6 @@
 C functions (selection and header helpers): 176
 paired with a Rust function: 124
-theorems generated: 51
+theorems generated: 52
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
 theorems with callees given their emitted definitions: 1
 theorems that assume contracts about callees: 7
@@ -16,7 +16,7 @@ theorems that assume contracts about callees: 7
    12  generated: bstr arguments, scalar result
    10  generated: scalar arguments, scalar result
     6  generated: scalar arguments, truth value result
-    1  no template yet: argument `const ptr<unsigned long:u64>` ↔ `Std.U64`
+    1  generated: scalar pointer arguments, scalar result, integer given back
     1  no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
     1  no template yet: argument `ptr<const void>` ↔ `Std.Usize`
     1  no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
@@ -44,75 +44,75 @@ proved at loop: 12
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
-proved at struct: 0
+proved at struct: 1
 proved at alloc: 2
-outcomes from the cache, not run again: 0
-tries this run: 51 (51 theorems with one, 0 with two)
+outcomes from the cache, not run again: 51
+tries this run: 1 (1 theorems with one, 0 with two)
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 open:   1  loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
 open:   3  loop: the script with the template's invariant does not close the theorem
 open:   1  memory: static tables against Aeneas constants
 
-bstrcmp -> rmpv_misc.bstr.bstrcmp: generated, proved at tier 2, 1 try (tier 2)
-bstrcasecmp -> rmpv_misc.bstr.bstrcasecmp: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp
-bstrchr -> rmpv_misc.bstr.bstrchr: generated, proved at tier 3, 1 try (tier 3)
+bstrcmp -> rmpv_misc.bstr.bstrcmp: generated, proved at tier 2, 1 try (tier 2), cached
+bstrcasecmp -> rmpv_misc.bstr.bstrcasecmp: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
+bstrchr -> rmpv_misc.bstr.bstrchr: generated, proved at tier 3, 1 try (tier 3), cached
 bstrrchr -> rmpv_misc.bstr.bstrrchr: not generated: callees with neither a definition nor a contract (memrchr)
-bstrcspn -> rmpv_misc.bstr.bstrcspn: generated, proved at loop, 1 try (loop)
-bstrspn -> rmpv_misc.bstr.bstrspn: generated, proved at loop, 1 try (loop)
-bstr_find -> rmpv_misc.bstr.bstr_find: generated, proved at loop, 1 try (loop)
-bstr_lstrip -> rmpv_misc.bstr.bstr_lstrip: generated, proved at loop, 1 try (loop)
-bstr_strip -> rmpv_misc.bstr.bstr_strip: generated, proved at loop, 1 try (loop)
+bstrcspn -> rmpv_misc.bstr.bstrcspn: generated, proved at loop, 1 try (loop), cached
+bstrspn -> rmpv_misc.bstr.bstrspn: generated, proved at loop, 1 try (loop), cached
+bstr_find -> rmpv_misc.bstr.bstr_find: generated, proved at loop, 1 try (loop), cached
+bstr_lstrip -> rmpv_misc.bstr.bstr_lstrip: generated, proved at loop, 1 try (loop), cached
+bstr_strip -> rmpv_misc.bstr.bstr_strip: generated, proved at loop, 1 try (loop), cached
 bstr_split -> rmpv_misc.bstr.bstr_split: no template yet: parameter lists differ: C has 3, Rust has 2
 bstr_split_tok -> rmpv_misc.bstr.bstr_split_tok: no template yet: parameter lists differ: C has 4, Rust has 2
-bstr_splice -> rmpv_misc.bstr.bstr_splice: generated, proved at tier 2m, 1 try (tier 2m)
+bstr_splice -> rmpv_misc.bstr.bstr_splice: generated, proved at tier 2m, 1 try (tier 2m), cached
 bstrtoll -> rmpv_misc.bstr.bstrtoll: not generated: callees with neither a definition nor a contract (strtoll)
 bstrtod -> -: not matched: no `rmpv_misc.bstr.bstrtod` in the Aeneas output
 bstr_splitchar -> rmpv_misc.bstr.bstr_splitchar: no template yet: parameter lists differ: C has 3, Rust has 2
-bstr_strip_linebreaks -> rmpv_misc.bstr.bstr_strip_linebreaks: generated, proved at loop, 1 try (loop)
+bstr_strip_linebreaks -> rmpv_misc.bstr.bstr_strip_linebreaks: generated, proved at loop, 1 try (loop), cached
 bstr_eatstart -> rmpv_misc.bstr.bstr_eatstart: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 bstr_eatend -> rmpv_misc.bstr.bstr_eatend: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 bstr_lower -> rmpv_misc.bstr.bstr_lower: no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
 bstr_sscanf -> -: not matched: no `rmpv_misc.bstr.bstr_sscanf` in the Aeneas output
-bstr_parse_utf8_code_length -> rmpv_misc.bstr.bstr_parse_utf8_code_length: generated, proved at enum, 1 try (enum)
+bstr_parse_utf8_code_length -> rmpv_misc.bstr.bstr_parse_utf8_code_length: generated, proved at enum, 1 try (enum), cached
 bstr_decode_partial_utf8 -> rmpv_misc.bstr.bstr_decode_partial_utf8: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: no template yet: parameter lists differ: C has 2, Rust has 1
 bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: parameter lists differ: C has 2, Rust has 1
-bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
+bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: not generated: callees with neither a definition nor a contract (mp_append_utf8_bstr)
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: parameter lists differ: C has 2, Rust has 1
 bstr_xappend -> rmpv_misc.bstr.bstr_xappend: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
 bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: not generated: callees with neither a definition nor a contract (vsnprintf)
 bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: not generated: callees with neither a definition nor a contract (vsnprintf)
-bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, open after 1 try (loop): loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
-bstr_case_endswith -> rmpv_misc.bstr.bstr_case_endswith: generated, open after 1 try (loop): loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
-h_to_i -> rmpv_misc.bstr.h_to_i: generated, proved at enum, 1 try (enum)
+bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
+bstr_case_endswith -> rmpv_misc.bstr.bstr_case_endswith: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
+h_to_i -> rmpv_misc.bstr.h_to_i: generated, proved at enum, 1 try (enum), cached
 bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: no template yet: parameter lists differ: C has 2, Rust has 1
 bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
 bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
-bstr0 -> rmpv_misc.bstr.bstr0: generated, proved at tier 2, 1 try (tier 2)
-bstr_cut -> rmpv_misc.bstr.bstr_cut: generated, proved at tier 2, 1 try (tier 2)
-bstr_endswith -> rmpv_misc.bstr.bstr_endswith: generated, proved at tier 2, 1 try (tier 2)
-bstr_endswith0 -> rmpv_misc.bstr.bstr_endswith0: generated, proved at tier 2, 1 try (tier 2)
-bstr_startswith -> rmpv_misc.bstr.bstr_startswith: generated, proved at tier 2, 1 try (tier 2)
-bstrcasecmp0 -> rmpv_misc.bstr.bstrcasecmp0: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp
-bstrcmp0 -> rmpv_misc.bstr.bstrcmp0: generated, proved at tier 2, 1 try (tier 2)
-bstrdup0 -> rmpv_misc.bstr.bstrdup0: generated, proved at alloc, 1 try (alloc)
-mp_isspace -> rmpv_misc.ctype.mp_isspace: generated, proved at enum, 1 try (enum)
-mp_tolower -> rmpv_misc.ctype.mp_tolower: generated, proved at enum, 1 try (enum)
-mp_isupper -> rmpv_misc.ctype.mp_isupper: generated, proved at enum, 1 try (enum)
+bstr0 -> rmpv_misc.bstr.bstr0: generated, proved at tier 2, 1 try (tier 2), cached
+bstr_cut -> rmpv_misc.bstr.bstr_cut: generated, proved at tier 2, 1 try (tier 2), cached
+bstr_endswith -> rmpv_misc.bstr.bstr_endswith: generated, proved at tier 2, 1 try (tier 2), cached
+bstr_endswith0 -> rmpv_misc.bstr.bstr_endswith0: generated, proved at tier 2, 1 try (tier 2), cached
+bstr_startswith -> rmpv_misc.bstr.bstr_startswith: generated, proved at tier 2, 1 try (tier 2), cached
+bstrcasecmp0 -> rmpv_misc.bstr.bstrcasecmp0: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
+bstrcmp0 -> rmpv_misc.bstr.bstrcmp0: generated, proved at tier 2, 1 try (tier 2), cached
+bstrdup0 -> rmpv_misc.bstr.bstrdup0: generated, proved at alloc, 1 try (alloc), cached
+mp_isspace -> rmpv_misc.ctype.mp_isspace: generated, proved at enum, 1 try (enum), cached
+mp_tolower -> rmpv_misc.ctype.mp_tolower: generated, proved at enum, 1 try (enum), cached
+mp_isupper -> rmpv_misc.ctype.mp_isupper: generated, proved at enum, 1 try (enum), cached
 ta_oom_p -> -: not matched: no `rmpv_misc.ta.ta_oom_p` in the Aeneas output
-mp_charset_is_utf8 -> rmpv_misc.charset_conv.mp_charset_is_utf8: generated, proved at loop, 1 try (loop); assumes contract_strcasecmp
-mp_charset_is_utf16 -> rmpv_misc.charset_conv.mp_charset_is_utf16: generated, open after 1 try (loop): loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
-ms_bom_guess -> rmpv_misc.charset_conv.ms_bom_guess: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
+mp_charset_is_utf8 -> rmpv_misc.charset_conv.mp_charset_is_utf8: generated, proved at loop, 1 try (loop), cached; assumes contract_strcasecmp
+mp_charset_is_utf16 -> rmpv_misc.charset_conv.mp_charset_is_utf16: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
+ms_bom_guess -> rmpv_misc.charset_conv.ms_bom_guess: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
 mp_charset_guess -> rmpv_misc.charset_conv.mp_charset_guess: not generated: the port calls mp_msg through its outside world, which the Rust side does not take
 mp_iconv_to_utf8 -> rmpv_misc.charset_conv.mp_iconv_to_utf8: not generated: callees with neither a definition nor a contract (mp_append_utf8_bstr)
-bstr_startswith0 -> rmpv_misc.bstr.bstr_startswith0: generated, proved at tier 2, 1 try (tier 2)
-ucdLookup -> rmpv_misc.codepoint_width.ucd_lookup: generated, proved at tables, 1 try (tables)
-ucdGraphemeJoins -> rmpv_misc.codepoint_width.ucd_grapheme_joins: generated, proved at tables, 1 try (tables)
-ucdGraphemeDone -> rmpv_misc.codepoint_width.ucd_grapheme_done: generated, proved at tier 0, 1 try (tier 0)
-ucdToCharacterWidth -> rmpv_misc.codepoint_width.ucd_to_character_width: generated, proved at tier 1, 1 try (tier 1)
-is_valid_partial_sequence -> rmpv_misc.codepoint_width.is_valid_partial_sequence: generated, proved at tier 2, 1 try (tier 2)
+bstr_startswith0 -> rmpv_misc.bstr.bstr_startswith0: generated, proved at tier 2, 1 try (tier 2), cached
+ucdLookup -> rmpv_misc.codepoint_width.ucd_lookup: generated, proved at tables, 1 try (tables), cached
+ucdGraphemeJoins -> rmpv_misc.codepoint_width.ucd_grapheme_joins: generated, proved at tables, 1 try (tables), cached
+ucdGraphemeDone -> rmpv_misc.codepoint_width.ucd_grapheme_done: generated, proved at tier 0, 1 try (tier 0), cached
+ucdToCharacterWidth -> rmpv_misc.codepoint_width.ucd_to_character_width: generated, proved at tier 1, 1 try (tier 1), cached
+is_valid_partial_sequence -> rmpv_misc.codepoint_width.is_valid_partial_sequence: generated, proved at tier 2, 1 try (tier 2), cached
 term_disp_width -> rmpv_misc.codepoint_width.term_disp_width: no template yet: argument `ptr<ptr<const unsigned char:u8>>` ↔ `Std.Usize`
 bstr_eatstart0 -> rmpv_misc.bstr.bstr_eatstart0: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 queue_dtor -> -: not matched: no `rmpv_misc.dispatch.queue_dtor` in the Aeneas output
@@ -154,16 +154,16 @@ json_append -> rmpv_misc.json.json_append: not generated: callees with neither a
 json_append_str -> rmpv_misc.json.json_append_str: not generated: callees with neither a definition nor a contract (vsnprintf)
 json_write -> rmpv_misc.json.json_write: not generated: callees with neither a definition nor a contract (vsnprintf)
 json_write_pretty -> rmpv_misc.json.json_write_pretty: not generated: callees with neither a definition nor a contract (vsnprintf)
-mp_isalnum -> rmpv_misc.ctype.mp_isalnum: generated, proved at enum, 1 try (enum)
-mp_isalpha -> rmpv_misc.ctype.mp_isalpha: generated, proved at enum, 1 try (enum)
-mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum)
-mp_islower -> rmpv_misc.ctype.mp_islower: generated, proved at enum, 1 try (enum)
+mp_isalnum -> rmpv_misc.ctype.mp_isalnum: generated, proved at enum, 1 try (enum), cached
+mp_isalpha -> rmpv_misc.ctype.mp_isalpha: generated, proved at enum, 1 try (enum), cached
+mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum), cached
+mp_islower -> rmpv_misc.ctype.mp_islower: generated, proved at enum, 1 try (enum), cached
 lang_compare -> rmpv_misc.language.lang_compare: no template yet: argument `ptr<const void>` ↔ `Std.Usize`
-canonicalize -> rmpv_misc.language.canonicalize: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
+canonicalize -> rmpv_misc.language.canonicalize: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
 mp_match_lang -> rmpv_misc.language.mp_match_lang: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: not generated: callees with neither a definition nor a contract (memrchr)
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
-mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop)
+mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
 node_init -> rmpv_misc.node.node_init: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 node_array_add -> rmpv_misc.node.node_array_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 node_map_add -> rmpv_misc.node.node_map_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
@@ -177,29 +177,29 @@ node_map_get -> rmpv_misc.node.node_map_get: no template yet: argument `ptr<stru
 node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 equal_mpv_value -> rmpv_misc.node.equal_mpv_value: no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
 equal_mpv_node -> rmpv_misc.node.equal_mpv_node: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2)
-bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2)
-bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc)
+bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2), cached
+bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2), cached
+bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached
 mp_basename_bstr -> rmpv_misc.path_utils.mp_basename_bstr: not generated: callees with neither a definition nor a contract (memrchr)
 mp_basename -> rmpv_misc.path_utils.mp_basename: not generated: callees with neither a definition nor a contract (memrchr)
 mp_dirname -> rmpv_misc.path_utils.mp_dirname: not generated: callees with neither a definition nor a contract (memrchr)
-mp_path_strip_trailing_separator -> rmpv_misc.path_utils.mp_path_strip_trailing_separator: generated, open after 1 try (tier 3): memory: static tables against Aeneas constants
+mp_path_strip_trailing_separator -> rmpv_misc.path_utils.mp_path_strip_trailing_separator: generated, open after 1 try (tier 3), cached: memory: static tables against Aeneas constants
 split_ext -> rmpv_misc.path_utils.split_ext: not generated: callees with neither a definition nor a contract (memrchr)
 mp_strip_ext -> rmpv_misc.path_utils.mp_strip_ext: not generated: callees with neither a definition nor a contract (memrchr)
 mp_get_ext -> rmpv_misc.path_utils.mp_get_ext: not generated: callees with neither a definition nor a contract (memrchr)
-mp_path_is_absolute -> rmpv_misc.path_utils.mp_path_is_absolute: generated, proved at tier 3, 1 try (tier 3)
+mp_path_is_absolute -> rmpv_misc.path_utils.mp_path_is_absolute: generated, proved at tier 3, 1 try (tier 3), cached
 mp_path_join_bstr -> rmpv_misc.path_utils.mp_path_join_bstr: not generated: callees with neither a definition nor a contract (ta_asprintf)
 mp_path_join -> rmpv_misc.path_utils.mp_path_join: not generated: callees with neither a definition nor a contract (ta_asprintf)
 mp_getcwd -> rmpv_misc.path_utils.mp_getcwd: not generated: callees with neither a definition nor a contract (__errno_location)
 mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: not generated: callees with neither a definition nor a contract (__errno_location)
 mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: not generated: callees with neither a definition nor a contract (stat)
 mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: not generated: callees with neither a definition nor a contract (stat)
-mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop)
+mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
 mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: not generated: callees with neither a definition nor a contract (mkdir)
-bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop)
-rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1)
-splitmix64 -> rmpv_misc.random.splitmix64: no template yet: argument `const ptr<unsigned long:u64>` ↔ `Std.U64`
+bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop), cached
+rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1), cached
+splitmix64 -> rmpv_misc.random.splitmix64: generated, proved at struct, 1 try (struct)
 mp_rand_seed -> rmpv_misc.random.mp_rand_seed: not generated: callees with neither a definition nor a contract (av_random_bytes)
 mp_rand_next -> rmpv_misc.random.mp_rand_next: no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v` (`array<unsigned long:u64; 4>` ↔ `Array Std.U64 4#usize`)
 mp_rand_next_double -> -: not matched: no `rmpv_misc.random.mp_rand_next_double` in the Aeneas output
@@ -228,8 +228,8 @@ retrigger_locked -> -: not matched: no `rmpv_misc.thread_tools.retrigger_locked`
 mp_cancel_set_cb -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_cb` in the Aeneas output
 mp_cancel_set_parent -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_parent` in the Aeneas output
 mp_cancel_get_fd -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_get_fd` in the Aeneas output
-mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1)
-mp_round_next_power_of_2 -> rmpv_misc.common.mp_round_next_power_of_2: generated, proved at tier 1, 1 try (tier 1)
+mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1), cached
+mp_round_next_power_of_2 -> rmpv_misc.common.mp_round_next_power_of_2: generated, proved at tier 1, 1 try (tier 1), cached
 
 The contracts the theorems assume, in words:
 contract_strcasecmp: `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
