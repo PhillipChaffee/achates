@@ -258,6 +258,19 @@ pub(crate) fn reach(
     reach_until(defs, name, prefixes, &|_| false)
 }
 
+/// The namespaces a body of the definition `n` may name a definition
+/// relative to: those `prefixes` lists, and each that encloses `n`'s own,
+/// as Lean resolves names.
+fn scopes(n: &str, prefixes: &[&str]) -> Vec<String> {
+    let mut scopes: Vec<String> = prefixes.iter().map(|p| (*p).to_owned()).collect();
+    let mut ns = n;
+    while let Some((outer, _)) = ns.rsplit_once('.') {
+        scopes.push(outer.to_owned());
+        ns = outer;
+    }
+    scopes
+}
+
 /// [`reach`], but through no definition `stop` holds of other than `name`
 /// itself: those are reached, and what only they reach is not.
 pub(crate) fn reach_until(
@@ -269,29 +282,15 @@ pub(crate) fn reach_until(
     let mut seen = BTreeSet::new();
     let mut todo = vec![name.to_owned()];
     while let Some(n) = todo.pop() {
-        if !seen.insert(n.clone()) {
-            continue;
-        }
-        if n != name && stop(&n) {
+        if !seen.insert(n.clone()) || (n != name && stop(&n)) {
             continue;
         }
         let Some(d) = defs.get(&n) else { continue };
-        // A body may also name a definition relative to any namespace that
-        // encloses its own, as Lean resolves names.
-        let mut scopes: Vec<String> = prefixes.iter().map(|p| (*p).to_owned()).collect();
-        let mut ns = n.as_str();
-        while let Some((outer, _)) = ns.rsplit_once('.') {
-            scopes.push(outer.to_owned());
-            ns = outer;
-        }
+        let scopes = scopes(&n, prefixes);
         for t in tokens(&d.body) {
             let candidates =
                 std::iter::once(t.to_owned()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
-            for c in candidates {
-                if defs.contains_key(&c) && !seen.contains(&c) {
-                    todo.push(c);
-                }
-            }
+            todo.extend(candidates.filter(|c| defs.contains_key(c) && !seen.contains(c)));
         }
     }
     seen

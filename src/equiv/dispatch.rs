@@ -104,6 +104,65 @@ fn field_of<'a>(rel: &'a str, map: &str) -> Option<&'a str> {
         .filter(|f| !f.is_empty())
 }
 
+/// What the variants of one member say: the conjuncts of its predicate,
+/// the C functions they stand for, the callees whose theorems a proof
+/// takes, and whether a predicate among them takes the world's names.
+#[derive(Default)]
+struct Arms {
+    conj: Vec<String>,
+    keys: Vec<String>,
+    callees: Vec<String>,
+    names: bool,
+}
+
+/// The arms of the member `field`, whose map is `map`: for each variant
+/// that stands for a C function that runs on one of `backends`, that its
+/// predicate holds; for each that stands for a C function the selection
+/// does not know, that the member never holds it.
+fn arms(
+    map: &str,
+    field: &str,
+    backends: &BTreeMap<String, BackendArg>,
+    target: &dyn Fn(&str) -> Option<Target>,
+) -> Arms {
+    let mut a = Arms::default();
+    for (v, key) in variants(map) {
+        let Some(key) = key else { continue };
+        let t = target(&key);
+        a.keys.push(key);
+        let Some(t) = t else { continue };
+        let held = format!("v.{field} = .{v}");
+        if let Some(b) = backends.get(&t.stem) {
+            a.names |= b.rel.is_none();
+            let n = if b.rel.is_none() { " names" } else { "" };
+            a.conj.push(format!("({held} → {}{n} m p v)", b.pred));
+            a.callees.push(t.lean);
+        } else if t.unknown {
+            a.conj.push(format!("({held} → False)"));
+        }
+    }
+    a
+}
+
+/// The text of the predicate `name` on the member `field` of the `tag`,
+/// whose Rust struct is `rust`.
+fn predicate(name: &str, tag: &str, field: &str, rust: &str, a: &Arms) -> String {
+    let binder = if a.names {
+        format!("{NAMES_BINDER}\n    ")
+    } else {
+        String::new()
+    };
+    format!(
+        "/-- The function `{field}` of the {tag} at `p` stands for one that runs on\n\
+         its own backend: for each variant of `v.{field}` whose C function runs on a\n\
+         backend with a predicate, that predicate holds; and the member holds no\n\
+         C function that calls through a pointer to a function the selection does\n\
+         not know (a client's callback). -/\n\
+         def {name} {binder}(m : Achates.Mem) (p : Achates.Ptr) (v : {rust}) : Prop :=\n  {}\n",
+        a.conj.join(" ∧\n  ")
+    )
+}
+
 /// The members of `rel`, whose Rust struct is `rust`, that hold pointers
 /// to backends' functions, each with the text of its predicate; none for a
 /// member whose variants it would say nothing of. `backends` are the
@@ -126,48 +185,19 @@ pub(crate) fn members(
         let Some(field) = field_of(&rel.text, map) else {
             continue;
         };
-        let (mut conj, mut keys, mut callees, mut names) =
-            (Vec::new(), Vec::new(), Vec::new(), false);
-        for (v, key) in variants(text) {
-            let Some(key) = key else { continue };
-            let t = target(&key);
-            keys.push(key);
-            let Some(t) = t else { continue };
-            let held = format!("v.{field} = .{v}");
-            if let Some(b) = backends.get(&t.stem) {
-                names |= b.rel.is_none();
-                let n = if b.rel.is_none() { " names" } else { "" };
-                conj.push(format!("({held} → {}{n} m p v)", b.pred));
-                callees.push(t.lean);
-            } else if t.unknown {
-                conj.push(format!("({held} → False)"));
-            }
-        }
-        if conj.is_empty() {
+        let a = arms(text, field, backends, target);
+        if a.conj.is_empty() {
             continue;
         }
         let name = format!("Backends_{tag}_{field}");
-        let binder = if names {
-            format!("{NAMES_BINDER}\n    ")
-        } else {
-            String::new()
-        };
-        let text = format!(
-            "/-- The function `{field}` of the {tag} at `p` stands for one that runs on\n\
-             its own backend: for each variant of `v.{field}` whose C function runs on a\n\
-             backend with a predicate, that predicate holds; and the member holds no\n\
-             C function that calls through a pointer to a function the selection does\n\
-             not know (a client's callback). -/\n\
-             def {name} {binder}(m : Achates.Mem) (p : Achates.Ptr) (v : {rust}) : Prop :=\n  {}\n",
-            conj.join(" ∧\n  ")
-        );
+        let text = predicate(&name, tag, field, rust, &a);
         let member = Member {
             rel: format!("{ns}.{}", rel.name),
             field: field.to_owned(),
             pred: format!("{ns}.{name}"),
-            names,
-            keys,
-            callees,
+            names: a.names,
+            keys: a.keys,
+            callees: a.callees,
             folded: folded.clone(),
         };
         out.push((member, text));
