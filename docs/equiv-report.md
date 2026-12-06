@@ -21,14 +21,31 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 45 of 52 proved
+## Status now: 46 of 57 proved
 
-This round added a template for an integer through a pointer, which
+This round gave values to callees that had none: contracts for
+`memrchr`, `strtoll`, FFmpeg's `av_log2` and the outside world's
+`getenv`, each checked against glibc 2.39 or libavutil 58.29.100 by a
+program that also catches a planted bug, and the emitted definitions of
+`mp_append_utf8_bstr` and `mp_append_escaped_string` ("The contract of
+`memrchr`" and after, in the `stream/` section). In `misc/`, 12 functions
+got past "not generated" (32 to 20). 5 became theorems: `bstrrchr` is
+proved at the loop tier, assuming `memrchr`'s contract; `mp_basename_bstr`,
+`mp_dirname`, `mp_strip_ext` and `mp_get_ext` are open. The other 7
+stop at a shape with no template, as do 3 of the 4 new C functions; the
+fourth, `mp_append_escaped_string_noalloc`, has no Rust function. In
+`stream/`, 2
+got past it (28 to 26), `header_to_utf8` and `stream_env.c`'s `open2`;
+both stop at a template, so `stream/` is still 30 of 72. What still
+blocks the rest is written down per callee ("What still blocks `misc/`",
+and "What blocks the rest" for `stream/`).
+
+The round before added a template for an integer through a pointer, which
 proves `splitmix64`, and wrote down why each other function with no
 template has none ("Shapes with no template, and why", below).
 
-The round before added a template and a tier for a C function that takes a
-talloc parent ("Allocation under a talloc parent", below). That made 3
+The round before that added a template and a tier for a C function that
+takes a talloc parent ("Allocation under a talloc parent", below). That made 3
 more theorems. `bstrdup0` and `bstrto0` are proved at the new tier.
 `ms_bom_guess` is generated because its result, a pointer to a static
 string against the port's `Option` of a slice, is now the optional C
@@ -919,8 +936,9 @@ that itself matches on the enum. Aeneas writes `stream_get_size`'s
 `BsGetSize` had two callees, `stream_bstr.bs_get_size` and
 `backend.call_get_size`, and got none.
 
-**What blocks the rest.** The first callee each row names, for the 28
-with neither a definition nor a contract (52 before
+**What blocks the rest.** The first callee each row names, for the 26
+with neither a definition nor a contract (28 before the contracts of
+`getenv` and `av_log2`, 52 before
 `mp_round_next_power_of_2` was emitted and the four contracts below were
 added, 30 before `ta_xmemdup` became a runtime model):
 
@@ -928,8 +946,8 @@ added, 30 before `ta_xmemdup` became a runtime model):
 | --- | ---: |
 | `stream_create_instance` (11) and `mp_parse_icy_metadata`, functions of `stream/` whose C side is not emitted | 12 |
 | FFmpeg: `av_free` (3), `av_aes_crypt` (2), `avio_flush`, `av_dict_free`, `av_aes_alloc` | 8 |
-| libc: `errno` (`__errno_location`), `getenv` | 2 |
-| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), `mp_iconv_to_utf8`) | 6 |
+| libc: `errno` (`__errno_location`) | 1 |
+| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), which needs `vsnprintf`) | 5 |
 
 `fstatfs`, `poll`, `mp_cancel_get_fd` and `mp_cancel_wait` got contracts
 (`equiv/Equiv/Host.lean`); `host_check.c`
@@ -946,9 +964,18 @@ The rest were left:
   port's world. `avio_flush` has one, but `write_buffer` then reads
   `avio->error`, an object of FFmpeg's that the C model's memory does not
   hold, so what the contract should say of it is not clear.
-* `getenv` returns memory of the environment, outside the model, and its
-  only caller (`stream_env.c`'s `open2`) also calls `ta_xmemdup`; `errno`
-  is the first of many callees of `stream_file.c`'s `open_f`.
+* `errno` is the first of many callees of `stream_file.c`'s `open_f`
+  (`open`, `fcntl`, `strtol`, `strstr`, the `pthread_*` functions), none
+  of which the port's world has a method for. `getenv` has a contract
+  now, and its caller, `stream_env.c`'s `open2`, stops at a template.
+* `av_aes_*`: a contract would relate FFmpeg's `AVAES` object, which the
+  model's memory does not hold, to the port's `AvAes` value, and
+  `stream_aes_ctr.c`'s `priv` is not related yet. `av_free` is reached in
+  `stream_cb.c`'s `s_close` only through the call by C type to
+  `stream_aes_ctr.c`'s `priv_destructor`.
+* `vsnprintf`, through `bstr_xappend_asprintf`: as in `misc/` ("What
+  still blocks `misc/`"), it needs a model of the format and of the
+  variadic arguments (`%s`, `%.*s` and `%lld` here).
 * `ta_xmemdup` is now a runtime model, as `ta_xstrdup` is
   (`lean/Achates/Talloc.lean`; `check-stream-fast` checks it through
   `bstrdup`). Its callers stop at templates instead: `bstrdup` at
