@@ -16,6 +16,10 @@ class Ext.Stream_Stream_aes_ctr_c_fill_buffer where
 class Ext.Stream_Stream_aes_ctr_c_get_size where
   call : Ptr → M I64
 
+/-- C function `Stream.Stream_aes_ctr_c.open2`. -/
+class Ext.Stream_Stream_aes_ctr_c_open2 where
+  call : Ptr → Ptr → M I32
+
 /-- C function `Stream.Stream_aes_ctr_c.s_close`. -/
 class Ext.Stream_Stream_aes_ctr_c_s_close where
   call : Ptr → M Unit
@@ -23,6 +27,10 @@ class Ext.Stream_Stream_aes_ctr_c_s_close where
 /-- C function `Stream.Stream_aes_ctr_c.seek`. -/
 class Ext.Stream_Stream_aes_ctr_c_seek where
   call : Ptr → I64 → M I32
+
+/-- C function `Stream.Stream_avdevice_c.open_f`. -/
+class Ext.Stream_Stream_avdevice_c_open_f where
+  call : Ptr → M I32
 
 /-- C function `Stream.Stream_bstr_c.bs_fill_buffer`. -/
 class Ext.Stream_Stream_bstr_c_bs_fill_buffer where
@@ -36,10 +44,6 @@ class Ext.Stream_Stream_bstr_c_bs_get_size where
 class Ext.Stream_Stream_bstr_c_bs_seek where
   call : Ptr → I64 → M I32
 
-/-- C function `Stream.Stream_c.stream_create_instance`. -/
-class Ext.Stream_Stream_c_stream_create_instance where
-  call : Ptr → Ptr → Ptr → M I32
-
 /-- C function `Stream.Stream_cb_c.fill_buffer`. -/
 class Ext.Stream_Stream_cb_c_fill_buffer where
   call : Ptr → Ptr → I32 → M I32
@@ -47,6 +51,10 @@ class Ext.Stream_Stream_cb_c_fill_buffer where
 /-- C function `Stream.Stream_cb_c.get_size`. -/
 class Ext.Stream_Stream_cb_c_get_size where
   call : Ptr → M I64
+
+/-- C function `Stream.Stream_cb_c.open_cb`. -/
+class Ext.Stream_Stream_cb_c_open_cb where
+  call : Ptr → M I32
 
 /-- C function `Stream.Stream_cb_c.s_close`. -/
 class Ext.Stream_Stream_cb_c_s_close where
@@ -64,6 +72,10 @@ class Ext.Stream_Stream_concat_c_fill_buffer where
 class Ext.Stream_Stream_concat_c_get_size where
   call : Ptr → M I64
 
+/-- C function `Stream.Stream_concat_c.open2`. -/
+class Ext.Stream_Stream_concat_c_open2 where
+  call : Ptr → Ptr → M I32
+
 /-- C function `Stream.Stream_concat_c.s_close`. -/
 class Ext.Stream_Stream_concat_c_s_close where
   call : Ptr → M Unit
@@ -72,6 +84,14 @@ class Ext.Stream_Stream_concat_c_s_close where
 class Ext.Stream_Stream_concat_c_seek where
   call : Ptr → I64 → M I32
 
+/-- C function `Stream.Stream_edl_c.s_open`. -/
+class Ext.Stream_Stream_edl_c_s_open where
+  call : Ptr → M I32
+
+/-- C function `Stream.Stream_env_c.open2`. -/
+class Ext.Stream_Stream_env_c_open2 where
+  call : Ptr → Ptr → M I32
+
 /-- C function `Stream.Stream_file_c.fill_buffer`. -/
 class Ext.Stream_Stream_file_c_fill_buffer where
   call : Ptr → Ptr → I32 → M I32
@@ -79,6 +99,10 @@ class Ext.Stream_Stream_file_c_fill_buffer where
 /-- C function `Stream.Stream_file_c.get_size`. -/
 class Ext.Stream_Stream_file_c_get_size where
   call : Ptr → M I64
+
+/-- C function `Stream.Stream_file_c.open_f`. -/
+class Ext.Stream_Stream_file_c_open_f where
+  call : Ptr → Ptr → M I32
 
 /-- C function `Stream.Stream_file_c.s_close`. -/
 class Ext.Stream_Stream_file_c_s_close where
@@ -116,6 +140,10 @@ class Ext.Stream_Stream_lavf_c_get_size where
 class Ext.Stream_Stream_lavf_c_get_unsafe_protocols where
   call : M Ptr
 
+/-- C function `Stream.Stream_lavf_c.open_f`. -/
+class Ext.Stream_Stream_lavf_c_open_f where
+  call : Ptr → M I32
+
 /-- C function `Stream.Stream_lavf_c.seek`. -/
 class Ext.Stream_Stream_lavf_c_seek where
   call : Ptr → I64 → M I32
@@ -123,6 +151,22 @@ class Ext.Stream_Stream_lavf_c_seek where
 /-- C function `Stream.Stream_lavf_c.write_buffer`. -/
 class Ext.Stream_Stream_lavf_c_write_buffer where
   call : Ptr → Ptr → I32 → M I32
+
+/-- C function `Stream.Stream_memory_c.open2`. -/
+class Ext.Stream_Stream_memory_c_open2 where
+  call : Ptr → Ptr → M I32
+
+/-- C function `Stream.Stream_mf_c.mf_stream_open`. -/
+class Ext.Stream_Stream_mf_c_mf_stream_open where
+  call : Ptr → M I32
+
+/-- C function `Stream.Stream_mpv_c.open_mpv`. -/
+class Ext.Stream_Stream_mpv_c_open_mpv where
+  call : Ptr → M I32
+
+/-- C function `Stream.Stream_null_c.open_s`. -/
+class Ext.Stream_Stream_null_c_open_s where
+  call : Ptr → M I32
 
 /-- C function `Stream.Stream_slice_c.fill_buffer`. -/
 class Ext.Stream_Stream_slice_c_fill_buffer where
@@ -132,9 +176,9 @@ class Ext.Stream_Stream_slice_c_fill_buffer where
 class Ext.Stream_Stream_slice_c_get_size where
   call : Ptr → M I64
 
-/-- C function `Stream.Stream_slice_c.parse_slice_range`. -/
-class Ext.Stream_Stream_slice_c_parse_slice_range where
-  call : Ptr → M I32
+/-- C function `Stream.Stream_slice_c.open2`. -/
+class Ext.Stream_Stream_slice_c_open2 where
+  call : Ptr → Ptr → M I32
 
 /-- C function `Stream.Stream_slice_c.s_close`. -/
 class Ext.Stream_Stream_slice_c_s_close where
@@ -224,6 +268,14 @@ class Ext.bstr_decode_hex where
 class Ext.bstr_eatstart where
   call : Ptr → Agg → M Bool
 
+/-- C function `bstr_find`. -/
+class Ext.bstr_find where
+  call : Agg → Agg → M I32
+
+/-- C function `bstr_splice`. -/
+class Ext.bstr_splice where
+  call : Agg → I32 → I32 → M Agg
+
 /-- C function `bstr_split_tok`. -/
 class Ext.bstr_split_tok where
   call : Agg → Ptr → Ptr → Ptr → M Bool
@@ -234,6 +286,10 @@ class Ext.bstr_splitchar where
 
 /-- C function `bstr_strip`. -/
 class Ext.bstr_strip where
+  call : Agg → M Agg
+
+/-- C function `bstr_strip_linebreaks`. -/
+class Ext.bstr_strip_linebreaks where
   call : Agg → M Agg
 
 /-- C function `bstr_xappend`. -/
@@ -280,6 +336,10 @@ class Ext.getenv where
 class Ext.lseek where
   call : I32 → I64 → I32 → M I64
 
+/-- C function `m_option_parse`. -/
+class Ext.m_option_parse where
+  call : Ptr → Ptr → Agg → Agg → Ptr → M I32
+
 /-- C function `mp_avdict_print_unset`. -/
 class Ext.mp_avdict_print_unset where
   call : Ptr → I32 → Ptr → M Unit
@@ -312,6 +372,14 @@ class Ext.mp_cancel_wait where
 class Ext.mp_charset_guess where
   call : Ptr → Ptr → Agg → Ptr → I32 → M Ptr
 
+/-- C function `mp_charset_is_utf8`. -/
+class Ext.mp_charset_is_utf8 where
+  call : Ptr → M Bool
+
+/-- C function `mp_get_config_group`. -/
+class Ext.mp_get_config_group where
+  call : Ptr → Ptr → Ptr → M Ptr
+
 /-- C function `mp_get_lavf_demuxers`. -/
 class Ext.mp_get_lavf_demuxers where
   call : M Ptr
@@ -319,6 +387,10 @@ class Ext.mp_get_lavf_demuxers where
 /-- C function `mp_get_lavf_protocols`. -/
 class Ext.mp_get_lavf_protocols where
   call : M Ptr
+
+/-- C function `mp_get_user_path`. -/
+class Ext.mp_get_user_path where
+  call : Ptr → Ptr → Ptr → M Ptr
 
 /-- C function `mp_iconv_to_utf8`. -/
 class Ext.mp_iconv_to_utf8 where
@@ -336,17 +408,17 @@ class Ext.mp_log_new where
 class Ext.mp_msg where
   call : Ptr → I32 → Ptr → List VArg → M Unit
 
-/-- C function `mp_parse_icy_metadata`. -/
-class Ext.mp_parse_icy_metadata where
-  call : Ptr → Agg → Agg → M Ptr
+/-- C function `mp_msg_set_max_level`. -/
+class Ext.mp_msg_set_max_level where
+  call : Ptr → I32 → M Unit
 
 /-- C function `mp_round_next_power_of_2`. -/
 class Ext.mp_round_next_power_of_2 where
   call : U32 → M U32
 
-/-- C function `mp_setup_av_network_options`. -/
-class Ext.mp_setup_av_network_options where
-  call : Ptr → Ptr → Ptr → Ptr → M Unit
+/-- C function `mp_set_avdict`. -/
+class Ext.mp_set_avdict where
+  call : Ptr → Ptr → M Unit
 
 /-- C function `mp_split_proto`. -/
 class Ext.mp_split_proto where
@@ -360,6 +432,10 @@ class Ext.mp_streamcb_lookup where
 class Ext.mp_strerror_buf where
   call : Ptr → U64 → I32 → M Ptr
 
+/-- C function `mp_tags_set_bstr`. -/
+class Ext.mp_tags_set_bstr where
+  call : Ptr → Agg → Agg → M Unit
+
 /-- C function `open`. -/
 class Ext.«open» where
   call : Ptr → I32 → List VArg → M I32
@@ -371,6 +447,10 @@ class Ext.poll where
 /-- C function `read`. -/
 class Ext.read where
   call : I32 → Ptr → U64 → M I64
+
+/-- C function `snprintf`. -/
+class Ext.snprintf where
+  call : Ptr → U64 → Ptr → List VArg → M I32
 
 /-- C function `strncasecmp`. -/
 class Ext.strncasecmp where
@@ -386,6 +466,10 @@ class Ext.strtol where
 
 /-- C function `ta_asprintf`. -/
 class Ext.ta_asprintf where
+  call : Ptr → Ptr → List VArg → M Ptr
+
+/-- C function `ta_talloc_asprintf_append`. -/
+class Ext.ta_talloc_asprintf_append where
   call : Ptr → Ptr → List VArg → M Ptr
 
 /-- C function `ta_talloc_asprintf_append_buffer`. -/

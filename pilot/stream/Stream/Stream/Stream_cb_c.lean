@@ -97,7 +97,7 @@ def open_cb [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext.mp_cancel_set_parent
   let result : I32 ← (do
     let mut stream_v : Ptr := stream
     let t1 : Ptr ← Talloc.ta_alloc_size stream_v (56 : U64)
-    let t2 : Ptr ← Talloc.ta_dbg_set_loc t1 Statics.str_214
+    let t2 : Ptr ← Talloc.ta_dbg_set_loc t1 Statics.str_222
     let t3 : Ptr ← Ta.Ta_h.ta_oom_p fuel t2
     let mut p_1 : Ptr := t3
     let t4 : Ptr ← Ptr.add stream_v 1 80
@@ -140,7 +140,7 @@ def open_cb [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext.mp_cancel_set_parent
       if (r_7 != (SInt.ofInt 32 (-13))) then
         let t24 : Ptr ← Ptr.add stream_v 1 152
         let t25 : Ptr ← Mem.load Ptr t24
-        Ext.mp_msg.call t25 (2 : I32) Statics.str_215 []
+        Ext.mp_msg.call t25 (2 : I32) Statics.str_223 []
       return (0 : I32)
     let t26 : Ptr ← Ptr.add info_6 1 8
     let t27 : Ptr ← Mem.load Ptr t26
@@ -152,7 +152,7 @@ def open_cb [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext.mp_cancel_set_parent
     if t30 then
       let t31 : Ptr ← Ptr.add stream_v 1 152
       let t32 : Ptr ← Mem.load Ptr t31
-      Ext.mp_msg.call t32 (0 : I32) Statics.str_216 []
+      Ext.mp_msg.call t32 (0 : I32) Statics.str_224 []
       return (0 : I32)
     let t33 : Agg ← Mem.loadAgg info_6 48 8
     Mem.storeAgg p_1 t33 8

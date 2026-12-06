@@ -106,6 +106,18 @@ against glibc 2.39 by `docs/research/contract-check/path_check.c`,
 60 theorems); all three are open ("What still blocks `misc/`"). `stream/`
 is regenerated against the new translation and stays at 32 of 72.
 
+Beside it, the emitter learned three constructs (`docs/pilot-stream.md`,
+"What the emitter learned"): an object defined outside the selection is
+a block of known size whose bytes the model does not know, `offsetof` is
+the constant clang computes, and a constant condition in a static
+initialiser is decided at compile time. `stream_create_instance`,
+`mp_parse_icy_metadata`, `mp_setup_av_network_options` and
+`parse_slice_range` are now emitted and checked against compiled C. No
+more theorems are generated: of the 12 functions that stopped at
+`stream_create_instance` or `mp_parse_icy_metadata`, 10 now stop at
+`mp_get_config_group`, an mpv function outside both selections, and
+`stream/` stays at 32 of 72 ("What blocks the rest").
+
 This round gave values to callees that had none: contracts for
 `memrchr`, `strtoll`, FFmpeg's `av_log2` and the outside world's
 `getenv`, each checked against glibc 2.39 or libavutil 58.29.100 by a
@@ -1126,16 +1138,19 @@ minutes for the search of 72, against 59 without them), and `stream_concat.c`'s
 `fill_buffer` passed the 3 GB memory cap, which left it without a
 result.
 
-**What blocks the rest.** The first callee each row names, for the 26
-with neither a definition nor a contract (28 before the contracts of
+**What blocks the rest.** The first callee each row names, for the 30
+with neither a definition nor a contract (26 before
+`stream_create_instance`, `mp_parse_icy_metadata`,
+`mp_setup_av_network_options` and `parse_slice_range` were emitted, 28
+before the contracts of
 `getenv` and `av_log2`, 52 before
 `mp_round_next_power_of_2` was emitted and the four contracts below were
 added, 30 before `ta_xmemdup` became a runtime model):
 
 | Callee | Functions |
 | --- | ---: |
-| `stream_create_instance` (11) and `mp_parse_icy_metadata`, functions of `stream/` whose C side is not emitted | 12 |
-| FFmpeg: `av_free` (3), `av_aes_crypt` (2), `avio_flush`, `av_dict_free`, `av_aes_alloc` | 8 |
+| mpv's option system, outside both selections: `mp_get_config_group` (12: `stream_create_instance`, `mp_parse_icy_metadata` and 10 of their callers), `m_option_parse` (2: `parse_slice_range` and `stream_slice.c`'s `open2`) | 14 |
+| FFmpeg: `av_free` (3), `av_aes_crypt` (2), `av_aes_alloc` (2), `avio_flush`, `av_dict_free`, `av_dict_set` | 10 |
 | libc: `errno` (`__errno_location`) | 1 |
 | other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), which needs `vsnprintf`) | 5 |
 
@@ -1144,12 +1159,20 @@ added, 30 before `ta_xmemdup` became a runtime model):
 (`docs/research/contract-check/`) checks what they say of glibc's ABI.
 The rest were left:
 
-* `stream_create_instance` is not emitted: `stream_conf`'s initialiser
-  names `m_option_type_*` objects outside the selection and uses
-  `offsetof`, and the function reads `mp_null_log` and takes the address
-  of `demux_conf`, objects outside the selection (`docs/pilot-stream.md`).
-  Its 11 callers would most likely stop at the allocation or "output
-  through a pointer" templates even then.
+* `mp_get_config_group` and `m_option_parse` are mpv's option system,
+  outside both selections. A contract would have to say what the copy of
+  a config group holds, and the options the user set decide that.
+  `stream_create_instance` and `mp_parse_icy_metadata` are emitted now
+  (`docs/pilot-stream.md`), so 10 of the 12 functions that stopped at
+  them stop here; `stream_aes_ctr.c`'s `open2` stops at `av_aes_alloc`
+  and `stream_slice.c`'s at `m_option_parse`, both called before
+  `stream_create_instance`. Past `mp_get_config_group`,
+  `stream_create_instance` calls `mp_log_new` and `mp_msg_set_max_level`
+  (outside both selections), `match_proto` and `free_stream` (no
+  template), and the backend's `open` through `sinfo->open`, a call
+  through a function pointer; `mp_parse_icy_metadata` calls
+  `mp_tags_set_bstr` (outside both selections) and `mp_charset_guess`
+  (no theorem in `misc/`).
 * FFmpeg's `av_free`, `av_aes_*` and `av_dict_free` have no method in the
   port's world. `avio_flush` has one, but `write_buffer` then reads
   `avio->error`, an object of FFmpeg's that the C model's memory does not

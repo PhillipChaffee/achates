@@ -2,6 +2,8 @@ import Achates
 import Stream.Statics
 import Stream.Externals
 import Stream.Misc.Bstr_h
+import Stream.Stream.Cookies_c
+import Stream.Stream.Network_c
 import Stream.Stream.Stream_c
 import Stream.Ta.Ta_h
 
@@ -81,8 +83,10 @@ def close_f [Ext.avio_close] (fuel : Nat) (stream : Ptr) : M Unit := do
   pure ()
 
 /-- C function `read_icy`, ../.mpv/stream/stream_lavf.c:456.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def read_icy [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.bstrcmp] [Ext.mp_parse_icy_metadata] (fuel : Nat) (s : Ptr) : M Ptr := do
+def read_icy [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_strip_linebreaks] [Ext.bstrcmp] [Ext.mp_charset_guess] [Ext.mp_charset_is_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_tags_set_bstr] (fuel : Nat) (s : Ptr) : M Ptr := do
   let icy_header_2 ← Mem.alloca 8 8
   let icy_packet_3 ← Mem.alloca 8 8
   let packet_5 ← Mem.alloca 16 8
@@ -96,13 +100,13 @@ def read_icy [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.bs
       return Ptr.null
     Mem.store icy_header_2 Ptr.null
     let t4 : I32 ← SInt.shl (1 : I32) (SInt.toInt (0 : I32))
-    let t5 : I32 ← Ext.av_opt_get.call avio_1 Statics.str_283 t4 icy_header_2
+    let t5 : I32 ← Ext.av_opt_get.call avio_1 Statics.str_291 t4 icy_header_2
     if (decide (t5 < (0 : I32))) then
       let t6 : Ptr := Ptr.null
       Mem.store icy_header_2 t6
     Mem.undefine icy_packet_3 8
     let t7 : I32 ← SInt.shl (1 : I32) (SInt.toInt (0 : I32))
-    let t8 : I32 ← Ext.av_opt_get.call avio_1 Statics.str_284 t7 icy_packet_3
+    let t8 : I32 ← Ext.av_opt_get.call avio_1 Statics.str_292 t7 icy_packet_3
     if (decide (t8 < (0 : I32))) then
       let t9 : Ptr := Ptr.null
       Mem.store icy_packet_3 t9
@@ -111,16 +115,16 @@ def read_icy [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.bs
     let t11 : Agg ← Misc.Bstr_h.bstr0 fuel t10
     Mem.storeAgg packet_5 t11 8
     let t12 : Agg ← Mem.loadAgg packet_5 16 8
-    let t13 : Bool ← Misc.Bstr_h.bstr_equals0 fuel t12 Statics.str_229
+    let t13 : Bool ← Misc.Bstr_h.bstr_equals0 fuel t12 Statics.str_237
     if (!t13) then
       let t14 : Ptr ← Mem.load Ptr icy_header_2
       let t15 : Agg ← Misc.Bstr_h.bstr0 fuel t14
       let t16 : Agg ← Mem.loadAgg packet_5 16 8
-      let t17 : Ptr ← Ext.mp_parse_icy_metadata.call s_v t15 t16
+      let t17 : Ptr ← Stream.Network_c.mp_parse_icy_metadata fuel s_v t15 t16
       res_4 := t17
     if (res_4 != Ptr.null) then
       let t18 : I32 ← SInt.shl (1 : I32) (SInt.toInt (0 : I32))
-      let t19 : I32 ← Ext.av_opt_set.call avio_1 Statics.str_284 Statics.str_229 t18
+      let t19 : I32 ← Ext.av_opt_set.call avio_1 Statics.str_292 Statics.str_237 t18
       pure ()
     let t20 : Ptr ← Mem.load Ptr icy_header_2
     Ext.av_free.call t20
@@ -136,7 +140,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def control [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.avio_seek_time] [Ext.bstrcmp] [Ext.mp_msg] [Ext.mp_parse_icy_metadata] [Ext.mp_round_next_power_of_2] (fuel : Nat) (s : Ptr) (cmd : I32) (arg : Ptr) : M I32 := do
+def control [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.avio_seek_time] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_strip_linebreaks] [Ext.bstrcmp] [Ext.mp_charset_guess] [Ext.mp_charset_is_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] [Ext.mp_tags_set_bstr] (fuel : Nat) (s : Ptr) (cmd : I32) (arg : Ptr) : M I32 := do
   let mut s_v : Ptr := s
   let mut cmd_v : I32 := cmd
   let mut arg_v : Ptr := arg
@@ -234,6 +238,160 @@ def interrupt_cb [Ext.mp_cancel_test] (fuel : Nat) (ctx : Ptr) : M I32 := do
   let t3 : Bool ← Ext.mp_cancel_test.call t2
   return (SInt.ofBool 32 t3)
 
+/-- C function `mp_setup_av_network_options`, ../.mpv/stream/stream_lavf.c:156.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
+Assumes signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
+-/
+def mp_setup_av_network_options [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_dict_set] [Ext.bstr_xappend] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_get_user_path] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.mp_set_avdict] [Ext.snprintf] [Ext.strncasecmp] [Ext.ta_talloc_asprintf_append] [Ext.ta_talloc_asprintf_append_buffer] (fuel : Nat) (dict : Ptr) (target_fmt : Ptr) (global : Ptr) (log : Ptr) : M Unit := do
+  let buf_10 ← Mem.alloca 80 1
+  let result : Unit ← (do
+    let mut dict_v : Ptr := dict
+    let mut target_fmt_v : Ptr := target_fmt
+    let mut global_v : Ptr := global
+    let mut log_v : Ptr := log
+    let t1 : Ptr ← Talloc.ta_new_context Ptr.null
+    let t2 : Ptr ← Ta.Ta_h.ta_oom_p fuel t1
+    let mut temp_1 : Ptr := t2
+    let t3 : Ptr ← Ext.mp_get_config_group.call temp_1 global_v Statics.g_mp_network_conf
+    let mut opts_2 : Ptr := t3
+    let t4 : Ptr ← Ptr.add opts_2 1 16
+    let t5 : Ptr ← Mem.load Ptr t4
+    if (t5 != Ptr.null) then
+      let t6 : Ptr ← Ptr.add opts_2 1 16
+      let t7 : Ptr ← Mem.load Ptr t6
+      let t8 : I32 ← Ext.av_dict_set.call dict_v Statics.str_243 t7 (0 : I32)
+      pure ()
+    let t9 : Bool ← Mem.load Bool opts_2
+    if t9 then
+      let t10 : Ptr ← Ptr.add opts_2 1 8
+      let t11 : Ptr ← Mem.load Ptr t10
+      let mut file_3 : Ptr := t11
+      let mut t14 : Bool := false
+      if (file_3 != Ptr.null) then
+        let t12 : Ptr ← Ptr.add file_3 1 (SInt.toInt (0 : I32))
+        let t13 : I8 ← Mem.load I8 t12
+        t14 := ((SInt.toS 32 t13) != 0)
+      if t14 then
+        let t15 : Ptr ← Ext.mp_get_user_path.call temp_1 global_v file_3
+        file_3 := t15
+      let t16 : Ptr ← Stream.Cookies_c.cookies_lavf fuel temp_1 global_v log_v file_3
+      let mut cookies_4 : Ptr := t16
+      let mut t19 : Bool := false
+      if (cookies_4 != Ptr.null) then
+        let t17 : Ptr ← Ptr.add cookies_4 1 (SInt.toInt (0 : I32))
+        let t18 : I8 ← Mem.load I8 t17
+        t19 := ((SInt.toS 32 t18) != 0)
+      if t19 then
+        let t20 : I32 ← Ext.av_dict_set.call dict_v Statics.str_7 cookies_4 (0 : I32)
+        pure ()
+    let t21 : Ptr ← Ptr.add opts_2 1 40
+    let t22 : Bool ← Mem.load Bool t21
+    let t23 : I32 ← Ext.av_dict_set.call dict_v Statics.str_244 (if ((SInt.ofBool 32 t22) != 0) then Statics.str_245 else Statics.str_246) (0 : I32)
+    let t24 : Ptr ← Ptr.add opts_2 1 48
+    let t25 : Ptr ← Mem.load Ptr t24
+    if (t25 != Ptr.null) then
+      let t26 : Ptr ← Ptr.add opts_2 1 48
+      let t27 : Ptr ← Mem.load Ptr t26
+      let t28 : Ptr ← Ext.mp_get_user_path.call temp_1 global_v t27
+      let mut file_5 : Ptr := t28
+      let t29 : I32 ← Ext.av_dict_set.call dict_v Statics.str_247 file_5 (0 : I32)
+      pure ()
+    let t30 : Ptr ← Ptr.add opts_2 1 56
+    let t31 : Ptr ← Mem.load Ptr t30
+    if (t31 != Ptr.null) then
+      let t32 : Ptr ← Ptr.add opts_2 1 56
+      let t33 : Ptr ← Mem.load Ptr t32
+      let t34 : Ptr ← Ext.mp_get_user_path.call temp_1 global_v t33
+      let mut file_6 : Ptr := t34
+      let t35 : I32 ← Ext.av_dict_set.call dict_v Statics.str_248 file_6 (0 : I32)
+      pure ()
+    let t36 : Ptr ← Ptr.add opts_2 1 64
+    let t37 : Ptr ← Mem.load Ptr t36
+    if (t37 != Ptr.null) then
+      let t38 : Ptr ← Ptr.add opts_2 1 64
+      let t39 : Ptr ← Mem.load Ptr t38
+      let t40 : Ptr ← Ext.mp_get_user_path.call temp_1 global_v t39
+      let mut file_7 : Ptr := t40
+      let t41 : I32 ← Ext.av_dict_set.call dict_v Statics.str_249 file_7 (0 : I32)
+      pure ()
+    let t42 : Ptr ← Talloc.ta_xstrdup temp_1 Statics.str_62
+    let mut cust_headers_8 : Ptr := t42
+    let t43 : Ptr ← Ptr.add opts_2 1 24
+    let t44 : Ptr ← Mem.load Ptr t43
+    if (t44 != Ptr.null) then
+      let t45 : Ptr ← Ptr.add opts_2 1 24
+      let t46 : Ptr ← Mem.load Ptr t45
+      let t47 : Ptr ← Ext.ta_talloc_asprintf_append.call cust_headers_8 Statics.str_250 [(VArg.ptr "char" t46)]
+      cust_headers_8 := t47
+    let t48 : Ptr ← Ptr.add opts_2 1 32
+    let t49 : Ptr ← Mem.load Ptr t48
+    if (t49 != Ptr.null) then
+      let mut n_9 : I32 := (0 : I32)
+      for _ in Fuel.mk fuel do
+        let t50 : Ptr ← Ptr.add opts_2 1 32
+        let t51 : Ptr ← Mem.load Ptr t50
+        let t52 : Ptr ← Ptr.add t51 8 (SInt.toInt n_9)
+        let t53 : Ptr ← Mem.load Ptr t52
+        if !(t53 != Ptr.null) then break
+        for _ in Once.mk do
+          let t54 : Ptr ← Ptr.add opts_2 1 32
+          let t55 : Ptr ← Mem.load Ptr t54
+          let t56 : Ptr ← Ptr.add t55 8 (SInt.toInt n_9)
+          let t57 : Ptr ← Mem.load Ptr t56
+          let t58 : Ptr ← Ext.ta_talloc_asprintf_append.call cust_headers_8 Statics.str_251 [(VArg.ptr "char" t57)]
+          cust_headers_8 := t58
+        let t59 : I32 := n_9
+        let t60 : I32 ← SInt.add t59 1
+        n_9 := t60
+    let t61 : U64 ← Libc.strlen cust_headers_8
+    if (t61 != 0) then
+      let t62 : I32 ← Ext.av_dict_set.call dict_v Statics.str_252 cust_headers_8 (0 : I32)
+      pure ()
+    let t63 : I32 ← Ext.av_dict_set.call dict_v Statics.str_253 Statics.str_245 (0 : I32)
+    let t64 : Ptr ← Ptr.add opts_2 1 72
+    let t65 : F64 ← Mem.load F64 t64
+    let t66 : F64 ← F64.ofS (0 : I32)
+    if (decide (t65 > t66)) then
+      let mut t68 : Bool := false
+      if (target_fmt_v != Ptr.null) then
+        let t67 : I32 ← Libc.strcmp target_fmt_v Statics.str_254
+        t68 := (t67 == (0 : I32))
+      if t68 then
+        Ext.mp_msg.call log_v (5 : I32) Statics.str_255 []
+      else
+        Mem.undefine buf_10 80
+        let t69 : Ptr ← Ptr.add opts_2 1 72
+        let t70 : F64 ← Mem.load F64 t69
+        let t71 : I64 ← F64.toS 64 (t70 * (Float.ofBits 0x412e848000000000))
+        let t72 : I32 ← Ext.snprintf.call buf_10 (80 : U64) Statics.str_256 [(VArg.sint "long long" t71)]
+        let t73 : I32 ← Ext.av_dict_set.call dict_v Statics.str_257 buf_10 (0 : I32)
+        pure ()
+    let t74 : Ptr ← Ptr.add opts_2 1 80
+    let t75 : Ptr ← Mem.load Ptr t74
+    let mut t80 : Bool := false
+    if (t75 != Ptr.null) then
+      let t76 : Ptr ← Ptr.add opts_2 1 80
+      let t77 : Ptr ← Mem.load Ptr t76
+      let t78 : Ptr ← Ptr.add t77 1 (SInt.toInt (0 : I32))
+      let t79 : I8 ← Mem.load I8 t78
+      t80 := ((SInt.toS 32 t79) != 0)
+    if t80 then
+      let t81 : Ptr ← Ptr.add opts_2 1 80
+      let t82 : Ptr ← Mem.load Ptr t81
+      let t83 : I32 ← Ext.av_dict_set.call dict_v Statics.str_258 t82 (0 : I32)
+      pure ()
+    let t84 : Ptr ← Ext.mp_get_config_group.call temp_1 global_v Statics.g_stream_lavf_conf
+    let mut lavf_opts_11 : Ptr := t84
+    let t85 : Ptr ← Mem.load Ptr lavf_opts_11
+    Ext.mp_set_avdict.call dict_v t85
+    Talloc.ta_free temp_1
+    pure ()
+    : M Unit)
+  Mem.popFrame [buf_10]
+  pure result
+
 /-- C function `get_safe_protocols`, ../.mpv/stream/stream_lavf.c:249.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
@@ -289,7 +447,7 @@ def get_safe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] (f
                             let t20 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__8
                             let t21 : U64 ← Talloc.ta_calc_array_size (8 : U64) t20
                             let t22 : Ptr ← Talloc.ta_xrealloc_size Ptr.null protocols_2 t21
-                            let t23 : Ptr ← Talloc.ta_dbg_set_loc t22 Statics.str_251
+                            let t23 : Ptr ← Talloc.ta_dbg_set_loc t22 Statics.str_259
                             protocols_2 := t23
                           if !((0 : I32) != 0) then break
                     if !((0 : I32) != 0) then break
@@ -325,7 +483,7 @@ def get_safe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] (f
     for _ in Once.mk do
       let t41 : Ptr ← Ptr.add ffmpeg_demuxers_3 8 (SInt.toInt i_9)
       let t42 : Ptr ← Mem.load Ptr t41
-      let t43 : I32 ← Libc.strcmp Statics.str_246 t42
+      let t43 : I32 ← Libc.strcmp Statics.str_254 t42
       if (t43 == (0 : I32)) then
         for _ in Fuel.mk fuel do
           for _ in Once.mk do
@@ -340,12 +498,12 @@ def get_safe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] (f
                       let t46 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__10
                       let t47 : U64 ← Talloc.ta_calc_array_size (8 : U64) t46
                       let t48 : Ptr ← Talloc.ta_xrealloc_size Ptr.null protocols_2 t47
-                      let t49 : Ptr ← Talloc.ta_dbg_set_loc t48 Statics.str_252
+                      let t49 : Ptr ← Talloc.ta_dbg_set_loc t48 Statics.str_260
                       protocols_2 := t49
                     if !((0 : I32) != 0) then break
               if !((0 : I32) != 0) then break
             let t50 : Ptr ← Ptr.add protocols_2 8 (SInt.toInt num_1)
-            let t51 : Ptr ← Talloc.ta_xstrdup protocols_2 Statics.str_246
+            let t51 : Ptr ← Talloc.ta_xstrdup protocols_2 Statics.str_254
             Mem.store t50 t51
             let t52 : I32 := num_1
             let t53 : I32 ← SInt.add t52 1
@@ -364,12 +522,12 @@ def get_safe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] (f
                       let t56 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__11
                       let t57 : U64 ← Talloc.ta_calc_array_size (8 : U64) t56
                       let t58 : Ptr ← Talloc.ta_xrealloc_size Ptr.null protocols_2 t57
-                      let t59 : Ptr ← Talloc.ta_dbg_set_loc t58 Statics.str_253
+                      let t59 : Ptr ← Talloc.ta_dbg_set_loc t58 Statics.str_261
                       protocols_2 := t59
                     if !((0 : I32) != 0) then break
               if !((0 : I32) != 0) then break
             let t60 : Ptr ← Ptr.add protocols_2 8 (SInt.toInt num_1)
-            let t61 : Ptr ← Talloc.ta_xstrdup protocols_2 Statics.str_254
+            let t61 : Ptr ← Talloc.ta_xstrdup protocols_2 Statics.str_262
             Mem.store t60 t61
             let t62 : I32 := num_1
             let t63 : I32 ← SInt.add t62 1
@@ -394,7 +552,7 @@ def get_safe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] (f
                 let t69 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__12
                 let t70 : U64 ← Talloc.ta_calc_array_size (8 : U64) t69
                 let t71 : Ptr ← Talloc.ta_xrealloc_size Ptr.null protocols_2 t70
-                let t72 : Ptr ← Talloc.ta_dbg_set_loc t71 Statics.str_255
+                let t72 : Ptr ← Talloc.ta_dbg_set_loc t71 Statics.str_263
                 protocols_2 := t72
               if !((0 : I32) != 0) then break
         if !((0 : I32) != 0) then break
@@ -451,12 +609,12 @@ def get_unsafe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] 
         j_7 := t15
       let t16 : Ptr ← Ptr.add ffmpeg_protos_4 8 (SInt.toInt i_5)
       let t17 : Ptr ← Mem.load Ptr t16
-      let t18 : I32 ← Libc.strcmp t17 Statics.str_256
+      let t18 : I32 ← Libc.strcmp t17 Statics.str_264
       let mut t22 : Bool := true
       if !(t18 == (0 : I32)) then
         let t19 : Ptr ← Ptr.add ffmpeg_protos_4 8 (SInt.toInt i_5)
         let t20 : Ptr ← Mem.load Ptr t19
-        let t21 : I32 ← Libc.strcmp t20 Statics.str_257
+        let t21 : I32 ← Libc.strcmp t20 Statics.str_265
         t22 := (t21 == (0 : I32))
       if t22 then
         break
@@ -474,7 +632,7 @@ def get_unsafe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] 
                       let t25 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__8
                       let t26 : U64 ← Talloc.ta_calc_array_size (8 : U64) t25
                       let t27 : Ptr ← Talloc.ta_xrealloc_size Ptr.null protocols_2 t26
-                      let t28 : Ptr ← Talloc.ta_dbg_set_loc t27 Statics.str_258
+                      let t28 : Ptr ← Talloc.ta_dbg_set_loc t27 Statics.str_266
                       protocols_2 := t28
                     if !((0 : I32) != 0) then break
               if !((0 : I32) != 0) then break
@@ -503,12 +661,12 @@ def get_unsafe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] 
                 let t39 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__9
                 let t40 : U64 ← Talloc.ta_calc_array_size (8 : U64) t39
                 let t41 : Ptr ← Talloc.ta_xrealloc_size Ptr.null protocols_2 t40
-                let t42 : Ptr ← Talloc.ta_dbg_set_loc t41 Statics.str_259
+                let t42 : Ptr ← Talloc.ta_dbg_set_loc t41 Statics.str_267
                 protocols_2 := t42
               if !((0 : I32) != 0) then break
         if !((0 : I32) != 0) then break
       let t43 : Ptr ← Ptr.add protocols_2 8 (SInt.toInt num_1)
-      let t44 : Ptr ← Talloc.ta_xstrdup protocols_2 Statics.str_111
+      let t44 : Ptr ← Talloc.ta_xstrdup protocols_2 Statics.str_116
       Mem.store t43 t44
       let t45 : I32 := num_1
       let t46 : I32 ← SInt.add t45 1
@@ -527,12 +685,12 @@ def get_unsafe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] 
                 let t49 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__10
                 let t50 : U64 ← Talloc.ta_calc_array_size (8 : U64) t49
                 let t51 : Ptr ← Talloc.ta_xrealloc_size Ptr.null protocols_2 t50
-                let t52 : Ptr ← Talloc.ta_dbg_set_loc t51 Statics.str_260
+                let t52 : Ptr ← Talloc.ta_dbg_set_loc t51 Statics.str_268
                 protocols_2 := t52
               if !((0 : I32) != 0) then break
         if !((0 : I32) != 0) then break
       let t53 : Ptr ← Ptr.add protocols_2 8 (SInt.toInt num_1)
-      let t54 : Ptr ← Talloc.ta_xstrdup protocols_2 Statics.str_213
+      let t54 : Ptr ← Talloc.ta_xstrdup protocols_2 Statics.str_221
       Mem.store t53 t54
       let t55 : I32 := num_1
       let t56 : I32 ← SInt.add t55 1
@@ -551,7 +709,7 @@ def get_unsafe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] 
                 let t59 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__11
                 let t60 : U64 ← Talloc.ta_calc_array_size (8 : U64) t59
                 let t61 : Ptr ← Talloc.ta_xrealloc_size Ptr.null protocols_2 t60
-                let t62 : Ptr ← Talloc.ta_dbg_set_loc t61 Statics.str_261
+                let t62 : Ptr ← Talloc.ta_dbg_set_loc t61 Statics.str_269
                 protocols_2 := t62
               if !((0 : I32) != 0) then break
         if !((0 : I32) != 0) then break
@@ -589,7 +747,7 @@ def normalize_url [Adjacency] [Ext.bstrcmp] [Ext.mp_split_proto] (fuel : Nat) (t
         let t7 : Ptr ← Mem.load Ptr t6
         let t8 : Bool ← Misc.Bstr_h.bstr_equals0 fuel t5 t7
         if t8 then
-          let t9 : Ptr ← Stream.Stream_c.mp_url_escape fuel ta_parent_v filename_v Statics.str_262
+          let t9 : Ptr ← Stream.Stream_c.mp_url_escape fuel ta_parent_v filename_v Statics.str_270
           return t9
       let t10 : I32 := n_2
       let t11 : I32 ← SInt.add t10 1
@@ -602,9 +760,10 @@ def normalize_url [Adjacency] [Ext.bstrcmp] [Ext.mp_split_proto] (fuel : Nat) (t
 /-- C function `open_f`, ../.mpv/stream/stream_lavf.c:331.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
+Assumes signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.av_opt_get] [Ext.avio_open2] [Ext.bstr_eatstart] [Ext.bstrcmp] [Ext.mp_avdict_print_unset] [Ext.mp_msg] [Ext.mp_setup_av_network_options] [Ext.mp_split_proto] [Ext.ta_asprintf] (fuel : Nat) (stream : Ptr) : M I32 := do
+def open_f [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.av_opt_get] [Ext.avio_open2] [Ext.bstr_eatstart] [Ext.bstr_xappend] [Ext.bstrcmp] [Ext.mp_avdict_print_unset] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_get_user_path] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.mp_set_avdict] [Ext.mp_split_proto] [Ext.snprintf] [Ext.strncasecmp] [Ext.ta_asprintf] [Ext.ta_talloc_asprintf_append] [Ext.ta_talloc_asprintf_append_buffer] (fuel : Nat) (stream : Ptr) : M I32 := do
   let avio_1 ← Mem.alloca 8 8
   let res_2 ← Mem.alloca 4 4
   let dict_3 ← Mem.alloca 8 8
@@ -643,7 +802,7 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
       if (!(t13 != Ptr.null)) then
         let t14 : Ptr ← Ptr.add stream_v 1 152
         let t15 : Ptr ← Mem.load Ptr t14
-        Ext.mp_msg.call t15 (1 : I32) Statics.str_263 []
+        Ext.mp_msg.call t15 (1 : I32) Statics.str_271 []
         break
       let mut i_7 : I32 := (0 : I32)
       for _ in Fuel.mk fuel do
@@ -669,25 +828,25 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
         i_7 := t30
       Mem.store lavf_demuxer_8 Ptr.null
       let t31 : Ptr ← Mem.load Ptr filename_6
-      let t32 : I32 ← Libc.strncmp t31 Statics.str_264 (SInt.toU 64 (5 : I32))
+      let t32 : I32 ← Libc.strncmp t31 Statics.str_272 (SInt.toU 64 (5 : I32))
       let mut t35 : Bool := true
       if !(!(t32 != 0)) then
         let t33 : Ptr ← Mem.load Ptr filename_6
-        let t34 : I32 ← Libc.strncmp t33 Statics.str_265 (SInt.toU 64 (6 : I32))
+        let t34 : I32 ← Libc.strncmp t33 Statics.str_273 (SInt.toU 64 (6 : I32))
         t35 := (!(t34 != 0))
       if t35 then
-        let t36 : Ptr := Statics.str_246
+        let t36 : Ptr := Statics.str_254
         Mem.store lavf_demuxer_8 t36
       else
         let t37 : Ptr ← Mem.load Ptr filename_6
-        let t38 : I32 ← Libc.strncmp t37 Statics.str_266 (SInt.toU 64 (4 : I32))
+        let t38 : I32 ← Libc.strncmp t37 Statics.str_274 (SInt.toU 64 (4 : I32))
         if (!(t38 != 0)) then
-          let t39 : Ptr := Statics.str_106
+          let t39 : Ptr := Statics.str_111
           Mem.store lavf_demuxer_8 t39
       let t40 : Ptr ← Mem.load Ptr lavf_demuxer_8
       if (t40 != Ptr.null) then
         let t41 : Ptr ← Ptr.add stream_v 1 128
-        let t42 : Ptr := Statics.str_213
+        let t42 : Ptr := Statics.str_221
         Mem.store t41 t42
         let t43 : Ptr ← Ptr.add stream_v 1 136
         let t44 : Ptr ← Mem.load Ptr lavf_demuxer_8
@@ -710,10 +869,10 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
       let t56 : Ptr ← Mem.load Ptr filename_6
       let t57 : Agg ← Misc.Bstr_h.bstr0 fuel t56
       Mem.storeAgg b_filename_9 t57 8
-      let t58 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_267
+      let t58 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_275
       let mut t60 : Bool := true
       if !((SInt.ofBool 32 t58) != 0) then
-        let t59 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_268
+        let t59 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_276
         t60 := ((SInt.ofBool 32 t59) != 0)
       if t60 then
         let t61 : Ptr ← Mem.load Ptr temp_4
@@ -725,15 +884,15 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
           let t65 : Ptr ← Mem.load Ptr b_filename_9
           t66 := t65
         else
-          t66 := Statics.str_57
-        let t67 : Ptr ← Ext.ta_asprintf.call t61 Statics.str_269 [(VArg.sint "int" (UInt.toS 32 t63)), (VArg.ptr "char" t66)]
+          t66 := Statics.str_62
+        let t67 : Ptr ← Ext.ta_asprintf.call t61 Statics.str_277 [(VArg.sint "int" (UInt.toS 32 t63)), (VArg.ptr "char" t66)]
         let t68 : Ptr ← Ta.Ta_h.ta_oom_s fuel t67
         Mem.store filename_6 t68
       else
-        let t69 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_270
+        let t69 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_278
         let mut t71 : Bool := true
         if !((SInt.ofBool 32 t69) != 0) then
-          let t70 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_271
+          let t70 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_279
           t71 := ((SInt.ofBool 32 t70) != 0)
         if t71 then
           let t72 : Ptr ← Mem.load Ptr temp_4
@@ -745,15 +904,15 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
             let t76 : Ptr ← Mem.load Ptr b_filename_9
             t77 := t76
           else
-            t77 := Statics.str_57
-          let t78 : Ptr ← Ext.ta_asprintf.call t72 Statics.str_272 [(VArg.sint "int" (UInt.toS 32 t74)), (VArg.ptr "char" t77)]
+            t77 := Statics.str_62
+          let t78 : Ptr ← Ext.ta_asprintf.call t72 Statics.str_280 [(VArg.sint "int" (UInt.toS 32 t74)), (VArg.ptr "char" t77)]
           let t79 : Ptr ← Ta.Ta_h.ta_oom_s fuel t78
           Mem.store filename_6 t79
         else
-          let t80 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_273
+          let t80 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_281
           let mut t82 : Bool := true
           if !((SInt.ofBool 32 t80) != 0) then
-            let t81 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_274
+            let t81 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel b_filename_9 Statics.str_282
             t82 := ((SInt.ofBool 32 t81) != 0)
           if t82 then
             let t83 : Ptr ← Mem.load Ptr temp_4
@@ -765,17 +924,17 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
               let t87 : Ptr ← Mem.load Ptr b_filename_9
               t88 := t87
             else
-              t88 := Statics.str_57
-            let t89 : Ptr ← Ext.ta_asprintf.call t83 Statics.str_275 [(VArg.sint "int" (UInt.toS 32 t85)), (VArg.ptr "char" t88)]
+              t88 := Statics.str_62
+            let t89 : Ptr ← Ext.ta_asprintf.call t83 Statics.str_283 [(VArg.sint "int" (UInt.toS 32 t85)), (VArg.ptr "char" t88)]
             let t90 : Ptr ← Ta.Ta_h.ta_oom_s fuel t89
             Mem.store filename_6 t90
-      let t91 : I32 ← Ext.av_dict_set.call dict_3 Statics.str_276 Statics.str_237 (0 : I32)
-      let t92 : I32 ← Ext.av_dict_set.call dict_3 Statics.str_277 Statics.str_278 (0 : I32)
+      let t91 : I32 ← Ext.av_dict_set.call dict_3 Statics.str_284 Statics.str_245 (0 : I32)
+      let t92 : I32 ← Ext.av_dict_set.call dict_3 Statics.str_285 Statics.str_286 (0 : I32)
       let t93 : Ptr ← Ptr.add stream_v 1 160
       let t94 : Ptr ← Mem.load Ptr t93
       let t95 : Ptr ← Ptr.add stream_v 1 152
       let t96 : Ptr ← Mem.load Ptr t95
-      Ext.mp_setup_av_network_options.call dict_3 Ptr.null t94 t96
+      Stream.Stream_lavf_c.mp_setup_av_network_options fuel dict_3 Ptr.null t94 t96
       Mem.store cb_10 (Ptr.fn "Stream.Stream_lavf_c.interrupt_cb")
       let t97 : Ptr ← Ptr.add cb_10 1 8
       Mem.store t97 stream_v
@@ -783,15 +942,15 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
       let t99 : Ptr ← Stream.Stream_lavf_c.normalize_url fuel stream_v t98
       Mem.store filename_6 t99
       let t100 : Ptr ← Mem.load Ptr filename_6
-      let t101 : I32 ← Libc.strncmp t100 Statics.str_94 (SInt.toU 64 (4 : I32))
+      let t101 : I32 ← Libc.strncmp t100 Statics.str_99 (SInt.toU 64 (4 : I32))
       if (t101 == (0 : I32)) then
         let t102 : Ptr ← Ptr.add stream_v 1 128
-        let t103 : Ptr := Statics.str_213
+        let t103 : Ptr := Statics.str_221
         Mem.store t102 t103
         let t104 : Ptr ← Ptr.add stream_v 1 136
-        let t105 : Ptr := Statics.str_279
+        let t105 : Ptr := Statics.str_287
         Mem.store t104 t105
-        let t106 : I32 ← Ext.av_dict_set.call dict_3 Statics.str_249 Statics.str_238 (0 : I32)
+        let t106 : I32 ← Ext.av_dict_set.call dict_3 Statics.str_257 Statics.str_246 (0 : I32)
         pure ()
       let t107 : Ptr ← Mem.load Ptr filename_6
       let t108 : I32 ← Mem.load I32 flags_5
@@ -807,7 +966,7 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
         if (t111 == t115) then
           let t116 : Ptr ← Ptr.add stream_v 1 152
           let t117 : Ptr ← Mem.load Ptr t116
-          Ext.mp_msg.call t117 (1 : I32) Statics.str_280 []
+          Ext.mp_msg.call t117 (1 : I32) Statics.str_288 []
         break
       let t118 : Ptr ← Ptr.add stream_v 1 152
       let t119 : Ptr ← Mem.load Ptr t118
@@ -819,7 +978,7 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
         Mem.store mt_12 Ptr.null
         let t123 : Ptr ← Mem.load Ptr avio_1
         let t124 : I32 ← SInt.shl (1 : I32) (SInt.toInt (0 : I32))
-        let t125 : I32 ← Ext.av_opt_get.call t123 Statics.str_281 t124 mt_12
+        let t125 : I32 ← Ext.av_opt_get.call t123 Statics.str_289 t124 mt_12
         if (decide (t125 ≥ (0 : I32))) then
           let t126 : Ptr ← Ptr.add stream_v 1 112
           let t127 : Ptr ← Mem.load Ptr mt_12
@@ -830,7 +989,7 @@ def open_f [Adjacency] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.a
         Mem.store location_13 Ptr.null
         let t130 : Ptr ← Mem.load Ptr avio_1
         let t131 : I32 ← SInt.shl (1 : I32) (SInt.toInt (0 : I32))
-        let t132 : I32 ← Ext.av_opt_get.call t130 Statics.str_282 t131 location_13
+        let t132 : I32 ← Ext.av_opt_get.call t130 Statics.str_290 t131 location_13
         if (decide (t132 ≥ (0 : I32))) then
           let t133 : Ptr ← Mem.load Ptr location_13
           let t134 : U8 ← Mem.load U8 t133

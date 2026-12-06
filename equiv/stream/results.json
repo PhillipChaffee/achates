@@ -26,11 +26,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 891,
-        "seconds": 2.1,
+        "seconds": 3.0,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_line",
@@ -54,11 +54,12 @@
     "c": "load_cookies_from",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.load_cookies_from",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -75,11 +76,12 @@
     "c": "cookies_lavf",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.cookies_lavf",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -154,11 +156,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 55438,
-        "seconds": 4.8,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_add_header",
@@ -200,11 +202,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 5729,
-        "seconds": 2.3,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_process",
@@ -228,10 +230,13 @@
     "c": "mp_icy_get_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_get_metadata",
-    "status": "not generated: callees with neither a definition nor a contract (mp_parse_icy_metadata)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
-    "assumptions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
     "adjacency": true,
     "rust_axioms": [],
     "contracts": [],
@@ -246,7 +251,7 @@
     "c": "mp_parse_icy_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_parse_icy_metadata",
-    "status": "not generated: the C side is not emitted",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -326,11 +331,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 1.9,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -354,11 +359,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.0,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart0",
@@ -423,11 +428,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.1,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
@@ -457,11 +462,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 9630,
-        "seconds": 2.7,
+        "seconds": 2.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -490,11 +495,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.0,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "hex2dec",
@@ -516,11 +521,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 36416,
-        "seconds": 4.6,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape_inplace",
@@ -544,11 +549,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4975,
-        "seconds": 2.5,
+        "seconds": 2.2,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape",
@@ -577,11 +582,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 5554,
-        "seconds": 2.4,
+        "seconds": 2.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_escape",
@@ -644,11 +649,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174038,
-        "seconds": 10.8,
+        "seconds": 11.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ring_copy",
@@ -675,12 +680,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3952479,
-        "seconds": 194.6,
+        "heartbeats": 3952484,
+        "seconds": 197.6,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_resize_buffer",
@@ -712,8 +717,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4003526,
-        "seconds": 174.8,
+        "heartbeats": 4003527,
+        "seconds": 179.5,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -723,7 +728,7 @@
     "c": "stream_create_instance",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_instance",
-    "status": "not generated: the C side is not emitted",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -745,10 +750,12 @@
     "c": "stream_create_with_args",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_with_args",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
+      "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -765,10 +772,12 @@
     "c": "stream_create",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
+      "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -785,10 +794,12 @@
     "c": "open_output_stream",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.open_output_stream",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
+      "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -849,8 +860,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6071716,
-        "seconds": 363.9,
+        "heartbeats": 6071714,
+        "seconds": 410.7,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -903,8 +914,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1889213,
-        "seconds": 121.4,
+        "heartbeats": 1889211,
+        "seconds": 139.4,
         "result": "unsolved goals"
       }
     ],
@@ -960,8 +971,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2535187,
-        "seconds": 160.2,
+        "heartbeats": 2535197,
+        "seconds": 176.4,
         "result": "unsolved goals"
       }
     ],
@@ -1015,7 +1026,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1156301,
-        "seconds": 74.5,
+        "seconds": 85.6,
         "result": "unsolved goals"
       }
     ],
@@ -1071,8 +1082,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1295368,
-        "seconds": 79.9,
+        "heartbeats": 1295369,
+        "seconds": 92.2,
         "result": "unsolved goals"
       }
     ],
@@ -1125,8 +1136,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1101119,
-        "seconds": 61.7,
+        "heartbeats": 1101120,
+        "seconds": 74.2,
         "result": "unsolved goals"
       }
     ],
@@ -1182,8 +1193,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1190758,
-        "seconds": 68.8,
+        "heartbeats": 1190759,
+        "seconds": 74.9,
         "result": "unsolved goals"
       }
     ],
@@ -1236,8 +1247,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3966254,
-        "seconds": 210.0,
+        "heartbeats": 3966248,
+        "seconds": 239.5,
         "result": "unsolved goals"
       }
     ],
@@ -1290,8 +1301,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1110136,
-        "seconds": 65.2,
+        "heartbeats": 1110137,
+        "seconds": 72.5,
         "result": "unsolved goals"
       }
     ],
@@ -1328,7 +1339,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 869297,
-        "seconds": 50.1,
+        "seconds": 53.6,
         "result": "unsolved goals"
       }
     ],
@@ -1364,8 +1375,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 870805,
-        "seconds": 49.6,
+        "heartbeats": 870804,
+        "seconds": 56.4,
         "result": "unsolved goals"
       }
     ],
@@ -1421,8 +1432,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3444023,
-        "seconds": 126.5,
+        "heartbeats": 3444053,
+        "seconds": 141.9,
         "result": "unsolved goals"
       }
     ],
@@ -1493,8 +1504,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 307622,
-        "seconds": 28.6,
+        "heartbeats": 307624,
+        "seconds": 35.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1565,7 +1576,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 127163,
-        "seconds": 14.7,
+        "seconds": 18.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1623,8 +1634,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2714756,
-        "seconds": 146.4,
+        "heartbeats": 2714755,
+        "seconds": 158.4,
         "result": "proved"
       }
     ],
@@ -1715,8 +1726,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 124457,
-        "seconds": 14.9,
+        "heartbeats": 124458,
+        "seconds": 15.9,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1747,11 +1758,12 @@
     "c": "stream_read_file",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -1768,11 +1780,12 @@
     "c": "stream_read_file2",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file2",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -1873,11 +1886,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -1908,7 +1921,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_tell",
@@ -1932,11 +1945,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18903,
-        "seconds": 3.2,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "priv_destructor",
@@ -2059,8 +2072,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1599028,
-        "seconds": 105.6,
+        "heartbeats": 1599032,
+        "seconds": 121.3,
         "result": "unsolved goals"
       }
     ],
@@ -2099,8 +2112,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 480691,
-        "seconds": 31.1,
+        "heartbeats": 480692,
+        "seconds": 32.9,
         "result": "unsolved goals"
       }
     ],
@@ -2141,7 +2154,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 299904,
-        "seconds": 25.2,
+        "seconds": 25.4,
         "result": "unsolved goals"
       }
     ],
@@ -2172,11 +2185,12 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_aes_ctr.c",
     "rust": "rmpv_stream.stream_aes_ctr.open2",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (av_aes_alloc)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -2248,12 +2262,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 193155,
-        "seconds": 13.7,
+        "heartbeats": 251320,
+        "seconds": 20.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2281,11 +2295,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 316627,
-        "seconds": 23.8,
+        "seconds": 22.8,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -2309,12 +2323,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 318421,
-        "seconds": 22.0,
+        "heartbeats": 318422,
+        "seconds": 24.0,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2339,11 +2353,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 457930,
-        "seconds": 28.9,
+        "seconds": 33.0,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2452,7 +2466,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 189497,
-        "seconds": 20.7,
+        "seconds": 20.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2522,8 +2536,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1648026,
-        "seconds": 122.7,
+        "heartbeats": 1648027,
+        "seconds": 129.9,
         "result": "unsolved goals"
       }
     ],
@@ -2552,11 +2566,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 36626,
-        "seconds": 3.9,
+        "seconds": 4.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2593,7 +2607,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 359148,
-        "seconds": 27.4,
+        "seconds": 33.7,
         "result": "unsolved goals"
       }
     ],
@@ -2619,11 +2633,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 106999,
-        "seconds": 6.8,
+        "seconds": 8.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -2650,10 +2664,12 @@
     "c": "stream_concat_open",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.stream_concat_open",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
+      "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -2689,12 +2705,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 192954,
-        "seconds": 13.4,
+        "heartbeats": 251104,
+        "seconds": 20.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2721,7 +2737,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1612207,
-        "seconds": 81.8,
+        "seconds": 95.4,
         "result": "proved"
       }
     ],
@@ -2760,8 +2776,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1248878,
-        "seconds": 68.1,
+        "heartbeats": 1248877,
+        "seconds": 74.9,
         "result": "unsolved goals"
       }
     ],
@@ -2795,7 +2811,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 42369,
-        "seconds": 5.2,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
@@ -2825,8 +2841,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 58560,
-        "seconds": 6.2,
+        "heartbeats": 58559,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -2857,7 +2873,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 57448,
-        "seconds": 6.8,
+        "seconds": 7.7,
         "result": "proved"
       }
     ],
@@ -2896,11 +2912,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 49006,
-        "seconds": 5.3,
+        "seconds": 6.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_get_path",
@@ -2935,11 +2951,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 49328,
-        "seconds": 5.4,
+        "seconds": 6.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "check_stream_network",
@@ -2963,7 +2979,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 41569,
-        "seconds": 4.9,
+        "seconds": 5.8,
         "result": "unsolved goals"
       }
     ],
@@ -3019,8 +3035,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4022138,
-        "seconds": 215.1,
+        "heartbeats": 4022137,
+        "seconds": 236.1,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -3069,7 +3085,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 63282,
-        "seconds": 6.9,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -3100,7 +3116,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 40801,
-        "seconds": 6.0,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
@@ -3131,7 +3147,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 39927,
-        "seconds": 5.6,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
@@ -3181,7 +3197,7 @@
     "c": "mp_setup_av_network_options",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.mp_setup_av_network_options",
-    "status": "not generated: the C side is not emitted",
+    "status": "not generated: callees with neither a definition nor a contract (av_dict_set)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3275,11 +3291,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 49309,
-        "seconds": 5.4,
+        "seconds": 5.9,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
@@ -3291,6 +3307,7 @@
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
+      "signed-zeros",
       "talloc-model"
     ],
     "adjacency": true,
@@ -3310,7 +3327,10 @@
     "status": "not generated: callees with neither a definition nor a contract (av_free)",
     "shape": null,
     "preconditions": [],
-    "assumptions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
     "adjacency": true,
     "rust_axioms": [],
     "contracts": [],
@@ -3346,11 +3366,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 1.9,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -3377,11 +3397,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.1,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_s",
@@ -3426,10 +3446,12 @@
     "c": "stream_memory_open",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.stream_memory_open",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
+      "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -3470,11 +3492,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52050,
-        "seconds": 5.0,
+        "seconds": 6.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mf_stream_open",
@@ -3499,12 +3521,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 192611,
-        "seconds": 14.3,
+        "heartbeats": 250747,
+        "seconds": 22.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_mpv",
@@ -3529,12 +3551,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 192954,
-        "seconds": 14.1,
+        "heartbeats": 251110,
+        "seconds": 20.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_s",
@@ -3559,11 +3581,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30480,
-        "seconds": 3.9,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -3615,8 +3637,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2474686,
-        "seconds": 149.8,
+        "heartbeats": 2474683,
+        "seconds": 154.1,
         "result": "unsolved goals"
       }
     ],
@@ -3686,8 +3708,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1704586,
-        "seconds": 115.4,
+        "heartbeats": 1704587,
+        "seconds": 129.5,
         "result": "unsolved goals"
       }
     ],
@@ -3727,7 +3749,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 623848,
-        "seconds": 38.9,
+        "seconds": 49.3,
         "result": "unsolved goals"
       }
     ],
@@ -3768,7 +3790,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 301910,
-        "seconds": 24.7,
+        "seconds": 25.8,
         "result": "unsolved goals"
       }
     ],
@@ -3778,7 +3800,7 @@
     "c": "parse_slice_range",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.parse_slice_range",
-    "status": "not generated: the C side is not emitted",
+    "status": "not generated: callees with neither a definition nor a contract (m_option_parse)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3800,11 +3822,12 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.open2",
-    "status": "not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)",
+    "status": "not generated: callees with neither a definition nor a contract (m_option_parse)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -3842,12 +3865,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1975453,
-        "seconds": 109.3,
+        "heartbeats": 1975458,
+        "seconds": 134.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_seek",
@@ -3872,11 +3895,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30508,
-        "seconds": 4.1,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_get_size",
@@ -3905,7 +3928,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_bstr_open2",

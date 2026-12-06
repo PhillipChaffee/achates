@@ -229,6 +229,16 @@ theorem Eff.allocString_other {b e : Nat} (bytes : List Nat) (size : Nat) (pre :
   Eff.bind (Eff.allocStatic_other size 1 pre hne) fun _ _ =>
     Eff.bind (Eff.storeBytes_other 0 _ _ pre hne) fun _ _ => Eff.setReadonly_other pre hne
 
+theorem Eff.allocOpaque_same (b size align : Nat) (pre : Option Block) :
+    Eff b (Mem.allocOpaque b size align) (fun _ => True) pre
+      (some ⟨write (Array.replicate size (.byte 0)) 0 (Array.replicate size Mem.opaqueByte), align,
+        true, false, .static, none, none⟩) :=
+  Eff.bind (Eff.allocStatic_same b size align pre) fun _ _ => Eff.storeBytes_same b 0 _ _ _ _ _ _ _ _ _
+
+theorem Eff.allocOpaque_other {b e : Nat} (size align : Nat) (pre : Option Block) (hne : b ≠ e) :
+    Eff b (Mem.allocOpaque e size align) (fun _ => True) pre pre :=
+  Eff.bind (Eff.allocStatic_other size align pre hne) fun _ _ => Eff.storeBytes_other 0 _ _ pre hne
+
 theorem live_ok {b : Nat} {off : Int} {m : Mem} {x m'}
     (h : (Ptr.live (.obj b off)).run m = .ok (x, m')) :
     m' = m ∧ ∃ size : Nat, x = some (b, off, size) := by
@@ -337,6 +347,9 @@ elab "eff_rule" : tactic => withMainContext do
   else if f.isAppOfArity ``Achates.Mem.allocString 3 then
     if ← same (f.getArg! 0) then evalTactic (← `(tactic| exact Equiv.Eff.allocString_same _ _ _ _))
     else evalTactic (← `(tactic| exact Equiv.Eff.allocString_other _ _ _ (by decide)))
+  else if f.isAppOfArity ``Achates.Mem.allocOpaque 3 then
+    if ← same (f.getArg! 0) then evalTactic (← `(tactic| exact Equiv.Eff.allocOpaque_same _ _ _ _))
+    else evalTactic (← `(tactic| exact Equiv.Eff.allocOpaque_other _ _ _ (by decide)))
   else if f.isAppOfArity ``Achates.Mem.setReadonly 1 then
     if ← same (f.getArg! 0) then evalTactic (← `(tactic| exact Equiv.Eff.setReadonly_same _ _ _ _ _ _ _ _))
     else evalTactic (← `(tactic| exact Equiv.Eff.setReadonly_other _ (by decide)))

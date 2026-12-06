@@ -555,7 +555,7 @@ void cleanup_fn(void) { void done(int *); int v __attribute__((cleanup(done))) =
         ("range", "CaseStmt"),
         ("computed", "AddrLabelExpr"),
         ("anon_size", "UnaryExprOrTypeTraitExpr"),
-        ("off", "OffsetOfExpr"),
+        ("off", ""),
         ("cleanup_fn", "VarDecl"),
         ("literal_anon", "type"),
     ];

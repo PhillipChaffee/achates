@@ -17,7 +17,7 @@ namespace Stream.Stream.Stream_edl_c
 def s_open (fuel : Nat) (stream : Ptr) : M I32 := do
   let mut stream_v : Ptr := stream
   let t1 : Ptr ← Ptr.add stream_v 1 128
-  let t2 : Ptr := Statics.str_50
+  let t2 : Ptr := Statics.str_55
   Mem.store t1 t2
   return (1 : I32)
 

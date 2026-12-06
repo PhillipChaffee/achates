@@ -3,7 +3,7 @@
 use super::{Expr, ExprKind, FnEmitter, K, Lv, QualType, RecordKind, Type};
 use crate::emit::func::elem_const;
 use crate::emit::names;
-use crate::ir::Field;
+use crate::ir::{CastKind, Field, Storage};
 
 impl FnEmitter<'_> {
     fn init_array(
@@ -137,12 +137,36 @@ impl FnEmitter<'_> {
         }
     }
 
+    /// The truth of `e` when it is an integer constant in a static
+    /// initialiser, where the branch it decides is taken at compile time:
+    /// mpv's option macros check types with `0 && (...)`, which must not
+    /// leave a branch in `Statics.init`.
+    pub(crate) fn static_truth(&self, e: &Expr) -> Option<bool> {
+        if !self.in_static {
+            return None;
+        }
+        let mut e = e;
+        loop {
+            match &e.kind {
+                ExprKind::IntLit(v) => return Some(*v != 0),
+                ExprKind::CharLit(v) => return Some(*v != 0),
+                ExprKind::EnumConst { value, .. } => return Some(*value != 0),
+                ExprKind::Cast {
+                    kind: CastKind::IntegralCast | CastKind::IntegralToBoolean | CastKind::NoOp,
+                    operand,
+                    ..
+                } => e = operand,
+                _ => return None,
+            }
+        }
+    }
+
     /// The address of the file-scope object `name`. An initialiser may name
     /// an object whose definition comes later, in this file or another of
     /// the selection: it gets its storage here and its value there.
     pub(crate) fn global_term(&mut self, name: &str) -> Result<String, String> {
         let Some(key) = self.u.globals.get(name).cloned() else {
-            return Err(format!("object `{name}` is defined outside the selection"));
+            return self.outside_term(name);
         };
         if self.in_static {
             if self.w.statics.undefined(&key)
@@ -159,6 +183,28 @@ impl FnEmitter<'_> {
             .statics
             .term(&key)
             .map_err(|e| format!("object `{name}`: {e}"))
+    }
+
+    /// The address of an object with external linkage that no file of the
+    /// selection defines: a block of the size and alignment clang gives its
+    /// type, whose bytes the model does not know.
+    fn outside_term(&mut self, name: &str) -> Result<String, String> {
+        let outside = || format!("object `{name}` is defined outside the selection");
+        let g = self
+            .u
+            .tu
+            .globals
+            .get(name)
+            .filter(|g| g.storage != Storage::Static)
+            .ok_or_else(outside)?;
+        let (size, align) = self
+            .u
+            .lay
+            .size_align(&g.ty)
+            .map_err(|e| format!("{}: {e}", outside()))?;
+        let readonly = g.ty.quals.is_const || elem_const(&g.ty);
+        let lean = names::ident(&format!("x_{name}"));
+        self.w.statics.outside(name, lean, size, align, readonly)
     }
 
     /// A compound literal in the initialiser of an object with static

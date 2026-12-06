@@ -374,11 +374,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     (`stream/`'s `bstrdup` is proved with it). `stream_memory.c`'s
     `open2` stops at output through a pointer, and so does
     `stream_env.c`'s `open2` now that `getenv` has a contract.
-  - `stream_create_instance` (blocks 11) is not emitted: it needs the
-    `Ext` treatment for outside objects (`mp_null_log`'s value,
-    `demux_conf`'s address) and `offsetof` in `stream_conf`'s static
-    initialiser (`layout.rs` can ask clang with `__builtin_offsetof`).
-    Its callers would then most likely stop at allocation.
+  - `stream_create_instance` and `mp_parse_icy_metadata` are emitted
+    (outside objects are blocks of unknown bytes, `offsetof` is clang's
+    constant). They and 10 of their callers stop at
+    `mp_get_config_group`, mpv's option system, which has neither a
+    definition nor a contract; past it are `mp_log_new`,
+    `mp_msg_set_max_level` and the backends' `open` through a pointer
+    (report, "What blocks the rest").
   - Contracts of callees in a cycle through a function pointer
     (`get_size`, `fill_buffer`) are assumed, not discharged: that needs
     one induction on the fuel over the whole cycle.

@@ -10,6 +10,7 @@ mod equiv;
 mod frontend;
 mod fsx;
 mod ir;
+mod offsetof;
 mod probe;
 mod scan;
 mod survey;

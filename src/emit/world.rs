@@ -382,6 +382,9 @@ pub(crate) enum StaticBlock {
         align: u64,
         readonly: bool,
         what: String,
+        /// Defined outside the selection: its address is known, its bytes
+        /// are not (`Mem.allocOpaque`).
+        outside: bool,
     },
 }
 
@@ -428,9 +431,30 @@ impl Statics {
             align,
             readonly,
             what: key.to_owned(),
+            outside: false,
         });
         self.globals.insert(key.to_owned(), Ok(id));
         id
+    }
+
+    /// Gives storage to an object that no file of the selection defines,
+    /// once: the emitted code may take its address, compare it and pass it
+    /// on, and reading what it holds stops as unsupported.
+    pub(crate) fn outside(
+        &mut self,
+        key: &str,
+        lean: String,
+        size: u64,
+        align: u64,
+        readonly: bool,
+    ) -> Result<String, String> {
+        if !self.globals.contains_key(key) {
+            let id = self.object(key, lean, size, align, readonly);
+            if let Some(StaticBlock::Obj { outside, .. }) = self.blocks.get_mut(id) {
+                *outside = true;
+            }
+        }
+        self.term(key)
     }
 
     /// Gives storage to an object named before its definition is reached.

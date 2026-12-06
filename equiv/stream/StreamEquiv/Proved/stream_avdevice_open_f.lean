@@ -30,7 +30,7 @@ theorem stream_avdevice_open_f (m : Achates.Mem) (h_statics : Equiv.StaticsReady
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2)
       (fun fuel => Stream.Stream.Stream_avdevice_c.open_f fuel stream) m
       (rmpv_stream.stream_avdevice.open_f v_stream) := by
-  equiv_struct [Stream.Statics.str_213, Stream.Stream.Stream_avdevice_c.open_f, rmpv_stream.stream_avdevice.open_f, rmpv_stream.stream_h.STREAM_OK, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Statics.str_221, Stream.Stream.Stream_avdevice_c.open_f, rmpv_stream.stream_avdevice.open_f, rmpv_stream.stream_h.STREAM_OK, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /-- info: 'Equiv.StreamGen.stream_avdevice_open_f' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
