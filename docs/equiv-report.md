@@ -224,8 +224,9 @@ still have none, for another reason: `mp_icy_new` gives back a struct
 that the port returns by value, `mp_url_escape` takes a C string that
 may be NULL (`ok`), which the port takes as an `Option<&[u8]>`, and
 `stream_read_complete` gives back a `struct bstr` that the port returns
-as an `Option<Vec<u8>>`. The search of 72 took 39 minutes with one Lean
-process.
+as an `Option<Vec<u8>>`. The other 64 theorems end as they did before.
+The search of 72 took 57 minutes from an empty cache with one Lean
+process, most of it in the struct tier's failures.
 
 Earlier these were 40 theorems generated, 52 functions
 with a callee that has neither a definition nor a contract, and 8 with a
