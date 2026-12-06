@@ -11,6 +11,7 @@ import Equiv.Struct
 import Equiv.StructFrame
 import Equiv.Contracts
 import Equiv.Alloc
+import Equiv.AllocLoop
 import Misc
 import MiscRec
 import Stream
@@ -29,50 +30,6 @@ set_option linter.unusedVariables false
 set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
-
-/- First error of alloc:
-tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  talloc_ctx : Achates.Ptr
-  h_talloc_ctx : TallocParent m talloc_ctx
-  s_src : Aeneas.Std.Slice Aeneas.Std.U8
-  h_src_small : (↑s_src).length < allocBound
-  w✝² : ℕ
-  w✝¹ : ℤ
-  w✝ : Aeneas.Std.Slice Aeneas.Std.U8
-  h_len✝¹ : rmpv_misc.clib.strlen_loop s_src 0#usize = Aeneas.Std.Result.ok w✝.len
-  h_cut✝ :
-    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Cookies_c.col_dup` and `rmpv_stream.cookies.col_dup`. Shape: C string and talloc parent arguments, C string result. -/
-theorem col_dup (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.IsCStr m src s_src) (h_src_small : s_src.length < Equiv.allocBound) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)
-      (fun fuel => Stream.Stream.Cookies_c.col_dup fuel talloc_ctx src) m
-      (rmpv_stream.cookies.col_dup s_src) := by
-  equiv_alloc [Stream.Stream.Cookies_c.col_dup, rmpv_stream.cookies.above_31, rmpv_stream.cookies.col_dup, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strndup]
-
-/- First error of alloc:
-tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady Stream.Statics.init m
-  talloc_ctx : Achates.Ptr
-  h_talloc_ctx : TallocParent m talloc_ctx
-  str : Achates.Agg
-  s_str : Aeneas.Std.Slice Aeneas.Std.U8
-  h_str_small : (↑s_str).length < allocBound
-  left✝² : str.bytes.size = 16
-  left✝¹ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)
-  h_len : (↑s_str).length < 18446744073709551616
-  x✝¹ : ℕ
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Misc.Bstr_h.bstrto0` and `rmpv_stream.rmpv_misc.bstr.bstrto0`. Shape: bstr and talloc parent arguments, C string result. -/
-theorem bstrto0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (h_str_small : s_str.length < Equiv.allocBound) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)
-      (fun fuel => Stream.Misc.Bstr_h.bstrto0 fuel talloc_ctx str) m
-      (rmpv_stream.rmpv_misc.bstr.bstrto0 s_str) := by
-  equiv_alloc [Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_62, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.strndup]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
