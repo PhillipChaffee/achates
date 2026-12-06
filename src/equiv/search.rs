@@ -470,14 +470,7 @@ fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
         return Some(stop(if budget { BUDGET } else { STRUCT_LEFT }));
     }
     if tier == ALLOC {
-        return Some(match failure {
-            _ if r.c_loop != CLoop::None => stop(ALLOC_LOOP),
-            Failure::Budget { .. } => stop(BUDGET),
-            Failure::Script(line) => Next::Stop(format!(
-                "the allocation tier's script does not apply: {line}"
-            )),
-            _ => stop(ALLOC_LEFT),
-        });
+        return Some(alloc_stop(failure, r));
     }
     if let CLoop::NoTemplate(why) = &r.c_loop {
         return Some(Next::Stop(format!("{C_LOOP}: {why}")));
@@ -489,6 +482,19 @@ fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
         return Some(stop(if budget { BUDGET } else { STATICS }));
     }
     None
+}
+
+/// The allocation tier's stop: a loop on the C side first, which the tier
+/// has no rule for, then what its failure says.
+fn alloc_stop(failure: &Failure, r: &Reach) -> Next {
+    match failure {
+        _ if r.c_loop != CLoop::None => stop(ALLOC_LOOP),
+        Failure::Budget { .. } => stop(BUDGET),
+        Failure::Script(line) => Next::Stop(format!(
+            "the allocation tier's script does not apply: {line}"
+        )),
+        _ => stop(ALLOC_LEFT),
+    }
 }
 
 /// The next step when goals that mention memory are left: tier 2 for a
