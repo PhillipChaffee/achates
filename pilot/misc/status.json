@@ -393,7 +393,7 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "mp_append_utf8_bstr"
+      "av_log2"
     ],
     "models": [
       "__assert_fail",
@@ -875,7 +875,7 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "mp_append_utf8_bstr"
+      "av_log2"
     ],
     "models": [
       "__assert_fail",
@@ -1665,14 +1665,25 @@
     "lean": "Misc.Misc.Json_c.read_str",
     "status": "emitted",
     "reasons": [],
-    "assumptions": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
     "externals": [
-      "mp_append_escaped_string"
+      "av_log2",
+      "strtoll"
     ],
     "models": [
-      "strlen"
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "memmove",
+      "strlen",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
     ],
-    "adjacency": false
+    "adjacency": true
   },
   {
     "file": "../.mpv/misc/json.c",
@@ -1689,12 +1700,15 @@
     ],
     "externals": [
       "__errno_location",
-      "mp_append_escaped_string",
+      "av_log2",
       "strtod",
       "strtoll"
     ],
     "models": [
+      "__assert_fail",
       "abort",
+      "memcpy",
+      "memmove",
       "strlen",
       "strncmp",
       "ta_calc_array_size",
@@ -1705,7 +1719,7 @@
       "ta_xstrndup",
       "ta_zalloc_size"
     ],
-    "adjacency": false
+    "adjacency": true
   },
   {
     "file": "../.mpv/misc/json.c",
@@ -1722,12 +1736,15 @@
     ],
     "externals": [
       "__errno_location",
-      "mp_append_escaped_string",
+      "av_log2",
       "strtod",
       "strtoll"
     ],
     "models": [
+      "__assert_fail",
       "abort",
+      "memcpy",
+      "memmove",
       "strlen",
       "strncmp",
       "ta_calc_array_size",
@@ -1738,7 +1755,7 @@
       "ta_xstrndup",
       "ta_zalloc_size"
     ],
-    "adjacency": false
+    "adjacency": true
   },
   {
     "file": "../.mpv/misc/json.c",
@@ -3454,6 +3471,112 @@
     ],
     "models": [
       "__assert_fail"
+    ],
+    "adjacency": true
+  },
+  {
+    "file": "../.mpv/common/common.c",
+    "function": "mp_append_utf8_bstr",
+    "line": 228,
+    "origin": "MainFile",
+    "lean": "Misc.Common.Common_c.mp_append_utf8_bstr",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "av_log2"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memmove",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/common/common.c",
+    "function": "mp_parse_escape",
+    "line": 242,
+    "origin": "MainFile",
+    "lean": "Misc.Common.Common_c.mp_parse_escape",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "av_log2",
+      "strtoll"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "memmove",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/common/common.c",
+    "function": "mp_append_escaped_string_noalloc",
+    "line": 299,
+    "origin": "MainFile",
+    "lean": "Misc.Common.Common_c.mp_append_escaped_string_noalloc",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "av_log2",
+      "strtoll"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "memmove",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/common/common.c",
+    "function": "mp_append_escaped_string",
+    "line": 337,
+    "origin": "MainFile",
+    "lean": "Misc.Common.Common_c.mp_append_escaped_string",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "av_log2",
+      "strtoll"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "memmove",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
     ],
     "adjacency": true
   },

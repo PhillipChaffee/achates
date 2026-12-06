@@ -595,6 +595,51 @@ prefix, as before C23) differs on 42. `bstrtoll` now gets past it and
 stops at a difference of shape: C writes the rest through
 `struct bstr *rest`, the port returns it (3 parameters against 2).
 
+**`mp_append_utf8_bstr` and `mp_append_escaped_string` are emitted.**
+They are mpv's own C, in `common/common.c`, so they get their
+definitions, not contracts: `MISC_SELECT` in the `Makefile` selects them
+(with `mp_parse_escape` and `mp_append_escaped_string_noalloc`, which
+they call) beside `mp_round_next_power_of_2`. They had no definition
+only because that file was not selected. Their own callees then needed
+values: `bstrtoll` (the `strtoll` contract above) and FFmpeg's `av_log2`,
+which libavutil's `PUT_UTF8` calls.
+
+**The contract of `av_log2`** (`Equiv.Contract.avLog2`). `av_log2 (v)`
+returns what the port's `mp_log2 (w)` returns for any `w` with the same
+floor of the base-2 logarithm, and writes nothing. FFmpeg documents it
+as the integer base-2 logarithm, and returns 0 for 0, as `mp_log2` does.
+The port calls `mp_log2 (codepoint | 1)` where the C passes the code
+point, which is why the contract takes any `w` with the same floor.
+`docs/research/contract-check/av_log2_check.c` runs every 32-bit value
+against libavutil 58.29.100 (FFmpeg 6.1, the one mpv's build links): none
+differs; a planted change (rounding up) differs on all but 33.
+
+What it changed: `read_str`, `mp_iconv_to_utf8` and
+`bstr_sanitize_utf8_latin1` in `misc/`, and `header_to_utf8` in
+`stream/`, get past "not generated". Each stops at a difference of shape:
+a `struct bstr *` output against the port's `&mut Vec<u8>` or result, or
+`mp_iconv_to_utf8`'s `struct mp_log`, which the port drops. The four new
+C functions are paired too, and stop at the same `struct bstr *` against
+`Vec<u8>`.
+
+**The contract of `getenv`** (`Equiv.Host.getenv`, a contract with the
+outside world, since the port asks its world, `Host::getenv`). Given a
+name at `p` with no NUL byte, `getenv (p)` returns NULL exactly where the
+world's `getenv` finds no variable, and otherwise a pointer to the
+world's bytes followed by a NUL. It changes no block of the model's
+memory; the string may be in a block the model did not hold before,
+since the environment is not one of the program's objects. POSIX fixes
+this. A name with a NUL is left out: C would stop at the NUL and look up
+a shorter name, while the world is asked about every byte. rmpv's world
+(`crates/stream/src/real/os.rs`) searches the environment as glibc does;
+`docs/research/contract-check/getenv_check.c` sets `environ` to entries
+for each of its rules (a `=` in the value, an entry that starts with `=`,
+one with no `=`, a name twice, a name that is a prefix of another) and
+asks 40 names: none differs and glibc writes nothing; a planted change
+(an entry that only starts with the name) differs on 13. `stream_env.c`'s
+`open2` gets past "not generated" and stops at the output template: the
+port returns the `StreamOpenArgs` it changes.
+
 **What it changed.** Before, 85 paired functions of `stream/` got no
 theorem because their C side takes callees as parameters. Then, with the
 callees' values, then with the contracts of the outside world as well

@@ -120,8 +120,9 @@ pub(crate) struct Libc {
     pub(crate) words: &'static str,
 }
 
-/// The libc functions a theorem may take with a contract. Each contract
-/// claims what C leaves open, so each is checked against the compiled C
+/// The libc functions (and one of `FFmpeg`'s) a theorem may take with a
+/// contract. Each contract claims only what the function's documentation
+/// fixes or what was checked against the compiled library
 /// (`docs/research/contract-check/`).
 pub(crate) const LIBC: &[Libc] = &[
     Libc {
@@ -162,6 +163,15 @@ pub(crate) const LIBC: &[Libc] = &[
                 `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), \
                 writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the \
                 string's pointer moved by the bytes the number took",
+    },
+    Libc {
+        c: "av_log2",
+        contract: "Equiv.Contract.avLog2",
+        args: "",
+        rust: "common.mp_log2",
+        words: "(`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 \
+                logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same \
+                floor, and writes nothing",
     },
 ];
 
@@ -271,6 +281,18 @@ pub(crate) const HOST: &[HostCall] = &[
                     `names` relates them), and writes no byte of the model's memory",
         }],
         named: true,
+    },
+    HostCall {
+        c: "getenv",
+        contracts: &[HostContract {
+            def: "Equiv.Host.getenv",
+            method: "getenv",
+            words: "given a name with no NUL byte, returns NULL exactly where the world's `getenv` \
+                    finds no variable, and otherwise a pointer to the world's bytes followed by a \
+                    NUL; it changes no block of the model's memory, and the string may be in a \
+                    block the model did not hold (the environment)",
+        }],
+        named: false,
     },
     HostCall {
         c: "poll",
@@ -912,7 +934,7 @@ mod tests {
         call : Ptr → M I64\n\n/-- C function `cmp`. -/\nclass Ext.cmp where\n  call : Agg → M I32\n\n\
         /-- C function `strncasecmp`. -/\nclass Ext.strncasecmp where\n  call : Ptr → Ptr → U64 → M I32\n\n\
         /-- C function `fstat`. -/\nclass Ext.fstat where\n  call : I32 → Ptr → M I32\n\n\
-        /-- C function `getenv`. -/\nclass Ext.getenv where\n  call : Ptr → M Ptr\n";
+        /-- C function `secure_getenv`. -/\nclass Ext.secure_getenv where\n  call : Ptr → M Ptr\n";
 
     fn lib(root: &str, text: &str, externals: &str) -> Library {
         let defs = lean::parse(text)
@@ -932,7 +954,7 @@ mod tests {
              def self_ [Ext.S_x_c_self_] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
              def libc [Ext.strncasecmp] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
              def lost [Ext.fstat] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             def env [Ext.getenv] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+             def env [Ext.secure_getenv] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
              def uses_lost [Ext.S_x_c_lost] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
              end S.S_x_c\n",
             &format!(
@@ -1083,7 +1105,7 @@ mod tests {
         let env = own.defs.get("S.S_x_c.env").expect("env");
         assert_eq!(
             linker(&own, &other).link(env).map(|l| l.head),
-            Err("callees with neither a definition nor a contract (getenv)".to_owned())
+            Err("callees with neither a definition nor a contract (secure_getenv)".to_owned())
         );
         // A callee of the outside world, for a Rust side without it.
         let size = own.defs.get("S.S_x_c.size").expect("size");

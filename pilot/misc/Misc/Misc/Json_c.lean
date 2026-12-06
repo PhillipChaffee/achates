@@ -1,6 +1,7 @@
 import Achates
 import Misc.Statics
 import Misc.Externals
+import Misc.Common.Common_c.Part3
 import Misc.Misc.Bstr_c
 import Misc.Misc.Bstr_h
 import Misc.Misc.Ctype_h
@@ -107,8 +108,10 @@ def read_id (fuel : Nat) (ta_parent : Ptr) (dst : Ptr) (src : Ptr) : M I32 := do
   return (0 : I32)
 
 /-- C function `read_str`, ../.mpv/misc/json.c:101.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def read_str [Ext.mp_append_escaped_string] (fuel : Nat) (ta_parent : Ptr) (dst : Ptr) (src : Ptr) : M I32 := do
+def read_str [Adjacency] [Ext.av_log2] [Ext.strtoll] (fuel : Nat) (ta_parent : Ptr) (dst : Ptr) (src : Ptr) : M I32 := do
   let unescaped_4 ← Mem.alloca 16 8
   let r_5 ← Mem.alloca 16 8
   let result : I32 ← (do
@@ -165,7 +168,7 @@ def read_str [Ext.mp_append_escaped_string] (fuel : Nat) (ta_parent : Ptr) (dst 
       Mem.zero t25 8
       let t26 : Agg ← Misc.Bstr_h.bstr0 fuel str_1
       Mem.storeAgg r_5 t26 8
-      let t27 : Bool ← Ext.mp_append_escaped_string.call ta_parent_v unescaped_4 r_5
+      let t27 : Bool ← Common.Common_c.mp_append_escaped_string fuel ta_parent_v unescaped_4 r_5
       if (!t27) then
         return (SInt.ofInt 32 (-1))
       let t28 : Ptr ← Mem.load Ptr unescaped_4
@@ -186,7 +189,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def read_sub [Ext.«__errno_location»] [Ext.mp_append_escaped_string] [Ext.strtod] [Ext.strtoll] (fuel : Nat) (ta_parent : Ptr) (dst : Ptr) (src : Ptr) (max_depth : I32) : M I32 :=
+def read_sub [Adjacency] [Ext.«__errno_location»] [Ext.av_log2] [Ext.strtod] [Ext.strtoll] (fuel : Nat) (ta_parent : Ptr) (dst : Ptr) (src : Ptr) (max_depth : I32) : M I32 :=
   match fuel with
   | 0 => throw .outOfFuel
   | fuel + 1 => do
@@ -318,7 +321,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def json_parse [Ext.«__errno_location»] [Ext.mp_append_escaped_string] [Ext.strtod] [Ext.strtoll] (fuel : Nat) (ta_parent : Ptr) (dst : Ptr) (src : Ptr) (max_depth : I32) : M I32 :=
+def json_parse [Adjacency] [Ext.«__errno_location»] [Ext.av_log2] [Ext.strtod] [Ext.strtoll] (fuel : Nat) (ta_parent : Ptr) (dst : Ptr) (src : Ptr) (max_depth : I32) : M I32 :=
   match fuel with
   | 0 => throw .outOfFuel
   | fuel + 1 => do

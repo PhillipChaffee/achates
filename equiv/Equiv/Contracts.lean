@@ -146,6 +146,20 @@ def strtoll {S : Type} (value : S → Aeneas.Std.I64) (consumed : S → Aeneas.S
         (BaseOk base → FieldIs m' e 0 Ptr (found p (some (consumed y)))))
       (fun _ => f p e base) m (g s (i32 base))
 
+/-- The contract of FFmpeg's `av_log2`, taken as the parameter `f`,
+against the port's `mp_log2`, `g` (mpv's own, which `common/common.c`
+defines as `31 - __builtin_clz (v)`, 0 for 0): `f v` returns what `g w`
+returns for any `w` with the same floor of the base-2 logarithm (`g` is
+that floor), and writes nothing. `PUT_UTF8` of libavutil calls it, the
+port calls `mp_log2 (codepoint | 1)`.
+
+FFmpeg documents `av_log2` as the integer base-2 logarithm, and its
+`ff_log2_c` returns 0 for 0. Checked against libavutil 58 on every
+32-bit value by `docs/research/contract-check/av_log2_check.c`. -/
+def avLog2 (f : U32 → M I32) (g : Aeneas.Std.U32 → Aeneas.Std.Result Aeneas.Std.U32) : Prop :=
+  ∀ (m : Mem) (v : U32) (w : Aeneas.Std.U32), Nat.log2 w.val = Nat.log2 v.toNat →
+    Equal (fun r m' y => Unchanged m m' ∧ y.bv = r.bv) (fun _ => f v) m (g w)
+
 /-! ## Proofs that use a contract
 
 A proof calls a callee taken as a parameter as it calls a function that
