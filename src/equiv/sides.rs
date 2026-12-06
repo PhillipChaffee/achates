@@ -2,7 +2,7 @@
 //! each C function: the Rust function the naming rule pairs it with, the
 //! statement a template gives, and the scripts it may be proved with.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -13,12 +13,15 @@ use super::lean::{self, Def};
 use super::links::{self, Library, Linked, Linker, Stated};
 use super::project::{self, Project, Proof};
 use super::prove::Goal;
-use super::search::{self, Args, CLoop, Reach};
+use super::search::{self, Args, CLoop, Given, Reach};
 use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
-use super::{Options, Row, cache, calls, defs_of, dispatch, lean_files, loops, sha256, walks};
+use super::{
+    Options, Row, cache, calls, chain, defs_of, dispatch, lean_files, loops, sha256, walks,
+};
 
+mod chains;
 mod pointers;
 
 /// Why a loop is left without a template in a theorem whose callees get
@@ -79,6 +82,11 @@ pub(super) struct Sides {
     /// The members of the structs that hold pointers to backends'
     /// functions.
     dispatch: Vec<dispatch::Member>,
+    /// The cycles of calls the wrapping backends of those members make,
+    /// and the chain of each dispatcher once its goal made it, by the
+    /// dispatcher's Lean name.
+    cycles: Vec<chain::Cycle>,
+    chains: RefCell<BTreeMap<String, chain::Chain>>,
     /// A callee's goal is being made for its caller's script.
     in_callee: Cell<bool>,
     /// The selection's emitted C as theorems link it, and the first
@@ -195,6 +203,8 @@ impl Sides {
             structs: StructArgs::new(),
             relations: Vec::new(),
             dispatch: Vec::new(),
+            cycles: Vec::new(),
+            chains: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
         };
         sides.relate(records, &crate::fsx::read_to_string(&opts.rust_lean)?);
@@ -249,6 +259,7 @@ impl Sides {
             addressed: &addressed,
         };
         let ns = self.project.namespace();
+        let mut hosts = Vec::new();
         for (tag, rt) in wanted {
             let host = records
                 .get(&tag)
@@ -278,12 +289,22 @@ impl Sides {
                         maps,
                         size,
                     });
-                    self.dispatch.push(m);
+                    self.dispatch.push(m.clone());
+                    hosts.push((host, rel.clone(), arg.clone(), tag.clone(), rt.clone(), m));
                 }
                 StructArg { backends, ..arg }
             });
             self.structs.insert((tag, rt), arg);
         }
+        let mut cycles = Vec::new();
+        for (host, rel, arg, tag, rt, m) in hosts {
+            let wrappers = self.wrappers(records, host, &rt, &port);
+            let h = self.host(&rel, &arg, &tag);
+            cycles.extend(self.cycles(&m, &h, &wrappers, &targets));
+        }
+        self.cycles = cycles;
+        let chains = self.chain_relations();
+        self.relations.extend(chains);
     }
 
     /// The module of the relations, if there are any.
@@ -786,6 +807,7 @@ impl Sides {
         row.linked.clone_from(&linked.emitted);
         row.stated = linked.stated;
         let goal = self.goal(thm, c_def, &rust, &st, &linked, reached, &mut row);
+        let goal = self.chained(c_def, &st, &linked, goal, &mut row);
         (row, Some(goal))
     }
 
@@ -868,7 +890,7 @@ impl Sides {
             .map(|(t, p)| {
                 imports.insert(p.module.clone());
                 sources = sha256::hex(format!("{sources}\n{}", p.text).as_bytes());
-                reach.proved_by = Some(p.theorem.clone());
+                reach.given = Given::Transport;
                 t
             });
         let goal = Goal {
@@ -880,6 +902,7 @@ impl Sides {
             transport,
             imports: imports.into_iter().collect(),
             prelude,
+            aux: None,
         };
         (goal, reach)
     }

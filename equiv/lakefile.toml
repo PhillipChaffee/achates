@@ -37,10 +37,10 @@ leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 # module for each theorem. `Equiv.Host`, the contracts with the stream port's
 # outside world, imports that port's translation, so `Equiv` does not import
 # it; it is a root of its own, built even when no proof imports it, as are
-# `Equiv.Dispatch` and `Equiv.Locals`, which import it.
+# `Equiv.Dispatch`, `Equiv.Locals` and `Equiv.Chain`, which import it.
 [[lean_lib]]
 name = "Equiv"
-roots = ["Equiv", "Equiv.Host", "Equiv.Dispatch", "Equiv.Locals"]
+roots = ["Equiv", "Equiv.Host", "Equiv.Dispatch", "Equiv.Locals", "Equiv.Chain"]
 leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
 
 # The proofs of `stream/`, which `achates equiv --out stream` writes; they

@@ -273,9 +273,9 @@ pub(crate) fn global_key(project: &Project, tiers: &[Tier], toolchain: &str) -> 
 }
 
 /// The key of one theorem: the global part, the statement, the unfold
-/// list its scripts get, its own loop script, transport script and
-/// prelude if it has them, the modules it imports, and the digest of the
-/// definitions it reaches (with the text of those modules).
+/// list its scripts get, its own loop script, transport script, prelude
+/// and declarations if it has them, the modules it imports, and the
+/// digest of the definitions it reaches (with the text of those modules).
 pub(crate) fn key(global: &str, goal: &Goal) -> String {
     let mut h = Sha256::default();
     feed(&mut h, global.as_bytes());
@@ -292,6 +292,9 @@ pub(crate) fn key(global: &str, goal: &Goal) -> String {
         feed(&mut h, s.as_bytes());
     }
     if let Some(s) = &goal.prelude {
+        feed(&mut h, s.as_bytes());
+    }
+    if let Some(s) = &goal.aux {
         feed(&mut h, s.as_bytes());
     }
     for i in &goal.imports {
