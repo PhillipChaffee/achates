@@ -1,4 +1,5 @@
 import Equiv.Host
+import Equiv.CStr
 
 /-! # Locals a function hands to the outside world
 
@@ -59,37 +60,37 @@ theorem writable_new (m : Mem) (n al k al' : Nat) (hk : k ≤ n) (ha : al' ≤ 1
   · exact .inl h
   · exact .inr ⟨by simp, h⟩
 
-/-- Every block of `m` is in `m'` as it was. -/
-def Kept (m m' : Mem) : Prop :=
-  ∀ (b : Nat) (blk : Block), m.blocks[b]? = some blk → m'.blocks[b]? = some blk
+/-- Every block of `m` is in `m'` as it was (`CStr.Kept` of their blocks),
+stated of the two memories, which the steps match. -/
+def Kept (m m' : Mem) : Prop := CStr.Kept m.blocks m'.blocks
 
-theorem kept_refl (m : Mem) : Kept m m := fun _ _ h => h
+theorem kept_refl (m : Mem) : Kept m m := CStr.kept_refl _
 
 theorem kept_push {m M : Mem} (h : Kept m M) (blk : Block) :
-    Kept m { M with blocks := M.blocks.push blk } := by
-  intro b blk' hb
-  have h' := h b blk' hb
-  have hlt : b < M.blocks.size := (Array.getElem?_eq_some_iff.mp h').1
-  rw [push_get_lt M blk hlt, h']
+    Kept m { M with blocks := M.blocks.push blk } :=
+  CStr.kept_push h blk
 
 theorem kept_wr_new {m M : Mem} (h : Kept m M) {b : Nat} (hb : m.blocks.size ≤ b) (o : Int)
     (bs : Array MByte) : Kept m (wr M b o bs) := by
-  intro i blk hi
-  have hlt : i < m.blocks.size := (Array.getElem?_eq_some_iff.mp hi).1
-  rw [wr_getElem?, ite_eq_right_iff.mpr (fun hc => absurd hc (by omega)), h i blk hi]
+  intro i hi
+  rw [wr_getElem?, ite_eq_right_iff.mpr (fun hc => absurd hc (by omega)), h i hi]
 
 theorem kept_kill {m M : Mem} (h : Kept m M) {k : Nat} (hk : m.blocks.size ≤ k) :
-    Kept m { M with blocks := M.blocks.modify k kill } := by
-  intro b blk hb
-  have hlt : b < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
-  rw [kill_get_ne M (by omega), h b blk hb]
+    Kept m { M with blocks := M.blocks.modify k kill } :=
+  CStr.kept_modify h k kill hk
+
+/-- A block of `m`, in a memory that keeps `m`'s blocks. -/
+theorem kept_some {m m' : Mem} (hk : Kept m m') {b : Nat} {blk : Block}
+    (hb : m.blocks[b]? = some blk) : m'.blocks[b]? = some blk :=
+  (hk b (Array.getElem?_eq_some_iff.mp hb).1).trans hb
 
 /-- A call that writes only in blocks made after `m` keeps `m`'s. -/
 theorem kept_call {m M M' : Mem} {rs : List (Ptr × Nat)} (h : Kept m M) (hu : UnchangedIn M M' rs)
     (hr : ∀ r ∈ rs, ∃ k o, r.1 = .obj k o ∧ m.blocks.size ≤ k) : Kept m M' := by
-  intro b blk hb
-  have hb' := h b blk hb
-  have hlt : b < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
+  intro b hlt
+  obtain ⟨blk, hb⟩ : ∃ blk, m.blocks[b]? = some blk := ⟨_, Array.getElem?_eq_getElem hlt⟩
+  rw [hb]
+  have hb' := kept_some h hb
   have hltM : b < M.blocks.size := (Array.getElem?_eq_some_iff.mp hb').1
   obtain ⟨blk', h1, h2, -, h4⟩ := hu.2.1 b hltM
   have hMb : M.blocks[b] = blk := by
@@ -109,22 +110,18 @@ theorem kept_call {m M M' : Mem} {rs : List (Ptr × Nat)} (h : Kept m M) (hu : U
     cases blk'; simp only at hd; subst hd; rfl
   rw [he]; rw [hMb] at h2; exact h2
 
-theorem kept_get {m m' : Mem} (hk : Kept m m') {b : Nat} (hb : b < m.blocks.size) :
-    m'.blocks[b]? = m.blocks[b]? := by
-  rw [Array.getElem?_eq_getElem hb]; exact hk b _ (Array.getElem?_eq_getElem hb)
-
 theorem accessOk_kept {m m' : Mem} (hk : Kept m m') {b : Nat} {off : Int} {n al : Nat} {w : Bool}
     (h : AccessOk m b off n al w) : AccessOk m' b off n al w := by
   unfold AccessOk at h ⊢
   split at h
-  · rename_i blk hb; rw [hk b blk hb]; exact h
+  · rename_i blk hb; rw [kept_some hk hb]; exact h
   · exact h.elim
 
 theorem addOk_kept {m m' : Mem} (hk : Kept m m') {b : Nat} {off : Int} {es : Nat} {i : Int}
     (h : AddOk m b off es i) : AddOk m' b off es i := by
   unfold AddOk at h ⊢
   split at h
-  · rename_i blk hb; rw [hk b blk hb]; exact h
+  · rename_i blk hb; rw [kept_some hk hb]; exact h
   · exact h.elim
 
 theorem add_kept {m m' m0 : Mem} (hk : Kept m m') {p q : Ptr} {es : Nat} {i : Int}
@@ -136,7 +133,7 @@ theorem blockOf_kept_of {m m' : Mem} (hk : Kept m m') {b : Nat} {off : Int} {n a
     {w : Bool} (ha : AccessOk m b off n al w) : blockOf m' b = blockOf m b := by
   unfold AccessOk at ha
   split at ha
-  · rename_i blk hb; rw [blockOf_eq hb, blockOf_eq (hk b blk hb)]
+  · rename_i blk hb; rw [blockOf_eq hb, blockOf_eq (kept_some hk hb)]
   · exact ha.elim
 
 theorem loadBytes_kept {m m' m0 : Mem} (hk : Kept m m') {b : Nat} {off : Int} {n al : Nat}
@@ -191,7 +188,7 @@ theorem loadBits_kept {m m' m0 : Mem} (hk : Kept m m') {b : Nat} {off : Int}
 
 theorem region_kept {m m' : Mem} (hk : Kept m m') {p : Ptr}
     {bs : List Aeneas.Std.U8} (h : Region m p bs) : Region m' p bs :=
-  region_frame h (fun _ hi => kept_get hk hi)
+  region_frame h (fun _ hi => hk _ hi)
 
 theorem isCStr_kept {m m' : Mem} (hk : Kept m m') {p : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsCStr m p s) : IsCStr m' p s :=
@@ -215,7 +212,7 @@ theorem blockOf_kept {m m' : Mem} (hk : Kept m m') {b : Nat} {o : Int}
   obtain ⟨b', o', blk, he, hb, -⟩ := hr
   simp only [Ptr.obj.injEq] at he
   obtain ⟨rfl, -⟩ := he
-  rw [blockOf_eq (hk _ _ hb)]
+  rw [blockOf_eq (kept_some hk hb)]
   rw [blockOf_eq hb] at h
   exact h
 
