@@ -3,14 +3,19 @@
 State: `misc/` 46 of 60 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"); `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 32 of 72, among them
-the dispatcher `stream_get_size` (through its callees' theorems) and
-`stream_file.c`'s `get_size` (a local handed to `fstat`). The open ones
-are mostly the functions that reach `s->fill_buffer`, `s->seek` or
-`s->write_buffer`, the backends that wrap another stream, copies into a
-buffer, and calls of the outside world that write the caller's memory,
-which the struct tier has no step for yet
-(`docs/equiv-report.md`, the `stream/` section). Callees a C function
+(`make equiv-stream`, outputs in `equiv/stream/`) 34 of 72, among them
+the dispatcher `stream_get_size` and the `get_size` of the two backends
+that wrap another stream (`stream_slice.c`, `stream_aes_ctr.c`), proved
+by induction over the chain of wrapping streams (the `chain` tier), and
+`stream_file.c`'s `get_size` (a local handed to `fstat`). 22 of the 38
+open ones are false as stated: the C call can resize the stream's
+buffer or free a stream, and every struct template claims that the call
+makes and frees no block. Most of the others need a step no tier has
+yet: a loop at the struct or the allocation tier, or facts carried
+across a call of the outside world that writes the caller's memory;
+the C model cannot run `stream_cb.c`'s callbacks, and `ring_copy` passes
+the simplifier's step cap (`docs/equiv-report.md`, "Why each open
+theorem is open"). Callees a C function
 takes as parameters get their emitted definitions or a contract
 ("Callees taken as parameters" there). The port reaches the world outside
 `stream/` through the trait `Host` (rmpv 20f5e7b); a theorem that takes
