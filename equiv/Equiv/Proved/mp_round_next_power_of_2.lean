@@ -7,7 +7,6 @@ import Equiv.Enum
 import Equiv.Struct
 import Equiv.StructFrame
 import Equiv.Contracts
-import Equiv.Alloc
 import Misc
 import MiscRec
 

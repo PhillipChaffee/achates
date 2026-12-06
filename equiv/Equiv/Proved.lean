@@ -17,7 +17,6 @@ import Equiv.Proved.bstr_endswith0
 import Equiv.Proved.bstr_startswith
 import Equiv.Proved.bstrcasecmp0
 import Equiv.Proved.bstrcmp0
-import Equiv.Proved.bstrdup0
 import Equiv.Proved.mp_isspace
 import Equiv.Proved.mp_tolower
 import Equiv.Proved.mp_isupper
@@ -35,7 +34,6 @@ import Equiv.Proved.mp_islower
 import Equiv.Proved.mp_natural_sort_cmp
 import Equiv.Proved.bstr_equals0
 import Equiv.Proved.bstr_equals
-import Equiv.Proved.bstrto0
 import Equiv.Proved.mp_path_is_absolute
 import Equiv.Proved.mp_is_url
 import Equiv.Proved.bstr_find0

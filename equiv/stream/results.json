@@ -3,13 +3,9 @@
     "c": "col_dup",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.col_dup",
-    "status": "generated",
-    "shape": "C string and talloc parent arguments, C string result",
-    "preconditions": [
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`src` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_src` and then a NUL",
-      "`s_src` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -19,17 +15,9 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "allocation: the C side loops, and the allocation tier has no loop rule",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s_src : Aeneas.Std.Slice Aeneas.Std.U8\n  h_src_small : (↑s_src).length < allocBound\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_src 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 891,
-        "seconds": 2.2,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
-      }
-    ],
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
     "cached": false
   },
   {
@@ -114,7 +102,7 @@
     "c": "mp_icy_new",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_new",
-    "status": "no template yet: result `ptr<struct mp_icy>` ↔ `network.MpIcy`",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -153,8 +141,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 59514,
-        "seconds": 4.8,
+        "heartbeats": 55432,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -199,8 +187,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7274,
-        "seconds": 2.6,
+        "heartbeats": 5728,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -326,7 +314,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.3,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -423,7 +411,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.1,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -433,14 +421,9 @@
     "c": "bstrto0",
     "file": "../.mpv/misc/bstr.h",
     "rust": "rmpv_stream.rmpv_misc.bstr.bstrto0",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
-      "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -450,30 +433,18 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "the allocation tier's script does not apply: tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown",
-    "first_error": "tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  h_str_small : (↑s_str).length < allocBound\n  left✝² : str.bytes.size = 16\n  left✝¹ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  h_len : (↑s_str).length < 18446744073709551616\n  x✝¹ : ℕ\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 9630,
-        "seconds": 2.8,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown"
-      }
-    ],
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
     "cached": false
   },
   {
     "c": "bstrdup0",
     "file": "../.mpv/misc/bstr.h",
     "rust": "rmpv_stream.rmpv_misc.bstr.bstrdup0",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, C string result",
-    "preconditions": [
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
-      "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -482,18 +453,10 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "transport",
+    "proved": null,
     "open_reason": null,
     "first_error": null,
-    "tries": [
-      {
-        "tier": 8,
-        "budget": 1000000,
-        "heartbeats": 71,
-        "seconds": 2.1,
-        "result": "proved"
-      }
-    ],
+    "tries": [],
     "cached": false
   },
   {
@@ -516,7 +479,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 36416,
-        "seconds": 4.9,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -554,13 +517,9 @@
     "c": "mp_url_unescape",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.mp_url_unescape",
-    "status": "generated",
-    "shape": "C string and talloc parent arguments, C string result",
-    "preconditions": [
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`url` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_url` and then a NUL",
-      "`s_url` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -570,24 +529,16 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "allocation: the C side loops, and the allocation tier has no loop rule",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_url_small : (↑s_url).length < allocBound\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_url 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 5554,
-        "seconds": 2.4,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
-      }
-    ],
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
     "cached": false
   },
   {
     "c": "mp_url_escape",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.mp_url_escape",
-    "status": "no template yet: argument `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -643,8 +594,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 174039,
-        "seconds": 10.1,
+        "heartbeats": 174038,
+        "seconds": 10.2,
         "result": "proved"
       }
     ],
@@ -670,13 +621,13 @@
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nlen pos : Achates.I32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nleft✝⁴⁴ : 0 ≤ Achates.SInt.toInt len\nright✝⁴⁴ : Achates.SInt.toInt len ≤ ↑s_dst.length\nw✝⁵ : Achates.Ptr\nright✝⁴³ : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_s.effective_url)\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nlen pos : Achates.I32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nleft✝⁴⁴ : 0 ≤ Achates.SInt.toInt len\nright✝⁴⁴ : Achates.SInt.toInt len ≤ ↑s_dst.length\nw✝⁵ : Achates.Ptr\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1054660,
-        "seconds": 53.2,
+        "heartbeats": 3952551,
+        "seconds": 195.1,
         "result": "unsolved goals"
       }
     ],
@@ -706,15 +657,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1474933,
-        "seconds": 48.7,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 4003526,
+        "seconds": 180.3,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": false
@@ -842,13 +793,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nlen : Achates.I32\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nlen : Achates.I32\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1543445,
-        "seconds": 80.8,
+        "heartbeats": 2249029,
+        "seconds": 152.7,
         "result": "unsolved goals"
       }
     ],
@@ -896,14 +847,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\ncase isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nforward : Achates.I32\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 110210,
-        "seconds": 19.8,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1888832,
+        "seconds": 115.5,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -953,14 +904,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nbuf_size : Achates.I32\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 107079,
-        "seconds": 16.3,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 2534836,
+        "seconds": 166.9,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1007,14 +958,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\ninst✝⁹ : Stream.Ext.mp_cancel_get_fd\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 106638,
-        "seconds": 17.2,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1156262,
+        "seconds": 75.0,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1064,14 +1015,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_mem : Aeneas.Std.Slice Aeneas.Std.U8\ntotal : Achates.I32\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 107108,
-        "seconds": 18.8,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1295383,
+        "seconds": 78.6,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1118,14 +1069,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nforward_size : Achates.I32\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 110183,
-        "seconds": 20.3,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1101176,
+        "seconds": 61.0,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1175,14 +1126,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nbuf_size : Achates.I32\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 110559,
-        "seconds": 18.5,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1190746,
+        "seconds": 67.7,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1226,15 +1177,15 @@
       "Stream.Stream.Stream_lavf_c.fill_buffer"
     ],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nlen : Achates.I32\ninst✝¹¹ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3989127,
-        "seconds": 211.8,
-        "result": "unsolved goals"
+        "heartbeats": 4004058,
+        "seconds": 283.4,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": false
@@ -1281,14 +1232,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nlen : Achates.I64\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 110227,
-        "seconds": 19.4,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1110071,
+        "seconds": 60.3,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1318,14 +1269,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ninst✝ : Stream.Ext.mp_msg\ncontract_mp_msg : Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1477555,
-        "seconds": 50.0,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 869300,
+        "seconds": 49.5,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1355,14 +1306,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ninst✝ : Stream.Ext.mp_msg\ncontract_mp_msg : Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1477927,
-        "seconds": 50.6,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 870795,
+        "seconds": 46.7,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1410,15 +1361,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\ninst✝¹⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\ninst✝⁸ : Stream.Ext.Stream_Stream_concat_c_seek\ninst✝⁷ : Stream.Ext.fstat\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4003233,
-        "seconds": 76.0,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 1256039,
+        "seconds": 74.8,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1482,14 +1433,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\npos : Achates.I64\ninst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\ninst✝¹⁷ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 178796,
-        "seconds": 27.6,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1560576,
+        "seconds": 108.8,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -1558,8 +1509,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 178163,
-        "seconds": 25.1,
+        "heartbeats": 127163,
+        "seconds": 13.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1616,8 +1567,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4003972,
-        "seconds": 303.3,
+        "heartbeats": 4004041,
+        "seconds": 310.2,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1708,8 +1659,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 176925,
-        "seconds": 24.8,
+        "heartbeats": 124457,
+        "seconds": 14.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1719,7 +1670,7 @@
     "c": "stream_read_complete",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_complete",
-    "status": "no template yet: result `struct bstr` ↔ `Option (alloc.vec.Vec Std.U8)`",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1866,7 +1817,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.1,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -1924,8 +1875,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 18632,
-        "seconds": 3.5,
+        "heartbeats": 18902,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
@@ -2047,14 +1998,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\ninst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\ninst✝¹⁷ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 178884,
-        "seconds": 26.4,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1598983,
+        "seconds": 105.8,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -2092,8 +2043,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 556611,
-        "seconds": 32.2,
+        "heartbeats": 480647,
+        "seconds": 31.7,
         "result": "unsolved goals"
       }
     ],
@@ -2133,8 +2084,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 272047,
-        "seconds": 22.3,
+        "heartbeats": 299903,
+        "seconds": 24.7,
         "result": "unsolved goals"
       }
     ],
@@ -2241,8 +2192,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 316939,
-        "seconds": 29.7,
+        "heartbeats": 193155,
+        "seconds": 13.8,
         "result": "proved"
       }
     ],
@@ -2273,8 +2224,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 420939,
-        "seconds": 28.6,
+        "heartbeats": 316650,
+        "seconds": 23.3,
         "result": "unsolved goals"
       }
     ],
@@ -2302,8 +2253,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 537965,
-        "seconds": 30.3,
+        "heartbeats": 318416,
+        "seconds": 21.5,
         "result": "unsolved goals"
       }
     ],
@@ -2331,8 +2282,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 904927,
-        "seconds": 46.5,
+        "heartbeats": 457926,
+        "seconds": 28.2,
         "result": "unsolved goals"
       }
     ],
@@ -2444,8 +2395,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 237603,
-        "seconds": 29.5,
+        "heartbeats": 189497,
+        "seconds": 20.3,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2510,14 +2461,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\ninst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\ninst✝¹⁷ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 181923,
-        "seconds": 25.7,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1648058,
+        "seconds": 121.4,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -2544,8 +2495,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 36472,
-        "seconds": 4.3,
+        "heartbeats": 36626,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
@@ -2585,8 +2536,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 317467,
-        "seconds": 22.1,
+        "heartbeats": 359146,
+        "seconds": 26.8,
         "result": "unsolved goals"
       }
     ],
@@ -2612,7 +2563,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 106998,
-        "seconds": 7.1,
+        "seconds": 6.8,
         "result": "proved"
       }
     ],
@@ -2682,8 +2633,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 316741,
-        "seconds": 30.0,
+        "heartbeats": 192957,
+        "seconds": 13.1,
         "result": "proved"
       }
     ],
@@ -2713,8 +2664,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2546761,
-        "seconds": 98.4,
+        "heartbeats": 267676,
+        "seconds": 16.3,
         "result": "unsolved goals"
       }
     ],
@@ -2748,13 +2699,13 @@
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nmax_len : Achates.I32\ninst✝⁵ : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\ninst✝⁴ : Stream.Ext.mp_cancel_get_fd\n",
+    "first_error": "unsolved goals\ncase isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nmax_len : Achates.I32\ninst✝⁵ : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1034106,
-        "seconds": 48.9,
+        "heartbeats": 1248932,
+        "seconds": 66.8,
         "result": "unsolved goals"
       }
     ],
@@ -2787,8 +2738,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 42185,
-        "seconds": 6.6,
+        "heartbeats": 42369,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
@@ -2818,8 +2769,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 67373,
-        "seconds": 6.0,
+        "heartbeats": 58558,
+        "seconds": 6.1,
         "result": "proved"
       }
     ],
@@ -2849,8 +2800,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 55858,
-        "seconds": 5.9,
+        "heartbeats": 57446,
+        "seconds": 6.8,
         "result": "proved"
       }
     ],
@@ -2860,78 +2811,42 @@
     "c": "mp_file_url_to_filename",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.mp_file_url_to_filename",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, optional C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`url` (`struct bstr`) is a view of `s_url`: its start is an object pointer to live memory holding those bytes",
-      "`s_url` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [
-      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
-    ],
-    "linked": [
-      "Misc.Misc.Bstr_c.bstrcasecmp",
-      "Misc.Misc.Path_utils_c.mp_split_proto"
-    ],
+    "contracts": [],
+    "linked": [],
     "proved": null,
-    "open_reason": "allocation: the C side loops, and the allocation tier has no loop rule",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 49006,
-        "seconds": 5.7,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
-      }
-    ],
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
     "cached": false
   },
   {
     "c": "mp_file_get_path",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.mp_file_get_path",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, optional C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`url` (`struct bstr`) is a view of `s_url`: its start is an object pointer to live memory holding those bytes",
-      "`s_url` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [
-      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
-    ],
-    "linked": [
-      "Misc.Misc.Bstr_c.bstrcasecmp",
-      "Misc.Misc.Path_utils_c.mp_split_proto"
-    ],
+    "contracts": [],
+    "linked": [],
     "proved": null,
-    "open_reason": "allocation: the C side loops, and the allocation tier has no loop rule",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 49328,
-        "seconds": 5.5,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
-      }
-    ],
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
     "cached": false
   },
   {
@@ -2956,7 +2871,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 41569,
-        "seconds": 4.2,
+        "seconds": 4.5,
         "result": "unsolved goals"
       }
     ],
@@ -3012,8 +2927,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4020041,
-        "seconds": 232.4,
+        "heartbeats": 4022095,
+        "seconds": 223.1,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -3061,8 +2976,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 79576,
-        "seconds": 7.5,
+        "heartbeats": 63281,
+        "seconds": 6.2,
         "result": "proved"
       }
     ],
@@ -3092,8 +3007,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 40582,
-        "seconds": 4.8,
+        "heartbeats": 40800,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -3123,8 +3038,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 41248,
-        "seconds": 5.4,
+        "heartbeats": 39926,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
@@ -3241,14 +3156,9 @@
     "c": "normalize_url",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.normalize_url",
-    "status": "generated",
-    "shape": "C string and talloc parent arguments, C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`ta_parent` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`filename` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_filename` and then a NUL",
-      "`s_filename` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3256,22 +3166,11 @@
     "adjacency": true,
     "rust_axioms": [],
     "contracts": [],
-    "linked": [
-      "Misc.Misc.Bstr_c.bstrcmp",
-      "Misc.Misc.Path_utils_c.mp_split_proto"
-    ],
+    "linked": [],
     "proved": null,
-    "open_reason": "allocation: the C side loops, and the allocation tier has no loop rule",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 49309,
-        "seconds": 5.6,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
-      }
-    ],
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
     "cached": false
   },
   {
@@ -3439,14 +3338,9 @@
     "c": "bstrdup",
     "file": "../.mpv/misc/bstr.h",
     "rust": "rmpv_stream.rmpv_misc.bstr.bstrdup",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, allocated bstr result",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
-      "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3455,18 +3349,10 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "alloc",
+    "proved": null,
     "open_reason": null,
     "first_error": null,
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 52050,
-        "seconds": 5.4,
-        "result": "proved"
-      }
-    ],
+    "tries": [],
     "cached": false
   },
   {
@@ -3492,8 +3378,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 316360,
-        "seconds": 27.3,
+        "heartbeats": 192610,
+        "seconds": 13.1,
         "result": "proved"
       }
     ],
@@ -3522,8 +3408,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 316751,
-        "seconds": 28.8,
+        "heartbeats": 192955,
+        "seconds": 13.8,
         "result": "proved"
       }
     ],
@@ -3551,8 +3437,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 30358,
-        "seconds": 4.1,
+        "heartbeats": 30479,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -3603,14 +3489,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\ncase isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nlen : Achates.I32\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 107347,
-        "seconds": 19.0,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 2474594,
+        "seconds": 152.3,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -3674,14 +3560,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\ninst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\ninst✝¹⁷ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 181915,
-        "seconds": 26.5,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 1704585,
+        "seconds": 115.6,
+        "result": "unsolved goals"
       }
     ],
     "cached": false
@@ -3719,8 +3605,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 618777,
-        "seconds": 36.7,
+        "heartbeats": 623821,
+        "seconds": 38.2,
         "result": "unsolved goals"
       }
     ],
@@ -3760,8 +3646,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 276699,
-        "seconds": 21.2,
+        "heartbeats": 301910,
+        "seconds": 24.8,
         "result": "unsolved goals"
       }
     ],
@@ -3828,16 +3714,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4007209,
-        "seconds": 220.9,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 1975227,
+        "seconds": 107.3,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -3864,7 +3750,7 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 30389,
+        "heartbeats": 30508,
         "seconds": 4.0,
         "result": "proved"
       }
@@ -3893,8 +3779,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 36960,
-        "seconds": 5.0,
+        "heartbeats": 37105,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],

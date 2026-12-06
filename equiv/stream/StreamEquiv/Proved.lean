@@ -3,7 +3,6 @@ import StreamEquiv.Proved.mp_icy_active
 import StreamEquiv.Proved.bstr0
 import StreamEquiv.Proved.bstr_cut
 import StreamEquiv.Proved.bstrcasecmp0
-import StreamEquiv.Proved.bstrdup0
 import StreamEquiv.Proved.hex2dec
 import StreamEquiv.Proved.check_origin
 import StreamEquiv.Proved.bstr_startswith0
@@ -21,10 +20,10 @@ import StreamEquiv.Proved.stream_lavf_get_size
 import StreamEquiv.Proved.close_f
 import StreamEquiv.Proved.bstr_equals0
 import StreamEquiv.Proved.bstr_equals
-import StreamEquiv.Proved.bstrdup
 import StreamEquiv.Proved.mf_stream_open
 import StreamEquiv.Proved.open_mpv
 import StreamEquiv.Proved.open_s
+import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.bs_get_size
 

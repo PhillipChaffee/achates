@@ -23,8 +23,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 247401,
-        "seconds": 16.7,
+        "heartbeats": 247602,
+        "seconds": 18.4,
         "result": "proved"
       }
     ],
@@ -54,8 +54,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 526510,
-        "seconds": 31.0,
+        "heartbeats": 527379,
+        "seconds": 30.4,
         "result": "proved"
       }
     ],
@@ -82,8 +82,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 37503,
-        "seconds": 4.3,
+        "heartbeats": 37534,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
@@ -129,8 +129,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 129318,
-        "seconds": 9.6,
+        "heartbeats": 129407,
+        "seconds": 9.4,
         "result": "proved"
       }
     ],
@@ -158,8 +158,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 129451,
-        "seconds": 9.9,
+        "heartbeats": 129539,
+        "seconds": 10.3,
         "result": "proved"
       }
     ],
@@ -189,8 +189,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 546377,
-        "seconds": 37.5,
+        "heartbeats": 546551,
+        "seconds": 35.8,
         "result": "proved"
       }
     ],
@@ -217,8 +217,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 356264,
-        "seconds": 24.1,
+        "heartbeats": 356394,
+        "seconds": 23.7,
         "result": "proved"
       }
     ],
@@ -245,8 +245,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 953718,
-        "seconds": 60.7,
+        "heartbeats": 953999,
+        "seconds": 58.5,
         "result": "proved"
       }
     ],
@@ -311,7 +311,7 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316740,
+        "heartbeats": 316772,
         "seconds": 23.2,
         "result": "proved"
       }
@@ -396,8 +396,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 722675,
-        "seconds": 68.3,
+        "heartbeats": 723178,
+        "seconds": 64.9,
         "result": "proved"
       }
     ],
@@ -502,7 +502,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 66281,
-        "seconds": 7.3,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -583,7 +583,7 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 12131,
+        "heartbeats": 12136,
         "seconds": 2.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
@@ -615,7 +615,7 @@
     "c": "resize_append",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.resize_append",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -636,7 +636,7 @@
     "c": "bstr_xappend",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_xappend",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -719,8 +719,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 878105,
-        "seconds": 56.3,
+        "heartbeats": 878514,
+        "seconds": 51.6,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -750,8 +750,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 760347,
-        "seconds": 47.1,
+        "heartbeats": 760844,
+        "seconds": 45.8,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -777,7 +777,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37361,
-        "seconds": 5.1,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
@@ -787,7 +787,7 @@
     "c": "bstr_decode_hex",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_hex",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -865,8 +865,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 6471,
-        "seconds": 2.5,
+        "heartbeats": 6480,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -893,7 +893,7 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196696,
+        "heartbeats": 196813,
         "seconds": 15.2,
         "result": "proved"
       }
@@ -924,8 +924,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52949,
-        "seconds": 6.2,
+        "heartbeats": 52979,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -955,8 +955,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82108,
-        "seconds": 7.9,
+        "heartbeats": 82150,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
@@ -986,8 +986,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 30519,
-        "seconds": 4.3,
+        "heartbeats": 30546,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -1017,8 +1017,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 552664,
-        "seconds": 33.1,
+        "heartbeats": 553625,
+        "seconds": 32.1,
         "result": "proved"
       }
     ],
@@ -1048,8 +1048,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324060,
-        "seconds": 21.1,
+        "heartbeats": 324335,
+        "seconds": 22.9,
         "result": "proved"
       }
     ],
@@ -1059,13 +1059,9 @@
     "c": "bstrdup0",
     "file": "../.mpv/misc/bstr.h",
     "rust": "rmpv_misc.bstr.bstrdup0",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, C string result",
-    "preconditions": [
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
-      "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -1074,18 +1070,10 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "alloc",
+    "proved": null,
     "open_reason": null,
     "first_error": null,
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 6029,
-        "seconds": 2.7,
-        "result": "proved"
-      }
-    ],
+    "tries": [],
     "cached": false
   },
   {
@@ -1108,7 +1096,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 21839,
-        "seconds": 3.7,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
@@ -1134,7 +1122,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 52811,
-        "seconds": 5.6,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -1160,7 +1148,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16637,
-        "seconds": 3.7,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
@@ -1209,7 +1197,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 148114,
-        "seconds": 24.4,
+        "seconds": 23.0,
         "result": "proved"
       }
     ],
@@ -1239,8 +1227,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1017665,
-        "seconds": 74.3,
+        "heartbeats": 1017957,
+        "seconds": 73.0,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -1250,12 +1238,9 @@
     "c": "ms_bom_guess",
     "file": "../.mpv/misc/charset_conv.c",
     "rust": "rmpv_misc.charset_conv.ms_bom_guess",
-    "status": "generated",
-    "shape": "bstr arguments, optional C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Misc.Statics.init` leaves them",
-      "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes"
-    ],
+    "status": "no template yet: result `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -1264,17 +1249,9 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  buf : Achates.Agg\n  s_buf : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : buf.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr buf 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 buf 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_buf).length)\n  right✝ : Region m w✝ ↑s_buf\n  h_len : (↑s_buf).length < 18446744073709551616\n  x✝¹ : ℕ\n",
-    "tries": [
-      {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 4541,
-        "seconds": 2.5,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
-      }
-    ],
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
     "cached": false
   },
   {
@@ -1342,8 +1319,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 55234,
-        "seconds": 5.6,
+        "heartbeats": 55289,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
@@ -1370,8 +1347,8 @@
       {
         "tier": 4,
         "budget": 8000000,
-        "heartbeats": 189115,
-        "seconds": 25.7,
+        "heartbeats": 189116,
+        "seconds": 25.3,
         "result": "proved"
       }
     ],
@@ -1398,8 +1375,8 @@
       {
         "tier": 4,
         "budget": 8000000,
-        "heartbeats": 62330,
-        "seconds": 7.8,
+        "heartbeats": 62329,
+        "seconds": 7.7,
         "result": "proved"
       }
     ],
@@ -1425,7 +1402,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 365,
-        "seconds": 2.3,
+        "seconds": 1.9,
         "result": "proved"
       }
     ],
@@ -1451,7 +1428,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 726,
-        "seconds": 2.6,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -1478,8 +1455,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130764,
-        "seconds": 9.6,
+        "heartbeats": 130850,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
@@ -2083,7 +2060,7 @@
     "c": "read_id",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_id",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2308,7 +2285,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37232,
-        "seconds": 5.2,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -2360,7 +2337,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16798,
-        "seconds": 3.6,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -2386,7 +2363,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16348,
-        "seconds": 3.6,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
@@ -2436,8 +2413,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 76018,
-        "seconds": 5.4,
+        "heartbeats": 76053,
+        "seconds": 5.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2524,7 +2501,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1673255,
-        "seconds": 88.4,
+        "seconds": 91.7,
         "result": "proved"
       }
     ],
@@ -2823,8 +2800,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154445,
-        "seconds": 64.3,
+        "heartbeats": 1155514,
+        "seconds": 61.4,
         "result": "proved"
       }
     ],
@@ -2854,8 +2831,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 853893,
-        "seconds": 51.2,
+        "heartbeats": 854611,
+        "seconds": 47.8,
         "result": "proved"
       }
     ],
@@ -2865,14 +2842,9 @@
     "c": "bstrto0",
     "file": "../.mpv/misc/bstr.h",
     "rust": "rmpv_misc.bstr.bstrto0",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Misc.Statics.init` leaves them",
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
-      "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -2881,18 +2853,10 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": "alloc",
+    "proved": null,
     "open_reason": null,
     "first_error": null,
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 14533,
-        "seconds": 2.9,
-        "result": "proved"
-      }
-    ],
+    "tries": [],
     "cached": false
   },
   {
@@ -2972,7 +2936,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 31573,
-        "seconds": 5.6,
+        "seconds": 4.8,
         "result": "unsolved goals"
       }
     ],
@@ -3054,8 +3018,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 85672,
-        "seconds": 14.2,
+        "heartbeats": 85699,
+        "seconds": 16.7,
         "result": "proved"
       }
     ],
@@ -3206,8 +3170,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1826379,
-        "seconds": 152.2,
+        "heartbeats": 1826874,
+        "seconds": 151.6,
         "result": "proved"
       }
     ],
@@ -3278,8 +3242,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 563292,
-        "seconds": 37.8,
+        "heartbeats": 563470,
+        "seconds": 36.0,
         "result": "proved"
       }
     ],
@@ -3305,7 +3269,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39872,
-        "seconds": 4.5,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -3896,7 +3860,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 19373,
-        "seconds": 3.3,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -3921,8 +3885,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 615028,
-        "seconds": 34.6,
+        "heartbeats": 615020,
+        "seconds": 34.1,
         "result": "proved"
       }
     ],

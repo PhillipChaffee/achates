@@ -10,7 +10,6 @@ import Equiv.Enum
 import Equiv.Struct
 import Equiv.StructFrame
 import Equiv.Contracts
-import Equiv.Alloc
 import Misc
 import MiscRec
 import Stream
@@ -27,50 +26,6 @@ set_option linter.unusedVariables false
 set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
-
-/- First error of alloc:
-tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  talloc_ctx : Achates.Ptr
-  h_talloc_ctx : TallocParent m talloc_ctx
-  s_src : Aeneas.Std.Slice Aeneas.Std.U8
-  h_src_small : (↑s_src).length < allocBound
-  w✝² : ℕ
-  w✝¹ : ℤ
-  w✝ : Aeneas.Std.Slice Aeneas.Std.U8
-  h_len✝¹ : rmpv_misc.clib.strlen_loop s_src 0#usize = Aeneas.Std.Result.ok w✝.len
-  h_cut✝ :
-    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Cookies_c.col_dup` and `rmpv_stream.cookies.col_dup`. Shape: C string and talloc parent arguments, C string result. -/
-theorem col_dup (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.IsCStr m src s_src) (h_src_small : s_src.length < Equiv.allocBound) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)
-      (fun fuel => Stream.Stream.Cookies_c.col_dup fuel talloc_ctx src) m
-      (rmpv_stream.cookies.col_dup s_src) := by
-  equiv_alloc [Stream.Stream.Cookies_c.col_dup, rmpv_stream.cookies.above_31, rmpv_stream.cookies.col_dup, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strndup]
-
-/- First error of alloc:
-tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady Stream.Statics.init m
-  talloc_ctx : Achates.Ptr
-  h_talloc_ctx : TallocParent m talloc_ctx
-  str : Achates.Agg
-  s_str : Aeneas.Std.Slice Aeneas.Std.U8
-  h_str_small : (↑s_str).length < allocBound
-  left✝² : str.bytes.size = 16
-  left✝¹ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)
-  h_len : (↑s_str).length < 18446744073709551616
-  x✝¹ : ℕ
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Misc.Bstr_h.bstrto0` and `rmpv_stream.rmpv_misc.bstr.bstrto0`. Shape: bstr and talloc parent arguments, C string result. -/
-theorem bstrto0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (h_str_small : s_str.length < Equiv.allocBound) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)
-      (fun fuel => Stream.Misc.Bstr_h.bstrto0 fuel talloc_ctx str) m
-      (rmpv_stream.rmpv_misc.bstr.bstrto0 s_str) := by
-  equiv_alloc [Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_57, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.strndup]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
@@ -94,30 +49,9 @@ theorem mp_url_unescape_inplace (m : Achates.Mem) (url : Achates.Ptr) (s_url : A
       (rmpv_stream.stream.mp_url_unescape_inplace s_url) := by
   equiv_tier2 [Stream.Stream.Stream_c.hex2dec, Stream.Stream.Stream_c.mp_url_unescape_inplace, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.stream.hex2dec, rmpv_stream.stream.mp_url_unescape_inplace, rmpv_stream.stream.url_put]
 
-/- First error of alloc:
-tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  talloc_ctx : Achates.Ptr
-  h_talloc_ctx : TallocParent m talloc_ctx
-  s_url : Aeneas.Std.Slice Aeneas.Std.U8
-  h_url_small : (↑s_url).length < allocBound
-  w✝² : ℕ
-  w✝¹ : ℤ
-  w✝ : Aeneas.Std.Slice Aeneas.Std.U8
-  h_len✝¹ : rmpv_misc.clib.strlen_loop s_url 0#usize = Aeneas.Std.Result.ok w✝.len
-  h_cut✝ :
-    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Stream_c.mp_url_unescape` and `rmpv_stream.stream.mp_url_unescape`. Shape: C string and talloc parent arguments, C string result. -/
-theorem mp_url_unescape (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)
-      (fun fuel => Stream.Stream.Stream_c.mp_url_unescape fuel talloc_ctx url) m
-      (rmpv_stream.stream.mp_url_unescape s_url) := by
-  equiv_alloc [Stream.Stream.Stream_c.hex2dec, Stream.Stream.Stream_c.mp_url_unescape, Stream.Stream.Stream_c.mp_url_unescape_inplace, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.stream.cstr_prefix, rmpv_stream.stream.hex2dec, rmpv_stream.stream.mp_url_unescape, rmpv_stream.stream.mp_url_unescape_inplace, rmpv_stream.stream.url_put]
-
 /- First error of struct:
 unsolved goals
+case isTrue.isTrue
 m : Achates.Mem
 h_statics : StaticsReady Stream.Statics.init m
 v_s : rmpv_stream.stream_h.Stream
@@ -128,7 +62,6 @@ x✝ : 0 ≤ x✝¹
 left✝⁴⁴ : 0 ≤ Achates.SInt.toInt len
 right✝⁴⁴ : Achates.SInt.toInt len ≤ ↑s_dst.length
 w✝⁵ : Achates.Ptr
-right✝⁴³ : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_s.effective_url)
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.ring_copy` and `rmpv_stream.stream.ring_copy`. Shape: buffer and scalar and struct pointer arguments, scalar result, buffer given back. -/
@@ -139,7 +72,11 @@ theorem ring_copy (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Stati
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Stream.Stream_c.ring_copy, rmpv_stream.stream.ring_copy, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_resize_buffer` and `rmpv_stream.stream.stream_resize_buffer`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -154,6 +91,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
 
 /- First error of struct:
 unsolved goals
+case isTrue.isTrue
 H : Type
 inst : rmpv_stream.host.Host H
 h : H
@@ -164,7 +102,6 @@ s_buf : Aeneas.Std.Slice Aeneas.Std.U8
 len : Achates.I32
 inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
 inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
-inst✝¹⁰ : Stream.Ext.fstat
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_read_unbuffered` and `rmpv_stream.stream.stream_read_unbuffered`. Shape: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back.
@@ -190,7 +127,18 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+case isTrue
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+forward : Achates.I32
+inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
+inst✝¹⁰ : Stream.Ext.fstat
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_read_more` and `rmpv_stream.stream.stream_read_more`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -216,7 +164,18 @@ theorem stream_read_more (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+case isTrue.isTrue
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+s_buf : Aeneas.Std.Slice Aeneas.Std.U8
+buf_size : Achates.I32
+inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_read_partial` and `rmpv_stream.stream.stream_read_partial`. Shape: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back.
@@ -242,7 +201,18 @@ theorem stream_read_partial (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
+inst✝¹⁰ : Stream.Ext.fstat
+contract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat
+inst✝⁹ : Stream.Ext.mp_cancel_get_fd
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_read_char_fallback` and `rmpv_stream.stream.stream_read_char_fallback`. Shape: struct pointer arguments and the outside world, scalar result, struct given back.
@@ -268,7 +238,18 @@ theorem stream_read_char_fallback (H : Type) (inst : rmpv_stream.host.Host H) (h
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_char_fallback, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_read_char_fallback, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_EOF, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+s_mem : Aeneas.Std.Slice Aeneas.Std.U8
+total : Achates.I32
+inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
+inst✝¹⁰ : Stream.Ext.fstat
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_read` and `rmpv_stream.stream.stream_read`. Shape: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back.
@@ -294,7 +275,18 @@ theorem stream_read (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Ach
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_read, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+forward_size : Achates.I32
+inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
+inst✝¹⁰ : Stream.Ext.fstat
+contract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_peek` and `rmpv_stream.stream.stream_peek`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -320,7 +312,18 @@ theorem stream_peek (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Ach
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_peek, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_peek, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+s_buf : Aeneas.Std.Slice Aeneas.Std.U8
+buf_size : Achates.I32
+inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
+inst✝¹⁰ : Stream.Ext.fstat
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_read_peek` and `rmpv_stream.stream.stream_read_peek`. Shape: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back.
@@ -346,18 +349,11 @@ theorem stream_read_peek (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_peek, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_peek, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_peek, rmpv_stream.stream.stream_read_peek, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-unsolved goals
-case h_1
-H : Type
-inst : rmpv_stream.host.Host H
-h : H
-m : Achates.Mem
-h_statics : StaticsReady Stream.Statics.init m
-v_s : rmpv_stream.stream_h.Stream
-s_buf : Aeneas.Std.Slice Aeneas.Std.U8
-len : Achates.I32
-inst✝¹¹ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
-inst✝¹⁰ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
+(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_write_buffer` and `rmpv_stream.stream.stream_write_buffer`. Shape: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -382,7 +378,18 @@ theorem stream_write_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_c.stream_write_buffer, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.backend.call_write_buffer, rmpv_stream.backend.has_write_buffer, rmpv_stream.stream.stream_write_buffer, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.write_buffer, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+len : Achates.I64
+inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
+inst✝¹⁰ : Stream.Ext.fstat
+contract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_skip_read` and `rmpv_stream.stream.stream_skip_read`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -408,7 +415,18 @@ theorem stream_skip_read (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+inst✝ : Stream.Ext.mp_msg
+contract_mp_msg : Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg
+x✝¹ : ℕ
+x✝ : 0 ≤ x✝¹
+w✝⁵ : Achates.Ptr
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_drop_buffers` and `rmpv_stream.stream.stream_drop_buffers`. Shape: struct pointer arguments and the outside world, no result, struct given back.
@@ -422,7 +440,18 @@ theorem stream_drop_buffers (H : Type) (inst : rmpv_stream.host.Host H) (h : H) 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_h.stream_tell, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+inst✝ : Stream.Ext.mp_msg
+contract_mp_msg : Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg
+x✝¹ : ℕ
+x✝ : 0 ≤ x✝¹
+w✝⁵ : Achates.Ptr
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_rebase_position` and `rmpv_stream.stream.stream_rebase_position`. Shape: struct pointer arguments and the outside world, no result, struct given back.
@@ -436,11 +465,18 @@ theorem stream_rebase_position (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_rebase_position, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_h.stream_tell, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_rebase_position, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+newpos : Achates.I64
+inst✝¹⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size
+inst✝⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_seek
+inst✝⁸ : Stream.Ext.Stream_Stream_concat_c_seek
+inst✝⁷ : Stream.Ext.fstat
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_seek_unbuffered` and `rmpv_stream.stream.stream_seek_unbuffered`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -464,7 +500,18 @@ theorem stream_seek_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+pos : Achates.I64
+inst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size
+inst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek
+inst✝¹⁷ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_c.stream_seek` and `rmpv_stream.stream.stream_seek`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -587,7 +634,18 @@ theorem stream_skip_bom (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m :
   equiv_struct [Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstr_startswith, Stream.Misc.Bstr_h.bstr_startswith0, Stream.Statics.g_Stream_Stream_c_bom, Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_peek, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_peek, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_skip, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_bom, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstr_startswith0, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.BOM, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_peek, rmpv_stream.stream.stream_read_peek, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_seek_skip, rmpv_stream.stream.stream_skip_bom, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+newpos : Achates.I64
+inst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size
+inst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek
+inst✝¹⁷ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_aes_ctr_c.seek` and `rmpv_stream.stream_aes_ctr.seek`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -779,7 +837,18 @@ theorem stream_concat_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+newpos : Achates.I64
+inst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size
+inst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek
+inst✝¹⁷ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_concat_c.seek` and `rmpv_stream.stream_concat.seek`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -868,6 +937,7 @@ theorem stream_file_get_size (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
 
 /- First error of struct:
 unsolved goals
+case isTrue
 H : Type
 inst : rmpv_stream.host.Host H
 h : H
@@ -878,7 +948,6 @@ s_buffer : Aeneas.Std.Slice Aeneas.Std.U8
 max_len : Achates.I32
 inst✝⁵ : Stream.Ext.fstat
 contract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat
-inst✝⁴ : Stream.Ext.mp_cancel_get_fd
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_file_c.fill_buffer` and `rmpv_stream.stream_file.fill_buffer`. Shape: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back.
@@ -894,34 +963,6 @@ theorem stream_file_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h :
       (fun fuel => Stream.Stream.Stream_file_c.fill_buffer fuel s buffer max_len) m
       (rmpv_stream.stream_file.fill_buffer inst h v_s s_buffer (Equiv.i32 max_len)) := by
   equiv_struct [Stream.Statics.str_223, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, rmpv_stream.msg.MSGL_WARN, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.warn_grew, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_file, Equiv.StreamGen.Rel_priv_stream_file, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
-
-/- First error of alloc:
-`simp` failed: maximum number of steps exceeded
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Stream_file_c.mp_file_url_to_filename` and `rmpv_stream.stream_file.mp_file_url_to_filename`. Shape: bstr and talloc parent arguments, optional C string result.
-Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstrcasecmp`, `Misc.Misc.Path_utils_c.mp_split_proto`.
-Assumed, each a hypothesis `contract_..`:
-* `strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
-theorem mp_file_url_to_filename (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Agg) (s_url : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_url : Equiv.IsBstr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) [Misc.Ext.strncasecmp] (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OptCStr m' r (y.map (·.val)))
-      (fun fuel => @Stream.Stream.Stream_file_c.mp_file_url_to_filename ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ ⟨Misc.Misc.Path_utils_c.mp_split_proto fuel⟩ fuel talloc_ctx url) m
-      (rmpv_stream.stream_file.mp_file_url_to_filename s_url) := by
-  equiv_alloc [Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstrcasecmp0, Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_55, Stream.Statics.str_57, Stream.Stream.Stream_c.hex2dec, Stream.Stream.Stream_c.mp_url_unescape_inplace, Stream.Stream.Stream_file_c.mp_file_url_to_filename, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrcasecmp, rmpv_stream.rmpv_misc.bstr.bstrcasecmp0, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.clib.strndup, rmpv_stream.rmpv_misc.clib.tolower, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, rmpv_stream.stream.cstr_prefix, rmpv_stream.stream.hex2dec, rmpv_stream.stream.mp_url_unescape, rmpv_stream.stream.mp_url_unescape_inplace, rmpv_stream.stream.url_put, rmpv_stream.stream_file.mp_file_url_to_filename, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Misc.Path_utils_c.mp_split_proto, Misc.Statics.str_142]
-
-/- First error of alloc:
-`simp` failed: maximum number of steps exceeded
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Stream_file_c.mp_file_get_path` and `rmpv_stream.stream_file.mp_file_get_path`. Shape: bstr and talloc parent arguments, optional C string result.
-Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstrcasecmp`, `Misc.Misc.Path_utils_c.mp_split_proto`.
-Assumed, each a hypothesis `contract_..`:
-* `strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
-theorem mp_file_get_path (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Agg) (s_url : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_url : Equiv.IsBstr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) [Misc.Ext.strncasecmp] (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OptCStr m' r (y.map (·.val)))
-      (fun fuel => @Stream.Stream.Stream_file_c.mp_file_get_path ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ ⟨Misc.Misc.Path_utils_c.mp_split_proto fuel⟩ fuel talloc_ctx url) m
-      (rmpv_stream.stream_file.mp_file_get_path s_url) := by
-  equiv_alloc [Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstrcasecmp0, Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_55, Stream.Statics.str_57, Stream.Stream.Stream_c.hex2dec, Stream.Stream.Stream_c.mp_url_unescape_inplace, Stream.Stream.Stream_file_c.mp_file_get_path, Stream.Stream.Stream_file_c.mp_file_url_to_filename, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrcasecmp, rmpv_stream.rmpv_misc.bstr.bstrcasecmp0, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.clib.strndup, rmpv_stream.rmpv_misc.clib.tolower, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, rmpv_stream.stream.cstr_prefix, rmpv_stream.stream.hex2dec, rmpv_stream.stream.mp_url_unescape, rmpv_stream.stream.mp_url_unescape_inplace, rmpv_stream.stream.url_put, rmpv_stream.stream_file.mp_file_get_path, rmpv_stream.stream_file.mp_file_url_to_filename, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Misc.Path_utils_c.mp_split_proto, Misc.Statics.str_142]
 
 /- First error of tier 1:
 unsolved goals
@@ -964,20 +1005,19 @@ theorem stream_lavf_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h :
       (rmpv_stream.stream_lavf.fill_buffer inst h v_s s_buffer (Equiv.i32 max_len)) := by
   equiv_struct [Stream.Stream.Stream_lavf_c.fill_buffer, rmpv_stream.stream_lavf.fill_buffer, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
-/- First error of alloc:
-`simp` failed: maximum number of steps exceeded
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Stream_lavf_c.normalize_url` and `rmpv_stream.stream_lavf.normalize_url`. Shape: C string and talloc parent arguments, C string result.
-Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstrcmp`, `Misc.Misc.Path_utils_c.mp_split_proto`. -/
-theorem normalize_url [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (filename : Achates.Ptr) (s_filename : Aeneas.Std.Slice Aeneas.Std.U8) (h_filename : Equiv.IsCStr m filename s_filename) (h_filename_small : s_filename.length < Equiv.allocBound) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' ta_parent ∧ Equiv.IsCStr m' r y.slice)
-      (fun fuel => @Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstrcmp fuel⟩ ⟨Misc.Misc.Path_utils_c.mp_split_proto fuel⟩ fuel ta_parent filename) m
-      (rmpv_stream.stream_lavf.normalize_url s_filename) := by
-  equiv_alloc [Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstr_equals, Stream.Misc.Bstr_h.bstr_equals0, Stream.Statics.g_Stream_Stream_c_hex_digits, Stream.Statics.g_Stream_Stream_c_url_default_ok, Stream.Statics.g_Stream_Stream_lavf_c_http_like, Stream.Statics.str_148, Stream.Statics.str_262, Stream.Stream.Stream_c.mp_url_escape, Stream.Stream.Stream_lavf_c.normalize_url, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_equals, rmpv_stream.rmpv_misc.bstr.bstr_equals0, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrcmp, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strchr, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, rmpv_stream.stream.HEX_DIGITS, rmpv_stream.stream.URL_DEFAULT_OK, rmpv_stream.stream.mp_url_escape, rmpv_stream.stream.url_escape_as_is, rmpv_stream.stream_lavf.http_like, rmpv_stream.stream_lavf.is_http_like, rmpv_stream.stream_lavf.normalize_url, rmpv_stream.stream_lavf.proto, Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Misc.Path_utils_c.mp_split_proto, Misc.Statics.str_142]
-
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+case isTrue
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+s_buffer : Aeneas.Std.Slice Aeneas.Std.U8
+len : Achates.I32
+inst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_slice_c.fill_buffer` and `rmpv_stream.stream_slice.fill_buffer`. Shape: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back.
@@ -1003,7 +1043,18 @@ theorem stream_slice_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h 
   equiv_struct [Stream.Statics.str_150, Stream.Statics.str_151, Stream.Statics.str_152, Stream.Statics.str_153, Stream.Statics.str_154, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_157, Stream.Statics.str_158, Stream.Statics.str_159, Stream.Statics.str_160, Stream.Statics.str_177, Stream.Statics.str_178, Stream.Statics.str_179, Stream.Statics.str_180, Stream.Statics.str_181, Stream.Statics.str_182, Stream.Statics.str_183, Stream.Statics.str_184, Stream.Statics.str_185, Stream.Statics.str_186, Stream.Statics.str_187, Stream.Statics.str_188, Stream.Statics.str_189, Stream.Statics.str_190, Stream.Statics.str_191, Stream.Statics.str_192, Stream.Statics.str_193, Stream.Statics.str_194, Stream.Statics.str_195, Stream.Statics.str_196, Stream.Statics.str_197, Stream.Statics.str_198, Stream.Statics.str_223, Stream.Stream.Stream_aes_ctr_c.apply_keystream, Stream.Stream.Stream_aes_ctr_c.fill_buffer, Stream.Stream.Stream_aes_ctr_c.get_size, Stream.Stream.Stream_aes_ctr_c.seek, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_c.ring_copy, Stream.Stream.Stream_c.stream_drop_buffers, Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_c.stream_read_more, Stream.Stream.Stream_c.stream_read_partial, Stream.Stream.Stream_c.stream_read_unbuffered, Stream.Stream.Stream_c.stream_resize_buffer, Stream.Stream.Stream_c.stream_seek, Stream.Stream.Stream_c.stream_seek_unbuffered, Stream.Stream.Stream_c.stream_skip_read, Stream.Stream.Stream_cb_c.fill_buffer, Stream.Stream.Stream_cb_c.get_size, Stream.Stream.Stream_cb_c.seek, Stream.Stream.Stream_concat_c.fill_buffer, Stream.Stream.Stream_concat_c.get_size, Stream.Stream.Stream_concat_c.seek, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, Stream.Stream.Stream_file_c.seek, Stream.Stream.Stream_file_c.write_buffer, Stream.Stream.Stream_h.stream_tell, Stream.Stream.Stream_lavf_c.fill_buffer, Stream.Stream.Stream_lavf_c.get_size, Stream.Stream.Stream_lavf_c.seek, Stream.Stream.Stream_lavf_c.write_buffer, Stream.Stream.Stream_slice_c.fill_buffer, Stream.Stream.Stream_slice_c.get_size, Stream.Stream.Stream_slice_c.seek, Stream.Sys.Bswap_h.av_bswap32, Stream.Sys.Bswap_h.av_bswap64, rmpv_stream.aes.SBOX, rmpv_stream.aes.add_round_key, rmpv_stream.aes.av_aes_crypt, rmpv_stream.aes.encrypt_block, rmpv_stream.aes.mix_columns, rmpv_stream.aes.sub_shift, rmpv_stream.aes.xtime, rmpv_stream.avio.SEEK_SET, rmpv_stream.client.has_size_fn, rmpv_stream.msg.MSGL_DEBUG, rmpv_stream.msg.MSGL_ERR, rmpv_stream.msg.MSGL_TRACE, rmpv_stream.msg.MSGL_V, rmpv_stream.msg.MSGL_WARN, rmpv_stream.rmpv_misc.common.mp_log2, rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2, rmpv_stream.stream.min_int, rmpv_stream.stream.read_more_wrap, rmpv_stream.stream.ring_copy, rmpv_stream.stream.stream_drop_buffers, rmpv_stream.stream.stream_resize_buffer, rmpv_stream.stream.stream_tell, rmpv_stream.stream_aes_ctr.BLOCKSIZE, rmpv_stream.stream_aes_ctr.KEYSTREAM_SIZE, rmpv_stream.stream_aes_ctr.apply_keystream, rmpv_stream.stream_aes_ctr.apply_keystream_with, rmpv_stream.stream_aes_ctr.counter_blocks, rmpv_stream.stream_aes_ctr.rb64, rmpv_stream.stream_aes_ctr.wb64, rmpv_stream.stream_aes_ctr.xor_keystream, rmpv_stream.stream_bstr.bs_fill_buffer, rmpv_stream.stream_bstr.bs_get_size, rmpv_stream.stream_bstr.bs_seek, rmpv_stream.stream_cb.fill_buffer, rmpv_stream.stream_cb.get_size, rmpv_stream.stream_cb.seek, rmpv_stream.stream_concat.get_size, rmpv_stream.stream_concat.seek_find, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.seek, rmpv_stream.stream_file.warn_grew, rmpv_stream.stream_h.STREAM_MAX_BUFFER_SIZE, rmpv_stream.stream_h.STREAM_WRITE, rmpv_stream.stream_lavf.fill_buffer, rmpv_stream.stream_lavf.get_size, rmpv_stream.stream_lavf.seek, Misc.Common.Common_c.mp_log2, Misc.Common.Common_c.mp_round_next_power_of_2, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /- First error of struct:
-`simp` failed: maximum number of steps exceeded
+unsolved goals
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_s : rmpv_stream.stream_h.Stream
+newpos : Achates.I64
+inst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer
+inst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size
+inst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek
+inst✝¹⁷ : Stream.Ext.Stream_Stream_concat_c_fill_buffer
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_slice_c.seek` and `rmpv_stream.stream_slice.seek`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
@@ -1093,20 +1144,5 @@ theorem stream_slice_s_close (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
       (fun fuel => @Stream.Stream.Stream_slice_c.s_close _ _ _ ⟨Stream.Stream.Stream_file_c.s_close fuel⟩ ⟨Stream.Stream.Stream_lavf_c.close_f fuel⟩ _ fuel s) m
       (rmpv_stream.stream_slice.s_close inst h v_s) := by
   equiv_struct [Stream.Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream.Stream_aes_ctr_c.s_close, Stream.Stream.Stream_c.free_stream, Stream.Stream.Stream_cb_c.s_close, Stream.Stream.Stream_concat_c.s_close, Stream.Stream.Stream_file_c.s_close, Stream.Stream.Stream_lavf_c.close_f, Stream.Stream.Stream_slice_c.s_close, rmpv_stream.stream_file.s_close, rmpv_stream.stream_lavf.close_f, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.Backend_stream_slice, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
-
-/- First error of struct:
-(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Stream.Stream_bstr_c.bs_fill_buffer` and `rmpv_stream.stream_bstr.bs_fill_buffer`. Shape: buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back. -/
-theorem bs_fill_buffer (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_bstr m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.1 ∧ Equiv.Region m' buffer y.2.2.val)
-      (fun fuel => Stream.Stream.Stream_bstr_c.bs_fill_buffer fuel s buffer len) m
-      (rmpv_stream.stream_bstr.bs_fill_buffer v_s s_buffer (Equiv.i32 len)) := by
-  equiv_struct [Stream.Stream.Stream_bstr_c.bs_fill_buffer, rmpv_stream.stream_bstr.bs_fill_buffer, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_bstr, Equiv.StreamGen.Rel_priv_stream_bstr, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 end Equiv.StreamGen

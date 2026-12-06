@@ -242,6 +242,44 @@ theorem decode_of_run_load {α : Type} [CVal α] {m m' : Mem} {b : Nat} {o : Int
     · cases h
   · cases h
 
+theorem decide_true_eq (p : Prop) (h : Decidable p) : (@decide p h = true) = p := by
+  cases h <;> simp [*]
+
+theorem decide_false_eq (p : Prop) (h : Decidable p) : (@decide p h = false) = ¬p := by
+  cases h <;> simp [*]
+
+/-- An `if` on a negation, as the `if` on what it negates, so that a split
+on it gives the condition and its negation as hypotheses (rather than a
+double negation, which `simp` does not use to rewrite the condition). -/
+theorem ite_not_eq {α : Sort _} (p : Prop) (h : Decidable (¬p)) (a b : α) :
+    @ite α (¬p) h a b = @ite α p (Classical.propDecidable p) b a := by
+  by_cases hp : p <;> simp [hp]
+
+open Lean Meta Simp in
+/-- A C condition (`decide p = true`, `decide p = false`) as the
+proposition it decides, `p` or `¬p`, whatever the instance. The C side's
+was found for the comparison as the C model states it (`a < b` of
+`UInt`), and the comparison has since been rewritten to its bit vectors
+by definitional steps, which keep the instance: its type is `p` only once
+unfolded, and `decide_eq_true_eq` does not match it. -/
+simproc_decl decideEq (@Eq Bool (decide _) _) := fun e => do
+  let_expr Eq _ l r := e | return .continue
+  let_expr Decidable.decide p h := l | return .continue
+  if r.isConstOf ``Bool.true then
+    return .visit { expr := p, proof? := mkApp2 (mkConst ``Equiv.decide_true_eq) p h }
+  if r.isConstOf ``Bool.false then
+    return .visit { expr := mkNot p, proof? := mkApp2 (mkConst ``Equiv.decide_false_eq) p h }
+  return .continue
+
+/-- A write of `n` bytes at the start of a region of `k` bytes, without
+the region's offset: what is left of the bound once the offset is
+cleared with the layout. -/
+theorem wb_at_start {o0 n k : Int} (h : o0 ≤ o0 ∧ o0 + n ≤ o0 + k) : n ≤ k := by omega
+
+/-- A write of `n` bytes at `d` into a region of `k` bytes, likewise. -/
+theorem wb_at {o0 d n k : Int} (h : o0 ≤ o0 + d ∧ o0 + d + n ≤ o0 + k) : 0 ≤ d ∧ d + n ≤ k := by
+  omega
+
 end Equiv
 
 namespace Equiv
@@ -474,6 +512,193 @@ elab "mem_if" : tactic => do
     let g' ← g.replaceTargetEq r.eNew r.eqProof
     replaceMainGoal (g' :: r.mvarIds)
 
+/-- `split`, when the `if` or `match` it would take is on the C side of the
+`Agree` goal. The struct tier splits the port's branches only once the C
+side has no step left to take: the C side is then followed once, rather
+than once in each branch of the port. -/
+elab "split_c" : tactic => withMainContext do
+  let tgt := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless tgt.isAppOfArity ``Equiv.Agree 5 do throwError "split_c: not an `Agree` goal"
+  let some e ← findSplit? tgt | throwError "split_c: nothing to split"
+  unless ((tgt.getArg! 3).find? (· == e)).isSome do
+    throwError "split_c: the next split is on the Rust side"
+  evalTactic (← `(tactic| split))
+
+/-- Whether the local `x` occurs in `e` only as the function of an
+application (`x a b`), as a join point of a `do` block does. -/
+partial def onlyApplied (x : Expr) (e : Expr) : Bool :=
+  if !e.containsFVar x.fvarId! then true
+  else match e with
+    | .app .. => (e.getAppFn == x || onlyApplied x e.getAppFn) && e.getAppArgs.all (onlyApplied x)
+    | .lam _ t b _ | .forallE _ t b _ => onlyApplied x t && onlyApplied x b
+    | .letE _ t v b _ => onlyApplied x t && onlyApplied x v && onlyApplied x b
+    | .mdata _ b | .proj _ _ b => onlyApplied x b
+    | _ => false
+
+/-- Whether `e` branches: an `if`, or a join point of its own. The code of
+a join point that does not branch costs less copied into both branches
+than kept (`close_f`'s `pure ()`: 7K heartbeats). -/
+def branches (e : Expr) : Bool :=
+  (e.find? fun e => e.isAppOf ``ite || e.isAppOf ``dite ||
+    (e.isLet && e.letValue!.consumeMData.isLambda)).isSome
+
+/-- `e` with each join point (`let jp := fun x => ..; b`, where `b` only
+calls `jp`) whose code branches written `JP (fun x => ..) (fun jp => b)`. -/
+partial def hideJPs (e : Expr) : MetaM Expr := do
+  if (e.find? (·.isLet)).isNone then return e
+  match e with
+  | .letE n t v b _ =>
+    let v' ← hideJPs v
+    let jp? ← withLocalDeclD n t fun x => do
+      let bx := b.instantiate1 x
+      unless v.consumeMData.isLambda && branches v && onlyApplied x bx do return none
+      return some (← mkAppM ``Equiv.JP #[v', ← mkLambdaFVars #[x] (← hideJPs bx)])
+    if let some e' := jp? then return e'
+    withLetDecl n t v' fun x => do mkLetFVars #[x] (← hideJPs (b.instantiate1 x))
+  | .app f a => return e.updateApp! (← hideJPs f) (← hideJPs a)
+  | .lam n t b bi =>
+    withLocalDecl n bi t fun x => do mkLambdaFVars #[x] (← hideJPs (b.instantiate1 x))
+  | .mdata _ b => return e.updateMData! (← hideJPs b)
+  | _ => return e
+
+/-- The C side's join points as `JP` (`hideJPs`), which `simp` does not
+inline. Inlined, the code after an `if` that assigns a variable is copied
+into both of its branches, and a function with `n` such `if`s in a row
+holds `2 ^ n` copies of its end before its first `if` is split, which each
+`simp` of the struct tier rewrites (`ring_copy`'s: 100 thousand terms).
+The struct tier takes up a join point once it is the C side's step
+(`c_jp_open`), and its code in each branch that reaches it
+(`c_jp_close`). Fails where the C side has none. -/
+elab "c_jp_hide" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  unless t.isAppOfArity ``Equiv.Agree 5 do throwError "c_jp_hide: not an `Agree` goal"
+  let c ← hideJPs (t.getArg! 3)
+  unless (c.find? (·.isAppOf ``Equiv.JP)).isSome do
+    throwError "c_jp_hide: the C side has no join point"
+  replaceMainGoal [← g.replaceTargetDefEq (mkAppN t.getAppFn (t.getAppArgs.set! 3 c))]
+
+/-- The computation the C side of an `Agree` goal runs first, under the
+binds whose continuations run after it. -/
+def cStep? (t : Expr) : Option Expr := Id.run do
+  let t := t.consumeMData
+  unless t.isAppOfArity ``Equiv.Agree 5 do return none
+  let mut c := (t.getArg! 3).consumeMData
+  while c.isAppOfArity ``Bind.bind 6 do c := (c.getArg! 4).consumeMData
+  return some (if c.isAppOfArity ``StateT.run 5 then c.getArg! 3 else c)
+
+/-- A join point the C side is at (`JP v k`): `v`, the code after the
+`if`, as a local definition `jp`, and the step as `k jp`, the `if` whose
+branches each end at `jp`. -/
+elab "c_jp_open" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some x := cStep? tgt | throwError "c_jp_open: not an `Agree` goal"
+  let x' := x.consumeMData
+  unless x'.isAppOfArity ``Equiv.JP 4 && !x.hasLooseBVars do
+    throwError "c_jp_open: the C side is not at a join point"
+  let (jp, g) ← (← g.define `jp (← inferType (x'.getArg! 2)) (x'.getArg! 2)).intro1P
+  g.withContext do
+    let tgt ← instantiateMVars (← g.getType)
+    let k := (x'.getArg! 3).beta #[mkFVar jp]
+    replaceMainGoal [← g.replaceTargetDefEq (tgt.replace fun e => if e == x then some k else none)]
+
+/-- The C side at the end of a branch, a call of a join point (`jp a ..`,
+a local definition `c_jp_open` made): the code after the `if`, for the
+values this branch gives. -/
+elab "c_jp_close" : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  let some x := cStep? tgt | throwError "c_jp_close: not an `Agree` goal"
+  let .fvar f := x.consumeMData.getAppFn | throwError "c_jp_close: not at a join point"
+  let some v := (← f.getDecl).value? | throwError "c_jp_close: not at a join point"
+  let code := v.beta x.consumeMData.getAppArgs
+  replaceMainGoal [← g.replaceTargetDefEq (tgt.replace fun e => if e == x then some code else none)]
+
+/-- One step of `rustCanon`: a fixed-width Rust integer type's width
+(`ty.numBits`) as a number, and `usize`'s and `isize`'s as the platform's
+(`System.Platform.numBits`); `zeroExtend` as `setWidth`; a value's bits
+read through the type's own name (`I64.bv x`, an `abbrev`) as through the
+structure (`IScalar.bv x`); a vector's elements and length as the list
+`Vec.val` gives (`v.slice.val`, `v.slice.length` and `v.length` are the
+forms the port's indexing and the relations write); and a slice's length
+(`s.length`, an `abbrev`) as its list's (`s.val.length`, the form its
+subslices' lengths take). -/
+def rustCanonStep? (e : Expr) : Option Expr := Id.run do
+  let .const f us := e.getAppFn | return none
+  let n := e.getAppNumArgs
+  if n == 1 && (f == ``Aeneas.Std.UScalarTy.numBits || f == ``Aeneas.Std.IScalarTy.numBits) then
+    let .const c _ := e.appArg! | return none
+    let w? : Option Nat := match c with
+      | ``Aeneas.Std.UScalarTy.U8 | ``Aeneas.Std.IScalarTy.I8 => some 8
+      | ``Aeneas.Std.UScalarTy.U16 | ``Aeneas.Std.IScalarTy.I16 => some 16
+      | ``Aeneas.Std.UScalarTy.U32 | ``Aeneas.Std.IScalarTy.I32 => some 32
+      | ``Aeneas.Std.UScalarTy.U64 | ``Aeneas.Std.IScalarTy.I64 => some 64
+      | ``Aeneas.Std.UScalarTy.U128 | ``Aeneas.Std.IScalarTy.I128 => some 128
+      | _ => none
+    if let some w := w? then return some (mkNatLit w)
+    -- `usize`'s and `isize`'s: the platform's, as `width_cases` generalizes it
+    if c == ``Aeneas.Std.UScalarTy.Usize || c == ``Aeneas.Std.IScalarTy.Isize then
+      return some (mkConst ``System.Platform.numBits)
+    return none
+  -- `zeroExtend`, an `abbrev` of `setWidth`: one atom for one value
+  if n == 3 && f == ``BitVec.zeroExtend then
+    return some (mkAppN (mkConst ``BitVec.setWidth) e.getAppArgs)
+  -- `Slice.val (Vec.slice v)`, `Slice.length s` and `Vec.length v`
+  if n == 2 && (f == ``Aeneas.Std.Slice.val || f == ``Aeneas.Std.Slice.length) then
+    let s := e.appArg!
+    let ofVec := s.isAppOfArity ``Aeneas.Std.alloc.vec.Vec.slice 2
+    let val := if ofVec then mkApp2 (mkConst ``Aeneas.Std.alloc.vec.Vec.val us) (e.getArg! 0) s.appArg!
+      else mkApp2 (mkConst ``Aeneas.Std.Slice.val us) (e.getArg! 0) s
+    if f == ``Aeneas.Std.Slice.val then return if ofVec then some val else none
+    return some (mkApp2 (mkConst ``List.length us) (e.getArg! 0) val)
+  if n == 2 && f == ``Aeneas.Std.alloc.vec.Vec.length then
+    return some (mkApp2 (mkConst ``List.length us) (e.getArg! 0)
+      (mkApp2 (mkConst ``Aeneas.Std.alloc.vec.Vec.val us) (e.getArg! 0) e.appArg!))
+  unless n == 1 do return none
+  let tys : List (Name × Name × Name) := [
+    (``Aeneas.Std.U8.bv, ``Aeneas.Std.UScalar.bv, ``Aeneas.Std.UScalarTy.U8),
+    (``Aeneas.Std.U16.bv, ``Aeneas.Std.UScalar.bv, ``Aeneas.Std.UScalarTy.U16),
+    (``Aeneas.Std.U32.bv, ``Aeneas.Std.UScalar.bv, ``Aeneas.Std.UScalarTy.U32),
+    (``Aeneas.Std.U64.bv, ``Aeneas.Std.UScalar.bv, ``Aeneas.Std.UScalarTy.U64),
+    (``Aeneas.Std.U128.bv, ``Aeneas.Std.UScalar.bv, ``Aeneas.Std.UScalarTy.U128),
+    (``Aeneas.Std.Usize.bv, ``Aeneas.Std.UScalar.bv, ``Aeneas.Std.UScalarTy.Usize),
+    (``Aeneas.Std.I8.bv, ``Aeneas.Std.IScalar.bv, ``Aeneas.Std.IScalarTy.I8),
+    (``Aeneas.Std.I16.bv, ``Aeneas.Std.IScalar.bv, ``Aeneas.Std.IScalarTy.I16),
+    (``Aeneas.Std.I32.bv, ``Aeneas.Std.IScalar.bv, ``Aeneas.Std.IScalarTy.I32),
+    (``Aeneas.Std.I64.bv, ``Aeneas.Std.IScalar.bv, ``Aeneas.Std.IScalarTy.I64),
+    (``Aeneas.Std.I128.bv, ``Aeneas.Std.IScalar.bv, ``Aeneas.Std.IScalarTy.I128),
+    (``Aeneas.Std.Isize.bv, ``Aeneas.Std.IScalar.bv, ``Aeneas.Std.IScalarTy.Isize)]
+  for (a, s, ty) in tys do
+    if f == a then return some (mkApp2 (mkConst s) (mkConst ty) e.appArg!)
+  return none
+
+/-- `e` with every `rustCanonStep?` taken, in every place. -/
+partial def rustCanon (e : Expr) : Expr :=
+  e.replace fun t => (rustCanonStep? t).map fun r => mkAppN r.getAppFn (r.getAppArgs.map rustCanon)
+
+/-- The goal `g` with its hypotheses and target in the forms `rustCanon`
+gives, in every place, implicit arguments and instances included, which
+`simp` does not rewrite (so that `omega` sees one atom for a length or a
+width written two ways), or `none` when they are in them already. Each
+change is a definitional one. -/
+def rustCanonGoal (g : MVarId) : MetaM (Option MVarId) := g.withContext do
+  let mut g := g
+  let mut changed := false
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    let ty' := rustCanon ty
+    if ty' != ty then
+      g ← g.replaceLocalDeclDefEq d.fvarId ty'
+      changed := true
+  let t ← instantiateMVars (← g.getType)
+  let t' := rustCanon t
+  if t' != t then
+    g ← g.replaceTargetDefEq t'
+    changed := true
+  return if changed then some g else none
+
 /-- The goals of a conjunction as written, without unfolding a definition
 whose body is one (`UnchangedIn`). -/
 partial def splitConjCore (g : MVarId) : MetaM (List MVarId) := do
@@ -534,13 +759,141 @@ elab "clear_reads" : tactic => withMainContext do
     if heads.any (ty.isAppOf ·) then fvs := fvs.push d.fvarId
   replaceMainGoal [← (← getMainGoal).tryClearMany fvs]
 
+/-- Clears the hypotheses about the C side's memory and its layout: each
+one that mentions a memory, a pointer, or a block or offset of an object
+(`Ptr.obj b o`). A condition of the port's (a bounds check, an overflow)
+is about values, and the facts that decide it are too, while the layout's
+are disjunctions (`b ≠ b' ∨ o + n ≤ o' ∨ ..`) that `omega` would split
+on, at each case of the bit vectors' signs, before it gives up on a
+branch it cannot refute. -/
+elab "clear_layout" : tactic => withMainContext do
+  let mut lay : Std.HashSet FVarId := {}
+  let mut tys : Array (LocalDecl × Expr) := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    tys := tys.push (d, ty)
+    if ty.isConstOf ``Achates.Mem || ty.isConstOf ``Achates.Ptr then lay := lay.insert d.fvarId
+  for (_, ty) in tys do
+    for e in ← collectApps ty ``Achates.Ptr.obj 2 do
+      for a in e.getAppArgs do
+        if let .fvar f := a then lay := lay.insert f
+  let mut fvs : Array FVarId := #[]
+  for (d, ty) in tys do
+    unless ← isProp ty do continue
+    if ty.hasAnyFVar (lay.contains ·) then fvs := fvs.push d.fvarId
+  replaceMainGoal [← (← getMainGoal).tryClearMany fvs]
+
+/-- Whether `ty` is a comparison of numbers (`Nat`, `Int`), or a negation,
+conjunction, disjunction or equivalence of such: a fact `omega` reads. -/
+partial def isNumFact (ty : Expr) : Bool :=
+  let ty := ty.consumeMData
+  if ty.isAppOfArity ``Not 1 then isNumFact ty.appArg!
+  else if ty.isAppOfArity ``And 2 || ty.isAppOfArity ``Or 2 || ty.isAppOfArity ``Iff 2 then
+    isNumFact (ty.getArg! 0) && isNumFact (ty.getArg! 1)
+  else
+    (ty.isAppOfArity ``Eq 3 || ty.isAppOfArity ``Ne 3 || ty.isAppOfArity ``LE.le 4 ||
+      ty.isAppOfArity ``LT.lt 4 || ty.isAppOfArity ``GE.ge 4 || ty.isAppOfArity ``GT.gt 4) &&
+    ((ty.getArg! 0).isConstOf ``Nat || (ty.getArg! 0).isConstOf ``Int)
+
+/-- Whether `omega` splits the fact `ty` into cases: a disjunction, an
+equivalence, a negated equation or conjunction, or a conjunction of one. -/
+partial def isSplitFact (ty : Expr) : Bool :=
+  let ty := ty.consumeMData
+  if ty.isAppOfArity ``Or 2 || ty.isAppOfArity ``Iff 2 || ty.isAppOfArity ``Ne 3 then true
+  else if ty.isAppOfArity ``And 2 then isSplitFact (ty.getArg! 0) || isSplitFact (ty.getArg! 1)
+  else if ty.isAppOfArity ``Not 1 then
+    let a := ty.appArg!.consumeMData
+    a.isAppOfArity ``Eq 3 || a.isAppOfArity ``And 2 || a.isAppOfArity ``Iff 2
+  else false
+
+/-- The local variables of `e` that are numbers. -/
+def numFVars (e : Expr) : MetaM (Array FVarId) :=
+  (collectFVars {} e).fvarIds.filterM fun f => do
+    let t ← instantiateMVars (← f.getType)
+    return t.isConstOf ``Nat || t.isConstOf ``Int
+
+/-- `omega` on the facts that bear on the goal. `omega` splits each fact
+that is a disjunction into its cases (the layout's `b ≠ b' ∨ o + n ≤ o'
+∨ ..`, one for each two objects), every combination of them when the
+goal does not follow without, and its proof keeps each case. A fact that
+splits is kept here only when each number it is about (a block, an
+offset) is one the goal is about, or one the facts that do not split tie
+to those; the others are cleared first. Fails where `omega` fails on
+what is left. -/
+elab "omega_near" : tactic => withMainContext do
+  let g ← getMainGoal
+  let mut near : Std.HashSet FVarId := {}
+  for f in ← numFVars (← instantiateMVars (← g.getType)) do near := near.insert f
+  let mut facts : Array (FVarId × Bool × Array FVarId) := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless isNumFact ty do continue
+    facts := facts.push (d.fvarId, isSplitFact ty, ← numFVars ty)
+  let mut grew := true
+  while grew do
+    grew := false
+    for (_, split, fs) in facts do
+      if split || !fs.any near.contains || fs.all near.contains then continue
+      for f in fs do near := near.insert f
+      grew := true
+  let far := facts.filterMap fun (d, split, fs) =>
+    if split && !fs.all near.contains then some d else none
+  replaceMainGoal [← g.tryClearMany far]
+  evalTactic (← `(tactic| omega))
+
+/-- Fails unless the goal applies one of the constants `cs`: the shape a
+closer of the struct tier needs, tested before it tries its steps, so that
+it fails at once on a goal of another shape. -/
+elab "goal_is " "[" cs:ident,+ "]" : tactic => withMainContext do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  for c in cs.getElems do
+    if t.isAppOf (← realizeGlobalConstNoOverload c) then return
+  throwError "goal_is: the goal applies none of {cs.getElems}"
+
+/-- The memory a goal of the struct tier's closers is about: the last
+argument of its head that is a memory (`m'` of `UnchangedIn m m' rs`). -/
+def goalMem? (t : Expr) : MetaM (Option Expr) := do
+  let mut r := none
+  for a in t.getAppArgs do
+    if (← instantiateMVars (← inferType a)).isConstOf ``Achates.Mem then r := some a
+  return r
+
+/-- Fails unless the memory the goal is about is, at its top, a store
+(`wr`), a block ended (`kill`, `{ m with blocks := m.blocks.modify k kill }`)
+or a block pushed (`push`). A closer takes the step for that form only:
+the lemma for another form would not fail at once, since `wr` unfolds to
+a structure of the same shape and the unifier compares the two blocks'
+bytes before it gives up. -/
+elab "mem_form " f:ident : tactic => withMainContext do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  let some m ← goalMem? t | throwError "mem_form: no memory in the goal"
+  let m := m.consumeMData
+  let blocks := if m.isAppOfArity ``Achates.Mem.mk 4 then (m.getArg! 0).consumeMData else m
+  let ok := match f.getId.eraseMacroScopes with
+    | `wr => m.isAppOfArity ``Equiv.wr 4
+    | `kill => blocks.isAppOfArity ``Array.modify 4 && blocks.appArg!.isConstOf ``Equiv.kill
+    | `push => blocks.isAppOfArity ``Array.push 3
+    | _ => false
+  unless ok do throwError "mem_form: not {f.getId.eraseMacroScopes}"
+
+/-- Fails unless the goal is a region whose bytes are a list the port
+copied into (`Region _ _ (List.setSlice! ..)`), as `region_copy` needs. -/
+elab "copied_region" : tactic => withMainContext do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless t.isAppOfArity ``Equiv.Region 3 && (t.getArg! 2).consumeMData.isAppOf ``List.setSlice! do
+    throwError "copied_region: not a region the port copied into"
+
 /-- For a question about `usize` values: each slice or vector whose
 length the goal or a hypothesis takes is shorter than `2 ^ numBits`
 (`slice_length_lt`, `vec_length_lt`), and `numBits` is generalized and
 split into its two cases, 32 and 64, where every bit vector has a number
 for its width and `omega` can read its powers. Neither width is assumed.
-Fails where no `numBits` occurs. -/
-elab "width_cases" : tactic => withMainContext do
+The widths are first in one form (`rustCanon`), as `generalize` needs:
+`UScalarTy.numBits .Usize`, which a `usize` lemma writes, is the
+platform's. Fails where no `numBits` occurs. -/
+def widthCasesCore : TacticM Unit := withMainContext do
   let mut exprs : Array Expr := #[← instantiateMVars (← getMainTarget)]
   for d in ← getLCtx do
     unless d.isImplementationDetail do exprs := exprs.push (← instantiateMVars d.type)
@@ -570,12 +923,46 @@ elab "width_cases" : tactic => withMainContext do
     generalize System.Platform.numBits = nb at *
     rcases hnb with hnb | hnb <;> subst hnb <;> try simp only [Nat.reducePow] at *)))
 
+@[inherit_doc widthCasesCore]
+elab "width_cases" : tactic => do
+  if let some g ← rustCanonGoal (← getMainGoal) then replaceMainGoal [g]
+  widthCasesCore
+
+/-- `bvk` with one case split for each bit vector whose sign matters. A
+value's sign comes up in its sign extension (`toNat_signExtend`) and in
+its integer (`toInt_eq_msb_cond`), both as its `msb`, which
+`bitvec_to_nat` writes as one bound on its natural number
+(`msb_eq_decide`), so that `split_ifs` splits on it once; `bvk` writes
+the integer's sign as `2 * x < 2 ^ w` and the extension's as
+`2 ^ (w - 1) ≤ x`, two conditions that `split_ifs` splits on apart, which
+doubles `omega`'s cases for each value. -/
+macro "bvk_msb" : tactic => `(tactic| ((try simp only [BitVec.reduceToInt, Int.reduceToNat,
+    BitVec.reduceShiftLeft, BitVec.reduceHShiftLeft, BitVec.reduceUShiftRight,
+    BitVec.reduceHShiftRight, BitVec.reduceSShiftRight, bitvec_to_nat,
+    BitVec.toNat_signExtend, BitVec.msb_zero, BitVec.toInt_zero,
+    BitVec.sle_iff_toInt_le, BitVec.slt_iff_toInt_lt, BitVec.toInt_eq_msb_cond,
+    BitVec.saddOverflow, BitVec.ssubOverflow, BitVec.uaddOverflow, BitVec.usubOverflow,
+    BitVec.smulOverflow, BitVec.umulOverflow, Bool.or_eq_true, decide_eq_true_eq] at *) <;>
+  (try split_ifs at *) <;>
+  (try simp only [bitvec_to_nat, decide_eq_true_eq] at *) <;> omega))
+
+/-- `bvk` on a question about the integers of both sides: a C `int` as
+its bit vector's (`SInt.toInt`), the length of a subslice the port takes
+(`List.slice_length`), and a `usize` at each of its widths where one
+occurs (`width_cases`). -/
+macro "bv_close" : tactic => `(tactic| ((try simp only [Achates.SInt.toInt, Achates.UInt.toInt,
+    Aeneas.Std.Slice.len, Aeneas.Std.Usize.ofNatCore, Aeneas.Std.UScalar.ofNatCore_bv,
+    Aeneas.Std.Slice.from_val, List.slice_length] at *) <;>
+  first | (width_cases <;> bvk_msb) | bvk_msb))
+
 /-- For each write of copied bytes the C side made (`wr _ b o (bytesAt ..
 n)`) and each region the statement lets it write in the same block, that
 the write lies in the region, when the arithmetic of the two sides shows
-it (`omega`, or `bvk` on their bit vectors once the member reads are
-cleared, at each `usize` width if one occurs): then `omega` sees where the
-write is wherever a step asks. Fails when it adds nothing. -/
+it (`omega` on the facts near it, or `bv_close` once the layout and the
+member reads are cleared): then `omega` sees where the write is wherever a
+step asks. The bound is also kept without the region's offset (`wb_at`),
+which a bounds check of the port's needs once `clear_layout` has cleared
+every fact that names an offset. Fails when it adds nothing. -/
 elab "write_bounds" : tactic => withMainContext do
   let goal ← instantiateMVars (← getMainTarget)
   let mut writes : Array (Expr × Expr × Expr) := #[]
@@ -609,11 +996,16 @@ elab "write_bounds" : tactic => withMainContext do
       let ok ← try
           pure (← Tactic.run mv.mvarId!
             (withoutRecover (evalTactic
-              (← `(tactic| first | omega | (clear_reads; (try simp only [Achates.SInt.toInt,
-                Achates.UInt.toInt] at *) <;> first | bvk | (width_cases <;> bvk))))))).isEmpty
+              (← `(tactic| first | omega_near | (clear_layout; clear_reads; bv_close) | omega))))).isEmpty
         catch _ => pure false
       unless ok do continue
-      let (_, g) ← (← (← getMainGoal).assert `hwb t mv).intro1P
+      let (h, g) ← (← (← getMainGoal).assert `hwb t mv).intro1P
+      let pf? ← g.withContext do
+        observing? (mkAppM (if o == o0 then ``Equiv.wb_at_start else ``Equiv.wb_at) #[mkFVar h])
+      let g ← match pf? with
+        | some pf => g.withContext do
+            return (← (← g.assert `hwb (← inferType pf) pf).intro1P).2
+        | none => pure g
       replaceMainGoal [g]
       added := true
   unless added do throwError "write_bounds: nothing to add"
@@ -621,16 +1013,24 @@ elab "write_bounds" : tactic => withMainContext do
 
 end Equiv
 
-/-- The byte counts and alignments of scalar stores and loads, as numbers. -/
+/-- The byte counts and alignments of scalar stores and loads, and the
+bytes a bit-field read spans (`Mem.bitBytes`), as numbers. -/
 macro "wr_sizes" : tactic => `(tactic| simp only [Equiv.size_uint, Equiv.size_sint, Equiv.size_ptr,
   Equiv.size_bool, Equiv.align_uint, Equiv.align_sint, Equiv.align_ptr, Equiv.align_bool,
   Equiv.Loop.size_encode_uint, Equiv.Loop.size_encode_sint, Equiv.Loop.size_encode_ptr,
-  Equiv.size_encode_bool, Nat.reduceDiv, Nat.cast_ofNat, Nat.cast_one, Int.mul_one])
+  Equiv.size_encode_bool, Achates.Mem.bitBytes, Nat.reduceAdd, Nat.reduceDiv, Nat.cast_ofNat,
+  Nat.cast_one, Int.mul_one])
 
 /-- Offsets and sizes: linear arithmetic once the sizes are numbers. The
 goal can close while the sizes are rewritten, so `omega` runs only on what
-is left (not with `<;>`, whose recovery would admit a failed goal). -/
-macro "wr_arith" : tactic => `(tactic| ((try wr_sizes); (first | done | omega | (mem_facts; omega))))
+is left (not with `<;>`, whose recovery would admit a failed goal). It
+runs first on the facts near the goal (`omega_near`), then on them all. -/
+macro "wr_arith" : tactic => `(tactic| ((try wr_sizes); (first
+  | done
+  | omega_near
+  | (mem_facts; omega_near)
+  | omega
+  | (mem_facts; omega))))
 
 /-- The side conditions of the memory lemmas: an access the C side made
 before (a hypothesis, once the writes since are seen through), a decode of
@@ -649,26 +1049,19 @@ macro "wr_disch" : tactic => `(tactic| first
 macro "covers_arith" : tactic =>
   `(tactic| (simp only [Equiv.Covers, true_and, and_true, or_false, false_or]; wr_arith))
 
-/-- `bvk` on a question about the integers of both sides: a C `int` as
-its bit vector's (`SInt.toInt`), the length of a subslice the port takes
-(`List.slice_length`), and a `usize` at each of its widths where one
-occurs (`width_cases`). -/
-macro "bv_close" : tactic => `(tactic| ((try simp only [Achates.SInt.toInt, Achates.UInt.toInt,
-    Aeneas.Std.Slice.len, Aeneas.Std.UScalar.ofNatCore_bv, Aeneas.Std.Slice.from_val,
-    List.slice_length] at *) <;>
-  first | (width_cases <;> bvk) | bvk))
-
 /-- `UnchangedIn m m' rs` where `m'` is `m` and then writes, each inside one
 of the regions `rs`. -/
 macro "unchanged_wr" : tactic => `(tactic| (
-  repeat (refine Equiv.unchangedIn_wr_of ?_ (by covers_arith))
+  goal_is [Equiv.UnchangedIn]
+  repeat (mem_form wr; refine Equiv.unchangedIn_wr_of ?_ (by covers_arith))
   exact Equiv.unchangedIn_refl _ _))
 
 /-- A `bstr` member the port empties, where the C side sets `len` to 0 and
 keeps `start`: `start` is where no bytes are, after the writes, as it was
 where the member's bytes were before them. -/
 macro "bstr_nil" : tactic => `(tactic| (
-  repeat (refine Equiv.bstrAt_nil_wr ?_)
+  goal_is [Equiv.BstrAt]
+  repeat (mem_form wr; refine Equiv.bstrAt_nil_wr ?_)
   apply Equiv.bstrAt_nil_of
   assumption))
 
@@ -683,57 +1076,63 @@ macro "apart_arith" : tactic => `(tactic| (
 to those blocks or inside the regions `rs`, and the pushed blocks ended
 (`UnchangedExcept`). -/
 macro "unchanged_frame" : tactic => `(tactic| (
+  goal_is [Equiv.UnchangedIn]
   refine Equiv.unchangedIn_of_except ?_
   repeat (first
-    | refine Equiv.except_kill ?_
-    | refine Equiv.except_wr_new ?_ (by omega)
-    | refine Equiv.except_wr_in ?_ (by covers_arith)
-    | refine Equiv.except_push _ ?_)
+    | (mem_form kill; refine Equiv.except_kill ?_)
+    | (mem_form wr; refine Equiv.except_wr_new ?_ (by omega_near))
+    | (mem_form wr; refine Equiv.except_wr_in ?_ (by covers_arith))
+    | (mem_form push; refine Equiv.except_push _ ?_))
   exact Equiv.except_refl _ _))
 
 /-- A region of the caller's memory after blocks pushed, writes apart from
 it and the pushed blocks ended. -/
 macro "region_frame" : tactic => `(tactic| (
+  goal_is [Equiv.Region]
   repeat (first
-    | refine Equiv.region_kill ?_ (by wr_arith)
-    | refine Equiv.region_wr_apart ?_ (by apart_arith)
-    | refine Equiv.region_push _ ?_)
+    | (mem_form kill; refine Equiv.region_kill ?_ (by wr_arith))
+    | (mem_form wr; refine Equiv.region_wr_apart ?_ (by apart_arith))
+    | (mem_form push; refine Equiv.region_push _ ?_))
   assumption))
 
 /-- An optional C string of the caller's memory, likewise: its pointer is
 apart from a pushed block (`optRegion_apart_new`) and, as `FieldApart`
 gave it, from a buffer the function writes. -/
 macro "optregion_frame" : tactic => `(tactic| (
+  goal_is [Equiv.OptRegion]
   repeat (first
-    | (refine Equiv.optRegion_kill ?_ ?_ ?_; rotate_left; assumption; wr_arith)
-    | (refine Equiv.optRegion_wr ?_ ?_; rotate_left; first
-        | (refine Equiv.optRegion_apart_new ?_ ?_ _ _; assumption; omega)
-        | (refine Equiv.apartAt_mono ?_ ?_; assumption; apart_arith))
-    | refine Equiv.optRegion_push _ ?_)
+    | (mem_form kill; refine Equiv.optRegion_kill ?_ ‹_› (by wr_arith))
+    | (mem_form wr; refine Equiv.optRegion_wr ?_ ?_; rotate_left; first
+        | exact Equiv.optRegion_apart_new ‹_› (by omega_near) _ _
+        | exact Equiv.apartAt_mono ‹_› (by apart_arith))
+    | (mem_form push; refine Equiv.optRegion_push _ ?_))
   assumption))
 
 /-- A `bstr`'s `start` of the caller's memory, likewise: NULL with no
 bytes, or a region. -/
-macro "bstr_frame" : tactic => `(tactic| first
+macro "bstr_frame" : tactic => `(tactic| (goal_is [Equiv.BstrAt, Or]; first
   | exact Or.inl ⟨rfl, by assumption⟩
-  | (refine Or.inr ?_; region_frame))
+  | (refine Or.inr ?_; region_frame)))
 
 /-- A buffer that `memcpy`s wrote, against the slice the port's
 `copy_from_slice`s into its subslices give back (`region_wr_copy`), from
-the last copy back to the region the buffer was. -/
+the last copy back to the region the buffer was. The region the bytes
+came from is a hypothesis, which also gives its offset. Where the copy
+starts and how long it is are the port's `usize`s on one side, which
+`bv_close` reads at each width, with the layout cleared. -/
 syntax "region_copy" : tactic
 macro_rules
   | `(tactic| region_copy) => `(tactic| (
+  copied_region
   repeat (first
-    | refine Equiv.region_kill ?_ (by wr_arith)
-    | refine Equiv.region_push _ ?_)
+    | (mem_form kill; refine Equiv.region_kill ?_ (by wr_arith))
+    | (mem_form push; refine Equiv.region_push _ ?_))
   -- Only a write of copied bytes: unifying another write's bytes with
   -- `bytesAt` unfolds both, for minutes (a pointer member's encoding).
   guard_target = Equiv.Region (Equiv.wr _ _ _ (Equiv.bytesAt _ _ _ _)) _ _
-  refine Equiv.region_wr_copy ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  refine Equiv.region_wr_copy ?_ (by assumption) ?_ ?_ ?_ ?_ ?_ ?_
   · first | region_copy | region_frame
-  · assumption
-  all_goals first | omega | bvk))
+  all_goals first | omega_near | (clear_layout; bv_close) | omega | bvk))
 
 /-- A step a later module gives the struct tier (with `macro_rules`), tried
 after the others: none here. -/
@@ -773,13 +1172,22 @@ the statement names (`write_bounds`); at the end, the regions and members
 it missed are as they were (`region_frame`, `optregion_frame`), the
 buffer holds what the port's `copy_from_slice` gives (`region_copy`), and
 the frame holds through the blocks made and ended (`unchanged_frame`).
-Loop-free functions only: the fuel bound is taken to be 0. -/
+
+Join points: the code after an `if` that assigns a variable is a local
+definition, taken up in each branch that reaches it (`c_jp_hide`,
+`c_jp_open`, `c_jp_close`), rather than copied into both branches before
+the first one splits. Loop-free functions only: the fuel bound is taken
+to be 0. -/
 syntax "equiv_struct" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_struct [$xs,*]) => `(tactic| (
       refine ⟨0, fun _ _ => ?_⟩
-      simp only [$xs,*, Equiv.CStrField, Equiv.optCStrField_iff, Equiv.BytesField,
-        Equiv.WholeRegion, Equiv.BstrField, Int.reduceAdd] at *
+      simp -zeta only [$xs,*, Equiv.CStrField, Equiv.optCStrField_iff, Equiv.BytesField,
+        Equiv.WholeRegion, Equiv.BstrField, Int.reduceAdd, Aeneas.Std.massert,
+        Aeneas.Std.UScalar.wrapping_add, Aeneas.Std.UScalar.wrapping_sub,
+        Aeneas.Std.core.num.U32.wrapping_add, Aeneas.Std.core.num.U32.wrapping_sub,
+        Aeneas.Std.core.num.Usize.wrapping_add, Aeneas.Std.core.num.Usize.wrapping_sub] at *
+      try c_jp_hide
       try simp only [Equiv.fieldIs_zero, Equiv.bitsAre_zero] at *
       try simp only [Equiv.FieldIs, Equiv.BitsAre] at *
       casesm* _ ∧ _, ∃ _, _
@@ -820,17 +1228,21 @@ macro_rules
           Aeneas.Std.core.slice.index.SliceIndexRangeUsizeSlice.index_mut,
           Aeneas.Std.alloc.vec.Vec.index, Aeneas.Std.core.slice.Slice.copy_from_slice,
           Aeneas.Std.Slice.from_val, Equiv.knownRead, Equiv.agree_ite_ub, Equiv.agree_ite_ub',
-          Equiv.run_add_null,
+          Equiv.run_add_null, Aeneas.Std.uncurry_apply_pair, Equiv.decideEq, Equiv.ite_not_eq, BitVec.reduceSignExtend, BitVec.reduceSetWidth,
+          BitVec.signExtend_eq, BitVec.zero_add, BitVec.add_zero,
           implies_true, Bool.false_eq_true, false_implies, or_true, true_or, *,
           Except.ok.injEq, Prod.mk.injEq, Achates.Ptr.obj.injEq, exists_eq_left, exists_eq_left',
           and_true, true_and])
         | intro_cond
         | decode_facts
         | proj_mk
-        | (split <;> try (exfalso; clear_reads; first | (simp_all; done) | bv_close))
+        | c_jp_open
+        | c_jp_close
+        | (split_c <;> try (exfalso; clear_layout; clear_reads; first | (simp_all; done) | bv_close))
         | mem_if
         | (bstr_case <;> repeat region_obj1)
         | write_bounds
+        | (split <;> try (exfalso; clear_layout; clear_reads; first | (simp_all; done) | bv_close))
         | struct_step)
       all_goals try simp only [equiv_unfold, Equiv.unchanged_refl, Equiv.unchangedIn_refl,
         and_true, true_and]

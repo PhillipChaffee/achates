@@ -1,6 +1,6 @@
 C functions (selection and header helpers): 176
 paired with a Rust function: 124
-theorems generated: 51
+theorems generated: 48
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
 theorems with callees given their emitted definitions: 1
 theorems that assume contracts about callees: 7
@@ -10,12 +10,11 @@ theorems that assume contracts about callees: 7
     3  generated: C string arguments, scalar result
     2  generated: bstr and scalar arguments, bstr view result
     1  generated: bstr and scalar arguments, scalar result
-    2  generated: bstr and talloc parent arguments, C string result
     4  generated: bstr arguments, bstr view result
-    1  generated: bstr arguments, optional C string result
    12  generated: bstr arguments, scalar result
    10  generated: scalar arguments, scalar result
     6  generated: scalar arguments, truth value result
+    6  no template yet: allocation: the C side takes a talloc parent or a logger
     1  no template yet: argument `const ptr<unsigned long:u64>` ↔ `Std.U64`
     1  no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
     1  no template yet: argument `ptr<const void>` ↔ `Std.Usize`
@@ -23,15 +22,16 @@ theorems that assume contracts about callees: 7
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice`
     1  no template yet: argument `ptr<ptr<const unsigned char:u8>>` ↔ `Std.Usize`
     5  no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
-    2  no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+    1  no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
     2  no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v`
    11  no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
     1  no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
     2  no template yet: parameter lists differ: C has 1, Rust has 2
-    4  no template yet: parameter lists differ: C has 2, Rust has 1
-    2  no template yet: parameter lists differ: C has 2, Rust has 3
+    2  no template yet: parameter lists differ: C has 2, Rust has 1
+    1  no template yet: parameter lists differ: C has 2, Rust has 3
     2  no template yet: parameter lists differ: C has 3, Rust has 2
     1  no template yet: parameter lists differ: C has 4, Rust has 2
+    1  no template yet: result `ptr<const char:i8>` ↔ `Option`
    32  not generated: callees with neither a definition nor a contract
     1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
    52  not matched: no `..` in the Aeneas output
@@ -45,12 +45,10 @@ proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 0
-proved at alloc: 2
 outcomes from the cache, not run again: 0
-tries this run: 51 (51 theorems with one, 0 with two)
+tries this run: 48 (48 theorems with one, 0 with two)
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
-open:   1  loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
 open:   3  loop: the script with the template's invariant does not close the theorem
 open:   1  memory: static tables against Aeneas constants
 
@@ -80,14 +78,14 @@ bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: no template yet: parameter 
 bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: parameter lists differ: C has 2, Rust has 1
 bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: not generated: callees with neither a definition nor a contract (mp_append_utf8_bstr)
-resize_append -> rmpv_misc.bstr.resize_append: no template yet: parameter lists differ: C has 2, Rust has 1
-bstr_xappend -> rmpv_misc.bstr.bstr_xappend: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+resize_append -> rmpv_misc.bstr.resize_append: no template yet: allocation: the C side takes a talloc parent or a logger
+bstr_xappend -> rmpv_misc.bstr.bstr_xappend: no template yet: allocation: the C side takes a talloc parent or a logger
 bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: not generated: callees with neither a definition nor a contract (vsnprintf)
 bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: not generated: callees with neither a definition nor a contract (vsnprintf)
 bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, open after 1 try (loop): loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
 bstr_case_endswith -> rmpv_misc.bstr.bstr_case_endswith: generated, open after 1 try (loop): loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
 h_to_i -> rmpv_misc.bstr.h_to_i: generated, proved at enum, 1 try (enum)
-bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: no template yet: parameter lists differ: C has 2, Rust has 1
+bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: no template yet: allocation: the C side takes a talloc parent or a logger
 bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
 bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
 bstr0 -> rmpv_misc.bstr.bstr0: generated, proved at tier 2, 1 try (tier 2)
@@ -97,14 +95,14 @@ bstr_endswith0 -> rmpv_misc.bstr.bstr_endswith0: generated, proved at tier 2, 1 
 bstr_startswith -> rmpv_misc.bstr.bstr_startswith: generated, proved at tier 2, 1 try (tier 2)
 bstrcasecmp0 -> rmpv_misc.bstr.bstrcasecmp0: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp
 bstrcmp0 -> rmpv_misc.bstr.bstrcmp0: generated, proved at tier 2, 1 try (tier 2)
-bstrdup0 -> rmpv_misc.bstr.bstrdup0: generated, proved at alloc, 1 try (alloc)
+bstrdup0 -> rmpv_misc.bstr.bstrdup0: no template yet: allocation: the C side takes a talloc parent or a logger
 mp_isspace -> rmpv_misc.ctype.mp_isspace: generated, proved at enum, 1 try (enum)
 mp_tolower -> rmpv_misc.ctype.mp_tolower: generated, proved at enum, 1 try (enum)
 mp_isupper -> rmpv_misc.ctype.mp_isupper: generated, proved at enum, 1 try (enum)
 ta_oom_p -> -: not matched: no `rmpv_misc.ta.ta_oom_p` in the Aeneas output
 mp_charset_is_utf8 -> rmpv_misc.charset_conv.mp_charset_is_utf8: generated, proved at loop, 1 try (loop); assumes contract_strcasecmp
 mp_charset_is_utf16 -> rmpv_misc.charset_conv.mp_charset_is_utf16: generated, open after 1 try (loop): loop: the script with the template's invariant does not close the theorem; assumes contract_strncasecmp
-ms_bom_guess -> rmpv_misc.charset_conv.ms_bom_guess: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
+ms_bom_guess -> rmpv_misc.charset_conv.ms_bom_guess: no template yet: result `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`
 mp_charset_guess -> rmpv_misc.charset_conv.mp_charset_guess: not generated: the port calls mp_msg through its outside world, which the Rust side does not take
 mp_iconv_to_utf8 -> rmpv_misc.charset_conv.mp_iconv_to_utf8: not generated: callees with neither a definition nor a contract (mp_append_utf8_bstr)
 bstr_startswith0 -> rmpv_misc.bstr.bstr_startswith0: generated, proved at tier 2, 1 try (tier 2)
@@ -144,7 +142,7 @@ ta_oom_s -> -: not matched: no `rmpv_misc.ta.ta_oom_s` in the Aeneas output
 eat_c -> rmpv_misc.json.eat_c: no template yet: parameter lists differ: C has 2, Rust has 3
 eat_ws -> rmpv_misc.json.eat_ws: no template yet: parameter lists differ: C has 1, Rust has 2
 json_skip_whitespace -> rmpv_misc.json.json_skip_whitespace: no template yet: parameter lists differ: C has 1, Rust has 2
-read_id -> rmpv_misc.json.read_id: no template yet: parameter lists differ: C has 2, Rust has 3
+read_id -> rmpv_misc.json.read_id: no template yet: allocation: the C side takes a talloc parent or a logger
 read_str -> rmpv_misc.json.read_str: not generated: callees with neither a definition nor a contract (mp_append_escaped_string)
 read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
 json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
@@ -179,7 +177,7 @@ equal_mpv_value -> rmpv_misc.node.equal_mpv_value: no template yet: argument `pt
 equal_mpv_node -> rmpv_misc.node.equal_mpv_node: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2)
 bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2)
-bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc)
+bstrto0 -> rmpv_misc.bstr.bstrto0: no template yet: allocation: the C side takes a talloc parent or a logger
 mp_basename_bstr -> rmpv_misc.path_utils.mp_basename_bstr: not generated: callees with neither a definition nor a contract (memrchr)
 mp_basename -> rmpv_misc.path_utils.mp_basename: not generated: callees with neither a definition nor a contract (memrchr)
 mp_dirname -> rmpv_misc.path_utils.mp_dirname: not generated: callees with neither a definition nor a contract (memrchr)
