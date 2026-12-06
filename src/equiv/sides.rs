@@ -779,7 +779,7 @@ impl Sides {
             }
             Ok(st) => st,
         };
-        self.require_backends(&mut st, &reached.c);
+        self.require_backends(&mut st, c_def);
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
         row.contracts.clone_from(&linked.contracts);
@@ -937,7 +937,7 @@ impl Sides {
             &self.structs,
         )
         .map_err(|why| format!("no template yet: {why}"))?;
-        self.require_backends(&mut st, &reached.c);
+        self.require_backends(&mut st, c_def);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {

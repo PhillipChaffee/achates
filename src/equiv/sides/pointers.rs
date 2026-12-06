@@ -62,15 +62,12 @@ impl Sides {
     }
 
     /// Adds to `st` the backends of each struct argument whose function
-    /// a body the C side reaches (`c_reach`) calls through the pointer
-    /// ([`dispatch::require`]).
-    pub(super) fn require_backends(&self, st: &mut shape::Statement, c_reach: &BTreeSet<String>) {
-        let bodies: Vec<&str> = c_reach
-            .iter()
-            .filter_map(|n| self.c_defs.get(n))
-            .map(|d| d.body.as_str())
-            .collect();
-        let used = dispatch::dispatched(&self.dispatch, &bodies);
+    /// `c_def` calls through the pointer in its own body
+    /// ([`dispatch::require`]). A function that reaches such a call only
+    /// through a callee takes none, nor its callees' theorems: it stops
+    /// before that call, and they cost its proof time and memory.
+    pub(super) fn require_backends(&self, st: &mut shape::Statement, c_def: &Def) {
+        let used = dispatch::dispatched(&self.dispatch, &[c_def.body.as_str()]);
         for (pred, why) in dispatch::require(&mut st.text, &used) {
             if !st.relations.contains(&pred) {
                 st.relations.push(pred);
