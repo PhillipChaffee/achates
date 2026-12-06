@@ -58,6 +58,10 @@ takes `2 ^ a` and `2 ^ b` for two unknowns. The third new one is
 (the `stream/` section, "Callees taken as parameters"). The last search
 of all 48 ran from an empty cache in 22 minutes with one Lean process.
 
+With `Equiv/StructFrame.lean` in the library and the port's one-line
+constants in the unfold lists (the `stream/` section), `misc/` proves the
+same 42: each proof's module only imports the new file.
+
 | Tier | Script | Budget | Proved |
 | --- | --- | ---: | --- |
 | 0 | `equiv_tier0` | 4M | `ucdGraphemeDone` |
@@ -119,8 +123,8 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
 | theorems generated | 64 |
-| proved | 23 |
-| open: the struct tier does not close it (below) | 5 |
+| proved | 27 |
+| open: the struct tier does not close it (below) | 1 |
 | open: it takes the outside world, and the struct tier has no step yet for what it does with it ("The outside world"; `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract) | 31 |
 | open: out of heartbeats at the struct tier (`bs_fill_buffer`, see "Copies"; `stream_get_size`, `stream_seek_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 4 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
@@ -160,17 +164,34 @@ Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
 1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`,
 `bstr_equals`, `bstr_equals0` and `bstrcasecmp0` (transport), and
 `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`, `mp_icy_reset`,
-`bs_get_size` and `stream_concat.c`'s `get_size` (struct tier), and, with
+`bs_get_size`, `stream_concat.c`'s `get_size`, and the four functions that
+set a member of the struct they give back, `s_open` (edl),
+`stream_avdevice.c`'s `open_f`, `mf_stream_open` and `open_mpv` (struct
+tier), and, with
 a contract with the outside world each, the `seek`, `write_buffer` and
 `s_close` of `stream_file.c` and the `seek`, `get_size` and `close_f` of
 `stream_lavf.c` (struct tier). Every proof has only Lean's three axioms.
 
-The 5 the struct tier leaves open, by what they need:
+The one the struct tier leaves open, and what it needs:
 
 | Theorems | What they need |
 | --- | --- |
 | `ring_copy` | Steps for a copy into the buffer: `memcpy` and the port's `index_mut` and `copy_from_slice`, what the buffer holds after the copies, the strings of the `assert`, and the arithmetic that links the C side's `unsigned` lengths to the port's `usize` ones |
-| `s_open` (edl), `open_f` (avdevice), `mf_stream_open`, `open_mpv` | Writes, and the regions a member points to kept apart from the struct and from each other |
+
+The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
+proved with four additions. The members' strings and buffers lie outside
+the struct (`Own_stream`, "What the members point to" below), so the
+writes leave them as they were. The literal a member now points to is in
+a block `Statics.init` makes read-only, so no write reaches it, and its
+bytes are what `init` stores; `eff_run` follows `stream_h.c`'s
+initialiser through the integer operation it lifts into `M`
+(`Eff.lift`). The port's copy of a literal, `<[u8]>::to_vec`, is the same
+bytes (`to_vec_u8`). And the port's constants on one line
+(`@[global_simps, irreducible] def stream_h.STREAM_OK : Std.I32 :=
+1#i32`) are now in the unfold list, so `STREAM_OK` is 1 there as in C.
+With that, the `avio_seek` contract names `SEEK_SET` by its value, 0, as
+the port's call reaches it unfolded; `mp_cancel_wait`'s already gave
+`RETRY_TIMEOUT` as 200.
 
 `misc/` now has 43 theorems, 38 proved. `mp_path_strip_trailing_separator`
 (a C string changed in place, from the full port) is open for the same
@@ -234,6 +255,20 @@ handle ("The outside world"): `Backend_stream_lavf` does so for
 `stream_lavf.c`'s `priv`. Nothing relates `cancel` yet, which the
 contract of `stream_read_unbuffered`'s `mp_cancel_test` call needs.
 
+**What the members point to.** Beside `Apart_<tag>`, the generator
+writes `Own_<tag> m p v` for a struct whose members point to memory: no
+string or buffer a member points to shares a byte with the struct's own
+bytes (a `FieldApart` fact for each such member, against the struct at
+`p`). A theorem whose Rust function gives the struct back takes it as a
+hypothesis (`h_<arg>_own`), as Rust keeps a member's bytes in an
+allocation of their own. With it, after the C side writes a member
+(`s->demuxer = "edl"`), the struct tier shows that the other members'
+strings and buffers are unchanged (`own_close`, `equiv/Equiv/StructFrame.lean`).
+A string literal that the written member now points to still holds its
+bytes: `Statics.init` leaves a literal's block read-only, and a write
+the C side completes never reaches a read-only block (`static_close`).
+A contract that a callee's theorem gives inherits the hypothesis.
+
 **The templates.** `UnchangedIn m m' rs` says what the C call may change:
 every block keeps its size, liveness and kind, every byte outside the
 regions `rs` (a pointer and a length each) is unchanged, and the blocks the
@@ -242,7 +277,7 @@ call made are dead again.
 | Shape | Theorem |
 | --- | --- |
 | The function only reads the struct (`stream_tell`) | If the struct at `s` is related to `v` and the other arguments are equal, the C result `r` and the Rust result `y` agree (`y = i64 r`), and the memory is unchanged |
-| The Rust side returns the struct with its result (`bs_seek`, `open_s`) | The same, except that the memory may differ in the struct's bytes (`UnchangedIn m m' [(s, 224)]`), and the struct the port returns is related to the C struct after the call |
+| The Rust side returns the struct with its result (`bs_seek`, `open_s`) | The same, except that the memory may differ in the struct's bytes (`UnchangedIn m m' [(s, 224)]`), and the struct the port returns is related to the C struct after the call. Hypothesis: no string or buffer a member points to shares a byte with the struct (`Own_<tag>`, below) |
 | A buffer: `void *dst` against `&mut [u8]` (`ring_copy`, the `fill_buffer` backends) | Hypotheses: `dst` holds the slice's bytes (`Region m dst s_dst`), the C length argument is at least 0 and at most the slice's length (`h_dst_room`; a negative `int` length becomes a huge `size_t` count on the C side, so `bs_fill_buffer` would copy past the slice, see `docs/research/struct-check/bs_fill_buffer_check.c`), and the buffer shares no byte with the struct or any region its members point to (`Apart_<tag>`, what Rust's `&mut` gives). Claims: the C call writes nowhere but the slice's bytes (`UnchangedIn m m' [(dst, s_dst.length)]`), the results agree, and `dst` then holds the bytes of the slice Rust gives back |
 | A C string changed in place (`mp_url_unescape_inplace`, `mp_path_strip_trailing_separator`) | The C call writes nowhere but the string and its NUL, and the string then holds the bytes Rust gives back, with a NUL |
 
