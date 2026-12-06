@@ -218,6 +218,68 @@ theorem run_ta_xstrndup {m : Mem} {ctx p : Ptr} {bs : List Aeneas.Std.U8} {n : U
   simp only [except_bind_ok, bytes_nul]
   rfl
 
+/-! ## `talloc_memdup` -/
+
+/-- The bytes of a region, as `memcpy` reads them. -/
+theorem bytesAt_all {m : Mem} {b : Nat} {off : Int} {bs : List Aeneas.Std.U8}
+    (h : Region m (.obj b off) bs) : bytesAt m b off bs.length = (bs.map byte).toArray := by
+  have := bytesAt_region h 0 bs.length (by omega)
+  simpa [List.slice] using this
+
+theorem accessOk_region {m : Mem} {b : Nat} {off : Int} {bs : List Aeneas.Std.U8}
+    (h : Region m (.obj b off) bs) : AccessOk m b off bs.length 1 false := by
+  obtain ⟨b', off', blk, he, hb, hl, h0, hsz, hd⟩ := h
+  cases he
+  unfold AccessOk
+  rw [hb]
+  exact ⟨hl, h0, hsz, by simp, .inl (le_refl _)⟩
+
+theorem run_ta_xmemdup {m : Mem} {ctx : Ptr} {b : Nat} {off : Int} {bs : List Aeneas.Std.U8}
+    {n : U64} (hc : TallocParent m ctx) (hr : Region m (.obj b off) bs) (hn : n.toNat = bs.length)
+    (hs : n.toNat < Mem.allocLimit) :
+    (Talloc.ta_xmemdup ctx (.obj b off) n).run m =
+      .ok (.obj m.blocks.size 0, { m with blocks := m.blocks.push (
+        { data := (bs.map byte).toArray, align := 16, kind := .talloc,
+          parent := parentOf ctx } : Block) }) := by
+  have hlt := region_lt hr
+  have hacc := accessOk_region hr
+  rw [← hn] at hacc
+  let T : Block :=
+    { data := Array.replicate n.toNat .undef, align := 16, kind := .talloc, parent := parentOf ctx }
+  have h1 : ∀ w, AccessOk { m with blocks := m.blocks.push T } m.blocks.size 0 n.toNat 1 w := by
+    intro w
+    rw [accessOk_push_new]
+    simp [T]
+  have h2 : AccessOk { m with blocks := m.blocks.push T } b off n.toNat 1 false :=
+    (accessOk_push m T hlt off _ _ _).mpr hacc
+  have h3 : ¬ (m.blocks.size = b ∧ n.toNat > 0 ∧ (0 : Int) < off + n.toNat ∧ off < 0 + n.toNat) := by
+    intro h; omega
+  have hm : (Libc.memcpy (.obj m.blocks.size 0) (.obj b off) n).run
+      { m with blocks := m.blocks.push T } =
+      .ok (.obj m.blocks.size 0, wr { m with blocks := m.blocks.push T } m.blocks.size 0
+        (bytesAt { m with blocks := m.blocks.push T } b off n.toNat)) := by
+    rw [run_memcpy_if, if_pos (h1 false), if_pos h2, if_neg h3, if_pos (h1 true)]
+  unfold Talloc.ta_xmemdup
+  rw [if_neg (by simp)]
+  simp only [StateT.run_bind, run_ta_alloc_size hc n hs, except_bind_ok]
+  rw [run_discard hm]
+  simp only [except_bind_ok, StateT.run_pure, except_pure, wr, le_refl, ite_true,
+    push_modify_size, Int.toNat_zero, bytesAt_push m T hlt, hn, bytesAt_all hr]
+  rw [write_fresh' _ _ _ (by simp [hn])]
+
+/-- `ta_dbg_set_loc` (a debug name for an allocation) leaves memory
+alone and returns its pointer. -/
+theorem run_ta_dbg_set_loc {m : Mem} {p : Ptr} (h : TallocParent m p) (loc : Ptr) :
+    (Talloc.ta_dbg_set_loc p loc).run m = .ok (p, m) := by
+  unfold Talloc.ta_dbg_set_loc
+  simp only [StateT.run_bind, run_discard (run_block h _), except_bind_ok]
+  rfl
+
+theorem tallocParent_obj {m : Mem} {b : Nat} (hb : b < m.blocks.size)
+    (hl : (m.blocks[b]'hb).live = true) (hk : (m.blocks[b]'hb).kind = .talloc) :
+    TallocParent m (.obj b 0) :=
+  .inr ⟨b, m.blocks[b]'hb, rfl, Array.getElem?_eq_getElem hb, hl, hk⟩
+
 /-! ## The frame -/
 
 /-- Block `i` of `bs`, when live, is a talloc allocation whose parent is
@@ -343,6 +405,18 @@ theorem grown_of_fra {m m' : Mem} {ctx : Ptr} {k : Nat} {L : List Nat}
     · cases h1
     · exact h1 _ (Array.getElem?_eq_getElem hi) hlive
 
+/-- The region of a whole block that holds the bytes `bs`. -/
+theorem region_block {m : Mem} {b : Nat} {bs : List Aeneas.Std.U8}
+    (hb : b < m.blocks.size) (hl : (m.blocks[b]'hb).live = true)
+    (hd : (m.blocks[b]'hb).data = (List.map byte bs).toArray) :
+    Region m (.obj b 0) bs := by
+  refine ⟨b, 0, m.blocks[b]'hb, rfl, Array.getElem?_eq_getElem hb, hl, le_refl _, ?_, ?_⟩
+  · rw [hd]; simp
+  · intro i hi
+    rw [hd, Int.toNat_zero, Nat.zero_add, List.getElem?_toArray, List.getElem?_map,
+      List.getElem?_eq_getElem hi]
+    rfl
+
 /-- `IsCStr` of a block that holds the bytes of `s` and a NUL. -/
 theorem isCStr_block {m : Mem} {b : Nat} {s : Aeneas.Std.Slice Aeneas.Std.U8}
     (hb : b < m.blocks.size) (hl : (m.blocks[b]'hb).live = true)
@@ -455,19 +529,38 @@ and the size it allocates, against the lengths of the slices
 macro "alloc_omega" : tactic => `(tactic| (
   (try simp only [Equiv.allocBound, Achates.Mem.allocLimit, Aeneas.Std.Slice.length] at *)
   (try simp (disch := omega) only [Equiv.uofNat_toNat_lt])
-  omega))
+  all_goals omega))
+
+/-- A fact of one block of the final memory, read through the pushes and
+changes that made it. -/
+macro "alloc_block" : tactic => `(tactic| (
+  simp (disch := omega) only [Array.getElem_modify, Array.getElem_push, Array.size_modify,
+    Array.size_push, Equiv.ite_of_not, dite_false, dite_true, Nat.lt_irrefl, lt_self_iff_false,
+    Aeneas.Std.Slice.from_val, Aeneas.Std.Slice.len_val, Aeneas.Std.Slice.length]
+  (try simp (disch := omega) only [Equiv.uofNat_toNat_lt])))
 
 /-- One allocation of the C side: `talloc_strndup` of bytes of the
 caller's memory, under the parent the theorem takes, into a block pushed
 on the current memory. -/
-macro "sym_step_talloc" : tactic => `(tactic| (
-    rw [Equiv.run_ta_xstrndup (Equiv.tallocParent_frame ?hc ?fc) (Equiv.region_frame ?r ?f) ?hn ?hs]
-    case hc => assumption
-    case fc => frame
-    case r => assumption
-    case f => frame
-    case hn => alloc_omega
-    case hs => alloc_omega))
+macro "sym_step_talloc" : tactic => `(tactic| first
+  | (rw [Equiv.run_ta_xstrndup (Equiv.tallocParent_frame ?hc ?fc) (Equiv.region_frame ?r ?f) ?hn ?hs]
+     case hc => assumption
+     case fc => frame
+     case r => assumption
+     case f => frame
+     case hn => alloc_omega
+     case hs => alloc_omega)
+  | (rw [Equiv.run_ta_xmemdup (Equiv.tallocParent_frame ?hc ?fc) (Equiv.region_frame ?r ?f) ?hn ?hs]
+     case hc => assumption
+     case fc => frame
+     case r => assumption
+     case f => frame
+     case hn => alloc_omega
+     case hs => alloc_omega)
+  | (rw [Equiv.run_ta_dbg_set_loc (Equiv.tallocParent_obj ?hb ?hl ?hk)]
+     case hb => (simp only [Array.size_modify, Array.size_push]; omega)
+     case hl => alloc_block
+     case hk => alloc_block))
 
 /-- `Grown` in one pass over the final memory, with one lemma for each
 push, store and `kill` (`Equiv.FrA`): a push of a talloc allocation under
@@ -494,12 +587,15 @@ memory. -/
 macro "alloc_cstr" : tactic => `(tactic| (
   refine Equiv.isCStr_block ?_ ?_ ?_
   · simp only [Array.size_modify, Array.size_push]; omega
-  · simp (disch := omega) only [Array.getElem_modify, Array.getElem_push, Array.size_modify,
-      Array.size_push, Equiv.ite_of_not, dite_false, dite_true, Nat.lt_irrefl, lt_self_iff_false]
-  · simp (disch := omega) only [Array.getElem_modify, Array.getElem_push, Array.size_modify,
-      Array.size_push, Equiv.ite_of_not, dite_false, dite_true, Nat.lt_irrefl, lt_self_iff_false,
-      Aeneas.Std.Slice.from_val, Aeneas.Std.Slice.len_val, Aeneas.Std.Slice.length]
-    (try simp (disch := omega) only [Equiv.uofNat_toNat_lt])))
+  · alloc_block
+  · alloc_block))
+
+/-- A `bstr` result whose start is a block of the final memory. -/
+macro "alloc_bstr" : tactic => `(tactic| (
+  refine Equiv.CStr.isBstr_mk (Equiv.region_block ?_ ?_ ?_)
+  · simp only [Array.size_modify, Array.size_push]; omega
+  · alloc_block
+  · alloc_block))
 
 /-- A leaf where the C side returned what it allocated: the memory grew by
 talloc allocations under the parent, and the result holds the port's
@@ -508,7 +604,7 @@ macro "alloc_leaf" : tactic => `(tactic| (
   simp only [Equiv.agree_ok_ok, StateT.run_pure, Equiv.except_bind_ok, Equiv.except_pure]
   refine ⟨?_, ?_⟩
   · grown_live
-  · alloc_cstr))
+  · first | alloc_cstr | alloc_bstr))
 
 /-- Tier 2 for a C side that allocates under a talloc parent the theorem
 takes (`Equiv.TallocParent`): its steps, then the allocations
