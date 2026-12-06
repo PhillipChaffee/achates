@@ -899,7 +899,7 @@ The ten functions the work started with:
 | `bstr_getline` | no template | `bstr_splitchar` gets its definition; C gives the rest back through `struct bstr *rest`, the port returns it: C has 2 parameters, Rust 1 |
 | `match_proto` | no template | `strncasecmp` has its contract and `mp_is_url` its definition; C returns a pointer into `url` or NULL, the port an `Option<usize>` offset |
 | `mp_file_url_to_filename`, `mp_file_get_path` | no template | Allocation: they return a string allocated under a talloc parent |
-| `stream_get_size` | proved | Nothing left. It takes `Backends_stream_get_size` (the predicate of each variant's backend; `stream_cb.c`'s variant ruled out) and the theorems of the `get_size` its variants stand for ("Calls through a function pointer"); it assumes the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` as their own theorems state, and the contracts of `fstat` and `avio_size` |
+| `stream_get_size` | proved | Nothing left. It takes `Chain_stream_get_size`: the stream and each one it wraps, down to one that runs on its own backend (`Backends_stream_get_size`; `stream_cb.c`'s variant ruled out). It is proved by induction over that chain, through the theorems of the `get_size` its other variants stand for ("Calls through a function pointer", "A stream that wraps another"). It assumes the contracts of `fstat` and `avio_size`, and nothing of the `get_size` of `stream_aes_ctr.c` and `stream_slice.c`, which are proved the same way |
 | `stream_drop_buffers`, `stream_rebase_position`, `stream_resize_buffer` | open | `mp_msg` has a contract, and `mp_round_next_power_of_2` (`common/common.c`) is emitted beside `misc/`. The struct tier stops on what the members' reads leave (`stream_resize_buffer` also allocates) |
 
 **Contracts each theorem assumes.** Each is a hypothesis of the theorem
@@ -913,15 +913,15 @@ and is named in its documentation, in `results.json` (`contracts`) and in
 | `misc/` `canonicalize` | open: no loop template fits | `lang_compare` | the same |
 | `stream/` `bstrcasecmp0` | proved, by `misc/`'s theorem | `bstrcasecmp` of `misc/` | the same, for the `strncasecmp` `misc/`'s `bstrcasecmp` calls (`contract_strncasecmp_misc`) |
 | `stream/` `bstr_equals`, `bstr_equals0` | proved, by `misc/`'s theorems | `bstrcmp` of `misc/` | nothing |
-| `stream/` `stream_get_size` | proved | none: `bs_get_size` and the `get_size` of `stream_concat.c`, `stream_file.c` and `stream_lavf.c` by their own theorems, proved in the same file; `stream_cb.c`'s is ruled out (`Backends_stream_get_size`) | the outside world's `fstat` and `avio_size` (`contract_fstat`, `contract_avio_size`, "The outside world"), for the callees' theorems; the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` each agree with their Rust function as their own theorem states (`stream_cb.c`'s `get_size` no longer calls the selection's `get_size` functions, so it left the cycle) |
-| `stream/` the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | open: their inner stream has no relation ("The outside world") | as `stream_get_size` | as `stream_get_size` |
+| `stream/` `stream_get_size` | proved | the `get_size` of `stream_aes_ctr.c` and `stream_slice.c`, through the closure of the cycle (`stream_get_size.cyc`); `bs_get_size` and the `get_size` of `stream_concat.c`, `stream_file.c` and `stream_lavf.c` by their own theorems, proved in the same file; `stream_cb.c`'s is ruled out (`Backends_stream_get_size`) | the outside world's `fstat` and `avio_size` (`contract_fstat`, `contract_avio_size`, "The outside world"), for the callees' theorems (`stream_cb.c`'s `get_size` no longer calls the selection's `get_size` functions, so it left the cycle) |
+| `stream/` the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | proved, by induction over the chain ("A stream that wraps another") | as `stream_get_size` | as `stream_get_size` |
 | `stream/` `stream_read_unbuffered` | open: `mp_cancel_test` needs `names` for `stream->cancel`, and the tier runs out of heartbeats | `bs_fill_buffer`, the `fill_buffer` of `stream_cb.c`, `stream_file.c` and `stream_lavf.c`, `stream_file.c`'s `write_buffer` | the outside world's `write`, `avio_read_partial`, `mp_cancel_test`, and through `stream_file.c`'s `fill_buffer` `fstat`, `read`, `poll`, `mp_cancel_get_fd`, `mp_cancel_wait` and `mp_msg`; the `fill_buffer` of `stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c`, and `stream_lavf.c`'s `write_buffer`, each agree with their Rust function as their own theorem states |
 | `stream/` `stream_write_buffer` | open: it calls `s->write_buffer` in a loop, and the struct tier has no loop rule | the same | the same but `mp_cancel_test` |
 | `stream/` the 8 functions of `stream_file.c` and `stream_lavf.c` that take the world | "The outside world" | none | one contract each with the outside world |
 | `stream/` `check_stream_network` | open: it reaches a loop that no template is tried on | none | `fstatfs` (`contract_fstatfs`, `Equiv.Host.fstatfs`): returns 0 exactly where the world's `fstatfs_type` succeeds, writes no byte but the 120 of the `struct statfs`, and there leaves `f_type` (byte 0, 64 bits) as the world returns it |
 | `stream/` `stream_file.c`'s `fill_buffer` | open: struct tier | none | `fstat`, `read`, `mp_msg`, and: `poll` (`Equiv.Host.poll`): given the two `struct pollfd` the function fills (the file's fd and the cancel fd, each with `POLLIN`), with 2 entries when the cancel fd is at least 0, else 1, and timeout -1, it writes only those 16 bytes, and `revents` of the second has `POLLIN` exactly where the world's `poll_in` says the cancel fd is readable; `mp_cancel_get_fd` (`Equiv.Host.cancelGetFd`): returns the world's fd of that `mp_cancel` and writes nothing; `mp_cancel_wait` (`Equiv.Host.cancelWait`): with 0.2 seconds, returns what the world's wait with 200 ms returns and writes nothing |
 | `stream/` `stream_drop_buffers`, `stream_rebase_position`, `stream_resize_buffer` | open: struct tier | `mp_round_next_power_of_2` | `mp_msg` |
-| `stream/` the `s_close` of `stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c` | open: struct tier | `stream_file.c`'s `s_close`, `stream_lavf.c`'s `close_f` | `close`, `avio_close`; the `s_close` of `stream_aes_ctr.c`, `stream_cb.c`, `stream_concat.c` and `stream_slice.c` each agree with their Rust function as their own theorem states |
+| `stream/` the `s_close` of `stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c` | open: struct tier; false as stated, the inner stream's block is freed ("A stream that wraps another") | `stream_file.c`'s `s_close`, `stream_lavf.c`'s `close_f` | `close`, `avio_close`; the `s_close` of `stream_aes_ctr.c`, `stream_cb.c`, `stream_concat.c` and `stream_slice.c` each agree with their Rust function as their own theorem states |
 | `stream/` `stream_read`, `stream_read_more`, `stream_read_partial`, `stream_read_char_fallback`, `stream_peek`, `stream_read_peek`, `stream_skip_read`, `stream_slice.c`'s `fill_buffer` | open: struct tier | as `stream_read_unbuffered`, and `mp_round_next_power_of_2` | as `stream_read_unbuffered`, and `fstat`, `read`, `poll`, `mp_cancel_get_fd`, `mp_cancel_wait`, `mp_msg` through `stream_file.c`'s `fill_buffer` |
 | `stream/` `stream_seek`, `stream_seek_skip`, `stream_skip_bom`, `stream_seek_unbuffered` (only the `seek` and `get_size` of these, with their contracts), the `seek` of `stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c`, `stream_concat.c`'s `fill_buffer` | open: struct tier, or budget (`stream_seek_unbuffered`) | the backends' `seek`, `get_size` and `fill_buffer` that are in no cycle | the world's contracts above, and `lseek`, `avio_seek`, `avio_size`; the `fill_buffer`, `get_size` and `seek` of the wrapping backends as their own theorems state |
 
@@ -934,9 +934,11 @@ their definitions, for one of two reasons:
   emitted `get_size` of `stream_cb.c` dispatches its call of the
   client's `size_fn` over the selection's `get_size` functions. The
   `fill_buffer` of the three wrapping backends read their inner stream
-  the same way. The callee's own theorem assumes the others in turn, so
-  these contracts are not discharged: that needs one induction on the
-  fuel over the whole cycle, which the generator does not write.
+  the same way. The callee's own theorem assumes the others in turn. For
+  `get_size` the generator now closes the cycle with one induction over
+  the chain of streams ("A stream that wraps another", below), and those
+  three theorems assume no contract of the cycle. The other cycles keep
+  their contracts: their theorems are false as stated (the table there).
 * A callee of the callee has no value: `stream_lavf.c`'s `write_buffer`
   calls `avio_write` and `avio_flush`, which have no contract
   (`stream_file.c`'s `fill_buffer` was the other, until `poll`,
@@ -1002,6 +1004,98 @@ theorems only cost them time: they took up to twice as long (122
 minutes for the search of 72, against 59 without them), and `stream_concat.c`'s
 `fill_buffer` passed the 3 GB memory cap, which left it without a
 result.
+
+**A stream that wraps another.** `stream_slice.c` and `stream_aes_ctr.c`
+open an inner stream and keep it in their record (`p->inner`). Their
+`get_size` calls `stream_get_size` on it, and `stream_get_size` calls
+`s->get_size`, which can be a wrapper's again. The three functions are
+one cycle. Before, each of them assumed the other two "as their own
+theorems state": `stream_get_size` was proved, but on two theorems that
+were open. The generator now closes such a cycle itself
+(`src/equiv/chain.rs`, `src/equiv/sides/chains.rs`). It does so where a
+dispatcher calls through a member, and some variants of that member are
+C functions that call the dispatcher again on a stream their record
+points to. There are five parts:
+
+* **The chain.** `Chain_stream_get_size names m p v rs` (`Structs.lean`)
+  is an inductive predicate. A stream whose `get_size` is not a
+  wrapper's is a leaf: it runs on its own backend
+  (`Backends_stream_get_size`). A stream whose `get_size` is
+  `stream_slice.c`'s has the port's `Priv.Slicing w`, its record at
+  `priv` related to `w` (`Rel_priv_stream_slice`), and at byte 16 of the
+  record the C pointer `inner` to a stream related to the port's
+  `w.inner` (`Rel_stream`, `Own_stream`), with a chain of its own.
+  `stream_aes_ctr.c`'s is the same with `inner` at byte 0. Its record has
+  no relation (`aes` is FFmpeg's object, `iv` an array), so the chain
+  reads only `inner`. The inner stream, and what its members point to,
+  share no byte with the outer stream, with what the outer stream's
+  members point to, or with the slice's record (`Apart_stream`,
+  `Apart_priv_stream_slice`). `rs` lists the 224 bytes of each stream in
+  the chain. The port's value is finite, so each chain ends in a leaf.
+* **The closure of the cycle.** Achates emits one Lean definition for
+  each C function, and gives each callee in a cycle as a parameter.
+  `stream_get_size.cyc n` gives the functions of the cycle to each other
+  at fuel `n`: this is the C program's own recursion, `n` calls deep. So
+  the statement is about the emitted C, and assumes nothing about the
+  cycle. The callees outside the cycle get their definitions as before.
+* **The steps.** `chain_leaf` is the dispatcher on a leaf. It is proved
+  as `stream_get_size` was proved before, through the theorems of the
+  backends' `get_size` (`callee_call`). `chain_stream_slice` and
+  `chain_stream_aes_ctr` are the dispatcher on a wrapper, given the
+  dispatcher on the inner stream as a hypothesis. The struct tier steps
+  through the wrapper's body and takes that hypothesis as the step of
+  the inner call. The call writes only the regions of `rs`, and the outer
+  stream's bytes are apart from them, so its relation holds after the
+  call (`chain_carry`, `equiv/Equiv/Chain.lean`).
+* **The induction.** `stream_get_size.chain` proves the dispatcher on
+  every chain, at any fuel no less than the chain's length, by induction
+  on the chain. The case of each constructor is its step, with the
+  induction hypothesis as the inner call.
+* **The theorems.** The theorem of `stream_get_size` is the induction at
+  the chain's length. The theorem of each wrapper takes the chain, and
+  that `v.get_size` is its own variant. Its proof takes the chain apart
+  once, and gives the induction on the inner stream as the inner call.
+  Each of the three theorem files states the steps and the induction for
+  itself, under its own name, so that each module builds alone.
+
+The claims have the same parts as before: the results agree, the stream
+the port gives back is related to the C struct after the call, and the
+call writes no byte outside the regions given. The regions are now `rs`,
+the bytes of each stream in the chain, not only those of `s`. The
+hypotheses change. `stream_get_size` took `Backends_stream_get_size` and
+the contracts of the two wrappers. It now takes `rs` and
+`Chain_stream_get_size names m s v_s rs`. In words:
+`s` and each `struct stream` it wraps (the inner one of a backend of
+`stream_slice.c` or `stream_aes_ctr.c`) are as `Chain_stream_get_size`
+says: one that wraps none runs on its own backend, and each inner one,
+its struct and what its members point to share no byte with the outer
+one, what that one's members point to, or the backend's own record; the
+call may write the bytes of each of them. The theorem of each wrapper
+also takes this: the function `get_size` of `s` is that file's. The
+contracts of `fstat` and `avio_size` stay, as the backends of a leaf
+call the outside world.
+
+The three are proved at a new tier, `chain`, whose script is the
+theorem's own (`SCRIPT`): CHAIN-RESULTS. The steps
+and the induction each have the struct tier's budget line; the tier's
+budget, 8 million, is for the whole file.
+
+The other functions of the wrapping backends keep their contracts. None
+of them is true as stated:
+
+| Theorems | Why not |
+| --- | --- |
+| the `seek` of `stream_slice.c` and `stream_aes_ctr.c` | They call `stream_seek` on the inner stream. It can read ahead (`stream_skip_read`, then `stream_read_more`) or seek and drop the buffer (`stream_seek_unbuffered`, then `stream_drop_buffers`). Both can call `stream_resize_buffer`, which allocates a new buffer (`ta_alloc_size`) and frees the old one (`ta_free`). `UnchangedIn` says that each block of the memory before the call keeps its liveness, and that each block the call makes is dead again. No relation ties `requested_buffer_size` to the size of the buffer. So for a stream as mpv makes it (a talloc allocation with a talloc buffer), there are related inputs where the C call resizes the buffer, and there the claim is false |
+| `stream_slice.c`'s `fill_buffer` | It calls `stream_read_partial` on the inner stream, which can resize the buffer the same way (`stream_read_more`, `stream_drop_buffers`) |
+| the `s_close` of `stream_slice.c` and `stream_aes_ctr.c` | They call `free_stream` on the inner stream. It calls the inner stream's `close`, and then frees its block (`talloc_free`), which was live before the call. If the inner stream is `stream_aes_ctr.c`'s, its record has a destructor (`priv_destructor`), and the C model makes a free that reaches it `unsupported`. Also, `free_stream` has no template (the port takes an `Option<Stream>`), so the cycle of `close` has no dispatcher theorem to close it |
+| the `fill_buffer`, `seek` and `s_close` of `stream_concat.c` | Its record holds `struct stream **streams`, and the port a `Vec Stream`. No relation covers them (`Rel_priv_stream_concat` leaves `streams` out), so the C side reads streams the hypotheses say nothing of. Each of them also loops over the sub-streams, and reaches `stream_read_partial`, `stream_seek` or `free_stream` on them, as above |
+
+A template whose claim lets the call allocate under the stream and free
+what the stream held (as `Grown` does at the allocation tier,
+"Allocation under a talloc parent") would make the first three rows
+true. The chain would then close their cycles the same way: `seek`'s
+runs through `stream_seek` and `stream_seek_unbuffered`, `fill_buffer`'s
+through `stream_read_partial` and `stream_read_unbuffered`.
 
 **What blocks the rest.** The first callee each row names, for the 26
 with neither a definition nor a contract (28 before the contracts of

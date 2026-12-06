@@ -350,9 +350,17 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `demux_conf`'s address) and `offsetof` in `stream_conf`'s static
     initialiser (`layout.rs` can ask clang with `__builtin_offsetof`).
     Its callers would then most likely stop at allocation.
-  - Contracts of callees in a cycle through a function pointer
-    (`get_size`, `fill_buffer`) are assumed, not discharged: that needs
-    one induction on the fuel over the whole cycle.
+  - Callees in a cycle through a function pointer: the cycle of
+    `get_size` is closed by one induction over the chain of streams
+    (`src/equiv/chain.rs`; report, "A stream that wraps another"). The
+    cycles of `fill_buffer`, `seek` and `close` keep their contracts.
+    Their wrapping functions are false as stated: they reach
+    `stream_resize_buffer` (allocates and frees,
+    `docs/research/struct-check/resize_check.c`) or `free_stream`. They
+    need a claim that lets the call allocate under the stream and free
+    what it held (`Grown`); the chain then closes each cycle the same way,
+    once a dispatcher of that member (`stream_read_unbuffered`,
+    `stream_seek_unbuffered`) is proved.
 - The outside world (report, "The outside world"). What is left:
   - `stream_file.c`'s `get_size` is proved with the steps of
     `Equiv/Locals.lean` (report, "Locals handed to the world").
@@ -371,8 +379,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     through their callees' theorems (`Equiv/Dispatch.lean`, report "Calls
     through a function pointer"). `stream_get_size` is proved that way:
     it takes the theorems of `bs_get_size` and of the `get_size` of
-    `stream_concat.c`, `stream_file.c` and `stream_lavf.c`, and assumes
-    those of `stream_aes_ctr.c` and `stream_slice.c` (the cycle).
+    `stream_concat.c`, `stream_file.c` and `stream_lavf.c` for a stream
+    that wraps none, and goes through the `get_size` of
+    `stream_aes_ctr.c` and `stream_slice.c` by induction over the chain
+    (`Chain_stream_get_size`), which proves those two as well.
     `stream_write_buffer` calls `s->write_buffer` in a loop until the
     backend has taken all of `len`, and the struct tier has no loop rule:
     it ends with goals left on the path into the loop. A rule for it needs
@@ -398,15 +408,22 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     the transport tier's does).
   - The wrapping backends (`stream_aes_ctr.c`, `stream_concat.c`,
     `stream_slice.c`) read their inner stream through `p->inner`
-    (`streams` in `stream_concat.c`), which no relation covers, and call
-    the dispatchers on it. A relation of the inner stream is recursive:
-    the port's types are one nested inductive (`backend.Priv` holds the
-    `Priv` of `stream_aes_ctr` and `stream_slice`, each with an
-    `Option Stream`, and of `stream_concat`, with a `Vec Stream`), so it
-    has to be defined by recursion on the Rust value, and a wrapper's
-    theorem proved together with the dispatcher's it calls, by one
-    induction over the cycle (on the value's depth, or the fuel). Until
-    then the dispatchers assume the wrappers' theorems (cycle contracts).
+    (`streams` in `stream_concat.c`) and call the dispatchers on it. The
+    chain relates the inner stream of `stream_aes_ctr.c` and
+    `stream_slice.c`: an inductive predicate whose constructors are the
+    wrappers (`Chain_<dispatcher>`, written beside the relations), with
+    the closure of the cycle's fuel parameters (`<thm>.cyc`), one step
+    per constructor proved at the struct tier's tactic, and the induction
+    (`<thm>.chain`), all written into each theorem's own file. The
+    generator finds such a cycle itself (`Sides::cycles`): a member whose
+    variants call the dispatcher on a `struct stream *` their record
+    holds. Only `get_size` fits so far. `stream_concat.c` holds a
+    `struct stream **` against a `Vec Stream`, a tree rather than a
+    chain, with a loop over it: it needs a relation of the array and a
+    loop rule first.
+  - A search after adding a tier, or a root of the bridge's Lake package,
+    starts from an empty cache: the global cache key holds the tiers and
+    the `lean_lib` blocks. Plan a full search of both selections.
   - `stream_cb.c` calls the client's callbacks through pointers the C
     model does not know (`unsupported`; a call through a pointer reaches
     only functions of a compatible C type, and no function of the
