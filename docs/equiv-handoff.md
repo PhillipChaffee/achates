@@ -341,6 +341,16 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `mp_charset_guess` still has no theorem: its C side calls `mp_msg`
     and takes a talloc parent and a log, which the port's function does
     not take.
+  - `misc/`'s port has an outside world now (rmpv `crates/misc/src/host.rs`)
+    and its translation no axiom. The world's `stat` and `mkdir` have
+    contracts (`Equiv.Host.stat`, `Equiv.Host.mkdir`, checked by
+    `docs/research/contract-check/path_check.c`), so `mp_path_exists`,
+    `mp_path_isdir` and `mp_mkdirp` are generated. They are open: tier 2
+    has no step for a call of the world (`host_call` is the struct
+    tier's), and no loop template takes one. A theorem that takes `misc/`'s
+    world imports `Equiv.Host`, so `StreamRec` and `MiscRec` meet in one
+    environment; rmpv renames `misc/`'s `CArg` to `PrintfArg` for that
+    (Aeneas names an enum's discriminant instance after its last name).
   - `ta_xmemdup` is a runtime model and a step of the allocation tier
     (`stream/`'s `bstrdup` is proved with it). `stream_memory.c`'s
     `open2` stops at output through a pointer, and so does

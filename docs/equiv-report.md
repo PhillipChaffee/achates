@@ -879,26 +879,27 @@ Built with `-DPLANT`, the contract reads `st_mode` at byte 16
 planted bugs: the 5 `stat` cases that succeed and the 2 `mkdir` cases
 with bits above 0777 differ.
 
-**What still blocks `misc/`.** 20 functions of `misc/` are not
-generated because a callee has neither a definition nor a contract (32
-before the contracts above). Each was left for a reason:
+**What still blocks `misc/`.** The `misc/` port now has an outside
+world, as `stream/`'s has: rmpv's `crates/misc/src/host.rs` is a trait
+`Host` that the functions reaching the system take, and Aeneas
+translates the whole crate with no axiom (108 before), `cfloat` and
+`cprintf` included (rmpv `pilot/misc-lean/MiscChecks.lean` keeps it so).
+With the contracts of `stat` and `mkdir` above, 3 more functions are
+generated: 60 theorems, 46 proved. `mp_path_exists` and `mp_path_isdir`
+are open: tier 2, the tier their shape gets, has no step for a call of
+the outside world (`host_call` is a step of the struct tier), so its
+symbolic execution stops at `stat`. `mp_mkdirp` is open at its loop,
+whose body calls `strchr` and `mkdir`: no loop template takes a callee
+with a contract of the world. 17 functions are still not generated
+because a callee has neither a definition nor a contract:
 
 | First callee named | Functions | Why it has no value |
 | --- | ---: | --- |
-| `vsnprintf` | 7 | `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` and the `json.c` writers. A contract would say what a format prints from a `va_list`: the theorem needs a model of the variadic arguments and of the format, which the equality layer does not have (`AchatesCheck/Printf.lean` is a check model, not a proof model). The port's side also reaches Aeneas axioms (`cprintf.vsnprintf`, `cfloat.format_f`, `cfloat.format_d`) for all but `write_json_str` |
-| `errno` (`__errno_location`) | 6 | `mp_mkostemps`, `mp_save_to_file`, `mp_getcwd`, `mp_normalize_path`, `read_sub`, `json_parse`. Every one's Rust side reaches an Aeneas axiom (`os.open_exclusive`, `os.getcwd`, `os.realpath`, `cfloat.strtod`), so no theorem about them could be proved with `propext`, `Classical.choice` and `Quot.sound` alone |
-| `stat` | 2 | `mp_path_exists`, `mp_path_isdir`: the port's `os.stat_ok` and `os.stat_is_dir` are Aeneas axioms |
-| `ta_asprintf` | 2 | `mp_path_join`, `mp_path_join_bstr`: the format `"%.*s%s%.*s"`, the same lack of a format model as `vsnprintf`. Their Rust side is free of axioms, so a runtime model of `ta_asprintf` would unblock them |
-| `mkdir` | 1 | `mp_mkdirp`: the port's `os.mkdir` is an Aeneas axiom |
+| `vsnprintf` | 7 | `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` and the `json.c` writers. The port's `cprintf.vsnprintf` has a body now, so a libc contract (`vsnprintf` returns what the port's returns) could name it. It needs a relation between the C `va_list`, which the C side reads through `Achates.Vararg`, and the port's slice of `CArg`; the equality layer has none. Past that, each stops at a `struct bstr *` against `Vec<u8>`, which has no template |
+| `errno` (`__errno_location`) | 6 | `mp_mkostemps`, `mp_save_to_file`, `mp_getcwd`, `mp_normalize_path`, `read_sub`, `json_parse`. Their Rust side is free of axioms now, and keeps `errno` in the world (`Host::errno`, `Host::set_errno`). The C side reads and writes it through the pointer `__errno_location` returns. A contract would have to relate a word of the model's memory to the world's state `h` across calls, and a contract here relates one call's answer only; the model has no `errno` |
+| `ta_asprintf` | 2 | `mp_path_join`, `mp_path_join_bstr`: the format `"%.*s%s%.*s"`, the same lack of a `va_list` relation as `vsnprintf` |
 | `av_hash_alloc` | 1 | `mp_hash_to_bstr` calls five `av_hash_*` functions over FFmpeg's `AVHashContext`, which the model's memory does not hold, and then `bstr_xappend_asprintf` (`vsnprintf`) for each byte |
-| `av_random_bytes` | 1 | `mp_rand_seed`: the port's `os.random_state` and `os.clock_seed` are Aeneas axioms |
-
-The `misc/` port has no outside world: its `os`, `cprintf` and `cfloat`
-modules are opaque to Aeneas, so they are axioms. A contract for `stat`,
-`mkdir`, `errno` or `av_random_bytes` would let the theorem be generated,
-and its proof would then use the axiom. The way through is the one
-`stream/` took: give `misc/`'s port a world type (`Host`) that these
-functions take, as `stream/`'s `real/os.rs` does.
+| `av_random_bytes` | 1 | `mp_rand_seed`: it returns a `mp_rand_state`, whose array member no template relates to the port's `Array U64 4` (as for `mp_rand_next`). Where `av_random_bytes` fails, the C also mixes the addresses of `mp_rand_seed` and of a local into the clock's value, which the port cannot see: the two are equal only where the random bytes come |
 
 **What it changed.** Before, 85 paired functions of `stream/` got no
 theorem because their C side takes callees as parameters. Then, with the
