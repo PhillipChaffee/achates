@@ -519,9 +519,44 @@ theorem uofNat_toNat_lt {n : Nat} (h : n < 2 ^ 64) : (UInt.ofNat 64 n).toNat = n
   simp only [UInt.toNat, UInt.ofNat, BitVec.toNat_ofNat]
   exact Nat.mod_eq_of_lt h
 
+/-! ## A `struct bstr` the C side fills in -/
+
+/-- A write at the start of bytes, over a prefix of the same size: the
+bytes written, then the rest. -/
+theorem write_front (a d b : Array MByte) (h : a.size = b.size) :
+    write (a ++ d) 0 b = b ++ d := by
+  apply Array.ext'
+  rw [write_toList _ _ _ (by simp only [Array.size_append]; omega)]
+  simp only [List.take_zero, List.nil_append, Nat.zero_add, Array.toList_append]
+  rw [List.drop_left' (by simp [h])]
+
+/-- A pointer stored over the pointer that starts a struct's bytes, as
+`r.start = p` does on a `struct bstr r`. -/
+theorem write_ptr_front (p q : Ptr) (d : Array MByte) :
+    write (CVal.encode p ++ d) 0 (CVal.encode q) = CVal.encode q ++ d :=
+  write_front _ _ _ (by rw [CStr.size_encode_ptr, CStr.size_encode_ptr])
+
+/-- The 16 bytes of a `struct bstr` read back whole. -/
+theorem extract_ptr_u64 (q : Ptr) (x : U64) :
+    (CVal.encode q ++ CVal.encode x).extract 0 16 = CVal.encode q ++ CVal.encode x :=
+  extract_all _ _ (by simp only [Array.size_append, CStr.size_encode_ptr, CStr.size_encode_uint])
+
 end Equiv
 
 /-! ## The tactic -/
+
+open Lean Elab Tactic Meta in
+/-- Fails on an agreement whose two sides have both returned. No step has
+anything left to run there, and a step tried on the results only unfolds
+them: `extract_all`'s side condition, closed by `assumption` at default
+transparency, unfolds the `write` of a pointer's bytes. -/
+elab "sym_running" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  unless t.isAppOfArity ``Equiv.Agree 5 do return
+  let isOne (x : Expr) (ns : List Name) : Bool := ns.any x.isAppOf
+  let rust := [``Aeneas.Std.Result.ok, ``Aeneas.Std.Result.fail, ``Aeneas.Std.Result.div]
+  if isOne (t.getArg! 3) [``Except.ok, ``Except.error] && isOne (t.getArg! 4) rust then
+    throwError "sym_running: both sides returned"
 
 /-- A side condition of an allocation: the count `talloc_strndup` takes,
 and the size it allocates, against the lengths of the slices
@@ -590,9 +625,14 @@ macro "alloc_cstr" : tactic => `(tactic| (
   · alloc_block
   · alloc_block))
 
-/-- A `bstr` result whose start is a block of the final memory. -/
+/-- A `bstr` result whose start is a block of the final memory: its bytes
+joined into a pointer and a length first, where the C side stored the
+start over a `struct bstr` it built. -/
 macro "alloc_bstr" : tactic => `(tactic| (
-  refine Equiv.CStr.isBstr_mk (Equiv.region_block ?_ ?_ ?_)
+  (try rw [Equiv.write_ptr_front])
+  (try rw [Equiv.extract_ptr_u64])
+  with_reducible refine Equiv.isBstr_app ?_ (Equiv.region_block ?_ ?_ ?_)
+  · rfl
   · simp only [Array.size_modify, Array.size_push]; omega
   · alloc_block
   · alloc_block))
@@ -606,19 +646,24 @@ macro "alloc_leaf" : tactic => `(tactic| (
   · grown_live
   · first | alloc_cstr | alloc_bstr))
 
+/-- One step of tier 2's symbolic execution, or of an allocation. -/
+macro "alloc_step" : tactic => `(tactic| first
+  | sym_step_ub | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_byte | sym_step_off
+  | sym_step_prune | sym_step_talloc | sym_step_mem | sym_step_slice | sym_stuck_abort)
+
 /-- Tier 2 for a C side that allocates under a talloc parent the theorem
 takes (`Equiv.TallocParent`): its steps, then the allocations
 (`sym_step_talloc`) against the port's library functions that allocate
-(`strndup_ok`), and at the leaves `Grown` and the allocated result
-(`alloc_leaf`) before tier 2's closers. -/
+(`strndup_ok`, and `to_vec_u8` once `strndup` is gone), and at the leaves
+`Grown` and the allocated result (`alloc_leaf`) before tier 2's closers.
+Stepping stops on a leaf whose two sides have returned (`sym_running`). -/
 syntax "equiv_alloc" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_alloc [$xs,*]) => `(tactic| (
       tier2_intro [$xs,*, Equiv.strndup_ok, Equiv.strndup_body_ok]
+      all_goals try simp only [Equiv.to_vec_u8]
       repeat obj_region
-      repeat' (first | sym_step_ub | sym_step_memcmp | sym_step_cstr | sym_step_eq | sym_step_byte |
-        sym_step_off | sym_step_prune | sym_step_talloc | sym_step_mem | sym_step_slice |
-        sym_stuck_abort)
+      repeat' (sym_running; alloc_step)
       all_goals try alloc_leaf
       all_goals try (first | leaf_same | leaf_view | leaf_any)
       all_goals try simp only [Equiv.drop_val]
