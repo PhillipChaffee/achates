@@ -1152,9 +1152,10 @@ contracts of `fstat` and `avio_size` stay, as the backends of a leaf
 call the outside world.
 
 The three are proved at a new tier, `chain`, whose script is the
-theorem's own (`SCRIPT`): CHAIN-RESULTS. The steps
-and the induction each have the struct tier's budget line; the tier's
-budget, 8 million, is for the whole file.
+theorem's own (`SCRIPT`): CHAIN-RESULTS. Each step and the induction
+are stated under the tier's budget line (8 million), and a try's
+heartbeats are the sum over its file. The steps use the struct tier's
+tactic; only these three theorems run at this tier.
 
 The other functions of the wrapping backends keep their contracts. None
 of them is true as stated:
