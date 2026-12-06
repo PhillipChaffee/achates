@@ -625,6 +625,21 @@
       ],
       "axioms": "'Equiv.Gen.mp_log2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_mkdirp": {
+      "key": "7eedb76a041ad65d63c9813108e52406059d9523a395666efc0e4c23711b2761",
+      "proved": null,
+      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 5573,
+          "seconds": 2.7,
+          "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isTrue\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_dir : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝¹ : Misc.Ext.mkdir\n  contract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n"
+        }
+      ]
+    },
     "mp_natural_sort_cmp": {
       "key": "63ab9a4d9e98a8e80eff6ee828e0b686d018a654e13bd193999937917394e1fc",
       "proved": 5,
@@ -639,6 +654,21 @@
       ],
       "axioms": "'Equiv.Gen.mp_natural_sort_cmp' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_path_exists": {
+      "key": "35af62cf68405cb714ac123ff57d5486d34a40d43d8d673883405ee9cfb26e36",
+      "proved": null,
+      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 2040,
+          "seconds": 2.1,
+          "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n"
+        }
+      ]
+    },
     "mp_path_is_absolute": {
       "key": "1e824838156a5cd2383d6caafe39d9fcee09608d08240aac5e832d8851645e10",
       "proved": 3,
@@ -652,6 +682,21 @@
         }
       ],
       "axioms": "'Equiv.Gen.mp_path_is_absolute' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_path_isdir": {
+      "key": "6f84fc45e4a30cd52873a53505ac3854f4414a4e4c15ea5ac9a538740de0c169",
+      "proved": null,
+      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 2837,
+          "seconds": 2.1,
+          "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n"
+        }
+      ]
     },
     "mp_path_strip_trailing_separator": {
       "key": "d137842ea505d9ebe0f4122ea38ed3924d37fb8297b46f23b218c636f96f16d3",
