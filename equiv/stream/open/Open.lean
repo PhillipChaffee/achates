@@ -10,6 +10,7 @@ import Equiv.Enum
 import Equiv.Struct
 import Equiv.StructFrame
 import Equiv.Contracts
+import Equiv.Alloc
 import Misc
 import MiscRec
 import Stream
@@ -26,6 +27,50 @@ set_option linter.unusedVariables false
 set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
+
+/- First error of alloc:
+tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  talloc_ctx : Achates.Ptr
+  h_talloc_ctx : TallocParent m talloc_ctx
+  s_src : Aeneas.Std.Slice Aeneas.Std.U8
+  h_src_small : (↑s_src).length < allocBound
+  w✝² : ℕ
+  w✝¹ : ℤ
+  w✝ : Aeneas.Std.Slice Aeneas.Std.U8
+  h_len✝¹ : rmpv_misc.clib.strlen_loop s_src 0#usize = Aeneas.Std.Result.ok w✝.len
+  h_cut✝ :
+    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Stream.Cookies_c.col_dup` and `rmpv_stream.cookies.col_dup`. Shape: C string and talloc parent arguments, C string result. -/
+theorem col_dup (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.IsCStr m src s_src) (h_src_small : s_src.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)
+      (fun fuel => Stream.Stream.Cookies_c.col_dup fuel talloc_ctx src) m
+      (rmpv_stream.cookies.col_dup s_src) := by
+  equiv_alloc [Stream.Stream.Cookies_c.col_dup, rmpv_stream.cookies.above_31, rmpv_stream.cookies.col_dup, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strndup]
+
+/- First error of alloc:
+tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Stream.Statics.init m
+  talloc_ctx : Achates.Ptr
+  h_talloc_ctx : TallocParent m talloc_ctx
+  str : Achates.Agg
+  s_str : Aeneas.Std.Slice Aeneas.Std.U8
+  h_str_small : (↑s_str).length < allocBound
+  left✝² : str.bytes.size = 16
+  left✝¹ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)
+  h_len : (↑s_str).length < 18446744073709551616
+  x✝¹ : ℕ
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Misc.Bstr_h.bstrto0` and `rmpv_stream.rmpv_misc.bstr.bstrto0`. Shape: bstr and talloc parent arguments, C string result. -/
+theorem bstrto0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (h_str_small : s_str.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)
+      (fun fuel => Stream.Misc.Bstr_h.bstrto0 fuel talloc_ctx str) m
+      (rmpv_stream.rmpv_misc.bstr.bstrto0 s_str) := by
+  equiv_alloc [Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_57, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.strndup]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
@@ -48,6 +93,28 @@ theorem mp_url_unescape_inplace (m : Achates.Mem) (url : Achates.Ptr) (s_url : A
       (fun fuel => Stream.Stream.Stream_c.mp_url_unescape_inplace fuel url) m
       (rmpv_stream.stream.mp_url_unescape_inplace s_url) := by
   equiv_tier2 [Stream.Stream.Stream_c.hex2dec, Stream.Stream.Stream_c.mp_url_unescape_inplace, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.stream.hex2dec, rmpv_stream.stream.mp_url_unescape_inplace, rmpv_stream.stream.url_put]
+
+/- First error of alloc:
+tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  talloc_ctx : Achates.Ptr
+  h_talloc_ctx : TallocParent m talloc_ctx
+  s_url : Aeneas.Std.Slice Aeneas.Std.U8
+  h_url_small : (↑s_url).length < allocBound
+  w✝² : ℕ
+  w✝¹ : ℤ
+  w✝ : Aeneas.Std.Slice Aeneas.Std.U8
+  h_len✝¹ : rmpv_misc.clib.strlen_loop s_url 0#usize = Aeneas.Std.Result.ok w✝.len
+  h_cut✝ :
+    Aeneas.Std.core.slice.index.Slice.index (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Stream.Stream_c.mp_url_unescape` and `rmpv_stream.stream.mp_url_unescape`. Shape: C string and talloc parent arguments, C string result. -/
+theorem mp_url_unescape (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Ptr) (s_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_url : Equiv.IsCStr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)
+      (fun fuel => Stream.Stream.Stream_c.mp_url_unescape fuel talloc_ctx url) m
+      (rmpv_stream.stream.mp_url_unescape s_url) := by
+  equiv_alloc [Stream.Stream.Stream_c.hex2dec, Stream.Stream.Stream_c.mp_url_unescape, Stream.Stream.Stream_c.mp_url_unescape_inplace, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.stream.cstr_prefix, rmpv_stream.stream.hex2dec, rmpv_stream.stream.mp_url_unescape, rmpv_stream.stream.mp_url_unescape_inplace, rmpv_stream.stream.url_put]
 
 /- First error of struct:
 unsolved goals
@@ -828,6 +895,34 @@ theorem stream_file_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h :
       (rmpv_stream.stream_file.fill_buffer inst h v_s s_buffer (Equiv.i32 max_len)) := by
   equiv_struct [Stream.Statics.str_223, Stream.Stream.Stream_file_c.fill_buffer, Stream.Stream.Stream_file_c.get_size, rmpv_stream.msg.MSGL_WARN, rmpv_stream.stream_file.MAX_RETRIES, rmpv_stream.stream_file.RETRY_TIMEOUT, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.fill_buffer, rmpv_stream.stream_file.fill_grew, rmpv_stream.stream_file.fill_poll, rmpv_stream.stream_file.fill_retry_ends, rmpv_stream.stream_file.fill_stops, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, rmpv_stream.stream_file.warn_grew, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_file, Equiv.StreamGen.Rel_priv_stream_file, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
+/- First error of alloc:
+`simp` failed: maximum number of steps exceeded
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Stream.Stream_file_c.mp_file_url_to_filename` and `rmpv_stream.stream_file.mp_file_url_to_filename`. Shape: bstr and talloc parent arguments, optional C string result.
+Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstrcasecmp`, `Misc.Misc.Path_utils_c.mp_split_proto`.
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem mp_file_url_to_filename (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Agg) (s_url : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_url : Equiv.IsBstr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) [Misc.Ext.strncasecmp] (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OptCStr m' r (y.map (·.val)))
+      (fun fuel => @Stream.Stream.Stream_file_c.mp_file_url_to_filename ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ ⟨Misc.Misc.Path_utils_c.mp_split_proto fuel⟩ fuel talloc_ctx url) m
+      (rmpv_stream.stream_file.mp_file_url_to_filename s_url) := by
+  equiv_alloc [Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstrcasecmp0, Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_55, Stream.Statics.str_57, Stream.Stream.Stream_c.hex2dec, Stream.Stream.Stream_c.mp_url_unescape_inplace, Stream.Stream.Stream_file_c.mp_file_url_to_filename, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrcasecmp, rmpv_stream.rmpv_misc.bstr.bstrcasecmp0, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.clib.strndup, rmpv_stream.rmpv_misc.clib.tolower, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, rmpv_stream.stream.cstr_prefix, rmpv_stream.stream.hex2dec, rmpv_stream.stream.mp_url_unescape, rmpv_stream.stream.mp_url_unescape_inplace, rmpv_stream.stream.url_put, rmpv_stream.stream_file.mp_file_url_to_filename, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Misc.Path_utils_c.mp_split_proto, Misc.Statics.str_142]
+
+/- First error of alloc:
+`simp` failed: maximum number of steps exceeded
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Stream.Stream_file_c.mp_file_get_path` and `rmpv_stream.stream_file.mp_file_get_path`. Shape: bstr and talloc parent arguments, optional C string result.
+Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstrcasecmp`, `Misc.Misc.Path_utils_c.mp_split_proto`.
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem mp_file_get_path (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (url : Achates.Agg) (s_url : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_url : Equiv.IsBstr m url s_url) (h_url_small : s_url.length < Equiv.allocBound) [Misc.Ext.strncasecmp] (contract_strncasecmp_misc : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_stream.rmpv_misc.clib.strncasecmp) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OptCStr m' r (y.map (·.val)))
+      (fun fuel => @Stream.Stream.Stream_file_c.mp_file_get_path ⟨Misc.Misc.Bstr_c.bstrcasecmp fuel⟩ ⟨Misc.Misc.Path_utils_c.mp_split_proto fuel⟩ fuel talloc_ctx url) m
+      (rmpv_stream.stream_file.mp_file_get_path s_url) := by
+  equiv_alloc [Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstrcasecmp0, Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Statics.str_55, Stream.Statics.str_57, Stream.Stream.Stream_c.hex2dec, Stream.Stream.Stream_c.mp_url_unescape_inplace, Stream.Stream.Stream_file_c.mp_file_get_path, Stream.Stream.Stream_file_c.mp_file_url_to_filename, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrcasecmp, rmpv_stream.rmpv_misc.bstr.bstrcasecmp0, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.clib.strndup, rmpv_stream.rmpv_misc.clib.tolower, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, rmpv_stream.stream.cstr_prefix, rmpv_stream.stream.hex2dec, rmpv_stream.stream.mp_url_unescape, rmpv_stream.stream.mp_url_unescape_inplace, rmpv_stream.stream.url_put, rmpv_stream.stream_file.mp_file_get_path, rmpv_stream.stream_file.mp_file_url_to_filename, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Misc.Path_utils_c.mp_split_proto, Misc.Statics.str_142]
+
 /- First error of tier 1:
 unsolved goals
 H : Type
@@ -868,6 +963,18 @@ theorem stream_lavf_fill_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h :
       (fun fuel => Stream.Stream.Stream_lavf_c.fill_buffer fuel s buffer max_len) m
       (rmpv_stream.stream_lavf.fill_buffer inst h v_s s_buffer (Equiv.i32 max_len)) := by
   equiv_struct [Stream.Stream.Stream_lavf_c.fill_buffer, rmpv_stream.stream_lavf.fill_buffer, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+
+/- First error of alloc:
+`simp` failed: maximum number of steps exceeded
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Stream.Stream_lavf_c.normalize_url` and `rmpv_stream.stream_lavf.normalize_url`. Shape: C string and talloc parent arguments, C string result.
+Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstrcmp`, `Misc.Misc.Path_utils_c.mp_split_proto`. -/
+theorem normalize_url [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (filename : Achates.Ptr) (s_filename : Aeneas.Std.Slice Aeneas.Std.U8) (h_filename : Equiv.IsCStr m filename s_filename) (h_filename_small : s_filename.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' ta_parent ∧ Equiv.IsCStr m' r y.slice)
+      (fun fuel => @Stream.Stream.Stream_lavf_c.normalize_url _ ⟨Misc.Misc.Bstr_c.bstrcmp fuel⟩ ⟨Misc.Misc.Path_utils_c.mp_split_proto fuel⟩ fuel ta_parent filename) m
+      (rmpv_stream.stream_lavf.normalize_url s_filename) := by
+  equiv_alloc [Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstr_equals, Stream.Misc.Bstr_h.bstr_equals0, Stream.Statics.g_Stream_Stream_c_hex_digits, Stream.Statics.g_Stream_Stream_c_url_default_ok, Stream.Statics.g_Stream_Stream_lavf_c_http_like, Stream.Statics.str_148, Stream.Statics.str_262, Stream.Stream.Stream_c.mp_url_escape, Stream.Stream.Stream_lavf_c.normalize_url, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_equals, rmpv_stream.rmpv_misc.bstr.bstr_equals0, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrcmp, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strchr, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, rmpv_stream.stream.HEX_DIGITS, rmpv_stream.stream.URL_DEFAULT_OK, rmpv_stream.stream.mp_url_escape, rmpv_stream.stream.url_escape_as_is, rmpv_stream.stream_lavf.http_like, rmpv_stream.stream_lavf.is_http_like, rmpv_stream.stream_lavf.normalize_url, rmpv_stream.stream_lavf.proto, Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Misc.Path_utils_c.mp_split_proto, Misc.Statics.str_142]
 
 /- First error of struct:
 `simp` failed: maximum number of steps exceeded
