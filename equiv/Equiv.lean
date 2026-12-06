@@ -19,3 +19,4 @@ import Equiv.Copy
 import Equiv.Struct
 import Equiv.StructFrame
 import Equiv.Contracts
+import Equiv.Alloc

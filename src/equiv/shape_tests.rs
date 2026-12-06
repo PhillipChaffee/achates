@@ -1,0 +1,544 @@
+//! Tests of the templates.
+
+use super::*;
+
+fn def(name: &str, params: &[(&str, &str)], ret: &str) -> Def {
+    Def {
+        name: name.to_owned(),
+        params: params
+            .iter()
+            .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
+            .collect(),
+        ret: ret.to_owned(),
+        body: String::new(),
+        axiom: false,
+        text: String::new(),
+    }
+}
+
+#[test]
+fn bstr_arguments_and_an_int_result() {
+    let c = def(
+        "C.bstrcmp",
+        &[("fuel", "Nat"), ("a", "Agg"), ("b", "Agg")],
+        "M I32",
+    );
+    let r = def(
+        "R.bstrcmp",
+        &[("a", "Slice Std.U8"), ("b", "Slice Std.U8")],
+        "Result Std.I32",
+    );
+    let p = Proto {
+        params: vec!["struct bstr".into(), "struct bstr".into()],
+        ret: "int:i32".into(),
+    };
+    let s = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(s.text.contains("theorem t (m : Achates.Mem)"));
+    let s = statement("t", &c, &p, &r, None, true, &StructArgs::new()).unwrap();
+    assert!(
+        s.text
+            .contains("theorem t [Achates.Adjacency] (m : Achates.Mem)")
+    );
+    assert_eq!(s.shape, "bstr arguments, scalar result");
+    assert!(s.text.contains("(h_a : Equiv.IsBstr m a s_a)"));
+    assert!(s.text.contains("y = (Equiv.i32 r)"));
+    assert!(s.text.contains("(R.bstrcmp s_a s_b)"));
+    assert_eq!(s.preconditions.len(), 2);
+    assert!(s.bstr_arg && !s.cstr_arg);
+    let passed = vec![
+        ("a".to_owned(), Passed::Bstr),
+        ("b".to_owned(), Passed::Bstr),
+    ];
+    assert_eq!(s.passed, passed);
+}
+
+fn structs() -> StructArgs {
+    BTreeMap::from([
+        (
+            ("s".to_owned(), "m.S".to_owned()),
+            Ok(StructArg {
+                rel: "Equiv.KGen.Rel_s".to_owned(),
+                rust: "k.m.S".to_owned(),
+                size: 24,
+                apart: "Equiv.KGen.Apart_s".to_owned(),
+                own: Some("Equiv.KGen.Own_s".to_owned()),
+                backends: BTreeMap::from([(
+                    "bk".to_owned(),
+                    BackendArg {
+                        pred: "Equiv.KGen.Backend_bk".to_owned(),
+                        rel: Some("Equiv.KGen.Rel_priv_bk".to_owned()),
+                        field: "priv_".to_owned(),
+                        matchers: vec!["bk.priv_fd".to_owned()],
+                    },
+                )]),
+            }),
+        ),
+        (
+            ("t".to_owned(), "m.T".to_owned()),
+            Err("no fields of `m.T` in the Aeneas output".to_owned()),
+        ),
+    ])
+}
+
+#[test]
+fn a_struct_pointer_read_and_given_back() {
+    let c = def(
+        "C.f",
+        &[("fuel", "Nat"), ("p", "Ptr"), ("x", "I64")],
+        "M I32",
+    );
+    let proto = Proto {
+        params: vec!["ptr<struct s>".into(), "long:i64".into()],
+        ret: "int:i32".into(),
+    };
+    let read = def("R.f", &[("p", "m.S"), ("x", "Std.I64")], "Result Std.I32");
+    let st = statement("t", &c, &proto, &read, None, false, &structs()).unwrap();
+    assert!(st.text.contains(
+        "(p : Achates.Ptr) (v_p : k.m.S) (h_p : Equiv.KGen.Rel_s m p v_p) (x : Achates.I64)"
+    ));
+    assert!(st.text.contains("Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)"));
+    assert!(st.text.contains("(R.f v_p (Equiv.i64 x))"));
+    assert_eq!(
+        st.shape,
+        "scalar and struct pointer arguments, scalar result"
+    );
+    assert_eq!(st.relations, ["Equiv.KGen.Rel_s", "Equiv.KGen.Apart_s"]);
+    assert!(!st.text.contains("h_p_own"), "{}", st.text);
+    assert_eq!(st.passed[0].1, Passed::Struct);
+    let back = def(
+        "R.f",
+        &[("p", "m.S"), ("x", "Std.I64")],
+        "Result (Std.I32 × m.S)",
+    );
+    let st = statement("t", &c, &proto, &back, None, false, &structs()).unwrap();
+    assert!(
+        st.text.contains(
+            "Equiv.UnchangedIn m m' [(p, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' p y.2"
+        ),
+        "{}",
+        st.text
+    );
+    assert_eq!(
+        st.shape,
+        "scalar and struct pointer arguments, scalar result, struct given back"
+    );
+    // Given back, what its members point to lies outside it.
+    assert!(st.text.contains("(h_p_own : Equiv.KGen.Own_s m p v_p)"));
+    // A function of the backend's module that matches on the field
+    // holding the backend's state: the struct runs on that backend.
+    let mut on = def(
+        "R.bk.f",
+        &[("s", "m.S"), ("x", "Std.I64")],
+        "Result Std.I32",
+    );
+    on.body = "match s.priv_ with\n  | m.Priv.Bk w => ok 0#i32\n  | _ => fail panic".to_owned();
+    let st = statement("t", &c, &proto, &on, None, false, &structs()).unwrap();
+    assert!(
+        st.text.contains(
+            "(h_p : Equiv.KGen.Rel_s m p v_p) (h_p_backend : Equiv.KGen.Backend_bk m p v_p)"
+        ),
+        "{}",
+        st.text
+    );
+    assert_eq!(
+        st.relations,
+        [
+            "Equiv.KGen.Rel_s",
+            "Equiv.KGen.Apart_s",
+            "Equiv.KGen.Backend_bk",
+            "Equiv.KGen.Rel_priv_bk"
+        ]
+    );
+    // Another module's function, or one that never matches on it.
+    let other = Def {
+        name: "R.other.f".to_owned(),
+        ..on
+    };
+    let st = statement("t", &c, &proto, &other, None, false, &structs()).unwrap();
+    assert!(!st.text.contains("backend"), "{}", st.text);
+    let plain = def(
+        "R.bk.f",
+        &[("s", "m.S"), ("x", "Std.I64")],
+        "Result Std.I32",
+    );
+    let st = statement("t", &c, &proto, &plain, None, false, &structs()).unwrap();
+    assert!(!st.text.contains("backend"), "{}", st.text);
+    // A struct with no relation, and a pair whose second part is not
+    // the struct.
+    let other = def("R.f", &[("p", "m.T"), ("x", "Std.I64")], "Result Std.I32");
+    let tproto = Proto {
+        params: vec!["ptr<const struct t>".into(), "long:i64".into()],
+        ret: "int:i32".into(),
+    };
+    let e = statement("t", &c, &tproto, &other, None, false, &structs()).unwrap_err();
+    assert_eq!(
+        e,
+        "argument `ptr<const struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output"
+    );
+    let pair = def(
+        "R.f",
+        &[("p", "m.S"), ("x", "Std.I64")],
+        "Result (Std.I32 × Std.I64)",
+    );
+    let e = statement("t", &c, &proto, &pair, None, false, &structs()).unwrap_err();
+    assert!(e.starts_with("output through a pointer"));
+    assert_eq!(pair_type("(A × B) × C"), Some(("(A × B)", "C")));
+}
+
+#[test]
+fn a_function_of_the_outside_world_holds_for_every_world() {
+    let c = def(
+        "C.seek",
+        &[("fuel", "Nat"), ("p", "Ptr"), ("x", "I64")],
+        "M I32",
+    );
+    let proto = Proto {
+        params: vec!["ptr<struct s>".into(), "long:i64".into()],
+        ret: "int:i32".into(),
+    };
+    let world = [("hostHostInst", "host.Host H"), ("h", "H")];
+    let mut r = def(
+        "k.bk.seek",
+        &[world[0], world[1], ("s", "m.S"), ("x", "Std.I64")],
+        "Result (Std.I32 × H × m.S)",
+    );
+    r.body = "let i ← bk.priv_fd s\n  let (i1, h1) ← hostHostInst.lseek_set h i x\n  \
+              ok (i1, h1, s)"
+        .to_owned();
+    assert!(crate::equiv::world::takes_world(&r));
+    let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
+    for part in [
+        "theorem t (H : Type) (inst : k.host.Host H) (h : H) (m : Achates.Mem)",
+        // The backend, through the module's function that matches on
+        // the field that holds its state.
+        "(h_p_backend : Equiv.KGen.Backend_bk m p v_p)",
+        "Equiv.UnchangedIn m m' [(p, 24)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.KGen.Rel_s m' p y.2.2",
+        "(k.bk.seek inst h v_p (Equiv.i64 x))",
+    ] {
+        assert!(st.text.contains(part), "missing `{part}` in:\n{}", st.text);
+    }
+    assert_eq!(
+        st.shape,
+        "scalar and struct pointer arguments and the outside world, scalar result, struct \
+         given back"
+    );
+    assert_eq!(
+        crate::equiv::world::world_methods([&r]),
+        std::collections::BTreeSet::from(["lseek_set".to_owned()])
+    );
+    // A C `void` function: the world and the struct given back.
+    let cv = def("C.close", &[("fuel", "Nat"), ("p", "Ptr")], "M Unit");
+    let vproto = Proto {
+        params: vec!["ptr<struct s>".into()],
+        ret: "void".into(),
+    };
+    let rv = def(
+        "k.bk.close",
+        &[world[0], world[1], ("s", "m.S")],
+        "Result (H × m.S)",
+    );
+    let st = statement("t", &cv, &vproto, &rv, None, false, &structs()).unwrap();
+    assert!(
+        st.text
+            .contains("Equiv.UnchangedIn m m' [(p, 24)] ∧ Equiv.KGen.Rel_s m' p y.2"),
+        "{}",
+        st.text
+    );
+    assert!(!st.text.contains("backend"), "{}", st.text);
+    assert_eq!(
+        st.shape,
+        "struct pointer arguments and the outside world, no result, struct given back"
+    );
+    // Only the world, given back.
+    let cw = def("C.log", &[("fuel", "Nat")], "M Unit");
+    let wproto = Proto {
+        params: vec![],
+        ret: "void".into(),
+    };
+    let rw = def("k.m.log", &world, "Result H");
+    let st = statement("t", &cw, &wproto, &rw, None, false, &structs()).unwrap();
+    assert!(
+        st.text
+            .contains("Equiv.Equal (fun r m' y => Equiv.Unchanged m m')")
+    );
+    assert_eq!(st.shape, "no arguments and the outside world, no result");
+}
+
+#[test]
+fn a_tuple_result_has_no_template() {
+    let c = def("C.f", &[("fuel", "Nat"), ("a", "Agg")], "M I32");
+    let r = def(
+        "R.f",
+        &[("a", "Slice Std.U8")],
+        "Result (Std.I32 × (Slice Std.U8))",
+    );
+    let p = Proto {
+        params: vec!["struct bstr".into()],
+        ret: "int:i32".into(),
+    };
+    let e = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap_err();
+    assert!(e.starts_with("output through a pointer"));
+}
+
+#[test]
+fn a_buffer_written_next_to_a_struct_read() {
+    let c = def(
+        "C.copy",
+        &[
+            ("fuel", "Nat"),
+            ("s", "Ptr"),
+            ("dst", "Ptr"),
+            ("len", "I32"),
+            ("pos", "I32"),
+        ],
+        "M I32",
+    );
+    let proto = Proto {
+        params: vec![
+            "ptr<struct s>".into(),
+            "ptr<void>".into(),
+            "int:i32".into(),
+            "int:i32".into(),
+        ],
+        ret: "int:i32".into(),
+    };
+    let r = def(
+        "R.copy",
+        &[
+            ("s", "m.S"),
+            ("dst", "Slice Std.U8"),
+            ("len", "Std.I32"),
+            ("pos", "Std.I32"),
+        ],
+        "Result (Std.I32 × (Slice Std.U8))",
+    );
+    let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
+    for part in [
+        "(dst : Achates.Ptr) (s_dst : Aeneas.Std.Slice Aeneas.Std.U8) (h_dst : Equiv.Region m dst s_dst.val)",
+        "(h_dst_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_dst.length : Int))",
+        "(h_dst_s : Equiv.KGen.Apart_s m s v_s dst s_dst.length)",
+        "Equiv.UnchangedIn m m' [(dst, s_dst.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.Region m' dst y.2.val",
+        "(R.copy v_s s_dst (Equiv.i32 len) (Equiv.i32 pos))",
+    ] {
+        assert!(
+            st.text.contains(part),
+            "missing `{part}` in:
+{}",
+            st.text
+        );
+    }
+    assert_eq!(
+        st.shape,
+        "buffer and scalar and struct pointer arguments, scalar result, buffer given back"
+    );
+    // The same buffer with no length after it.
+    let short = Proto {
+        params: vec!["ptr<struct s>".into(), "ptr<void>".into()],
+        ret: "int:i32".into(),
+    };
+    let c2 = def(
+        "C.copy",
+        &[("fuel", "Nat"), ("s", "Ptr"), ("dst", "Ptr")],
+        "M I32",
+    );
+    let r2 = def(
+        "R.copy",
+        &[("s", "m.S"), ("dst", "Slice Std.U8")],
+        "Result (Std.I32 × (Slice Std.U8))",
+    );
+    let e = statement("t", &c2, &short, &r2, None, false, &structs()).unwrap_err();
+    assert!(e.contains("without a length parameter"), "{e}");
+}
+
+#[test]
+fn a_struct_and_a_buffer_both_given_back() {
+    let c = def(
+        "C.fill",
+        &[
+            ("fuel", "Nat"),
+            ("s", "Ptr"),
+            ("buf", "Ptr"),
+            ("max", "I32"),
+        ],
+        "M I32",
+    );
+    let proto = Proto {
+        params: vec!["ptr<struct s>".into(), "ptr<void>".into(), "int:i32".into()],
+        ret: "int:i32".into(),
+    };
+    let r = def(
+        "R.fill",
+        &[("s", "m.S"), ("buf", "Slice Std.U8"), ("max", "Std.I32")],
+        "Result (Std.I32 × m.S × (Slice Std.U8))",
+    );
+    let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
+    assert!(
+        st.text.contains(
+            "Equiv.UnchangedIn m m' [(s, 24), (buf, s_buf.length)] ∧ y.1 = (Equiv.i32 r) ∧ \
+         Equiv.KGen.Rel_s m' s y.2.1 ∧ Equiv.Region m' buf y.2.2.val"
+        ),
+        "{}",
+        st.text
+    );
+    assert!(
+        st.text
+            .contains("(h_s_buf : Equiv.KGen.Apart_s m s v_s buf s_buf.length)")
+    );
+}
+
+#[test]
+fn a_c_string_changed_in_place_for_a_void_result() {
+    let c = def("C.unescape", &[("fuel", "Nat"), ("url", "Ptr")], "M Unit");
+    let proto = Proto {
+        params: vec!["ptr<char:i8>".into()],
+        ret: "void".into(),
+    };
+    let r = def(
+        "R.unescape",
+        &[("url", "Slice Std.U8")],
+        "Result (Slice Std.U8)",
+    );
+    let st = statement("t", &c, &proto, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(
+        st.text
+            .contains("Equiv.UnchangedIn m m' [(url, s_url.length + 1)] ∧ Equiv.IsCStr m' url y"),
+        "{}",
+        st.text
+    );
+    assert_eq!(
+        st.shape,
+        "C string arguments, no result, C string given back"
+    );
+    // A `const` string cannot be the one given back.
+    let read = Proto {
+        params: vec!["ptr<const char:i8>".into()],
+        ret: "void".into(),
+    };
+    let e = statement("t", &c, &read, &r, None, false, &StructArgs::new()).unwrap_err();
+    assert!(e.starts_with("output through a pointer"), "{e}");
+}
+
+#[test]
+fn a_bstr_argument_the_port_takes_as_a_vector() {
+    let c = def("C.f", &[("fuel", "Nat"), ("data", "Agg")], "M I32");
+    let proto = Proto {
+        params: vec!["struct bstr".into()],
+        ret: "int:i32".into(),
+    };
+    let r = def("R.f", &[("data", "alloc.vec.Vec Std.U8")], "Result Std.I32");
+    let st = statement("t", &c, &proto, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(st.text.contains(
+        "(data : Achates.Agg) (s_data : (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_data : Equiv.IsBstr m data s_data)"
+    ), "{}", st.text);
+}
+
+#[test]
+fn the_parts_of_a_product() {
+    assert_eq!(components("A × B × (C)"), ["A", "B", "C"]);
+    assert_eq!(components("A × (B × C)"), ["A", "B × C"]);
+    assert_eq!(proj(0, 1), "y");
+    assert_eq!(proj(1, 3), "y.2.1");
+    assert_eq!(proj(2, 3), "y.2.2");
+}
+
+#[test]
+fn an_allocation_under_a_talloc_parent() {
+    let c = def(
+        "C.bstrdup0",
+        &[("fuel", "Nat"), ("talloc_ctx", "Ptr"), ("str", "Agg")],
+        "M Ptr",
+    );
+    let r = def(
+        "R.bstrdup0",
+        &[("s", "Slice Std.U8")],
+        "Result (alloc.vec.Vec Std.U8)",
+    );
+    let p = Proto {
+        params: vec!["ptr<void>".into(), "struct bstr".into()],
+        ret: "ptr<char:i8>".into(),
+    };
+    let s = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(s.alloc());
+    assert!(s.text.contains(
+        "(talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg)"
+    ));
+    assert!(
+        s.text
+            .contains("(h_str_small : s_str.length < Equiv.allocBound) :")
+    );
+    assert!(
+        s.text
+            .contains("(fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice)")
+    );
+    assert!(
+        s.text
+            .contains("(fun fuel => C.bstrdup0 fuel talloc_ctx str) m")
+    );
+    assert!(s.text.contains("(R.bstrdup0 s_str)"));
+    assert_eq!(s.shape, "bstr and talloc parent arguments, C string result");
+    assert_eq!(s.passed.first().map(|x| x.1), Some(Passed::Parent));
+    assert_eq!(s.preconditions.len(), 3);
+    // An optional C string, and a `bstr` the C side allocated.
+    let opt = def(
+        "R.f",
+        &[("s", "Slice Std.U8")],
+        "Result (Option (alloc.vec.Vec Std.U8))",
+    );
+    let s = statement("t", &c, &p, &opt, None, false, &StructArgs::new()).unwrap();
+    assert!(
+        s.text
+            .contains("Equiv.Grown m m' talloc_ctx ∧ Equiv.OptCStr m' r (y.map (·.val))")
+    );
+    let c_bstr = def(
+        "C.bstrdup",
+        &[("fuel", "Nat"), ("talloc_ctx", "Ptr"), ("str", "Agg")],
+        "M Agg",
+    );
+    let p_bstr = Proto {
+        params: vec!["ptr<void>".into(), "struct bstr".into()],
+        ret: "struct bstr".into(),
+    };
+    let s = statement("t", &c_bstr, &p_bstr, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(
+        s.text
+            .contains("Equiv.Grown m m' talloc_ctx ∧ Equiv.IsBstr m' r y.slice")
+    );
+    assert_eq!(
+        s.shape,
+        "bstr and talloc parent arguments, allocated bstr result"
+    );
+}
+
+#[test]
+fn what_no_allocation_template_takes() {
+    let p = Proto {
+        params: vec!["ptr<void>".into(), "ptr<char:i8>".into()],
+        ret: "void".into(),
+    };
+    // A logger, which the port drops.
+    let c = def(
+        "C.f",
+        &[("fuel", "Nat"), ("log", "Ptr"), ("s", "Ptr")],
+        "M Unit",
+    );
+    let r = def("R.f", &[("s", "Slice Std.U8")], "Result Unit");
+    let e = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap_err();
+    assert!(e.starts_with("logger:"), "{e}");
+    // The parameter counts, the parent left out.
+    let c = def(
+        "C.f",
+        &[("fuel", "Nat"), ("ta_parent", "Ptr"), ("s", "Ptr")],
+        "M Unit",
+    );
+    let r2 = def(
+        "R.f",
+        &[("s", "Slice Std.U8"), ("t", "Slice Std.U8")],
+        "Result Unit",
+    );
+    let e = statement("t", &c, &p, &r2, None, false, &StructArgs::new()).unwrap_err();
+    assert_eq!(e, "parameter lists differ: C has 1, Rust has 2");
+    // An allocation and a C string given back.
+    let r = def("R.f", &[("s", "Slice Std.U8")], "Result (Slice Std.U8)");
+    let e = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap_err();
+    assert!(e.starts_with("allocation: the C side also writes"), "{e}");
+}

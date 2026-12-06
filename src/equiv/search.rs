@@ -22,10 +22,12 @@ pub(crate) const ENUM: usize = 7;
 pub(crate) const TRANSPORT: usize = 8;
 /// The index of the struct tier in [`tiers`].
 pub(crate) const STRUCT: usize = 9;
+/// The index of the allocation tier in [`tiers`].
+pub(crate) const ALLOC: usize = 10;
 
 /// The tiers, by index: 0, 1, 2, 3, then the tables tier, the loop tier,
-/// tier 2 with branches merged, the enumeration tier, the transport tier
-/// and the struct tier.
+/// tier 2 with branches merged, the enumeration tier, the transport tier,
+/// the struct tier and the allocation tier.
 ///
 /// Each has its own heartbeat budget, the most a try at that tier is
 /// allowed, set from measurement (`docs/equiv-report.md`, "Budgets"), in
@@ -63,7 +65,12 @@ pub(crate) const STRUCT: usize = 9;
 /// * the struct tier, 4 million as tier 2: tier 1 once the relation of
 ///   each struct argument is taken apart into its members' reads, which
 ///   then rewrite the C side's. Only theorems with a struct argument run
-///   at this tier.
+///   at this tier;
+/// * the allocation tier, 4 million as tier 2: tier 2 with the steps of
+///   talloc's allocations and the port's library functions that allocate,
+///   and the closers of `Grown` and of the allocated result. Its proofs,
+///   `bstrdup0` and `bstrto0`, need 6 and 15 thousand. Only theorems
+///   whose C side takes a talloc parent run at this tier.
 pub(crate) fn tiers() -> Vec<Tier> {
     let t = |label: &str, tactic: &str, budget: u64| Tier {
         label: label.to_owned(),
@@ -81,6 +88,7 @@ pub(crate) fn tiers() -> Vec<Tier> {
         t("enum", "equiv_enum [UNFOLD]", 4_000_000),
         t("transport", "TRANSPORT", 1_000_000),
         t("struct", "equiv_struct [UNFOLD]", 4_000_000),
+        t("alloc", "equiv_alloc [UNFOLD]", 4_000_000),
     ]
 }
 
@@ -98,12 +106,16 @@ pub(crate) enum Args {
     Byte,
     /// A pointer to a struct, which the struct tier's script takes apart.
     Struct,
+    /// A talloc parent: the C side allocates, which only the allocation
+    /// tier's script follows.
+    Alloc,
 }
 
 impl Args {
-    /// The statement passes memory: a `bstr` or a C string.
+    /// The statement passes memory: a `bstr` or a C string, or the C side
+    /// allocates.
     fn memory(self) -> bool {
-        matches!(self, Self::Bstrs | Self::CStrings)
+        matches!(self, Self::Bstrs | Self::CStrings | Self::Alloc)
     }
 }
 
@@ -161,6 +173,8 @@ pub(crate) const MERGES: usize = 4;
 ///   no proof of it counts; the try still checks the statement.
 /// * A struct argument: the struct tier, the only one that takes its
 ///   relation apart.
+/// * A talloc parent: the allocation tier, the only one that follows an
+///   allocation.
 /// * A C loop the invariant template fits: the loop tier, the only one
 ///   with a loop rule.
 /// * Only scalars, static objects read and no C loop: the tables tier,
@@ -187,6 +201,9 @@ pub(crate) fn predict(r: &Reach) -> usize {
     if r.args == Args::Struct {
         return STRUCT;
     }
+    if r.args == Args::Alloc {
+        return ALLOC;
+    }
     if r.c_loop == CLoop::Template {
         return LOOP;
     }
@@ -201,7 +218,7 @@ pub(crate) fn predict(r: &Reach) -> usize {
         Args::Bstrs | Args::CStrings => 2,
         Args::Scalars | Args::Byte if !r.branches => 0,
         Args::Byte if r.c_loop == CLoop::None => ENUM,
-        Args::Scalars | Args::Byte | Args::Struct => 1,
+        Args::Scalars | Args::Byte | Args::Struct | Args::Alloc => 1,
     }
 }
 
@@ -317,6 +334,10 @@ pub(crate) const BUDGET: &str = "budget: out of heartbeats at the top tier for i
 pub(crate) const STRUCT_LEFT: &str =
     "struct: what the members' reads leave is not closed by tier 1's steps";
 pub(crate) const ARITH: &str = "arithmetic or unfolding";
+pub(crate) const ALLOC_LOOP: &str =
+    "allocation: the C side loops, and the allocation tier has no loop rule";
+pub(crate) const ALLOC_LEFT: &str =
+    "allocation: what the allocation tier's steps leave is not closed by its closers";
 
 /// The tier a failure at `tier` points to, or why none would help.
 ///
@@ -447,6 +468,16 @@ fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
     // one to report.
     if tier == STRUCT {
         return Some(stop(if budget { BUDGET } else { STRUCT_LEFT }));
+    }
+    if tier == ALLOC {
+        return Some(match failure {
+            _ if r.c_loop != CLoop::None => stop(ALLOC_LOOP),
+            Failure::Budget { .. } => stop(BUDGET),
+            Failure::Script(line) => Next::Stop(format!(
+                "the allocation tier's script does not apply: {line}"
+            )),
+            _ => stop(ALLOC_LEFT),
+        });
     }
     if let CLoop::NoTemplate(why) = &r.c_loop {
         return Some(Next::Stop(format!("{C_LOOP}: {why}")));
@@ -894,5 +925,40 @@ mod tests {
         assert!(
             matches!(failure("ucdLookup", 2), Failure::Script(l) if l.contains("did not unfold"))
         );
+    }
+
+    #[test]
+    fn an_allocation_runs_at_the_allocation_tier_only() {
+        let r = Reach {
+            args: Args::Alloc,
+            branches: true,
+            ..Reach::default()
+        };
+        assert_eq!(predict(&r), ALLOC);
+        assert_eq!(tiers()[ALLOC].label, "alloc");
+        let script = Failure::Script("tier 2: symbolic execution stopped".into());
+        assert_eq!(
+            decide(ALLOC, &script, &r),
+            Next::Stop(
+                "the allocation tier's script does not apply: tier 2: symbolic execution stopped"
+                    .into()
+            )
+        );
+        let budget = Failure::Budget { at: "whnf".into() };
+        assert_eq!(decide(ALLOC, &budget, &r), stop(BUDGET));
+        let left = Failure::Unsolved(Residual::default());
+        assert_eq!(decide(ALLOC, &left, &r), stop(ALLOC_LEFT));
+        let looping = Reach {
+            c_loop: CLoop::NoTemplate("two loops".into()),
+            ..r.clone()
+        };
+        assert_eq!(decide(ALLOC, &left, &looping), stop(ALLOC_LOOP));
+        // A transport comes first; after it, the allocation tier.
+        let moved = Reach {
+            proved_by: Some("Equiv.Gen.f".into()),
+            ..r
+        };
+        assert_eq!(predict(&moved), TRANSPORT);
+        assert_eq!(decide(TRANSPORT, &left, &moved), Next::Tier(ALLOC));
     }
 }

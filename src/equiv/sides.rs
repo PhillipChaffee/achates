@@ -1018,6 +1018,8 @@ fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
 fn args_of(st: &shape::Statement) -> Args {
     if !st.relations.is_empty() {
         Args::Struct
+    } else if st.alloc() {
+        Args::Alloc
     } else if st.bstr_arg {
         Args::Bstrs
     } else if st.cstr_arg {
