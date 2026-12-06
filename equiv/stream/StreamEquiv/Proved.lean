@@ -8,8 +8,10 @@ import StreamEquiv.Proved.check_origin
 import StreamEquiv.Proved.bstr_startswith0
 import StreamEquiv.Proved.bstr_startswith
 import StreamEquiv.Proved.stream_tell
+import StreamEquiv.Proved.stream_avdevice_open_f
 import StreamEquiv.Proved.stream_concat_get_size
 import StreamEquiv.Proved.combine_origin
+import StreamEquiv.Proved.s_open
 import StreamEquiv.Proved.stream_file_write_buffer
 import StreamEquiv.Proved.stream_file_seek
 import StreamEquiv.Proved.stream_file_s_close
@@ -18,6 +20,8 @@ import StreamEquiv.Proved.stream_lavf_get_size
 import StreamEquiv.Proved.close_f
 import StreamEquiv.Proved.bstr_equals0
 import StreamEquiv.Proved.bstr_equals
+import StreamEquiv.Proved.mf_stream_open
+import StreamEquiv.Proved.open_mpv
 import StreamEquiv.Proved.open_s
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.bs_get_size

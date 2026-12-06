@@ -5,6 +5,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
 import Misc
 import MiscRec
@@ -27,11 +28,11 @@ set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_lavf_c.seek` and `rmpv_stream.stream_lavf.seek`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
 Assumed, each a hypothesis `contract_..`:
 * `avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory -/
-theorem stream_lavf_seek (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_lavf names m s v_s) (newpos : Achates.I64) [Stream.Ext.avio_seek] (contract_avio_seek : Equiv.Host.avioSeek names Stream.Ext.avio_seek.call inst.avio_seek) :
+theorem stream_lavf_seek (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_lavf names m s v_s) (newpos : Achates.I64) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) [Stream.Ext.avio_seek] (contract_avio_seek : Equiv.Host.avioSeek names Stream.Ext.avio_seek.call inst.avio_seek) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2)
       (fun fuel => Stream.Stream.Stream_lavf_c.seek fuel s newpos) m
       (rmpv_stream.stream_lavf.seek inst h v_s (Equiv.i64 newpos)) := by
-  equiv_struct [Stream.Stream.Stream_lavf_c.seek, rmpv_stream.stream_lavf.seek, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_lavf_c.seek, rmpv_stream.avio.SEEK_SET, rmpv_stream.stream_lavf.seek, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /-- info: 'Equiv.StreamGen.stream_lavf_seek' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

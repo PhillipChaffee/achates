@@ -91,6 +91,13 @@ def Apart_mp_icy (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.network.Mp
   Equiv.FieldApart m p 4128 v.headers.val.length q k ∧
   Equiv.FieldApart m p 4144 v.packet.val.length q k
 
+/-- No region a member of the `struct mp_icy` at `p` points to, as `Rel_mp_icy`
+relates them, shares a byte with the struct itself: Rust keeps a
+member's bytes in an allocation of their own. -/
+def Own_mp_icy (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.network.MpIcy) : Prop :=
+  Equiv.FieldApart m p 4128 v.headers.val.length p 4168 ∧
+  Equiv.FieldApart m p 4144 v.packet.val.length p 4168
+
 /-- `struct stream` at `p` in `m` and the Rust `stream_h.Stream` `v`: each member below,
 read where clang puts it (224 bytes, aligned to 8), holds the C value of
 the Rust field of the same name. It leaves out `info` (`ptr<const struct stream_info_st>` ↔ `backend.StreamInfoRef`), `priv` (`ptr<void>` ↔ `backend.Priv`), `log` (`ptr<struct mp_log>` ↔ `msg.MpLog`), `global` (`ptr<struct mpv_global>` ↔ `global.MpvGlobal`), `cancel` (`ptr<struct mp_cancel>` ↔ `cancel.Cancel`): the theorems hold whatever the C side keeps there. -/
@@ -146,6 +153,19 @@ def Apart_stream (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.S
   Equiv.FieldApart m p 136 (Equiv.optLen (v.lavf_type.map (·.val))) q k ∧
   Equiv.FieldApart m p 216 v.buffer.val.length q k
 
+/-- No region a member of the `struct stream` at `p` points to, as `Rel_stream`
+relates them, shares a byte with the struct itself: Rust keeps a
+member's bytes in an allocation of their own. -/
+def Own_stream (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  Equiv.FieldApart m p 88 (v.url.val.length + 1) p 224 ∧
+  Equiv.FieldApart m p 96 (v.path.val.length + 1) p 224 ∧
+  Equiv.FieldApart m p 104 (Equiv.optLen (v.effective_url.map (·.val))) p 224 ∧
+  Equiv.FieldApart m p 112 (Equiv.optLen (v.mime_type.map (·.val))) p 224 ∧
+  Equiv.FieldApart m p 120 (Equiv.optLen (v.server_filename.map (·.val))) p 224 ∧
+  Equiv.FieldApart m p 128 (Equiv.optLen (v.demuxer.map (·.val))) p 224 ∧
+  Equiv.FieldApart m p 136 (Equiv.optLen (v.lavf_type.map (·.val))) p 224 ∧
+  Equiv.FieldApart m p 216 v.buffer.val.length p 224
+
 /-- `struct priv` of `stream_bstr.c` at `p` in `m` and the Rust `stream_bstr.Priv` `v`: each member below,
 read where clang puts it (16 bytes, aligned to 8), holds the C value of
 the Rust field of the same name. It leaves out no member. -/
@@ -159,6 +179,12 @@ def Apart_priv_stream_bstr (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.
     (k : Nat) : Prop :=
   Equiv.ApartAt p 16 q k ∧
   Equiv.FieldApart m p 0 v.data.val.length q k
+
+/-- No region a member of the `struct priv` of `stream_bstr.c` at `p` points to, as `Rel_priv_stream_bstr`
+relates them, shares a byte with the struct itself: Rust keeps a
+member's bytes in an allocation of their own. -/
+def Own_priv_stream_bstr (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_bstr.Priv) : Prop :=
+  Equiv.FieldApart m p 0 v.data.val.length p 16
 
 /-- The `struct stream` at `p` runs on `stream_bstr.c`'s backend: its member `priv`
 points to a `struct priv` of `stream_bstr.c` that `Rel_priv_stream_bstr` relates to `w`, and the port keeps
@@ -252,5 +278,11 @@ def Apart_stream_open_args (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.
     (k : Nat) : Prop :=
   Equiv.ApartAt p 48 q k ∧
   Equiv.FieldApart m p 16 (v.url.val.length + 1) q k
+
+/-- No region a member of the `struct stream_open_args` at `p` points to, as `Rel_stream_open_args`
+relates them, shares a byte with the struct itself: Rust keeps a
+member's bytes in an allocation of their own. -/
+def Own_stream_open_args (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.StreamOpenArgs) : Prop :=
+  Equiv.FieldApart m p 16 (v.url.val.length + 1) p 48
 
 end Equiv.StreamGen

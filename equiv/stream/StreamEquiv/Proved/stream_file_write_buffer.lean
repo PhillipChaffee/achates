@@ -5,6 +5,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
 import Misc
 import MiscRec
@@ -27,7 +28,7 @@ set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_file_c.write_buffer` and `rmpv_stream.stream_file.write_buffer`. Shape: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back.
 Assumed, each a hypothesis `contract_..`:
 * `write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory -/
-theorem stream_file_write_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_file m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) [Stream.Ext.write] (contract_write : Equiv.Host.write Stream.Ext.write.call inst.write) :
+theorem stream_file_write_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_file m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) [Stream.Ext.write] (contract_write : Equiv.Host.write Stream.Ext.write.call inst.write) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2)
       (fun fuel => Stream.Stream.Stream_file_c.write_buffer fuel s buffer len) m
       (rmpv_stream.stream_file.write_buffer inst h v_s s_buffer (Equiv.i32 len)) := by

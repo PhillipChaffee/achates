@@ -5,6 +5,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
 import Misc
 import MiscRec
@@ -27,7 +28,7 @@ set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_file_c.s_close` and `rmpv_stream.stream_file.s_close`. Shape: struct pointer arguments and the outside world, no result, struct given back.
 Assumed, each a hypothesis `contract_..`:
 * `close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared -/
-theorem stream_file_s_close (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_file m s v_s) [Stream.Ext.close] (contract_close : Equiv.Host.close Stream.Ext.close.call inst.close) :
+theorem stream_file_s_close (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_file m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) [Stream.Ext.close] (contract_close : Equiv.Host.close Stream.Ext.close.call inst.close) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ Equiv.StreamGen.Rel_stream m' s y.2)
       (fun fuel => Stream.Stream.Stream_file_c.s_close fuel s) m
       (rmpv_stream.stream_file.s_close inst h v_s) := by

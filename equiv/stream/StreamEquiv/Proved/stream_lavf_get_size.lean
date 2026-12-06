@@ -5,6 +5,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
 import Misc
 import MiscRec
@@ -27,7 +28,7 @@ set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_lavf_c.get_size` and `rmpv_stream.stream_lavf.get_size`. Shape: struct pointer arguments and the outside world, scalar result, struct given back.
 Assumed, each a hypothesis `contract_..`:
 * `avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory -/
-theorem stream_lavf_get_size (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_lavf names m s v_s) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) :
+theorem stream_lavf_get_size (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_lavf names m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2)
       (fun fuel => Stream.Stream.Stream_lavf_c.get_size fuel s) m
       (rmpv_stream.stream_lavf.get_size inst h v_s) := by

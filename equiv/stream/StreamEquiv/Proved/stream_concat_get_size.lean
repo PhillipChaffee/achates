@@ -5,6 +5,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
 import Misc
 import MiscRec
@@ -24,7 +25,7 @@ namespace Equiv.StreamGen
 
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_concat_c.get_size` and `rmpv_stream.stream_concat.get_size`. Shape: struct pointer arguments, scalar result, struct given back. -/
-theorem stream_concat_get_size (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_concat m s v_s) :
+theorem stream_concat_get_size (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_concat m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2)
       (fun fuel => Stream.Stream.Stream_concat_c.get_size fuel s) m
       (rmpv_stream.stream_concat.get_size v_s) := by

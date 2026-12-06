@@ -5,6 +5,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
 import Misc
 import MiscRec
@@ -27,7 +28,7 @@ set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_file_c.seek` and `rmpv_stream.stream_file.seek`. Shape: scalar and struct pointer arguments and the outside world, scalar result, struct given back.
 Assumed, each a hypothesis `contract_..`:
 * `lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory -/
-theorem stream_file_seek (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_file m s v_s) (newpos : Achates.I64) [Stream.Ext.lseek] (contract_lseek_lseek_set : Equiv.Host.lseekSet Stream.Ext.lseek.call inst.lseek_set) :
+theorem stream_file_seek (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_file m s v_s) (newpos : Achates.I64) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) [Stream.Ext.lseek] (contract_lseek_lseek_set : Equiv.Host.lseekSet Stream.Ext.lseek.call inst.lseek_set) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2)
       (fun fuel => Stream.Stream.Stream_file_c.seek fuel s newpos) m
       (rmpv_stream.stream_file.seek inst h v_s (Equiv.i64 newpos)) := by
