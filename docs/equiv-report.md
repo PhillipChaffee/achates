@@ -835,6 +835,35 @@ asks 40 names: none differs and glibc writes nothing; a planted change
 `open2` gets past "not generated" and stops at the output template: the
 port returns the `StreamOpenArgs` it changes.
 
+**The contracts of `stat` and `mkdir`** (`Equiv.Host.stat` and
+`Equiv.Host.mkdir`, contracts with the outside world of the `misc/`
+port, `Host::stat` and `Host::mkdir` in rmpv's `crates/misc/src/host.rs`).
+Both take a path at `p` with no NUL byte, as `getenv` does. `stat (p, st)`,
+given 144 writable bytes at `st`, returns 0 exactly where the world's
+`stat` says it succeeded. It writes no byte of the model's memory but
+those 144. On success it leaves there `st_dev` (64 bits at byte 0),
+`st_ino` (64 bits at byte 8) and `st_mode` (32 bits at byte 24) as the
+world's `stat` gives them back. On failure the contract says nothing of
+those bytes. `mkdir (p, mode)` returns what the world's `mkdir` returns
+for the same mode (0, or -1 on failure), and writes no byte of the
+model's memory: the directory it makes is the world's. rmpv's world
+(`crates/misc/src/real/os.rs`) calls both through the `nix` crate, which
+passes only the mode's low 12 bits; the kernel keeps no others.
+`docs/research/contract-check/path_check.c` checks both against glibc
+2.39 on x86-64. It prints the layout of `struct stat`, then calls `stat`
+on 11 paths (a file, a directory, `/`, `.`, a missing path, the empty
+string, a link to the directory, a dangling link, a path through a file,
+a file with a trailing `/`, a name of 5000 bytes) into a buffer of 0xAA.
+None differs: each result is 0 or -1, `stat` writes only the 144 bytes,
+and on the 5 that succeed the three members the contract reads are the
+ones the world reads. It then runs glibc's `mkdir` and the world's on 7
+cases in two fresh directories under `umask (0)`. None differs: the
+results and the modes made are the same, and the path is not written.
+Built with `-DPLANT`, the contract reads `st_mode` at byte 16
+(`st_nlink`) and the world keeps only the low 9 bits of the mode, two
+planted bugs: the 5 `stat` cases that succeed and the 2 `mkdir` cases
+with bits above 0777 differ.
+
 **What still blocks `misc/`.** 20 functions of `misc/` are not
 generated because a callee has neither a definition nor a contract (32
 before the contracts above). Each was left for a reason:
