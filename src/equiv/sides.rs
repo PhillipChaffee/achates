@@ -592,6 +592,37 @@ impl Sides {
         Some((stated, run))
     }
 
+    /// The script of a theorem that takes a talloc parent and whose C
+    /// side loops before it allocates: the loop rule, then the allocation
+    /// tier's steps (`loops::alloc_count`). No other template allocates.
+    /// `special` is what the template was checked without.
+    fn alloc_loop_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        passed: &[(String, shape::Passed)],
+        special: Option<&str>,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        let misc = self.project.misc_crate();
+        let t = special.map_or_else(
+            || loops::alloc_count(c_def, rust, passed, &misc, &self.r_defs),
+            |what| Err(what.to_owned()),
+        );
+        match t {
+            Ok((script, folded)) => {
+                reach.c_loop = CLoop::Template;
+                let mut s = Scripted::of(script, &[]);
+                s.folded.extend(folded);
+                Some(s)
+            }
+            Err(why) => {
+                reach.c_loop = CLoop::NoTemplate(why);
+                None
+            }
+        }
+    }
+
     /// The loop script of a theorem whose C side has a loop, if a
     /// template fits; `reach` then says so, or why none does.
     fn loop_script(
@@ -614,25 +645,7 @@ impl Sides {
             None
         };
         if passed.iter().any(|(_, k)| *k == shape::Passed::Parent) {
-            // A loop before an allocation: the loop rule, then the
-            // allocation tier's steps. No other template allocates.
-            let misc = self.project.misc_crate();
-            let t = special.map_or_else(
-                || loops::alloc_count(c_def, rust, passed, &misc, &self.r_defs),
-                |what| Err(what.to_owned()),
-            );
-            return match t {
-                Ok((script, folded)) => {
-                    reach.c_loop = CLoop::Template;
-                    let mut s = Scripted::of(script, &[]);
-                    s.folded.extend(folded);
-                    Some(s)
-                }
-                Err(why) => {
-                    reach.c_loop = CLoop::NoTemplate(why);
-                    None
-                }
-            };
+            return self.alloc_loop_script(c_def, rust, passed, special, reach);
         }
         let why = match loops::script(c_def, rust, passed, special, &self.c_defs, &self.r_defs) {
             Ok(s) => {
