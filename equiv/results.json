@@ -23,12 +23,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 247602,
-        "seconds": 18.1,
+        "heartbeats": 247401,
+        "seconds": 16.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp",
@@ -54,12 +54,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 527379,
-        "seconds": 31.3,
+        "heartbeats": 526510,
+        "seconds": 31.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrchr",
@@ -82,12 +82,12 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 37534,
-        "seconds": 4.4,
+        "heartbeats": 37503,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrrchr",
@@ -129,12 +129,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 129407,
-        "seconds": 10.0,
+        "heartbeats": 129318,
+        "seconds": 9.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrspn",
@@ -158,12 +158,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 129539,
-        "seconds": 9.8,
+        "heartbeats": 129451,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find",
@@ -189,12 +189,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 546548,
-        "seconds": 36.9,
+        "heartbeats": 546377,
+        "seconds": 37.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_lstrip",
@@ -217,12 +217,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 356395,
-        "seconds": 24.3,
+        "heartbeats": 356264,
+        "seconds": 24.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_strip",
@@ -245,12 +245,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 954001,
-        "seconds": 60.5,
+        "heartbeats": 953718,
+        "seconds": 60.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_split",
@@ -311,12 +311,12 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316773,
-        "seconds": 22.1,
+        "heartbeats": 316740,
+        "seconds": 23.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrtoll",
@@ -396,12 +396,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 723188,
-        "seconds": 70.5,
+        "heartbeats": 722675,
+        "seconds": 68.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart",
@@ -502,11 +502,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 66281,
-        "seconds": 7.2,
+        "seconds": 7.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_partial_utf8",
@@ -583,12 +583,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 12136,
-        "seconds": 2.6,
+        "heartbeats": 12131,
+        "seconds": 2.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_sanitize_utf8_latin1",
@@ -615,7 +615,7 @@
     "c": "resize_append",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.resize_append",
-    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -636,7 +636,7 @@
     "c": "bstr_xappend",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_xappend",
-    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -719,12 +719,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 878514,
-        "seconds": 52.9,
+        "heartbeats": 878105,
+        "seconds": 56.3,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_case_endswith",
@@ -750,12 +750,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 760840,
-        "seconds": 45.5,
+        "heartbeats": 760347,
+        "seconds": 47.1,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "h_to_i",
@@ -777,17 +777,17 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37361,
-        "seconds": 5.2,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_hex",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_hex",
-    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -865,12 +865,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 6480,
+        "heartbeats": 6471,
         "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -893,12 +893,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196816,
-        "seconds": 15.9,
+        "heartbeats": 196696,
+        "seconds": 15.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith",
@@ -924,12 +924,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52979,
-        "seconds": 6.0,
+        "heartbeats": 52949,
+        "seconds": 6.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
@@ -955,12 +955,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82150,
+        "heartbeats": 82108,
         "seconds": 7.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -986,12 +986,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 30545,
-        "seconds": 4.4,
+        "heartbeats": 30519,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -1017,12 +1017,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 553625,
-        "seconds": 33.0,
+        "heartbeats": 552664,
+        "seconds": 33.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcmp0",
@@ -1048,20 +1048,24 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324334,
-        "seconds": 22.0,
+        "heartbeats": 324060,
+        "seconds": 21.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
     "file": "../.mpv/misc/bstr.h",
     "rust": "rmpv_misc.bstr.bstrdup0",
-    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and talloc parent arguments, C string result",
+    "preconditions": [
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -1070,10 +1074,18 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "alloc",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 6029,
+        "seconds": 2.7,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -1096,11 +1108,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 21839,
-        "seconds": 4.0,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_tolower",
@@ -1122,11 +1134,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 52811,
-        "seconds": 5.8,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isupper",
@@ -1148,11 +1160,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16637,
-        "seconds": 3.2,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_p",
@@ -1197,11 +1209,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 148114,
-        "seconds": 25.6,
+        "seconds": 24.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_is_utf16",
@@ -1227,20 +1239,23 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1017951,
-        "seconds": 72.2,
+        "heartbeats": 1017665,
+        "seconds": 74.3,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ms_bom_guess",
     "file": "../.mpv/misc/charset_conv.c",
     "rust": "rmpv_misc.charset_conv.ms_bom_guess",
-    "status": "no template yet: result `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr arguments, optional C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -1249,9 +1264,17 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  buf : Achates.Agg\n  s_buf : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : buf.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr buf 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 buf 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_buf).length)\n  right✝ : Region m w✝ ↑s_buf\n  h_len : (↑s_buf).length < 18446744073709551616\n  x✝¹ : ℕ\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 4541,
+        "seconds": 2.5,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -1319,12 +1342,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 55290,
-        "seconds": 5.9,
+        "heartbeats": 55234,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdLookup",
@@ -1347,12 +1370,12 @@
       {
         "tier": 4,
         "budget": 8000000,
-        "heartbeats": 189116,
+        "heartbeats": 189115,
         "seconds": 25.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeJoins",
@@ -1375,12 +1398,12 @@
       {
         "tier": 4,
         "budget": 8000000,
-        "heartbeats": 62329,
-        "seconds": 7.4,
+        "heartbeats": 62330,
+        "seconds": 7.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeDone",
@@ -1402,11 +1425,11 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 365,
-        "seconds": 2.1,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdToCharacterWidth",
@@ -1428,11 +1451,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 726,
-        "seconds": 2.1,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "is_valid_partial_sequence",
@@ -1455,12 +1478,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130849,
-        "seconds": 9.9,
+        "heartbeats": 130764,
+        "seconds": 9.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "term_disp_width",
@@ -2060,7 +2083,7 @@
     "c": "read_id",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_id",
-    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
+    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2285,11 +2308,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37232,
-        "seconds": 5.7,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalpha",
@@ -2311,11 +2334,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 27275,
-        "seconds": 4.6,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isdigit",
@@ -2337,11 +2360,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16798,
-        "seconds": 3.3,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_islower",
@@ -2363,11 +2386,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16348,
-        "seconds": 3.3,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "lang_compare",
@@ -2413,12 +2436,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 76053,
-        "seconds": 5.9,
+        "heartbeats": 76018,
+        "seconds": 5.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_match_lang",
@@ -2501,11 +2524,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1673255,
-        "seconds": 91.3,
+        "seconds": 88.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_init",
@@ -2800,12 +2823,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1155515,
-        "seconds": 62.7,
+        "heartbeats": 1154445,
+        "seconds": 64.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -2831,20 +2854,25 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854613,
-        "seconds": 48.1,
+        "heartbeats": 853893,
+        "seconds": 51.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
     "file": "../.mpv/misc/bstr.h",
     "rust": "rmpv_misc.bstr.bstrto0",
-    "status": "no template yet: allocation: the C side takes a talloc parent or a logger",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and talloc parent arguments, C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -2853,10 +2881,18 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "alloc",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 14533,
+        "seconds": 2.9,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -2936,11 +2972,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 31573,
-        "seconds": 6.0,
+        "seconds": 5.6,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "split_ext",
@@ -3018,12 +3054,12 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 85699,
-        "seconds": 17.9,
+        "heartbeats": 85672,
+        "seconds": 14.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_join_bstr",
@@ -3170,12 +3206,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1826869,
-        "seconds": 144.5,
+        "heartbeats": 1826379,
+        "seconds": 152.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_split_proto",
@@ -3242,12 +3278,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 563468,
-        "seconds": 38.5,
+        "heartbeats": 563292,
+        "seconds": 37.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "rotl_u64",
@@ -3269,11 +3305,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39872,
-        "seconds": 4.6,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "splitmix64",
@@ -3860,7 +3896,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 19373,
-        "seconds": 3.7,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
@@ -3885,8 +3921,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 615024,
-        "seconds": 33.3,
+        "heartbeats": 615028,
+        "seconds": 34.6,
         "result": "proved"
       }
     ],
