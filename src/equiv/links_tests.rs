@@ -228,6 +228,7 @@ fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
     assume_host(
         host("lseek"),
         "S.Ext.lseek",
+        "S",
         "contract_lseek",
         Some(&set),
         &mut one,
@@ -246,6 +247,7 @@ fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
     assume_host(
         host("lseek"),
         "S.Ext.lseek",
+        "S",
         "contract_lseek",
         Some(&none),
         &mut all,
@@ -257,6 +259,7 @@ fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
         assume_host(
             host(c),
             &format!("S.Ext.{c}"),
+            "S",
             &format!("contract_{c}"),
             None,
             &mut named,
@@ -273,6 +276,50 @@ fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
                 .to_owned()
         )
     );
+}
+
+#[test]
+fn a_contract_takes_the_objects_of_the_emitted_c_it_names() {
+    let host = HOST
+        .iter()
+        .find(|h| h.c == "mp_get_config_group")
+        .expect("mp_get_config_group");
+    let set = BTreeSet::from(["get_stream_opts".to_owned()]);
+    let mut one = Linked::default();
+    assume_host(
+        host,
+        "S.Ext.mp_get_config_group",
+        "S",
+        "contract_mp_get_config_group",
+        Some(&set),
+        &mut one,
+    );
+    assert_eq!(
+        one.binders,
+        [
+            "[S.Ext.mp_get_config_group]",
+            NAMES_BINDER,
+            "(contract_mp_get_config_group_get_stream_opts : Equiv.Host.configStream \
+             S.Statics.g_stream_conf names S.Ext.mp_get_config_group.call inst.get_stream_opts)"
+        ]
+    );
+}
+
+#[test]
+fn a_libc_contract_needs_the_ports_model_in_the_translation() {
+    let (own, other) = (own(), other());
+    let d = own.defs.get("S.S_x_c.libc").expect("libc");
+    let none = |_: &str| false;
+    let err = linker(&own, &other)
+        .with_rust(&none)
+        .link(d)
+        .expect_err("no model");
+    assert!(
+        err.contains("which this selection's translation does not have"),
+        "{err}"
+    );
+    let all = |_: &str| true;
+    assert!(linker(&own, &other).with_rust(&all).link(d).is_ok());
 }
 
 #[test]
