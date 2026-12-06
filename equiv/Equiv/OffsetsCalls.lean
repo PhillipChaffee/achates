@@ -250,15 +250,20 @@ macro "call_leaf" : tactic => `(tactic| (
 
 /-- The loop tier's run for a function whose work is calls: its steps, the
 facts of a returned `bstr`, an argument that is a length minus a constant,
-stores to locals after a call, and `x + 1` on an `int` a callee returned. -/
+stores to locals after a call, `x + 1` on an `int` a callee returned, a
+`bool` a callee returned tested as an `int` (`sofBool_bne0`, so that the
+two sides' tests are one), and a call on a literal that only the C side
+makes (`lit_call_step`). -/
 macro "calls_run" : tactic => `(tactic| (
     repeat' (first
       | call_facts
-      | (simp only [Equiv.hcast_len_sub, Equiv.hcast_zero_sub_len])
+      | (simp only [Equiv.hcast_len_sub, Equiv.hcast_zero_sub_len, Equiv.Loop.sofBool_bne0])
       | store_under
       | rw [Equiv.Loop.sadd_one]
       | ((fail_if_success at_loop); sym_step_loop)
       | (refine Equiv.agree_tail ?_
          first | call_step | (simp only [bind_assoc]; call_step))
+      | lit_call_step
+      | (simp only [bind_assoc]; lit_call_step)
       | (simp only [Prod.fst, Prod.snd]))
     all_goals try (first | call_leaf | loop_leaf)))

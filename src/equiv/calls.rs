@@ -273,25 +273,33 @@ pub(crate) fn chain(
 }
 
 /// The theorem of a callee that returns a `bstr`, with what a caller
-/// that returns the result itself needs added: the result points into the
-/// block one of the callee's `bstr` arguments points into (`SameBlock`),
-/// so it is not in the caller's locals, which die before the caller
-/// returns.
+/// that returns the result itself, or keeps it past a store to its own
+/// locals, needs added: the result points into the block one of the
+/// callee's `bstr` arguments points into (`SameBlock`), or, for a callee
+/// with no `bstr` argument, one of its C string arguments (`PtrBlock`,
+/// `bstr0`). It is then not in the caller's locals.
 fn with_block(h: &Summary) -> Summary {
     const VIEW: &str = "Equiv.IsBstr m' r y)";
-    let args: Vec<&str> = h
-        .binders
-        .split(" : Equiv.IsBstr m ")
-        .skip(1)
-        .filter_map(|after| after.split_whitespace().next())
-        .collect();
+    let named = |ty: &str| -> Vec<&str> {
+        h.binders
+            .split(ty)
+            .skip(1)
+            .filter_map(|after| after.split_whitespace().next())
+            .collect()
+    };
+    let bstrs = named(" : Equiv.IsBstr m ");
+    let cstrs = named(" : Equiv.IsCStr m ");
+    let block = if !bstrs.is_empty() {
+        format!("Equiv.SameBlock [{}] r", bstrs.join(", "))
+    } else if !cstrs.is_empty() {
+        format!("Equiv.PtrBlock [{}] r", cstrs.join(", "))
+    } else {
+        return h.clone();
+    };
     let mut h = h.clone();
-    if !args.is_empty() && h.statement.contains(VIEW) {
-        let block = format!(
-            "Equiv.IsBstr m' r y ∧ Equiv.SameBlock [{}] r)",
-            args.join(", ")
-        );
-        h.statement = h.statement.replacen(VIEW, &block, 1);
+    if h.statement.contains(VIEW) {
+        let view = format!("Equiv.IsBstr m' r y ∧ {block})");
+        h.statement = h.statement.replacen(VIEW, &view, 1);
     }
     h
 }
@@ -1049,6 +1057,26 @@ mod tests {
             "(m : Achates.Mem) (h : Equiv.SameBlock [a] r) \
              (inst_strncasecmp : Misc.Ext.strncasecmp) (c : P)"
         );
+    }
+
+    #[test]
+    fn a_returned_bstr_names_the_block_of_a_bstr_or_else_a_c_string_argument() {
+        let statement = |binders: &str| {
+            let text = format!(
+                "theorem f (m : Achates.Mem) {binders} :\n    \
+                 Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)\n      \
+                 (fun fuel => C) m\n      (R) := by\n  TACTIC\n"
+            );
+            Summary::of("f", &text, "prove_it".to_owned(), Vec::new(), "r")
+                .map(|h| with_block(&h).statement)
+                .unwrap_or_default()
+        };
+        let cstr = "(s : Achates.Ptr) (s_s : S) (h_s : Equiv.IsCStr m s s_s)";
+        assert!(statement(cstr).contains("Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r)"));
+        let both = format!("(a : Achates.Agg) (s_a : S) (h_a : Equiv.IsBstr m a s_a) {cstr}");
+        assert!(statement(&both).contains("Equiv.IsBstr m' r y ∧ Equiv.SameBlock [a] r)"));
+        let neither = statement("(c : Achates.I32)");
+        assert!(neither.contains("Equiv.IsBstr m' r y)") && !neither.contains("Block"));
     }
 
     #[test]

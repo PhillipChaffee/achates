@@ -17,7 +17,12 @@ Steps for a function whose work is calls, with any number of locals.
   `x + 1` on an `int` a callee returned.
 * `bstr_arg` for a `bstr` a callee returned, passed on to another callee:
   it points into a block of an argument, which every memory since keeps
-  (`IsBstr.move`).
+  (`IsBstr.move`), or of a C string argument (`PtrBlock`,
+  `IsBstr.move_ptr`: `bstr0`'s result).
+* `lit_call_step`: a call the C side makes on a static string where the
+  port uses the literal's slice itself (`bstr0("utf16")` against
+  `b"utf16"`); the port's `bstr0` returns such a slice unchanged
+  (`bstr0_lit`).
 -/
 open Achates
 namespace Equiv.Loop
@@ -196,3 +201,167 @@ macro_rules
         exact ⟨_, _, _, by with_reducible assumption, by assumption⟩
       case f1 => loop_frame
       case f2 => loop_frame))
+
+namespace Equiv
+
+/-! ## A result that points into a C string argument -/
+
+/-- The `bstr` value `r` points into the block that one of the pointers
+`ps` points into: the result of a function that returns a view of a C
+string argument (`bstr0`). `SameBlock` is the same fact for `bstr`
+arguments. -/
+def PtrBlock (ps : List Achates.Ptr) (r : Achates.Agg) : Prop :=
+  ∃ b o o', Achates.Ptr.obj b o ∈ ps ∧ Achates.Agg.get Achates.Ptr r 0 = .ok (.obj b o')
+
+theorem ptrBlock_mk {ps : List Achates.Ptr} {r : Achates.Agg} {b : Nat} {o o' : Int}
+    (hm : Achates.Ptr.obj b o ∈ ps) (hr : Achates.Agg.get Achates.Ptr r 0 = .ok (.obj b o')) :
+    PtrBlock ps r := ⟨b, o, o', hm, hr⟩
+
+/-- The last of three facts apart from the first two. -/
+theorem and_last3 {a b c : Prop} (h : a ∧ b) (hc : c) : a ∧ b ∧ c := ⟨h.1, h.2, hc⟩
+
+/-- A `bstr` a callee returned from a C string, in a later memory of the
+caller: as `IsBstr.move`, for a result that points into the block of a
+pointer argument. -/
+theorem IsBstr.move_ptr {m m1 m2 : Achates.Mem} {ps : List Achates.Ptr} {r : Achates.Agg}
+    {y : Aeneas.Std.Slice Aeneas.Std.U8} (hs : PtrBlock ps r) (hr : IsBstr m1 r y)
+    (hargs : ∀ p ∈ ps, ∃ s, Region m p s)
+    (f1 : ∀ i, i < m.blocks.size → m1.blocks[i]? = m.blocks[i]?)
+    (f2 : ∀ i, i < m.blocks.size → m2.blocks[i]? = m.blocks[i]?) : IsBstr m2 r y := by
+  obtain ⟨b, o, o', hm, hrp⟩ := hs
+  obtain ⟨s, b', off, blk0, he0, hb0, -⟩ := hargs _ hm
+  have hlt : b' < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb0).1
+  injection he0 with hb
+  rw [← hb] at hlt
+  obtain ⟨hsz, p, hp, hl, hR⟩ := hr
+  refine ⟨hsz, p, hp, hl, ?_⟩
+  have hptr : p = .obj b o' := by
+    have := hp.symm.trans hrp
+    injection this
+  subst hptr
+  obtain ⟨_, _, blk, he, hb1, rest⟩ := hR
+  cases he
+  exact ⟨b, o', blk, rfl, by rw [f2 b hlt, ← f1 b hlt, hb1], rest⟩
+
+end Equiv
+
+open Lean Elab Tactic Meta in
+/-- Succeeds when the goal says which block the result points into
+(`PtrBlock`). -/
+elab "ptr_block_leaf" : tactic => withMainContext do
+  let tgt ← instantiateMVars (← getMainTarget)
+  unless (tgt.find? (·.isConstOf ``Equiv.PtrBlock)).isSome do
+    throwError "ptr_block_leaf: the goal has no `PtrBlock`"
+
+/-- `PtrBlock`: the C side built the result's pointer member from a pointer
+argument. -/
+macro "ptr_block" : tactic => `(tactic| (
+    refine' Equiv.ptrBlock_mk ?hm ?hr
+    case hr =>
+      first
+        | (with_reducible exact Equiv.get_ptr_app _ _ _)
+        | (with_reducible refine Equiv.get_ptr_lit ?_ _ _ _
+           first | (simp only [Equiv.size_write, Array.size_replicate]; done) | assumption)
+    case hm =>
+      first
+        | exact List.mem_singleton_self _
+        | exact List.mem_cons_self ..
+        | exact List.mem_cons_of_mem _ (List.mem_singleton_self _)))
+
+/-- A leaf of a theorem stated for use as a step of a caller, whose result
+points into the block of a C string argument (`PtrBlock`). -/
+macro_rules
+  | `(tactic| leaf_any) => `(tactic| (
+      ptr_block_leaf
+      simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok,
+        Equiv.drop_val, Equiv.subslice_val]
+      refine Equiv.and_last3 ?_ ?blk
+      case blk => ptr_block
+      first | leaf_same_core | leaf_view_core))
+
+/-- A `bstr` a callee returned from a C string (`hbstr`, `hblock` from
+`call_facts`), passed to another callee: as the `bstr_arg` above, by
+`IsBstr.move_ptr`. -/
+macro_rules
+  | `(tactic| bstr_arg) => `(tactic| (
+      refine' Equiv.IsBstr.move_ptr (m := $(Lean.mkIdent `m)) ?hs ?hr ?hargs ?f1 ?f2
+      case hr => assumption
+      case hs => assumption
+      case hargs =>
+        intro p hp
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+        subst hp
+        exact ⟨_, by assumption⟩
+      case f1 => loop_frame
+      case f2 => loop_frame))
+
+namespace Equiv
+
+/-- The port's `bstr0` on a slice with no NUL byte (a literal such as
+`b"utf16"`) is the slice itself. -/
+theorem bstr0_lit (s : Aeneas.Std.Slice Aeneas.Std.U8) (h : ∀ x ∈ s.val, x ≠ 0#u8) :
+    rmpv_misc.bstr.bstr0 s = .ok s := by
+  have hloop := strlen_loop_ok s s.val [] (by simp) h (by simp) (Aeneas.Std.Slice.len s)
+    (Aeneas.Std.Slice.len_val s) s.val.length 0#usize (by simp)
+  simp only [rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, hloop,
+    Aeneas.Std.bind_ok, Aeneas.Std.core.slice.index.Slice.index,
+    Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index]
+  rw [if_pos (by simp)]
+  congr 1
+  rw [Aeneas.Std.Slice.eq_iff, Aeneas.Std.Slice.from_val, Aeneas.Std.Slice.len_val]
+  simp [List.slice]
+
+end Equiv
+
+open Lean Elab Tactic Meta in
+/-- A call the C side makes and the port does not: the C side calls a
+function that has a theorem in the context on a static string (`bstr0`
+on `"utf16"`), where the port uses the string's slice itself. The
+theorem's Rust side, on that slice, returns the slice (`bstr0_lit`), so
+the C side steps alone and the result relation names the slice. -/
+elab "lit_call_step" : tactic => withMainContext do
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless goal.isAppOfArity ``Equiv.Agree 5 do throwError "lit_call_step: not an Agree goal"
+  let mut c := goal.getArg! 3
+  let mut r := goal.getArg! 4
+  for _ in [0:64] do
+    if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
+  for _ in [0:64] do
+    if r.isAppOfArity ``Bind.bind 6 then r := r.getArg! 4
+    else if r.isAppOfArity ``Aeneas.Std.bind 4 then r := r.getArg! 2
+  unless c.isAppOfArity ``StateT.run 5 do throwError "lit_call_step: no call"
+  let some cf := (c.getArg! 3).getAppFn.constName? | throwError "lit_call_step: no call"
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    let body := ty.getForallBody
+    unless body.isAppOfArity ``Equiv.Equal 6 do continue
+    let hc := body.getArg! 3
+    unless hc.isLambda && hc.bindingBody!.getAppFn.constName? == some cf do continue
+    -- The port makes the call here too: `call_step`'s case.
+    if (body.getArg! 5).getAppFn.constName? == r.getAppFn.constName? then continue
+    let h := mkIdent d.userName
+    let props ← forallTelescope ty fun xs _ => xs.mapM fun x => do
+      return (← inferType (← inferType x)).isProp
+    let mut args : Array (TSyntax `term) := #[]
+    let mut names : Array Ident := #[]
+    for p in props do
+      if p then
+        let nm := mkIdent (Name.mkSimple s!"harg{names.size}")
+        names := names.push nm
+        args := args.push (← `(?$nm))
+      else args := args.push (← `(_))
+    let saved ← saveState
+    try
+      evalTactic (← `(tactic|
+        refine' Equiv.agree_call (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?hy ?hk))
+      for nm in names do
+        evalTactic (← `(tactic| case $nm:ident => first | assumption | cstr_arg))
+      evalTactic (← `(tactic| case hy => exact Equiv.bstr0_lit _ (by decide)))
+      evalTactic (← `(tactic| case' hk => intro _ _ hq))
+      Equiv.Loop.callTail
+      return
+    catch e =>
+      if e.isRuntime then throw e
+      saved.restore
+  throwError "lit_call_step: no theorem in the context applies"
