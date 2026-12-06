@@ -90,6 +90,22 @@ pub(super) fn calls_with(body: &str, f: &str, arg: &str) -> bool {
     })
 }
 
+/// The emitted C `body` hands one of its locals to a callee left a
+/// parameter: a block it makes (`let x ← Mem.alloca ..`) is an argument
+/// of an `Ext.<name>.call` (`fstat (fd, &st)`).
+pub(super) fn hands_local(body: &str) -> bool {
+    let locals: Vec<&str> = body
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("let ")?.split_once(" ← Mem.alloca "))
+        .filter_map(|(x, _)| x.split_whitespace().next())
+        .collect();
+    let word = |c: char| !(c.is_alphanumeric() || c == '_');
+    body.lines()
+        .filter_map(|l| l.split_once(".call "))
+        .filter(|(f, _)| f.contains("Ext."))
+        .any(|(_, args)| args.split(word).any(|w| locals.contains(&w)))
+}
+
 /// The binders a theorem starts with. Where the Rust side takes the
 /// port's outside world (the structure `host`): every type of state, every
 /// instance and every state, so the theorem holds for every world. Where a
@@ -168,5 +184,17 @@ mod tests {
         assert!(calls_with("bk.priv_fd s\n", "bk.priv_fd", "s"));
         assert!(calls_with("bk.priv_fd s", "bk.priv_fd", "s"));
         assert!(!calls_with("bk.priv_fd s1", "bk.priv_fd", "s"));
+    }
+
+    #[test]
+    fn a_local_handed_to_a_callee_of_the_world() {
+        let get_size = "  let st_2 ← Mem.alloca 144 8\n  Mem.undefine st_2 144\n  \
+            let t4 : I32 ← Ext.fstat.call t3 st_2\n";
+        assert!(hands_local(get_size));
+        // A local the callee does not get, and a call that is no callee's.
+        let kept = "  let st_2 ← Mem.alloca 144 8\n  let t4 : I32 ← Ext.fstat.call t3 st_20\n  \
+            let t5 ← S.f.call st_2\n";
+        assert!(!hands_local(kept));
+        assert!(!hands_local("  let t4 : I32 ← Ext.close.call t3\n"));
     }
 }

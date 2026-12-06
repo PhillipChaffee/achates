@@ -30,8 +30,12 @@ const LINKED_LOOP: &str = "not tried: the loop templates take no callee given it
 /// The module of the contracts with the port's outside world, and its
 /// file in the Lake directory. The theorems that take them import it; the
 /// others do not, so it is no part of every theorem's key.
-const HOST_MODULE: &str = "Equiv.Host";
-const HOST_MODULE_FILE: &str = "Equiv/Host.lean";
+const HOST_MODULE: (&str, &str) = ("Equiv.Host", "Equiv/Host.lean");
+
+/// The module of the steps for a local the C side hands to a callee of
+/// the world (`fstat (fd, &st)`), and its file. Only the theorems whose C
+/// side does so import it.
+const LOCALS_MODULE: (&str, &str) = ("Equiv.Locals", "Equiv/Locals.lean");
 
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
@@ -694,13 +698,28 @@ impl Sides {
         *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
     }
 
-    /// What the contracts with the port's outside world add to a goal:
-    /// their module, imported, and its text, in the theorem's sources.
-    fn add_host(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
-        let path = self.project.lake_dir.join(HOST_MODULE_FILE);
-        let text = crate::fsx::read_to_string(&path).unwrap_or_default();
-        imports.insert(HOST_MODULE.to_owned());
-        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    /// What the contracts with the port's outside world add to a goal
+    /// whose C side reaches `c_reach`: their module, and the one of the
+    /// steps for locals where a body it reaches hands a local to a callee
+    /// ([`world::hands_local`]), imported, and their text, in the
+    /// theorem's sources.
+    fn add_host(
+        &self,
+        c_reach: &BTreeSet<String>,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        let locals = c_reach
+            .iter()
+            .filter_map(|n| self.c_defs.get(n))
+            .any(|d| world::hands_local(&d.body));
+        let modules = [Some(HOST_MODULE), locals.then_some(LOCALS_MODULE)];
+        for (module, file) in modules.into_iter().flatten() {
+            let path = self.project.lake_dir.join(file);
+            let text = crate::fsx::read_to_string(&path).unwrap_or_default();
+            imports.insert(module.to_owned());
+            *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
     }
 
     /// The row of one `status.json` entry, and its goal if a template applies.
@@ -822,7 +841,7 @@ impl Sides {
         };
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
-            self.add_host(&mut imports, &mut sources);
+            self.add_host(&c_reach, &mut imports, &mut sources);
         }
         let relations: Vec<String> = st
             .relations
