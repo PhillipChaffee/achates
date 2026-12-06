@@ -49,11 +49,11 @@ static const char *port(char **env, const char *name) {
 
 int main(void) {
     static char e0[] = "PATH=/usr/bin", e1[] = "A=1", e2[] = "AB=2=3", e3[] = "=X=4",
-                e4[] = "NOEQ", e5[] = "A=5", e6[] = "EMPTY=", e7[] = "LONG=0123456789",
+                e4[] = "BARE", e5[] = "A=5", e6[] = "EMPTY=", e7[] = "LONG=0123456789",
                 e8[] = "C D=space", e9[] = "\xc4=latin";
     static char *env[] = {e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, NULL};
-    static const char *names[] = {"PATH", "A", "AB", "AB=2", "AB=", "=X", "=", "X", "NOEQ",
-                                  "NOE", "EMPTY", "EMPTY=", "LONG", "LON", "LONGER", "C D",
+    static const char *names[] = {"PATH", "A", "AB", "AB=2", "AB=", "=X", "=", "X", "BARE",
+                                  "BAR", "EMPTY", "EMPTY=", "LONG", "LON", "LONGER", "C D",
                                   "C", "\xc4", "\xc4=", "B", "a", "ab", "path", "PATH=",
                                   "PATH=/usr", "A=", "A=1", "A=5", "1", "2=3", "=X=", "=X=4",
                                   "X=4", "Z", "ZZZZZZZZ", "\x01", " ", "A ", " A", "4"};
