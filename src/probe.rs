@@ -135,6 +135,7 @@ pub(crate) fn run(
     for r in roots {
         collect(unit, r, &mut traits);
     }
+    traits.extend(unit.offsetofs.values().filter_map(|t| t.clone().ok()));
     let enums = unit.probe_enums();
     let mut questions: Vec<String> = traits.into_iter().collect();
     let enum_start = questions.len();

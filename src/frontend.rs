@@ -9,6 +9,7 @@ use crate::clang;
 use crate::compdb::{self, Entry, normalize};
 use crate::convert::{Unit, kind, raw_function_refs, tags_in, text};
 use crate::ir::{Function, Global, Origin, RecordDef, TranslationUnit};
+use crate::offsetof;
 use crate::probe;
 use crate::scan;
 use crate::target;
@@ -257,6 +258,7 @@ pub(crate) fn load(entry: &Entry, with_inlines: bool) -> Result<Loaded> {
     roots.extend(raw.decls.iter().filter(|d| {
         whole && kind(d) == "VarDecl" && clang::node_loc(d).is_some_and(|l| is_main(&l.file))
     }));
+    unit.offsetofs = offsetof::texts(entry, &args, &raw)?;
     let enum_types = probe::run(entry, &args, &mut unit, &roots)?;
     let def_file = |v: &Value| {
         clang::node_loc(v).map_or_else(String::new, |l| {

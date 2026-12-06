@@ -150,6 +150,7 @@ fn run_all() -> Result<Outcome, String> {
         let _ = writeln!(main, "    printf(\"{name} ok %lld\\n\", {name}());");
     }
     main.push_str("    return 0;\n}\n");
+    main.push_str(OUTSIDE);
     std::fs::write(dir.join("main.c"), main).map_err(|e| e.to_string())?;
     sh(
         Command::new(tools::cc().map_err(|e| format!("{e:#}"))?)
@@ -164,6 +165,10 @@ fn run_all() -> Result<Outcome, String> {
     let _ = std::fs::remove_dir_all(&dir);
     Ok(Outcome { c, lean })
 }
+
+/// The objects `fidelity.c` declares and does not define, defined beside it
+/// in the compiled C only.
+const OUTSIDE: &str = "int fid_outside = 7;\nstruct ofs fid_outside_rec;\n";
 
 fn check(name: &str) {
     static RUN: OnceLock<Result<Outcome, String>> = OnceLock::new();
@@ -347,6 +352,11 @@ cases! {
     t_static_forward_and_literals => SameAsC,
     t_static_literal_is_const => Ub("write to a string literal or a const object"),
     t_unnamed_enum_member => SameAsC,
+    t_offsetof => SameAsC,
+    t_offsetof_static => SameAsC,
+    t_outside_address => SameAsC,
+    t_outside_read => Stops("unsupported read of a stored pointer's bytes as an integer"),
+    t_outside_write_then_read => SameAsC,
     t_va_end_twice => Ub("va_end on an object that holds no va_list"),
     t_order_disjoint_members => SameAsC,
     t_order_allocation_beside_reads => SameAsC,

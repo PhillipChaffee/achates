@@ -3,7 +3,7 @@
 use super::{Expr, ExprKind, FnEmitter, K, Lv, QualType, RecordKind, Type};
 use crate::emit::func::elem_const;
 use crate::emit::names;
-use crate::ir::Field;
+use crate::ir::{Field, Storage};
 
 impl FnEmitter<'_> {
     fn init_array(
@@ -142,7 +142,7 @@ impl FnEmitter<'_> {
     /// the selection: it gets its storage here and its value there.
     pub(crate) fn global_term(&mut self, name: &str) -> Result<String, String> {
         let Some(key) = self.u.globals.get(name).cloned() else {
-            return Err(format!("object `{name}` is defined outside the selection"));
+            return self.outside_term(name);
         };
         if self.in_static {
             if self.w.statics.undefined(&key)
@@ -159,6 +159,28 @@ impl FnEmitter<'_> {
             .statics
             .term(&key)
             .map_err(|e| format!("object `{name}`: {e}"))
+    }
+
+    /// The address of an object with external linkage that no file of the
+    /// selection defines: a block of the size and alignment clang gives its
+    /// type, whose bytes the model does not know.
+    fn outside_term(&mut self, name: &str) -> Result<String, String> {
+        let outside = || format!("object `{name}` is defined outside the selection");
+        let g = self
+            .u
+            .tu
+            .globals
+            .get(name)
+            .filter(|g| g.storage != Storage::Static)
+            .ok_or_else(outside)?;
+        let (size, align) = self
+            .u
+            .lay
+            .size_align(&g.ty)
+            .map_err(|e| format!("{}: {e}", outside()))?;
+        let readonly = g.ty.quals.is_const || elem_const(&g.ty);
+        let lean = names::ident(&format!("x_{name}"));
+        self.w.statics.outside(name, lean, size, align, readonly)
     }
 
     /// A compound literal in the initialiser of an object with static

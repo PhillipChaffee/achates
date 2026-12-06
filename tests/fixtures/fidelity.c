@@ -3,6 +3,7 @@
  * Cases whose behaviour C leaves undefined are run in Lean only. */
 #include <assert.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -927,4 +928,33 @@ ll t_unnamed_enum_member(void) {
     s.sign = ICY_NEG;
     unsigned u = s.state;
     return u + 10 * (s.sign < 0) + 100 * (s.state == ICY_META) + 1000 * (s.state - 3 < 0) + 10000 * (s.sign - 1 < 0);
+}
+
+/* `offsetof`, through the macro of <stddef.h>, in a function and in a static
+ * initialiser, with a designator that goes through arrays and members. */
+struct ofs {
+    char a;
+    struct ofs_in { char c[5]; long y; } in[3];
+    short z;
+};
+ll t_offsetof(void) { return offsetof(struct ofs, in[2].y) * 1000 + offsetof(struct ofs, z); }
+static const size_t ofs_table[] = { offsetof(struct ofs, a), offsetof(struct ofs, in[1].c[3]), offsetof(struct ofs, in) };
+ll t_offsetof_static(void) { return ofs_table[0] + ofs_table[1] * 100 + ofs_table[2] * 10000; }
+
+/* Objects defined outside the selection: the test's `main.c` defines them.
+ * Their addresses can be taken, stored by a static initialiser, compared and
+ * offset; what they hold is not known until the code writes it. */
+extern int fid_outside;
+extern struct ofs fid_outside_rec;
+static int *const fid_ref = &fid_outside;
+static char *const fid_member = &fid_outside_rec.in[1].c[2];
+ll t_outside_address(void) {
+    return (fid_ref == &fid_outside) + 10 * (fid_member - (char *)&fid_outside_rec)
+        + 1000 * ((void *)fid_ref != (void *)&fid_outside_rec);
+}
+ll t_outside_read(void) { return fid_outside; }
+ll t_outside_write_then_read(void) {
+    *fid_ref = 41;
+    fid_outside_rec.z = 3;
+    return fid_outside + fid_outside_rec.z * 100;
 }

@@ -67,7 +67,7 @@ fn outcomes(summary: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-const REFUSED: [(&str, &str); 39] = [
+const REFUSED: [(&str, &str); 37] = [
     (
         "nan_tests",
         "compiler builtin `__builtin_isinf` is not modelled",
@@ -123,10 +123,6 @@ const REFUSED: [(&str, &str); 39] = [
         "label_address",
         "AddrLabelExpr: address of a label (`&&label`); IndirectGotoStmt: computed goto (`goto *p`)",
     ),
-    (
-        "member_offset",
-        "OffsetOfExpr: `offsetof` (clang does not print its value)",
-    ),
     ("generic", "GenericSelectionExpr: `_Generic` selection"),
     ("inline_asm", "GCCAsmStmt: inline assembly"),
     (
@@ -157,16 +153,12 @@ const REFUSED: [(&str, &str); 39] = [
         "VarDecl: clang attribute `parentDeclContextId` is not understood; expression used as an object that Achates does not treat as one",
     ),
     (
-        "read_extern",
-        "object `only_extern` is defined outside the selection",
+        "incomplete_extern",
+        "object `only_incomplete` is defined outside the selection: no layout for struct never_defined",
     ),
     (
-        "use_early_names",
-        "object `early_names_early`: object `early_names_bad`: object `late_bad`: object `only_extern` is defined outside the selection",
-    ),
-    (
-        "use_names_bad",
-        "object `names_bad`: object `late_bad`: object `only_extern` is defined outside the selection",
+        "local_offset",
+        "RecordDecl: struct, union or enum declared inside a function (its name would shadow file scope); OffsetOfExpr: `offsetof`: clang could not evaluate it: offsetof of incomplete type 'struct loc'",
     ),
     (
         "tail_call",
@@ -211,7 +203,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
     };
     let summary = emit::run(&picked, &opts).unwrap();
     let got = outcomes(&summary);
-    assert_eq!(got.len(), 115, "{summary}");
+    assert_eq!(got.len(), 117, "{summary}");
     for (name, what) in &got {
         let want = REFUSED
             .iter()
