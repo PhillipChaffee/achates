@@ -485,11 +485,40 @@ and `close_f` of `stream_lavf.c` (struct tier), and the dispatcher
 run (struct tier, "Calls through a function pointer"). Every proof has
 only Lean's three axioms.
 
-The one the struct tier leaves open, and what it needs:
+**Why each open theorem is open.** Each of the 38 open theorems is in
+one row below. Most of them are false as stated: the C call can make a
+block or free one, and every struct template claims that it does not
+(`UnchangedIn`: each block of the memory before the call keeps its
+liveness, and each block the call makes is dead again).
+`docs/research/struct-check/resize_check.c` runs mpv's code for this:
+`stream_drop_buffers` and `stream_read_partial` on a stream whose 16-byte
+buffer is smaller than its `requested_buffer_size` (4096) give the stream
+a new buffer of 4096 bytes under it and free the old one, and
+`free_stream` frees the stream it is given. No relation ties
+`requested_buffer_size` to the buffer's size, so the hypotheses admit
+such streams. mpv makes the other kind itself: a peek of 10,000 bytes
+grows a 4096-byte buffer to 16,384, and `stream_drop_buffers` then
+shrinks it into a new block.
 
-| Theorems | What they need |
+| Theorems | Why open |
 | --- | --- |
-| `ring_copy` | A C side that reads its members: the tier's first `simp` passes `simp`'s cap of 100,000 steps on its goal, so the C side never reads a member (goals left at 3.95M heartbeats). With every join point kept, or the cap raised, the C side's steps reach both copies and bound them; it then needs fewer heartbeats and less memory on the port's side: refuting the branches of the port's checks and the port's terms after its first `copy_from_slice` take it past 2.9 GB before the second copy (`docs/equiv-handoff.md`) |
+| `stream_resize_buffer` | False as stated: it allocates the new buffer under the stream and frees the old one, whenever the size changes |
+| `stream_drop_buffers`, `stream_rebase_position` | False as stated: `stream_resize_buffer(s, 0, 0)` sizes the buffer to `requested_buffer_size`, rounded up to a power of 2 |
+| `stream_read_more`, `stream_peek`, `stream_read_peek`, `stream_skip_read`, `stream_read_partial`, `stream_read`, `stream_read_char_fallback`, `stream_skip_bom` | False as stated: each reaches `stream_read_more` or `stream_drop_buffers`, so it can resize the buffer |
+| `stream_seek`, `stream_seek_skip`, `stream_seek_unbuffered` | False as stated: each reaches `stream_skip_read` or, after the backend's seek, `stream_drop_buffers` |
+| the `seek` of `stream_slice.c` and `stream_aes_ctr.c`, `stream_slice.c`'s `fill_buffer` | False as stated: they call `stream_seek` or `stream_read_partial` on the inner stream, which can resize its buffer; and nothing in their statements relates the inner stream (only the chain does, for `get_size`, "A stream that wraps another") |
+| the `s_close` of `stream_slice.c`, `stream_aes_ctr.c` and `stream_concat.c` | False as stated: `free_stream` frees the inner streams. For an inner stream of `stream_aes_ctr.c`, the free reaches the record's destructor, which the C model does not run (`unsupported`) |
+| `stream_concat.c`'s `fill_buffer` and `seek` | False as stated: the same, on its sub-streams, and its `streams` array (`struct stream **` against `Vec Stream`) has no relation |
+| `stream_read_unbuffered` | It takes the `fill_buffer` of the three wrapping backends as their own theorems state, and those are false (above). The `fill_buffer` of `stream_file.c` and `stream_lavf.c` are open, so it unfolds them and runs out of heartbeats (372 s). `mp_cancel_test` would also need `names` for `s->cancel`, which no relation gives |
+| `stream_write_buffer` | It calls `s->write_buffer` in a loop until the backend has taken all of `len`, and the struct tier has no loop rule. It also takes `stream_lavf.c`'s `write_buffer` as that function's own theorem would state, and that theorem cannot be generated: `avio_write` and `avio_flush` have no contract |
+| the `fill_buffer`, `seek` and `get_size` of `stream_cb.c` | The C model cannot run them: they call the client's callbacks through pointers it does not know (`unsupported`, which agrees with nothing) |
+| `ring_copy` | True on the rings `ring_copy_check.c` runs. The tier's first `simp` passes `simp`'s cap of 100,000 steps on its goal, so the C side never reads a member (goals left at 3.95M heartbeats). With every join point kept, or the cap raised, the C side's steps reach both copies and bound them, but the port's side then passes 2.9 GB before the second copy: refuting the branches of the port's checks, and the port's terms after its first `copy_from_slice` (`docs/equiv-handoff.md`) |
+| `stream_lavf.c`'s `fill_buffer` | `avio_read_partial` writes into the caller's buffer. The facts about the stream must be carried across that call, from `Apart_stream`, one lemma for each form the tier keeps; without them the tier runs out of heartbeats (4M, 231 s) |
+| `stream_file.c`'s `fill_buffer` | A retry loop around `read`, which writes into the caller's buffer: the struct tier has no loop rule, and the call needs the same carry as `stream_lavf.c`'s |
+| `check_stream_network` | After `fstatfs`, a loop over a table of file system types; the loop templates take no callee with a contract |
+| `mp_url_unescape_inplace` | A C loop that writes the string in place, which no loop template takes |
+| `col_dup`, `mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path` | Allocation under a talloc parent, and the C side or a callee loops: the allocation tier has no loop rule |
+| `bstrto0` | The allocation tier stops at the port's own copy of `strndup`, which its step names in `misc/` only ("Allocation under a talloc parent") |
 
 The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
 proved with four additions. The members' strings and buffers lie outside

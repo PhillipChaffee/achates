@@ -7,7 +7,8 @@
    From an empty directory, with M=rmpv/formal/.mpv and B=rmpv/formal/.mpv-build:
      for f in 'static int ring_copy' 'static bool stream_resize_buffer' \
               'static int stream_read_unbuffered' 'static bool stream_read_more' \
-              'int stream_read_partial' 'void stream_drop_buffers' 'void free_stream'; do
+              'int stream_read_partial' 'int stream_peek' 'void stream_drop_buffers' \
+              'void free_stream'; do
        sed -n "/^$f/,/^}/p" $M/stream/stream.c; done > stream_parts.inc
      sed -n '/^unsigned int mp_log2/,/^}/p; /^uint32_t mp_round_next_power_of_2/,/^}/p' \
        $M/common/common.c > common_parts.inc
@@ -18,11 +19,15 @@
      drop_buffers: buffer 4096 -> 4096 bytes, moved no, old freed no
      read_partial: buffer 16 -> 4096 bytes, moved yes, old freed yes, new freed with the stream yes
      read_partial: buffer 4096 -> 4096 bytes, moved no, old freed no
+     peek 10000: buffer 4096 -> 16384 bytes, moved yes, old freed yes
+     then drop_buffers: buffer 16384 -> 4096 bytes, moved yes, old freed yes, new freed with the stream yes
      free_stream: inner freed yes
    A stream whose buffer is smaller than requested_buffer_size, which the
    relation allows, gets a new buffer under the stream and loses the old
    one: a block the call made is live after it, and one that was live is
-   freed. free_stream frees the stream it is given. */
+   freed. mpv makes the other case itself: a large peek grows the buffer
+   past requested_buffer_size, and stream_drop_buffers shrinks it again,
+   into a new block. free_stream frees the stream it is given. */
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
@@ -98,11 +103,27 @@ static void read_partial(int size) {
     report("read_partial", size, s, old);
 }
 
+/* A peek of more than the buffer holds, then a drop. */
+static void peek_then_drop(void) {
+    struct stream *s = make(4096);
+    unsigned char *old = s->buffer;
+    stream_peek(s, 10000);
+    printf("peek 10000: buffer 4096 -> %d bytes, moved %s, old freed %s\n",
+           s->buffer_mask + 1, s->buffer != old ? "yes" : "no", old_freed ? "yes" : "no");
+    int size = s->buffer_mask + 1;
+    old = s->buffer;
+    old_freed = false;
+    ta_set_destructor(old, on_free_old);
+    stream_drop_buffers(s);
+    report("then drop_buffers", size, s, old);
+}
+
 int main(void) {
     drop(16);
     drop(4096);
     read_partial(16);
     read_partial(4096);
+    peek_then_drop();
     struct stream *inner = talloc_zero(NULL, struct stream);
     old_freed = false;
     ta_set_destructor(inner, on_free_old);
