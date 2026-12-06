@@ -3,9 +3,12 @@
 State: `misc/` 45 of 52 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"); `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 30 of 72, the open
-ones mostly the dispatchers and the backends that wrap another stream,
-copies into a buffer, and calls of the outside world that write memory,
+(`make equiv-stream`, outputs in `equiv/stream/`) 32 of 72, among them
+the dispatcher `stream_get_size` (through its callees' theorems) and
+`stream_file.c`'s `get_size` (a local handed to `fstat`). The open ones
+are mostly the functions that reach `s->fill_buffer`, `s->seek` or
+`s->write_buffer`, the backends that wrap another stream, copies into a
+buffer, and calls of the outside world that write the caller's memory,
 which the struct tier has no step for yet
 (`docs/equiv-report.md`, the `stream/` section). Callees a C function
 takes as parameters get their emitted definitions or a contract
@@ -206,6 +209,32 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - `simp only [.., -foo]` erases `foo` only from the lemmas listed in that
   call (with a warning), not from a simp set it names: `bitvec_to_nat`
   keeps `msb_eq_decide`.
+- A step that must see the goal before the tier splits on a test goes in
+  `struct_case`, which the loop tries before `split_c`: a contract's fact
+  that holds under a condition (`local_post`), the variants of the member
+  a call dispatches on (`fn_cases`). `struct_step` comes after every
+  split.
+- `local_carry` states what a call keeps of the caller's memory as
+  `Kept m K`, of the two memories. Stated of their blocks
+  (`CStr.Kept m.blocks K.blocks`, a projection of a structure instance),
+  the same carried facts sent `stream_file.c`'s `get_size` past 4M
+  heartbeats (a timeout in `whnf`); with `Kept` it takes 1.6M.
+- A dispatcher's proof takes the theorems of the callees that the last
+  search proved (`tiers.json`): a callee proved in the same search is used
+  from the next run on, so a run that proves a new callee needs a second
+  run for its dispatchers. The committed outputs must be that second
+  run's: the pilot test writes every statement again from the committed
+  `tiers.json`, and fails on a dispatcher written from another.
+- A Lean run that is stopped (here by the 3 GB memory watchdog) leaves its
+  theorem out of `tiers.json`, as a stopped run says nothing about it.
+  The pilot test then finds no entry for that theorem and fails, so every
+  theorem has to end under the cap. `stream_concat.c`'s `fill_buffer`
+  passed it while it took its callees' theorems.
+- Every attempt imports the modules of `LIBRARY` (`src/equiv/project.rs`)
+  and the ones its theorem needs (`Equiv.Host`, `Equiv.Dispatch`,
+  `Equiv.Locals`). A lemma stated in two of them stops every attempt that
+  imports both (`push_modify_size` was in `Equiv/Alloc.lean` and
+  `Equiv/Locals.lean`): state it once, and import that module.
 
 ## Open
 
@@ -325,32 +354,59 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     (`get_size`, `fill_buffer`) are assumed, not discharged: that needs
     one induction on the fuel over the whole cycle.
 - The outside world (report, "The outside world"). What is left:
-  - `stream_file.c`'s `get_size`: steps for `Mem.undefine` of a local, for
-    `Writable` of a local (the `fstat` contract's premise), and a carry
-    across a call that writes into a local (`UnchangedIn` with the
-    local's block apart from every fact carried). `stream_lavf.c`'s
-    `fill_buffer` needs the same carry for its buffer (`Apart_stream`).
-    `carry` (`Equiv/Host.lean`) cannot serve as it is: it carries facts
-    about the memory just before the call, and here the tier's facts are
-    about the caller's memory, before the local was pushed and written.
-    A shape that fits the tier: rewrite each read of the memory after the
-    call back to the memory before it, as the tier does through a push
-    (`run_load_push`). The block-local family of `Equiv/Copy.lean`
-    (`run_load_local`, `run_add_local`, `accessOk_local`, ...) takes
-    `m'.blocks[b]? = m.blocks[b]?`, which `UnchangedIn m m' rs` gives for
-    a block `b` that no region of `rs` reaches. The frame at the end then
-    needs `UnchangedIn` composed through the call.
-  - The dispatchers (`stream_get_size`, `stream_read_unbuffered`,
-    `stream_write_buffer`): the cases given their definitions read the
-    backend's state through `priv`, and a dispatcher's theorem takes no
-    backend predicate. They need a relation of `priv` for whichever
-    backend the port's `priv_` holds (a disjunction of the
-    `Backend_<file>`, `Backend_stream_lavf` with the theorem's `names`),
-    and a step that applies a callee's stated contract inside the struct
-    tier. `stream_read_unbuffered`'s `mp_cancel_test` call needs `names`
-    for `stream->cancel`, which no relation gives yet (`Named`).
-  - The `get_size` of `stream_aes_ctr.c` and `stream_slice.c` read their
-    inner stream through `p->inner`, which no relation covers.
+  - `stream_file.c`'s `get_size` is proved with the steps of
+    `Equiv/Locals.lean` (report, "Locals handed to the world").
+    `stream_lavf.c`'s `fill_buffer` needs another carry: `avio_read_partial`
+    writes into the caller's buffer, a region of the caller's own memory,
+    so a fact about the stream crosses the call only where its bytes are
+    apart from the buffer (`Apart_stream`). `local_carry` takes only a call
+    that writes in blocks made after the caller's (`Kept`). This one needs,
+    for each form the tier keeps (`FieldIs`, `BitsAre`, a region, ...), a
+    lemma that carries it across `UnchangedIn m m' rs` given its bytes
+    apart from each region of `rs`, and the apartness of each member's
+    bytes from `Apart_stream` (`ApartAt s 224 buffer len` covers the
+    struct's own members). The C side reads nothing after the call, so
+    only the relation at the end needs it.
+  - The dispatchers take `Backends_stream_<member>` and are proved
+    through their callees' theorems (`Equiv/Dispatch.lean`, report "Calls
+    through a function pointer"). `stream_get_size` is proved that way:
+    it takes the theorems of `bs_get_size` and of the `get_size` of
+    `stream_concat.c`, `stream_file.c` and `stream_lavf.c`, and assumes
+    those of `stream_aes_ctr.c` and `stream_slice.c` (the cycle).
+    `stream_write_buffer` calls `s->write_buffer` in a loop until the
+    backend has taken all of `len`, and the struct tier has no loop rule:
+    it ends with goals left on the path into the loop. A rule for it needs
+    an invariant over the stream's `pos` and the bytes left, with the
+    callee's theorem as the step of each turn.
+    `stream_read_unbuffered`'s `mp_cancel_test` call needs `names` for
+    `stream->cancel`, which no relation gives yet (`Named`); it runs out
+    of heartbeats first. `stream_seek_unbuffered` calls the same
+    `mp_cancel_test` when the backend's seek fails and ends with goals
+    left; `stream_seek` stops at `simp`'s step cap.
+  - Only a function that calls through the member in its own body takes
+    the backends and the callees' theorems (`require_backends`,
+    `src/equiv/sides/pointers.rs`). Given them, the functions that reach
+    such a call only through a callee took up to twice as long, and still
+    stopped before it. Once a dispatcher is proved, they should take its
+    theorem as their callee's step, not the backends'.
+  - Each caller proves its callees' theorems again in its own file (the
+    prover hoists them to theorems of their own there):
+    `stream_read_unbuffered` spends most of its time on them. Importing
+    the callee's own module (`StreamEquiv.Proved.<callee>`) instead needs
+    that module built before the search's attempts, and its statement
+    equal to the caller's copy (the cache key would have to hold it, as
+    the transport tier's does).
+  - The wrapping backends (`stream_aes_ctr.c`, `stream_concat.c`,
+    `stream_slice.c`) read their inner stream through `p->inner`
+    (`streams` in `stream_concat.c`), which no relation covers, and call
+    the dispatchers on it. A relation of the inner stream is recursive:
+    the port's types are one nested inductive (`backend.Priv` holds the
+    `Priv` of `stream_aes_ctr` and `stream_slice`, each with an
+    `Option Stream`, and of `stream_concat`, with a `Vec Stream`), so it
+    has to be defined by recursion on the Rust value, and a wrapper's
+    theorem proved together with the dispatcher's it calls, by one
+    induction over the cycle (on the value's depth, or the fuel). Until
+    then the dispatchers assume the wrappers' theorems (cycle contracts).
   - `stream_cb.c` calls the client's callbacks through pointers the C
     model does not know (`unsupported`; a call through a pointer reaches
     only functions of a compatible C type, and no function of the

@@ -1,0 +1,212 @@
+//! The parts of a theorem whose C side calls through a struct's function
+//! pointer ([`dispatch`]): the hypothesis of the backends its statement
+//! takes, and the steps its proof starts with.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+use serde_json::Value;
+
+use super::{Def, Linked, Sides, lean, search, sha256, shape};
+use crate::equiv::dispatch::{self, Member, Target};
+
+/// The steps a proof through a function pointer starts with, and what
+/// goes with them.
+pub(super) struct Plan {
+    pub(super) prelude: String,
+    /// What the proof leaves folded: what only the callees with a theorem
+    /// reach, and the backends' relations, which those theorems take
+    /// folded.
+    pub(super) folded: BTreeSet<String>,
+    /// The modules the callees' proofs import, and the steps' own.
+    pub(super) imports: BTreeSet<String>,
+    /// The theorem's sources, with the steps' module.
+    pub(super) sources: String,
+}
+
+impl Sides {
+    /// The C function each of the names `addressed` (`Ptr.fn "<name>"`)
+    /// stands for, as a variant of a map of function pointers does.
+    pub(super) fn targets(&self, addressed: &BTreeSet<String>) -> BTreeMap<String, Target> {
+        let mut out = BTreeMap::new();
+        for key in addressed {
+            let full = format!("{}.{key}", self.project.c_root);
+            let dotted = format!(".{key}");
+            let found = self.c_defs.keys().find(|n| **n == full);
+            let Some(lean) = found.or_else(|| self.c_defs.keys().find(|n| n.ends_with(&dotted)))
+            else {
+                continue;
+            };
+            let file = self.emitted.get(lean).and_then(|e| e.get("file"));
+            let Some(file) = file.and_then(Value::as_str) else {
+                continue;
+            };
+            let base = file.rsplit('/').next().unwrap_or(file);
+            // Its own body: what it reaches includes every backend's
+            // function a map of function pointers names.
+            let unknown = self
+                .c_defs
+                .get(lean)
+                .is_some_and(|d| dispatch::calls_unknown(&d.body));
+            let stem = base.strip_suffix(".c").unwrap_or(base).to_owned();
+            let lean = lean.clone();
+            out.insert(
+                key.clone(),
+                Target {
+                    lean,
+                    stem,
+                    unknown,
+                },
+            );
+        }
+        out
+    }
+
+    /// Adds to `st` the backends of each struct argument whose function
+    /// `c_def` calls through the pointer in its own body
+    /// ([`dispatch::require`]). A function that reaches such a call only
+    /// through a callee takes none, nor its callees' theorems: it stops
+    /// before that call, and they cost its proof time and memory.
+    pub(super) fn require_backends(&self, st: &mut shape::Statement, c_def: &Def) {
+        let used = dispatch::dispatched(&self.dispatch, &[c_def.body.as_str()]);
+        for (pred, why) in dispatch::require(&mut st.text, &used) {
+            if !st.relations.contains(&pred) {
+                st.relations.push(pred);
+            }
+            st.preconditions.push(why);
+        }
+    }
+
+    /// The steps the proof of `c_def`'s theorem starts with, where its
+    /// statement takes the backends of a member (in `relations`): the
+    /// theorems of the callees that have one (proved in the last search),
+    /// and the recursive definitions the port `rust` reaches before any
+    /// callee. `linked` gives the callees' values; `sources` is the
+    /// theorem's digest so far.
+    pub(super) fn plan(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        linked: &Linked,
+        relations: &[String],
+        sources: &str,
+    ) -> Option<Plan> {
+        let used: Vec<&Member> = self
+            .dispatch
+            .iter()
+            .filter(|d| relations.contains(&d.pred))
+            .collect();
+        if used.is_empty() {
+            return None;
+        }
+        let mut haves = Vec::new();
+        let mut imports = BTreeSet::from([dispatch::MODULE.to_owned()]);
+        let (mut stop_c, mut stop_r, mut theirs) =
+            (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+        // A callee's own goal states no theorem of its callees in turn.
+        let nested = self.in_callee.replace(true);
+        let callees: BTreeSet<&String> = used.iter().flat_map(|d| &d.callees).collect();
+        for c in callees.into_iter().filter(|_| !nested) {
+            let Some((have, more, r)) = self.callee_have(c) else {
+                continue;
+            };
+            haves.push(have);
+            imports.extend(more);
+            let reached = self.reached(c, &r);
+            theirs.extend(self.unfold(&reached.c, &reached.r));
+            stop_c.insert(c.clone());
+            stop_r.insert(r);
+        }
+        self.in_callee.set(nested);
+        // What the theorem reaches itself, through no callee with a
+        // theorem: the port's own, and every callee given its definition.
+        let stated: BTreeSet<&str> = linked.rust.iter().map(|(_, f)| f.as_str()).collect();
+        let stop = |n: &str| stop_r.contains(n) || stated.contains(n);
+        let prefixes = [self.project.r_root.as_str()];
+        let own_r = lean::reach_until(&self.r_defs, rust, &prefixes, &stop);
+        let mut own = lean::reach_until(&self.c_defs, &c_def.name, &[], &|n| stop_c.contains(n));
+        for e in linked.emitted.iter().filter(|e| !stop_c.contains(*e)) {
+            own.extend(self.linked_reach(e));
+        }
+        own.extend(own_r.iter().cloned());
+        own.retain(|n| !stop_c.contains(n) && !stop(n));
+        let mut folded: BTreeSet<String> = theirs.difference(&own).cloned().collect();
+        folded.extend(used.iter().flat_map(|d| d.folded.iter().cloned()));
+        let once = self.unfold_once(rust, &own_r, &stop);
+        let path = self.project.lake_dir.join(dispatch::MODULE_FILE);
+        let text = crate::fsx::read_to_string(&path).unwrap_or_default();
+        Some(Plan {
+            prelude: dispatch::prelude(&haves, &once),
+            folded,
+            imports,
+            sources: sha256::hex(format!("{sources}\n{text}").as_bytes()),
+        })
+    }
+
+    /// The theorem of the emitted C function `c`, proved in the last
+    /// search, as its caller's script states and proves it, with the
+    /// modules its proof imports and its Rust function.
+    fn callee_have(&self, c: &str) -> Option<(String, Vec<String>, String)> {
+        let (row, goal) = self.pair(self.emitted.get(c)?);
+        let ((g, _), rust) = (goal?, row.rust?);
+        let tier = search::tiers()
+            .into_iter()
+            .nth(*self.proved.get(&g.name)?)?;
+        let own_script = ["SCRIPT", "TRANSPORT"]
+            .iter()
+            .any(|s| tier.tactic.contains(s));
+        if g.prelude.is_some() || own_script {
+            return None;
+        }
+        let tactic = tier.tactic.replace("UNFOLD", &g.unfold.join(", "));
+        Some((dispatch::have(&g.name, &g.text, &tactic)?, g.imports, rust))
+    }
+
+    /// What the emitted C function `name` of either selection reaches.
+    fn linked_reach(&self, name: &str) -> BTreeSet<String> {
+        [Some(&self.own), self.other.as_ref()]
+            .into_iter()
+            .flatten()
+            .find(|l| l.defs.contains_key(name))
+            .map(|l| lean::reach(&l.defs, name, &[]))
+            .unwrap_or_default()
+    }
+
+    /// The recursive definitions of `own_r`, which the port `rust` reaches
+    /// through no `stop`, in the order the port reaches them: `rust` first
+    /// where it is one. The struct tier unfolds none of them by itself.
+    fn unfold_once(
+        &self,
+        rust: &str,
+        own_r: &BTreeSet<String>,
+        stop: &dyn Fn(&str) -> bool,
+    ) -> Vec<String> {
+        let rec = |n: &str| {
+            self.r_defs
+                .get(n)
+                .is_some_and(|d| d.recursive() && !d.axiom)
+        };
+        let wanted: BTreeSet<&str> = own_r
+            .iter()
+            .map(String::as_str)
+            .filter(|n| *n != rust && !stop(n) && rec(n))
+            .collect();
+        let mut out: Vec<String> = Vec::new();
+        if rec(rust) {
+            out.push(rust.to_owned());
+        }
+        let prefixes = [self.project.r_root.as_str()];
+        let mut queue = VecDeque::from([rust.to_owned()]);
+        while let Some(x) = queue.pop_front() {
+            let next = lean::reach_until(&self.r_defs, &x, &prefixes, &|n| {
+                wanted.contains(n) || stop(n)
+            });
+            for n in next {
+                if wanted.contains(n.as_str()) && !out.contains(&n) {
+                    out.push(n.clone());
+                    queue.push_back(n);
+                }
+            }
+        }
+        out
+    }
+}
