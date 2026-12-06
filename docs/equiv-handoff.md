@@ -1,6 +1,8 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 42 of 48 generated theorems proved; `stream/`
+State: `misc/` 44 of 51 generated theorems proved, two of them at the
+allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
+under a talloc parent"); `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 27 of 64, the open
 ones mostly the dispatchers and the backends that wrap another stream,
 copies into a buffer, and calls of the outside world that write memory,
@@ -166,9 +168,34 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   which the C model runs as `liftM` of an `Except`: `eff_run` needs
   `Eff.lift` for it, or no theorem reads a `stream/` literal from
   `h_statics`.
+- Tier 2's `sym_step_mem` closes `extract_all`'s side condition with
+  `assumption` at default transparency. Tried on a leaf whose result is
+  a `write` of a pointer's bytes, it unfolds the write and used up 4M
+  heartbeats on `stream/`'s `bstrdup`. The allocation tier stops stepping
+  a leaf whose two sides have returned (`sym_running`); tier 2 itself is
+  unchanged.
+- `to_vec_u8` must not be in a theorem's unfold set beside
+  `strndup_body_ok`: `simp` rewrites the `to_vec` inside the unfolded
+  `strndup` first, and the body lemma then matches nothing.
+  `equiv_alloc` rewrites `to_vec` after the unfolding.
+- A `first` whose alternatives go on over several lines needs each `|`
+  at or right of the column of `first`; `(a\n b)` needs `b` at `a`'s
+  column. `repeat' (sym_running; alloc_step)` keeps the list in a macro
+  of its own for that reason.
 
 ## Open
 
+- Allocation under a talloc parent (report, the section of that name):
+  the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
+  - A parent and an output through a pointer. `bstr_xappend`,
+    `bstr_decode_hex` and `read_id` write a `bstr`, a node or a cursor
+    through a pointer, which the port takes as `&mut` or returns, so they
+    stop at a difference of shape (`bstr *` against `Vec<u8>`, or the
+    parameter counts). They need the output template with `Grown` for
+    what the call allocates beside what it writes. `resize_append` is an
+    `assert` in the port: it takes only the count.
+  - A logger: the port drops `struct mp_log`, and `mp_charset_guess`
+    calls `mp_msg` through a world its Rust side does not take.
 - Writes through a pointer: the struct tier has steps for stores
   (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`, none
   proved with them yet). `ring_copy` needs them with two copies, the

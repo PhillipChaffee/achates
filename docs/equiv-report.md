@@ -21,7 +21,19 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 42 of 48 proved
+## Status now: 44 of 51 proved
+
+The last round added a template and a tier for a C function that takes a
+talloc parent ("Allocation under a talloc parent", below). That made 3
+more theorems. `bstrdup0` and `bstrto0` are proved at the new tier.
+`ms_bom_guess` is generated because its result, a pointer to a static
+string against the port's `Option` of a slice, is now the optional C
+string relation; it is open, as its C loop reads static tables, which no
+loop template takes. The other functions with a parent now stop at the
+next difference of shape: the C side writes through a pointer what the
+port takes as `&mut` or returns (`bstr_decode_hex`, `bstr_xappend`,
+`read_id`), and `resize_append` is an `assert` in the port. The search
+of all 51 ran from an empty cache in 19 minutes with one Lean process.
 
 The sections after this one describe the first run (13 of 36) and are kept
 as the record of how the search, budgets and cache were set. What changed
@@ -71,6 +83,7 @@ same 42: each proof's module only imports the new file.
 | 3 | `equiv_tier3`: C calls `memchr`/`strchr`, no C loop | 1M | `bstrchr`, `mp_path_is_absolute` |
 | tables | `equiv_tables_auto`: static integer tables, one `decide +kernel` per table | 8M | `ucdLookup`, `ucdGraphemeJoins` |
 | loop | the theorem's own script: the loop rule with a generated invariant, and callee theorems as steps | 3M | `bstrspn`, `bstrcspn`, `bstr_lstrip`, `bstr_strip`, `bstr_find`, `bstr_find0`, `bstr_strip_linebreaks`, `mp_is_url`, `mp_natural_sort_cmp` |
+| alloc | `equiv_alloc`: tier 2 with talloc's allocations, for a C side that takes a talloc parent ("Allocation under a talloc parent") | 4M | `bstrdup0`, `bstrto0` |
 
 What made the difference, in the order it was added:
 
@@ -109,6 +122,56 @@ call a callee that has neither a definition nor a contract (`memrchr`,
 each. 36 is the number generated in that run, not the number of
 functions in `misc/` (43 now: the `stream/` section). Notes for whoever
 continues are in `docs/equiv-handoff.md`.
+
+## Allocation under a talloc parent
+
+A C function that takes a talloc parent and returns what it allocates
+under it now has a template and a tier. The port takes no parent: it
+returns an owned value.
+
+**What the theorem takes.** The generator knows the parent by its name,
+`talloc_ctx` or `ta_parent`. The theorem binds it with no Rust argument,
+and takes two hypotheses that other theorems do not:
+
+* `TallocParent m p`: the parent is NULL or the start of a live talloc
+  allocation. talloc accepts no other parent. The C model's
+  `Talloc.block` makes any other pointer undefined, which agrees with
+  anything anyway.
+* Each byte argument is shorter than `allocBound`, 2^20 bytes (1 MiB).
+  This is a limit of the C model, not of mpv: `Mem.alloc` refuses 2^26
+  bytes or more as `unsupported`, which agrees with nothing. The
+  functions proved allocate at most one byte more than an argument.
+
+**What it claims.** The result relation, and `Grown m m' p` for the
+memory after the call: every block that was there before is unchanged,
+and every block the call added that is still live is a talloc allocation
+whose parent is `p`'s block (no parent for NULL). So the call writes
+nothing the caller had, frees its own locals, and freeing the parent
+frees what it returned.
+
+| C result | Rust result | Relation |
+| --- | --- | --- |
+| `char *` | `Vec<u8>` | `IsCStr`: the vector's bytes, then a NUL |
+| `char *` | `Option<Vec<u8>>`, `Option<&[u8]>` | `OptCStr`: NULL for `None`, else the bytes and a NUL |
+| `struct bstr` | `Vec<u8>` | `IsBstr`: `start` points to the vector's bytes, and `len` is its length |
+
+**What it refuses.** A `struct mp_log *` parameter: the port drops the
+logger, so nothing relates it. A C side that takes a parent and also
+writes through a pointer or uses the outside world: no frame yet states
+both what it writes and what it allocates.
+
+**The tier.** `alloc` (`equiv_alloc` in `Equiv/Alloc.lean`, budget 4M
+heartbeats) runs on these theorems only. It is tier 2 with one more step,
+`sym_step_talloc`, for the runtime's `talloc_strndup`, `talloc_memdup`
+and `ta_dbg_set_loc` (`lean/Achates/Talloc.lean`), and with the port's
+`strndup` (`strndup_ok`) and `<[u8]>::to_vec` (`to_vec_u8`) as lemmas. At
+each leaf it shows `Grown` in one pass over the pushes, writes and frees
+that made the memory (`FrA`), then reads the result's block. It stops
+stepping a leaf whose two sides have returned: a step tried there only
+unfolds the result, and on `bstrdup` that used up the budget.
+
+No contract was added. `TallocParent` and `allocBound` are about the
+arguments, and the talloc functions are the runtime's own models.
 
 ## stream/, and theorems about a struct in memory
 
@@ -969,7 +1032,8 @@ pair whose parameter lists differ in length, is reported as "no template
 yet" with the pair that failed. A Rust tuple result (the port returns
 updated `&mut` values in a tuple) is the shape "output through a pointer",
 for which no template is written yet. A C function that takes a talloc
-parent or a logger is "allocation", also not covered.
+parent or a logger was "allocation", also not covered; a parent now has a
+template ("Allocation under a talloc parent").
 
 Generated, by shape (an argument kind appears once however many arguments
 have it):
