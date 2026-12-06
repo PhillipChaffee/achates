@@ -625,10 +625,39 @@ impl FnEmitter<'_> {
         (r, std::mem::replace(&mut self.out, saved))
     }
 
+    /// The truth of `e` when it is an integer constant in a static
+    /// initialiser, where the branch it decides is taken at compile time:
+    /// mpv's option macros check types with `0 && (...)`, which must not
+    /// leave a branch in `Statics.init`.
+    fn static_truth(&self, e: &Expr) -> Option<bool> {
+        if !self.in_static {
+            return None;
+        }
+        let mut e = e;
+        loop {
+            match &e.kind {
+                ExprKind::IntLit(v) => return Some(*v != 0),
+                ExprKind::CharLit(v) => return Some(*v != 0),
+                ExprKind::EnumConst { value, .. } => return Some(*value != 0),
+                ExprKind::Cast {
+                    kind: CastKind::IntegralCast | CastKind::IntegralToBoolean | CastKind::NoOp,
+                    operand,
+                    ..
+                } => e = operand,
+                _ => return None,
+            }
+        }
+    }
+
     fn logical(&mut self, op: LogicalOp, lhs: &Expr, rhs: &Expr) -> String {
+        let and = op == LogicalOp::And;
+        match self.static_truth(lhs) {
+            Some(decides) if decides != and => return decides.to_string(),
+            Some(_) => return self.cond(rhs),
+            None => {}
+        }
         let a = self.cond(lhs);
         let (b, lines) = self.capture(1, |s| s.cond(rhs));
-        let and = op == LogicalOp::And;
         if lines.is_empty() {
             return format!("({a} {} {b})", if and { "&&" } else { "||" });
         }
@@ -641,6 +670,9 @@ impl FnEmitter<'_> {
     }
 
     fn conditional(&mut self, e: &Expr, cond: &Expr, then: &Expr, els: &Expr) -> String {
+        if let Some(yes) = self.static_truth(cond) {
+            return self.rv(if yes { then } else { els });
+        }
         let c = self.cond(cond);
         let (yes, la) = self.capture(1, |s| s.rv(then));
         let (no, lb) = self.capture(1, |s| s.rv(els));

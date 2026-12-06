@@ -354,6 +354,7 @@ cases! {
     t_unnamed_enum_member => SameAsC,
     t_offsetof => SameAsC,
     t_offsetof_static => SameAsC,
+    t_static_fold => SameAsC,
     t_outside_address => SameAsC,
     t_outside_read => Stops("unsupported read of a stored pointer's bytes as an integer"),
     t_outside_write_then_read => SameAsC,
@@ -584,4 +585,20 @@ fn a_call_through_a_pointer_reaches_only_functions_of_a_compatible_type() {
         .unwrap_or("");
     assert!(call.contains("Ptr.fn \"Fidelity_c.via_int\""), "{module}");
     assert!(!call.contains("via_void"), "{module}");
+}
+
+#[test]
+fn a_constant_condition_leaves_no_branch_in_a_static_initialiser() {
+    let src = "static const int t[] = { 32 + (0 && ((char *)0 + 32 != 0)), 1 ? 7 : 9, 0 || 3 };\nint f(int i) { return t[i]; }\nint g(int i) { return i && (i ? 2 : 3); }\n";
+    let (dir, summary) = emit_fixture("fold", src).expect("emission runs");
+    let statics =
+        std::fs::read_to_string(dir.join("lean/Fix/Statics.lean")).expect("statics written");
+    let module =
+        std::fs::read_to_string(dir.join("lean/Fix/Fidelity_c.lean")).expect("module written");
+    let _ = std::fs::remove_dir_all(dir);
+    assert!(summary.contains(" f: emitted"), "{summary}");
+    let init = statics.split_once("def init").map_or("", |(_, rest)| rest);
+    assert!(!init.contains("if "), "{statics}");
+    assert!(!init.contains("let mut"), "{statics}");
+    assert!(module.contains("if "), "{module}");
 }

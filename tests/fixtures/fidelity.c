@@ -941,6 +941,11 @@ ll t_offsetof(void) { return offsetof(struct ofs, in[2].y) * 1000 + offsetof(str
 static const size_t ofs_table[] = { offsetof(struct ofs, a), offsetof(struct ofs, in[1].c[3]), offsetof(struct ofs, in) };
 ll t_offsetof_static(void) { return ofs_table[0] + ofs_table[1] * 100 + ofs_table[2] * 10000; }
 
+/* A constant condition in a static initialiser decides at compile time:
+ * mpv's option macros check types with `0 && (...)`. */
+static const int fold_table[] = { 32 + (0 && ((char *)0 + 32 != 0)), 1 ? 7 : 9, 0 || 3, 1 && 2, 0 ? 4 : 6 };
+ll t_static_fold(void) { return fold_table[0] * 10000 + fold_table[1] * 1000 + fold_table[2] * 100 + fold_table[3] * 10 + fold_table[4]; }
+
 /* Objects defined outside the selection: the test's `main.c` defines them.
  * Their addresses can be taken, stored by a static initialiser, compared and
  * offset; what they hold is not known until the code writes it. */
