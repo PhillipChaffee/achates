@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 44 of 51 generated theorems proved, two of them at the
+State: `misc/` 45 of 52 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"); `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 30 of 72, the open
@@ -209,6 +209,22 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 
 ## Open
 
+- Shapes with no template (report, "Shapes with no template, and why"):
+  each function of those groups has its reason there. An integer through
+  a pointer has a template (`src/equiv/byref.rs`; `splitmix64` is
+  proved). Next, in the order it pays:
+  - A `bstr` through a pointer, changed in place (`bstr_eatstart`,
+    `bstr_eatend`, `bstr_eatstart0`): the statement is in the report.
+    It needs the struct tier to take a proved callee's theorem as a step
+    (`bstr_startswith`, `bstr_endswith`, `bstr_cut`, `bstr0`), instead
+    of unfolding the callee into copies of copies of its arguments.
+  - A `bstr` the C side only writes (`bstr_split` and the like): the
+    same callee step, for their loop callees. Do not use such a template
+    for `bstr_decode_utf8` and `bstr_split_utf8`: they write only on
+    success, and the port returns a slice on every path.
+  - `mp_rand_next`: a struct relation for an array member (`uint64_t
+    v[4]`) and struct-tier steps for `Array.index_usize` and
+    `Array.update`. It has no loop.
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
   - A parent and an output through a pointer. `bstr_xappend`,
