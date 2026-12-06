@@ -10,6 +10,8 @@ import Equiv.Proved.bstr_strip
 import Equiv.Proved.bstr_splice
 import Equiv.Proved.bstr_strip_linebreaks
 import Equiv.Proved.bstr_parse_utf8_code_length
+import Equiv.Proved.bstr_case_startswith
+import Equiv.Proved.bstr_case_endswith
 import Equiv.Proved.h_to_i
 import Equiv.Proved.bstr0
 import Equiv.Proved.bstr_cut
@@ -23,6 +25,7 @@ import Equiv.Proved.mp_isspace
 import Equiv.Proved.mp_tolower
 import Equiv.Proved.mp_isupper
 import Equiv.Proved.mp_charset_is_utf8
+import Equiv.Proved.mp_charset_is_utf16
 import Equiv.Proved.bstr_startswith0
 import Equiv.Proved.ucdLookup
 import Equiv.Proved.ucdGraphemeJoins
@@ -37,6 +40,7 @@ import Equiv.Proved.mp_natural_sort_cmp
 import Equiv.Proved.bstr_equals0
 import Equiv.Proved.bstr_equals
 import Equiv.Proved.bstrto0
+import Equiv.Proved.mp_basename_bstr
 import Equiv.Proved.mp_path_is_absolute
 import Equiv.Proved.mp_is_url
 import Equiv.Proved.bstr_find0

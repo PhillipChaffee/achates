@@ -1,5 +1,6 @@
 import Equiv.Tier2
 import Equiv.StructFrame
+import Equiv.MiscCopy
 /-!
 Allocation: a C function that takes a talloc parent and returns what it
 allocated under it, against a port function that returns an owned value
@@ -560,9 +561,10 @@ elab "sym_running" : tactic => withMainContext do
 
 /-- A side condition of an allocation: the count `talloc_strndup` takes,
 and the size it allocates, against the lengths of the slices
-(`allocBound`). -/
+(`allocBound`), or of a C string's bytes and NUL. -/
 macro "alloc_omega" : tactic => `(tactic| (
-  (try simp only [Equiv.allocBound, Achates.Mem.allocLimit, Aeneas.Std.Slice.length] at *)
+  (try simp only [Equiv.allocBound, Achates.Mem.allocLimit, Aeneas.Std.Slice.length,
+    List.length_append, List.length_singleton, Int.toNat_natCast] at *)
   (try simp (disch := omega) only [Equiv.uofNat_toNat_lt])
   all_goals omega))
 
@@ -613,8 +615,8 @@ macro "grown_live" : tactic => `(tactic| (
          on_goal 2 => omega
          on_goal 2 => (intro _; exact ⟨rfl, rfl, rfl⟩))
       | (with_reducible exact Equiv.fra_refl _ _))
-  · try simp only [Nat.add_assoc, Nat.reduceAdd, Nat.add_sub_cancel_left, Nat.sub_self, Nat.zero_add]
-    first | rfl | decide))
+  · (try simp only [Nat.add_assoc, Nat.reduceAdd, Nat.add_sub_cancel_left, Nat.sub_self,
+      Nat.zero_add]) <;> first | rfl | decide))
 
 /-- A C string result in a block of the final memory: its bounds, that it
 is live, and its bytes, read through the pushes and changes that made the
@@ -656,11 +658,13 @@ takes (`Equiv.TallocParent`): its steps, then the allocations
 (`sym_step_talloc`) against the port's library functions that allocate
 (`strndup_ok`, and `to_vec_u8` once `strndup` is gone), and at the leaves
 `Grown` and the allocated result (`alloc_leaf`) before tier 2's closers.
-Stepping stops on a leaf whose two sides have returned (`sym_running`). -/
+Stepping stops on a leaf whose two sides have returned (`sym_running`).
+A copy of the misc port's library functions is the original
+(`miscCopy`), which the lemmas name. -/
 syntax "equiv_alloc" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_alloc [$xs,*]) => `(tactic| (
-      tier2_intro [$xs,*, Equiv.strndup_ok, Equiv.strndup_body_ok]
+      tier2_intro [$xs,*, Equiv.strndup_ok, Equiv.strndup_body_ok, Equiv.miscCopy]
       all_goals try simp only [Equiv.to_vec_u8]
       repeat obj_region
       repeat' (sym_running; alloc_step)

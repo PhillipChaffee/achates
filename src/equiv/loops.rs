@@ -1,7 +1,9 @@
 //! The loop tier's script for one theorem: the fuel bound, the loop rule
 //! and its invariant, written from the C function's locals in the order
-//! it allocates them. Three shapes of scan over a `bstr` have a template;
-//! any other C loop has none, and the reason is reported. A script is
+//! it allocates them. Three shapes of scan over a `bstr` have a template,
+//! and one count over a C string before an allocation, whose script ends
+//! in the allocation tier's steps; any other C loop has none, and the
+//! reason is reported. A script is
 //! never a guess: every condition a template's invariant relies on is
 //! checked on both sides first.
 
@@ -170,7 +172,15 @@ struct Rule<'a> {
 }
 
 impl Rule<'_> {
+    /// The rule at a loop that keeps its variables in locals, and the run
+    /// up to the next loop or the end.
     fn text(&self) -> String {
+        self.apply("_ : PUnit", "UNFOLD") + "\nloop_run"
+    }
+
+    /// The rule, where the C loop's state is `c_state` and a pass is run
+    /// with the simp set `simp`.
+    fn apply(&self, c_state: &str, simp: &str) -> String {
         let Self {
             rf,
             state,
@@ -181,12 +191,12 @@ impl Rule<'_> {
             eq,
             out,
         } = self;
-        let rel = format!("fun (_ : PUnit) m' ({state} : Aeneas.Std.{ty}) => {inv}");
+        let rel = format!("fun ({c_state}) m' ({state} : Aeneas.Std.{ty}) => {inv}");
         format!(
             "loop_rule (rf := fun {state} => {rf} {state})\n  \
              (inv := {rel})\n  (post := {rel})\n  \
              (measure := fun {state} => {measure}) (start := {start})\n  \
-             (eq := {eq}.eq_1) (out := {out}) [UNFOLD]\nloop_run"
+             (eq := {eq}.eq_1) (out := {out}) [{simp}]"
         )
     }
 }
@@ -514,6 +524,139 @@ pub(crate) fn script(
     count(c, &cut, rust, passed, r_defs)
 }
 
+/// The port's library functions the allocation template's lemmas name
+/// (`cstr_at_eq`, `strndup_ok`), by their names in the crate that defines
+/// them.
+const ALLOC_LIBRARY: [&str; 2] = ["clib.cstr_at", "clib.strndup"];
+
+/// The lemmas a pass and the allocation after the loop are run with: the
+/// port's `strndup`, a helper's `lift` and bind, and a byte tested as
+/// `i8`.
+const ALLOC_LEMMAS: &str = "Equiv.strndup_ok, Aeneas.Std.lift, Aeneas.Std.bind_ok, \
+    Equiv.result_bind_ok, Equiv.Loop.hcast_i8_gt";
+
+/// The script of a theorem whose C side counts over a C string before it
+/// allocates (`col_dup`), with the definitions it leaves folded; or why
+/// the template does not take the pair.
+///
+/// The C function takes a talloc parent and one C string and has no
+/// locals. Its loop keeps an `int` from 0 in its state, reads the
+/// string's byte at it, leaves on a test of that byte, adds 1 and writes
+/// nothing. The Rust function starts its loop at 0, a `usize` count of
+/// the same bytes. The invariant: the memory is the caller's, the `int` is
+/// the count, and the count is at most the string's length. After the
+/// loop, the allocation tier's steps run (`alloc_rest`).
+///
+/// `misc` is where the selection has the port's library functions. Where
+/// that is not their own crate (a copy, `rmpv_stream.rmpv_misc`), the
+/// script rewrites each copy to the crate's function, which the lemmas
+/// name and which it equals by unfolding.
+pub(crate) fn alloc_count(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    misc: &str,
+    r_defs: &BTreeMap<String, Def>,
+) -> Result<(String, Vec<String>), String> {
+    let cut = cut(c)?;
+    let cstrs: Vec<&str> = passed
+        .iter()
+        .filter(|(_, k)| *k == Passed::CStr)
+        .map(|(n, _)| n.as_str())
+        .collect();
+    let parent_and_cstr = passed
+        .iter()
+        .all(|(_, k)| matches!(k, Passed::CStr | Passed::Parent));
+    let (&[p], true) = (cstrs.as_slice(), parent_and_cstr) else {
+        return Err("a count before an allocation takes a talloc parent and one C string".into());
+    };
+    if !cut.allocas.is_empty() {
+        return Err("the C function has locals".into());
+    }
+    let Some(counter) = cut.before.iter().find_map(|l| {
+        l.trim()
+            .strip_prefix("let mut ")?
+            .strip_suffix(" : I32 := (0 : I32)")
+    }) else {
+        return Err("the loop keeps no `int` from 0".into());
+    };
+    let reads = has(
+        &cut.body,
+        &format!("Ptr.add {p}_v 1 (SInt.toInt {counter})"),
+    ) && has(&cut.body, "← Mem.load I8 ")
+        && has(&cut.body, "then break");
+    let assigned = cut
+        .body
+        .iter()
+        .filter(|l| {
+            let t = l.trim();
+            !t.starts_with("let ") && t.contains(" := ")
+        })
+        .count();
+    let counts = assigned == 1
+        && has(&cut.body, &format!("{counter} := "))
+        && has(&cut.body, "← SInt.add ")
+        && !has(&cut.body, "Mem.store");
+    if !reads || !counts {
+        return Err(format!(
+            "the loop does not read `{p}` at the `int` it adds 1 to and write nothing else"
+        ));
+    }
+    let r_loop = rust_loop(r_defs, rust, 1, "Std.Usize")?;
+    let starts = r_defs.get(rust).is_some_and(|d| {
+        let [(s, _)] = d.params.as_slice() else {
+            return false;
+        };
+        d.body.contains(&format!("{} {s} 0#usize", short(&r_loop)))
+    });
+    let walks = r_defs
+        .get(&r_loop)
+        .is_some_and(|d| d.body.contains("clib.cstr_at "));
+    if !starts || !walks {
+        return Err(format!(
+            "`{rust}` does not start `{r_loop}` at 0 on its slice, reading it with `cstr_at`"
+        ));
+    }
+    let mut s = String::new();
+    let mut lemmas = Vec::new();
+    for f in ALLOC_LIBRARY {
+        if misc != "rmpv_misc" {
+            let h = format!("h_copy_{}", short(f));
+            let _ = writeln!(
+                s,
+                "have {h} : @{misc}.{f} = @rmpv_misc.{f} := by with_unfolding_all rfl"
+            );
+            lemmas.push(h);
+        }
+    }
+    lemmas.push(ALLOC_LEMMAS.to_owned());
+    let simp = format!("UNFOLD, {}", lemmas.join(", "));
+    let len = format!("s_{p}.val.length");
+    let rule = Rule {
+        rf: format!("{r_loop} s_{p}"),
+        state: "i",
+        ty: "Usize",
+        inv: format!(
+            "∃ j : Aeneas.Std.I32, m' = m ∧ n = Equiv.Loop.cI32 j ∧ \
+             j.val = (i.val : Int) ∧ i.val ≤ {len}"
+        ),
+        measure: format!("{len} - i.val"),
+        start: "0#usize".to_owned(),
+        eq: &r_loop,
+        out: "y",
+    };
+    let _ = write!(
+        s,
+        "cstr_cases h_{p}\nloop_intro [{simp}] ({len} + 1)\nloop_run\n{}\nalloc_rest",
+        rule.apply("n : Achates.I32", &simp)
+    );
+    let folded = ALLOC_LIBRARY
+        .iter()
+        .map(|f| format!("{misc}.{f}"))
+        .collect();
+    Ok((s, folded))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -588,5 +731,51 @@ mod tests {
         let c = c_defs.get("Misc.Misc.Bstr_c.bstr_lstrip");
         let e = c.map(|c| script(c, "r", &[], Some("static objects"), &c_defs, &r_defs));
         assert_eq!(e, Some(Err("static objects".to_owned())));
+    }
+
+    const ALLOC_C: &str = include_str!("testdata/alloc_loop_c.lean");
+    const ALLOC_RUST: &str = include_str!("testdata/alloc_loop_rust.lean");
+    /// The script `col_dup`'s theorem was checked with in the stream
+    /// selection, before `UNFOLD` is filled in.
+    const ALLOC_SCRIPT: &str = include_str!("testdata/alloc_loop_script.txt");
+
+    fn alloc_of(name: &str, passed: &[(&str, Passed)], misc: &str) -> Result<String, String> {
+        let (c_defs, r_defs) = (defs(ALLOC_C), defs(ALLOC_RUST));
+        let passed: Vec<(String, Passed)> =
+            passed.iter().map(|(n, k)| ((*n).to_owned(), *k)).collect();
+        let c = c_defs
+            .get(&format!("Stream.Stream.Cookies_c.{name}"))
+            .ok_or("no C definition")?;
+        let rust = "rmpv_stream.cookies.col_dup";
+        let (script, folded) = alloc_count(c, rust, &passed, misc, &r_defs)?;
+        let library = ["clib.cstr_at", "clib.strndup"].map(|f| format!("{misc}.{f}"));
+        assert_eq!(folded, library.to_vec(), "{name}");
+        Ok(script)
+    }
+
+    #[test]
+    fn a_count_before_an_allocation_gets_the_loop_rule_then_the_allocation_steps() {
+        let passed = [("talloc_ctx", Passed::Parent), ("src", Passed::CStr)];
+        let stream = alloc_of("col_dup", &passed, "rmpv_stream.rmpv_misc");
+        assert_eq!(stream, Ok(ALLOC_SCRIPT.trim_end().to_owned()));
+        // In the crate that defines the library functions, no copy to
+        // rewrite.
+        let own = alloc_of("col_dup", &passed, "rmpv_misc").unwrap_or_default();
+        assert!(own.starts_with("cstr_cases h_src\n"), "{own}");
+        assert!(own.contains("[UNFOLD, Equiv.strndup_ok, "), "{own}");
+        assert!(own.ends_with("\nalloc_rest"), "{own}");
+    }
+
+    #[test]
+    fn a_count_before_an_allocation_the_template_does_not_take_has_a_reason() {
+        let passed = [("talloc_ctx", Passed::Parent), ("src", Passed::CStr)];
+        let misc = "rmpv_stream.rmpv_misc";
+        let e = alloc_of("two_counters", &passed, misc).unwrap_err();
+        assert!(e.contains("write nothing else"), "{e}");
+        let e = alloc_of("with_local", &passed, misc).unwrap_err();
+        assert!(e.contains("has locals"), "{e}");
+        let bstr = [("talloc_ctx", Passed::Parent), ("src", Passed::Bstr)];
+        let e = alloc_of("col_dup", &bstr, misc).unwrap_err();
+        assert!(e.contains("one C string"), "{e}");
     }
 }
