@@ -86,7 +86,7 @@ check-misc-fast:
 # and needs no model. Every file whose functions store the stream's
 # callbacks also has its callbacks called through stream.c. 2,000 inputs and
 # up to 8 planted bugs per function: about 17 minutes on four shared cores, of
-# which about 7 minutes build the Lean driver of some 140 functions.
+# which about 6 minutes build the Lean driver of some 144 functions.
 check-stream:
 	cargo run --locked --release --quiet -- $(CHECK_STREAM_ARGS) --work target/check-stream \
 		--count 2000 --mutants 8 --json pilot/stream/check.json > pilot/stream/check.txt
@@ -102,6 +102,8 @@ check-stream-fast:
 			--function ring_copy --function stream_read_partial --function stream_seek_skip \
 			--function stream_skip_bom --function bs_fill_buffer \
 			--function stream_bstr_open2 --function normalize_url --function bstrdup \
+			--function stream_create_instance --function mp_parse_icy_metadata \
+			--function parse_slice_range \
 			> target/check-stream-fast.txt \
 			|| { cat target/check-stream-fast.txt; exit 1; }; \
 		tail -n 4 target/check-stream-fast.txt; \
