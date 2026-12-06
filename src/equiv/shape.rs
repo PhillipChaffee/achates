@@ -8,6 +8,9 @@ use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
 use crate::equiv::world::{calls_with, head_binders, host_params};
 
+#[path = "byref.rs"]
+mod byref;
+
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Conv {
@@ -36,6 +39,9 @@ enum Arg<'a> {
     /// The talloc parent of what the C side allocates; the port returns
     /// what it allocates as an owned value and takes nothing for it.
     Parent,
+    /// A pointer to an integer of this Achates type, which the C side may
+    /// read and write; Rust takes the integer and gives it back.
+    ScalarRef(&'static str),
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -140,6 +146,12 @@ impl Statement {
     pub(crate) fn alloc(&self) -> bool {
         self.passed.iter().any(|(_, k)| *k == Passed::Parent)
     }
+
+    /// Some argument is in memory as the struct tier takes it: a struct,
+    /// or an integer through a pointer (`byref`).
+    pub(crate) fn struct_tier(&self) -> bool {
+        self.passed.iter().any(|(_, k)| *k == Passed::Struct)
+    }
 }
 
 /// The C prototype as the front end reads it, for what the Lean types do
@@ -173,6 +185,9 @@ fn is_char_ptr(ir: &str) -> bool {
 fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Result<Arg<'a>, String> {
     if let Some(conv) = int_conv(c_lean, rust) {
         return Ok(Arg::Scalar(conv));
+    }
+    if let Some(a) = byref::arg(c_lean, ir, rust) {
+        return Ok(a);
     }
     if let (Some(tag), "Ptr") = (pointee_tag(ir), c_lean)
         && let Some(found) = structs.get(&(tag.to_owned(), rust.to_owned()))
@@ -372,6 +387,7 @@ fn signature<'a>(
         None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
     };
     let back = given_back(&params, backs)?;
+    byref::check_given_back(&params, &back)?;
     if parents > 0 && (!back.is_empty() || host.is_some()) {
         return Err(
             "allocation: the C side also writes through a pointer or uses the outside world, \
@@ -394,7 +410,10 @@ fn signature<'a>(
 /// through; or why they cannot be told apart.
 fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String> {
     let can = |p: &Param<'_>, ty: &str| {
-        matches!(p.arg, Arg::Struct(_) | Arg::Buffer | Arg::CStr) && writable(p.ir) && p.rust == ty
+        (matches!(p.arg, Arg::Struct(_) | Arg::Buffer | Arg::CStr)
+            && writable(p.ir)
+            && p.rust == ty)
+            || byref::back_type(p) == Some(ty)
     };
     let mut out = Vec::new();
     let mut from = 0;
@@ -523,7 +542,7 @@ pub(crate) fn statement(
                     Arg::Bstr => Passed::Bstr,
                     Arg::CStr => Passed::CStr,
                     Arg::Buffer => Passed::Buffer,
-                    Arg::Struct(_) => Passed::Struct,
+                    Arg::Struct(_) | Arg::ScalarRef(_) => Passed::Struct,
                     Arg::Parent => Passed::Parent,
                 };
                 (p.name.to_owned(), how)
@@ -602,6 +621,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
                 "`{n}` is NULL or the start of a live talloc allocation: the parents talloc accepts"
             )),
         ),
+        Arg::ScalarRef(ty) => byref::param_text(p, ty),
     }
 }
 
@@ -643,6 +663,7 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
     match p.arg {
         Arg::Buffer => Some(format!("s_{}.length", p.name)),
         Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
+        Arg::ScalarRef(ty) => Some(byref::size(ty).to_string()),
         _ => None,
     }
 }
@@ -788,6 +809,12 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
                 regions.push(format!("({name}, s_{name}.length)"));
                 after.push(format!("Equiv.Region m' {name} {yk}.val"));
                 backs.push("buffer");
+            }
+            Arg::ScalarRef(ty) => {
+                let (region, held) = byref::back_text(p, ty, &yk);
+                regions.push(region);
+                after.push(held);
+                backs.push("integer");
             }
             _ => {
                 regions.push(format!("({name}, s_{name}.length + 1)"));

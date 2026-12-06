@@ -666,6 +666,20 @@
       ],
       "axioms": "'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "splitmix64": {
+      "key": "fa8ee0b09d2476e32b3b7ad2a92e54dc75d643cc2945f7de115ecd036b0ad1da",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 11066,
+          "seconds": 2.6,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.splitmix64' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "ucdGraphemeDone": {
       "key": "9836d56345dd926ee6881ab68580f7b1c5deaf6509a12083252d46e1b9071db9",
       "proved": 0,

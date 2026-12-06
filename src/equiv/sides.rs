@@ -813,7 +813,7 @@ impl Sides {
             mut reach,
             sources,
         } = reached;
-        let with_struct = !st.relations.is_empty();
+        let with_struct = st.struct_tier();
         reach.args = args_of(st);
         row.shape = Some(st.shape.clone());
         row.preconditions.clone_from(&st.preconditions);
@@ -1074,7 +1074,7 @@ fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
 fn args_of(st: &shape::Statement) -> Args {
     // The first kind that holds, in this order.
     [
-        (!st.relations.is_empty(), Args::Struct),
+        (st.struct_tier(), Args::Struct),
         (st.alloc(), Args::Alloc),
         (st.bstr_arg, Args::Bstrs),
         (st.cstr_arg, Args::CStrings),

@@ -40,6 +40,7 @@ import Equiv.Proved.mp_path_is_absolute
 import Equiv.Proved.mp_is_url
 import Equiv.Proved.bstr_find0
 import Equiv.Proved.rotl_u64
+import Equiv.Proved.splitmix64
 import Equiv.Proved.mp_log2
 import Equiv.Proved.mp_round_next_power_of_2
 
