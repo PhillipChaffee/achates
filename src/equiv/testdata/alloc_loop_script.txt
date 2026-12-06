@@ -1,0 +1,11 @@
+have h_copy_cstr_at : @rmpv_stream.rmpv_misc.clib.cstr_at = @rmpv_misc.clib.cstr_at := by with_unfolding_all rfl
+have h_copy_strndup : @rmpv_stream.rmpv_misc.clib.strndup = @rmpv_misc.clib.strndup := by with_unfolding_all rfl
+cstr_cases h_src
+loop_intro [UNFOLD, h_copy_cstr_at, h_copy_strndup, Equiv.strndup_ok, Aeneas.Std.lift, Aeneas.Std.bind_ok, Equiv.result_bind_ok, Equiv.Loop.hcast_i8_gt] (s_src.val.length + 1)
+loop_run
+loop_rule (rf := fun i => rmpv_stream.cookies.col_dup_loop s_src i)
+  (inv := fun (n : Achates.I32) m' (i : Aeneas.Std.Usize) => ∃ j : Aeneas.Std.I32, m' = m ∧ n = Equiv.Loop.cI32 j ∧ j.val = (i.val : Int) ∧ i.val ≤ s_src.val.length)
+  (post := fun (n : Achates.I32) m' (i : Aeneas.Std.Usize) => ∃ j : Aeneas.Std.I32, m' = m ∧ n = Equiv.Loop.cI32 j ∧ j.val = (i.val : Int) ∧ i.val ≤ s_src.val.length)
+  (measure := fun i => s_src.val.length - i.val) (start := 0#usize)
+  (eq := rmpv_stream.cookies.col_dup_loop.eq_1) (out := y) [UNFOLD, h_copy_cstr_at, h_copy_strndup, Equiv.strndup_ok, Aeneas.Std.lift, Aeneas.Std.bind_ok, Equiv.result_bind_ok, Equiv.Loop.hcast_i8_gt]
+alloc_rest

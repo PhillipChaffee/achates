@@ -70,7 +70,9 @@ pub(crate) const ALLOC: usize = 10;
 ///   talloc's allocations and the port's library functions that allocate,
 ///   and the closers of `Grown` and of the allocated result. Its proofs,
 ///   `bstrdup0` and `bstrto0`, need 6 and 15 thousand. Only theorems
-///   whose C side takes a talloc parent run at this tier.
+///   whose C side takes a talloc parent run at this tier; one whose C
+///   side loops runs at the loop tier when a template takes the loop, with
+///   a script that ends in this tier's steps (`alloc_rest`).
 pub(crate) fn tiers() -> Vec<Tier> {
     let t = |label: &str, tactic: &str, budget: u64| Tier {
         label: label.to_owned(),
@@ -174,7 +176,8 @@ pub(crate) const MERGES: usize = 4;
 /// * A struct argument: the struct tier, the only one that takes its
 ///   relation apart.
 /// * A talloc parent: the allocation tier, the only one that follows an
-///   allocation.
+///   allocation; or, where a template takes the C side's loop, the loop
+///   tier, whose script ends in the allocation tier's steps.
 /// * A C loop the invariant template fits: the loop tier, the only one
 ///   with a loop rule.
 /// * Only scalars, static objects read and no C loop: the tables tier,
@@ -202,7 +205,11 @@ pub(crate) fn predict(r: &Reach) -> usize {
         return STRUCT;
     }
     if r.args == Args::Alloc {
-        return ALLOC;
+        return if r.c_loop == CLoop::Template {
+            LOOP
+        } else {
+            ALLOC
+        };
     }
     if r.c_loop == CLoop::Template {
         return LOOP;
@@ -335,7 +342,7 @@ pub(crate) const STRUCT_LEFT: &str =
     "struct: what the members' reads leave is not closed by tier 1's steps";
 pub(crate) const ARITH: &str = "arithmetic or unfolding";
 pub(crate) const ALLOC_LOOP: &str =
-    "allocation: the C side loops, and the allocation tier has no loop rule";
+    "allocation: the C side loops, and no loop template of the allocation tier fits";
 pub(crate) const ALLOC_LEFT: &str =
     "allocation: what the allocation tier's steps leave is not closed by its closers";
 
@@ -484,11 +491,15 @@ fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
     None
 }
 
-/// The allocation tier's stop: a loop on the C side first, which the tier
-/// has no rule for, then what its failure says.
+/// The allocation tier's stop: a loop on the C side first, which no loop
+/// template took (a theorem one takes runs at the loop tier), then what
+/// its failure says.
 fn alloc_stop(failure: &Failure, r: &Reach) -> Next {
     match failure {
-        _ if r.c_loop != CLoop::None => stop(ALLOC_LOOP),
+        _ if r.c_loop != CLoop::None => match &r.c_loop {
+            CLoop::NoTemplate(why) => Next::Stop(format!("{ALLOC_LOOP}: {why}")),
+            _ => stop(ALLOC_LOOP),
+        },
         Failure::Budget { .. } => stop(BUDGET),
         Failure::Script(line) => Next::Stop(format!(
             "the allocation tier's script does not apply: {line}"
@@ -958,7 +969,18 @@ mod tests {
             c_loop: CLoop::NoTemplate("two loops".into()),
             ..r.clone()
         };
-        assert_eq!(decide(ALLOC, &left, &looping), stop(ALLOC_LOOP));
+        assert_eq!(
+            decide(ALLOC, &left, &looping),
+            Next::Stop(format!("{ALLOC_LOOP}: two loops"))
+        );
+        // A loop a template takes: the loop tier, with the template's
+        // script, which ends in the allocation tier's steps.
+        let counted = Reach {
+            c_loop: CLoop::Template,
+            ..r.clone()
+        };
+        assert_eq!(predict(&counted), LOOP);
+        assert_eq!(decide(LOOP, &left, &counted), stop(LOOP_SCRIPT));
         // A transport comes first; after it, the allocation tier.
         let moved = Reach {
             proved_by: Some("Equiv.Gen.f".into()),

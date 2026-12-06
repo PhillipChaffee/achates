@@ -560,9 +560,10 @@ elab "sym_running" : tactic => withMainContext do
 
 /-- A side condition of an allocation: the count `talloc_strndup` takes,
 and the size it allocates, against the lengths of the slices
-(`allocBound`). -/
+(`allocBound`), or of a C string's bytes and NUL. -/
 macro "alloc_omega" : tactic => `(tactic| (
-  (try simp only [Equiv.allocBound, Achates.Mem.allocLimit, Aeneas.Std.Slice.length] at *)
+  (try simp only [Equiv.allocBound, Achates.Mem.allocLimit, Aeneas.Std.Slice.length,
+    List.length_append, List.length_singleton, Int.toNat_natCast] at *)
   (try simp (disch := omega) only [Equiv.uofNat_toNat_lt])
   all_goals omega))
 
@@ -613,8 +614,8 @@ macro "grown_live" : tactic => `(tactic| (
          on_goal 2 => omega
          on_goal 2 => (intro _; exact ⟨rfl, rfl, rfl⟩))
       | (with_reducible exact Equiv.fra_refl _ _))
-  · try simp only [Nat.add_assoc, Nat.reduceAdd, Nat.add_sub_cancel_left, Nat.sub_self, Nat.zero_add]
-    first | rfl | decide))
+  · (try simp only [Nat.add_assoc, Nat.reduceAdd, Nat.add_sub_cancel_left, Nat.sub_self,
+      Nat.zero_add]) <;> first | rfl | decide))
 
 /-- A C string result in a block of the final memory: its bounds, that it
 is live, and its bytes, read through the pushes and changes that made the

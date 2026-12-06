@@ -7,6 +7,7 @@ import Equiv.LoopRegion
 import Equiv.LoopCStr
 import Equiv.LoopLibc
 import Equiv.LoopWalk
+import Equiv.LoopFacts
 import Equiv.LoopFrame
 /-!
 The loop tier's script: symbolic execution as tier 2 does it, the loop rule
@@ -466,6 +467,10 @@ macro "sym_step_rg" : tactic => `(tactic| first
      case r => assumption
      case f => loop_frame
      case h => loop_arith)
+  | (rw [Equiv.Loop.walk_add_idx ?r ?f _ ?h]
+     case r => assumption
+     case f => loop_frame
+     case h => loop_arith)
   | (rw [Equiv.Loop.walk_diff ?r ?f]
      case r => assumption
      case f => loop_frame)
@@ -613,6 +618,7 @@ elab "head_split" : tactic => withMainContext do
         eq_self]
       try (have hlt := Equiv.Loop.cat_lt_of_bne hsplit)
       try (have hlt := Equiv.Loop.cat_lt_of_val hsplit (by decide))
+      try cat_inside
       try subst hsplit
       cat_facts))))
 

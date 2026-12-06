@@ -613,6 +613,27 @@ impl Sides {
         } else {
             None
         };
+        if passed.iter().any(|(_, k)| *k == shape::Passed::Parent) {
+            // A loop before an allocation: the loop rule, then the
+            // allocation tier's steps. No other template allocates.
+            let misc = self.project.misc_crate();
+            let t = special.map_or_else(
+                || loops::alloc_count(c_def, rust, passed, &misc, &self.r_defs),
+                |what| Err(what.to_owned()),
+            );
+            return match t {
+                Ok((script, folded)) => {
+                    reach.c_loop = CLoop::Template;
+                    let mut s = Scripted::of(script, &[]);
+                    s.folded.extend(folded);
+                    Some(s)
+                }
+                Err(why) => {
+                    reach.c_loop = CLoop::NoTemplate(why);
+                    None
+                }
+            };
+        }
         let why = match loops::script(c_def, rust, passed, special, &self.c_defs, &self.r_defs) {
             Ok(s) => {
                 reach.c_loop = CLoop::Template;
