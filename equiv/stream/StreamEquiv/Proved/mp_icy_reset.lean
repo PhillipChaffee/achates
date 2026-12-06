@@ -5,6 +5,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
 import Misc
 import MiscRec
@@ -24,7 +25,7 @@ namespace Equiv.StreamGen
 
 set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Network_c.mp_icy_reset` and `rmpv_stream.network.mp_icy_reset`. Shape: struct pointer arguments, no result, struct given back. -/
-theorem mp_icy_reset (m : Achates.Mem) (i : Achates.Ptr) (v_i : rmpv_stream.network.MpIcy) (h_i : Equiv.StreamGen.Rel_mp_icy m i v_i) :
+theorem mp_icy_reset (m : Achates.Mem) (i : Achates.Ptr) (v_i : rmpv_stream.network.MpIcy) (h_i : Equiv.StreamGen.Rel_mp_icy m i v_i) (h_i_own : Equiv.StreamGen.Own_mp_icy m i v_i) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(i, 4168)] ∧ Equiv.StreamGen.Rel_mp_icy m' i y)
       (fun fuel => Stream.Stream.Network_c.mp_icy_reset fuel i) m
       (rmpv_stream.network.mp_icy_reset v_i) := by

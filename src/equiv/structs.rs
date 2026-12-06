@@ -186,6 +186,10 @@ pub(crate) struct Relation {
     /// the struct and the regions its members point to, as the relation
     /// relates them (`Apart_<tag>`).
     pub(crate) apart: String,
+    /// The name of the predicate that says the regions its members point
+    /// to share no byte with the struct itself (`Own_<tag>`); none when
+    /// no member points to memory.
+    pub(crate) own: Option<String>,
     /// The text of both definitions.
     pub(crate) text: String,
     /// The maps of function pointers it uses, by name, with their text.
@@ -417,9 +421,9 @@ struct Fact {
     text: String,
     /// The map of function pointers it uses, by name, with its text.
     map: Option<(String, String)>,
-    /// For a pointer to memory, that the region it points to shares no
-    /// byte with the `k` bytes at `q`.
-    apart: Option<String>,
+    /// For a pointer to memory: the member's byte and the length of the
+    /// region it points to, as Lean text.
+    region: Option<(u64, String)>,
 }
 
 impl Fact {
@@ -427,7 +431,7 @@ impl Fact {
         Self {
             text,
             map: None,
-            apart: None,
+            region: None,
         }
     }
 }
@@ -475,7 +479,7 @@ fn fact(member: &Member, field: &str, rty: &str, port: &Port<'_>) -> Result<Fact
             return Ok(Fact {
                 text: format!("Equiv.FieldIs m p {o} Achates.Ptr ({name} {v})"),
                 map: Some((name, map)),
-                apart: None,
+                region: None,
             });
         }
         _ => return Err(mismatch()),
@@ -483,7 +487,7 @@ fn fact(member: &Member, field: &str, rty: &str, port: &Port<'_>) -> Result<Fact
     Ok(Fact {
         text,
         map: None,
-        apart: Some(format!("Equiv.FieldApart m p {o} {len} q k")),
+        region: Some((o, len)),
     })
 }
 
@@ -493,7 +497,7 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
     let fields =
         fields(port.text, ty).ok_or_else(|| format!("no fields of `{ty}` in the Aeneas output"))?;
     let mut facts = Vec::new();
-    let mut aparts = vec![format!("Equiv.ApartAt p {} q k", record.size)];
+    let mut regions = Vec::new();
     let mut left = Vec::new();
     let mut maps = BTreeMap::new();
     for m in &record.members {
@@ -507,7 +511,7 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
             Ok(f) => {
                 facts.push(f.text);
                 maps.extend(f.map);
-                aparts.extend(f.apart);
+                regions.extend(f.region);
             }
             Err(why) => left.push(format!("`{}` ({why})", m.name)),
         }
@@ -519,6 +523,14 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
     }
     let name = format!("Rel_{}", record.key());
     let apart = format!("Apart_{}", record.key());
+    let own = (!regions.is_empty()).then(|| format!("Own_{}", record.key()));
+    let aparts: Vec<String> = std::iter::once(format!("Equiv.ApartAt p {} q k", record.size))
+        .chain(
+            regions
+                .iter()
+                .map(|(o, len)| format!("Equiv.FieldApart m p {o} {len} q k")),
+        )
+        .collect();
     let left = if left.is_empty() {
         "It leaves out no member.".to_owned()
     } else {
@@ -541,21 +553,57 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
          with any region a member of it points to as `{name}` relates them: what\n\
          Rust's borrow rules give a `&mut` next to the struct. -/\n\
          def {apart} (m : Achates.Mem) (p : Achates.Ptr) (v : {root}.{ty}) (q : Achates.Ptr)\n    \
-         (k : Nat) : Prop :=\n  {}\n",
+         (k : Nat) : Prop :=\n  {}\n{}",
         record.named(),
         record.size,
         record.align,
         record.named(),
         aparts.join(" ∧\n  "),
+        own_text(
+            record,
+            &format!("{}.{ty}", port.root),
+            &name,
+            own.as_deref(),
+            &regions
+        ),
         root = port.root
     );
     Ok(Relation {
         name,
         apart,
+        own,
         text,
         maps,
         size: record.size,
     })
+}
+
+/// The definition of `own`, when the record has members that point to
+/// memory: each region they point to (at its byte, of its length) shares
+/// no byte with the record's own bytes. Empty otherwise.
+fn own_text(
+    record: &Record,
+    ty: &str,
+    rel: &str,
+    own: Option<&str>,
+    regions: &[(u64, String)],
+) -> String {
+    let Some(own) = own else {
+        return String::new();
+    };
+    let size = record.size;
+    let facts: Vec<String> = regions
+        .iter()
+        .map(|(o, len)| format!("Equiv.FieldApart m p {o} {len} p {size}"))
+        .collect();
+    format!(
+        "\n/-- No region a member of the {} at `p` points to, as `{rel}`\n\
+         relates them, shares a byte with the struct itself: Rust keeps a\n\
+         member's bytes in an allocation of their own. -/\n\
+         def {own} (m : Achates.Mem) (p : Achates.Ptr) (v : {ty}) : Prop :=\n  {}\n",
+        record.named(),
+        facts.join(" ∧\n  ")
+    )
 }
 
 /// A backend of a host struct: a file whose own record the host's
@@ -844,6 +892,17 @@ mod tests {
         ] {
             assert!(r.text.contains(left), "missing `{left}` in:\n{}", r.text);
         }
+        // What the members point to lies outside the record's 64 bytes.
+        assert_eq!(r.own.as_deref(), Some("Own_rec"));
+        for own in [
+            "def Own_rec (m : Achates.Mem) (p : Achates.Ptr) (v : k.m.Rec) : Prop :=",
+            "Equiv.FieldApart m p 16 (v.name.val.length + 1) p 64 ∧",
+            "Equiv.FieldApart m p 24 (Equiv.optLen (v.label.map (·.val))) p 64 ∧",
+            "Equiv.FieldApart m p 32 v.data.val.length p 64\n",
+            "Equiv.FieldApart m p 32 v.data.val.length q k\n",
+        ] {
+            assert!(r.text.contains(own), "missing `{own}` in:\n{}", r.text);
+        }
         let map = &r.maps["fn_m_HookFn"];
         assert!(map.contains("def fn_m_HookFn : k.m.HookFn → Achates.Ptr"));
         assert!(map.contains("| .Null => .null\n  | .Add => .fn \"M_c.add\""));
@@ -872,6 +931,8 @@ mod tests {
         let r = with_port(|p| relation(&none, "m.Rec", p)).unwrap();
         assert!(r.text.contains("It leaves out no member."));
         assert!(r.text.contains(":=\n  True\n"), "{}", r.text);
+        assert_eq!(r.own, None);
+        assert!(!r.text.contains("Own_"), "{}", r.text);
         let e = with_port(|p| relation(&record(), "m.Missing", p)).unwrap_err();
         assert_eq!(e, "no fields of `m.Missing` in the Aeneas output");
         let e = with_port(|p| fn_map(p, "m.Rec")).unwrap_err();

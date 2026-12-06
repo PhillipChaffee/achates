@@ -1,9 +1,10 @@
 # Equiv: notes for whoever continues
 
 State: `misc/` 42 of 48 generated theorems proved; `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 23 of 64, the open
-ones mostly copies into a buffer, writes through a pointer, and calls of
-the outside world the struct tier has no step for yet
+(`make equiv-stream`, outputs in `equiv/stream/`) 27 of 64, the open
+ones mostly the dispatchers and the backends that wrap another stream,
+copies into a buffer, and calls of the outside world that write memory,
+which the struct tier has no step for yet
 (`docs/equiv-report.md`, the `stream/` section). Callees a C function
 takes as parameters get their emitted definitions or a contract
 ("Callees taken as parameters" there). The port reaches the world outside
@@ -140,15 +141,43 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - A theorem with libc contracts relates the literals it passes to the
   port's with `static_strings`, as the callee-step script does; without
   it `call_step` cannot prove the contract's `IsCStr` of a literal.
+- `region_copy` tries the copy rule (`region_wr_copy`) only on a write of
+  `bytesAt`. Unifying `bytesAt` with another write's bytes (a pointer
+  member's `CVal.encode`) unfolds both and ran for 181 s in `s_open`.
+- `Own_<tag>` stays folded in the struct tier's loop and is not in the
+  unfold list. Unfolded, its `FieldApart` facts reach every `omega` call
+  as disjunctions, which `omega` splits one by one. `own_close`
+  (`Equiv/StructFrame.lean`) unfolds it in the closer only, and only at
+  the pointer each member holds (`field_aparts`).
+- A tactic macro that names the statement's `h_statics` must build the
+  name with `mkIdent`; a name written in the quotation gets the macro's
+  scope and is unknown at the call (`static_close`).
+- `apart_within` checks that the one goal it was given is closed
+  (`focus`): after `refine region_wr_apart ?_ ?_; rotate_left` the region
+  goal is still there, so "no goals left" never holds.
+- Aeneas writes a short constant on one line with its attributes
+  (`@[global_simps, irreducible] def stream_h.STREAM_OK : Std.I32 :=
+  1#i32`) and a long one with the attribute on a line of its own. The
+  generator reads both as definitions (`after_attrs` in
+  `src/equiv/lean.rs`); before, a constant of the first kind was never
+  in an unfold list, and a goal such as `STREAM_OK.bv = 1#32` stayed
+  open.
+- `stream_h.c`'s `Statics.init` computes a constant with `SInt.shl`,
+  which the C model runs as `liftM` of an `Except`: `eff_run` needs
+  `Eff.lift` for it, or no theorem reads a `stream/` literal from
+  `h_statics`.
 
 ## Open
 
 - Writes through a pointer: the struct tier has steps for stores
   (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`, none
   proved with them yet). `ring_copy` needs them with two copies, the
-  strings of its `assert`, and `unsigned` against `u32`; the four
-  `open` functions need the regions their members point to kept apart;
-  the two in-place C string functions need a loop that writes.
+  strings of its `assert`, and `unsigned` against `u32`; the two
+  in-place C string functions need a loop that writes. The four `open`
+  functions (`s_open`, `open_mpv`, `mf_stream_open`,
+  `stream_avdevice_open_f`) are proved: they take `Own_stream`, and the
+  closers of `Equiv/StructFrame.lean` keep the members' strings and the
+  literal `s->demuxer` now points to apart from the writes.
 - `priv`: related per backend (`Backend_<file>`, `Rel_priv_<file>`);
   `bs_get_size` and `stream_concat.c`'s `get_size` are proved with it.
 - `bs_fill_buffer`: the struct tier now has steps for its local copy of
@@ -195,6 +224,16 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     across a call that writes into a local (`UnchangedIn` with the
     local's block apart from every fact carried). `stream_lavf.c`'s
     `fill_buffer` needs the same carry for its buffer (`Apart_stream`).
+    `carry` (`Equiv/Host.lean`) cannot serve as it is: it carries facts
+    about the memory just before the call, and here the tier's facts are
+    about the caller's memory, before the local was pushed and written.
+    A shape that fits the tier: rewrite each read of the memory after the
+    call back to the memory before it, as the tier does through a push
+    (`run_load_push`). The block-local family of `Equiv/Copy.lean`
+    (`run_load_local`, `run_add_local`, `accessOk_local`, ...) takes
+    `m'.blocks[b]? = m.blocks[b]?`, which `UnchangedIn m m' rs` gives for
+    a block `b` that no region of `rs` reaches. The frame at the end then
+    needs `UnchangedIn` composed through the call.
   - The dispatchers (`stream_get_size`, `stream_read_unbuffered`,
     `stream_write_buffer`): the cases given their definitions read the
     backend's state through `priv`, and a dispatcher's theorem takes no

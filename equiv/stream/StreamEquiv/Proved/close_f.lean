@@ -5,6 +5,7 @@ import Equiv.LoopTactic
 import Equiv.OffsetsCalls
 import Equiv.Enum
 import Equiv.Struct
+import Equiv.StructFrame
 import Equiv.Contracts
 import Misc
 import MiscRec
@@ -27,7 +28,7 @@ set_option maxHeartbeats 4000000 in
 /-- `Stream.Stream.Stream_lavf_c.close_f` and `rmpv_stream.stream_lavf.close_f`. Shape: struct pointer arguments and the outside world, no result, struct given back.
 Assumed, each a hypothesis `contract_..`:
 * `avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory -/
-theorem close_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) (h_stream_backend : Equiv.StreamGen.Backend_stream_lavf names m stream v_stream) [Stream.Ext.avio_close] (contract_avio_close : Equiv.Host.avioClose names Stream.Ext.avio_close.call inst.avio_close) :
+theorem close_f (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) (h_stream_backend : Equiv.StreamGen.Backend_stream_lavf names m stream v_stream) (h_stream_own : Equiv.StreamGen.Own_stream m stream v_stream) [Stream.Ext.avio_close] (contract_avio_close : Equiv.Host.avioClose names Stream.Ext.avio_close.call inst.avio_close) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(stream, 224)] ∧ Equiv.StreamGen.Rel_stream m' stream y.2)
       (fun fuel => Stream.Stream.Stream_lavf_c.close_f fuel stream) m
       (rmpv_stream.stream_lavf.close_f inst h v_stream) := by

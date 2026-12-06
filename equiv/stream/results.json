@@ -126,7 +126,8 @@
     "status": "generated",
     "shape": "struct pointer arguments, no result, struct given back",
     "preconditions": [
-      "`i` (`ptr<struct mp_icy>`) points to a struct whose members hold the fields of `v_i`, as `Equiv.StreamGen.Rel_mp_icy` relates them"
+      "`i` (`ptr<struct mp_icy>`) points to a struct whose members hold the fields of `v_i`, as `Equiv.StreamGen.Rel_mp_icy` relates them",
+      "what the members of `i` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -140,12 +141,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 58407,
-        "seconds": 4.9,
+        "heartbeats": 59514,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_icy_add_header",
@@ -186,12 +187,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7212,
-        "seconds": 2.7,
+        "heartbeats": 7274,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_icy_process",
@@ -313,11 +314,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.0,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_cut",
@@ -341,11 +342,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 1.9,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_eatstart0",
@@ -410,11 +411,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.0,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrto0",
@@ -478,11 +479,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 36416,
-        "seconds": 4.8,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_url_unescape_inplace",
@@ -506,11 +507,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4975,
-        "seconds": 2.1,
+        "seconds": 2.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_url_unescape",
@@ -594,11 +595,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174038,
-        "seconds": 10.6,
+        "seconds": 11.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ring_copy",
@@ -625,12 +626,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1054150,
-        "seconds": 54.9,
+        "heartbeats": 1054660,
+        "seconds": 56.6,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_resize_buffer",
@@ -640,7 +641,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -661,8 +663,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1474875,
-        "seconds": 50.2,
+        "heartbeats": 1474907,
+        "seconds": 49.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -761,6 +763,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`buf` (`ptr<void>`) points to live memory holding the bytes of `s_buf`, each of them written",
       "`len` is at least 0 and at most the length of `s_buf`: the C side may use that many bytes at `buf`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buf` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [],
@@ -795,8 +798,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1536063,
-        "seconds": 79.3,
+        "heartbeats": 1543445,
+        "seconds": 86.1,
         "result": "unsolved goals"
       }
     ],
@@ -810,7 +813,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -848,8 +852,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 110063,
-        "seconds": 20.4,
+        "heartbeats": 110210,
+        "seconds": 19.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -866,6 +870,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`buf` (`ptr<void>`) points to live memory holding the bytes of `s_buf`, each of them written",
       "`buf_size` is at least 0 and at most the length of `s_buf`: the C side may use that many bytes at `buf`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buf` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [
@@ -904,8 +909,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 107014,
-        "seconds": 18.9,
+        "heartbeats": 107079,
+        "seconds": 17.9,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -919,7 +924,8 @@
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -957,7 +963,7 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 106563,
+        "heartbeats": 106638,
         "seconds": 18.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
@@ -975,6 +981,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`mem` (`ptr<void>`) points to live memory holding the bytes of `s_mem`, each of them written",
       "`total` is at least 0 and at most the length of `s_mem`: the C side may use that many bytes at `mem`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `mem` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [
@@ -1013,7 +1020,7 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 107037,
+        "heartbeats": 107108,
         "seconds": 19.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
@@ -1028,7 +1035,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1066,8 +1074,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 110073,
-        "seconds": 18.7,
+        "heartbeats": 110183,
+        "seconds": 19.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1084,6 +1092,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`buf` (`ptr<void>`) points to live memory holding the bytes of `s_buf`, each of them written",
       "`buf_size` is at least 0 and at most the length of `s_buf`: the C side may use that many bytes at `buf`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buf` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [
@@ -1122,7 +1131,7 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 110497,
+        "heartbeats": 110559,
         "seconds": 21.0,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
@@ -1140,6 +1149,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`buf` (`ptr<void>`) points to live memory holding the bytes of `s_buf`, each of them written",
       "`len` is at least 0 and at most the length of `s_buf`: the C side may use that many bytes at `buf`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buf` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [],
@@ -1173,8 +1183,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3964608,
-        "seconds": 209.9,
+        "heartbeats": 3989126,
+        "seconds": 224.9,
         "result": "unsolved goals"
       }
     ],
@@ -1188,7 +1198,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1226,8 +1237,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 110113,
-        "seconds": 19.9,
+        "heartbeats": 110227,
+        "seconds": 20.3,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1241,7 +1252,8 @@
     "shape": "struct pointer arguments and the outside world, no result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1262,8 +1274,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1477349,
-        "seconds": 57.4,
+        "heartbeats": 1477524,
+        "seconds": 52.9,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1277,7 +1289,8 @@
     "shape": "struct pointer arguments and the outside world, no result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1298,8 +1311,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1477932,
-        "seconds": 55.0,
+        "heartbeats": 1477907,
+        "seconds": 52.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1313,7 +1326,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1353,8 +1367,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4003231,
-        "seconds": 80.4,
+        "heartbeats": 4003233,
+        "seconds": 81.1,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1368,7 +1382,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1423,8 +1438,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 174442,
-        "seconds": 26.5,
+        "heartbeats": 178796,
+        "seconds": 25.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1438,7 +1453,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1493,8 +1509,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 173780,
-        "seconds": 26.9,
+        "heartbeats": 178163,
+        "seconds": 26.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1525,7 +1541,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -1550,8 +1567,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4003969,
-        "seconds": 297.2,
+        "heartbeats": 4003972,
+        "seconds": 317.6,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1585,7 +1602,8 @@
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1641,8 +1659,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 171910,
-        "seconds": 26.8,
+        "heartbeats": 176925,
+        "seconds": 26.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1799,11 +1817,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 1.9,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith",
@@ -1830,11 +1848,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.0,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_tell",
@@ -1858,11 +1876,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18632,
-        "seconds": 3.3,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "priv_destructor",
@@ -1929,7 +1947,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1984,8 +2003,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 174554,
-        "seconds": 26.2,
+        "heartbeats": 178884,
+        "seconds": 26.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1998,7 +2017,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2023,8 +2043,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 552255,
-        "seconds": 33.7,
+        "heartbeats": 556611,
+        "seconds": 34.8,
         "result": "unsolved goals"
       }
     ],
@@ -2037,7 +2057,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, no result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "talloc-model"
@@ -2063,8 +2084,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 269563,
-        "seconds": 22.8,
+        "heartbeats": 272047,
+        "seconds": 23.2,
         "result": "unsolved goals"
       }
     ],
@@ -2156,26 +2177,27 @@
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `stream` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 59060,
-        "seconds": 6.0,
-        "result": "unsolved goals"
+        "heartbeats": 316939,
+        "seconds": 31.7,
+        "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "fill_buffer",
@@ -2187,6 +2209,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`max_len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [],
@@ -2201,12 +2224,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 415638,
-        "seconds": 27.9,
+        "heartbeats": 420938,
+        "seconds": 30.5,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -2215,7 +2238,8 @@
     "status": "generated",
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2229,12 +2253,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 532799,
-        "seconds": 30.2,
+        "heartbeats": 537965,
+        "seconds": 34.2,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -2243,7 +2267,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2257,12 +2282,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 897659,
-        "seconds": 48.9,
+        "heartbeats": 904926,
+        "seconds": 50.0,
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -2314,6 +2339,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [
@@ -2369,7 +2395,7 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 231370,
+        "heartbeats": 237603,
         "seconds": 30.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
@@ -2384,7 +2410,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -2439,8 +2466,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 177804,
-        "seconds": 26.4,
+        "heartbeats": 181923,
+        "seconds": 25.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2453,7 +2480,8 @@
     "status": "generated",
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2467,12 +2495,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 36438,
-        "seconds": 4.3,
+        "heartbeats": 36472,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -2481,7 +2509,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, no result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "talloc-model"
@@ -2507,8 +2536,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 314351,
-        "seconds": 22.8,
+        "heartbeats": 317467,
+        "seconds": 24.8,
         "result": "unsolved goals"
       }
     ],
@@ -2534,11 +2563,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 106998,
-        "seconds": 7.6,
+        "seconds": 7.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open2",
@@ -2589,26 +2618,27 @@
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `stream` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 58964,
-        "seconds": 5.6,
-        "result": "unsolved goals"
+        "heartbeats": 316741,
+        "seconds": 32.8,
+        "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -2617,7 +2647,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2633,8 +2664,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2532403,
-        "seconds": 99.8,
+        "heartbeats": 2546761,
+        "seconds": 102.6,
         "result": "unsolved goals"
       }
     ],
@@ -2651,6 +2682,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`max_len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [],
@@ -2672,8 +2704,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1029545,
-        "seconds": 52.2,
+        "heartbeats": 1034106,
+        "seconds": 52.5,
         "result": "unsolved goals"
       }
     ],
@@ -2689,6 +2721,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [],
@@ -2705,8 +2738,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 42128,
-        "seconds": 4.9,
+        "heartbeats": 42185,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
@@ -2719,7 +2752,8 @@
     "status": "generated",
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2735,8 +2769,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 67227,
-        "seconds": 6.3,
+        "heartbeats": 67373,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
@@ -2749,7 +2783,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, no result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_file` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2765,8 +2800,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 55737,
-        "seconds": 6.3,
+        "heartbeats": 55858,
+        "seconds": 6.2,
         "result": "proved"
       }
     ],
@@ -2836,7 +2871,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 41569,
-        "seconds": 4.1,
+        "seconds": 4.4,
         "result": "unsolved goals"
       }
     ],
@@ -2875,6 +2910,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`max_len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [],
@@ -2891,8 +2927,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4020431,
-        "seconds": 225.7,
+        "heartbeats": 4020041,
+        "seconds": 250.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -2923,7 +2959,8 @@
     "status": "generated",
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2939,8 +2976,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 79266,
-        "seconds": 7.7,
+        "heartbeats": 79576,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -2953,7 +2990,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2969,8 +3007,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 40546,
-        "seconds": 4.8,
+        "heartbeats": 40582,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -2983,7 +3021,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, no result, struct given back",
     "preconditions": [
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says"
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_lavf` says",
+      "what the members of `stream` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2999,8 +3038,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 41183,
-        "seconds": 5.1,
+        "heartbeats": 41248,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
@@ -3199,11 +3238,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 2.0,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals",
@@ -3230,11 +3269,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.0,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ta_oom_s",
@@ -3324,64 +3363,8 @@
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
-    ],
-    "assumptions": [],
-    "adjacency": false,
-    "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_stream.effective_url)\nw✝⁴ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_stream.mime_type)\nw✝³ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_stream.server_filename)\n",
-    "tries": [
-      {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 58710,
-        "seconds": 5.6,
-        "result": "unsolved goals"
-      }
-    ],
-    "cached": false
-  },
-  {
-    "c": "open_mpv",
-    "file": "../.mpv/stream/stream_mpv.c",
-    "rust": "rmpv_stream.stream_mpv.open_mpv",
-    "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`st` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_st`, as `Equiv.StreamGen.Rel_stream` relates them"
-    ],
-    "assumptions": [],
-    "adjacency": false,
-    "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_st : rmpv_stream.stream_h.Stream\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_st.effective_url)\nw✝⁴ : Achates.Ptr\nright✝⁴¹ : OptRegion m w✝⁴ (Option.map (fun x => ↑x) v_st.mime_type)\nw✝³ : Achates.Ptr\nright✝⁴⁰ : OptRegion m w✝³ (Option.map (fun x => ↑x) v_st.server_filename)\n",
-    "tries": [
-      {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 58970,
-        "seconds": 5.9,
-        "result": "unsolved goals"
-      }
-    ],
-    "cached": false
-  },
-  {
-    "c": "open_s",
-    "file": "../.mpv/stream/stream_null.c",
-    "rust": "rmpv_stream.stream_null.open_s",
-    "status": "generated",
-    "shape": "struct pointer arguments, scalar result, struct given back",
-    "preconditions": [
-      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `stream` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -3395,12 +3378,71 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 30307,
-        "seconds": 3.8,
+        "heartbeats": 316360,
+        "seconds": 33.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
+  },
+  {
+    "c": "open_mpv",
+    "file": "../.mpv/stream/stream_mpv.c",
+    "rust": "rmpv_stream.stream_mpv.open_mpv",
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`st` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_st`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `st` point to lies outside its bytes"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 316751,
+        "seconds": 33.3,
+        "result": "proved"
+      }
+    ],
+    "cached": true
+  },
+  {
+    "c": "open_s",
+    "file": "../.mpv/stream/stream_null.c",
+    "rust": "rmpv_stream.stream_null.open_s",
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `stream` point to lies outside its bytes"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 30358,
+        "seconds": 4.7,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "fill_buffer",
@@ -3413,6 +3455,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [
@@ -3451,8 +3494,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 107264,
-        "seconds": 16.7,
+        "heartbeats": 107347,
+        "seconds": 17.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3466,7 +3509,8 @@
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -3521,8 +3565,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 177842,
-        "seconds": 27.0,
+        "heartbeats": 181915,
+        "seconds": 25.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3535,7 +3579,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -3560,8 +3605,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 614804,
-        "seconds": 36.7,
+        "heartbeats": 618778,
+        "seconds": 38.3,
         "result": "unsolved goals"
       }
     ],
@@ -3574,7 +3619,8 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, no result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [
       "talloc-model"
@@ -3600,8 +3646,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 273816,
-        "seconds": 23.6,
+        "heartbeats": 276699,
+        "seconds": 23.5,
         "result": "unsolved goals"
       }
     ],
@@ -3660,6 +3706,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_bstr` says",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
+      "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
     ],
     "assumptions": [],
@@ -3674,12 +3721,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4007204,
-        "seconds": 223.5,
+        "heartbeats": 4007209,
+        "seconds": 228.7,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bs_seek",
@@ -3688,7 +3735,8 @@
     "status": "generated",
     "shape": "scalar and struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -3702,12 +3750,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 30342,
-        "seconds": 4.1,
+        "heartbeats": 30389,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bs_get_size",
@@ -3716,7 +3764,8 @@
     "status": "generated",
     "shape": "struct pointer arguments, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_bstr` says"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_bstr` says",
+      "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -3730,12 +3779,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 36911,
-        "seconds": 4.4,
+        "heartbeats": 36960,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_bstr_open2",

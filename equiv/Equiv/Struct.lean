@@ -1127,7 +1127,9 @@ macro_rules
   repeat (first
     | (mem_form kill; refine Equiv.region_kill ?_ (by wr_arith))
     | (mem_form push; refine Equiv.region_push _ ?_))
-  mem_form wr
+  -- Only a write of copied bytes: unifying another write's bytes with
+  -- `bytesAt` unfolds both, for minutes (a pointer member's encoding).
+  guard_target = Equiv.Region (Equiv.wr _ _ _ (Equiv.bytesAt _ _ _ _)) _ _
   refine Equiv.region_wr_copy ?_ (by assumption) ?_ ?_ ?_ ?_ ?_ ?_
   · first | region_copy | region_frame
   all_goals first | omega_near | (clear_layout; bv_close) | omega | bvk))
@@ -1136,6 +1138,12 @@ macro_rules
 after the others: none here. -/
 syntax "struct_step" : tactic
 macro_rules | `(tactic| struct_step) => `(tactic| fail "no further step")
+
+/-- A way to close a part of the relation at the end that a later module
+gives the struct tier (with `macro_rules`), tried after the others: none
+here. -/
+syntax "struct_close" : tactic
+macro_rules | `(tactic| struct_close) => `(tactic| fail "no further closer")
 
 /-- The struct tier: the relation of each struct argument (in the unfold
 list) is taken apart into its members' reads, which then rewrite the C
@@ -1246,4 +1254,5 @@ macro_rules
       all_goals try region_frame
       all_goals try optregion_frame
       all_goals try bstr_frame
+      all_goals try struct_close
       all_goals try first | rfl | (simp_all; done) | bvk))
