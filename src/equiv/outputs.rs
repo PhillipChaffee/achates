@@ -14,8 +14,8 @@ use super::{Options, Outcome, Row};
 /// The budget line and the statement with `tier`'s script. A goal with
 /// declarations of its own (a chain's steps) elaborates each theorem of
 /// its file before the next, as its try did (`equiv_budget`): elaborated
-/// side by side, those of `stream_slice.c`'s `get_size` pass 3 GB, and one
-/// at a time they stay under 1.8 GB.
+/// side by side, those of `stream_slice.c`'s `get_size` pass 3 GB when
+/// its module builds, and one at a time the build stays under 2.4 GB.
 fn with_budget(goal: &Goal, tier: &Tier) -> String {
     let serial = if goal.aux.is_some() {
         "set_option Elab.async false in\n"
