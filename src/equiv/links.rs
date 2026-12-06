@@ -139,6 +139,14 @@ pub(crate) const LIBC: &[Libc] = &[
                 glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and \
                 C.UTF-8)",
     },
+    Libc {
+        c: "memrchr",
+        contract: "Equiv.Contract.memrchr",
+        rust: "clib.memrchr",
+        words: "returns, for a count at most the length of the bytes it reads, the pointer to \
+                the last of those bytes equal to `(unsigned char) c` or NULL, as the port's \
+                `clib::memrchr` finds it, and writes nothing",
+    },
 ];
 
 /// A function outside the selection that the port calls through its

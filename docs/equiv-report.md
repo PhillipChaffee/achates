@@ -550,6 +550,28 @@ function takes neither. In `stream/`, `header_to_utf8` now stops at
 `mp_iconv_to_utf8` instead (its port calls `mp_append_utf8_bstr`, which
 allocates).
 
+**The contract of `memrchr`** (`Equiv.Contract.memrchr`). From a memory
+where `p` holds the slice `s` and the count `n` is at most its length
+(`Within`; `memrchr` does not stop at a NUL), `memrchr (p, c, n)` returns
+`p` moved by `i` bytes where the port's `clib::memrchr (s, b, n)` returns
+`Some(i)`, NULL where it returns `None`, and writes nothing. `b` is the
+port's byte, `c as u8`: the low 8 bits of the `int`, which is what C's
+conversion to `unsigned char` keeps. This is what glibc's manual says of
+`memrchr`, a GNU extension, so the contract claims nothing that C leaves
+open. `docs/research/contract-check/memrchr_check.c` compares glibc
+2.39's `memrchr` (x86-64, an SSE2, AVX2 or EVEX version that reads up to
+64 bytes at a time backwards) with a copy of the port's model: every
+count up to 300 at 64 alignments, 13 values of `c` (some outside 0 to
+255), and buffers next to an unmapped page. 2700802 cases, none differs,
+and glibc changed no byte; a planted change (the model finds the first
+match, not the last) differs on 1507315. `bstrrchr` is proved with it
+(the callee-step script). Its 7 callers in `misc/` now get a theorem
+or reach the next difference of shape: `mp_basename_bstr`, `mp_dirname`,
+`mp_strip_ext` and `mp_get_ext` are generated, and `mp_basename` (a
+`const char *` result against a slice), `split_ext` (`struct bstr *`
+outputs) and `mp_guess_lang_from_filename` (3 parameters against 1) have
+no template.
+
 **What it changed.** Before, 85 paired functions of `stream/` got no
 theorem because their C side takes callees as parameters. Then, with the
 callees' values, then with the contracts of the outside world as well

@@ -77,6 +77,47 @@ def strcasecmp (f : Ptr → Ptr → M I32)
     IsCStr m p s → IsCStr m q t →
     Equal (fun r m' y => Unchanged m m' ∧ y = i32 r) (fun _ => f p q) m (g s t)
 
+/-- What C's `memrchr (p, c, n)` reads at `p`, against the bytes `s` the
+port's `memrchr` takes there: `p` holds `s`, and `n` is at most its
+length. Unlike `strncasecmp`, `memrchr` does not stop at a NUL, so a C
+string is no help. -/
+def Within (m : Mem) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (n : Nat) : Prop :=
+  n ≤ s.length ∧ Region m p s.val
+
+/-- The pointer C's `memrchr` returns where the port's `memrchr` returns
+`y`: NULL for `none`, and `p` moved by `i` bytes for `some i`. -/
+def found (p : Ptr) : Option Aeneas.Std.Usize → Ptr
+  | none => .null
+  | some i => match p with
+    | .obj b o => .obj b (o + i.val)
+    | q => q
+
+@[simp, equiv_loop] theorem found_none (p : Ptr) : found p none = .null := rfl
+
+@[simp, equiv_loop] theorem found_some (b : Nat) (o : Int) (i : Aeneas.Std.Usize) :
+    found (.obj b o) (some i) = .obj b (o + i.val) := rfl
+
+/-- The contract of libc's `memrchr`, taken as the parameter `f`, against
+the port's model of it, `g` (`clib::memrchr`): from a memory where `p`
+holds `s` and the count `n` is at most its length (`Within`), `f p c n`
+returns the pointer to the last of the first `n` bytes equal to `c`
+converted to `unsigned char`, or NULL where none is (`found` of what
+`g s b k` returns, for the port's byte `b` and `usize` `k`), and writes
+nothing.
+
+This is what POSIX and glibc's manual say of `memrchr`, a GNU extension:
+it searches the `n` bytes at `p` backwards for the first byte equal to
+`(unsigned char) c`. The port's byte is the C `int` cast as the port casts
+it (`c as u8`, the low 8 bits). Checked against glibc on x86-64 by
+`docs/research/contract-check/memrchr_check.c`. -/
+def memrchr (f : Ptr → I32 → U64 → M Ptr)
+    (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.U8 → Aeneas.Std.Usize →
+      Aeneas.Std.Result (Option Aeneas.Std.Usize)) : Prop :=
+  ∀ (m : Mem) (p : Ptr) (c : I32) (n : U64) (k : Aeneas.Std.Usize)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (b : Aeneas.Std.U8),
+    k.val = n.toNat → b = Aeneas.Std.IScalar.hcast .U8 (i32 c) → Within m p s k.val →
+    Equal (fun r m' y => Unchanged m m' ∧ r = found p y) (fun _ => f p c n) m (g s b k)
+
 /-! ## Proofs that use a contract
 
 A proof calls a callee taken as a parameter as it calls a function that
@@ -85,12 +126,14 @@ hypothesis `∀ .., Equal ..` whose C side is the call. The contract's
 hypotheses about the arguments are goals of their own (`contract_arg`). -/
 
 open Lean Elab Tactic Meta in
-/-- Succeeds when the goal is a hypothesis of a libc contract: an `Upto`,
-or a length the port passes equal to C's `size_t`. -/
+/-- Succeeds when the goal is a hypothesis of a libc contract: an `Upto`
+or a `Within`, a length the port passes equal to C's `size_t`, or the
+port's byte equal to C's `int` cast as the port casts it. -/
 elab "contract_goal" : tactic => withMainContext do
   let t := (← instantiateMVars (← getMainTarget)).consumeMData
-  if t.isAppOf ``Upto then return
+  if t.isAppOf ``Upto || t.isAppOf ``Within then return
   if t.isAppOfArity ``Eq 3 && (t.getArg! 2).isAppOf ``Achates.UInt.toNat then return
+  if t.isAppOfArity ``Eq 3 && (t.getArg! 2).isAppOf ``Aeneas.Std.IScalar.hcast then return
   throwError "contract_goal: not a hypothesis of a contract"
 
 /-- A length or a bound as natural numbers: the port's `min` as a case
@@ -101,17 +144,23 @@ macro "contract_nat" : tactic => `(tactic| (
 
 /-- A hypothesis of a contract at a call: where C reads what the port
 reads, a C string of the caller's memory or a region at least as long as
-the count; or the count C passes equal to the port's. -/
+the count; the count C passes equal to the port's; or the port's byte the
+C `int` the port casts. -/
 macro_rules
   | `(tactic| contract_arg) => `(tactic| (
       contract_goal
       try simp only [Aeneas.Std.core.cmp.impls.OrdUsize.min]
-      first
+      -- That `simp` closes an equality of the port's byte with itself.
+      all_goals first
         | (refine Or.inl ?_; cstr_arg)
         | (refine Or.inr ⟨?_, ?_⟩
            · contract_nat
            · refine Equiv.region_frame (by assumption) ?_; loop_frame)
-        | contract_nat))
+        | (refine (⟨?_, ?_⟩ : Within _ _ _ _)
+           · contract_nat
+           · refine Equiv.region_frame (by assumption) ?_; loop_frame)
+        | contract_nat
+        | rfl))
 
 end Contract
 
