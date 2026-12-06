@@ -34,6 +34,8 @@ next difference of shape: the C side writes through a pointer what the
 port takes as `&mut` or returns (`bstr_decode_hex`, `bstr_xappend`,
 `read_id`), and `resize_append` is an `assert` in the port. The search
 of all 51 ran from an empty cache in 19 minutes with one Lean process.
+In `stream/` the tier made 8 more theorems and proved 2 more: 29 of 72
+now (the `stream/` section).
 
 The sections after this one describe the first run (13 of 36) and are kept
 as the record of how the search, budgets and cache were set. What changed
@@ -170,6 +172,22 @@ that made the memory (`FrA`), then reads the result's block. It stops
 stepping a leaf whose two sides have returned: a step tried there only
 unfolds the result, and on `bstrdup` that used up the budget.
 
+**In `stream/`.** The tier proves the port's copy of `bstrdup`, and
+`misc/`'s theorem proves `bstrdup0` (transport). `bstrto0` is open for
+two reasons. `misc/`'s theorem takes `misc/`'s statics (the empty string
+that the C side copies when `start` is NULL), so the transport tier does
+not use it. And at this tier the Rust side stops at its first bind:
+`strndup_ok` names `misc/`'s `rmpv_misc.clib.strndup`, but `stream/`
+calls its own copy, `rmpv_stream.rmpv_misc.clib.strndup`. Rewriting the
+copy to `misc/`'s by unfolding, as the transport tier does for a whole
+function, would let the step apply. Five more stop because the C side
+or a callee loops, and the tier has no loop rule: `col_dup` (a `while`
+loop that counts the bytes above 31), `mp_url_unescape`
+(`talloc_strdup` has no step yet, and a loop follows), and
+`normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path`
+(`simp` runs out of steps on their unfolded callees, among them the
+loops of `mp_url_escape` and `mp_url_unescape_inplace`).
+
 No contract was added. `TallocParent` and `allocBound` are about the
 arguments, and the talloc functions are the runtime's own models.
 
@@ -185,20 +203,31 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | --- | ---: |
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
-| theorems generated | 64 |
-| proved | 27 |
+| theorems generated | 72 |
+| proved | 29 |
 | open: the struct tier does not close it (below) | 1 |
 | open: it takes the outside world, and the struct tier has no step yet for what it does with it ("The outside world"; `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract) | 31 |
 | open: out of heartbeats at the struct tier (`bs_fill_buffer`, see "Copies"; `stream_get_size`, `stream_seek_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 4 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
-| no template yet: allocation (talloc parent or logger) | 11 |
-| no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c` and `stream_memory.c`, `free_stream`) | 9 |
+| open: allocation, and the C side or a callee loops, which the allocation tier has no rule for (`col_dup`, `mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path`) | 5 |
+| open: allocation, and the tier stops at the port's own copy of `strndup` (`bstrto0`, "Allocation under a talloc parent") | 1 |
+| no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c` and `stream_memory.c`, `free_stream`, `mp_icy_new`, `mp_url_escape`, `stream_read_complete`) | 12 |
 | not generated: the C side is not emitted | 5 |
 | not generated: a callee has neither a definition nor a contract | 28 |
 | not generated: a callee in a cycle has no contract | 4 |
 | not matched: no function of that name in the Aeneas output | 5 |
 
-Before the last change these were 40 theorems generated, 52 functions
+The allocation tier made 8 more theorems (64 before) and proved 2 more
+(27 before): `bstrdup` at that tier, and `bstrdup0` by `misc/`'s
+theorem. Of the 11 functions that had no template for allocation, 3
+still have none, for another reason: `mp_icy_new` gives back a struct
+that the port returns by value, `mp_url_escape` takes a C string that
+may be NULL (`ok`), which the port takes as an `Option<&[u8]>`, and
+`stream_read_complete` gives back a `struct bstr` that the port returns
+as an `Option<Vec<u8>>`. The search of 72 took 39 minutes with one Lean
+process.
+
+Earlier these were 40 theorems generated, 52 functions
 with a callee that has neither a definition nor a contract, and 8 with a
 callee in a cycle without a contract. Three changes made 24 more
 theorems. `mp_round_next_power_of_2` is emitted: of the 20 functions it
@@ -225,7 +254,8 @@ before), and the Rust side of every paired function free of axioms.
 
 Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
 1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`,
-`bstr_equals`, `bstr_equals0` and `bstrcasecmp0` (transport), and
+`bstr_equals`, `bstr_equals0`, `bstrcasecmp0` and `bstrdup0`
+(transport), `bstrdup` (allocation tier), and
 `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`, `mp_icy_reset`,
 `bs_get_size`, `stream_concat.c`'s `get_size`, and the four functions that
 set a member of the struct they give back, `s_open` (edl),

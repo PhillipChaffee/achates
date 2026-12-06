@@ -3,7 +3,7 @@
 State: `misc/` 44 of 51 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"); `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 27 of 64, the open
+(`make equiv-stream`, outputs in `equiv/stream/`) 29 of 72, the open
 ones mostly the dispatchers and the backends that wrap another stream,
 copies into a buffer, and calls of the outside world that write memory,
 which the struct tier has no step for yet
@@ -196,6 +196,19 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `assert` in the port: it takes only the count.
   - A logger: the port drops `struct mp_log`, and `mp_charset_guess`
     calls `mp_msg` through a world its Rust side does not take.
+  - `stream/`'s `bstrto0` (`misc/`'s theorem takes `misc/`'s statics,
+    so it is not transported): `strndup_ok` names `misc/`'s
+    `rmpv_misc.clib.strndup`, and `stream/` calls its own copy. Rewrite
+    the copy to `misc/`'s with `with_unfolding_all rfl` before the intro,
+    as `transport_script` does, or state the step for any copy.
+  - A loop under a parent (`stream/`): `col_dup`, `mp_url_unescape`
+    (it also needs a step for `ta_xstrdup`: `ta_xstrndup` after
+    `Libc.cstr`), and `normalize_url`, `mp_file_url_to_filename`,
+    `mp_file_get_path`, where `simp` runs out of steps on the unfolded
+    callees. The loop templates do not carry `Grown`.
+  - Other shapes (`stream/`): `mp_icy_new` (a struct the port returns by
+    value), `mp_url_escape` (`ok` may be NULL: `Option<&[u8]>`),
+    `stream_read_complete` (`struct bstr` against `Option<Vec<u8>>`).
 - Writes through a pointer: the struct tier has steps for stores
   (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`, none
   proved with them yet). `ring_copy` needs them with two copies, the
@@ -234,9 +247,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `mp_charset_guess` still has no theorem: its C side calls `mp_msg`
     and takes a talloc parent and a log, which the port's function does
     not take.
-  - `ta_xmemdup` is now a runtime model; its callers stop at templates
-    instead (`bstrdup`: allocation; `stream_memory.c`'s `open2`: output
-    through a pointer). `stream_env.c`'s `open2` still stops at `getenv`.
+  - `ta_xmemdup` is a runtime model and a step of the allocation tier
+    (`stream/`'s `bstrdup` is proved with it). `stream_memory.c`'s
+    `open2` stops at output through a pointer. `stream_env.c`'s `open2`
+    still stops at `getenv`.
   - `stream_create_instance` (blocks 11) is not emitted: it needs the
     `Ext` treatment for outside objects (`mp_null_log`'s value,
     `demux_conf`'s address) and `offsetof` in `stream_conf`'s static
