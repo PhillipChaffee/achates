@@ -1072,17 +1072,17 @@ fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
 /// The kind of arguments a theorem takes, which the tier it starts at
 /// depends on.
 fn args_of(st: &shape::Statement) -> Args {
-    if !st.relations.is_empty() {
-        Args::Struct
-    } else if st.bstr_arg {
-        Args::Bstrs
-    } else if st.cstr_arg {
-        Args::CStrings
-    } else if st.byte_arg {
-        Args::Byte
-    } else {
-        Args::Scalars
-    }
+    // The first kind that holds, in this order.
+    [
+        (!st.relations.is_empty(), Args::Struct),
+        (st.alloc(), Args::Alloc),
+        (st.bstr_arg, Args::Bstrs),
+        (st.cstr_arg, Args::CStrings),
+        (st.byte_arg, Args::Byte),
+    ]
+    .into_iter()
+    .find_map(|(holds, args)| holds.then_some(args))
+    .unwrap_or(Args::Scalars)
 }
 
 impl Scripted {

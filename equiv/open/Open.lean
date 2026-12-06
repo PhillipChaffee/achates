@@ -10,6 +10,7 @@ import Equiv.Enum
 import Equiv.Struct
 import Equiv.StructFrame
 import Equiv.Contracts
+import Equiv.Alloc
 import Misc
 import MiscRec
 
@@ -206,6 +207,28 @@ theorem mp_charset_is_utf16 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Mi
   ev_run [Misc.Misc.Charset_conv_c.mp_charset_is_utf16, rmpv_misc.charset_conv.mp_charset_is_utf16] 0
   calls_run
   contract_fuel
+
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  buf : Achates.Agg
+  s_buf : Aeneas.Std.Slice Aeneas.Std.U8
+  left✝² : buf.bytes.size = 16
+  w✝ : Achates.Ptr
+  left✝¹ : Achates.Agg.get Achates.Ptr buf 0 = Except.ok w✝
+  left✝ : Achates.Agg.get Achates.U64 buf 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_buf).length)
+  right✝ : Region m w✝ ↑s_buf
+  h_len : (↑s_buf).length < 18446744073709551616
+  x✝¹ : ℕ
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Charset_conv_c.ms_bom_guess` and `rmpv_misc.charset_conv.ms_bom_guess`. Shape: bstr arguments, optional C string result. -/
+theorem ms_bom_guess (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
+      (fun fuel => Misc.Misc.Charset_conv_c.ms_bom_guess fuel buf) m
+      (rmpv_misc.charset_conv.ms_bom_guess s_buf) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Bstr_h.bstr_startswith0, Misc.Misc.Charset_conv_c.ms_bom_guess, Misc.Statics.g_Misc_Charset_conv_c_utf_bom, Misc.Statics.g_Misc_Charset_conv_c_utf_enc, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_startswith, rmpv_misc.bstr.bstr_startswith0, rmpv_misc.charset_conv.BOM_UTF16BE, rmpv_misc.charset_conv.BOM_UTF16LE, rmpv_misc.charset_conv.BOM_UTF8, rmpv_misc.charset_conv.ENC_UTF16BE, rmpv_misc.charset_conv.ENC_UTF16LE, rmpv_misc.charset_conv.ENC_UTF8, rmpv_misc.charset_conv.ms_bom_guess, rmpv_misc.charset_conv.utf_bom, rmpv_misc.charset_conv.utf_enc, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown
