@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 45 of 52 generated theorems proved, two of them at the
+State: `misc/` 46 of 60 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"); `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 32 of 72, among them

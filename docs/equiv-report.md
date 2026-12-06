@@ -21,7 +21,15 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 46 of 57 proved
+## Status now: 46 of 60 proved
+
+This round gave the `misc/` port an outside world: rmpv's port takes a
+`Host` trait for its system calls and `errno`, and its translation has
+no axiom (108 before). With contracts for `stat` and `mkdir`, checked
+against glibc 2.39 by `docs/research/contract-check/path_check.c`,
+`mp_path_exists`, `mp_path_isdir` and `mp_mkdirp` are generated (57 to
+60 theorems); all three are open ("What still blocks `misc/`"). `stream/`
+is regenerated against the new translation and stays at 32 of 72.
 
 This round gave values to callees that had none: contracts for
 `memrchr`, `strtoll`, FFmpeg's `av_log2` and the outside world's
