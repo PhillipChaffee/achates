@@ -123,10 +123,10 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
 | theorems generated | 64 |
-| proved | 27 |
+| proved | 28 |
 | open: the struct tier does not close it (below) | 1 |
-| open: it takes the outside world, and the struct tier has no step yet for what it does with it ("The outside world"; `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract) | 31 |
-| open: out of heartbeats at the struct tier (`bs_fill_buffer`, see "Copies"; `stream_get_size`, `stream_seek_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 4 |
+| open: it takes the outside world, and the struct tier has no step yet for what it does with it ("The outside world"; `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract) | 30 |
+| open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_get_size`, `stream_write_buffer`, `stream_lavf.c`'s `fill_buffer`) | 4 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | no template yet: allocation (talloc parent or logger) | 11 |
 | no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c` and `stream_memory.c`, `free_stream`) | 9 |
@@ -164,7 +164,8 @@ Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
 1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`,
 `bstr_equals`, `bstr_equals0` and `bstrcasecmp0` (transport), and
 `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`, `mp_icy_reset`,
-`bs_get_size`, `stream_concat.c`'s `get_size`, and the four functions that
+`bs_get_size`, `stream_concat.c`'s `get_size`, `bs_fill_buffer` (a copy
+into the caller's buffer, "Copies"), and the four functions that
 set a member of the struct they give back, `s_open` (edl),
 `stream_avdevice.c`'s `open_f`, `mf_stream_open` and `open_mpv` (struct
 tier), and, with
@@ -176,7 +177,7 @@ The one the struct tier leaves open, and what it needs:
 
 | Theorems | What they need |
 | --- | --- |
-| `ring_copy` | Steps for a copy into the buffer: `memcpy` and the port's `index_mut` and `copy_from_slice`, what the buffer holds after the copies, the strings of the `assert`, and the arithmetic that links the C side's `unsigned` lengths to the port's `usize` ones |
+| `ring_copy` | A C side that reads its members: the tier's first `simp` passes `simp`'s cap of 100,000 steps on its goal, so the C side never reads a member (goals left at 3.95M heartbeats). With every join point kept, or the cap raised, the C side's steps reach both copies and bound them; it then needs fewer heartbeats and less memory on the port's side: refuting the branches of the port's checks and the port's terms after its first `copy_from_slice` take it past 2.9 GB before the second copy (`docs/equiv-handoff.md`) |
 
 The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
 proved with four additions. The members' strings and buffers lie outside
@@ -326,10 +327,22 @@ have (`width_cases`: `numBits` is 32 or 64, and each slice is shorter than
 `2 ^ numBits`); no theorem fixes the width. `NULL + i` is undefined in C17
 even for `i = 0`, so where a `bstr` has no bytes and a NULL `start`,
 `bs_fill_buffer`'s `data.start + s->pos` is undefined and its theorem says
-nothing there. No theorem is proved with these steps yet: `bs_fill_buffer`
-runs out of heartbeats (alone, its main loop takes about 150 s and 2.9 GB),
-and the tier fails on `ring_copy` in about 50 s with goals left, which
-this round did not take apart. `docs/equiv-handoff.md` says what is next.
+nothing there. `bs_fill_buffer` is proved with these steps (1,975,227 of 4M
+heartbeats, 107 s). `ring_copy` is not: the tier's first `simp` stops at
+its step cap, and past it the port side runs out of memory after the
+first of its two `copy_from_slice` calls.
+`docs/equiv-handoff.md` says where they go and what is next.
+
+**Join points.** A C function that assigns a variable under an `if` and
+goes on after it is, in the C model, a `do` block with a join point: `let
+jp := fun x => <the rest>`, called at the end of each branch. `simp` would
+copy the rest into both branches, 2^n copies for n such `if`s in a row,
+before the first one is split. The struct tier keeps each join point
+whose code branches as `JP v k`, makes it a local definition once the C
+side reaches it, and runs its code in each branch that calls it
+(`c_jp_hide`, `c_jp_open`, `c_jp_close`). A join point whose code does
+not branch is copied, which costs less, but makes `ring_copy`'s goal too
+big for `simp`'s step cap.
 
 **Checked against the compiled C.** `docs/research/struct-check/stream_layout.c`,
 built with mpv's flags, prints the offset of 26 members and the bit of
@@ -730,12 +743,12 @@ each on its first try at the struct tier, with Lean's three axioms only:
 
 | Theorem | Outcome | Contracts it assumes |
 | --- | --- | --- |
-| `stream_file.c`'s `seek` | proved (67k heartbeats) | `lseekSet` |
+| `stream_file.c`'s `seek` | proved (59k heartbeats) | `lseekSet` |
 | `stream_file.c`'s `write_buffer` | proved (42k) | `write` |
-| `stream_file.c`'s `s_close` | proved (56k) | `close` |
-| `stream_lavf.c`'s `seek` | proved (79k) | `avioSeek` |
+| `stream_file.c`'s `s_close` | proved (57k) | `close` |
+| `stream_lavf.c`'s `seek` | proved (63k) | `avioSeek` |
 | `stream_lavf.c`'s `get_size` | proved (41k) | `avioSize` |
-| `stream_lavf.c`'s `close_f` | proved (41k) | `avioClose` |
+| `stream_lavf.c`'s `close_f` | proved (40k) | `avioClose` |
 | `stream_file.c`'s `get_size` | open | `fstat` |
 | `stream_lavf.c`'s `fill_buffer` | open | `avioReadPartial` |
 | `stream_get_size`, and the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | open | `fstat` and `avioSize`; the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` as their own theorems state |
@@ -769,13 +782,16 @@ What stops the 10 open before the last change, by what they need:
 | the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | They read their inner stream from their record (`p->inner`), which no relation covers (`Rel_priv_stream_slice` leaves `inner` out; `stream_aes_ctr.c`'s record has no relation), and call `stream_get_size` on it, in a cycle with the dispatcher |
 | `stream_cb.c`'s `fill_buffer`, `seek` and `get_size` | They call the client's callbacks through pointers the C model does not know: `unsupported`, which agrees with nothing. Achates now resolves such a call only over functions of a compatible C type, and `size_fn` has none, so the call is `unsupported` at once. A contract cannot help: the call is not a call of an external callee |
 
-Of the 24 new ones, `stream_seek_unbuffered` runs out of heartbeats,
-`check_stream_network` reaches its loop, and the struct tier stops on the
-rest: most with "`simp` failed: maximum number of steps exceeded" on
-the memory after the members' reads (the `stream.c` functions, the
-`fill_buffer` of `stream_concat.c` and `stream_slice.c`), the three
-`s_close` and `stream_file.c`'s `fill_buffer` with goals left after the
-calls. The dispatchers' needs above apply to every one of them that calls
+Of the 24 new ones, `check_stream_network` reaches its loop,
+`stream_resize_buffer` runs out of heartbeats, and `stream_skip_bom`,
+`stream_seek_skip` and `stream_concat.c`'s `fill_buffer` stop at
+"`simp` failed: maximum number of steps exceeded" in the struct tier's
+first steps. The tier ends the rest with goals left after its loop (0.3M
+to 2.5M heartbeats). Before it kept the join points that branch, the
+other `stream.c` functions except `stream_seek_unbuffered` (out of
+heartbeats), `stream_slice.c`'s `fill_buffer` and the `seek` of
+`stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c` stopped at
+that `simp` too. The dispatchers' needs above apply to every one of them that calls
 through `s->fill_buffer` or `s->seek`.
 
 ## Result in one paragraph (first run)

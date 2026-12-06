@@ -23,6 +23,7 @@ import StreamEquiv.Proved.bstr_equals
 import StreamEquiv.Proved.mf_stream_open
 import StreamEquiv.Proved.open_mpv
 import StreamEquiv.Proved.open_s
+import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.bs_get_size
 

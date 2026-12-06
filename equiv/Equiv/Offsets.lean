@@ -509,11 +509,7 @@ theorem IsBstr.move {m m1 m2 : Mem} {args : List Agg} {r : Agg}
 
 /-! ## Branches that only assign a variable -/
 
-universe u v
-/-- A join point of a `do` block: the code after an `if` that assigns a
-variable, as a function of the variable. `have jp := v; k jp` written so
-that the simplifier does not copy `v` into both branches. -/
-def JP {α : Sort u} {β : Sort v} (v : α) (k : α → β) : β := k v
+universe u
 
 theorem except_ite_ok {ε α σ} (c : Prop) [Decidable c] (a b : α) (m : σ) :
     (if c then (Except.ok (a, m) : Except ε (α × σ)) else Except.ok (b, m)) =

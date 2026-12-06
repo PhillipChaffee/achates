@@ -54,6 +54,13 @@ a `do` block is lifted out of its bind first. -/
 @[equiv_unfold] theorem result_pure {α} (a : α) :
     (pure a : Aeneas.Std.Result α) = .ok a := rfl
 
+/-! ## Join points -/
+
+/-- A join point of a `do` block: the code after an `if` that assigns a
+variable, as a function of the variable. `have jp := v; k jp` written so
+that the simplifier does not copy `v` into both branches. -/
+def JP.{u, v} {α : Sort u} {β : Sort v} (v : α) (k : α → β) : β := k v
+
 /-! ## Rust -/
 
 section Rust

@@ -1,7 +1,7 @@
 # Equiv: notes for whoever continues
 
 State: `misc/` 42 of 48 generated theorems proved; `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 27 of 64, the open
+(`make equiv-stream`, outputs in `equiv/stream/`) 28 of 64, the open
 ones mostly the dispatchers and the backends that wrap another stream,
 copies into a buffer, and calls of the outside world that write memory,
 which the struct tier has no step for yet
@@ -166,42 +166,85 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   which the C model runs as `liftM` of an `Except`: `eff_run` needs
   `Eff.lift` for it, or no theorem reads a `stream/` literal from
   `h_statics`.
+- `simp` inlines a `do` block's join point (`let __do_jp := fun ..`) by
+  default (`zeta`), and so copies the code after an `if` into both of its
+  branches: n such `if`s in a row make 2^n copies before the first one is
+  split. The struct tier unfolds with `simp -zeta` and keeps each join
+  point whose code branches as `JP v k` until the C side reaches it
+  (`c_jp_hide`, `c_jp_open`, `c_jp_close` in `Equiv/Struct.lean`). Kept,
+  a join point that does not branch (`pure ()` after an `if`) cost
+  `close_f` 7K heartbeats more than its two copies. Copied, such join
+  points make `ring_copy`'s goal too big for `simp`'s step cap (Open).
+- A step in the struct tier's loop that comes right after its `simp` is
+  tried whenever that `simp` makes no progress. A traversal of the goal
+  that finds nothing to do then costs every proof: `rust_canon` cost 0.4K
+  to 1.7K heartbeats on each one, and is gone from the loop.
+- When the goal does not follow, `omega` splits every disjunction among
+  the hypotheses, so a refutation that fails pays for all of them. Clear
+  the facts the goal's numbers do not reach first (`omega_near`,
+  `clear_layout`). `clear_layout` finds the layout's numbers in the
+  `Ptr.obj` facts that `clear_reads` removes, so it must run first.
+- `first | a | b` and `try` do not catch running out of heartbeats: `b`
+  is never tried and the whole step fails. Put the cheap alternatives
+  first.
+- `simp only [.., -foo]` erases `foo` only from the lemmas listed in that
+  call (with a warning), not from a simp set it names: `bitvec_to_nat`
+  keeps `msb_eq_decide`.
 
 ## Open
 
 - Writes through a pointer: the struct tier has steps for stores
-  (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`, none
-  proved with them yet). `ring_copy` needs them with two copies, the
-  strings of its `assert`, and `unsigned` against `u32`; the two
-  in-place C string functions need a loop that writes. The four `open`
-  functions (`s_open`, `open_mpv`, `mf_stream_open`,
-  `stream_avdevice_open_f`) are proved: they take `Own_stream`, and the
-  closers of `Equiv/StructFrame.lean` keep the members' strings and the
-  literal `s->demuxer` now points to apart from the writes.
+  (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`,
+  `bs_fill_buffer` is proved); the two in-place C string functions need
+  a loop that writes. The four `open` functions (`s_open`, `open_mpv`,
+  `mf_stream_open`, `stream_avdevice_open_f`) are proved: they take
+  `Own_stream`, and the closers of `Equiv/StructFrame.lean` keep the
+  members' strings and the literal `s->demuxer` now points to apart from
+  the writes.
 - `priv`: related per backend (`Backend_<file>`, `Rel_priv_<file>`);
   `bs_get_size` and `stream_concat.c`'s `get_size` are proved with it.
-- `bs_fill_buffer`: the struct tier now has steps for its local copy of
-  `p->data` (`Mem.alloca`, `loadAgg`, `storeAgg`, reads from the copy,
-  `popFrame`), for `memcpy` (`run_memcpy_if`, `write_bounds`), for a NULL
-  `start` (`run_add_null`) and for `int` and `size_t` against `usize`
-  (`width_cases`, `bv_close`). It is still open, for time and memory:
-  the main loop takes about 150 s and 2.9 GB, and stops where the port
-  binds the pair `index_mut` gives (`let (s1, index_mut_back) ← ..` is
-  `Std.uncurry`). With `Aeneas.Std.uncurry_apply_pair` in the loop the
-  port's side goes on, and the loop passes 3 GB (killed after 500 to
-  600 s). Next: smaller memories (after a local ends, the memory is
-  `{ blocks := (wr ..).blocks.modify k kill, vaArgs := (wr ..).vaArgs, .. }`,
-  each write four times; `(wr m b o bs).vaArgs = m.vaArgs` and the frame
-  lemmas restated for that form would cut it), and the C side's steps
-  done once, before the port's branches split the goal. `ring_copy` was
-  not reached.
+- `ring_copy` is open. In the search it ends with goals left at 3.95M
+  heartbeats (195 s). The loop's first `simp` passes `simp`'s cap of
+  100,000 steps on its goal and fails, so the C side never reads a
+  member: the loop splits the port's checks instead, and each of the six
+  goals left starts at the read of `s->buf_start`. Putting `rust_canon`
+  back in the loop does not change that. With every join point kept as
+  `JP` (the rule before the ones that do not branch were copied), or with
+  `(config := { maxSteps := 1000000 })` on that `simp`, the same `simp`
+  takes the members' reads, and the run then grows past 2.9 GB (killed
+  after 130 s with the cap raised). Once the C side steps, its join
+  points are taken up once each, and `write_bounds` closes the bounds of
+  both copies in under 50K heartbeats each (1.76M and 4.8M before). A run
+  with marks between the steps (every join point kept and `rust_canon` in
+  the loop; a scratch copy of the tier, not committed) reaches the port's
+  first check at 1.74M heartbeats and shows where the rest goes:
+  - The `simp` after the second `memcpy`'s `mem_if` takes 316K.
+  - Each `split` of a port check (`uaddOverflow`, the range checks of
+    `index_mut`, the length check of `copy_from_slice`) tries to refute
+    both branches (`clear_layout; clear_reads`, `simp_all`, then
+    `bv_close`). Six attempts that fail cost 0.7M before the second copy,
+    100K to 140K each. Refuting only the branch where the port fails
+    would save most of it.
+  - Refuting the failing branch of the length check takes `bv_close`
+    290K heartbeats and 0.8 GB.
+  - After the first `copy_from_slice` the port's side is a tree of
+    256,675 terms. The `simp` that makes it takes 11K heartbeats, so the
+    terms must share most of their parts (`List.setSlice!` 104 times,
+    `BitVec.signExtend` 2,424 times). The next refutation passed 2.9 GB
+    at 2.97M heartbeats, before the second copy and before `region_copy`
+    meets the two copies.
 - Callees taken as parameters (`src/equiv/links.rs`) get their emitted
   definitions or a contract. What is left, in the order it pays:
-  - 22 new `stream/` theorems stop at the struct tier, most with "`simp`
-    failed: maximum number of steps exceeded" on the memory after the
-    members' reads (`equiv/stream/open/Open.lean` has each first
-    error). They are the dispatchers' callers, so the dispatchers' needs
-    below come first.
+  - 22 new `stream/` theorems stop at the struct tier
+    (`equiv/stream/open/Open.lean` has each first error). They are the
+    dispatchers' callers, so the dispatchers' needs below come first. Of
+    the 18 `stream/` theorems that stopped at "`simp` failed: maximum
+    number of steps exceeded" in the tier's first steps, 14 now get
+    through them, since the tier keeps the join points that branch, and
+    end with goals the loop leaves (0.87M to 2.5M heartbeats);
+    `stream_resize_buffer` runs out of heartbeats; `stream_skip_bom`,
+    `stream_seek_skip` and `stream_concat.c`'s `fill_buffer` still stop
+    there.
   - More libc contracts the port models: `memrchr` (8 in `misc/`),
     `strtoll`. `strcasecmp` has one (`mp_charset_is_utf8` is proved);
     `mp_charset_guess` still has no theorem: its C side calls `mp_msg`
