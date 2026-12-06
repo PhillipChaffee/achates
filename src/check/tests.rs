@@ -429,7 +429,16 @@ fn each_refused_shape_of_argument_has_its_reason() {
             .any(|w| w.starts_with("variadic arguments:")),
         "{variadic:?}"
     );
-    assert_eq!(result(r, "offset_of_b").status, Status::NotEmitted);
+    // `offsetof` is the constant clang computes, checked like any other.
+    let off = result(r, "offset_of_b");
+    assert!(
+        matches!(
+            off.status,
+            Status::CheckedSensitive | Status::CheckedNotShownSensitive
+        ),
+        "{off:?}"
+    );
+    assert!(off.compared > 0 && off.disagreements == 0, "{off:?}");
     // What a function needs and the check has no model of stops every
     // input here, and the reason names it.
     let needy = result(r, "copy_name");
