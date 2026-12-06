@@ -111,6 +111,9 @@ pub(crate) struct Libc {
     /// The contract's definition, applied to the C callee and the port's
     /// function.
     pub(crate) contract: &'static str,
+    /// What the definition takes before them: terms that name the port's
+    /// types, with `{misc}` for the crate the model is in.
+    pub(crate) args: &'static str,
     /// The port's model, below the crate that ports `misc/`.
     pub(crate) rust: &'static str,
     /// What it claims, in words.
@@ -124,6 +127,7 @@ pub(crate) const LIBC: &[Libc] = &[
     Libc {
         c: "strncasecmp",
         contract: "Equiv.Contract.strncasecmp",
+        args: "",
         rust: "clib.strncasecmp",
         words: "returns what the port's `clib::strncasecmp` returns on the bytes it reads, and \
                 writes nothing: the difference of the first two bytes that differ after \
@@ -133,6 +137,7 @@ pub(crate) const LIBC: &[Libc] = &[
     Libc {
         c: "strcasecmp",
         contract: "Equiv.Contract.strcasecmp",
+        args: "",
         rust: "clib.strcasecmp",
         words: "returns what the port's `clib::strcasecmp` returns on two C strings, and writes \
                 nothing: the difference of the first two bytes that differ after `tolower`, as \
@@ -142,10 +147,21 @@ pub(crate) const LIBC: &[Libc] = &[
     Libc {
         c: "memrchr",
         contract: "Equiv.Contract.memrchr",
+        args: "",
         rust: "clib.memrchr",
         words: "returns, for a count at most the length of the bytes it reads, the pointer to \
                 the last of those bytes equal to `(unsigned char) c` or NULL, as the port's \
                 `clib::memrchr` finds it, and writes nothing",
+    },
+    Libc {
+        c: "strtoll",
+        contract: "Equiv.Contract.strtoll",
+        args: "{misc}.clib.Strtoll.value {misc}.clib.Strtoll.consumed",
+        rust: "clib.strtoll",
+        words: "on a C string and 8 writable bytes at `endptr`, returns the value the port's \
+                `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), \
+                writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the \
+                string's pointer moved by the bytes the number took",
     },
 ];
 
@@ -741,8 +757,14 @@ impl<'a> Linker<'a> {
                 let h = self.name(binder, root);
                 let rust = format!("{}.{}", self.misc_crate, l.rust);
                 out.binders.push(format!("[{class}]"));
+                let args = l.args.replace("{misc}", &self.misc_crate);
+                let head = if args.is_empty() {
+                    l.contract.to_owned()
+                } else {
+                    format!("{} {args}", l.contract)
+                };
                 out.binders
-                    .push(format!("({h} : {} {class}.call {rust})", l.contract));
+                    .push(format!("({h} : {head} {class}.call {rust})"));
                 out.contracts.push(format!(
                     "`{}` (libc, `{h}`, `{}`) {}",
                     l.c, l.contract, l.words
@@ -995,6 +1017,32 @@ mod tests {
             )]
         );
         assert!(!l.stated);
+    }
+
+    #[test]
+    fn a_contract_that_names_the_ports_types_takes_them_from_its_crate() {
+        let (own, other) = (own(), other());
+        let libc = LIBC.iter().position(|l| l.c == "strtoll").expect("strtoll");
+        let mut out = Linked::default();
+        let leaf = Leaf::Libc {
+            class: "O.Ext.strtoll".to_owned(),
+            binder: "Ext.strtoll".to_owned(),
+            root: "O".to_owned(),
+            libc,
+        };
+        linker(&own, &other).assume(&leaf, &mut out).expect("assumed");
+        assert_eq!(
+            out.binders[1],
+            "(contract_strtoll_o : Equiv.Contract.strtoll r.misc.clib.Strtoll.value \
+             r.misc.clib.Strtoll.consumed O.Ext.strtoll.call r.misc.clib.strtoll)"
+        );
+        assert_eq!(
+            out.libc,
+            [(
+                "contract_strtoll_o".to_owned(),
+                "Equiv.Contract.strtoll".to_owned()
+            )]
+        );
     }
 
     #[test]

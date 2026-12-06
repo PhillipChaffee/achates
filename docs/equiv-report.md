@@ -572,6 +572,29 @@ or reach the next difference of shape: `mp_basename_bstr`, `mp_dirname`,
 outputs) and `mp_guess_lang_from_filename` (3 parameters against 1) have
 no template.
 
+**The contract of `strtoll`** (`Equiv.Contract.strtoll`). From a memory
+where `p` holds the C string `s` and `e` is 8 writable bytes,
+`strtoll (p, e, base)` returns the value of the port's
+`clib::strtoll (s, base)`, writes no byte but the 8 at `e`, and for a
+base of 0 or 2 to 36 leaves there `p` moved by the bytes the number took
+(the port's `consumed`). mpv's build calls glibc's `__isoc23_strtoll`
+(`nm` on `misc/bstr.c`'s object), C23's `strtoll`, which also takes a
+`0b` prefix; the port models that one. C leaves open what `*endptr`
+holds for a base it does not take (glibc leaves it as it was), and the
+contract says nothing of it; the `errno` set on overflow is not in the
+model's memory. The port's `Strtoll` is a struct of each selection's copy
+of the port, so the contract takes its two fields as arguments
+(`Libc::args` in `links.rs`, with `{misc}` for the crate).
+`docs/research/contract-check/strtoll_check.c` calls `__isoc23_strtoll`
+on every string of one and two bytes, 27 words (prefixes, signs, the
+limits of `long long` and one past them) and 60000 random strings of
+digits, letters, signs and prefixes, each with 13 bases (some invalid):
+1635647 cases, none differs in the value, the end pointer or the bytes
+around it, in the C locale and in `C.UTF-8`. A planted change (no `0b`
+prefix, as before C23) differs on 42. `bstrtoll` now gets past it and
+stops at a difference of shape: C writes the rest through
+`struct bstr *rest`, the port returns it (3 parameters against 2).
+
 **What it changed.** Before, 85 paired functions of `stream/` got no
 theorem because their C side takes callees as parameters. Then, with the
 callees' values, then with the contracts of the outside world as well
