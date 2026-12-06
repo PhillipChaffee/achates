@@ -8,6 +8,7 @@ import Equiv.Struct
 import Equiv.StructFrame
 import Equiv.Contracts
 import Equiv.Alloc
+import Equiv.AllocLoop
 import Misc
 import MiscRec
 
@@ -23,7 +24,7 @@ namespace Equiv.Gen
 
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `bstrcasecmp0`. -/
-theorem bstrcasecmp0.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
+theorem bstrcasecmp0.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
 set_option maxHeartbeats 3000000 in

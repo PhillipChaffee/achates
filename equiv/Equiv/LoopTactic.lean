@@ -7,6 +7,7 @@ import Equiv.LoopRegion
 import Equiv.LoopCStr
 import Equiv.LoopLibc
 import Equiv.LoopWalk
+import Equiv.LoopFacts
 import Equiv.LoopFrame
 /-!
 The loop tier's script: symbolic execution as tier 2 does it, the loop rule
@@ -334,6 +335,10 @@ syntax "cstr_arg" : tactic
 (`Equiv/Contracts.lean`). -/
 syntax "contract_arg" : tactic
 
+/-- Where a function ends, with any number of locals: the caller's memory
+is `Unchanged` from the memory after the pop (`Equiv/CallSteps.lean`). -/
+syntax "pop_frame" : tactic
+
 open Lean Elab Tactic Meta in
 /-- A step at a call of a function that has a theorem in the context (a
 hypothesis `∀ .., Equal ..`), which stays folded on both sides. Where the
@@ -459,6 +464,10 @@ macro "sym_step_rg" : tactic => `(tactic| first
      case f => loop_frame
      case h => loop_arith)
   | (rw [Equiv.Loop.walk_add1 ?r ?f _ ?h]
+     case r => assumption
+     case f => loop_frame
+     case h => loop_arith)
+  | (rw [Equiv.Loop.walk_add_idx ?r ?f _ ?h]
      case r => assumption
      case f => loop_frame
      case h => loop_arith)
@@ -609,6 +618,7 @@ elab "head_split" : tactic => withMainContext do
         eq_self]
       try (have hlt := Equiv.Loop.cat_lt_of_bne hsplit)
       try (have hlt := Equiv.Loop.cat_lt_of_val hsplit (by decide))
+      try cat_inside
       try subst hsplit
       cat_facts))))
 
@@ -986,6 +996,7 @@ macro "loop_leaf" : tactic => `(tactic| (
            | exact Equiv.unchanged_refl _
            | exact Equiv.Loop.unchanged_pop1 (by unchanged_from_start)
            | exact Equiv.Loop.unchanged_pop2 (by unchanged_from_start)
+           | pop_frame
          · first
            | bstr_result
            | (simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_ofInt]; done)

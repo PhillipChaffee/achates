@@ -23,8 +23,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 247402,
-        "seconds": 20.7,
+        "heartbeats": 247422,
+        "seconds": 18.1,
         "result": "proved"
       }
     ],
@@ -54,8 +54,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 526578,
-        "seconds": 32.5,
+        "heartbeats": 535777,
+        "seconds": 38.4,
         "result": "proved"
       }
     ],
@@ -82,8 +82,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 37503,
-        "seconds": 4.7,
+        "heartbeats": 37989,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -112,8 +112,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 72251,
-        "seconds": 7.1,
+        "heartbeats": 73997,
+        "seconds": 7.8,
         "result": "proved"
       }
     ],
@@ -141,8 +141,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 129318,
-        "seconds": 11.1,
+        "heartbeats": 130769,
+        "seconds": 10.8,
         "result": "proved"
       }
     ],
@@ -170,8 +170,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 129450,
-        "seconds": 11.5,
+        "heartbeats": 130910,
+        "seconds": 13.7,
         "result": "proved"
       }
     ],
@@ -201,8 +201,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 546385,
-        "seconds": 38.3,
+        "heartbeats": 547865,
+        "seconds": 46.5,
         "result": "proved"
       }
     ],
@@ -229,8 +229,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 356264,
-        "seconds": 25.6,
+        "heartbeats": 358374,
+        "seconds": 28.0,
         "result": "proved"
       }
     ],
@@ -257,8 +257,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 953707,
-        "seconds": 63.2,
+        "heartbeats": 959181,
+        "seconds": 63.5,
         "result": "proved"
       }
     ],
@@ -408,8 +408,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 722676,
-        "seconds": 80.0,
+        "heartbeats": 724251,
+        "seconds": 83.4,
         "result": "proved"
       }
     ],
@@ -513,8 +513,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 66281,
-        "seconds": 7.8,
+        "heartbeats": 67889,
+        "seconds": 8.6,
         "result": "proved"
       }
     ],
@@ -596,7 +596,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 12131,
-        "seconds": 3.1,
+        "seconds": 3.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -724,16 +724,16 @@
       "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ y = r)\n    (do\n      let p ←\n        do\n          let p ←\n            StateT.run (Achates.Mem.storeBytes (Achates.Ptr.obj m.blocks.size 0) s.bytes 8)\n                {\n                  blocks :=\n                    ((m.blocks.push\n                              { data := Array.replicate 16 Achates.MByte.undef, align := 8,\n                                kind := Achates.BlockKind.stack }).push\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 878346,
-        "seconds": 55.0,
-        "result": "script step failed: The main goal is"
+        "heartbeats": 1179918,
+        "seconds": 72.9,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -755,16 +755,16 @@
       "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ y = r)\n    (do\n      let p ←\n        do\n          let p ←\n            StateT.run (Achates.Mem.storeBytes (Achates.Ptr.obj m.blocks.size 0) s.bytes 8)\n                {\n                  blocks :=\n                    ((m.blocks.push\n                              { data := Array.replicate 16 Achates.MByte.undef, align := 8,\n                                kind := Achates.BlockKind.stack }).push\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 760351,
-        "seconds": 47.9,
-        "result": "script step failed: The main goal is"
+        "heartbeats": 1088015,
+        "seconds": 65.8,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -788,8 +788,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 37361,
-        "seconds": 5.7,
+        "heartbeats": 38201,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
@@ -877,8 +877,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 6471,
-        "seconds": 3.0,
+        "heartbeats": 6470,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -906,7 +906,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 196696,
-        "seconds": 18.7,
+        "seconds": 17.0,
         "result": "proved"
       }
     ],
@@ -936,8 +936,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52948,
-        "seconds": 6.9,
+        "heartbeats": 52990,
+        "seconds": 7.0,
         "result": "proved"
       }
     ],
@@ -967,8 +967,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82108,
-        "seconds": 8.3,
+        "heartbeats": 82153,
+        "seconds": 8.2,
         "result": "proved"
       }
     ],
@@ -998,8 +998,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 30519,
-        "seconds": 5.0,
+        "heartbeats": 30545,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
@@ -1029,8 +1029,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 552782,
-        "seconds": 32.6,
+        "heartbeats": 565757,
+        "seconds": 37.6,
         "result": "proved"
       }
     ],
@@ -1060,8 +1060,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324058,
-        "seconds": 22.7,
+        "heartbeats": 324093,
+        "seconds": 25.5,
         "result": "proved"
       }
     ],
@@ -1093,8 +1093,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 6029,
-        "seconds": 3.1,
+        "heartbeats": 6061,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -1119,8 +1119,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 21840,
-        "seconds": 5.5,
+        "heartbeats": 22497,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
@@ -1145,8 +1145,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 52811,
-        "seconds": 6.4,
+        "heartbeats": 54294,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -1171,7 +1171,7 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 16637,
+        "heartbeats": 17201,
         "seconds": 3.6,
         "result": "proved"
       }
@@ -1220,8 +1220,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 148116,
-        "seconds": 25.3,
+        "heartbeats": 150112,
+        "seconds": 28.7,
         "result": "proved"
       }
     ],
@@ -1244,16 +1244,16 @@
       "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ y = r)\n    (do\n      let p ←\n        do\n          let p ←\n            StateT.run (Achates.Mem.storeBytes (Achates.Ptr.obj m.blocks.size 0) s.bytes 8)\n                {\n                  blocks :=\n                    ((m.blocks.push\n                              { data := Array.replicate 16 Achates.MByte.undef, align := 8,\n                                kind := Achates.BlockKind.stack }).push\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1017758,
-        "seconds": 86.4,
-        "result": "script step failed: The main goal is"
+        "heartbeats": 1384305,
+        "seconds": 131.6,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -1283,7 +1283,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4541,
-        "seconds": 2.8,
+        "seconds": 2.5,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -1354,8 +1354,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 55234,
-        "seconds": 6.2,
+        "heartbeats": 55262,
+        "seconds": 6.4,
         "result": "proved"
       }
     ],
@@ -1383,7 +1383,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189116,
-        "seconds": 29.4,
+        "seconds": 31.9,
         "result": "proved"
       }
     ],
@@ -1411,7 +1411,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 7.4,
+        "seconds": 9.1,
         "result": "proved"
       }
     ],
@@ -1436,8 +1436,8 @@
       {
         "tier": 0,
         "budget": 400000,
-        "heartbeats": 365,
-        "seconds": 2.4,
+        "heartbeats": 368,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -1462,8 +1462,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 726,
-        "seconds": 2.5,
+        "heartbeats": 732,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -1490,8 +1490,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130764,
-        "seconds": 11.2,
+        "heartbeats": 130885,
+        "seconds": 10.6,
         "result": "proved"
       }
     ],
@@ -2322,8 +2322,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 37232,
-        "seconds": 5.8,
+        "heartbeats": 38195,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
@@ -2348,8 +2348,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 27275,
-        "seconds": 4.8,
+        "heartbeats": 28069,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -2374,8 +2374,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 16798,
-        "seconds": 3.8,
+        "heartbeats": 17365,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -2400,8 +2400,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 16348,
-        "seconds": 3.7,
+        "heartbeats": 16907,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -2452,7 +2452,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 75945,
-        "seconds": 5.8,
+        "seconds": 6.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2538,8 +2538,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1673256,
-        "seconds": 102.9,
+        "heartbeats": 1682930,
+        "seconds": 102.3,
         "result": "proved"
       }
     ],
@@ -2838,8 +2838,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154444,
-        "seconds": 68.6,
+        "heartbeats": 1154725,
+        "seconds": 67.7,
         "result": "proved"
       }
     ],
@@ -2869,8 +2869,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 853894,
-        "seconds": 50.1,
+        "heartbeats": 854172,
+        "seconds": 56.6,
         "result": "proved"
       }
     ],
@@ -2903,8 +2903,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 14533,
-        "seconds": 3.3,
+        "heartbeats": 14567,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
@@ -2926,16 +2926,16 @@
       "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)\n    (do\n      let p ←\n        do\n          let x ← Achates.SInt.add r_bstrrchr 1\n          StateT.run\n              (Misc.Misc.Bstr_c.bstr_splice fuel { bytes := path.bytes } x\n                (Achates.UInt.toS 32 (Achates.UInt.ofNat 64 (↑s_path).length)))\n              w✝\n      Except.ok\n          (p.1,\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2199431,
-        "seconds": 101.4,
-        "result": "script step failed: The main goal is"
+        "heartbeats": 494475,
+        "seconds": 37.0,
+        "result": "proved"
       }
     ],
     "cached": false
@@ -2982,8 +2982,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 375788,
-        "seconds": 19.6,
+        "heartbeats": 375800,
+        "seconds": 21.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -3011,8 +3011,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 31573,
-        "seconds": 6.1,
+        "heartbeats": 31590,
+        "seconds": 6.2,
         "result": "unsolved goals"
       }
     ],
@@ -3061,7 +3061,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 289832,
-        "seconds": 17.0,
+        "seconds": 16.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -3092,7 +3092,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 565205,
-        "seconds": 29.1,
+        "seconds": 33.1,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -3120,8 +3120,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 85672,
-        "seconds": 19.0,
+        "heartbeats": 86059,
+        "seconds": 18.3,
         "result": "proved"
       }
     ],
@@ -3235,7 +3235,7 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 2040,
+        "heartbeats": 2039,
         "seconds": 2.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
@@ -3266,7 +3266,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 2837,
-        "seconds": 2.6,
+        "seconds": 2.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -3296,8 +3296,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1826379,
-        "seconds": 156.8,
+        "heartbeats": 1831903,
+        "seconds": 175.4,
         "result": "proved"
       }
     ],
@@ -3350,8 +3350,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 5573,
-        "seconds": 3.0,
+        "heartbeats": 5571,
+        "seconds": 2.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -3381,8 +3381,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 563287,
-        "seconds": 40.1,
+        "heartbeats": 564898,
+        "seconds": 43.3,
         "result": "proved"
       }
     ],
@@ -3407,7 +3407,7 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 39872,
+        "heartbeats": 40127,
         "seconds": 5.0,
         "result": "proved"
       }
@@ -3435,8 +3435,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 11068,
-        "seconds": 3.0,
+        "heartbeats": 11074,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -4092,8 +4092,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 19373,
-        "seconds": 4.0,
+        "heartbeats": 19424,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
@@ -4118,8 +4118,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 615019,
-        "seconds": 35.5,
+        "heartbeats": 615630,
+        "seconds": 41.5,
         "result": "proved"
       }
     ],

@@ -1,21 +1,22 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 46 of 60 generated theorems proved, two of them at the
+State: `misc/` 50 of 60 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
-under a talloc parent"); `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 34 of 72, among them
-the dispatcher `stream_get_size` and the `get_size` of the two backends
-that wrap another stream (`stream_slice.c`, `stream_aes_ctr.c`), proved
-by induction over the chain of wrapping streams (the `chain` tier), and
-`stream_file.c`'s `get_size` (a local handed to `fstat`). 22 of the 38
-open ones are false as stated: the C call can resize the stream's
-buffer or free a stream, and every struct template claims that the call
-makes and frees no block. Most of the others need a step no tier has
-yet: a loop at the struct or the allocation tier, or facts carried
-across a call of the outside world that writes the caller's memory;
-the C model cannot run `stream_cb.c`'s callbacks, and `ring_copy` passes
-the simplifier's step cap (`docs/equiv-report.md`, "Why each open
-theorem is open"). Callees a C function
+under a talloc parent"); each open one has its blocker in the report's
+first section ("Open, and why"). `stream/`
+(`make equiv-stream`, outputs in `equiv/stream/`) 36 of 72, among them
+`col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
+and the `get_size` of the two backends that wrap another stream
+(`stream_slice.c`, `stream_aes_ctr.c`), proved by induction over the
+chain of wrapping streams (the `chain` tier), and `stream_file.c`'s
+`get_size` (a local handed to `fstat`). 22 of the 36 open ones are
+false as stated: the C call can resize the stream's buffer or free a
+stream, and every struct template claims that the call makes and frees
+no block. Most of the others need a step no tier has yet: a loop at the
+struct or the allocation tier, or facts carried across a call of the
+outside world that writes the caller's memory; the C model cannot run
+`stream_cb.c`'s callbacks, and `ring_copy` passes the simplifier's step
+cap (`docs/equiv-report.md`, "Why each open theorem is open"). Callees a C function
 takes as parameters get their emitted definitions or a contract
 ("Callees taken as parameters" there). The port reaches the world outside
 `stream/` through the trait `Host` (rmpv 20f5e7b); a theorem that takes
@@ -84,6 +85,14 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   merges them; it is predicted at 4 or more such merges (`MERGES`).
 - Bump `SEARCH_VERSION` in `src/equiv/cache.rs` when a script changes, or
   the cache hides the change.
+- A tactic declared with `macro` or `syntax` takes more alternatives with
+  `macro_rules` in a later file (`leaf_any`, `bstr_arg` in
+  `Equiv/CallSteps.lean`). Lean tries the newest first and goes on to the
+  next when one fails, so a new alternative must fail fast where it does
+  not apply (`ptr_block_leaf` checks the goal first).
+- A library file's change rebuilds every module of `Equiv.Proved`, which
+  also checks that the proved theorems still hold. Build one module at a
+  time under the watchdog; that takes about 15 minutes.
 - `typos` runs in `make ci` over Lean files too; short hypothesis names failed it.
 - The Rust library a theorem imports is the directory the Aeneas file is
   in (`MiscRec/RmpvMisc.lean`); the pilot tests keep that layout under
@@ -137,10 +146,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   root of its own in `lakefile.toml`. Its text enters the cache key of the
   theorems that take the world only.
 - `bstr_case_startswith`, `bstr_case_endswith` and `mp_charset_is_utf16`
-  stop at their third local: `equiv_mem` does not simplify
-  `m.blocks.size = m.blocks.size + 1 + 1`. With a lemma for it (tried, not
-  committed) they stop later, at the `bstrcasecmp` call whose `bstr` is
-  read from the local that `bstr_splice`'s result was stored in.
+  stopped at their third local: `equiv_mem` did not simplify
+  `m.blocks.size = m.blocks.size + 1 + 1`. `Equiv/CallSteps.lean` has
+  those sizes compared (`eq_add_one_add_one`, ...), `pop_frame` for the
+  end of a function with any number of locals, `PtrBlock` for `bstr0`'s
+  result kept in a local, and `lit_call_step` for `bstr0` on a literal
+  the port passes as it is. All three are proved at the loop tier.
 - A `bitvec_to_nat` lemma about an Aeneas scalar must say `UScalar.bv x`,
   not `x.bv` (the abbreviation `U32.bv`, which `simp` does not reduce on
   `UScalar.mk v`), and the width as a literal (`@BitVec.toNat 32 ..`), not
@@ -270,16 +281,23 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `assert` in the port: it takes only the count.
   - A logger: the port drops `struct mp_log`, and `mp_charset_guess`
     calls `mp_msg` through a world its Rust side does not take.
-  - `stream/`'s `bstrto0` (`misc/`'s theorem takes `misc/`'s statics,
-    so it is not transported): `strndup_ok` names `misc/`'s
-    `rmpv_misc.clib.strndup`, and `stream/` calls its own copy. Rewrite
-    the copy to `misc/`'s with `with_unfolding_all rfl` before the intro,
-    as `transport_script` does, or state the step for any copy.
-  - A loop under a parent (`stream/`): `col_dup`, `mp_url_unescape`
-    (it also needs a step for `ta_xstrdup`: `ta_xstrndup` after
-    `Libc.cstr`), and `normalize_url`, `mp_file_url_to_filename`,
-    `mp_file_get_path`, where `simp` runs out of steps on the unfolded
-    callees. The loop templates do not carry `Grown`.
+  - `stream/`'s `bstrto0` is proved: `miscCopy` (`Equiv/MiscCopy.lean`)
+    rewrites the port's copies of `misc/`'s `clib` functions to the
+    originals, which the lemmas name. It is a `dsimproc` in
+    `equiv_alloc`'s simp set; the kernel checks the copy and the original
+    equal by unfolding.
+  - A loop under a parent (`stream/`): `col_dup` is proved by the loop
+    rule, then the allocation tier's steps (`alloc_count` in
+    `src/equiv/loops.rs`, `alloc_rest` in `Equiv/AllocLoop.lean`). The
+    loop does not need `Grown`: it allocates nothing and its invariant
+    says the memory is unchanged. The template takes one counting loop
+    over a C string argument; a loop that allocates or stores needs an
+    invariant with `Grown` in it. `mp_url_unescape` needs a step for
+    `ta_xstrdup` (`ta_xstrndup` after `Libc.cstr`) and a theorem of
+    `mp_url_unescape_inplace` (a loop that writes). `normalize_url`,
+    `mp_file_url_to_filename` and `mp_file_get_path` call `mp_split_proto`
+    (no template: a `bstr *` argument), and `simp` runs out of steps on
+    the unfolded callees.
   - Other shapes (`stream/`): `mp_icy_new` (a struct the port returns by
     value), `mp_url_escape` (`ok` may be NULL: `Option<&[u8]>`),
     `stream_read_complete` (`struct bstr` against `Option<Vec<u8>>`).

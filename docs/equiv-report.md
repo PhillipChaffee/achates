@@ -7,7 +7,7 @@ it without a person, and count.
 
 ```sh
 make equiv         # regenerate the statements, search, build (about 20 min from an empty cache, 20 s with nothing changed)
-make equiv-stream  # the same for mpv's stream/ into equiv/stream (about 3 min from an empty cache); run make equiv first
+make equiv-stream  # the same for mpv's stream/ into equiv/stream (64 min from an empty cache at --jobs 1); run make equiv first
 make equiv-build   # only check the committed proofs and their axioms (about 15 min when every module changed)
 ```
 
@@ -21,7 +21,115 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 46 of 60 proved
+## Status now: 50 of 60 proved
+
+This round gave the loop tier callee steps for a function with any
+number of locals, a step for a `bstr` a callee made from a C string, and
+a loop rule in the allocation tier. `misc/` proves 4 more (50 of 60):
+`bstr_case_startswith`, `bstr_case_endswith`, `mp_basename_bstr` and
+`mp_charset_is_utf16`, all at the loop tier through their callees'
+theorems. `stream/` proves 2 more (34 of 72): `cookies.c`'s `col_dup`,
+by the loop rule and then the allocation tier's steps, and `bstrto0`, at
+the allocation tier. No hypothesis or contract was added. No theorem
+proved before is lost. With one Lean process and an empty cache, the
+search of all 60 `misc/` theorems ran in 26 minutes and of all 72
+`stream/` theorems in 64 minutes.
+
+| Theorem | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `misc/` `bstr_case_startswith` | loop | 1,179,918 of 3M | 73 |
+| `misc/` `bstr_case_endswith` | loop | 1,088,015 of 3M | 66 |
+| `misc/` `mp_basename_bstr` | loop | 494,475 of 3M | 37 |
+| `misc/` `mp_charset_is_utf16` | loop | 1,384,305 of 3M | 132 |
+| `stream/` `col_dup` | loop | 63,103 of 3M | 6 |
+| `stream/` `bstrto0` | alloc | 14,773 of 4M | 3 |
+
+A round beside it closed the cycle of `stream_get_size` in `stream/`
+through the backends that wrap another stream. The `get_size` of
+`stream_slice.c` and `stream_aes_ctr.c` are proved by induction over the
+chain of streams that wrap one another, at a new tier, `chain`, and
+`stream_get_size` no longer assumes their contracts ("A stream that
+wraps another"). With both rounds, `stream/` is at 36 of 72. Each of the
+36 open `stream/` theorems has its reason written down ("Why each open
+theorem is open"). 22 of them are false as stated: the C call can
+resize the stream's buffer or free a stream, and every struct template
+claims that the call makes and frees no block. Its proofs, with Lean's
+three axioms only:
+
+| Theorem | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `stream/` `stream_get_size` | chain | CHAIN-GS of 8M | CHAIN-GS-S |
+| `stream/` `stream_aes_ctr.c`'s `get_size` | chain | CHAIN-AES of 8M | CHAIN-AES-S |
+| `stream/` `stream_slice.c`'s `get_size` | chain | CHAIN-SLICE of 8M | CHAIN-SLICE-S |
+
+* **Locals.** `pop_frame` (`Equiv/CallSteps.lean`) shows the
+  `Unchanged` at a function's end whatever number of locals
+  `Mem.popFrame` kills. The memory before the pop is `Unchanged` from a
+  normal form: the caller's blocks, the locals pushed after them, and the
+  stores into the locals. The proof takes off one kill, push or store at
+  a time (`UnchangedBut` holds the locals still live). Before, the steps
+  stopped at a third local, which `bstr_case_startswith` and
+  `bstr_case_endswith` have. Two more steps: C's `x + 1` on an `int` a
+  callee returned (`sadd_one`; `mp_basename_bstr` adds 1 to
+  `bstrrchr`'s result), and C's `-len` in `size_t` passed as an `int`
+  (`hcast_zero_sub_len`; `bstr_case_endswith`).
+* **A `bstr` made from a C string.** The theorem of a callee that
+  returns a view of one of its C string arguments (`bstr0`) states it
+  as a step for its callers (`PtrBlock`), as `SameBlock` does for `bstr`
+  arguments. Its caller can then keep the result in a local past its own
+  stores (`IsBstr.move_ptr`). `mp_charset_is_utf16` stores
+  `bstr0(user_cp)` in a local and passes it to `bstr_case_startswith`
+  twice. Its C side also calls `bstr0("utf16")`, where the port passes
+  the literal `b"utf16"` itself: `lit_call_step` steps the C side alone,
+  through `bstr0`'s theorem on the literal's slice, which the port's
+  `bstr0` returns unchanged since it holds no NUL (`bstr0_lit`). And
+  `calls_run` reads C's `b != 0` on an `int` made from a callee's `bool`
+  as `b` (`sofBool_bne0`), so the two sides' `||` split on one test.
+* **A loop before an allocation** (`alloc_count` in
+  `src/equiv/loops.rs`, `Equiv/AllocLoop.lean`). The C side counts the
+  bytes of a C string argument with an `int` while a test on the byte
+  holds, then allocates the counted prefix (`ta_xstrndup`). The port
+  counts with a `rust_loop` over the slice (`clib::cstr_at`), then calls
+  `clib::strndup`. The loop rule runs the count with the invariant "the
+  memory is unchanged, the count is the index, and the index is at most
+  the string's length", on fuel of the length plus one. The allocation
+  tier's steps then run the allocation (`alloc_rest`). The template sends
+  the theorem to the loop tier. Another loop before an allocation gets
+  its reason in `open_reason` ("no loop template of the allocation tier
+  fits: ...").
+* **The port's copies of the `misc/` library.** The `stream/` port holds
+  the `misc/` crate inside its own, so Aeneas translates `clib::strndup`
+  twice. `miscCopy` (`Equiv/MiscCopy.lean`) puts the original in the
+  place of the copy, and the allocation tier's lemmas name the original.
+  The two are equal by unfolding, which the kernel checks.
+
+**Open, and why.** The 10 open theorems of `misc/`, and the `stream/`
+theorems this round was asked to close that are still open:
+
+| Theorem | Last tier tried | What blocks it |
+| --- | --- | --- |
+| `misc/` `mp_get_ext` | tier 2 | The statement is false. Where the name has no extension, C returns `split_ext`'s `(bstr){0}`, whose `start` is NULL; `IsBstr` needs a pointer into a live block. A relation that admits NULL with length 0 for an empty slice would change the statement |
+| `misc/` `mp_strip_ext` | tier 2 | `split_ext` has no theorem: it gives `root` back through a `bstr *`, which has no template. Unfolded, its callees loop (`bstrspn`), and no loop template takes a callee given its definition. Tier 2 stops at `Mem.zero` (`bstr root = {0}`) |
+| `misc/` `mp_dirname` | tier 2 | `mp_basename` has no theorem: a `char *` result into the argument, against the port's slice, has no template. The length `mp_basename(path) - path` also needs where in `path` that pointer points. Tier 2, which unfolds the callee, stops at `Agg.get` (376K heartbeats) |
+| `misc/` `bstr_validate_utf8` | tier 2 | Its loop's step is `bstr_decode_utf8(s, &s)`, which has no theorem (C has 2 parameters, the port 1: the rest comes back through the pointer), and its failure branch has a second loop. A template takes one loop |
+| `misc/` `ms_bom_guess` | tier 2 | It loops over static tables of pointers to static strings (`utf_bom`, `utf_enc`). No loop invariant relates a static table of pointers to the port's constant array of slices |
+| `misc/` `canonicalize` | tier 2 | `bsearch` over the static table `langmap`, with `lang_compare` as its callback. No loop template takes a bisection (the tier stops at its `UInt.div`), and no relation covers a static table of structs |
+| `misc/` `mp_path_exists`, `mp_path_isdir` | tier 2 | Tier 2 has no step for a call of the outside world (`stat`); the struct tier's `host_call` is not in tier 2 |
+| `misc/` `mp_mkdirp` | tier 2 | Its loop writes into a copy it allocated (`talloc_strdup` with no parent), and calls `strchr` and the world's `mkdir` on each turn. No loop template writes, allocates or calls the world. It then calls `mp_path_isdir` (above) |
+| `misc/` `mp_path_strip_trailing_separator` | tier 3 | It writes into the C string it takes. Only the struct tier follows stores |
+| `stream/` `mp_url_unescape_inplace` | tier 2 | It rewrites the string it reads, with two counters (`i` reads, `o` writes, `o <= i`) and hex decoding. The invariant must say that bytes `0..o` hold the port's output so far and bytes `i..len` the input. No loop template writes |
+| `stream/` `mp_url_unescape` | alloc | The tier has no step for `ta_xstrdup` (`talloc_strdup`), and its callee `mp_url_unescape_inplace` is open (above) |
+| `stream/` `mp_file_url_to_filename` | alloc | Its callees `mp_split_proto` (it gives the rest back through a `bstr *`) and `mp_url_unescape_inplace` have no theorem. The tier unfolds them, and `simp` runs out of steps |
+| `stream/` `mp_file_get_path` | alloc | It calls `mp_split_proto` and `mp_file_url_to_filename` (above) |
+| `stream/` `normalize_url` | alloc | It loops over the static table `http_like` with `bstr_equals0` as the step, and calls `mp_split_proto` and `mp_url_escape`, which have no theorem (a `bstr *` argument; `ok` may be NULL). The tier unfolds them, and `simp` runs out of steps |
+| `stream/` `check_stream_network` | tier 1 | It fills a local array of 25 filesystem magic numbers and loops over it after `fstatfs`. The port loops over a static array with a flag. No loop template takes a call of the world before the loop or a table the C side fills |
+| `stream/` `stream_write_buffer` | struct | It calls `s->write_buffer` in a loop until the backend has taken all of `len`. The struct tier has no loop rule. A rule needs an invariant over the stream's `pos` and the bytes left, with the dispatcher's callees' theorems as the step of each turn |
+| `stream/` `stream_file.c`'s `fill_buffer` | struct | It loops: when `read` returns nothing and the file is being appended to, it calls `get_size` and `mp_cancel_wait` and reads again, up to `MAX_RETRIES` times. The struct tier has no loop rule, and its run ends with goals left (1.25M heartbeats). A contract also holds for every state of the world, as the C model keeps none, so the model cannot say that a later `read` sees new bytes |
+
+The allocation, `stream/` and outside-world sections below have the
+detail of each tier.
+
+## Status before this round: 46 of 60 proved
 
 This round gave the `misc/` port an outside world: rmpv's port takes a
 `Host` trait for its system calls and `errno`, and its translation has
@@ -42,17 +150,6 @@ more theorems are generated: of the 12 functions that stopped at
 `stream_create_instance` or `mp_parse_icy_metadata`, 10 now stop at
 `mp_get_config_group`, an mpv function outside both selections, and
 `stream/` stays at 32 of 72 ("What blocks the rest").
-
-Another round beside it closed the cycle of `stream_get_size` in
-`stream/` through the backends that wrap another stream. The `get_size` of
-`stream_slice.c` and `stream_aes_ctr.c` are proved by induction over the
-chain of streams that wrap one another, at a new tier, `chain`, and
-`stream_get_size` no longer assumes their contracts. `stream/` is at 34
-of 72 ("A stream that wraps another"). Each of the 38 open `stream/`
-theorems has its reason written down ("Why each open theorem is open").
-22 of them are false as stated: the C call can resize the stream's
-buffer or free a stream, and every struct template claims that the call
-makes and frees no block.
 
 This round gave values to callees that had none: contracts for
 `memrchr`, `strtoll`, FFmpeg's `av_log2` and the outside world's
@@ -406,20 +503,30 @@ stepping a leaf whose two sides have returned: a step tried there only
 unfolds the result, and on `bstrdup` that used up the budget.
 
 **In `stream/`.** The tier proves the port's copy of `bstrdup`, and
-`misc/`'s theorem proves `bstrdup0` (transport). `bstrto0` is open for
-two reasons. `misc/`'s theorem takes `misc/`'s statics (the empty string
-that the C side copies when `start` is NULL), so the transport tier does
-not use it. And at this tier the Rust side stops at its first bind:
-`strndup_ok` names `misc/`'s `rmpv_misc.clib.strndup`, but `stream/`
-calls its own copy, `rmpv_stream.rmpv_misc.clib.strndup`. Rewriting the
-copy to `misc/`'s by unfolding, as the transport tier does for a whole
-function, would let the step apply. Five more stop because the C side
-or a callee loops, and the tier has no loop rule: `col_dup` (a `while`
-loop that counts the bytes above 31), `mp_url_unescape`
-(`talloc_strdup` has no step yet, and a loop follows), and
-`normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path`
-(`simp` runs out of steps on their unfolded callees, among them the
-loops of `mp_url_escape` and `mp_url_unescape_inplace`).
+`misc/`'s theorem proves `bstrdup0` (transport). `bstrto0` is proved at
+this tier too (15K heartbeats). `misc/`'s theorem takes `misc/`'s
+statics (the empty string that the C side copies when `start` is NULL),
+so the transport tier does not use it, and `stream/` calls its own copy
+of `strndup`, `rmpv_stream.rmpv_misc.clib.strndup`, where `strndup_ok`
+names `misc/`'s. `miscCopy` (`Equiv/MiscCopy.lean`) rewrites the copy to
+the original, so the step applies.
+
+`col_dup` (a `while` loop that counts the bytes above 31, then
+`ta_xstrndup`) is proved at the loop tier (63K heartbeats): the loop
+rule runs the count, then the allocation tier's steps run the rest
+(`alloc_count` in `src/equiv/loops.rs`, `alloc_rest` in
+`Equiv/AllocLoop.lean`). Its invariant: the memory is unchanged, the C
+count is the port's index, and the index is at most the string's
+length. The template takes one loop that counts a C string argument
+from 0 by 1 with an `int`, reads one byte a turn and stores nothing, and
+a port whose loop walks the slice with `clib::cstr_at`; it tells why it
+does not take another loop. Four more stop for other reasons:
+`mp_url_unescape` (`talloc_strdup` has no step yet, and its callee
+`mp_url_unescape_inplace` has no theorem), and `normalize_url`,
+`mp_file_url_to_filename` and `mp_file_get_path` (`simp` runs out of
+steps on their unfolded callees, among them `mp_split_proto` and the
+loops of `mp_url_escape` and `mp_url_unescape_inplace`, which have no
+theorem).
 
 No contract was added. `TallocParent` and `allocBound` are about the
 arguments, and the talloc functions are the runtime's own models.
@@ -437,27 +544,25 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
 | theorems generated | 72 |
-| proved | 34 |
+| proved | 36 |
 | open: the struct tier does not close it (below) | 1 |
 | open: it takes the outside world, and the struct tier does not close it ("The outside world"): 21 are false as stated, as the C call can resize a buffer or free a stream ("Why each open theorem is open"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 27 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
-| open: allocation, and the C side or a callee loops, which the allocation tier has no rule for (`col_dup`, `mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path`) | 5 |
-| open: allocation, and the tier stops at the port's own copy of `strndup` (`bstrto0`, "Allocation under a talloc parent") | 1 |
+| open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path`) | 4 |
 | no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, `header_to_utf8`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_icy_new`, `mp_url_escape`, `stream_read_complete`) | 14 |
 | not generated: the C side is not emitted | 1 |
 | not generated: a callee has neither a definition nor a contract | 30 |
 | not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 4 |
 | not matched: no function of that name in the Aeneas output | 5 |
 
-This round proved 2 more (32 before): the `get_size` of
-`stream_slice.c` and `stream_aes_ctr.c`, by induction over the chain of
-streams that wrap one another, which also frees `stream_get_size` of
-their contracts ("A stream that wraps another"). Every other theorem
-ends as before, and each of the 38 open ones has its reason below.
-The search of 72 took 75 minutes from an empty cache with one Lean
-process, while other Lean processes shared the 4 cores (a load average
-of about 8).
+This round proved 4 more (32 before): `col_dup` at the loop tier and
+`bstrto0` at the allocation tier ("Allocation under a talloc parent"),
+and, in a round beside it, the `get_size` of `stream_slice.c` and
+`stream_aes_ctr.c`, by induction over the chain of streams that wrap one
+another, which also frees `stream_get_size` of their contracts ("A
+stream that wraps another"). Every other theorem ends as before, and
+each of the 36 open ones has its reason below. STREAM-RUN2
 
 The round before proved 2 more (30 before): `stream_get_size` and
 `stream_file.c`'s `get_size` ("Calls through a function pointer",
@@ -503,8 +608,8 @@ before), and the Rust side of every paired function free of axioms.
 Proved: `hex2dec` (enum tier), `check_origin` and `combine_origin` (tier
 1), `bstr0`, `bstr_cut`, `bstr_startswith`, `bstr_startswith0`,
 `bstr_equals`, `bstr_equals0`, `bstrcasecmp0` and `bstrdup0`
-(transport), `bstrdup` (allocation tier), and
-`stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`, `mp_icy_reset`,
+(transport), `bstrdup` and `bstrto0` (allocation tier), `col_dup`
+(loop tier, a loop before an allocation), and `stream_tell`, `bs_seek`, `open_s`, `mp_icy_active`, `mp_icy_reset`,
 `bs_get_size`, `stream_concat.c`'s `get_size`, `bs_fill_buffer` (a copy
 into the caller's buffer, "Copies"), and the four functions that
 set a member of the struct they give back, `s_open` (edl),
@@ -519,7 +624,7 @@ another, through the theorems of the `get_size` the other backends run
 (chain tier, "Calls through a function pointer", "A stream that wraps
 another"). Every proof has only Lean's three axioms.
 
-**Why each open theorem is open.** Each of the 38 open theorems is in
+**Why each open theorem is open.** Each of the 36 open theorems is in
 one row below. Most of them are false as stated: the C call can make a
 block or free one, and every struct template claims that it does not
 (`UnchangedIn`: each block of the memory before the call keeps its
@@ -551,8 +656,7 @@ shrinks it into a new block.
 | `stream_file.c`'s `fill_buffer` | A retry loop around `read`, which writes into the caller's buffer: the struct tier has no loop rule, and the call needs the same carry as `stream_lavf.c`'s |
 | `check_stream_network` | After `fstatfs`, a loop over a table of file system types; the loop templates take no callee with a contract |
 | `mp_url_unescape_inplace` | A C loop that writes the string in place, which no loop template takes |
-| `col_dup`, `mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path` | Allocation under a talloc parent, and the C side or a callee loops: the allocation tier has no loop rule |
-| `bstrto0` | The allocation tier stops at the port's own copy of `strndup`, which its step names in `misc/` only ("Allocation under a talloc parent") |
+| `mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above) |
 
 The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
 proved with four additions. The members' strings and buffers lie outside
@@ -1010,7 +1114,7 @@ and is named in its documentation, in `results.json` (`contracts`) and in
 | Theorem | Outcome | Callees given their definitions | Assumed |
 | --- | --- | --- | --- |
 | `misc/` `bstrcasecmp`, `bstrcasecmp0` | proved | none | `strncasecmp`: libc's returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing (`contract_strncasecmp`) |
-| `misc/` `bstr_case_startswith`, `bstr_case_endswith`, `mp_charset_is_utf16` | open: the steps stop at their third local (`docs/equiv-handoff.md`) | none | the same |
+| `misc/` `bstr_case_startswith`, `bstr_case_endswith`, `mp_charset_is_utf16` | proved, at the loop tier through their callees' theorems ("Status now") | none | the same |
 | `misc/` `canonicalize` | open: no loop template fits | `lang_compare` | the same |
 | `stream/` `bstrcasecmp0` | proved, by `misc/`'s theorem | `bstrcasecmp` of `misc/` | the same, for the `strncasecmp` `misc/`'s `bstrcasecmp` calls (`contract_strncasecmp_misc`) |
 | `stream/` `bstr_equals`, `bstr_equals0` | proved, by `misc/`'s theorems | `bstrcmp` of `misc/` | nothing |

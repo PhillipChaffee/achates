@@ -1,4 +1,4 @@
-import Equiv.LoopTactic
+import Equiv.CallSteps
 /-!
 A function whose work is calls of functions that have theorems, with
 `bstr` values passed on and returned (`bstr_strip_linebreaks`).
@@ -169,17 +169,22 @@ elab "static_strings" "[" xs:ident,* "]" : tactic => withMainContext do
 
 open Lean Elab Tactic Meta in
 /-- What a callee's theorem says about a `bstr` it returned (`hres`, left
-whole by `call_step`): the `bstr`, its size, and the block it points into,
-each as a hypothesis. -/
+whole by `call_step`): the `bstr`, its size, its length member, the bound
+of the slice's length, and the block it points into, each as a
+hypothesis. -/
 elab "call_facts" : tactic => withMainContext do
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty := (← instantiateMVars d.type).consumeMData
     unless ty.isAppOfArity ``And 2 && (ty.getArg! 0).isAppOf ``Equiv.IsBstr do continue
     let h ← Term.exprToSyntax d.toExpr
+    let y ← Term.exprToSyntax ((ty.getArg! 0).getArg! 2)
     evalTactic (← `(tactic| (
       obtain ⟨hbstr, hblock⟩ := $h
-      have hsize := hbstr.1)))
+      have hsize := hbstr.1
+      obtain ⟨-, -, -, hblen, -⟩ := id hbstr
+      have hylen := Equiv.length_lt $y
+      simp only [Aeneas.Std.Slice.length, Nat.reducePow] at hylen)))
     liftMetaTactic fun g => do return [← g.clear d.fvarId]
     return
   throwError "call_facts: no result of a call to take apart"
@@ -227,6 +232,7 @@ macro "call_leaf" : tactic => `(tactic| (
       first
         | exact Equiv.Loop.unchanged_pop1 (by unchanged_from_start)
         | exact Equiv.Loop.unchanged_pop2 (by unchanged_from_start)
+        | pop_frame
     case b =>
       intro hUf
       first
@@ -244,14 +250,20 @@ macro "call_leaf" : tactic => `(tactic| (
 
 /-- The loop tier's run for a function whose work is calls: its steps, the
 facts of a returned `bstr`, an argument that is a length minus a constant,
-and stores to locals after a call. -/
+stores to locals after a call, `x + 1` on an `int` a callee returned, a
+`bool` a callee returned tested as an `int` (`sofBool_bne0`, so that the
+two sides' tests are one), and a call on a literal that only the C side
+makes (`lit_call_step`). -/
 macro "calls_run" : tactic => `(tactic| (
     repeat' (first
       | call_facts
-      | (simp only [Equiv.hcast_len_sub])
+      | (simp only [Equiv.hcast_len_sub, Equiv.hcast_zero_sub_len, Equiv.Loop.sofBool_bne0])
       | store_under
+      | rw [Equiv.Loop.sadd_one]
       | ((fail_if_success at_loop); sym_step_loop)
       | (refine Equiv.agree_tail ?_
          first | call_step | (simp only [bind_assoc]; call_step))
+      | lit_call_step
+      | (simp only [bind_assoc]; lit_call_step)
       | (simp only [Prod.fst, Prod.snd]))
     all_goals try (first | call_leaf | loop_leaf)))
