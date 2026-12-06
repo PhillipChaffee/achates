@@ -493,15 +493,19 @@ fn unhelped(failure: &Failure, r: &Reach) -> Option<Next> {
 /// The stops of the shapes no other tier serves: a loop with no template,
 /// and the last tiers of the loop, table, struct and chain shapes.
 fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
-    let budget = matches!(failure, Failure::Budget { .. });
+    // The budget ran out, or the script left `why`.
+    let left = |why: &str| {
+        let budget = matches!(failure, Failure::Budget { .. });
+        Some(stop(if budget { BUDGET } else { why }))
+    };
     // A chain's theorem has no other script.
     if tier == CHAIN {
-        return Some(stop(if budget { BUDGET } else { CHAIN_LEFT }));
+        return left(CHAIN_LEFT);
     }
     // The struct tier walks the loops it meets: its own failure is the
     // one to report.
     if tier == STRUCT {
-        return Some(stop(if budget { BUDGET } else { STRUCT_LEFT }));
+        return left(STRUCT_LEFT);
     }
     if tier == ALLOC {
         return Some(alloc_stop(failure, r));
@@ -510,10 +514,10 @@ fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
         return Some(Next::Stop(format!("{C_LOOP}: {why}")));
     }
     if tier == LOOP || r.c_loop == CLoop::Template {
-        return Some(stop(if budget { BUDGET } else { LOOP_SCRIPT }));
+        return left(LOOP_SCRIPT);
     }
     if tier == TABLES {
-        return Some(stop(if budget { BUDGET } else { STATICS }));
+        return left(STATICS);
     }
     None
 }
