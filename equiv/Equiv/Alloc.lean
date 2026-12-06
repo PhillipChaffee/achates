@@ -1,5 +1,6 @@
 import Equiv.Tier2
 import Equiv.StructFrame
+import Equiv.MiscCopy
 /-!
 Allocation: a C function that takes a talloc parent and returns what it
 allocated under it, against a port function that returns an owned value
@@ -657,11 +658,13 @@ takes (`Equiv.TallocParent`): its steps, then the allocations
 (`sym_step_talloc`) against the port's library functions that allocate
 (`strndup_ok`, and `to_vec_u8` once `strndup` is gone), and at the leaves
 `Grown` and the allocated result (`alloc_leaf`) before tier 2's closers.
-Stepping stops on a leaf whose two sides have returned (`sym_running`). -/
+Stepping stops on a leaf whose two sides have returned (`sym_running`).
+A copy of the misc port's library functions is the original
+(`miscCopy`), which the lemmas name. -/
 syntax "equiv_alloc" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_alloc [$xs,*]) => `(tactic| (
-      tier2_intro [$xs,*, Equiv.strndup_ok, Equiv.strndup_body_ok]
+      tier2_intro [$xs,*, Equiv.strndup_ok, Equiv.strndup_body_ok, Equiv.miscCopy]
       all_goals try simp only [Equiv.to_vec_u8]
       repeat obj_region
       repeat' (sym_running; alloc_step)
