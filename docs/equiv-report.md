@@ -427,7 +427,14 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 4 |
 | not matched: no function of that name in the Aeneas output | 5 |
 
-The last round proved 2 more (30 before): `stream_get_size` and
+This round proved 2 more (32 before): the `get_size` of
+`stream_slice.c` and `stream_aes_ctr.c`, by induction over the chain of
+streams that wrap one another, which also frees `stream_get_size` of
+their contracts ("A stream that wraps another"). Every other theorem
+ends as before, and each of the 38 open ones has its reason below.
+STREAM-RUN
+
+The round before proved 2 more (30 before): `stream_get_size` and
 `stream_file.c`'s `get_size` ("Calls through a function pointer",
 "Locals handed to the world"). The search of 72 took 59 minutes from an
 empty cache with one Lean process.
@@ -481,9 +488,11 @@ tier), and, with
 a contract with the outside world each, the `seek`, `write_buffer`,
 `s_close` and `get_size` of `stream_file.c` and the `seek`, `get_size`
 and `close_f` of `stream_lavf.c` (struct tier), and the dispatcher
-`stream_get_size`, through the theorems of the `get_size` its backends
-run (struct tier, "Calls through a function pointer"). Every proof has
-only Lean's three axioms.
+`stream_get_size` and the `get_size` of `stream_slice.c` and
+`stream_aes_ctr.c`, by induction over the chain of streams that wrap one
+another, through the theorems of the `get_size` the other backends run
+(chain tier, "Calls through a function pointer", "A stream that wraps
+another"). Every proof has only Lean's three axioms.
 
 **Why each open theorem is open.** Each of the 38 open theorems is in
 one row below. Most of them are false as stated: the C call can make a
@@ -1425,9 +1434,9 @@ try at the struct tier, with Lean's three axioms only:
 | `stream_lavf.c`'s `get_size` | proved (41k) | `avioSize` |
 | `stream_lavf.c`'s `close_f` | proved (40k) | `avioClose` |
 | `stream_file.c`'s `get_size` | proved (1.6M) | `fstat` |
-| `stream_get_size` | proved (2.7M) | `fstat` and `avioSize`; the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` as their own theorems state |
+| `stream_get_size` | proved (2.7M; now at the chain tier, "A stream that wraps another") | `fstat` and `avioSize` |
 | `stream_lavf.c`'s `fill_buffer` | open | `avioReadPartial` |
-| the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | open | `fstat` and `avioSize`; the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` as their own theorems state |
+| the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | proved now, at the chain tier | `fstat` and `avioSize` |
 | `check_stream_network` | open | `fstatfs` |
 | `stream_file.c`'s `fill_buffer` | open | `fstat`, `read`, `poll`, `cancelGetFd`, `cancelWait`, `msg` |
 | 22 more of `stream.c` and the wrapping backends (the table "Contracts each theorem assumes" above) | open | those of the callees they reach |
@@ -1448,15 +1457,16 @@ memory after the call, and the C call wrote no byte outside the struct's
 224. Where the C is undefined, nothing is claimed; where it stops, the
 port fails.
 
-What stopped the 10 open before the last change, by what they need. Two
-are proved now (`stream_file.c`'s `get_size`, `stream_get_size`):
+What stopped the 10 open before the last change, by what they need. Four
+are proved now (`stream_file.c`'s `get_size`, `stream_get_size`, and the
+`get_size` of `stream_aes_ctr.c` and `stream_slice.c`):
 
 | Theorems | What stops them |
 | --- | --- |
 | `stream_file.c`'s `get_size` | Proved now. It was a call that writes into a local: the C side's `struct stat` is a local (`Mem.alloca`, then `Mem.undefine`), and `fstat` writes into it. `Equiv/Locals.lean` has the steps ("Locals handed to the world") |
 | `stream_lavf.c`'s `fill_buffer` | A call that writes into the caller's buffer: `avio_read_partial` writes into `buffer`, so the stream's reads must be carried across `UnchangedIn`, with the buffer apart from the stream (`Apart_stream`). `local_carry` takes only a call that writes in blocks made after the caller's. Without that carry the tier runs out of heartbeats (4M, 231 s) |
 | `stream_get_size`, `stream_read_unbuffered`, `stream_write_buffer` | Calls through a function pointer. The cases that get their definitions read the backend's state through `priv`, and these theorems took no backend predicate, and the struct tier had no step for a callee's theorem. Both are in now (`Backends_stream_<member>`, `callee_call`: "Calls through a function pointer"), and `stream_get_size` is proved. `stream_write_buffer` calls `s->write_buffer` in a loop, which the struct tier has no rule for (goals left, 212 s). `stream_read_unbuffered`'s `mp_cancel_test` needs `names` for `stream->cancel`, which no relation gives; it runs out of heartbeats first (372 s) |
-| the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | They read their inner stream from their record (`p->inner`), which no relation covers (`Rel_priv_stream_slice` leaves `inner` out; `stream_aes_ctr.c`'s record has no relation), and call `stream_get_size` on it, in a cycle with the dispatcher |
+| the `get_size` of `stream_aes_ctr.c` and `stream_slice.c` | Proved now. They read their inner stream from their record (`p->inner`), which no relation covered (`Rel_priv_stream_slice` leaves `inner` out; `stream_aes_ctr.c`'s record has no relation), and call `stream_get_size` on it, in a cycle with the dispatcher. The chain relates the inner stream, and one induction over it closes the cycle ("A stream that wraps another") |
 | `stream_cb.c`'s `fill_buffer`, `seek` and `get_size` | They call the client's callbacks through pointers the C model does not know: `unsupported`, which agrees with nothing. Achates now resolves such a call only over functions of a compatible C type, and `size_fn` has none, so the call is `unsupported` at once. A contract cannot help: the call is not a call of an external callee |
 
 Of the 24 new ones, `check_stream_network` reaches its loop,
