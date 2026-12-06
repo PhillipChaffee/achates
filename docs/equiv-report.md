@@ -21,9 +21,13 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 44 of 51 proved
+## Status now: 45 of 52 proved
 
-The last round added a template and a tier for a C function that takes a
+This round added a template for an integer through a pointer, which
+proves `splitmix64`, and wrote down why each other function with no
+template has none ("Shapes with no template, and why", below).
+
+The round before added a template and a tier for a C function that takes a
 talloc parent ("Allocation under a talloc parent", below). That made 3
 more theorems. `bstrdup0` and `bstrto0` are proved at the new tier.
 `ms_bom_guess` is generated because its result, a pointer to a static
@@ -124,6 +128,180 @@ call a callee that has neither a definition nor a contract (`memrchr`,
 each. 36 is the number generated in that run, not the number of
 functions in `misc/` (43 now: the `stream/` section). Notes for whoever
 continues are in `docs/equiv-handoff.md`.
+
+## Shapes with no template, and why
+
+This round took each function of `misc/` and `stream/` whose status was
+"no template yet" (40 in `misc/`, 12 in `stream/`). One template is new:
+an integer through a pointer. It makes `splitmix64` a theorem, proved at
+the struct tier in 2.6 seconds, so `misc/` has 45 of 52 proved. Every
+other function of these groups still has no theorem. The reasons below
+come from the C source and the port, read for this section.
+
+### An integer through a pointer
+
+`uint64_t *x`, where the port takes the `u64` and returns it with its
+result (`src/equiv/byref.rs`). Before the call `x` points to the integer
+(`FieldIs m x 0 U64 ⟨v_x.bv⟩`). After it, the call wrote nothing but
+those 8 bytes, and they hold what the port returns
+(`UnchangedIn m m' [(x, 8)]`, `FieldIs m' x 0 U64 ⟨y.2.bv⟩`). The struct
+tier proves it as it proves a struct given back: the integer is a member
+at offset 0. What the pointer points to must not be `const`, and its
+width must be the port's. If the port does not return the integer, the
+generator stops with "output through a pointer: the port does not give
+`x` back": a statement would then lose the C side's write.
+
+### A `bstr` through a pointer
+
+`bstr_eatstart`, `bstr_eatend`, `bstr_eatstart0` (in `misc/` and in
+`stream/`), `bstr_decode_partial_utf8` and `mp_split_proto` change a
+`struct bstr` in place. The port takes the slice and returns the new one.
+The statement can be written: `s` holds a view of `s_s` before the call
+(`BstrField m s 0 s_s.val`), and of what the port returns after it, and
+the bytes are apart from the `bstr` itself and from any `bstr` passed by
+value. That template was written and run (bstr_eatend: unsolved goals
+after 16.9 seconds; bstr_eatstart: unsolved goals after 3.06M heartbeats,
+177 seconds). No tier proves these theorems:
+
+* `bstr_eatstart`, `bstr_eatend` and `bstr_eatstart0` call a `bstr`
+  function by value (`bstr_startswith`, `bstr_endswith`, `bstr_cut`,
+  `bstr0`). The struct tier unfolds the callee, which copies its
+  arguments into locals. The tier then needs a step for a copy of a copy,
+  `memcmp` at an offset into the bytes, and closers that do not unfold a
+  memory where the callee ends two locals in one step. With the step for
+  the copy, the closers ran out of heartbeats there.
+* `bstr_decode_partial_utf8` loops over the bytes of a sequence.
+  `mp_split_proto` calls `mp_is_url` and `bstr_split_tok`, which loop.
+  The struct tier takes no loop.
+
+So the template is not in the generator: each open theorem would cost
+up to three minutes per search and prove nothing. What would close the
+first three is the struct tier taking a proved callee's theorem as a step
+instead of unfolding the callee (`bstr_endswith` and the others are
+proved).
+
+### A `bstr` the C side only writes
+
+`bstr_split`, `bstr_splitchar`, `bstr_split_tok`, `bstr_split_utf8`,
+`bstr_decode_utf8` and `stream/`'s `bstr_getline` take `struct bstr *rest`
+(or two of them) and only write it. The port returns the rest as one more
+slice, so the parameter lists differ. A template would take the pointer
+as 16 writable bytes and relate the slice returned to what they hold
+after the call. It does not fit all six:
+
+* `bstr_decode_utf8` writes `*out_next` only when its result is not
+  negative, and `bstr_split_utf8` only when the code is not negative. The
+  port returns a slice on every path. On a failure the C side leaves the
+  16 bytes as they were, so "they hold the slice returned" is false. A
+  template would have to know where the C side writes.
+* The others call `bstrcspn`, `bstrchr` or `bstr_find`, which loop. The
+  struct tier cannot unfold them; the same callee step as above would
+  serve.
+* The C side tests `rest` for NULL. A theorem that takes 16 writable
+  bytes says nothing of a NULL `rest`.
+
+### Cursors and lists of strings
+
+* `eat_c`, `eat_ws`, `json_skip_whitespace` and `read_id` take
+  `char **src`, a cursor into a C string. The port takes the whole
+  string and an offset (`src: &[u8], pos: &mut usize`), so the parameter
+  lists differ. The C side has no pointer to the start, so a relation
+  would say "`*src` points `pos` bytes into the string". Only `eat_c` has
+  no loop; `read_id` also builds an `mpv_node`.
+* `stream/`'s `parse_line` takes such a cursor and `char *cols[7]`,
+  pointers into the line, which the port has as seven offsets. It has
+  nested loops.
+* `bstr_find_in_list0`, `bstr_in_list0` and `mp_match_lang` take
+  `char **list`, an array of C strings that ends with NULL, against
+  `&[Vec<u8>]`. No relation takes an array of pointers, and each
+  function loops over it. `mp_match_lang` also allocates (`talloc_new`,
+  `MP_TARRAY_APPEND`).
+* `term_disp_width` writes `*cut_pos`, a pointer into the bytes, which
+  the port returns as an offset. It loops, and calls `bstr_eatstart0` and
+  `bstr_decode_partial_utf8` through pointers to its `bstr`.
+
+### `mpv_node` (13 functions of `node.c`)
+
+`node.MpvNode` is not opaque and has no floats: the port holds a
+`double` as its bits (`u64`), and compares them as the C compares
+doubles (`double_eq`). The status says "no fields" because the struct
+relations (`src/equiv/structs.rs`) relate a C struct to a Lean
+`structure`, member by member, and `node.MpvNode` is an `inductive`: the
+Rust enum, one constructor per format. The C `struct mpv_node` is a
+tagged union: `format` says which member of `u` holds the value. Lists
+are `struct mpv_node_list` (a count, an array of nodes, an array of
+keys) behind a pointer, and a list holds nodes, so the type is
+recursive. A relation would have to follow the tag and recurse through
+the lists.
+
+A port change does not remove that work. A Rust struct with a tag and
+one field per member would give `structs.rs` fields, but the members of
+a C union share one offset, so they cannot be related member by member,
+and the lists would still hold nodes. Beyond the relation:
+
+* `node_init`, `node_array_add`, `node_map_add`, `node_map_badd` and the
+  five `node_map_add_*` functions allocate (`talloc_zero`,
+  `MP_TARRAY_GROW`, `bstrdup0`).
+* `node_map_get` and `node_map_bget` loop over the keys of a map.
+* `equal_mpv_value` and `equal_mpv_node` call each other and loop over
+  lists. `equal_mpv_value` takes `const void *`, whose type its `format`
+  argument gives.
+
+None of this is one template.
+
+### `mp_rand_state`
+
+`mp_rand_next` has no loop: it reads and writes `s->v[0..3]` and calls
+`rotl_u64`, which is proved. Its theorem needs a struct relation for an
+array member: `uint64_t v[4]` against `Array U64 4`, four `FieldIs` at
+offsets 0, 8, 16 and 24. `structs.rs` relates no array member yet
+("no member relates: `v`"), and the struct tier has no steps for the
+port's `Array.index_usize` and `Array.update`. `mp_rand_in_range32` also
+loops (`do ... while`) around `mp_rand_next`.
+
+### Allocation and growth
+
+* `bstr_xappend` grows `s->start` with `talloc_realloc_size` in
+  `resize_append`, which reads `talloc_get_size`. The port appends to a
+  `Vec<u8>`. Neither call has a contract, and C's buffer size has no
+  Rust value. `resize_append` is an `assert` in the port: it takes only
+  the count. `add_indent` appends in a loop.
+* `bstr_decode_hex` allocates its output, writes it through
+  `struct bstr *out` only on success, and loops. The port returns
+  `Option<Vec<u8>>`.
+* `stream/`'s `mp_icy_new` returns a struct allocated with
+  `talloc_zero(ta_parent, ..)`; the port returns the struct by value.
+  `mp_url_escape` allocates its result, loops, and takes `ok`, which may
+  be NULL (`Option<&[u8]>`). `stream_read_complete` grows a buffer with
+  `talloc_realloc_size` in a loop and returns `(bstr){NULL, 0}` on
+  failure, where the port returns `None`.
+
+### Other shapes
+
+* `bstr_lower` takes its `bstr` by value and writes the bytes it points
+  to. The port takes `&mut [u8]`. The generator sees no writable
+  pointer, so the slice the port returns has no parameter to go back to.
+  It loops, and the loop templates do not write.
+* `lang_compare` is a `bsearch` comparator: `const void *lang` points
+  into the static table `langmap`, which the port passes as an index.
+  `stream/`'s `interrupt_cb` takes `void *ctx`, a `struct stream *`, and
+  calls `mp_cancel_test` through the outside world. No template casts a
+  `void *`.
+* `stream/`'s `match_proto` returns a pointer into `url`, or NULL. The
+  port returns `Option<usize>`, the offset. No result template relates
+  them.
+* `stream/`'s `free_stream` takes a stream that may be NULL, which the
+  port has as `Option<Stream>`. It calls `s->close` through a pointer and
+  `talloc_free`.
+* The two `open2` of `stream_concat.c` and `stream_memory.c` take
+  `const struct stream_open_args *`. The port takes `&mut StreamOpenArgs`
+  for every backend's `open2` (`stream_concat.c` moves the sub-streams
+  out of `special_arg`), so it returns the arguments, and the C side
+  cannot write them.
+* `stream_bstr_open2` stops at apartness: no predicate says that two
+  struct pointers, `s` given back and `args` read, are apart. After that
+  it allocates `priv` under the stream (`talloc_zero`) and calls
+  `ta_set_parent`, which has no contract.
 
 ## Allocation under a talloc parent
 
