@@ -1139,6 +1139,11 @@ after the others: none here. -/
 syntax "struct_step" : tactic
 macro_rules | `(tactic| struct_step) => `(tactic| fail "no further step")
 
+/-- A case split a later module gives the struct tier (with `macro_rules`),
+tried before it splits a `match`: none here. -/
+syntax "struct_case" : tactic
+macro_rules | `(tactic| struct_case) => `(tactic| fail "no case step")
+
 /-- A way to close a part of the relation at the end that a later module
 gives the struct tier (with `macro_rules`), tried after the others: none
 here. -/
@@ -1238,6 +1243,7 @@ macro_rules
         | proj_mk
         | c_jp_open
         | c_jp_close
+        | struct_case
         | (split_c <;> try (exfalso; clear_layout; clear_reads; first | (simp_all; done) | bv_close))
         | mem_if
         | (bstr_case <;> repeat region_obj1)

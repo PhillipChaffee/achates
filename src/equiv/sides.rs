@@ -2,6 +2,7 @@
 //! each C function: the Rust function the naming rule pairs it with, the
 //! statement a template gives, and the scripts it may be proved with.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -16,7 +17,9 @@ use super::search::{self, Args, CLoop, Reach};
 use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
-use super::{Options, Row, cache, calls, defs_of, lean_files, loops, sha256, walks};
+use super::{Options, Row, cache, calls, defs_of, dispatch, lean_files, loops, sha256, walks};
+
+mod pointers;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc
@@ -27,8 +30,12 @@ const LINKED_LOOP: &str = "not tried: the loop templates take no callee given it
 /// The module of the contracts with the port's outside world, and its
 /// file in the Lake directory. The theorems that take them import it; the
 /// others do not, so it is no part of every theorem's key.
-const HOST_MODULE: &str = "Equiv.Host";
-const HOST_MODULE_FILE: &str = "Equiv/Host.lean";
+const HOST_MODULE: (&str, &str) = ("Equiv.Host", "Equiv/Host.lean");
+
+/// The module of the steps for a local the C side hands to a callee of
+/// the world (`fstat (fd, &st)`), and its file. Only the theorems whose C
+/// side does so import it.
+const LOCALS_MODULE: (&str, &str) = ("Equiv.Locals", "Equiv/Locals.lean");
 
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
@@ -69,6 +76,11 @@ pub(super) struct Sides {
     structs: StructArgs,
     /// The relations made, in the order of their structs.
     relations: Vec<Relation>,
+    /// The members of the structs that hold pointers to backends'
+    /// functions.
+    dispatch: Vec<dispatch::Member>,
+    /// A callee's goal is being made for its caller's script.
+    in_callee: Cell<bool>,
     /// The selection's emitted C as theorems link it, and the first
     /// selection's, whose functions this one's may call.
     own: Library,
@@ -182,6 +194,8 @@ impl Sides {
                 .collect(),
             structs: StructArgs::new(),
             relations: Vec::new(),
+            dispatch: Vec::new(),
+            in_callee: Cell::new(false),
         };
         sides.relate(records, &crate::fsx::read_to_string(&opts.rust_lean)?);
         Ok(sides)
@@ -226,6 +240,7 @@ impl Sides {
             }
         }
         let addressed = addressed(&self.c_defs);
+        let targets = self.targets(&addressed);
         let port = Port {
             text,
             root: &self.project.r_root,
@@ -248,8 +263,23 @@ impl Sides {
                     own: rel.own.as_ref().map(|o| format!("{ns}.{o}")),
                     backends: BTreeMap::new(),
                 };
-                self.relations.push(rel);
+                self.relations.push(rel.clone());
                 let backends = backends(records, host, &rt, &port, &ns, &mut self.relations);
+                let target = |k: &str| targets.get(k).cloned();
+                for (m, text) in dispatch::members(&rel, &arg.rust, &backends, &ns, &target) {
+                    let name = short_name(&m.pred).to_owned();
+                    let maps = BTreeMap::new();
+                    let (apart, own, size) = (String::new(), None, 0);
+                    self.relations.push(Relation {
+                        name,
+                        apart,
+                        own,
+                        text,
+                        maps,
+                        size,
+                    });
+                    self.dispatch.push(m);
+                }
                 StructArg { backends, ..arg }
             });
             self.structs.insert((tag, rt), arg);
@@ -668,13 +698,28 @@ impl Sides {
         *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
     }
 
-    /// What the contracts with the port's outside world add to a goal:
-    /// their module, imported, and its text, in the theorem's sources.
-    fn add_host(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
-        let path = self.project.lake_dir.join(HOST_MODULE_FILE);
-        let text = crate::fsx::read_to_string(&path).unwrap_or_default();
-        imports.insert(HOST_MODULE.to_owned());
-        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    /// What the contracts with the port's outside world add to a goal
+    /// whose C side reaches `c_reach`: their module, and the one of the
+    /// steps for locals where a body it reaches hands a local to a callee
+    /// ([`world::hands_local`]), imported, and their text, in the
+    /// theorem's sources.
+    fn add_host(
+        &self,
+        c_reach: &BTreeSet<String>,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        let locals = c_reach
+            .iter()
+            .filter_map(|n| self.c_defs.get(n))
+            .any(|d| world::hands_local(&d.body));
+        let modules = [Some(HOST_MODULE), locals.then_some(LOCALS_MODULE)];
+        for (module, file) in modules.into_iter().flatten() {
+            let path = self.project.lake_dir.join(file);
+            let text = crate::fsx::read_to_string(&path).unwrap_or_default();
+            imports.insert(module.to_owned());
+            *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
     }
 
     /// The row of one `status.json` entry, and its goal if a template applies.
@@ -719,7 +764,7 @@ impl Sides {
             .get(&lean_name)
             .map_or_else(|| short_name(&lean_name).to_owned(), Clone::clone);
         let init = self.project.statics_init();
-        let st = match shape::statement(
+        let mut st = match shape::statement(
             &thm,
             c_def,
             proto,
@@ -734,6 +779,7 @@ impl Sides {
             }
             Ok(st) => st,
         };
+        self.require_backends(&mut st, c_def);
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
         row.contracts.clone_from(&linked.contracts);
@@ -795,7 +841,7 @@ impl Sides {
         };
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
-            self.add_host(&mut imports, &mut sources);
+            self.add_host(&c_reach, &mut imports, &mut sources);
         }
         let relations: Vec<String> = st
             .relations
@@ -806,6 +852,13 @@ impl Sides {
         if !relations.is_empty() {
             self.add_relations(&relations, &mut unfold, &mut imports, &mut sources);
         }
+        let steps = self.plan(c_def, rust, linked, &relations, &sources);
+        let prelude = steps.map(|p| {
+            unfold.retain(|n| !p.folded.contains(n));
+            imports.extend(p.imports);
+            sources = p.sources;
+            p.prelude
+        });
         let args = st.passed.iter().fold(String::new(), |mut a, (n, _)| {
             let _ = write!(a, " {n}");
             a
@@ -826,6 +879,7 @@ impl Sides {
             script,
             transport,
             imports: imports.into_iter().collect(),
+            prelude,
         };
         (goal, reach)
     }
@@ -868,11 +922,12 @@ impl Sides {
         let (Some(c_def), Some(proto), Some(r_def)) = found else {
             return Err("C definition or prototype not found".to_owned());
         };
-        let statics = self.reached(lean_name, &rust).reach.reads_statics;
+        let reached = self.reached(lean_name, &rust);
+        let statics = reached.reach.reads_statics;
         let init = self.project.statics_init();
         let adjacency = e.get("adjacency").and_then(Value::as_bool) == Some(true);
         let name = short_name(lean_name);
-        let st = shape::statement(
+        let mut st = shape::statement(
             name,
             c_def,
             proto,
@@ -882,6 +937,7 @@ impl Sides {
             &self.structs,
         )
         .map_err(|why| format!("no template yet: {why}"))?;
+        self.require_backends(&mut st, c_def);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {

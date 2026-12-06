@@ -38,6 +38,10 @@ pub(crate) struct Goal {
     /// Modules of other selections' proofs the scripts use, imported after
     /// the project's own.
     pub(crate) imports: Vec<String>,
+    /// Steps every tier's tactic starts with, one to the line: the
+    /// theorems of the callees a call through a function pointer reaches,
+    /// and the recursive definitions to unfold once (`dispatch`).
+    pub(crate) prelude: Option<String>,
 }
 
 /// A tier: a label for the report, the tactic it writes and its budget.
@@ -82,6 +86,10 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
         .replace("SCRIPT", &script.replace('\n', "\n  "))
         .replace("TRANSPORT", &transport.replace('\n', "\n  "))
         .replace("UNFOLD", &goal.unfold.join(", "));
+    let tac = match &goal.prelude {
+        Some(p) => format!("{}\n  {tac}", p.replace('\n', "\n  ")),
+        None => tac,
+    };
     let text = goal.text.replace("TACTIC", &tac);
     let lines: Vec<&str> = text.lines().collect();
     let mut callees = Vec::new();
@@ -529,6 +537,7 @@ mod tests {
             script: Some("first [UNFOLD]\n  second\nthird".into()),
             transport: None,
             imports: Vec::new(),
+            prelude: None,
         };
         let own = Tier {
             label: "loop".into(),
@@ -575,6 +584,7 @@ mod tests {
             script: Some(script),
             transport: None,
             imports: Vec::new(),
+            prelude: None,
         };
         let own = Tier {
             label: "loop".into(),
