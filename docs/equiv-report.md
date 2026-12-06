@@ -7,7 +7,7 @@ it without a person, and count.
 
 ```sh
 make equiv         # regenerate the statements, search, build (about 20 min from an empty cache, 20 s with nothing changed)
-make equiv-stream  # the same for mpv's stream/ into equiv/stream (about 3 min from an empty cache); run make equiv first
+make equiv-stream  # the same for mpv's stream/ into equiv/stream (64 min from an empty cache at --jobs 1); run make equiv first
 make equiv-build   # only check the committed proofs and their axioms (about 15 min when every module changed)
 ```
 
@@ -30,7 +30,19 @@ a loop rule in the allocation tier. `misc/` proves 4 more (50 of 60):
 `mp_charset_is_utf16`, all at the loop tier through their callees'
 theorems. `stream/` proves 2 more (34 of 72): `cookies.c`'s `col_dup`,
 by the loop rule and then the allocation tier's steps, and `bstrto0`, at
-the allocation tier. No hypothesis or contract was added.
+the allocation tier. No hypothesis or contract was added. No theorem
+proved before is lost. With one Lean process and an empty cache, the
+search of all 60 `misc/` theorems ran in 26 minutes and of all 72
+`stream/` theorems in 64 minutes.
+
+| Theorem | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `misc/` `bstr_case_startswith` | loop | 1,179,918 of 3M | 73 |
+| `misc/` `bstr_case_endswith` | loop | 1,088,015 of 3M | 66 |
+| `misc/` `mp_basename_bstr` | loop | 494,475 of 3M | 37 |
+| `misc/` `mp_charset_is_utf16` | loop | 1,384,305 of 3M | 132 |
+| `stream/` `col_dup` | loop | 63,103 of 3M | 6 |
+| `stream/` `bstrto0` | alloc | 14,773 of 4M | 3 |
 
 * **Locals.** `pop_frame` (`Equiv/CallSteps.lean`) shows the
   `Unchanged` at a function's end whatever number of locals
@@ -39,7 +51,10 @@ the allocation tier. No hypothesis or contract was added.
   stores into the locals. The proof takes off one kill, push or store at
   a time (`UnchangedBut` holds the locals still live). Before, the steps
   stopped at a third local, which `bstr_case_startswith` and
-  `bstr_case_endswith` have.
+  `bstr_case_endswith` have. Two more steps: C's `x + 1` on an `int` a
+  callee returned (`sadd_one`; `mp_basename_bstr` adds 1 to
+  `bstrrchr`'s result), and C's `-len` in `size_t` passed as an `int`
+  (`hcast_zero_sub_len`; `bstr_case_endswith`).
 * **A `bstr` made from a C string.** The theorem of a callee that
   returns a view of one of its C string arguments (`bstr0`) states it
   as a step for its callers (`PtrBlock`), as `SameBlock` does for `bstr`
@@ -511,20 +526,24 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
 | theorems generated | 72 |
-| proved | 32 |
+| proved | 34 |
 | open: the struct tier does not close it (below) | 1 |
 | open: it takes the outside world, and the struct tier has no step yet for what it does with it ("The outside world"; `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract) | 29 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
-| open: allocation, and the C side or a callee loops, which the allocation tier has no rule for (`col_dup`, `mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path`) | 5 |
-| open: allocation, and the tier stops at the port's own copy of `strndup` (`bstrto0`, "Allocation under a talloc parent") | 1 |
+| open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path`) | 4 |
 | no template yet: another shape (`bstr_eatstart0`, `bstr_getline`, `match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, `header_to_utf8`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_icy_new`, `mp_url_escape`, `stream_read_complete`) | 14 |
-| not generated: the C side is not emitted | 5 |
-| not generated: a callee has neither a definition nor a contract | 26 |
+| not generated: the C side is not emitted | 1 |
+| not generated: a callee has neither a definition nor a contract | 30 |
 | not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 4 |
 | not matched: no function of that name in the Aeneas output | 5 |
 
-The last round proved 2 more (30 before): `stream_get_size` and
+This round proved 2 more (32 before): `col_dup` at the loop tier and
+`bstrto0` at the allocation tier ("Allocation under a talloc parent").
+The search of 72 took 64 minutes from an empty cache with one Lean
+process.
+
+The round before proved 2 more (30 before): `stream_get_size` and
 `stream_file.c`'s `get_size` ("Calls through a function pointer",
 "Locals handed to the world"). The search of 72 took 59 minutes from an
 empty cache with one Lean process.
