@@ -115,6 +115,13 @@ that is compiled with clang, run, and compared with the Lean model
 - **A static initialiser that points at another object** was already a
   store of that object's address (`Statics.g_*`, `Statics.cl_*`); with
   outside objects as blocks, it is the same store (`Statics.x_*`).
+- **A constant condition in a static initialiser** is decided at compile
+  time, as C decides it: mpv's option macros check types with
+  `0 && (...)`, which as a branch left control flow in `Statics.init`
+  that the equiv tactics, which follow it store by store, could not step
+  over. Only `&&`, `||` and `?:` whose condition is an integer constant
+  are folded, and only in static initialisers; in a function the branch
+  stays.
 
 `pilot/misc` was byte for byte what it was before the bit-field and packed
 record changes. `make pilot-emit` now also emits `mp_log2` and
