@@ -285,15 +285,21 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `stream_resize_buffer` runs out of heartbeats; `stream_skip_bom`,
     `stream_seek_skip` and `stream_concat.c`'s `fill_buffer` still stop
     there.
-  - More libc contracts the port models: `memrchr` (8 in `misc/`),
-    `strtoll`. `strcasecmp` has one (`mp_charset_is_utf8` is proved);
+  - Libc contracts the port models: `memrchr`, `strtoll`, FFmpeg's
+    `av_log2` and the world's `getenv` have contracts now (report,
+    "The contract of `memrchr`" and after). Their callers mostly stop at
+    templates: the result shapes of `mp_basename` and
+    `bstr_sanitize_utf8_latin1`, `struct bstr *` outputs (`split_ext`,
+    `bstrtoll`, `read_str`, `header_to_utf8`), and `mp_dirname`,
+    `mp_strip_ext` and `mp_get_ext`, whose loops take callees no loop
+    template takes. `strcasecmp` has one (`mp_charset_is_utf8` is proved);
     `mp_charset_guess` still has no theorem: its C side calls `mp_msg`
     and takes a talloc parent and a log, which the port's function does
     not take.
   - `ta_xmemdup` is a runtime model and a step of the allocation tier
     (`stream/`'s `bstrdup` is proved with it). `stream_memory.c`'s
-    `open2` stops at output through a pointer. `stream_env.c`'s `open2`
-    still stops at `getenv`.
+    `open2` stops at output through a pointer, and so does
+    `stream_env.c`'s `open2` now that `getenv` has a contract.
   - `stream_create_instance` (blocks 11) is not emitted: it needs the
     `Ext` treatment for outside objects (`mp_null_log`'s value,
     `demux_conf`'s address) and `offsetof` in `stream_conf`'s static
