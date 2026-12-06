@@ -255,6 +255,76 @@ theorem canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Stat
       (rmpv_misc.language.canonicalize s_lang) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Language_c.canonicalize, Misc.Misc.Language_c.lang_compare, Misc.Statics.g_Misc_Language_c_langmap, Misc.Sys.Stdlib_bsearch_h.bsearch, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower, rmpv_misc.language.canonicalize, rmpv_misc.language.lang_compare, rmpv_misc.language.tables.LANGMAP]
 
+/- First error of loop:
+The main goal is
+  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)
+    (do
+      let p ←
+        do
+          let x ← Achates.SInt.add r_bstrrchr 1
+          StateT.run
+              (Misc.Misc.Bstr_c.bstr_splice fuel { bytes := path.bytes } x
+                (Achates.UInt.toS 32 (Achates.UInt.ofNat 64 (↑s_path).length)))
+              w✝
+      Except.ok
+          (p.1,
+-/
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstrrchr`, for the proof of `mp_basename_bstr`. -/
+theorem mp_basename_bstr.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrrchr fuel str c) m (rmpv_misc.bstr.bstrrchr s_str (Equiv.i32 c)) := by
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  bstr_cases h_str
+  ev_run [Misc.Misc.Bstr_c.bstrrchr, rmpv_misc.bstr.bstrrchr] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `mp_basename_bstr`. -/
+theorem mp_basename_bstr.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Path_utils_c.mp_basename_bstr` and `rmpv_misc.path_utils.mp_basename_bstr`. Shape: bstr arguments, bstr view result.
+Assumed, each a hypothesis `contract_..`:
+* `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing -/
+theorem mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Path_utils_c.mp_basename_bstr fuel path) m
+      (rmpv_misc.path_utils.mp_basename_bstr s_path) := by
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  have h_bstrrchr := @mp_basename_bstr.callee_bstrrchr
+  have h_bstr_splice := @mp_basename_bstr.callee_bstr_splice
+  bstr_cases h_path
+  ev_run [Misc.Misc.Path_utils_c.mp_basename_bstr, rmpv_misc.path_utils.mp_basename_bstr] 0
+  calls_run
+  contract_fuel
+
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  case h_1.isTrue
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  s_path : Aeneas.Std.Slice Aeneas.Std.U8
+  inst✝ : Misc.Ext.memrchr
+  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr
+  w✝² : ℕ
+  w✝¹ : ℤ
+  w✝ : Aeneas.Std.Slice Aeneas.Std.U8
+  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len
+  h_cut✝ :
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Path_utils_c.mp_dirname` and `rmpv_misc.path_utils.mp_dirname`. Shape: C string arguments, bstr view result.
+Assumed, each a hypothesis `contract_..`:
+* `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing -/
+theorem mp_dirname (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Path_utils_c.mp_dirname fuel path) m
+      (rmpv_misc.path_utils.mp_dirname s_path) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstrrchr, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Path_utils_c.mp_basename, Misc.Misc.Path_utils_c.mp_basename_bstr, Misc.Misc.Path_utils_c.mp_dirname, Misc.Statics.str_136, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstrrchr, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.DOT, rmpv_misc.path_utils.mp_basename, rmpv_misc.path_utils.mp_basename_bstr, rmpv_misc.path_utils.mp_dirname]
+
 /- First error of tier 3:
 unsolved goals
 m : Achates.Mem
@@ -276,5 +346,53 @@ theorem mp_path_strip_trailing_separator (m : Achates.Mem) (h_statics : Equiv.St
       (fun fuel => Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator fuel path) m
       (rmpv_misc.path_utils.mp_path_strip_trailing_separator s_path) := by
   equiv_tier3 [Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.MP_PATH_SEPARATORS, rmpv_misc.path_utils.mp_path_strip_trailing_separator]
+
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  path : Achates.Agg
+  s_path : Aeneas.Std.Slice Aeneas.Std.U8
+  inst✝ : Misc.Ext.memrchr
+  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr
+  left✝² : path.bytes.size = 16
+  w✝ : Achates.Ptr
+  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝
+  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)
+  right✝ : Region m w✝ ↑s_path
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Path_utils_c.mp_strip_ext` and `rmpv_misc.path_utils.mp_strip_ext`. Shape: bstr arguments, bstr view result.
+Assumed, each a hypothesis `contract_..`:
+* `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing -/
+theorem mp_strip_ext (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Path_utils_c.mp_strip_ext fuel path) m
+      (rmpv_misc.path_utils.mp_strip_ext s_path) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstrrchr, Misc.Misc.Bstr_c.bstrspn, Misc.Misc.Path_utils_c.mp_basename_bstr, Misc.Misc.Path_utils_c.mp_strip_ext, Misc.Misc.Path_utils_c.split_ext, Misc.Statics.str_136, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstrrchr, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.path_utils.mp_basename_bstr, rmpv_misc.path_utils.mp_strip_ext, rmpv_misc.path_utils.split_ext]
+
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  path : Achates.Agg
+  s_path : Aeneas.Std.Slice Aeneas.Std.U8
+  inst✝ : Misc.Ext.memrchr
+  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr
+  left✝² : path.bytes.size = 16
+  w✝ : Achates.Ptr
+  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝
+  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)
+  right✝ : Region m w✝ ↑s_path
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Path_utils_c.mp_get_ext` and `rmpv_misc.path_utils.mp_get_ext`. Shape: bstr arguments, bstr view result.
+Assumed, each a hypothesis `contract_..`:
+* `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing -/
+theorem mp_get_ext (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
+      (fun fuel => Misc.Misc.Path_utils_c.mp_get_ext fuel path) m
+      (rmpv_misc.path_utils.mp_get_ext s_path) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstrrchr, Misc.Misc.Bstr_c.bstrspn, Misc.Misc.Path_utils_c.mp_basename_bstr, Misc.Misc.Path_utils_c.mp_get_ext, Misc.Misc.Path_utils_c.split_ext, Misc.Statics.str_136, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstrrchr, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.path_utils.mp_basename_bstr, rmpv_misc.path_utils.mp_get_ext, rmpv_misc.path_utils.split_ext]
 
 end Equiv.Gen

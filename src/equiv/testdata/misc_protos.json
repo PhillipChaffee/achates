@@ -554,11 +554,51 @@
   },
   {
     "file": "common.c",
+    "function": "mp_append_escaped_string",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "ptr<struct bstr>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "common.c",
+    "function": "mp_append_escaped_string_noalloc",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "ptr<struct bstr>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "common.c",
+    "function": "mp_append_utf8_bstr",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "unsigned int:u32"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "common.c",
     "function": "mp_log2",
     "params": [
       "unsigned int:u32"
     ],
     "ret": "unsigned int:u32"
+  },
+  {
+    "file": "common.c",
+    "function": "mp_parse_escape",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "ptr<struct bstr>"
+    ],
+    "ret": "_Bool:u8"
   },
   {
     "file": "common.c",

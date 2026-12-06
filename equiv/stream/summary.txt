@@ -31,14 +31,15 @@ theorems that assume contracts about callees: 40
     1  no template yet: argument `ptr<struct stream>` ↔ `Option stream_h.Stream`
     1  no template yet: argument `ptr<void>` ↔ `stream_h.Stream`
     1  no template yet: no apartness yet for `s`
-    2  no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
+    3  no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
     1  no template yet: parameter lists differ: C has 2, Rust has 1
     1  no template yet: parameter lists differ: C has 2, Rust has 3
+    1  no template yet: parameter lists differ: C has 4, Rust has 3
     1  no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`
     1  no template yet: result `ptr<struct mp_icy>` ↔ `network.MpIcy`
     1  no template yet: result `struct bstr` ↔ `Option`
     4  not generated: a callee left a parameter has no contract
-   28  not generated: callees with neither a definition nor a contract
+   26  not generated: callees with neither a definition nor a contract
     5  not generated: the C side is not emitted
     5  not matched: no `..` in the Aeneas output
 proved at tier 0: 0
@@ -73,7 +74,7 @@ mp_icy_active -> rmpv_stream.network.mp_icy_active: generated, proved at struct,
 mp_icy_process -> rmpv_stream.network.mp_icy_process: not generated: callees with neither a definition nor a contract (bstr_xappend_asprintf)
 mp_icy_get_metadata -> rmpv_stream.network.mp_icy_get_metadata: not generated: callees with neither a definition nor a contract (mp_parse_icy_metadata)
 mp_parse_icy_metadata -> rmpv_stream.network.mp_parse_icy_metadata: not generated: the C side is not emitted
-header_to_utf8 -> rmpv_stream.network.header_to_utf8: not generated: callees with neither a definition nor a contract (mp_iconv_to_utf8)
+header_to_utf8 -> rmpv_stream.network.header_to_utf8: no template yet: parameter lists differ: C has 4, Rust has 3
 mp_parse_content_disposition -> rmpv_stream.network.mp_parse_content_disposition: not generated: the C side is not emitted
 bstr0 -> rmpv_stream.rmpv_misc.bstr.bstr0: generated, proved at transport, 1 try (transport)
 bstr_cut -> rmpv_stream.rmpv_misc.bstr.bstr_cut: generated, proved at transport, 1 try (transport)
@@ -186,7 +187,7 @@ bs_fill_buffer -> rmpv_stream.stream_bstr.bs_fill_buffer: generated, proved at s
 bs_seek -> rmpv_stream.stream_bstr.bs_seek: generated, proved at struct, 1 try (struct)
 bs_get_size -> rmpv_stream.stream_bstr.bs_get_size: generated, proved at struct, 1 try (struct)
 stream_bstr_open2 -> rmpv_stream.stream_bstr.stream_bstr_open2: no template yet: no apartness yet for `s` (`ptr<struct stream>`), given back, and `args` (`ptr<const struct stream_open_args>`)
-open2 -> rmpv_stream.stream_env.open2: not generated: callees with neither a definition nor a contract (getenv)
+open2 -> rmpv_stream.stream_env.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
 
 The contracts the theorems assume, in words:
 contract_Stream_Stream_aes_ctr_c_fill_buffer: `fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state

@@ -24,11 +24,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 247401,
-        "seconds": 18.9,
+        "seconds": 17.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp",
@@ -54,12 +54,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 526510,
-        "seconds": 30.4,
+        "heartbeats": 526578,
+        "seconds": 31.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrchr",
@@ -83,28 +83,40 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 37503,
-        "seconds": 4.6,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrrchr",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstrrchr",
-    "status": "not generated: callees with neither a definition nor a contract (memrchr)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and scalar arguments, scalar result",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 72251,
+        "seconds": 6.3,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -134,7 +146,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrspn",
@@ -159,11 +171,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 129451,
-        "seconds": 10.0,
+        "seconds": 10.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find",
@@ -189,12 +201,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 546382,
-        "seconds": 36.2,
+        "heartbeats": 546387,
+        "seconds": 36.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_lstrip",
@@ -217,12 +229,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 356260,
+        "heartbeats": 356261,
         "seconds": 23.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_strip",
@@ -245,12 +257,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 953704,
-        "seconds": 56.2,
+        "heartbeats": 953702,
+        "seconds": 58.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_split",
@@ -311,18 +323,18 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316739,
-        "seconds": 23.1,
+        "heartbeats": 316741,
+        "seconds": 22.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrtoll",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstrtoll",
-    "status": "not generated: callees with neither a definition nor a contract (strtoll)",
+    "status": "no template yet: parameter lists differ: C has 3, Rust has 2",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -396,12 +408,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 722681,
-        "seconds": 66.9,
+        "heartbeats": 722674,
+        "seconds": 69.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart",
@@ -502,11 +514,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 66281,
-        "seconds": 7.3,
+        "seconds": 7.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_partial_utf8",
@@ -584,17 +596,17 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 12131,
-        "seconds": 2.5,
+        "seconds": 2.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_sanitize_utf8_latin1",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_sanitize_utf8_latin1",
-    "status": "not generated: callees with neither a definition nor a contract (mp_append_utf8_bstr)",
+    "status": "no template yet: result `struct bstr` ↔ `Option (alloc.vec.Vec Std.U8)`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -719,12 +731,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 878110,
-        "seconds": 51.6,
+        "heartbeats": 878346,
+        "seconds": 53.0,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_case_endswith",
@@ -750,12 +762,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 760347,
-        "seconds": 45.3,
+        "heartbeats": 760353,
+        "seconds": 44.5,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "h_to_i",
@@ -777,11 +789,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37361,
-        "seconds": 5.1,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_decode_hex",
@@ -866,11 +878,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 6471,
-        "seconds": 2.4,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -893,12 +905,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196694,
-        "seconds": 15.8,
+        "heartbeats": 196697,
+        "seconds": 14.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith",
@@ -929,7 +941,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
@@ -955,12 +967,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82108,
+        "heartbeats": 82109,
         "seconds": 7.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -987,11 +999,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 30519,
-        "seconds": 4.1,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -1017,12 +1029,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 552664,
-        "seconds": 31.5,
+        "heartbeats": 552782,
+        "seconds": 31.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcmp0",
@@ -1049,11 +1061,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 324060,
-        "seconds": 21.6,
+        "seconds": 22.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -1082,11 +1094,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 6029,
-        "seconds": 2.5,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isspace",
@@ -1107,12 +1119,12 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 21839,
-        "seconds": 3.9,
+        "heartbeats": 21840,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_tolower",
@@ -1134,11 +1146,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 52811,
-        "seconds": 6.1,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isupper",
@@ -1160,11 +1172,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16637,
-        "seconds": 3.7,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_p",
@@ -1208,12 +1220,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 148114,
-        "seconds": 22.2,
+        "heartbeats": 148115,
+        "seconds": 22.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_is_utf16",
@@ -1239,12 +1251,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1017666,
-        "seconds": 73.1,
+        "heartbeats": 1017759,
+        "seconds": 72.2,
         "result": "script step failed: The main goal is"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ms_bom_guess",
@@ -1271,11 +1283,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4541,
-        "seconds": 2.1,
+        "seconds": 2.3,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_guess",
@@ -1301,7 +1313,7 @@
     "c": "mp_iconv_to_utf8",
     "file": "../.mpv/misc/charset_conv.c",
     "rust": "rmpv_misc.charset_conv.mp_iconv_to_utf8",
-    "status": "not generated: callees with neither a definition nor a contract (mp_append_utf8_bstr)",
+    "status": "no template yet: logger: the C side takes a `struct mp_log`, which the port drops",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1343,11 +1355,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 55234,
-        "seconds": 5.3,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdLookup",
@@ -1370,12 +1382,12 @@
       {
         "tier": 4,
         "budget": 8000000,
-        "heartbeats": 189115,
-        "seconds": 24.5,
+        "heartbeats": 189116,
+        "seconds": 25.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeJoins",
@@ -1399,11 +1411,11 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 7.7,
+        "seconds": 8.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdGraphemeDone",
@@ -1425,11 +1437,11 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 365,
-        "seconds": 2.0,
+        "seconds": 1.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ucdToCharacterWidth",
@@ -1451,11 +1463,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 726,
-        "seconds": 2.2,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "is_valid_partial_sequence",
@@ -1478,12 +1490,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130762,
-        "seconds": 9.5,
+        "heartbeats": 130763,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "term_disp_width",
@@ -2104,11 +2116,14 @@
     "c": "read_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_str",
-    "status": "not generated: callees with neither a definition nor a contract (mp_append_escaped_string)",
+    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
     "shape": null,
     "preconditions": [],
-    "assumptions": [],
-    "adjacency": false,
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": true,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
@@ -2130,7 +2145,7 @@
       "cmp-byte-difference",
       "talloc-model"
     ],
-    "adjacency": false,
+    "adjacency": true,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
@@ -2152,7 +2167,7 @@
       "cmp-byte-difference",
       "talloc-model"
     ],
-    "adjacency": false,
+    "adjacency": true,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
@@ -2308,11 +2323,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37232,
-        "seconds": 5.0,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isalpha",
@@ -2334,11 +2349,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 27275,
-        "seconds": 4.9,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_isdigit",
@@ -2360,11 +2375,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16798,
-        "seconds": 3.5,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_islower",
@@ -2386,11 +2401,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16348,
-        "seconds": 3.2,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "lang_compare",
@@ -2436,12 +2451,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 76018,
-        "seconds": 5.6,
+        "heartbeats": 76030,
+        "seconds": 5.3,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_match_lang",
@@ -2469,7 +2484,7 @@
     "c": "mp_guess_lang_from_filename",
     "file": "../.mpv/misc/language.c",
     "rust": "rmpv_misc.language.mp_guess_lang_from_filename",
-    "status": "not generated: callees with neither a definition nor a contract (memrchr)",
+    "status": "no template yet: parameter lists differ: C has 3, Rust has 1",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -2524,11 +2539,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1673255,
-        "seconds": 85.7,
+        "seconds": 88.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_init",
@@ -2823,12 +2838,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154447,
-        "seconds": 57.5,
+        "heartbeats": 1154448,
+        "seconds": 59.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -2854,12 +2869,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 853894,
-        "seconds": 46.7,
+        "heartbeats": 853897,
+        "seconds": 48.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
@@ -2893,31 +2908,43 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_basename_bstr",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_basename_bstr",
-    "status": "not generated: callees with neither a definition nor a contract (memrchr)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr arguments, bstr view result",
+    "preconditions": [
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)\n    (do\n      let p ←\n        do\n          let x ← Achates.SInt.add r_bstrrchr 1\n          StateT.run\n              (Misc.Misc.Bstr_c.bstr_splice fuel { bytes := path.bytes } x\n                (Achates.UInt.toS 32 (Achates.UInt.ofNat 64 (↑s_path).length)))\n              w✝\n      Except.ok\n          (p.1,\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2199434,
+        "seconds": 89.6,
+        "result": "script step failed: The main goal is"
+      }
+    ],
     "cached": false
   },
   {
     "c": "mp_basename",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_basename",
-    "status": "not generated: callees with neither a definition nor a contract (memrchr)",
+    "status": "no template yet: result `ptr<const char:i8>` ↔ `Slice Std.U8`",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -2935,18 +2962,31 @@
     "c": "mp_dirname",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_dirname",
-    "status": "not generated: callees with neither a definition nor a contract (memrchr)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string arguments, bstr view result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`path` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_path` and then a NUL"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "memory: static tables against Aeneas constants",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case h_1.isTrue\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 375788,
+        "seconds": 17.2,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -2972,17 +3012,17 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 31573,
-        "seconds": 5.6,
+        "seconds": 5.8,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "split_ext",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.split_ext",
-    "status": "not generated: callees with neither a definition nor a contract (memrchr)",
+    "status": "no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -3000,36 +3040,62 @@
     "c": "mp_strip_ext",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_strip_ext",
-    "status": "not generated: callees with neither a definition nor a contract (memrchr)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr arguments, bstr view result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n  right✝ : Region m w✝ ↑s_path\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 289832,
+        "seconds": 15.9,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
     "c": "mp_get_ext",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_get_ext",
-    "status": "not generated: callees with neither a definition nor a contract (memrchr)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr arguments, bstr view result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n  right✝ : Region m w✝ ↑s_path\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 565205,
+        "seconds": 26.4,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -3055,11 +3121,11 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 85672,
-        "seconds": 14.7,
+        "seconds": 16.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_join_bstr",
@@ -3206,12 +3272,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1826380,
-        "seconds": 159.1,
+        "heartbeats": 1826375,
+        "seconds": 150.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_split_proto",
@@ -3278,12 +3344,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 563293,
-        "seconds": 35.9,
+        "heartbeats": 563294,
+        "seconds": 36.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "rotl_u64",
@@ -3305,11 +3371,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 39872,
-        "seconds": 4.3,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "splitmix64",
@@ -3333,7 +3399,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 11066,
-        "seconds": 2.6,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -3887,6 +3953,90 @@
     "cached": false
   },
   {
+    "c": "mp_append_utf8_bstr",
+    "file": "../.mpv/common/common.c",
+    "rust": "rmpv_misc.common.mp_append_utf8_bstr",
+    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "mp_parse_escape",
+    "file": "../.mpv/common/common.c",
+    "rust": "rmpv_misc.common.mp_parse_escape",
+    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "mp_append_escaped_string_noalloc",
+    "file": "../.mpv/common/common.c",
+    "rust": null,
+    "status": "not matched: no `rmpv_misc.common.mp_append_escaped_string_noalloc` in the Aeneas output",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "mp_append_escaped_string",
+    "file": "../.mpv/common/common.c",
+    "rust": "rmpv_misc.common.mp_append_escaped_string",
+    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": true,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
     "c": "mp_log2",
     "file": "../.mpv/common/common.c",
     "rust": "rmpv_misc.common.mp_log2",
@@ -3906,11 +4056,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 19373,
-        "seconds": 3.5,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_round_next_power_of_2",
@@ -3931,11 +4081,11 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 615018,
-        "seconds": 33.8,
+        "heartbeats": 615017,
+        "seconds": 34.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   }
 ]
