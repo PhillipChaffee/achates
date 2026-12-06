@@ -225,11 +225,12 @@ def etaGoal (g : MVarId) : MetaM MVarId := g.withContext do
     g ← g.replaceTargetEq res.eNew res.eqProof
   return g
 
-/-- A field of a variable, of an enum (constructors without fields), that a `match` in
-the goal takes apart. -/
+/-- A field of a variable, of an enum (constructors without fields), that a `match` of
+the C side of the goal (`Agree R c r`) takes apart. -/
 def enumDiscr? (goal : Expr) : MetaM (Option Expr) := do
+  unless goal.isAppOfArity ``Equiv.Agree 5 do return none
   let r ← IO.mkRef (#[] : Array Expr)
-  goal.forEach fun e => do
+  (goal.getArg! 3).forEach fun e => do
     if e.isApp && !e.hasLooseBVars && e.getAppFn.isConst then r.modify (·.push e)
   for e in ← r.get do
     let some app ← matchMatcherApp? e | continue

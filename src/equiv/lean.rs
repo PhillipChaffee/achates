@@ -255,10 +255,24 @@ pub(crate) fn reach(
     name: &str,
     prefixes: &[&str],
 ) -> BTreeSet<String> {
+    reach_until(defs, name, prefixes, &|_| false)
+}
+
+/// [`reach`], but through no definition `stop` holds of other than `name`
+/// itself: those are reached, and what only they reach is not.
+pub(crate) fn reach_until(
+    defs: &BTreeMap<String, Def>,
+    name: &str,
+    prefixes: &[&str],
+    stop: &dyn Fn(&str) -> bool,
+) -> BTreeSet<String> {
     let mut seen = BTreeSet::new();
     let mut todo = vec![name.to_owned()];
     while let Some(n) = todo.pop() {
         if !seen.insert(n.clone()) {
+            continue;
+        }
+        if n != name && stop(&n) {
             continue;
         }
         let Some(d) = defs.get(&n) else { continue };
@@ -372,6 +386,23 @@ mod tests {
             .collect();
         let r = reach(&map, "Misc.Misc.Ctype_h.mp_tolower", &[]);
         assert!(r.contains("Misc.Misc.Ctype_h.mp_isupper"));
+    }
+
+    #[test]
+    fn a_stop_is_reached_and_what_only_it_reaches_is_not() {
+        let text = "namespace C\n\ndef c (fuel : Nat) : M I32 := do\n  return 0\n\n\
+            def b (fuel : Nat) : M I32 := do\n  C.c fuel\n\n\
+            def a (fuel : Nat) : M I32 := do\n  C.b fuel\n\nend C\n";
+        let map: BTreeMap<String, Def> = parse(text)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect();
+        let stop = |n: &str| n == "C.b";
+        let names = |r: BTreeSet<String>| r.into_iter().collect::<Vec<_>>();
+        assert_eq!(names(reach_until(&map, "C.a", &[], &stop)), ["C.a", "C.b"]);
+        // The start itself is walked through even where it is a stop.
+        assert_eq!(names(reach_until(&map, "C.b", &[], &stop)), ["C.b", "C.c"]);
+        assert_eq!(reach(&map, "C.a", &[]).len(), 3);
     }
 
     #[test]
