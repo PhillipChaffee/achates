@@ -112,7 +112,7 @@ def fill_buffer [Ext.fstat] [Ext.mp_cancel_get_fd] [Ext.mp_cancel_wait] [Ext.mp_
         if t28 then
           let t29 : Ptr ← Ptr.add s_v 1 152
           let t30 : Ptr ← Mem.load Ptr t29
-          Ext.mp_msg.call t30 (2 : I32) Statics.str_223 []
+          Ext.mp_msg.call t30 (2 : I32) Statics.str_231 []
           let t31 : Ptr ← Ptr.add p_1 1 7
           let t32 : Bool := ((1 : I32) != 0)
           Mem.store t31 t32
@@ -196,7 +196,7 @@ def mp_file_url_to_filename [Ext.bstrcasecmp] [Ext.mp_split_proto] (fuel : Nat) 
     let t2 : Agg ← Ext.mp_split_proto.call t1 url_p
     Mem.storeAgg proto_1 t2 8
     let t3 : Agg ← Mem.loadAgg proto_1 16 8
-    let t4 : I32 ← Misc.Bstr_h.bstrcasecmp0 fuel t3 Statics.str_55
+    let t4 : I32 ← Misc.Bstr_h.bstrcasecmp0 fuel t3 Statics.str_60
     if (t4 != (0 : I32)) then
       return Ptr.null
     let t5 : Agg ← Mem.loadAgg url_p 16 8
@@ -282,7 +282,7 @@ def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] 
     let mut stream_v : Ptr := stream
     let mut args_v : Ptr := args
     let t1 : Ptr ← Talloc.ta_alloc_size stream_v (24 : U64)
-    let t2 : Ptr ← Talloc.ta_dbg_set_loc t1 Statics.str_224
+    let t2 : Ptr ← Talloc.ta_dbg_set_loc t1 Statics.str_232
     let t3 : Ptr ← Ta.Ta_h.ta_oom_p fuel t2
     let mut p_1 : Ptr := t3
     Mem.undefine cl4 24
@@ -318,7 +318,7 @@ def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] 
     let t22 : Ptr ← Ptr.add stream_v 1 96
     let t23 : Ptr ← Mem.load Ptr t22
     let mut filename_5 : Ptr := t23
-    let mut url_6 : Ptr := Statics.str_57
+    let mut url_6 : Ptr := Statics.str_62
     if (!strict_fs_2) then
       let t24 : Ptr ← Ptr.add stream_v 1 88
       let t25 : Ptr ← Mem.load Ptr t24
@@ -332,16 +332,16 @@ def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] 
       let t29 : Ptr ← Ptr.add stream_v 1 88
       let t30 : Ptr ← Mem.load Ptr t29
       url_6 := t30
-    let t31 : I32 ← Libc.strncmp url_6 Statics.str_225 (SInt.toU 64 (10 : I32))
+    let t31 : I32 ← Libc.strncmp url_6 Statics.str_233 (SInt.toU 64 (10 : I32))
     let mut is_fdclose_8 : Bool := ((SInt.ofBool 32 (t31 == (0 : I32))) != 0)
-    let t32 : I32 ← Libc.strncmp url_6 Statics.str_226 (SInt.toU 64 (5 : I32))
+    let t32 : I32 ← Libc.strncmp url_6 Statics.str_234 (SInt.toU 64 (5 : I32))
     if ((t32 == (0 : I32)) || ((SInt.ofBool 32 is_fdclose_8) != 0)) then
       let t33 : Ptr ← Ptr.add stream_v 1 144
       let t34 : Bool := ((0 : I32) != 0)
       let t35 : Nat ← Mem.storeBits t33 4 1 (if t34 then 1 else 0)
       let t36 : Ptr ← Ptr.add stream_v 1 88
       let t37 : Ptr ← Mem.load Ptr t36
-      let t38 : Ptr ← Ext.strstr.call t37 Statics.str_149
+      let t38 : Ptr ← Ext.strstr.call t37 Statics.str_156
       let t39 : Ptr ← Ptr.add t38 1 (SInt.toInt (3 : I32))
       let mut begin_9 : Ptr := t39
       Mem.store v_end_10 Ptr.null
@@ -365,7 +365,7 @@ def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] 
         let t51 : Ptr ← Mem.load Ptr t50
         let t52 : Ptr ← Ptr.add stream_v 1 88
         let t53 : Ptr ← Mem.load Ptr t52
-        Ext.mp_msg.call t51 (1 : I32) Statics.str_227 [(VArg.ptr "char" t53)]
+        Ext.mp_msg.call t51 (1 : I32) Statics.str_235 [(VArg.ptr "char" t53)]
         return (0 : I32)
       let t54 : I32 ← Mem.load I32 p_1
       let t55 : I32 ← Ext.fcntl.call t54 (1 : I32) []
@@ -373,7 +373,7 @@ def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] 
         let t56 : Ptr ← Ptr.add stream_v 1 152
         let t57 : Ptr ← Mem.load Ptr t56
         let t58 : I32 ← Mem.load I32 p_1
-        Ext.mp_msg.call t57 (1 : I32) Statics.str_228 [(VArg.sint "int" t58)]
+        Ext.mp_msg.call t57 (1 : I32) Statics.str_236 [(VArg.sint "int" t58)]
         return (0 : I32)
       if is_fdclose_8 then
         let t59 : Ptr ← Ptr.add p_1 1 4
@@ -382,7 +382,7 @@ def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] 
     else
       let mut t62 : Bool := false
       if (!strict_fs_2) then
-        let t61 : I32 ← Libc.strcmp filename_5 Statics.str_229
+        let t61 : I32 ← Libc.strcmp filename_5 Statics.str_237
         t62 := (!(t61 != 0))
       if t62 then
         let t63 : Ptr ← Ptr.add stream_v 1 144
@@ -391,20 +391,20 @@ def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] 
         if (!write_3) then
           let t66 : Ptr ← Ptr.add stream_v 1 152
           let t67 : Ptr ← Mem.load Ptr t66
-          Ext.mp_msg.call t67 (3 : I32) Statics.str_230 []
+          Ext.mp_msg.call t67 (3 : I32) Statics.str_238 []
           let t68 : I32 := (0 : I32)
           Mem.store p_1 t68
         else
           let t69 : Ptr ← Ptr.add stream_v 1 152
           let t70 : Ptr ← Mem.load Ptr t69
-          Ext.mp_msg.call t70 (3 : I32) Statics.str_231 []
+          Ext.mp_msg.call t70 (3 : I32) Statics.str_239 []
           let t71 : I32 := (1 : I32)
           Mem.store p_1 t71
       else
         let t72 : Ptr ← Ptr.add stream_v 1 88
         let t73 : Ptr ← Mem.load Ptr t72
         let t74 : Agg ← Misc.Bstr_h.bstr0 fuel t73
-        let t75 : Bool ← Misc.Bstr_h.bstr_startswith0 fuel t74 Statics.str_232
+        let t75 : Bool ← Misc.Bstr_h.bstr_startswith0 fuel t74 Statics.str_240
         if t75 then
           let t76 : Ptr ← Ptr.add p_1 1 7
           let t77 : Bool := ((1 : I32) != 0)
@@ -434,7 +434,7 @@ def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] 
           let t92 : Ptr ← Ext.«__errno_location».call
           let t93 : I32 ← Mem.load I32 t92
           let t94 : Ptr ← Ext.mp_strerror_buf.call cl90 (SInt.toU 64 (80 : I32)) t93
-          Ext.mp_msg.call t89 (1 : I32) Statics.str_233 [(VArg.ptr "char" filename_5), (VArg.ptr "char" t94)]
+          Ext.mp_msg.call t89 (1 : I32) Statics.str_241 [(VArg.ptr "char" filename_5), (VArg.ptr "char" t94)]
           return (0 : I32)
         let t95 : Ptr ← Ptr.add p_1 1 4
         let t96 : Bool := ((1 : I32) != 0)

@@ -29,7 +29,7 @@ theorem bstrdup (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics
     Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsBstr m' r y.slice)
       (fun fuel => Stream.Misc.Bstr_h.bstrdup fuel talloc_ctx str) m
       (rmpv_stream.rmpv_misc.bstr.bstrdup s_str) := by
-  equiv_alloc [Stream.Misc.Bstr_h.bstrdup, Stream.Statics.str_290, rmpv_stream.rmpv_misc.bstr.bstrdup]
+  equiv_alloc [Stream.Misc.Bstr_h.bstrdup, Stream.Statics.str_298, rmpv_stream.rmpv_misc.bstr.bstrdup]
 
 /-- info: 'Equiv.StreamGen.bstrdup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

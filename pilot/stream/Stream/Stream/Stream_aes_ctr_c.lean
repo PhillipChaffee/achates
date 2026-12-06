@@ -189,7 +189,7 @@ def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bs
     let t3 : Ptr ← Ptr.add stream_v 1 96
     let t4 : Ptr ← Mem.load Ptr t3
     let t5 : Agg ← Misc.Bstr_h.bstr0 fuel t4
-    let t6 : Bool ← Ext.bstr_split_tok.call t5 Statics.str_207 params_2 inner_url_3
+    let t6 : Bool ← Ext.bstr_split_tok.call t5 Statics.str_215 params_2 inner_url_3
     let mut t9 : Bool := true
     if !(!t6) then
       let t7 : Ptr ← Ptr.add inner_url_3 1 8
@@ -200,12 +200,12 @@ def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bs
       let t11 : Ptr ← Mem.load Ptr t10
       let t12 : Ptr ← Ptr.add stream_v 1 88
       let t13 : Ptr ← Mem.load Ptr t12
-      Ext.mp_msg.call t11 (1 : I32) Statics.str_208 [(VArg.ptr "char" t13)]
+      Ext.mp_msg.call t11 (1 : I32) Statics.str_216 [(VArg.ptr "char" t13)]
       return (0 : I32)
     Mem.undefine key_4 16
     Mem.undefine iv_5 16
     let t14 : Agg ← Mem.loadAgg params_2 16 8
-    let t15 : Bool ← Ext.bstr_split_tok.call t14 Statics.str_134 key_4 iv_5
+    let t15 : Bool ← Ext.bstr_split_tok.call t14 Statics.str_140 key_4 iv_5
     let t16 : Ptr ← Ptr.add key_4 1 8
     let t17 : U64 ← Mem.load U64 t16
     let mut t20 : Bool := false
@@ -228,7 +228,7 @@ def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bs
       let t28 : Ptr ← Mem.load Ptr t27
       let t29 : Ptr ← Ptr.add stream_v 1 88
       let t30 : Ptr ← Mem.load Ptr t29
-      Ext.mp_msg.call t28 (1 : I32) Statics.str_209 [(VArg.ptr "char" t30)]
+      Ext.mp_msg.call t28 (1 : I32) Statics.str_217 [(VArg.ptr "char" t30)]
       return (0 : I32)
     let t31 : Ptr ← Ptr.add iv_5 1 8
     let t32 : U64 ← Mem.load U64 t31
@@ -243,7 +243,7 @@ def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bs
       let t38 : Ptr ← Mem.load Ptr t37
       let t39 : Ptr ← Ptr.add stream_v 1 88
       let t40 : Ptr ← Mem.load Ptr t39
-      Ext.mp_msg.call t38 (1 : I32) Statics.str_210 [(VArg.ptr "char" t40)]
+      Ext.mp_msg.call t38 (1 : I32) Statics.str_218 [(VArg.ptr "char" t40)]
       return (0 : I32)
     let t41 : Ptr ← Ptr.add p_1 1 8
     let t42 : Ptr ← Ext.av_aes_alloc.call
@@ -275,15 +275,16 @@ def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bs
 
 /-- C function `open2`, ../.mpv/stream/stream_aes_ctr.c:141.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bstr_split_tok] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
+def open2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bstr_split_tok] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.strncasecmp] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
   let args2_3 ← Mem.alloca 48 8
   let result : I32 ← (do
     let mut stream_v : Ptr := stream
     let mut args_v : Ptr := args
     let t1 : Ptr ← Talloc.ta_zalloc_size stream_v (32 : U64)
-    let t2 : Ptr ← Talloc.ta_dbg_set_loc t1 Statics.str_211
+    let t2 : Ptr ← Talloc.ta_dbg_set_loc t1 Statics.str_219
     let t3 : Ptr ← Ta.Ta_h.ta_oom_p fuel t2
     let mut p_1 : Ptr := t3
     Talloc.ta_set_destructor p_1 (Ptr.fn "Stream.Stream_aes_ctr_c.priv_destructor")
@@ -321,7 +322,7 @@ def open2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_c
       let t22 : Ptr ← Mem.load Ptr p_1
       let t23 : Ptr ← Ptr.add t22 1 88
       let t24 : Ptr ← Mem.load Ptr t23
-      Ext.mp_msg.call t21 (0 : I32) Statics.str_212 [(VArg.ptr "char" t24)]
+      Ext.mp_msg.call t21 (0 : I32) Statics.str_220 [(VArg.ptr "char" t24)]
       let t25 : Ptr ← Mem.load Ptr p_1
       Stream.Stream_c.free_stream fuel t25
       return (0 : I32)

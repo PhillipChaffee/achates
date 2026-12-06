@@ -143,7 +143,7 @@ def bstrto0 (fuel : Nat) (talloc_ctx : Ptr) (str : Agg) : M Ptr := do
       let t3 : Ptr ← Misc.Bstr_h.bstrdup0 fuel talloc_ctx_v t2
       t5 := t3
     else
-      let t4 : Ptr ← Talloc.ta_xstrdup talloc_ctx_v Statics.str_57
+      let t4 : Ptr ← Talloc.ta_xstrdup talloc_ctx_v Statics.str_62
       t5 := t4
     return t5
     : M Ptr)
@@ -255,7 +255,7 @@ def bstrdup (fuel : Nat) (talloc_ctx : Ptr) (str : Agg) : M Agg := do
       let t6 : Ptr ← Ptr.add str_p 1 8
       let t7 : U64 ← Mem.load U64 t6
       let t8 : Ptr ← Talloc.ta_xmemdup talloc_ctx_v t5 t7
-      let t9 : Ptr ← Talloc.ta_dbg_set_loc t8 Statics.str_290
+      let t9 : Ptr ← Talloc.ta_dbg_set_loc t8 Statics.str_298
       Mem.store r_1 t9
     let t10 : Agg ← Mem.loadAgg r_1 16 8
     return t10

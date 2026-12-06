@@ -27,7 +27,7 @@ def open2 [Ext.bstr_eatstart] [Ext.getenv] [Ext.mp_msg] (fuel : Nat) (stream : P
     let t2 : Ptr ← Mem.load Ptr t1
     let t3 : Agg ← Misc.Bstr_h.bstr0 fuel t2
     Mem.storeAgg data_1 t3 8
-    let t4 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel data_1 Statics.str_303
+    let t4 : Bool ← Misc.Bstr_h.bstr_eatstart0 fuel data_1 Statics.str_311
     let t5 : Agg ← Mem.loadAgg data_1 16 8
     let t6 : Ptr ← Misc.Bstr_h.bstrdup0 fuel stream_v t5
     let mut name_2 : Ptr := t6
@@ -45,8 +45,8 @@ def open2 [Ext.bstr_eatstart] [Ext.getenv] [Ext.mp_msg] (fuel : Nat) (stream : P
         let t13 : Ptr ← Mem.load Ptr data_1
         t14 := t13
       else
-        t14 := Statics.str_57
-      Ext.mp_msg.call t9 (0 : I32) Statics.str_304 [(VArg.sint "int" (UInt.toS 32 t11)), (VArg.ptr "char" t14)]
+        t14 := Statics.str_62
+      Ext.mp_msg.call t9 (0 : I32) Statics.str_312 [(VArg.sint "int" (UInt.toS 32 t11)), (VArg.ptr "char" t14)]
       return (0 : I32)
     let t15 : Agg ← Misc.Bstr_h.bstr0 fuel val_3
     let t16 : Agg ← Misc.Bstr_h.bstrdup fuel stream_v t15

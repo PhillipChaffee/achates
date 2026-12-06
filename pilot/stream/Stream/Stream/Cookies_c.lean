@@ -84,9 +84,10 @@ def parse_line (fuel : Nat) (ptr : Ptr) (cols : Ptr) : M I32 := do
 
 /-- C function `load_cookies_from`, ../.mpv/stream/cookies.c:78.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def load_cookies_from [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_s_close] [Ext.bstr_xappend] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] (fuel : Nat) (ctx : Ptr) (global : Ptr) (log : Ptr) (filename : Ptr) : M Ptr := do
+def load_cookies_from [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.bstr_xappend] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.strncasecmp] (fuel : Nat) (ctx : Ptr) (global : Ptr) (log : Ptr) (filename : Ptr) : M Ptr := do
   let data_1 ← Mem.alloca 16 8
   let ptr_2 ← Mem.alloca 8 8
   let cols_4 ← Mem.alloca 56 8
@@ -97,7 +98,7 @@ def load_cookies_from [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext
     let mut global_v : Ptr := global
     let mut log_v : Ptr := log
     let mut filename_v : Ptr := filename
-    Ext.mp_msg.call log_v (5 : I32) Statics.str_128 [(VArg.ptr "const char" filename_v)]
+    Ext.mp_msg.call log_v (5 : I32) Statics.str_134 [(VArg.ptr "const char" filename_v)]
     let t1 : I32 ← SInt.shl (1 : I32) (SInt.toInt (2 : I32))
     let t2 : I32 ← SInt.shl (1 : I32) (SInt.toInt (5 : I32))
     let t3 : I32 ← SInt.shl (1 : I32) (SInt.toInt (6 : I32))
@@ -106,10 +107,10 @@ def load_cookies_from [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext
     Mem.storeAgg data_1 t5 8
     let t6 : Ptr ← Mem.load Ptr data_1
     if (!(t6 != Ptr.null)) then
-      Ext.mp_msg.call log_v (5 : I32) Statics.str_129 []
+      Ext.mp_msg.call log_v (5 : I32) Statics.str_135 []
       return Ptr.null
     Mem.undefine cl7 16
-    Mem.store cl7 Statics.str_57
+    Mem.store cl7 Statics.str_62
     let t8 : Ptr ← Ptr.add cl7 1 8
     Mem.store t8 (SInt.toU 64 (1 : I32))
     let t9 : Agg ← Mem.loadAgg cl7 16 8
@@ -126,7 +127,7 @@ def load_cookies_from [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext
       if (t13 != 0) then
         Mem.undefine new_5 8
         let t14 : Ptr ← Talloc.ta_zalloc_size ctx_v (48 : U64)
-        let t15 : Ptr ← Talloc.ta_dbg_set_loc t14 Statics.str_130
+        let t15 : Ptr ← Talloc.ta_dbg_set_loc t14 Statics.str_136
         let t16 : Ptr ← Ta.Ta_h.ta_oom_p fuel t15
         Mem.store new_5 t16
         let t17 : Ptr ← Mem.load Ptr new_5
@@ -181,9 +182,10 @@ def load_cookies_from [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext
 
 /-- C function `cookies_lavf`, ../.mpv/stream/cookies.c:117.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def cookies_lavf [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_c_stream_create_instance] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_s_close] [Ext.bstr_xappend] [Ext.mp_cancel_test] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] [Ext.ta_talloc_asprintf_append_buffer] (fuel : Nat) (talloc_ctx : Ptr) (global : Ptr) (log : Ptr) (file : Ptr) : M Ptr := do
+def cookies_lavf [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.bstr_xappend] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.strncasecmp] [Ext.ta_talloc_asprintf_append_buffer] (fuel : Nat) (talloc_ctx : Ptr) (global : Ptr) (log : Ptr) (file : Ptr) : M Ptr := do
   let mut talloc_ctx_v : Ptr := talloc_ctx
   let mut global_v : Ptr := global
   let mut log_v : Ptr := log
@@ -200,7 +202,7 @@ def cookies_lavf [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stre
   if t5 then
     let t6 : Ptr ← Stream.Cookies_c.load_cookies_from fuel tmp_1 global_v log_v file_v
     list_2 := t6
-  let t7 : Ptr ← Talloc.ta_xstrdup talloc_ctx_v Statics.str_57
+  let t7 : Ptr ← Talloc.ta_xstrdup talloc_ctx_v Statics.str_62
   let mut res_3 : Ptr := t7
   for _ in Fuel.mk fuel do
     if !(list_2 != Ptr.null) then break
@@ -213,7 +215,7 @@ def cookies_lavf [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stre
     let t14 : Ptr ← Mem.load Ptr t13
     let t15 : Ptr ← Ptr.add list_2 1 32
     let t16 : I32 ← Mem.load I32 t15
-    let t17 : Ptr ← Ext.ta_talloc_asprintf_append_buffer.call res_3 Statics.str_131 [(VArg.ptr "char" t8), (VArg.ptr "char" t10), (VArg.ptr "char" t12), (VArg.ptr "char" t14), (VArg.ptr "char" (if (t16 != 0) then Statics.str_132 else Statics.str_57))]
+    let t17 : Ptr ← Ext.ta_talloc_asprintf_append_buffer.call res_3 Statics.str_137 [(VArg.ptr "char" t8), (VArg.ptr "char" t10), (VArg.ptr "char" t12), (VArg.ptr "char" t14), (VArg.ptr "char" (if (t16 != 0) then Statics.str_138 else Statics.str_62))]
     res_3 := t17
     let t18 : Ptr ← Ptr.add list_2 1 40
     let t19 : Ptr ← Mem.load Ptr t18

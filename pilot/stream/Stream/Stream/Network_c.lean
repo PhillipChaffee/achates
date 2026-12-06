@@ -21,7 +21,7 @@ Assumes talloc-model: talloc is modelled as allocate and free with parent owners
 def mp_icy_new (fuel : Nat) (ta_parent : Ptr) : M Ptr := do
   let mut ta_parent_v : Ptr := ta_parent
   let t1 : Ptr ← Talloc.ta_zalloc_size ta_parent_v (4168 : U64)
-  let t2 : Ptr ← Talloc.ta_dbg_set_loc t1 Statics.str_133
+  let t2 : Ptr ← Talloc.ta_dbg_set_loc t1 Statics.str_139
   let t3 : Ptr ← Ta.Ta_h.ta_oom_p fuel t2
   return t3
 
@@ -66,11 +66,11 @@ def mp_icy_add_header [Ext.bstr_case_startswith] [Ext.bstr_split_tok] [Ext.bstr_
     Mem.undefine name_1 16
     Mem.undefine val_2 16
     let t1 : Agg ← Mem.loadAgg line_p 16 8
-    let t2 : Bool ← Ext.bstr_split_tok.call t1 Statics.str_134 name_1 val_2
+    let t2 : Bool ← Ext.bstr_split_tok.call t1 Statics.str_140 name_1 val_2
     if (!t2) then
       return ()
     let t3 : Agg ← Mem.loadAgg name_1 16 8
-    let t4 : Agg ← Misc.Bstr_h.bstr0 fuel Statics.str_135
+    let t4 : Agg ← Misc.Bstr_h.bstr0 fuel Statics.str_141
     let t5 : Bool ← Ext.bstr_case_startswith.call t3 t4
     if (!t5) then
       return ()
@@ -78,7 +78,7 @@ def mp_icy_add_header [Ext.bstr_case_startswith] [Ext.bstr_split_tok] [Ext.bstr_
     let t7 : Agg ← Ext.bstr_strip.call t6
     Mem.storeAgg val_2 t7 8
     let t8 : Agg ← Mem.loadAgg name_1 16 8
-    let t9 : I32 ← Misc.Bstr_h.bstrcasecmp0 fuel t8 Statics.str_136
+    let t9 : I32 ← Misc.Bstr_h.bstrcasecmp0 fuel t8 Statics.str_142
     if (t9 == (0 : I32)) then
       let t10 : Agg ← Mem.loadAgg val_2 16 8
       let t11 : I64 ← Ext.bstrtoll.call t10 Ptr.null (10 : I32)
@@ -96,7 +96,7 @@ def mp_icy_add_header [Ext.bstr_case_startswith] [Ext.bstr_split_tok] [Ext.bstr_
       let t17 : Ptr ← Mem.load Ptr name_1
       t18 := t17
     else
-      t18 := Statics.str_57
+      t18 := Statics.str_62
     let t19 : Ptr ← Ptr.add val_2 1 8
     let t20 : U64 ← Mem.load U64 t19
     let t21 : Ptr ← Mem.load Ptr val_2
@@ -105,8 +105,8 @@ def mp_icy_add_header [Ext.bstr_case_startswith] [Ext.bstr_split_tok] [Ext.bstr_
       let t22 : Ptr ← Mem.load Ptr val_2
       t23 := t22
     else
-      t23 := Statics.str_57
-    let t24 : I32 ← Ext.bstr_xappend_asprintf.call i_v t13 Statics.str_137 [(VArg.sint "int" (UInt.toS 32 t15)), (VArg.ptr "char" t18), (VArg.sint "int" (UInt.toS 32 t20)), (VArg.ptr "char" t23)]
+      t23 := Statics.str_62
+    let t24 : I32 ← Ext.bstr_xappend_asprintf.call i_v t13 Statics.str_143 [(VArg.sint "int" (UInt.toS 32 t15)), (VArg.ptr "char" t18), (VArg.sint "int" (UInt.toS 32 t20)), (VArg.ptr "char" t23)]
     let t25 : Ptr ← Ptr.add i_v 1 4160
     let t26 : Bool := ((1 : I32) != 0)
     Mem.store t25 t26
@@ -235,7 +235,7 @@ def mp_icy_process [Ext.bstr_xappend_asprintf] (fuel : Nat) (i : Ptr) (buf : Ptr
           Mem.store t58 t59
           let t60 : Ptr ← Ptr.add i_v 1 4144
           let t61 : Ptr ← Ptr.add i_v 1 40
-          let t62 : I32 ← Ext.bstr_xappend_asprintf.call i_v t60 Statics.str_138 [(VArg.ptr "char" t61)]
+          let t62 : I32 ← Ext.bstr_xappend_asprintf.call i_v t60 Statics.str_144 [(VArg.ptr "char" t61)]
           let t63 : Ptr ← Ptr.add i_v 1 4160
           let t64 : Bool := ((1 : I32) != 0)
           Mem.store t63 t64
@@ -248,9 +248,122 @@ def mp_icy_process [Ext.bstr_xappend_asprintf] (fuel : Nat) (i : Ptr) (buf : Ptr
         break
   pure ()
 
-/-- C function `mp_icy_get_metadata`, ../.mpv/stream/network.c:172.
+/-- C function `mp_parse_icy_metadata`, ../.mpv/stream/network.c:180.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_icy_get_metadata [Adjacency] [Ext.mp_parse_icy_metadata] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
+def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_strip_linebreaks] [Ext.mp_charset_guess] [Ext.mp_charset_is_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_tags_set_bstr] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
+  let headers_p ← Mem.alloca 16 8
+  let packet_p ← Mem.alloca 16 8
+  let line_2 ← Mem.alloca 16 8
+  let name_3 ← Mem.alloca 16 8
+  let val_4 ← Mem.alloca 16 8
+  let head_5 ← Mem.alloca 16 8
+  let conv_11 ← Mem.alloca 16 8
+  let result : Ptr ← (do
+    let mut s_v : Ptr := s
+    Mem.storeAgg headers_p headers 8
+    Mem.storeAgg packet_p packet 8
+    let t1 : Ptr ← Ptr.add headers_p 1 8
+    let t2 : U64 ← Mem.load U64 t1
+    let mut t5 : Bool := false
+    if (!(t2 != 0)) then
+      let t3 : Ptr ← Ptr.add packet_p 1 8
+      let t4 : U64 ← Mem.load U64 t3
+      t5 := (!(t4 != 0))
+    if t5 then
+      return Ptr.null
+    let t6 : Ptr ← Talloc.ta_zalloc_size Ptr.null (24 : U64)
+    let t7 : Ptr ← Talloc.ta_dbg_set_loc t6 Statics.str_145
+    let t8 : Ptr ← Ta.Ta_h.ta_oom_p fuel t7
+    let mut res_1 : Ptr := t8
+    for _ in Fuel.mk fuel do
+      let t9 : Ptr ← Ptr.add headers_p 1 8
+      let t10 : U64 ← Mem.load U64 t9
+      if !(t10 != 0) then break
+      let t11 : Agg ← Mem.loadAgg headers_p 16 8
+      let t12 : Agg ← Misc.Bstr_h.bstr_getline fuel t11 headers_p
+      let t13 : Agg ← Ext.bstr_strip_linebreaks.call t12
+      Mem.storeAgg line_2 t13 8
+      Mem.undefine name_3 16
+      Mem.undefine val_4 16
+      let t14 : Agg ← Mem.loadAgg line_2 16 8
+      let t15 : Bool ← Ext.bstr_split_tok.call t14 Statics.str_146 name_3 val_4
+      if t15 then
+        let t16 : Agg ← Mem.loadAgg name_3 16 8
+        let t17 : Agg ← Mem.loadAgg val_4 16 8
+        Ext.mp_tags_set_bstr.call res_1 t16 t17
+    let t18 : Agg ← Misc.Bstr_h.bstr0 fuel Statics.str_147
+    Mem.storeAgg head_5 t18 8
+    let t19 : Agg ← Mem.loadAgg packet_p 16 8
+    let t20 : Agg ← Mem.loadAgg head_5 16 8
+    let t21 : I32 ← Ext.bstr_find.call t19 t20
+    let mut i_6 : I32 := t21
+    if (decide (i_6 ≥ (0 : I32))) then
+      let t22 : Agg ← Mem.loadAgg packet_p 16 8
+      let t23 : Ptr ← Ptr.add head_5 1 8
+      let t24 : U64 ← Mem.load U64 t23
+      let t25 : Agg ← Misc.Bstr_h.bstr_cut fuel t22 (UInt.toS 32 ((SInt.toU 64 i_6) + t24))
+      Mem.storeAgg packet_p t25 8
+      let t26 : Agg ← Mem.loadAgg packet_p 16 8
+      let t27 : Agg ← Misc.Bstr_h.bstr0 fuel Statics.str_148
+      let t28 : I32 ← Ext.bstr_find.call t26 t27
+      let mut v_end_7 : I32 := t28
+      if (decide (v_end_7 ≥ (0 : I32))) then
+        let t29 : Agg ← Mem.loadAgg packet_p 16 8
+        let t30 : Agg ← Ext.bstr_splice.call t29 (0 : I32) v_end_7
+        Mem.storeAgg packet_p t30 8
+      let mut allocated_8 : Bool := ((0 : I32) != 0)
+      let t31 : Ptr ← Ptr.add s_v 1 160
+      let t32 : Ptr ← Mem.load Ptr t31
+      let t33 : Ptr ← Ext.mp_get_config_group.call Ptr.null t32 Statics.x_demux_conf
+      let mut opts_9 : Ptr := t33
+      let t34 : Ptr ← Ptr.add s_v 1 152
+      let t35 : Ptr ← Mem.load Ptr t34
+      let t36 : Agg ← Mem.loadAgg packet_p 16 8
+      let t37 : Ptr ← Ptr.add opts_9 1 152
+      let t38 : Ptr ← Mem.load Ptr t37
+      let t39 : Ptr ← Ext.mp_charset_guess.call s_v t35 t36 t38 (0 : I32)
+      let mut charset_10 : Ptr := t39
+      let mut t41 : Bool := false
+      if (charset_10 != Ptr.null) then
+        let t40 : Bool ← Ext.mp_charset_is_utf8.call charset_10
+        t41 := (!t40)
+      if t41 then
+        let t42 : Ptr ← Ptr.add s_v 1 152
+        let t43 : Ptr ← Mem.load Ptr t42
+        let t44 : Agg ← Mem.loadAgg packet_p 16 8
+        let t45 : Agg ← Ext.mp_iconv_to_utf8.call t43 t44 charset_10 (0 : I32)
+        Mem.storeAgg conv_11 t45 8
+        let t46 : Ptr ← Mem.load Ptr conv_11
+        let mut t50 : Bool := false
+        if (t46 != Ptr.null) then
+          let t47 : Ptr ← Mem.load Ptr conv_11
+          let t48 : Ptr ← Mem.load Ptr packet_p
+          let t49 : Bool ← Ptr.ne t47 t48
+          t50 := t49
+        if t50 then
+          let t51 : Bool := ((1 : I32) != 0)
+          allocated_8 := t51
+          let t52 : Agg ← Mem.loadAgg conv_11 16 8
+          Mem.storeAgg packet_p t52 8
+      let t53 : Agg ← Misc.Bstr_h.bstr0 fuel Statics.str_150
+      let t54 : Agg ← Mem.loadAgg packet_p 16 8
+      Ext.mp_tags_set_bstr.call res_1 t53 t54
+      Talloc.ta_free opts_9
+      if allocated_8 then
+        let t55 : Ptr ← Mem.load Ptr packet_p
+        Talloc.ta_free t55
+    return res_1
+    : M Ptr)
+  Mem.popFrame [headers_p, packet_p, line_2, name_3, val_4, head_5, conv_11]
+  pure result
+
+/-- C function `mp_icy_get_metadata`, ../.mpv/stream/network.c:172.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
+-/
+def mp_icy_get_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_strip_linebreaks] [Ext.mp_charset_guess] [Ext.mp_charset_is_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_tags_set_bstr] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
   let mut i_v : Ptr := i
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add i_v 1 4160
@@ -264,7 +377,7 @@ def mp_icy_get_metadata [Adjacency] [Ext.mp_parse_icy_metadata] (fuel : Nat) (i 
   let t6 : Agg ← Mem.loadAgg t5 16 8
   let t7 : Ptr ← Ptr.add i_v 1 4144
   let t8 : Agg ← Mem.loadAgg t7 16 8
-  let t9 : Ptr ← Ext.mp_parse_icy_metadata.call s_v t6 t8
+  let t9 : Ptr ← Stream.Network_c.mp_parse_icy_metadata fuel s_v t6 t8
   return t9
 
 /-- C function `header_to_utf8`, ../.mpv/stream/network.c:221.
