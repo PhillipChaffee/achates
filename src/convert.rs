@@ -157,6 +157,9 @@ pub(crate) struct Unit<'r> {
     fn_decls: &'r HashMap<String, FnDeclInfo>,
     /// Results of the clang probes, keyed by the C expression probed.
     pub(crate) probes: HashMap<String, Result<u64, String>>,
+    /// The `__builtin_offsetof` expression of each `OffsetOfExpr`, by node
+    /// id (`crate::offsetof`).
+    pub(crate) offsetofs: HashMap<String, Result<String, String>>,
 }
 
 fn tag_kind(keyword: &str) -> Option<TagKind> {
@@ -188,6 +191,7 @@ impl<'r> Unit<'r> {
             globals_by_name: HashMap::new(),
             fn_decls: &raw.fn_decls,
             probes: HashMap::new(),
+            offsetofs: HashMap::new(),
         };
         let mut typedef_owned: HashMap<String, String> = HashMap::new();
         for d in &raw.decls {

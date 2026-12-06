@@ -17,7 +17,7 @@ namespace Stream.Stream.Stream_mpv_c
 def open_mpv (fuel : Nat) (st : Ptr) : M I32 := do
   let mut st_v : Ptr := st
   let t1 : Ptr ← Ptr.add st_v 1 128
-  let t2 : Ptr := Statics.str_120
+  let t2 : Ptr := Statics.str_126
   Mem.store t1 t2
   return (1 : I32)
 

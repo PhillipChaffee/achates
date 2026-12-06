@@ -30,7 +30,7 @@ theorem open_mpv (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Static
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(st, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' st y.2)
       (fun fuel => Stream.Stream.Stream_mpv_c.open_mpv fuel st) m
       (rmpv_stream.stream_mpv.open_mpv v_st) := by
-  equiv_struct [Stream.Statics.str_120, Stream.Stream.Stream_mpv_c.open_mpv, rmpv_stream.stream_h.STREAM_OK, rmpv_stream.stream_mpv.open_mpv, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Statics.str_126, Stream.Stream.Stream_mpv_c.open_mpv, rmpv_stream.stream_h.STREAM_OK, rmpv_stream.stream_mpv.open_mpv, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
 
 /-- info: 'Equiv.StreamGen.open_mpv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

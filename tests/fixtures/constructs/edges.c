@@ -202,3 +202,12 @@ int *const late_bad = &only_extern;
 int use_early_names(void) { return ***early_names_early; }
 
 int use_names_bad(void) { return **names_bad; }
+
+struct never_defined;
+extern struct never_defined only_incomplete;
+void *incomplete_extern(void) { return &only_incomplete; }
+
+unsigned long local_offset(void) {
+    struct loc { int a; char b; };
+    return __builtin_offsetof(struct loc, b);
+}

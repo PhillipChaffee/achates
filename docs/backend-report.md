@@ -950,8 +950,11 @@ Limits of the emitter:
   an `Ext` class instead of the model.
 - A selection function out of import reach is a parameter of its callers,
   which lowers what "emitted" means for 11 functions.
-- An object defined outside the selection makes its users not emitted
-  (none in `misc/`).
+- An object defined outside the selection is a block of the size and
+  alignment clang gives its type. Its address is known; its bytes are
+  not, so a load from it stops as unsupported until the function stores
+  there first (none in `misc/`; `stream/` has `mp_null_log`,
+  `demux_conf` and the `m_option_type_*` objects).
 - Symbol redirection (`strtoll`) is not read; see trust item 9.
 - The IR is clang's; mpv is built by gcc.
 

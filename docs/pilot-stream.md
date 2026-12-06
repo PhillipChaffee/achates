@@ -14,13 +14,16 @@ headers that they call.
 | | Selected | Header |
 | --- | ---: | ---: |
 | Functions | 109 | 17 |
-| Emitted | 104 | 17 |
-| Not emitted | 5 | 0 |
-| Checked against compiled C, and the check notices planted bugs | 58 | 12 |
-| Checked, not shown sensitive (no bug could be planted, or none was noticed) | 17 | 5 |
-| Emitted but not checkable | 29 | 0 |
+| Emitted | 108 | 17 |
+| Not emitted | 1 | 0 |
+| Checked against compiled C, and the check notices planted bugs | 61 | 12 |
+| Checked, not shown sensitive (no bug could be planted, or none was noticed) | 18 | 5 |
+| Emitted but not checkable | 30 | 0 |
 | Disagreements with compiled C | 0 | 0 |
 
+The function not emitted, `mp_parse_content_disposition`, is emitted by the
+check, which emits `misc/` beside `stream/`: there `bstrrchr` is a
+definition the order analysis can read. So the check rows count 109.
 The check also calls 2 functions of `stream.c` on a stream of each of the 6
 files whose functions store the stream's callbacks, 24 calls in all: 9 of
 them notice planted bugs, 15 do not, none disagrees (see "Callbacks reached
@@ -89,6 +92,36 @@ that is compiled with clang, run, and compared with the Lean model
 - **`__builtin_clz`, `__builtin_clzl` and `__builtin_clzll`** are modelled:
   `ub` on 0, and otherwise the width minus one minus `Nat.log2` of the
   argument. `mp_log2` of `common/common.c` uses it.
+- **Objects outside the selection.** An object with external linkage that
+  no file of the selection defines (`demux_conf`, `mp_null_log`, the
+  `m_option_type_*` objects the option tables name) gets a static block of
+  the size and alignment clang gives its type, made by
+  `Mem.allocOpaque`. Its address can be taken, compared, offset, passed to
+  a function and stored by a static initialiser, so `&demux_conf` and
+  `.type = &m_option_type_bool` are ordinary pointers. What it holds is not
+  known: every byte is a fragment that no load decodes, so a read stops as
+  `unsupported` (`s->log = mp_null_log` reads one) until the emitted code
+  has written the bytes it reads. An object of incomplete type, or one
+  with internal linkage, is still refused.
+- **`offsetof`** is a constant. clang's JSON prints an `OffsetOfExpr`
+  without its type or member designator, and its range lies in the macro
+  of `<stddef.h>`. Achates preprocesses the file, parses the result, and
+  pairs the n-th `OffsetOfExpr` of each top-level declaration in the two
+  trees (they are one program); the range in the preprocessed text is
+  `__builtin_offsetof(type, designator)`, which clang then evaluates as a
+  probe, as it does `sizeof`. A type that cannot be named at file scope
+  stays `unsupported` with clang's reason. `stream_conf`'s table gives
+  `buffer_size` offset 0 and `load_unsafe_playlists` offset 8.
+- **A static initialiser that points at another object** was already a
+  store of that object's address (`Statics.g_*`, `Statics.cl_*`); with
+  outside objects as blocks, it is the same store (`Statics.x_*`).
+- **A constant condition in a static initialiser** is decided at compile
+  time, as C decides it: mpv's option macros check types with
+  `0 && (...)`, which as a branch left control flow in `Statics.init`
+  that the equiv tactics, which follow it store by store, could not step
+  over. Only `&&`, `||` and `?:` whose condition is an integer constant
+  are folded, and only in static initialisers; in a function the branch
+  stays.
 
 `pilot/misc` was byte for byte what it was before the bit-field and packed
 record changes. `make pilot-emit` now also emits `mp_log2` and
@@ -106,26 +139,22 @@ is made with `talloc_zero`. A bit-field of a record without a name, and a
 bit-field read from a record that is a value and not an object, are refused
 at emit time.
 
-## The 5 functions not emitted
+## The function not emitted
 
 | Function | Reason |
 | --- | --- |
-| `mp_parse_icy_metadata` | reads `demux_conf`, an object defined outside the selection |
-| `mp_parse_content_disposition` | `demux_conf`; and `MPMAX(bstrrchr(name, '/'), bstrrchr(name, '\\'))`, two calls of a function outside the selection that C does not sequence |
-| `stream_create_instance` | `stream_conf` names `m_option_type_*` objects outside the selection and uses `offsetof`; also `mp_null_log`, `demux_conf` |
-| `mp_setup_av_network_options` | `mp_network_conf` and `stream_lavf_conf`: `m_option_type_*` and `offsetof` |
-| `parse_slice_range` | `m_option_type_byte_size` |
+| `mp_parse_content_disposition` | `MPMAX(bstrrchr(name, '/'), bstrrchr(name, '\\'))`: two calls of a function outside the selection that C does not sequence |
 
-**Objects outside the selection** are left not emitted. The emitter never
-invents a value for one. A sound treatment exists, the one outside
-functions get: the object's address as a parameter of the `Ext` class,
-with nothing said about what it holds. It is not built, because it would
-gain nothing yet. `mp_parse_icy_metadata` and `parse_slice_range` use the
-address only to pass it to option code (`mp_get_config_group`,
-`m_option_parse`), which is outside the selection and has no model, so
-the check could not drive them, and the Rust port has no counterpart to
-prove them against. The three others also need `offsetof` in a static
-initialiser.
+Four more were not emitted before objects outside the selection got
+blocks and `offsetof` became a constant: `mp_parse_icy_metadata` (it takes
+`&demux_conf`), `stream_create_instance` (`stream_conf`'s table names
+`m_option_type_*` objects and uses `offsetof`; the function also reads
+`mp_null_log` and takes `&demux_conf`), `mp_setup_av_network_options`
+(`mp_network_conf` and `stream_lavf_conf`, the same) and
+`parse_slice_range` (`&m_option_type_byte_size`). All four are emitted
+now. What they do with the outside objects goes to option code outside the
+selection (`mp_get_config_group`, `m_option_parse`), which the check has
+no model of, so the check drives them up to that call.
 
 ## The check
 
@@ -133,18 +162,38 @@ initialiser.
 `common/common.c` beside `stream/` (`--with`), so what `stream/` calls there
 (`bstr_*`, `mp_split_proto`, `mp_round_next_power_of_2`) is the emitted
 definition, not a model. Seed 1, 2,000 inputs per function, up to 8
-planted bugs per function, 1,014 seconds on four shared cores, of which
-437 build the Lean driver.
+planted bugs per function, `--jobs 2`, 980 seconds on four shared cores,
+of which 363 build the Lean driver (one module at a time).
 
-- 140 functions run: 280,000 inputs, 177,491 compared with compiled C,
-  4,570 aborts confirmed, 36,073 undefined in the model, 61,866
+- 144 functions run: 288,000 inputs, 181,564 compared with compiled C,
+  4,558 aborts confirmed, 41,515 undefined in the model, 60,363
   unsupported, 0 disagreements.
-- 541 planted bugs compiled, 339 caught, 202 survived; 13 set aside as
+- 573 planted bugs compiled, 343 caught, 230 survived; 13 set aside as
   equivalent (the preprocessed text did not change).
 
-`make check-stream-fast`, part of `make ci`, runs 13 functions and the 6
-calls of `stream_read_partial` on the other files' streams: 19 runs, 94
-seconds.
+`make check-stream-fast`, part of `make ci`, runs 17 functions and the 6
+calls of `stream_read_partial` on the other files' streams: 23 runs, 36,503
+inputs compared, 0 disagreements, 101 of 153 planted bugs caught, 275
+seconds with the driver built one module at a time.
+
+The functions emitted since objects outside the selection got blocks and
+`offsetof` became a constant, against compiled C:
+
+| Function | Compared | Unsupported | Planted bugs caught | Where the check stops |
+| --- | ---: | ---: | ---: | --- |
+| `stream_create_instance` | 356 | 1,170 | 0 of 8 | `mp_get_config_group`, past the protocol match and `talloc_zero` |
+| `mp_parse_icy_metadata` | 1,895 | 105 | 0 of 8 | `mp_tags_set_bstr`, `mp_get_config_group` |
+| `parse_slice_range` | 422 | 34 | 1 of 8 | `m_option_parse` |
+| `mp_setup_av_network_options` | not checkable | | | it takes an `AVDictionary **` |
+
+The planted bugs of `stream_create_instance` all sit past
+`mp_get_config_group`, which every input that gets there stops on.
+Callers that took `stream_create_instance` as a parameter before now get
+its definition: `stream_slice.c`'s `open2` was not checkable and is now
+checked and sensitive (503 compared, 3 of 8 caught); `stream_create`,
+`open_output_stream`, `stream_read_file`, `stream_read_file2` and
+`stream_memory_open` confirm aborts with the compiled C and stop at
+`mp_get_config_group` otherwise.
 
 ### What a stream input is
 
@@ -177,14 +226,14 @@ stops as `unsupported`.
 
 | Reason | Functions |
 | --- | --- |
-| A parameter the check has no shape for: a pointer to a pointer it reads, a function pointer, bytes without a length | `parse_line`, `mp_icy_process`, `stream_create_with_args`, `stream_concat_open`, `apply_keystream` |
+| A parameter the check has no shape for: a pointer to a pointer it reads, a function pointer, bytes without a length | `parse_line`, `mp_icy_process`, `stream_create_with_args`, `stream_concat_open`, `apply_keystream`, `mp_setup_av_network_options` |
 | `mp_msg` on a real log | `load_cookies_from`, `stream_print_proto_list` |
 | libavformat or libavutil (`mp_get_lavf_demuxers`, `avio_*`, `av_dict_*`, `av_free`) | `stream_get_proto_list`, `get_safe_protocols`, `get_unsafe_protocols`, `priv_destructor` (aes), and `fill_buffer`, `write_buffer`, `seek`, `get_size`, `open_f` of `stream_lavf.c` |
 | POSIX I/O (`open`, `read`, `write`, `lseek`, `fstat`, `fstatfs`) and `pthread_mutex_lock` | `get_size`, `fill_buffer`, `write_buffer`, `seek`, `check_stream_network`, `open_f` of `stream_file.c` |
 | `getenv` | `open2` of `stream_env.c` |
 | A client's callbacks: `stream_cb.c` calls `read_fn`, `seek_fn`, `close_fn` of a `mpv_stream_cb_info` the client gives; the check gives null, and the call is undefined | `fill_buffer`, `seek`, `s_close` of `stream_cb.c` |
 | `mp_streamcb_lookup` (the client registry) | `open_cb` |
-| A function not emitted | `open2` of `stream_slice.c` (`parse_slice_range`) |
+| Every generated input is undefined in the model (arithmetic on a null pointer) | `mp_parse_content_disposition` |
 | A `void *` that is really a `struct stream *` | `interrupt_cb` |
 
 Checked but not shown sensitive, by reason: no bug could be planted

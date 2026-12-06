@@ -303,6 +303,7 @@ impl FnCx<'_, '_> {
                 self.mk(v, ExprKind::CompoundLiteral(init))
             }
             "ImplicitValueInitExpr" => self.mk(v, ExprKind::ImplicitValueInit),
+            "OffsetOfExpr" => self.offset_of(v),
             "AtomicExpr" => {
                 let op = text(v, "name").unwrap_or("").to_owned();
                 let operands = ch.iter().map(|a| self.expr(a)).collect();
@@ -317,7 +318,6 @@ impl FnCx<'_, '_> {
                     "StmtExpr" => "GNU statement expression `({ ... })`".to_owned(),
                     "BinaryConditionalOperator" => "GNU `a ?: b`".to_owned(),
                     "GenericSelectionExpr" => "`_Generic` selection".to_owned(),
-                    "OffsetOfExpr" => "`offsetof` (clang does not print its value)".to_owned(),
                     "AddrLabelExpr" => "address of a label (`&&label`)".to_owned(),
                     "ChooseExpr" => "`__builtin_choose_expr`".to_owned(),
                     _ => format!("expression kind {k} is not represented"),
@@ -350,6 +350,22 @@ impl FnCx<'_, '_> {
                 union_field,
             },
         )
+    }
+
+    /// `offsetof`, as the constant clang computes for it.
+    fn offset_of(&mut self, v: &Value) -> Expr {
+        let id = text(v, "id").unwrap_or("");
+        let q = self.unit.offsetofs.get(id).cloned();
+        match q.map(|q| q.map(|q| self.unit.probes.get(&q).cloned())) {
+            Some(Ok(Some(Ok(n)))) => self.mk(v, ExprKind::IntLit(u128::from(n))),
+            Some(Ok(Some(Err(e)))) => {
+                self.unsup_expr(v, format!("`offsetof`: clang could not evaluate it: {e}"))
+            }
+            Some(Err(e)) => self.unsup_expr(v, e),
+            Some(Ok(None)) | None => {
+                self.unsup_expr(v, "`offsetof`: no probe was made for it (Achates bug)")
+            }
+        }
     }
 
     fn type_trait(&mut self, v: &Value) -> Expr {

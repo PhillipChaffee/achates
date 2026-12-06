@@ -133,12 +133,18 @@ fn statics_text(root: &str, w: &World) -> String {
                 align,
                 readonly: ro,
                 what,
+                outside,
             } => {
+                let (doc, alloc) = if *outside {
+                    (", defined outside the selection", "allocOpaque")
+                } else {
+                    ("", "allocStatic")
+                };
                 let _ = writeln!(
                     s,
-                    "/-- C object `{what}`. -/\ndef {lean} : Ptr := .obj {id} 0"
+                    "/-- C object `{what}`{doc}. -/\ndef {lean} : Ptr := .obj {id} 0"
                 );
-                allocs.push(format!("  Mem.allocStatic {id} {size} {align}"));
+                allocs.push(format!("  Mem.{alloc} {id} {size} {align}"));
                 if *ro {
                     readonly.push(format!("  Mem.setReadonly {id}"));
                 }
@@ -176,6 +182,7 @@ fn temps(line: &str) -> (Option<&str>, Vec<&str>) {
     let bound = line
         .trim_start()
         .strip_prefix("let ")
+        .map(|r| r.strip_prefix("mut ").unwrap_or(r))
         .and_then(|r| r.split([' ', ':']).next());
     let used = line
         .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
@@ -445,4 +452,24 @@ pub(crate) fn summary(w: &World, rows: &[Row]) -> String {
         let _ = writeln!(o, "  {}:{} {}", r.file, r.line, r.name);
     }
     o
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split;
+
+    #[test]
+    fn keeps_a_mutable_temporary_with_its_uses() {
+        let lines = [
+            "  let mut t1 : Bool := false",
+            "  if c then",
+            "    t1 := true",
+            "  Mem.store p t1",
+            "  Mem.zero q 8",
+        ];
+        assert_eq!(
+            split(&lines, 1),
+            vec![lines[..4].to_vec(), lines[4..].to_vec()]
+        );
+    }
 }

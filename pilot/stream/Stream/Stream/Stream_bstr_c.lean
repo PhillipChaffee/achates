@@ -103,7 +103,7 @@ def stream_bstr_open2 (fuel : Nat) (s : Ptr) (args : Ptr) (data : Agg) : M I32 :
     let t9 : Ptr := (Ptr.fn "Stream.Stream_bstr_c.bs_get_size")
     Mem.store t8 t9
     let t10 : Ptr ← Talloc.ta_zalloc_size s_v (16 : U64)
-    let t11 : Ptr ← Talloc.ta_dbg_set_loc t10 Statics.str_302
+    let t11 : Ptr ← Talloc.ta_dbg_set_loc t10 Statics.str_310
     let t12 : Ptr ← Ta.Ta_h.ta_oom_p fuel t11
     let mut p_1 : Ptr := t12
     let t13 : Ptr ← Ptr.add s_v 1 80

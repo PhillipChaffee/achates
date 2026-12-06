@@ -202,6 +202,21 @@ def zero (p : Ptr) (n : Nat) : M Unit := fill p n (.byte 0)
 indeterminate again. -/
 def undefine (p : Ptr) (n : Nat) : M Unit := fill p n .undef
 
+/-- What an object defined outside the selection holds, as far as the model
+knows: byte 8 of a pointer, a byte no stored pointer has. No load decodes it:
+an integer, a `_Bool` or a single byte stops as "a stored pointer's bytes",
+and a pointer as "assembled from parts of different pointers", both
+unsupported. -/
+def opaqueByte : MByte := .frag .null 8
+
+/-- A file-scope object that no file of the selection defines (`extern`). Its
+address is known and can be compared, stored and passed on; its value is not:
+reading any byte of it is unsupported until the emitted code writes it.
+`expect` is the block number the emitted code refers to it by. -/
+def allocOpaque (expect size align : Nat) : M Unit := do
+  allocStatic expect size align
+  fill (.obj expect 0) size opaqueByte
+
 def storeList {α : Type} [CVal α] (p : Ptr) (vs : List α) : M Unit := do
   if let some why := vs.findSome? CVal.noBytes then unsupported why
   storeBytes p (vs.foldl (init := #[]) fun acc v => acc ++ CVal.encode v) (CVal.align α)
