@@ -334,6 +334,10 @@ syntax "cstr_arg" : tactic
 (`Equiv/Contracts.lean`). -/
 syntax "contract_arg" : tactic
 
+/-- Where a function ends, with any number of locals: the caller's memory
+is `Unchanged` from the memory after the pop (`Equiv/CallSteps.lean`). -/
+syntax "pop_frame" : tactic
+
 open Lean Elab Tactic Meta in
 /-- A step at a call of a function that has a theorem in the context (a
 hypothesis `∀ .., Equal ..`), which stays folded on both sides. Where the
@@ -986,6 +990,7 @@ macro "loop_leaf" : tactic => `(tactic| (
            | exact Equiv.unchanged_refl _
            | exact Equiv.Loop.unchanged_pop1 (by unchanged_from_start)
            | exact Equiv.Loop.unchanged_pop2 (by unchanged_from_start)
+           | pop_frame
          · first
            | bstr_result
            | (simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_ofInt]; done)
