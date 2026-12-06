@@ -295,6 +295,28 @@ pub(crate) const HOST: &[HostCall] = &[
         named: false,
     },
     HostCall {
+        c: "stat",
+        contracts: &[HostContract {
+            def: "Equiv.Host.stat",
+            method: "stat",
+            words: "given a path with no NUL byte, returns 0 exactly where the world's `stat` says \
+                    it succeeded, writes no byte of the model's memory but the 144 bytes of the \
+                    `struct stat` it is handed, and there, on success, leaves `st_dev` (byte 0), \
+                    `st_ino` (byte 8) and `st_mode` (byte 24) as the world's `stat` returns them",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mkdir",
+        contracts: &[HostContract {
+            def: "Equiv.Host.mkdir",
+            method: "mkdir",
+            words: "given a path with no NUL byte, returns what the world's `mkdir` returns for the \
+                    same mode, and writes no byte of the model's memory",
+        }],
+        named: false,
+    },
+    HostCall {
         c: "poll",
         contracts: &[HostContract {
             def: "Equiv.Host.poll",

@@ -174,6 +174,41 @@ def getenv {H : Type} (f : Ptr → M Ptr)
         | some v => Region m' r (v.val ++ [⟨0⟩]))
       (fun _ => f p) m (g h s)
 
+/-- `stat (path, st)` against the world's: given the C string `s` at `p`
+with no NUL byte in it and 144 writable bytes at `st` (a `struct stat` of
+x86-64 glibc), the C callee returns 0 exactly where the world's says it
+succeeded, writes no byte of the model's memory but those 144, and on
+success leaves there `st_dev` (a 64-bit member at byte 0), `st_ino` (64
+bits at byte 8) and `st_mode` (32 bits at byte 24) as the world's returns
+them. On failure it says nothing of what is in them. The world of the
+misc port (rmpv `crates/misc/src/real/os.rs`) calls `stat` and reads the
+three members; `docs/research/contract-check/path_check.c` checks the
+layout and the bytes written against glibc. -/
+def stat {H : Type} (f : Ptr → Ptr → M I32)
+    (g : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result ((Bool × Aeneas.Std.U32 × Aeneas.Std.U64 × Aeneas.Std.U64) × H)) :
+    Prop :=
+  ∀ (m : Mem) (h : H) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (st : Ptr),
+    IsCStr m p s → (∀ b ∈ s.val, b ≠ ⟨0⟩) → Writable m st 144 8 →
+    Equal (fun r m' y => UnchangedIn m m' [(st, 144)] ∧ (y.1.1 = true ↔ r = 0) ∧
+        (y.1.1 = true → FieldIs m' st 0 U64 ⟨y.1.2.2.1.bv⟩ ∧
+          FieldIs m' st 8 U64 ⟨y.1.2.2.2.bv⟩ ∧ FieldIs m' st 24 U32 ⟨y.1.2.1.bv⟩))
+      (fun _ => f p st) m (g h s)
+
+/-- `mkdir (path, mode)` against the world's: given the C string `s` at
+`p` with no NUL byte in it, the C callee returns what the world's `mkdir`
+returns for the same mode (0, or -1 on failure), and writes no byte of
+the model's memory (the directory is the world's). The world of the misc
+port passes only the mode's low 12 bits, which are all the kernel keeps;
+`docs/research/contract-check/path_check.c` checks against glibc that
+the two make the same directories and that the path is not written. -/
+def mkdir {H : Type} (f : Ptr → U32 → M I32)
+    (g : H → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.U32 →
+      Aeneas.Std.Result (Aeneas.Std.I32 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (mode : U32),
+    IsCStr m p s → (∀ b ∈ s.val, b ≠ ⟨0⟩) →
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 r) (fun _ => f p mode) m (g h s (u32 mode))
+
 /-- The `poll` of `stream_file.c`'s `fill_buffer` against the world's
 `poll_in`: from 16 writable bytes at `fds` that hold two `struct pollfd`
 of x86-64 glibc, `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` (`POLLIN` is 1),
