@@ -172,11 +172,15 @@
 ../.mpv/misc/thread_tools.c:213 mp_cancel_set_cb: emitted
 ../.mpv/misc/thread_tools.c:222 mp_cancel_set_parent: emitted
 ../.mpv/misc/thread_tools.c:243 mp_cancel_get_fd: emitted
+../.mpv/common/common.c:228 mp_append_utf8_bstr: emitted
+../.mpv/common/common.c:242 mp_parse_escape: emitted
+../.mpv/common/common.c:299 mp_append_escaped_string_noalloc: emitted
+../.mpv/common/common.c:337 mp_append_escaped_string: emitted
 ../.mpv/common/common.c:400 mp_log2: emitted
 ../.mpv/common/common.c:418 mp_round_next_power_of_2: emitted
 
 Selected functions, emitted of total, per file:
-     2 / 2    ../.mpv/common/common.c
+     6 / 6    ../.mpv/common/common.c
     36 / 36   ../.mpv/misc/bstr.c
      5 / 5    ../.mpv/misc/charset_conv.c
      6 / 6    ../.mpv/misc/codepoint_width.c
@@ -192,7 +196,7 @@ Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/misc/rendezvous.c
      7 / 7    ../.mpv/misc/thread_pool.c
     14 / 14   ../.mpv/misc/thread_tools.c
-   143 / 143  total
+   147 / 147  total
 
 Header functions, emitted of total, per file:
     14 / 14   ../.mpv/misc/bstr.h
@@ -202,13 +206,13 @@ Header functions, emitted of total, per file:
      1 / 1    /usr/include/x86_64-linux-gnu/bits/stdlib-bsearch.h
     33 / 33   total
 
-Emitted without taking any selection function as a parameter: 165
+Emitted without taking any selection function as a parameter: 169
 
 Reasons a function was not emitted, by number of functions:
 
 Assumptions, by number of emitted functions that rest on them:
-    50  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
-    45  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+    55  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
+    50  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
     31  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
     11  sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs
      3  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
@@ -216,23 +220,23 @@ Assumptions, by number of emitted functions that rest on them:
      1  signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero
 
 Modelled functions, by number of emitted functions that depend on them:
-    65  __assert_fail
+    72  __assert_fail
+    47  abort
     45  strlen
-    42  abort
-    38  ta_dbg_set_loc
-    31  ta_get_size
-    31  ta_xrealloc_size
+    43  ta_dbg_set_loc
+    36  ta_get_size
+    36  ta_xrealloc_size
     27  memcmp
+    20  memmove
     19  ta_calc_array_size
     16  ta_calc_prealloc_elems
     16  ta_xstrndup
     15  strchr
     15  ta_free
-    13  memmove
     12  ta_zalloc_size
+    10  memcpy
      8  ta_alloc_size
      6  ta_xstrdup
-     4  memcpy
      4  strcmp
      4  strncmp
      3  memchr
@@ -250,6 +254,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
     18  pthread_mutex_destroy
     10  pthread_cond_wait
     10  strncasecmp
+     9  av_log2
      9  pthread_join
      8  Misc.Thread_tools_c.cancel_destroy (in the selection: not emitted, or in a call cycle across files)
      8  close
@@ -257,6 +262,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
      8  vsnprintf
      7  Misc.Thread_pool_c.thread_pool_dtor (in the selection: not emitted, or in a call cycle across files)
      7  __errno_location
+     7  strtoll
      7  write
      5  clock_gettime
      5  pthread_cond_signal
@@ -276,13 +282,10 @@ Functions taken as parameters, by number of emitted functions that depend on the
      4  ta_asprintf
      3  Misc.Language_c.lang_compare (in the selection: not emitted, or in a call cycle across files)
      3  av_random_bytes
-     3  mp_append_escaped_string
      3  mp_raw_time_ns
      3  strtod
-     3  strtoll
      2  getcwd
      2  getenv
-     2  mp_append_utf8_bstr
      2  mp_time_ns_add
      2  mp_tprintf_buf
      2  open
@@ -310,7 +313,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  unlink
      1  vsscanf
 
-Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 23
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 27
   ../.mpv/misc/bstr.c:339 bstr_sanitize_utf8_latin1
   ../.mpv/misc/charset_conv.c:150 mp_iconv_to_utf8
   ../.mpv/misc/dispatch.c:126 mp_dispatch_append
@@ -321,6 +324,9 @@ Taking `Adjacency` (a pointer equality the memory layout may decide), here or in
   ../.mpv/misc/dispatch.c:241 mp_dispatch_run
   ../.mpv/misc/dispatch.c:272 mp_dispatch_queue_process
   ../.mpv/misc/dispatch.c:364 mp_dispatch_lock
+  ../.mpv/misc/json.c:101 read_str
+  ../.mpv/misc/json.c:135 read_sub
+  ../.mpv/misc/json.c:189 json_parse
   ../.mpv/misc/node.c:103 node_map_get
   ../.mpv/misc/node.c:108 node_map_bget
   ../.mpv/misc/bstr.h:275 bstr_equals0
@@ -334,3 +340,4 @@ Taking `Adjacency` (a pointer equality the memory layout may decide), here or in
   ../.mpv/misc/thread_tools.c:213 mp_cancel_set_cb
   ../.mpv/misc/thread_tools.c:222 mp_cancel_set_parent
   ../.mpv/misc/thread_tools.c:243 mp_cancel_get_fd
+  ../.mpv/common/common.c:337 mp_append_escaped_string

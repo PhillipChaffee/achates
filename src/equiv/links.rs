@@ -111,19 +111,24 @@ pub(crate) struct Libc {
     /// The contract's definition, applied to the C callee and the port's
     /// function.
     pub(crate) contract: &'static str,
+    /// What the definition takes before them: terms that name the port's
+    /// types, with `{misc}` for the crate the model is in.
+    pub(crate) args: &'static str,
     /// The port's model, below the crate that ports `misc/`.
     pub(crate) rust: &'static str,
     /// What it claims, in words.
     pub(crate) words: &'static str,
 }
 
-/// The libc functions a theorem may take with a contract. Each contract
-/// claims what C leaves open, so each is checked against the compiled C
+/// The libc functions (and one of `FFmpeg`'s) a theorem may take with a
+/// contract. Each contract claims only what the function's documentation
+/// fixes or what was checked against the compiled library
 /// (`docs/research/contract-check/`).
 pub(crate) const LIBC: &[Libc] = &[
     Libc {
         c: "strncasecmp",
         contract: "Equiv.Contract.strncasecmp",
+        args: "",
         rust: "clib.strncasecmp",
         words: "returns what the port's `clib::strncasecmp` returns on the bytes it reads, and \
                 writes nothing: the difference of the first two bytes that differ after \
@@ -133,11 +138,40 @@ pub(crate) const LIBC: &[Libc] = &[
     Libc {
         c: "strcasecmp",
         contract: "Equiv.Contract.strcasecmp",
+        args: "",
         rust: "clib.strcasecmp",
         words: "returns what the port's `clib::strcasecmp` returns on two C strings, and writes \
                 nothing: the difference of the first two bytes that differ after `tolower`, as \
                 glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and \
                 C.UTF-8)",
+    },
+    Libc {
+        c: "memrchr",
+        contract: "Equiv.Contract.memrchr",
+        args: "",
+        rust: "clib.memrchr",
+        words: "returns, for a count at most the length of the bytes it reads, the pointer to \
+                the last of those bytes equal to `(unsigned char) c` or NULL, as the port's \
+                `clib::memrchr` finds it, and writes nothing",
+    },
+    Libc {
+        c: "strtoll",
+        contract: "Equiv.Contract.strtoll",
+        args: "{misc}.clib.Strtoll.value {misc}.clib.Strtoll.consumed",
+        rust: "clib.strtoll",
+        words: "on a C string and 8 writable bytes at `endptr`, returns the value the port's \
+                `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), \
+                writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the \
+                string's pointer moved by the bytes the number took",
+    },
+    Libc {
+        c: "av_log2",
+        contract: "Equiv.Contract.avLog2",
+        args: "",
+        rust: "common.mp_log2",
+        words: "(`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 \
+                logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same \
+                floor, and writes nothing",
     },
 ];
 
@@ -247,6 +281,18 @@ pub(crate) const HOST: &[HostCall] = &[
                     `names` relates them), and writes no byte of the model's memory",
         }],
         named: true,
+    },
+    HostCall {
+        c: "getenv",
+        contracts: &[HostContract {
+            def: "Equiv.Host.getenv",
+            method: "getenv",
+            words: "given a name with no NUL byte, returns NULL exactly where the world's `getenv` \
+                    finds no variable, and otherwise a pointer to the world's bytes followed by a \
+                    NUL; it changes no block of the model's memory, and the string may be in a \
+                    block the model did not hold (the environment)",
+        }],
+        named: false,
     },
     HostCall {
         c: "poll",
@@ -733,8 +779,14 @@ impl<'a> Linker<'a> {
                 let h = self.name(binder, root);
                 let rust = format!("{}.{}", self.misc_crate, l.rust);
                 out.binders.push(format!("[{class}]"));
+                let args = l.args.replace("{misc}", &self.misc_crate);
+                let head = if args.is_empty() {
+                    l.contract.to_owned()
+                } else {
+                    format!("{} {args}", l.contract)
+                };
                 out.binders
-                    .push(format!("({h} : {} {class}.call {rust})", l.contract));
+                    .push(format!("({h} : {head} {class}.call {rust})"));
                 out.contracts.push(format!(
                     "`{}` (libc, `{h}`, `{}`) {}",
                     l.c, l.contract, l.words
@@ -874,300 +926,5 @@ pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::equiv::lean;
-
-    const EXTERNALS: &str = "namespace S\n\n/-- C function `S_x_c.cb`. -/\nclass Ext.S_x_c_cb where\n  \
-        call : Ptr → M I64\n\n/-- C function `cmp`. -/\nclass Ext.cmp where\n  call : Agg → M I32\n\n\
-        /-- C function `strncasecmp`. -/\nclass Ext.strncasecmp where\n  call : Ptr → Ptr → U64 → M I32\n\n\
-        /-- C function `fstat`. -/\nclass Ext.fstat where\n  call : I32 → Ptr → M I32\n\n\
-        /-- C function `getenv`. -/\nclass Ext.getenv where\n  call : Ptr → M Ptr\n";
-
-    fn lib(root: &str, text: &str, externals: &str) -> Library {
-        let defs = lean::parse(text)
-            .into_iter()
-            .map(|d| (d.name.clone(), d))
-            .collect();
-        Library::new(root, defs, externals)
-    }
-
-    fn own() -> Library {
-        lib(
-            "S",
-            "namespace S.S_x_c\n\n\
-             def cb (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             def size [Ext.fstat] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             def top [Adjacency] [Ext.S_x_c_cb] [Ext.cmp] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             def self_ [Ext.S_x_c_self_] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             def libc [Ext.strncasecmp] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             def lost [Ext.fstat] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             def env [Ext.getenv] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             def uses_lost [Ext.S_x_c_lost] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
-             end S.S_x_c\n",
-            &format!(
-                "{EXTERNALS}/-- C function `S_x_c.self_`. -/\nclass Ext.S_x_c_self_ where\n  call : Ptr → M I64\n\n\
-                 /-- C function `S_x_c.lost`. -/\nclass Ext.S_x_c_lost where\n  call : Ptr → M I64\n"
-            ),
-        )
-    }
-
-    fn other() -> Library {
-        lib(
-            "O",
-            "namespace O.O.Bstr_c\n\n\
-             def cmp [Ext.strncasecmp] (fuel : Nat) (a : Agg) : M I32 := do\n  pure 0\n\n\
-             end O.O.Bstr_c\n",
-            EXTERNALS,
-        )
-    }
-
-    fn stated(name: &str) -> Result<Stated, String> {
-        if name.rsplit('.').next() == Some("lost") {
-            return Err("no template".to_owned());
-        }
-        Ok(Stated {
-            binders: "(m : Achates.Mem) (s : Achates.Ptr)".to_owned(),
-            statement: format!(
-                "Equiv.Equal (fun r m' y => y = r) (fun fuel => {name} fuel s) m (r.f s)"
-            ),
-            c: name.to_owned(),
-            rust: "r.f".to_owned(),
-            label: format!("`{name}`"),
-            relations: vec!["S.Rel_s".to_owned()],
-        })
-    }
-
-    fn linker<'a>(own: &'a Library, other: &'a Library) -> Linker<'a> {
-        Linker::new(own, Some(other), "r.misc".to_owned(), &stated)
-    }
-
-    #[test]
-    fn the_classes_and_binders_are_read() {
-        let own = own();
-        assert_eq!(own.classes.get("Ext.cmp").map(String::as_str), Some("cmp"));
-        assert_eq!(
-            own.classes.get("Ext.S_x_c_cb").map(String::as_str),
-            Some("S_x_c.cb")
-        );
-        let top = own.defs.get("S.S_x_c.top").expect("top");
-        assert_eq!(binders(top), ["Adjacency", "Ext.S_x_c_cb", "Ext.cmp"]);
-    }
-
-    #[test]
-    fn a_callee_with_a_definition_is_linked_and_its_libc_callee_assumed() {
-        let (own, other) = (own(), other());
-        let top = own.defs.get("S.S_x_c.top").expect("top");
-        let l = linker(&own, &other).link(top).expect("linked");
-        assert_eq!(
-            l.head,
-            "@S.S_x_c.top _ ⟨S.S_x_c.cb fuel⟩ ⟨O.O.Bstr_c.cmp fuel⟩"
-        );
-        assert!(l.adjacency);
-        assert_eq!(l.emitted, ["S.S_x_c.cb", "O.O.Bstr_c.cmp"]);
-        assert_eq!(
-            l.binders,
-            [
-                "[O.Ext.strncasecmp]",
-                "(contract_strncasecmp_o : Equiv.Contract.strncasecmp O.Ext.strncasecmp.call r.misc.clib.strncasecmp)"
-            ]
-        );
-        assert_eq!(
-            l.rust,
-            [(
-                "contract_strncasecmp_o".to_owned(),
-                "r.misc.clib.strncasecmp".to_owned()
-            )]
-        );
-        assert_eq!(
-            l.libc,
-            [(
-                "contract_strncasecmp_o".to_owned(),
-                "Equiv.Contract.strncasecmp".to_owned()
-            )]
-        );
-        assert!(!l.stated);
-    }
-
-    #[test]
-    fn a_recursion_or_a_callee_without_values_gets_its_own_contract() {
-        let (own, other) = (own(), other());
-        let l = linker(&own, &other);
-        let me = own.defs.get("S.S_x_c.self_").expect("self_");
-        let linked = l.link(me).expect("linked");
-        assert_eq!(linked.head, "S.S_x_c.self_");
-        assert_eq!(
-            linked.binders,
-            [
-                "[S.Ext.S_x_c_self_]",
-                "(contract_S_x_c_self_ : ∀ (m : Achates.Mem) (s : Achates.Ptr), Equiv.Equal (fun r m' y => y = r) \
-                 (fun _ => S.Ext.S_x_c_self_.call s) m (r.f s))"
-            ]
-        );
-        assert_eq!(linked.contracts.len(), 1);
-        assert!(linked.stated && linked.libc.is_empty());
-        assert_eq!(linked.relations, ["S.Rel_s"]);
-        let libc = own.defs.get("S.S_x_c.libc").expect("libc");
-        assert!(l.link(libc).expect("libc").binders[1].starts_with("(contract_strncasecmp : "));
-    }
-
-    #[test]
-    fn a_callee_left_a_parameter_without_a_statement_is_named() {
-        let (own, other) = (own(), other());
-        let uses = own.defs.get("S.S_x_c.uses_lost").expect("uses_lost");
-        assert_eq!(
-            linker(&own, &other).link(uses).map(|l| l.head),
-            Err("a callee left a parameter has no contract (S.S_x_c.lost: no template)".to_owned())
-        );
-    }
-
-    #[test]
-    fn a_callee_with_neither_is_named() {
-        let (own, other) = (own(), other());
-        let env = own.defs.get("S.S_x_c.env").expect("env");
-        assert_eq!(
-            linker(&own, &other).link(env).map(|l| l.head),
-            Err("callees with neither a definition nor a contract (getenv)".to_owned())
-        );
-        // A callee of the outside world, for a Rust side without it.
-        let size = own.defs.get("S.S_x_c.size").expect("size");
-        assert_eq!(
-            linker(&own, &other).link(size).map(|l| l.head),
-            Err(
-                "the port calls fstat through its outside world, which the Rust side does not take"
-                    .to_owned()
-            )
-        );
-    }
-
-    #[test]
-    fn a_callee_of_the_outside_world_takes_its_contract() {
-        let (own, other) = (own(), other());
-        let size = own.defs.get("S.S_x_c.size").expect("size");
-        let reached = BTreeSet::from(["fstat".to_owned()]);
-        let l = linker(&own, &other)
-            .in_world(Some(reached))
-            .link(size)
-            .expect("linked");
-        assert_eq!(l.head, "S.S_x_c.size");
-        assert_eq!(
-            l.binders,
-            [
-                "[S.Ext.fstat]",
-                "(contract_fstat : Equiv.Host.fstat S.Ext.fstat.call inst.fstat)"
-            ]
-        );
-        assert_eq!(
-            l.host,
-            [("contract_fstat".to_owned(), "Equiv.Host.fstat".to_owned())]
-        );
-        assert!(!l.names);
-        assert!(l.contracts[0].starts_with(
-            "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0"
-        ));
-    }
-
-    #[test]
-    fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
-        let host = |c: &str| HOST.iter().find(|h| h.c == c).expect(c);
-        let set = BTreeSet::from(["lseek_set".to_owned()]);
-        let mut one = Linked::default();
-        assume_host(
-            host("lseek"),
-            "S.Ext.lseek",
-            "contract_lseek",
-            Some(&set),
-            &mut one,
-        );
-        assert_eq!(
-            one.binders,
-            [
-                "[S.Ext.lseek]",
-                "(contract_lseek_lseek_set : Equiv.Host.lseekSet S.Ext.lseek.call inst.lseek_set)"
-            ]
-        );
-        assert_eq!(one.contracts.len(), 1);
-        // No method of the callee reached: every contract.
-        let mut all = Linked::default();
-        let none = BTreeSet::new();
-        assume_host(
-            host("lseek"),
-            "S.Ext.lseek",
-            "contract_lseek",
-            Some(&none),
-            &mut all,
-        );
-        assert_eq!(all.host.len(), 2);
-        // Contracts that take the world's names share one binder.
-        let mut named = Linked::default();
-        for c in ["avio_seek", "avio_size"] {
-            assume_host(
-                host(c),
-                &format!("S.Ext.{c}"),
-                &format!("contract_{c}"),
-                None,
-                &mut named,
-            );
-        }
-        assert!(named.names);
-        assert_eq!(
-            named.binders.iter().filter(|b| *b == NAMES_BINDER).count(),
-            1
-        );
-        assert!(named.binders.contains(
-            &"(contract_avio_seek : Equiv.Host.avioSeek names S.Ext.avio_seek.call inst.avio_seek)"
-                .to_owned()
-        ));
-    }
-
-    #[test]
-    fn every_contract_with_the_world_is_defined() {
-        const HOST_LEAN: &str = include_str!("../../equiv/Equiv/Host.lean");
-        for k in HOST.iter().flat_map(|h| h.contracts) {
-            let short = k.def.strip_prefix("Equiv.Host.").expect(k.def);
-            assert!(
-                HOST_LEAN.contains(&format!("\ndef {short} ")),
-                "no `{}` in Equiv/Host.lean",
-                k.def
-            );
-        }
-    }
-
-    #[test]
-    fn the_statement_takes_the_values_and_lists_the_contracts() {
-        let text = "/-- `S.f` and `r.f`. Shape: x. -/\ntheorem f (m : Achates.Mem) :\n    Equiv.Equal (fun r m' y => y = r)\n      \
-                    (fun fuel => S.f fuel s) m\n      (r.f) := by\n  TACTIC\n";
-        let l = Linked {
-            head: "@S.f ⟨g fuel⟩".to_owned(),
-            binders: vec!["[S.Ext.h]".to_owned(), "(contract_h : P)".to_owned()],
-            contracts: vec!["`h` holds".to_owned()],
-            rust: vec![],
-            emitted: vec!["g".to_owned()],
-            ..Linked::default()
-        };
-        let out = apply(text, "S.f", &l);
-        assert!(out.contains("(fun fuel => @S.f ⟨g fuel⟩ fuel s) m"));
-        assert!(out.contains("theorem f (m : Achates.Mem) [S.Ext.h] (contract_h : P) :\n"));
-        assert!(out.starts_with(
-            "/-- `S.f` and `r.f`. Shape: x.\nCallees given their emitted definitions: `g`.\n\
-             Assumed, each a hypothesis `contract_..`:\n* `h` holds -/\ntheorem"
-        ));
-        // A statement that binds the world's names (a handle's backend)
-        // keeps them, and the contracts that take them share them.
-        let named = text.replace(
-            "(m : Achates.Mem)",
-            &format!("{NAMES_BINDER} (m : Achates.Mem)"),
-        );
-        let l = Linked {
-            binders: vec![
-                "[S.Ext.h]".to_owned(),
-                NAMES_BINDER.to_owned(),
-                "(contract_h : P names)".to_owned(),
-            ],
-            ..l
-        };
-        let out = apply(&named, "S.f", &l);
-        assert_eq!(out.matches(NAMES_BINDER).count(), 1, "{out}");
-        assert!(out.contains("(m : Achates.Mem) [S.Ext.h] (contract_h : P names) :\n"));
-    }
-}
+#[path = "links_tests.rs"]
+mod tests;

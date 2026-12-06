@@ -21,14 +21,31 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 45 of 52 proved
+## Status now: 46 of 57 proved
 
-This round added a template for an integer through a pointer, which
+This round gave values to callees that had none: contracts for
+`memrchr`, `strtoll`, FFmpeg's `av_log2` and the outside world's
+`getenv`, each checked against glibc 2.39 or libavutil 58.29.100 by a
+program that also catches a planted bug, and the emitted definitions of
+`mp_append_utf8_bstr` and `mp_append_escaped_string` ("The contract of
+`memrchr`" and after, in the `stream/` section). In `misc/`, 12 functions
+got past "not generated" (32 to 20). 5 became theorems: `bstrrchr` is
+proved at the loop tier, assuming `memrchr`'s contract; `mp_basename_bstr`,
+`mp_dirname`, `mp_strip_ext` and `mp_get_ext` are open. The other 7
+stop at a shape with no template, as do 3 of the 4 new C functions; the
+fourth, `mp_append_escaped_string_noalloc`, has no Rust function. In
+`stream/`, 2
+got past it (28 to 26), `header_to_utf8` and `stream_env.c`'s `open2`;
+both stop at a template, so `stream/` is still 30 of 72. What still
+blocks the rest is written down per callee ("What still blocks `misc/`",
+and "What blocks the rest" for `stream/`).
+
+The round before added a template for an integer through a pointer, which
 proves `splitmix64`, and wrote down why each other function with no
 template has none ("Shapes with no template, and why", below).
 
-The round before added a template and a tier for a C function that takes a
-talloc parent ("Allocation under a talloc parent", below). That made 3
+The round before that added a template and a tier for a C function that
+takes a talloc parent ("Allocation under a talloc parent", below). That made 3
 more theorems. `bstrdup0` and `bstrto0` are proved at the new tier.
 `ms_bom_guess` is generated because its result, a pointer to a static
 string against the port's `Option` of a slice, is now the optional C
@@ -728,6 +745,117 @@ function takes neither. In `stream/`, `header_to_utf8` now stops at
 `mp_iconv_to_utf8` instead (its port calls `mp_append_utf8_bstr`, which
 allocates).
 
+**The contract of `memrchr`** (`Equiv.Contract.memrchr`). From a memory
+where `p` holds the slice `s` and the count `n` is at most its length
+(`Within`; `memrchr` does not stop at a NUL), `memrchr (p, c, n)` returns
+`p` moved by `i` bytes where the port's `clib::memrchr (s, b, n)` returns
+`Some(i)`, NULL where it returns `None`, and writes nothing. `b` is the
+port's byte, `c as u8`: the low 8 bits of the `int`, which is what C's
+conversion to `unsigned char` keeps. This is what glibc's manual says of
+`memrchr`, a GNU extension, so the contract claims nothing that C leaves
+open. `docs/research/contract-check/memrchr_check.c` compares glibc
+2.39's `memrchr` (x86-64, an SSE2, AVX2 or EVEX version that reads up to
+64 bytes at a time backwards) with a copy of the port's model: every
+count up to 300 at 64 alignments, 13 values of `c` (some outside 0 to
+255), and buffers next to an unmapped page. 2700802 cases, none differs,
+and glibc changed no byte; a planted change (the model finds the first
+match, not the last) differs on 1507315. `bstrrchr` is proved with it
+(the callee-step script). Its 7 callers in `misc/` now get a theorem
+or reach the next difference of shape: `mp_basename_bstr`, `mp_dirname`,
+`mp_strip_ext` and `mp_get_ext` are generated, and `mp_basename` (a
+`const char *` result against a slice), `split_ext` (`struct bstr *`
+outputs) and `mp_guess_lang_from_filename` (3 parameters against 1) have
+no template.
+
+**The contract of `strtoll`** (`Equiv.Contract.strtoll`). From a memory
+where `p` holds the C string `s` and `e` is 8 writable bytes,
+`strtoll (p, e, base)` returns the value of the port's
+`clib::strtoll (s, base)`, writes no byte but the 8 at `e`, and for a
+base of 0 or 2 to 36 leaves there `p` moved by the bytes the number took
+(the port's `consumed`). mpv's build calls glibc's `__isoc23_strtoll`
+(`nm` on `misc/bstr.c`'s object), C23's `strtoll`, which also takes a
+`0b` prefix; the port models that one. C leaves open what `*endptr`
+holds for a base it does not take (glibc leaves it as it was), and the
+contract says nothing of it; the `errno` set on overflow is not in the
+model's memory. The port's `Strtoll` is a struct of each selection's copy
+of the port, so the contract takes its two fields as arguments
+(`Libc::args` in `links.rs`, with `{misc}` for the crate).
+`docs/research/contract-check/strtoll_check.c` calls `__isoc23_strtoll`
+on every string of one and two bytes, 27 words (prefixes, signs, the
+limits of `long long` and one past them) and 60000 random strings of
+digits, letters, signs and prefixes, each with 13 bases (some invalid):
+1635647 cases, none differs in the value, the end pointer or the bytes
+around it, in the C locale and in `C.UTF-8`. A planted change (no `0b`
+prefix, as before C23) differs on 42. `bstrtoll` now gets past it and
+stops at a difference of shape: C writes the rest through
+`struct bstr *rest`, the port returns it (3 parameters against 2).
+
+**`mp_append_utf8_bstr` and `mp_append_escaped_string` are emitted.**
+They are mpv's own C, in `common/common.c`, so they get their
+definitions, not contracts: `MISC_SELECT` in the `Makefile` selects them
+(with `mp_parse_escape` and `mp_append_escaped_string_noalloc`, which
+they call) beside `mp_round_next_power_of_2`. They had no definition
+only because that file was not selected. Their own callees then needed
+values: `bstrtoll` (the `strtoll` contract above) and FFmpeg's `av_log2`,
+which libavutil's `PUT_UTF8` calls.
+
+**The contract of `av_log2`** (`Equiv.Contract.avLog2`). `av_log2 (v)`
+returns what the port's `mp_log2 (w)` returns for any `w` with the same
+floor of the base-2 logarithm, and writes nothing. FFmpeg documents it
+as the integer base-2 logarithm, and returns 0 for 0, as `mp_log2` does.
+The port calls `mp_log2 (codepoint | 1)` where the C passes the code
+point, which is why the contract takes any `w` with the same floor.
+`docs/research/contract-check/av_log2_check.c` runs every 32-bit value
+against libavutil 58.29.100 (FFmpeg 6.1, the one mpv's build links): none
+differs; a planted change (rounding up) differs on all but 33.
+
+What it changed: `read_str`, `mp_iconv_to_utf8` and
+`bstr_sanitize_utf8_latin1` in `misc/`, and `header_to_utf8` in
+`stream/`, get past "not generated". Each stops at a difference of shape:
+a `struct bstr *` output against the port's `&mut Vec<u8>` or result, or
+`mp_iconv_to_utf8`'s `struct mp_log`, which the port drops. The four new
+C functions are paired too, and stop at the same `struct bstr *` against
+`Vec<u8>`.
+
+**The contract of `getenv`** (`Equiv.Host.getenv`, a contract with the
+outside world, since the port asks its world, `Host::getenv`). Given a
+name at `p` with no NUL byte, `getenv (p)` returns NULL exactly where the
+world's `getenv` finds no variable, and otherwise a pointer to the
+world's bytes followed by a NUL. It changes no block of the model's
+memory; the string may be in a block the model did not hold before,
+since the environment is not one of the program's objects. POSIX fixes
+this. A name with a NUL is left out: C would stop at the NUL and look up
+a shorter name, while the world is asked about every byte. rmpv's world
+(`crates/stream/src/real/os.rs`) searches the environment as glibc does;
+`docs/research/contract-check/getenv_check.c` sets `environ` to entries
+for each of its rules (a `=` in the value, an entry that starts with `=`,
+one with no `=`, a name twice, a name that is a prefix of another) and
+asks 40 names: none differs and glibc writes nothing; a planted change
+(an entry that only starts with the name) differs on 13. `stream_env.c`'s
+`open2` gets past "not generated" and stops at the output template: the
+port returns the `StreamOpenArgs` it changes.
+
+**What still blocks `misc/`.** 20 functions of `misc/` are not
+generated because a callee has neither a definition nor a contract (32
+before the contracts above). Each was left for a reason:
+
+| First callee named | Functions | Why it has no value |
+| --- | ---: | --- |
+| `vsnprintf` | 7 | `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` and the `json.c` writers. A contract would say what a format prints from a `va_list`: the theorem needs a model of the variadic arguments and of the format, which the equality layer does not have (`AchatesCheck/Printf.lean` is a check model, not a proof model). The port's side also reaches Aeneas axioms (`cprintf.vsnprintf`, `cfloat.format_f`, `cfloat.format_d`) for all but `write_json_str` |
+| `errno` (`__errno_location`) | 6 | `mp_mkostemps`, `mp_save_to_file`, `mp_getcwd`, `mp_normalize_path`, `read_sub`, `json_parse`. Every one's Rust side reaches an Aeneas axiom (`os.open_exclusive`, `os.getcwd`, `os.realpath`, `cfloat.strtod`), so no theorem about them could be proved with `propext`, `Classical.choice` and `Quot.sound` alone |
+| `stat` | 2 | `mp_path_exists`, `mp_path_isdir`: the port's `os.stat_ok` and `os.stat_is_dir` are Aeneas axioms |
+| `ta_asprintf` | 2 | `mp_path_join`, `mp_path_join_bstr`: the format `"%.*s%s%.*s"`, the same lack of a format model as `vsnprintf`. Their Rust side is free of axioms, so a runtime model of `ta_asprintf` would unblock them |
+| `mkdir` | 1 | `mp_mkdirp`: the port's `os.mkdir` is an Aeneas axiom |
+| `av_hash_alloc` | 1 | `mp_hash_to_bstr` calls five `av_hash_*` functions over FFmpeg's `AVHashContext`, which the model's memory does not hold, and then `bstr_xappend_asprintf` (`vsnprintf`) for each byte |
+| `av_random_bytes` | 1 | `mp_rand_seed`: the port's `os.random_state` and `os.clock_seed` are Aeneas axioms |
+
+The `misc/` port has no outside world: its `os`, `cprintf` and `cfloat`
+modules are opaque to Aeneas, so they are axioms. A contract for `stat`,
+`mkdir`, `errno` or `av_random_bytes` would let the theorem be generated,
+and its proof would then use the axiom. The way through is the one
+`stream/` took: give `misc/`'s port a world type (`Host`) that these
+functions take, as `stream/`'s `real/os.rs` does.
+
 **What it changed.** Before, 85 paired functions of `stream/` got no
 theorem because their C side takes callees as parameters. Then, with the
 callees' values, then with the contracts of the outside world as well
@@ -808,8 +936,9 @@ that itself matches on the enum. Aeneas writes `stream_get_size`'s
 `BsGetSize` had two callees, `stream_bstr.bs_get_size` and
 `backend.call_get_size`, and got none.
 
-**What blocks the rest.** The first callee each row names, for the 28
-with neither a definition nor a contract (52 before
+**What blocks the rest.** The first callee each row names, for the 26
+with neither a definition nor a contract (28 before the contracts of
+`getenv` and `av_log2`, 52 before
 `mp_round_next_power_of_2` was emitted and the four contracts below were
 added, 30 before `ta_xmemdup` became a runtime model):
 
@@ -817,8 +946,8 @@ added, 30 before `ta_xmemdup` became a runtime model):
 | --- | ---: |
 | `stream_create_instance` (11) and `mp_parse_icy_metadata`, functions of `stream/` whose C side is not emitted | 12 |
 | FFmpeg: `av_free` (3), `av_aes_crypt` (2), `avio_flush`, `av_dict_free`, `av_aes_alloc` | 8 |
-| libc: `errno` (`__errno_location`), `getenv` | 2 |
-| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), `mp_iconv_to_utf8`) | 6 |
+| libc: `errno` (`__errno_location`) | 1 |
+| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), which needs `vsnprintf`) | 5 |
 
 `fstatfs`, `poll`, `mp_cancel_get_fd` and `mp_cancel_wait` got contracts
 (`equiv/Equiv/Host.lean`); `host_check.c`
@@ -835,9 +964,18 @@ The rest were left:
   port's world. `avio_flush` has one, but `write_buffer` then reads
   `avio->error`, an object of FFmpeg's that the C model's memory does not
   hold, so what the contract should say of it is not clear.
-* `getenv` returns memory of the environment, outside the model, and its
-  only caller (`stream_env.c`'s `open2`) also calls `ta_xmemdup`; `errno`
-  is the first of many callees of `stream_file.c`'s `open_f`.
+* `errno` is the first of many callees of `stream_file.c`'s `open_f`
+  (`open`, `fcntl`, `strtol`, `strstr`, the `pthread_*` functions), none
+  of which the port's world has a method for. `getenv` has a contract
+  now, and its caller, `stream_env.c`'s `open2`, stops at a template.
+* `av_aes_*`: a contract would relate FFmpeg's `AVAES` object, which the
+  model's memory does not hold, to the port's `AvAes` value, and
+  `stream_aes_ctr.c`'s `priv` is not related yet. `av_free` is reached in
+  `stream_cb.c`'s `s_close` only through the call by C type to
+  `stream_aes_ctr.c`'s `priv_destructor`.
+* `vsnprintf`, through `bstr_xappend_asprintf`: as in `misc/` ("What
+  still blocks `misc/`"), it needs a model of the format and of the
+  variadic arguments (`%s`, `%.*s` and `%lld` here).
 * `ta_xmemdup` is now a runtime model, as `ta_xstrdup` is
   (`lean/Achates/Talloc.lean`; `check-stream-fast` checks it through
   `bstrdup`). Its callers stop at templates instead: `bstrdup` at

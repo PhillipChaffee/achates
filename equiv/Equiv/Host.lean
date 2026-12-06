@@ -149,6 +149,31 @@ def cancelWait {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr →
     Equal (fun r m' y => Unchanged m m' ∧ y.1 = r) (fun _ => f c (Float.ofBits 0x3fc999999999999a)) m
       (g h k 200#i32)
 
+/-- `getenv (name)` against the world's: given the C string `s` at `p`
+with no NUL byte in it (a NUL would end C's name early, where the world
+is asked about all of `s`), the C callee returns NULL exactly where the
+world's `getenv` finds no variable, and otherwise a pointer to the
+world's bytes followed by a NUL. It changes no block of the model's
+memory; the string it points to may be in a block the model did not hold
+before (the environment is not one of the program's objects).
+
+POSIX fixes this: `getenv` searches the environment for a string
+`name=value` and returns a pointer to its value, or NULL. The port's
+world compares `name=` with each entry of the environment as glibc does
+(rmpv `crates/stream/src/real/os.rs`), which
+`docs/research/contract-check/getenv_check.c` checks against glibc. -/
+def getenv {H : Type} (f : Ptr → M Ptr)
+    (g : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8),
+    IsCStr m p s → (∀ b ∈ s.val, b ≠ ⟨0⟩) →
+    Equal (fun r m' y => (m.blocks.size ≤ m'.blocks.size ∧
+          ∀ i (hi : i < m.blocks.size), m'.blocks[i]? = some m.blocks[i]) ∧
+        match y.1 with
+        | none => r = .null
+        | some v => Region m' r (v.val ++ [⟨0⟩]))
+      (fun _ => f p) m (g h s)
+
 /-- The `poll` of `stream_file.c`'s `fill_buffer` against the world's
 `poll_in`: from 16 writable bytes at `fds` that hold two `struct pollfd`
 of x86-64 glibc, `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` (`POLLIN` is 1),

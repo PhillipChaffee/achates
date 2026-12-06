@@ -12,11 +12,14 @@ MPV_BUILD = $(dir $(MPV_COMPILE_COMMANDS))
 # misc/ and the helpers of common/common.c that misc/ and stream/ call (with
 # what they call there): emitted, so a theorem that reaches one unfolds its
 # definition and assumes nothing about it.
-MISC_SELECT = --select misc/ --select common/common.c:mp_round_next_power_of_2
+MISC_SELECT = --select misc/ --select common/common.c:mp_round_next_power_of_2 \
+	--select common/common.c:mp_append_utf8_bstr --select common/common.c:mp_append_escaped_string
 CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" $(MISC_SELECT) --name Misc \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
-	--with misc/ --with common/common.c:mp_round_next_power_of_2 --name Stream \
+	--with misc/ --with common/common.c:mp_round_next_power_of_2 \
+	--with common/common.c:mp_append_utf8_bstr --with common/common.c:mp_append_escaped_string \
+	--name Stream \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 
 fmt:

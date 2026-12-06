@@ -48,6 +48,10 @@ class Ext.av_hash_init where
 class Ext.av_hash_update where
   call : Ptr → Ptr → U64 → M Unit
 
+/-- C function `av_log2`. -/
+class Ext.av_log2 where
+  call : U32 → M I32
+
 /-- C function `av_random_bytes`. -/
 class Ext.av_random_bytes where
   call : Ptr → U64 → M I32
@@ -87,14 +91,6 @@ class Ext.memrchr where
 /-- C function `mkdir`. -/
 class Ext.mkdir where
   call : Ptr → U32 → M I32
-
-/-- C function `mp_append_escaped_string`. -/
-class Ext.mp_append_escaped_string where
-  call : Ptr → Ptr → Ptr → M Bool
-
-/-- C function `mp_append_utf8_bstr`. -/
-class Ext.mp_append_utf8_bstr where
-  call : Ptr → Ptr → U32 → M Unit
 
 /-- C function `mp_make_wakeup_pipe`. -/
 class Ext.mp_make_wakeup_pipe where

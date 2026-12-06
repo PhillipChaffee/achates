@@ -79,6 +79,9 @@ show where a sequential translation stops.
   `mp_log2`, `strtoll`, `strcasecmp`, `mp_round_next_power_of_2`) as
   instances; that unblocks 25 pairs. Done for `mp_log2` and
   `mp_round_next_power_of_2`: they are now emitted from `common/common.c`
-  beside `misc/`, so their callees get the emitted definition.
+  beside `misc/`, so their callees get the emitted definition. `memrchr` and
+  `strtoll` are contracts in `equiv/Equiv/Contracts.lean`, and
+  `mp_append_utf8_bstr` and `mp_append_escaped_string` of `common/common.c`
+  are emitted too.
 - Drop the `Vec` capacity pattern in the port, which leaves 22 Aeneas
   bodies resting on assumptions.

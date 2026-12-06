@@ -1,4 +1,5 @@
 import Equiv.LoopTactic
+import Equiv.Struct
 
 /-! # Callees taken as parameters
 
@@ -77,6 +78,88 @@ def strcasecmp (f : Ptr → Ptr → M I32)
     IsCStr m p s → IsCStr m q t →
     Equal (fun r m' y => Unchanged m m' ∧ y = i32 r) (fun _ => f p q) m (g s t)
 
+/-- What C's `memrchr (p, c, n)` reads at `p`, against the bytes `s` the
+port's `memrchr` takes there: `p` holds `s`, and `n` is at most its
+length. Unlike `strncasecmp`, `memrchr` does not stop at a NUL, so a C
+string is no help. -/
+def Within (m : Mem) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (n : Nat) : Prop :=
+  n ≤ s.length ∧ Region m p s.val
+
+/-- The pointer C's `memrchr` returns where the port's `memrchr` returns
+`y`: NULL for `none`, and `p` moved by `i` bytes for `some i`. -/
+def found (p : Ptr) : Option Aeneas.Std.Usize → Ptr
+  | none => .null
+  | some i => match p with
+    | .obj b o => .obj b (o + i.val)
+    | q => q
+
+@[simp, equiv_loop] theorem found_none (p : Ptr) : found p none = .null := rfl
+
+@[simp, equiv_loop] theorem found_some (b : Nat) (o : Int) (i : Aeneas.Std.Usize) :
+    found (.obj b o) (some i) = .obj b (o + i.val) := rfl
+
+/-- The contract of libc's `memrchr`, taken as the parameter `f`, against
+the port's model of it, `g` (`clib::memrchr`): from a memory where `p`
+holds `s` and the count `n` is at most its length (`Within`), `f p c n`
+returns the pointer to the last of the first `n` bytes equal to `c`
+converted to `unsigned char`, or NULL where none is (`found` of what
+`g s b k` returns, for the port's byte `b` and `usize` `k`), and writes
+nothing.
+
+This is what POSIX and glibc's manual say of `memrchr`, a GNU extension:
+it searches the `n` bytes at `p` backwards for the first byte equal to
+`(unsigned char) c`. The port's byte is the C `int` cast as the port casts
+it (`c as u8`, the low 8 bits). Checked against glibc on x86-64 by
+`docs/research/contract-check/memrchr_check.c`. -/
+def memrchr (f : Ptr → I32 → U64 → M Ptr)
+    (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.U8 → Aeneas.Std.Usize →
+      Aeneas.Std.Result (Option Aeneas.Std.Usize)) : Prop :=
+  ∀ (m : Mem) (p : Ptr) (c : I32) (n : U64) (k : Aeneas.Std.Usize)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (b : Aeneas.Std.U8),
+    k.val = n.toNat → b = Aeneas.Std.IScalar.hcast .U8 (i32 c) → Within m p s k.val →
+    Equal (fun r m' y => Unchanged m m' ∧ r = found p y) (fun _ => f p c n) m (g s b k)
+
+/-- A base `strtoll` takes: 0 (read from the prefix) or 2 to 36. -/
+def BaseOk (base : I32) : Prop := base.toInt = 0 ∨ (2 ≤ base.toInt ∧ base.toInt ≤ 36)
+
+/-- The contract of libc's `strtoll`, taken as the parameter `f`, against
+the port's model of it, `g` (`clib::strtoll`), whose result's value and
+count of bytes taken are `value` and `consumed` (the struct `Strtoll` of
+each selection's copy of the port): from a memory where `p` holds the C
+string `s` and `e` is 8 writable bytes, `f p e base` returns the port's
+value, writes no byte but the 8 at `e`, and for a base that `strtoll`
+takes (`BaseOk`) leaves there `p` moved by the bytes the number took.
+
+mpv's build calls glibc's `__isoc23_strtoll` (C23's `strtoll`: it also
+takes a `0b` prefix), which the port models. C fixes all of this but two
+points: what `*endptr` holds for a base it does not take (glibc leaves it
+as it was, and the contract says nothing of it), and the `isspace` of the
+locale (the port's is the C locale's, and C.UTF-8 has the same). The
+`errno` it sets on overflow is not in the model's memory. Checked
+against glibc on x86-64 by `docs/research/contract-check/strtoll_check.c`. -/
+def strtoll {S : Type} (value : S → Aeneas.Std.I64) (consumed : S → Aeneas.Std.Usize)
+    (f : Ptr → Ptr → I32 → M I64)
+    (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 → Aeneas.Std.Result S) : Prop :=
+  ∀ (m : Mem) (p e : Ptr) (base : I32) (s : Aeneas.Std.Slice Aeneas.Std.U8),
+    IsCStr m p s → (∃ b off, e = .obj b off ∧ AccessOk m b off 8 8 true) →
+    Equal (fun r m' y => UnchangedIn m m' [(e, 8)] ∧ value y = i64 r ∧
+        (BaseOk base → FieldIs m' e 0 Ptr (found p (some (consumed y)))))
+      (fun _ => f p e base) m (g s (i32 base))
+
+/-- The contract of FFmpeg's `av_log2`, taken as the parameter `f`,
+against the port's `mp_log2`, `g` (mpv's own, which `common/common.c`
+defines as `31 - __builtin_clz (v)`, 0 for 0): `f v` returns what `g w`
+returns for any `w` with the same floor of the base-2 logarithm (`g` is
+that floor), and writes nothing. `PUT_UTF8` of libavutil calls it, the
+port calls `mp_log2 (codepoint | 1)`.
+
+FFmpeg documents `av_log2` as the integer base-2 logarithm, and its
+`ff_log2_c` returns 0 for 0. Checked against libavutil 58 on every
+32-bit value by `docs/research/contract-check/av_log2_check.c`. -/
+def avLog2 (f : U32 → M I32) (g : Aeneas.Std.U32 → Aeneas.Std.Result Aeneas.Std.U32) : Prop :=
+  ∀ (m : Mem) (v : U32) (w : Aeneas.Std.U32), Nat.log2 w.val = Nat.log2 v.toNat →
+    Equal (fun r m' y => Unchanged m m' ∧ y.bv = r.bv) (fun _ => f v) m (g w)
+
 /-! ## Proofs that use a contract
 
 A proof calls a callee taken as a parameter as it calls a function that
@@ -85,12 +168,14 @@ hypothesis `∀ .., Equal ..` whose C side is the call. The contract's
 hypotheses about the arguments are goals of their own (`contract_arg`). -/
 
 open Lean Elab Tactic Meta in
-/-- Succeeds when the goal is a hypothesis of a libc contract: an `Upto`,
-or a length the port passes equal to C's `size_t`. -/
+/-- Succeeds when the goal is a hypothesis of a libc contract: an `Upto`
+or a `Within`, a length the port passes equal to C's `size_t`, or the
+port's byte equal to C's `int` cast as the port casts it. -/
 elab "contract_goal" : tactic => withMainContext do
   let t := (← instantiateMVars (← getMainTarget)).consumeMData
-  if t.isAppOf ``Upto then return
+  if t.isAppOf ``Upto || t.isAppOf ``Within then return
   if t.isAppOfArity ``Eq 3 && (t.getArg! 2).isAppOf ``Achates.UInt.toNat then return
+  if t.isAppOfArity ``Eq 3 && (t.getArg! 2).isAppOf ``Aeneas.Std.IScalar.hcast then return
   throwError "contract_goal: not a hypothesis of a contract"
 
 /-- A length or a bound as natural numbers: the port's `min` as a case
@@ -101,17 +186,23 @@ macro "contract_nat" : tactic => `(tactic| (
 
 /-- A hypothesis of a contract at a call: where C reads what the port
 reads, a C string of the caller's memory or a region at least as long as
-the count; or the count C passes equal to the port's. -/
+the count; the count C passes equal to the port's; or the port's byte the
+C `int` the port casts. -/
 macro_rules
   | `(tactic| contract_arg) => `(tactic| (
       contract_goal
       try simp only [Aeneas.Std.core.cmp.impls.OrdUsize.min]
-      first
+      -- That `simp` closes an equality of the port's byte with itself.
+      all_goals first
         | (refine Or.inl ?_; cstr_arg)
         | (refine Or.inr ⟨?_, ?_⟩
            · contract_nat
            · refine Equiv.region_frame (by assumption) ?_; loop_frame)
-        | contract_nat))
+        | (refine (⟨?_, ?_⟩ : Within _ _ _ _)
+           · contract_nat
+           · refine Equiv.region_frame (by assumption) ?_; loop_frame)
+        | contract_nat
+        | rfl))
 
 end Contract
 

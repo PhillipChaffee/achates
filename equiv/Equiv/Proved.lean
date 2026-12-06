@@ -1,6 +1,7 @@
 import Equiv.Proved.bstrcmp
 import Equiv.Proved.bstrcasecmp
 import Equiv.Proved.bstrchr
+import Equiv.Proved.bstrrchr
 import Equiv.Proved.bstrcspn
 import Equiv.Proved.bstrspn
 import Equiv.Proved.bstr_find
