@@ -1,13 +1,17 @@
 C functions (selection and header helpers): 126
 paired with a Rust function: 121
-theorems generated: 64
-theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
-theorems with callees given their emitted definitions: 30
-theorems that assume contracts about callees: 38
+theorems generated: 72
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 3 (normalize_url, bstr_equals0, bstr_equals)
+theorems with callees given their emitted definitions: 33
+theorems that assume contracts about callees: 40
     3  generated: C string and bstr arguments, scalar result
+    3  generated: C string and talloc parent arguments, C string result
     1  generated: C string arguments, bstr view result
     1  generated: C string arguments, no result, C string given back
     1  generated: bstr and scalar arguments, bstr view result
+    2  generated: bstr and talloc parent arguments, C string result
+    1  generated: bstr and talloc parent arguments, allocated bstr result
+    2  generated: bstr and talloc parent arguments, optional C string result
     2  generated: bstr arguments, scalar result
     2  generated: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back
     9  generated: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back
@@ -22,7 +26,7 @@ theorems that assume contracts about callees: 38
     1  generated: struct pointer arguments, no result, struct given back
     2  generated: struct pointer arguments, scalar result
     7  generated: struct pointer arguments, scalar result, struct given back
-   11  no template yet: allocation: the C side takes a talloc parent or a logger
+    1  no template yet: argument `ptr<const char:i8>` ↔ `Option`
     1  no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
     1  no template yet: argument `ptr<struct stream>` ↔ `Option stream_h.Stream`
     1  no template yet: argument `ptr<void>` ↔ `stream_h.Stream`
@@ -31,6 +35,8 @@ theorems that assume contracts about callees: 38
     1  no template yet: parameter lists differ: C has 2, Rust has 1
     1  no template yet: parameter lists differ: C has 2, Rust has 3
     1  no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`
+    1  no template yet: result `ptr<struct mp_icy>` ↔ `network.MpIcy`
+    1  no template yet: result `struct bstr` ↔ `Option`
     4  not generated: a callee left a parameter has no contract
    28  not generated: callees with neither a definition nor a contract
     5  not generated: the C side is not emitted
@@ -43,21 +49,24 @@ proved at tables: 0
 proved at loop: 0
 proved at tier 2m: 0
 proved at enum: 1
-proved at transport: 7
+proved at transport: 8
 proved at struct: 18
+proved at alloc: 1
 outcomes from the cache, not run again: 0
-tries this run: 64 (64 theorems with one, 0 with two)
+tries this run: 72 (72 theorems with one, 0 with two)
+open:   5  allocation: the C side loops, and the allocation tier has no loop rule
 open:   4  budget: out of heartbeats at the top tier for its shape
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:  30  struct: what the members' reads leave is not closed by tier 1's steps
+open:   1  the allocation tier's script does not apply: tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown
 
-col_dup -> rmpv_stream.cookies.col_dup: no template yet: allocation: the C side takes a talloc parent or a logger
+col_dup -> rmpv_stream.cookies.col_dup: generated, open after 1 try (alloc): allocation: the C side loops, and the allocation tier has no loop rule
 parse_line -> rmpv_stream.cookies.parse_line: no template yet: parameter lists differ: C has 2, Rust has 3
 load_cookies_from -> rmpv_stream.cookies.load_cookies_from: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 cookies_lavf -> rmpv_stream.cookies.cookies_lavf: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 ta_oom_p -> -: not matched: no `rmpv_stream.ta.ta_oom_p` in the Aeneas output
-mp_icy_new -> rmpv_stream.network.mp_icy_new: no template yet: allocation: the C side takes a talloc parent or a logger
+mp_icy_new -> rmpv_stream.network.mp_icy_new: no template yet: result `ptr<struct mp_icy>` ↔ `network.MpIcy`
 mp_icy_reset -> rmpv_stream.network.mp_icy_reset: generated, proved at struct, 1 try (struct)
 mp_icy_add_header -> rmpv_stream.network.mp_icy_add_header: not generated: callees with neither a definition nor a contract (bstr_xappend_asprintf)
 mp_icy_active -> rmpv_stream.network.mp_icy_active: generated, proved at struct, 1 try (struct)
@@ -71,12 +80,12 @@ bstr_cut -> rmpv_stream.rmpv_misc.bstr.bstr_cut: generated, proved at transport,
 bstr_eatstart0 -> rmpv_stream.rmpv_misc.bstr.bstr_eatstart0: no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output
 bstr_getline -> rmpv_stream.rmpv_misc.bstr.bstr_getline: no template yet: parameter lists differ: C has 2, Rust has 1
 bstrcasecmp0 -> rmpv_stream.rmpv_misc.bstr.bstrcasecmp0: generated, proved at transport, 1 try (transport); assumes contract_strncasecmp_misc
-bstrto0 -> rmpv_stream.rmpv_misc.bstr.bstrto0: no template yet: allocation: the C side takes a talloc parent or a logger
-bstrdup0 -> rmpv_stream.rmpv_misc.bstr.bstrdup0: no template yet: allocation: the C side takes a talloc parent or a logger
+bstrto0 -> rmpv_stream.rmpv_misc.bstr.bstrto0: generated, open after 1 try (alloc): the allocation tier's script does not apply: tier 2: symbolic execution stopped at `@Aeneas.Std.bind` on the Rust side: no rule applies to it, or its rule's side condition could not be shown
+bstrdup0 -> rmpv_stream.rmpv_misc.bstr.bstrdup0: generated, proved at transport, 1 try (transport)
 hex2dec -> rmpv_stream.stream.hex2dec: generated, proved at enum, 1 try (enum)
 mp_url_unescape_inplace -> rmpv_stream.stream.mp_url_unescape_inplace: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
-mp_url_unescape -> rmpv_stream.stream.mp_url_unescape: no template yet: allocation: the C side takes a talloc parent or a logger
-mp_url_escape -> rmpv_stream.stream.mp_url_escape: no template yet: allocation: the C side takes a talloc parent or a logger
+mp_url_unescape -> rmpv_stream.stream.mp_url_unescape: generated, open after 1 try (alloc): allocation: the C side loops, and the allocation tier has no loop rule
+mp_url_escape -> rmpv_stream.stream.mp_url_escape: no template yet: argument `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`
 match_proto -> rmpv_stream.stream.match_proto: no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`
 check_origin -> rmpv_stream.stream.check_origin: generated, proved at tier 1, 1 try (tier 1)
 ring_copy -> rmpv_stream.stream.ring_copy: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
@@ -103,7 +112,7 @@ stream_control -> rmpv_stream.stream.stream_control: not generated: a callee lef
 stream_get_size -> rmpv_stream.stream.stream_get_size: generated, open after 1 try (struct): budget: out of heartbeats at the top tier for its shape; assumes contract_Stream_Stream_aes_ctr_c_get_size, contract_fstat, contract_avio_size, contract_Stream_Stream_slice_c_get_size
 free_stream -> rmpv_stream.stream.free_stream: no template yet: argument `ptr<struct stream>` ↔ `Option stream_h.Stream`
 stream_skip_bom -> rmpv_stream.stream.stream_skip_bom: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_lseek_lseek_set, contract_write, contract_avio_read_partial, contract_avio_size, contract_avio_seek, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test
-stream_read_complete -> rmpv_stream.stream.stream_read_complete: no template yet: allocation: the C side takes a talloc parent or a logger
+stream_read_complete -> rmpv_stream.stream.stream_read_complete: no template yet: result `struct bstr` ↔ `Option (alloc.vec.Vec Std.U8)`
 stream_read_file -> rmpv_stream.stream.stream_read_file: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 stream_read_file2 -> rmpv_stream.stream.stream_read_file2: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
 stream_get_proto_list -> rmpv_stream.stream.stream_get_proto_list: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)
@@ -141,8 +150,8 @@ fill_buffer -> rmpv_stream.stream_file.fill_buffer: generated, open after 1 try 
 write_buffer -> rmpv_stream.stream_file.write_buffer: generated, proved at struct, 1 try (struct); assumes contract_write
 seek -> rmpv_stream.stream_file.seek: generated, proved at struct, 1 try (struct); assumes contract_lseek_lseek_set
 s_close -> rmpv_stream.stream_file.s_close: generated, proved at struct, 1 try (struct); assumes contract_close
-mp_file_url_to_filename -> rmpv_stream.stream_file.mp_file_url_to_filename: no template yet: allocation: the C side takes a talloc parent or a logger
-mp_file_get_path -> rmpv_stream.stream_file.mp_file_get_path: no template yet: allocation: the C side takes a talloc parent or a logger
+mp_file_url_to_filename -> rmpv_stream.stream_file.mp_file_url_to_filename: generated, open after 1 try (alloc): allocation: the C side loops, and the allocation tier has no loop rule; assumes contract_strncasecmp_misc
+mp_file_get_path -> rmpv_stream.stream_file.mp_file_get_path: generated, open after 1 try (alloc): allocation: the C side loops, and the allocation tier has no loop rule; assumes contract_strncasecmp_misc
 check_stream_network -> rmpv_stream.stream_file.check_stream_network: generated, open after 1 try (tier 1): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_fstatfs
 open_f -> rmpv_stream.stream_file.open_f: not generated: callees with neither a definition nor a contract (__errno_location)
 fill_buffer -> rmpv_stream.stream_lavf.fill_buffer: generated, open after 1 try (struct): budget: out of heartbeats at the top tier for its shape; assumes contract_avio_read_partial
@@ -155,7 +164,7 @@ interrupt_cb -> rmpv_stream.stream_lavf.interrupt_cb: no template yet: argument 
 mp_setup_av_network_options -> rmpv_stream.stream_lavf.mp_setup_av_network_options: not generated: the C side is not emitted
 get_safe_protocols -> rmpv_stream.stream_lavf.get_safe_protocols: not generated: callees with neither a definition nor a contract (mp_get_lavf_demuxers)
 get_unsafe_protocols -> rmpv_stream.stream_lavf.get_unsafe_protocols: not generated: callees with neither a definition nor a contract (mp_get_lavf_demuxers)
-normalize_url -> rmpv_stream.stream_lavf.normalize_url: no template yet: allocation: the C side takes a talloc parent or a logger
+normalize_url -> rmpv_stream.stream_lavf.normalize_url: generated, open after 1 try (alloc): allocation: the C side loops, and the allocation tier has no loop rule
 open_f -> rmpv_stream.stream_lavf.open_f: not generated: callees with neither a definition nor a contract (av_dict_free)
 read_icy -> rmpv_stream.stream_lavf.read_icy: not generated: callees with neither a definition nor a contract (av_free)
 bstr_equals0 -> rmpv_stream.rmpv_misc.bstr.bstr_equals0: generated, proved at transport, 1 try (transport)
@@ -163,7 +172,7 @@ bstr_equals -> rmpv_stream.rmpv_misc.bstr.bstr_equals: generated, proved at tran
 ta_oom_s -> -: not matched: no `rmpv_stream.ta.ta_oom_s` in the Aeneas output
 open2 -> rmpv_stream.stream_memory.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
 stream_memory_open -> rmpv_stream.stream_memory.stream_memory_open: not generated: callees with neither a definition nor a contract (Stream.Stream_c.stream_create_instance)
-bstrdup -> rmpv_stream.rmpv_misc.bstr.bstrdup: no template yet: allocation: the C side takes a talloc parent or a logger
+bstrdup -> rmpv_stream.rmpv_misc.bstr.bstrdup: generated, proved at alloc, 1 try (alloc)
 mf_stream_open -> rmpv_stream.stream_mf.mf_stream_open: generated, proved at struct, 1 try (struct)
 open_mpv -> rmpv_stream.stream_mpv.open_mpv: generated, proved at struct, 1 try (struct)
 open_s -> rmpv_stream.stream_null.open_s: generated, proved at struct, 1 try (struct)
