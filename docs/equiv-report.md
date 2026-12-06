@@ -844,6 +844,44 @@ point, which is why the contract takes any `w` with the same floor.
 against libavutil 58.29.100 (FFmpeg 6.1, the one mpv's build links): none
 differs; a planted change (rounding up) differs on all but 33.
 
+**The contract of `vsnprintf`** (`Equiv.Contract.vsnprintf`). The C side
+calls `vsnprintf (buf, size, fmt, ap)` with a `va_list`, which the C
+model keeps as a list of argument values (`Achates.Vararg`); the port
+formats with `cprintf::vsnprintf (fmt, args)` on a slice of `CArg`. The
+contract relates the two by what the list still holds: `VaHolds m ap
+args` says the `va_list` at `ap` is open, not handed to a callee yet, and
+its unread arguments are `args`; `ArgsAre` says each is the port's
+argument at the same place (a 32-bit integer as `Int` or `UInt`, a 64-bit
+one as `Long` or `ULong`, with the same value; a `double` as `Double`
+with the same bits; a pointer as `Str` of the C string's bytes, or `Str
+none` for NULL). It is the relation `mpMsg` uses for `mp_msg`'s
+arguments, made a definition with the port's constructors as parameters
+(`ArgCtors`), since each crate has its own copy of the type. Given a
+format C string, those arguments and `size` writable bytes (or a `size`
+of 0), the call does what `Printed` says of the port's result: where the
+port gives the text, it returns its length and writes only its first
+`size - 1` bytes at most and a NUL (nothing for a `size` of 0); where the
+port fails as glibc does (`Failed`: a format that ends inside a
+conversion, a width or a length past `INT_MAX`), it returns -1 and writes
+nothing past the `size` bytes; where the port refuses the call
+(`Unsupported`, `BadArgument`), nothing is claimed. `%p` has no
+constructor: the port prints an address the C model does not have.
+`docs/research/contract-check/vsnprintf_check.rs` runs 400000 generated
+calls (every flag, widths and precisions inline and with `*`, the length
+modifiers, integers of either signedness at their limits, doubles,
+strings and NULL, buffer sizes around the text's length) through a real
+`va_list` (`vsnprintf_check.c`) against glibc 2.39 and the port's
+`cprintf`: none differs in the result, the text, the NUL or the 64
+canary bytes past the buffer (8039 fail in both; the port refuses 27556,
+`%c` with a length modifier). A planted change (a truncated text fills
+all `size` bytes, with no NUL) differs on 224939.
+
+A libc contract is offered only where its model is in the selection's
+translation (`Linker::with_rust`): `stream/`'s translation holds
+`cprintf`'s types but not `vsnprintf`, which only `misc/` calls, so a
+`stream/` function that reaches `vsnprintf` stops there with that reason,
+not at a statement that does not elaborate.
+
 What it changed: `read_str`, `mp_iconv_to_utf8` and
 `bstr_sanitize_utf8_latin1` in `misc/`, and `header_to_utf8` in
 `stream/`, get past "not generated". Each stops at a difference of shape:
@@ -910,16 +948,54 @@ are open: tier 2, the tier their shape gets, has no step for a call of
 the outside world (`host_call` is a step of the struct tier), so its
 symbolic execution stops at `stat`. `mp_mkdirp` is open at its loop,
 whose body calls `strchr` and `mkdir`: no loop template takes a callee
-with a contract of the world. 17 functions are still not generated
-because a callee has neither a definition nor a contract:
+with a contract of the world. `vsnprintf` has a contract now ("The
+contract of `vsnprintf`" above), so the 7 functions that stopped at it
+are past it; each stops at a template instead (`bstr_xappend_asprintf`
+at its parameter lists, 2 against 3; `bstr_xappend_vasprintf`,
+`write_json_str` and `json_append` at `struct bstr *` against `Vec<u8>`;
+`json_append_str`, `json_write` and `json_write_pretty` at `char **`
+against `Vec<u8>`), so the count stays 60 theorems, 46 proved. 10
+functions are still not generated because a callee has neither a
+definition nor a contract (17 before the contract of `vsnprintf`):
 
 | First callee named | Functions | Why it has no value |
 | --- | ---: | --- |
-| `vsnprintf` | 7 | `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` and the `json.c` writers. The port's `cprintf.vsnprintf` has a body now, so a libc contract (`vsnprintf` returns what the port's returns) could name it. It needs a relation between the C `va_list`, which the C side reads through `Achates.Vararg`, and the port's slice of `CArg`; the equality layer has none. Past that, each stops at a `struct bstr *` against `Vec<u8>`, which has no template |
-| `errno` (`__errno_location`) | 6 | `mp_mkostemps`, `mp_save_to_file`, `mp_getcwd`, `mp_normalize_path`, `read_sub`, `json_parse`. Their Rust side is free of axioms now, and keeps `errno` in the world (`Host::errno`, `Host::set_errno`). The C side reads and writes it through the pointer `__errno_location` returns. A contract would have to relate a word of the model's memory to the world's state `h` across calls, and a contract here relates one call's answer only; the model has no `errno` |
-| `ta_asprintf` | 2 | `mp_path_join`, `mp_path_join_bstr`: the format `"%.*s%s%.*s"`, the same lack of a `va_list` relation as `vsnprintf` |
+| `errno` (`__errno_location`) | 6 | `mp_mkostemps`, `mp_save_to_file`, `mp_getcwd`, `mp_normalize_path`, `read_sub`, `json_parse`. See "Why `errno` has no contract" below |
+| `ta_asprintf` | 2 | `mp_path_join`, `mp_path_join_bstr`: the C formats `"%.*s%s%.*s"` into a new talloc allocation; the port does not format, it concatenates the two paths and the separator. A contract in `vsnprintf`'s form would relate `ta_asprintf` to the port's `cprintf`, which the port does not call here, so the proof would have to show that `cprintf` on that format is the concatenation, a fact about the printf model that no tier derives. A contract that states the concatenation itself would hold for this one format only |
 | `av_hash_alloc` | 1 | `mp_hash_to_bstr` calls five `av_hash_*` functions over FFmpeg's `AVHashContext`, which the model's memory does not hold, and then `bstr_xappend_asprintf` (`vsnprintf`) for each byte |
 | `av_random_bytes` | 1 | `mp_rand_seed`: it returns a `mp_rand_state`, whose array member no template relates to the port's `Array U64 4` (as for `mp_rand_next`). Where `av_random_bytes` fails, the C also mixes the addresses of `mp_rand_seed` and of a local into the clock's value, which the port cannot see: the two are equal only where the random bytes come |
+
+**Why `errno` has no contract.** The report said a contract "would have
+to relate a word of the model's memory to the world's state `h` across
+calls". That is true of the contracts' present form, not of every form,
+so here is what it would take. The C side reaches `errno` through
+`int *__errno_location (void)`, then loads and stores the word there. A
+contract of the present form (`∀ m h, Equal R (f args) m (g h args')`,
+the frozen world) for a call with no arguments says the C callee is a
+function of the memory alone, so it can name the word but not its value.
+The value is the issue: the port keeps `errno` in the world, read with
+`h.errno ()` and written with `h.set_errno (v)` (`mp_getcwd`,
+`mp_mkostemps`), while the C side writes it with a store and the failing
+callee (`getcwd`, `open`, `strtod`) writes it as a side effect. The
+struct tier pairs a world call with a C call; `h.errno ()` has no C call
+to pair with, and a frozen-world contract cannot say that the word in
+`m` is the `errno` of `h`. A sound design needs three things: (1) a
+binder for `errno`'s word in each theorem that reaches it, with
+`__errno_location`'s contract returning that pointer and writing
+nothing, and the word apart from every object the theorem relates; (2)
+in the contract of each callee that can fail, what it leaves in that
+word (`getcwd`'s `ERANGE`, `strtod`'s `ERANGE`), with the port's world
+method returning the same value in its result, as `stream/`'s `open`
+already returns `(fd, errno)`; (3) the port reading that result instead
+of `h.errno ()`, or a tier step that pairs `h.errno ()` with the load
+under an invariant that every contract keeps, which a frozen world does
+not have. (2) is a change of the contracts of `getcwd`, `open`,
+`strtoll` and `strtod`; (3) a change of rmpv's `misc/` port or of the
+struct tier; (1) a change of the templates. None of the six would be
+proved by it alone: `read_sub` and `json_parse` stop next at `struct
+mpv_node *` against `MpvNode` (no template), `mp_getcwd` at `getcwd`'s
+contract, and `mp_mkostemps` and `mp_save_to_file` at a dozen callees
+with no value.
 
 **What it changed.** Before, 85 paired functions of `stream/` got no
 theorem because their C side takes callees as parameters. Then, with the
@@ -1185,6 +1261,37 @@ has no contract, so it gets no theorem (`stream_file.c`'s `open_f`).
 | `avioSeek` | `avio_seek (c, off, SEEK_SET)` | `avio_seek` | `names c k.id` | the same result; writes no byte |
 | `avioClose` | `avio_close (c)` | `avio_close` | `names c k.id` | the same result; writes no byte (the context it frees is FFmpeg's, not the model's) |
 | `avioReadPartial` | `avio_read_partial (c, buf, size)` | `avio_read_partial` | `names c k.id`, and as `read` | as `read` |
+| `configStream` | `mp_get_config_group (tp, global, &stream_conf)` | `get_stream_opts` | `tp` is NULL or a live talloc allocation (`TallocParent`); `names global gl.id` | keeps every block of the model's memory; returns a new talloc allocation under `tp`, with no destructor and no child the caller sees (`NewCopy`), whose `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8) are the method's |
+| `configAccessReferences` | `mp_get_config_group (tp, global, &demux_conf)` | `get_access_references` | as `configStream` | as `configStream`, with `access_references` (a `bool` at byte 72) |
+| `configMetaCp` | `mp_get_config_group (tp, global, &demux_conf)` | `get_meta_cp` | as `configStream` | as `configStream`, with `meta_cp` (a `char *` at byte 152) pointing to the method's bytes and a NUL |
+| `logNew` | `mp_log_new (tp, parent, name)` | `mp_log_new` | `name` is a C string of the port's bytes | returns where the method returns; writes no byte. The loggers are not related |
+| `msgSetMaxLevel` | `mp_msg_set_max_level (log, lev)` | `mp_msg_set_max_level` | the same level | returns where the method returns; writes no byte |
+
+**mpv's options and loggers.** mpv's option system and its loggers are
+the world's, as the kernel is. `mp_get_config_group (ta_parent, global,
+group)` returns a copy of an option group, which the C side then reads as
+memory; the port asks its world for the values (`get_stream_opts`,
+`get_access_references`, `get_meta_cp`). So `mp_get_config_group` has
+one contract for each group and method, and each contract takes the
+group's static object of the emitted C (`Statics.g_stream_conf`,
+`Statics.x_demux_conf`; `HostContract::args` in `links.rs`, with
+`{c_root}` for the C namespace). A contract for every group at once would
+claim two different copies for one call. The copy is new: every block of
+the memory before the call is as it was, and the copy is a live talloc
+block made by the call, under `ta_parent`, with no destructor and no live
+block under it. In mpv the copy's child is the `m_config_cache`, whose
+destructor unregisters it; that is the world's, so freeing the copy in
+the model frees the block alone. The C `global` and the port's
+`MpvGlobal` name the same global (`names`), whose options both read.
+`mp_log_new` and `mp_msg_set_max_level` write no byte of the model's
+memory: the log is the world's, as for `mp_msg`.
+`docs/research/contract-check/config_check.c` links mpv's `libmpv.a`
+(the build the emitted C is checked against) and, on two handles (one
+with the four options set, one with the defaults), checks each member at
+the offsets the contracts name, the copy's talloc parent (`ta_parent` and
+NULL), and that a canary under the same parent is unchanged after all
+five calls: 14 checks, none differs. Two planted offsets (byte 9 for
+`load_unsafe_playlists`, 73 for `access_references`) differ on 2.
 
 The choices behind them:
 
