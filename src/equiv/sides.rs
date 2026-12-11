@@ -946,6 +946,7 @@ impl Sides {
     /// it, if it takes it; or why one has none.
     fn link(&self, c_def: &Def, world: Option<BTreeSet<String>>) -> Result<Linked, String> {
         let stated = |name: &str| self.stated(name);
+        let rust = |name: &str| self.r_defs.contains_key(name);
         Linker::new(
             &self.own,
             self.other.as_ref(),
@@ -953,6 +954,7 @@ impl Sides {
             &stated,
         )
         .in_world(world)
+        .with_rust(&rust)
         .link(c_def)
     }
 

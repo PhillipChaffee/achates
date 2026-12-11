@@ -1,4 +1,5 @@
 import Equiv.Struct
+import Equiv.Alloc
 import Equiv.LoopFrame
 import StreamRec
 
@@ -315,6 +316,93 @@ def avioReadPartial {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Pt
     Equal (fun r m' y => UnchangedIn m m' [(buf, (SInt.toInt len).toNat)] ∧ y.1 = i32 r ∧
         Region m' buf y.2.2.val)
       (fun _ => f c buf len) m (g h k s (i32 len))
+
+/-! ## Options and loggers
+
+mpv's option system and its loggers are the world's. `mp_get_config_group
+(ta_parent, global, group)` gives a copy of an option group, which the C
+side reads as memory; the port asks the world for the values
+(`get_stream_opts` and the like, one method for each group and member it
+reads). Each contract takes the group's object (`conf`, a static of the
+emitted C) and the world's names: the C `global` and the port's
+`MpvGlobal` must name the same global, whose options both read.
+`docs/research/contract-check/config_check.c` checks them against mpv's
+compiled C. -/
+
+/-- `m'` keeps every block of `m` as it was; the call made new blocks at
+most. -/
+def KeptBlocks (m m' : Mem) : Prop :=
+  m.blocks.size ≤ m'.blocks.size ∧ ∀ i (hi : i < m.blocks.size), m'.blocks[i]? = some m.blocks[i]
+
+/-- `r` is the start of a talloc allocation the call made under `ctx`: a
+block after `m`'s, live, whose parent is `ctx`'s block, with no destructor
+and no live block of `m'` under it (what talloc frees with it is the
+world's). -/
+def NewCopy (m m' : Mem) (ctx r : Ptr) : Prop :=
+  ∃ b blk, r = .obj b 0 ∧ m.blocks.size ≤ b ∧ m'.blocks[b]? = some blk ∧ blk.live = true ∧
+    blk.kind = .talloc ∧ blk.parent = parentOf ctx ∧ blk.dtor = none ∧
+    ∀ i (hi : i < m'.blocks.size), m'.blocks[i].live = true → m'.blocks[i].parent ≠ some b
+
+/-- `mp_get_config_group (tp, global, &stream_conf)` against the world's
+`get_stream_opts`, for a parent talloc accepts (`TallocParent`) and the
+global both name: the C callee keeps every
+block, and returns a new talloc allocation under `tp` (`NewCopy`) that
+holds the world's `buffer_size` (64 bits at byte 0) and
+`load_unsafe_playlists` (a `bool` at byte 8). -/
+def configStream {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → Prop)
+    (f : Ptr → Ptr → Ptr → M Ptr)
+    (g : H → rmpv_stream.global.MpvGlobal →
+      Aeneas.Std.Result (rmpv_stream.stream_h.StreamOpts × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (tp gp : Ptr) (gl : rmpv_stream.global.MpvGlobal),
+    TallocParent m tp → names gp gl.id →
+    Equal (fun r m' y => KeptBlocks m m' ∧ NewCopy m m' tp r ∧
+        FieldIs m' r 0 I64 ⟨y.1.buffer_size.bv⟩ ∧ FieldIs m' r 8 Bool y.1.load_unsafe_playlists)
+      (fun _ => f tp gp conf) m (g h gl)
+
+/-- `mp_get_config_group (tp, global, &demux_conf)` against the world's
+`get_access_references`: as `configStream`, with `access_references` (a
+`bool` at byte 72 of `struct demux_opts`). -/
+def configAccessReferences {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → Prop)
+    (f : Ptr → Ptr → Ptr → M Ptr)
+    (g : H → rmpv_stream.global.MpvGlobal → Aeneas.Std.Result (Bool × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (tp gp : Ptr) (gl : rmpv_stream.global.MpvGlobal),
+    TallocParent m tp → names gp gl.id →
+    Equal (fun r m' y => KeptBlocks m m' ∧ NewCopy m m' tp r ∧ FieldIs m' r 72 Bool y.1)
+      (fun _ => f tp gp conf) m (g h gl)
+
+/-- `mp_get_config_group (tp, global, &demux_conf)` against the world's
+`get_meta_cp`: as `configStream`, with `meta_cp` (a `char *` at byte 152
+of `struct demux_opts`) pointing to the world's bytes and a NUL, in a
+block the copy may have made. -/
+def configMetaCp {H : Type} (conf : Ptr) (names : Ptr → Aeneas.Std.U64 → Prop)
+    (f : Ptr → Ptr → Ptr → M Ptr)
+    (g : H → rmpv_stream.global.MpvGlobal →
+      Aeneas.Std.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (tp gp : Ptr) (gl : rmpv_stream.global.MpvGlobal),
+    TallocParent m tp → names gp gl.id →
+    Equal (fun r m' y => KeptBlocks m m' ∧ NewCopy m m' tp r ∧
+        ∃ q, FieldIs m' r 152 Ptr q ∧ Region m' q (y.1.val ++ [⟨0⟩]))
+      (fun _ => f tp gp conf) m (g h gl)
+
+/-- `mp_log_new (tp, parent, name)` against the world's: given the C
+string `s` at `name` (`np`), the C callee returns where the world's returns, and
+writes no byte of the model's memory (the log it makes is the world's).
+The loggers are not related, as for `mp_msg`. -/
+def logNew {H : Type} (f : Ptr → Ptr → Ptr → M Ptr)
+    (g : H → rmpv_stream.msg.MpLog → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (rmpv_stream.msg.MpLog × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (tp pl np : Ptr) (lg : rmpv_stream.msg.MpLog)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8), IsCStr m np s →
+    Equal (fun _ m' _ => Unchanged m m') (fun _ => f tp pl np) m (g h lg s)
+
+/-- `mp_msg_set_max_level (log, lev)` against the world's, for the same
+level: the C callee returns where the world's returns, and writes no byte
+of the model's memory (the level is the log's, which is the world's). -/
+def msgSetMaxLevel {H : Type} (f : Ptr → I32 → M Unit)
+    (g : H → rmpv_stream.msg.MpLog → Aeneas.Std.I32 →
+      Aeneas.Std.Result (H × rmpv_stream.msg.MpLog)) : Prop :=
+  ∀ (m : Mem) (h : H) (log : Ptr) (lg : rmpv_stream.msg.MpLog) (lev : I32),
+    Equal (fun _ m' _ => Unchanged m m') (fun _ => f log lev) m (g h lg (i32 lev))
 
 /-! ## A contract as a step -/
 

@@ -173,6 +173,23 @@ pub(crate) const LIBC: &[Libc] = &[
                 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same \
                 floor, and writes nothing",
     },
+    Libc {
+        c: "vsnprintf",
+        contract: "Equiv.Contract.vsnprintf",
+        args: "⟨{misc}.cprintf.PrintfArg.Int, {misc}.cprintf.PrintfArg.UInt, \
+               {misc}.cprintf.PrintfArg.Long, {misc}.cprintf.PrintfArg.ULong, \
+               {misc}.cprintf.PrintfArg.Double, {misc}.cprintf.PrintfArg.Str⟩ \
+               {misc}.cprintf.PrintfError.Failed",
+        rust: "cprintf.vsnprintf",
+        words: "given a format C string, a `va_list` whose next arguments are the port's \
+                arguments one by one (an `int` or `long` as an integer of its width and value, a \
+                `double` as its bits, a C string as its bytes, NULL as none) and `size` \
+                writable bytes, does what the port's `cprintf::vsnprintf` says: where the port \
+                gives the text, returns its length and writes only its first `size - 1` bytes \
+                at most and a NUL; where the port fails as glibc does, returns -1 and writes \
+                nothing past the `size` bytes; where the port refuses the call, nothing is \
+                claimed",
+    },
 ];
 
 /// A function outside the selection that the port calls through its
@@ -197,6 +214,10 @@ pub(crate) struct HostContract {
     pub(crate) def: &'static str,
     /// The method of the world it relates the C callee to.
     pub(crate) method: &'static str,
+    /// What the definition takes before the world's names: terms of the
+    /// emitted C, with `{c_root}` for its namespace (the option group's
+    /// static object, `{c_root}.Statics.g_stream_conf`).
+    pub(crate) args: &'static str,
     /// What it claims, in words.
     pub(crate) words: &'static str,
 }
@@ -217,6 +238,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.mpMsg",
             method: "mp_msg",
+            args: "",
             words: "returns whenever the world's `mp_msg` returns, given the same level, the bytes \
                     of the format and the same arguments (an integer of the same width and value, \
                     a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and \
@@ -230,6 +252,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.cancelTest",
             method: "mp_cancel_test",
+            args: "",
             words: "answers as the world's `mp_cancel_test` does for the object the pointer and \
                     the port's handle name (both NULL, or `names` relates them), and writes no \
                     byte of the model's memory",
@@ -241,6 +264,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.fstat",
             method: "fstat",
+            args: "",
             words: "returns 0 exactly where the world's `fstat` says it succeeded, writes no byte \
                     of the model's memory but the 144 bytes of the `struct stat` it is handed, \
                     and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as \
@@ -253,6 +277,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.fstatfs",
             method: "fstatfs_type",
+            args: "",
             words: "returns 0 exactly where the world's `fstatfs_type` says it succeeded, writes \
                     no byte of the model's memory but the 120 bytes of the `struct statfs` it is \
                     handed, and there, on success, leaves `f_type` (byte 0) as the world's \
@@ -265,6 +290,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.cancelGetFd",
             method: "mp_cancel_get_fd",
+            args: "",
             words: "returns the descriptor the world's `mp_cancel_get_fd` returns for the object \
                     the pointer and the port's handle name (both NULL, or `names` relates them), \
                     and writes no byte of the model's memory",
@@ -276,6 +302,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.cancelWait",
             method: "mp_cancel_wait",
+            args: "",
             words: "with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with \
                     200 ms for the object the pointer and the port's handle name (both NULL, or \
                     `names` relates them), and writes no byte of the model's memory",
@@ -287,6 +314,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.getenv",
             method: "getenv",
+            args: "",
             words: "given a name with no NUL byte, returns NULL exactly where the world's `getenv` \
                     finds no variable, and otherwise a pointer to the world's bytes followed by a \
                     NUL; it changes no block of the model's memory, and the string may be in a \
@@ -299,6 +327,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.stat",
             method: "stat",
+            args: "",
             words: "given a path with no NUL byte, returns 0 exactly where the world's `stat` says \
                     it succeeded, writes no byte of the model's memory but the 144 bytes of the \
                     `struct stat` it is handed, and there, on success, leaves `st_dev` (byte 0), \
@@ -311,6 +340,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.mkdir",
             method: "mkdir",
+            args: "",
             words: "given a path with no NUL byte, returns what the world's `mkdir` returns for the \
                     same mode, and writes no byte of the model's memory",
         }],
@@ -321,6 +351,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.poll",
             method: "poll_in",
+            args: "",
             words: "on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that \
                     `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at \
                     least 0 and 1 otherwise, writes no byte of the model's memory but those 16 \
@@ -334,6 +365,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.read",
             method: "read",
+            args: "",
             words: "for a `len` from 0 to the length of the port's buffer, returns what the \
                     world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes \
                     no byte of the model's memory but the `len` bytes of the buffer, and leaves \
@@ -347,6 +379,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.write",
             method: "write",
+            args: "",
             words: "for a `len` from 0 to the length of the port's buffer, returns what the \
                     world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the \
                     same bytes, and writes no byte of the model's memory",
@@ -359,12 +392,14 @@ pub(crate) const HOST: &[HostCall] = &[
             HostContract {
                 def: "Equiv.Host.lseekSet",
                 method: "lseek_set",
+                args: "",
                 words: "with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes \
                         no byte of the model's memory",
             },
             HostContract {
                 def: "Equiv.Host.lseekEnd",
                 method: "lseek_end",
+                args: "",
                 words: "with offset 0 and `SEEK_END`, returns what the world's `lseek_end` \
                         returns, and writes no byte of the model's memory",
             },
@@ -376,6 +411,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.close",
             method: "close",
+            args: "",
             words: "returns whenever the world's `close` returns, and writes no byte of the \
                     model's memory; its result, which the C side does not read, is not compared",
         }],
@@ -386,6 +422,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.avioSize",
             method: "avio_size",
+            args: "",
             words: "returns what the world's `avio_size` returns for the context the pointer and \
                     the port's handle name (`names`), and writes no byte of the model's memory",
         }],
@@ -396,6 +433,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.avioSeek",
             method: "avio_seek",
+            args: "",
             words: "with `SEEK_SET`, returns what the world's `avio_seek` returns for the context \
                     the pointer and the port's handle name (`names`), and writes no byte of the \
                     model's memory",
@@ -407,6 +445,7 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.avioClose",
             method: "avio_close",
+            args: "",
             words: "returns what the world's `avio_close` returns for the context the pointer and \
                     the port's handle name (`names`), and writes no byte of the model's memory",
         }],
@@ -417,12 +456,71 @@ pub(crate) const HOST: &[HostCall] = &[
         contracts: &[HostContract {
             def: "Equiv.Host.avioReadPartial",
             method: "avio_read_partial",
+            args: "",
             words: "for a `size` from 0 to the length of the port's buffer, returns what the \
                     world's `avio_read_partial` returns for the context the pointer and the port's \
                     handle name (`names`), writes no byte of the model's memory but the `size` \
                     bytes of the buffer, and leaves there the buffer the world gives back",
         }],
         named: true,
+    },
+    HostCall {
+        c: "mp_get_config_group",
+        contracts: &[
+            HostContract {
+                def: "Equiv.Host.configStream",
+                method: "get_stream_opts",
+                args: "{c_root}.Statics.g_stream_conf",
+                words: "for `stream_conf` and the global the pointer and the port's `MpvGlobal` \
+                        name (`names`), keeps every block of the model's memory and returns a new \
+                        talloc allocation under `ta_parent` that holds the world's \
+                        `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` \
+                        at byte 8)",
+            },
+            HostContract {
+                def: "Equiv.Host.configAccessReferences",
+                method: "get_access_references",
+                args: "{c_root}.Statics.x_demux_conf",
+                words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
+                        name (`names`), keeps every block of the model's memory and returns a new \
+                        talloc allocation under `ta_parent` that holds the world's \
+                        `access_references` (a `bool` at byte 72)",
+            },
+            HostContract {
+                def: "Equiv.Host.configMetaCp",
+                method: "get_meta_cp",
+                args: "{c_root}.Statics.x_demux_conf",
+                words: "for `demux_conf` and the global the pointer and the port's `MpvGlobal` \
+                        name (`names`), keeps every block of the model's memory and returns a new \
+                        talloc allocation under `ta_parent` whose `meta_cp` (a `char *` at byte \
+                        152) points to the world's bytes and a NUL",
+            },
+        ],
+        named: true,
+    },
+    HostCall {
+        c: "mp_log_new",
+        contracts: &[HostContract {
+            def: "Equiv.Host.logNew",
+            method: "mp_log_new",
+            args: "",
+            words: "returns whenever the world's `mp_log_new` returns, given the bytes of the \
+                    name, and writes no byte of the model's memory; the C logger and the port's \
+                    are not related",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_msg_set_max_level",
+        contracts: &[HostContract {
+            def: "Equiv.Host.msgSetMaxLevel",
+            method: "mp_msg_set_max_level",
+            args: "",
+            words: "returns whenever the world's `mp_msg_set_max_level` returns, given the same \
+                    level, and writes no byte of the model's memory; the C logger and the port's \
+                    are not related",
+        }],
+        named: false,
     },
 ];
 
@@ -567,6 +665,10 @@ pub(crate) struct Linker<'a> {
     /// side reaches, when it takes the world: a callee the port calls
     /// through it takes its contracts with the world, for those methods.
     world: Option<BTreeSet<String>>,
+    /// Whether a definition of this selection's Rust side has the name:
+    /// a libc function's contract is offered only where the port's model
+    /// of it is in the translation. None: every model is.
+    rust: Option<&'a dyn Fn(&str) -> bool>,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -585,6 +687,7 @@ impl<'a> Linker<'a> {
             misc_crate,
             stated,
             world: None,
+            rust: None,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -593,6 +696,12 @@ impl<'a> Linker<'a> {
     /// and reaches the methods `world` of it.
     pub(crate) fn in_world(mut self, world: Option<BTreeSet<String>>) -> Self {
         self.world = world;
+        self
+    }
+
+    /// The linker whose Rust side has the definitions `rust` names.
+    pub(crate) fn with_rust(mut self, rust: &'a dyn Fn(&str) -> bool) -> Self {
+        self.rust = Some(rust);
         self
     }
 
@@ -641,7 +750,14 @@ impl<'a> Linker<'a> {
             leaves: vec![v],
             ..Value::hole()
         };
-        if let Some(libc) = LIBC.iter().position(|l| l.c == c_name) {
+        if let Some((libc, l)) = LIBC.iter().enumerate().find(|(_, l)| l.c == c_name) {
+            let model = format!("{}.{}", self.misc_crate, l.rust);
+            if self.rust.is_some_and(|has| !has(&model)) {
+                return Err(format!(
+                    "`{c_name}`'s contract names the port's `{model}`, which this \
+                     selection's translation does not have"
+                ));
+            }
             return Ok(leaf(Leaf::Libc {
                 class,
                 binder: binder.to_owned(),
@@ -824,7 +940,7 @@ impl<'a> Linker<'a> {
             } => {
                 if let Some(hc) = HOST.get(*host) {
                     let h = self.name(binder, root);
-                    assume_host(hc, class, &h, self.world.as_ref(), out);
+                    assume_host(hc, class, root, &h, self.world.as_ref(), out);
                 }
             }
             Leaf::Stated {
@@ -865,6 +981,7 @@ impl<'a> Linker<'a> {
 fn assume_host(
     hc: &HostCall,
     class: &str,
+    root: &str,
     h: &str,
     reached: Option<&BTreeSet<String>>,
     out: &mut Linked,
@@ -883,8 +1000,14 @@ fn assume_host(
         } else {
             h.to_owned()
         };
+        let args = k.args.replace("{c_root}", root);
+        let args = if args.is_empty() {
+            args
+        } else {
+            format!(" {args}")
+        };
         out.binders.push(format!(
-            "({hyp} : {}{names} {class}.call inst.{})",
+            "({hyp} : {}{args}{names} {class}.call inst.{})",
             k.def, k.method
         ));
         out.host.push((hyp.clone(), k.def.to_owned()));

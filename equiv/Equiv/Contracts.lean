@@ -160,6 +160,93 @@ def avLog2 (f : U32 → M I32) (g : Aeneas.Std.U32 → Aeneas.Std.Result Aeneas.
   ∀ (m : Mem) (v : U32) (w : Aeneas.Std.U32), Nat.log2 w.val = Nat.log2 v.toNat →
     Equal (fun r m' y => Unchanged m m' ∧ y.bv = r.bv) (fun _ => f v) m (g w)
 
+/-- The constructors of the port's printf argument (`cprintf::CArg`, named
+`PrintfArg` in the translation of `misc/`), which `vsnprintf`'s contract
+takes so that it holds for each crate's copy of the type. `%p` has none:
+the port prints an address the C model does not have. -/
+structure ArgCtors (A : Type) where
+  int : Aeneas.Std.I32 → A
+  uint : Aeneas.Std.U32 → A
+  long : Aeneas.Std.I64 → A
+  ulong : Aeneas.Std.U64 → A
+  double : Aeneas.Std.U64 → A
+  str : Option (Aeneas.Std.Slice Aeneas.Std.U8) → A
+
+/-- The port's argument `c` for one variadic argument of the C side, as
+`vsnprintf` reads it on x86-64: a 32-bit integer as `Int` or `UInt`, a
+64-bit one as `Long` or `ULong`, of the same value; a `double` as the
+same bits; a pointer as a C string's bytes (NUL-terminated at it) or
+NULL. -/
+def ArgIs {A : Type} (k : ArgCtors A) (m : Mem) : VArg → A → Prop
+  | .sint (w := w) _ v, c =>
+    (w = 32 ∧ ∃ x, c = k.int x ∧ SInt.toInt v = x.val) ∨
+    (w = 64 ∧ ∃ x, c = k.long x ∧ SInt.toInt v = x.val)
+  | .uint (w := w) _ v, c =>
+    (w = 32 ∧ ∃ x, c = k.uint x ∧ UInt.toNat v = x.val) ∨
+    (w = 64 ∧ ∃ x, c = k.ulong x ∧ UInt.toNat v = x.val)
+  | .f64 v, c => ∃ x, c = k.double x ∧ v.toBits.toNat = x.val
+  | .ptr _ p, c => (p = .null ∧ c = k.str none) ∨ ∃ s, c = k.str (some s) ∧ IsCStr m p s
+  | .agg _ _, _ => False
+
+/-- The variadic arguments, one by one (`ArgIs`). -/
+def ArgsAre {A : Type} (k : ArgCtors A) (m : Mem) : List VArg → List A → Prop
+  | [], [] => True
+  | a :: xs, c :: cs => ArgIs k m a c ∧ ArgsAre k m xs cs
+  | _, _ => False
+
+/-- The `va_list` object at `ap` holds a list that is open and unread by a
+callee (neither ended nor spent), of a call whose arguments are still
+there, and the arguments it has not read yet are `args`. -/
+def VaHolds (m : Mem) (ap : Ptr) (args : List VArg) : Prop :=
+  ∃ n l a, VaList.peek m ap = some n ∧ m.vaLists[n]? = some l ∧ l.ended = false ∧
+    l.spent = false ∧ m.vaArgs[l.args]? = some a ∧ a.live = true ∧
+    a.args.toList.drop l.pos = args.map fun x => (x.ty, x.bytes)
+
+/-- What `vsnprintf (buf, size, ..)` leaves where the port formats `y`
+and the C call returned `r`. Where the port gives the text: `r` is its
+length, and for a `size` above 0 the call wrote only the first
+`k + 1` bytes of `buf`, `k` the smaller of the length and `size - 1`,
+which hold the first `k` bytes of the text and a NUL; for a `size` of 0
+it wrote nothing. Where the port gives the error that glibc gives
+(`failed`): `r` is -1, and the call wrote no byte outside the `size`
+bytes of `buf`. The port's other errors are what it does not model and
+what C leaves undefined: nothing is claimed. -/
+def Printed {E : Type} (failed : Aeneas.Std.I32 → E) (m m' : Mem) (buf : Ptr) (size : Nat)
+    (r : I32) : Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E → Prop
+  | .Ok t =>
+    SInt.toInt r = t.length ∧
+    (size = 0 → UnchangedIn m m' []) ∧
+    (0 < size → UnchangedIn m m' [(buf, min t.length (size - 1) + 1)] ∧
+      Region m' buf (t.val.take (size - 1) ++ [⟨0⟩]))
+  | .Err e => (∃ c, e = failed c) → SInt.toInt r = -1 ∧ UnchangedIn m m' [(buf, size)]
+
+/-- The contract of libc's `vsnprintf`, taken as the parameter `f`,
+against the port's model of it, `g` (`cprintf::vsnprintf`, which
+formats as glibc 2.39 does in the C locale and returns the whole text):
+from a memory where `fmt` holds the C string `s`, the `va_list` at `ap`
+holds the C arguments `args` that the port's `cs` are one by one
+(`VaHolds`, `ArgsAre`), and `buf` has `size` writable bytes (or `size` is
+0), `f buf size fmt ap` returns and writes what `Printed` says of the
+port's result.
+
+`failed` is the port's error `PrintfError::Failed`, where glibc returns
+-1 (a format that ends inside a conversion, a width or a length past
+`INT_MAX`). The text is the port's: C fixes the conversions, the port
+copies glibc's choices where C leaves them open (`%a`, `(null)` for a
+NULL `%s`). Checked against glibc 2.39 on x86-64, through a real
+`va_list`, by `docs/research/contract-check/vsnprintf_check.rs`. -/
+def vsnprintf {A E : Type} (k : ArgCtors A) (failed : Aeneas.Std.I32 → E)
+    (f : Ptr → U64 → Ptr → Ptr → M I32)
+    (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
+      Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)) :
+    Prop :=
+  ∀ (m : Mem) (buf : Ptr) (size : U64) (fmt ap : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8)
+    (args : List VArg) (cs : Aeneas.Std.Slice A),
+    IsCStr m fmt s → VaHolds m ap args → ArgsAre k m args cs.val →
+    (size.toNat = 0 ∨ ∃ b off, buf = .obj b off ∧ AccessOk m b off size.toNat 1 true) →
+    Equal (fun r m' y => Printed failed m m' buf size.toNat r y)
+      (fun _ => f buf size fmt ap) m (g s cs)
+
 /-! ## Proofs that use a contract
 
 A proof calls a callee taken as a parameter as it calls a function that
