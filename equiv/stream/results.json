@@ -26,7 +26,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63103,
-        "seconds": 5.7,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -54,7 +54,7 @@
     "c": "load_cookies_from",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.load_cookies_from",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -76,7 +76,7 @@
     "c": "cookies_lavf",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.cookies_lavf",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: callees with neither a definition nor a contract (ta_talloc_asprintf_append_buffer)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -156,7 +156,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 55438,
-        "seconds": 5.2,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
@@ -202,7 +202,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 5735,
-        "seconds": 2.6,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
@@ -230,7 +230,7 @@
     "c": "mp_icy_get_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_get_metadata",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -251,7 +251,7 @@
     "c": "mp_parse_icy_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_parse_icy_metadata",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -331,7 +331,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.1,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -359,7 +359,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.2,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -428,7 +428,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.2,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
@@ -462,7 +462,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14773,
-        "seconds": 3.3,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -495,7 +495,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.2,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -521,7 +521,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37231,
-        "seconds": 5.6,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
@@ -549,7 +549,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4975,
-        "seconds": 2.5,
+        "seconds": 2.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -582,7 +582,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 5660,
-        "seconds": 2.6,
+        "seconds": 3.0,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -649,7 +649,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174423,
-        "seconds": 11.3,
+        "seconds": 11.9,
         "result": "proved"
       }
     ],
@@ -680,8 +680,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3973922,
-        "seconds": 207.1,
+        "heartbeats": 3973919,
+        "seconds": 203.3,
         "result": "unsolved goals"
       }
     ],
@@ -718,7 +718,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4003526,
-        "seconds": 184.8,
+        "seconds": 188.4,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -728,7 +728,7 @@
     "c": "stream_create_instance",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_instance",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -750,7 +750,7 @@
     "c": "stream_create_with_args",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_with_args",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -772,7 +772,7 @@
     "c": "stream_create",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -794,7 +794,7 @@
     "c": "open_output_stream",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.open_output_stream",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -860,8 +860,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6072497,
-        "seconds": 399.2,
+        "heartbeats": 6072507,
+        "seconds": 398.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -914,8 +914,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1904344,
-        "seconds": 132.8,
+        "heartbeats": 1904345,
+        "seconds": 135.6,
         "result": "unsolved goals"
       }
     ],
@@ -971,8 +971,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2557888,
-        "seconds": 185.1,
+        "heartbeats": 2557906,
+        "seconds": 189.1,
         "result": "unsolved goals"
       }
     ],
@@ -1025,8 +1025,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1160083,
-        "seconds": 86.0,
+        "heartbeats": 1160084,
+        "seconds": 81.5,
         "result": "unsolved goals"
       }
     ],
@@ -1083,7 +1083,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1299152,
-        "seconds": 88.9,
+        "seconds": 83.1,
         "result": "unsolved goals"
       }
     ],
@@ -1136,8 +1136,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1104903,
-        "seconds": 66.6,
+        "heartbeats": 1104902,
+        "seconds": 65.1,
         "result": "unsolved goals"
       }
     ],
@@ -1194,7 +1194,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1194541,
-        "seconds": 77.7,
+        "seconds": 72.0,
         "result": "unsolved goals"
       }
     ],
@@ -1248,7 +1248,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 3974957,
-        "seconds": 231.9,
+        "seconds": 228.1,
         "result": "unsolved goals"
       }
     ],
@@ -1302,7 +1302,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1113919,
-        "seconds": 65.8,
+        "seconds": 66.0,
         "result": "unsolved goals"
       }
     ],
@@ -1338,8 +1338,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 873253,
-        "seconds": 56.5,
+        "heartbeats": 873252,
+        "seconds": 52.0,
         "result": "unsolved goals"
       }
     ],
@@ -1376,7 +1376,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 874759,
-        "seconds": 52.2,
+        "seconds": 51.2,
         "result": "unsolved goals"
       }
     ],
@@ -1432,8 +1432,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3447981,
-        "seconds": 127.4,
+        "heartbeats": 3448011,
+        "seconds": 137.5,
         "result": "unsolved goals"
       }
     ],
@@ -1505,7 +1505,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 307645,
-        "seconds": 35.0,
+        "seconds": 32.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1576,7 +1576,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 127163,
-        "seconds": 16.3,
+        "seconds": 17.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1634,8 +1634,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2714921,
-        "seconds": 163.6,
+        "heartbeats": 2714922,
+        "seconds": 165.1,
         "result": "proved"
       }
     ],
@@ -1727,7 +1727,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 124458,
-        "seconds": 15.2,
+        "seconds": 15.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1758,7 +1758,7 @@
     "c": "stream_read_file",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1780,7 +1780,7 @@
     "c": "stream_read_file2",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file2",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1886,7 +1886,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.3,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -1917,7 +1917,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.1,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -1945,7 +1945,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18903,
-        "seconds": 3.3,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
@@ -2072,8 +2072,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1602816,
-        "seconds": 126.4,
+        "heartbeats": 1602817,
+        "seconds": 115.7,
         "result": "unsolved goals"
       }
     ],
@@ -2112,8 +2112,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 484440,
-        "seconds": 36.7,
+        "heartbeats": 484441,
+        "seconds": 37.8,
         "result": "unsolved goals"
       }
     ],
@@ -2154,7 +2154,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 303652,
-        "seconds": 28.6,
+        "seconds": 33.3,
         "result": "unsolved goals"
       }
     ],
@@ -2263,7 +2263,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 251320,
-        "seconds": 19.0,
+        "seconds": 18.2,
         "result": "proved"
       }
     ],
@@ -2295,7 +2295,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 320773,
-        "seconds": 25.8,
+        "seconds": 26.7,
         "result": "unsolved goals"
       }
     ],
@@ -2323,8 +2323,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 322012,
-        "seconds": 24.5,
+        "heartbeats": 322013,
+        "seconds": 25.0,
         "result": "unsolved goals"
       }
     ],
@@ -2353,7 +2353,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 462601,
-        "seconds": 31.4,
+        "seconds": 34.4,
         "result": "unsolved goals"
       }
     ],
@@ -2465,8 +2465,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 189497,
-        "seconds": 18.3,
+        "heartbeats": 189498,
+        "seconds": 21.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2536,8 +2536,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1651812,
-        "seconds": 148.3,
+        "heartbeats": 1651811,
+        "seconds": 134.0,
         "result": "unsolved goals"
       }
     ],
@@ -2566,7 +2566,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 36626,
-        "seconds": 5.2,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -2607,7 +2607,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 362896,
-        "seconds": 31.9,
+        "seconds": 31.0,
         "result": "unsolved goals"
       }
     ],
@@ -2664,7 +2664,7 @@
     "c": "stream_concat_open",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.stream_concat_open",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2706,7 +2706,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 251104,
-        "seconds": 19.7,
+        "seconds": 18.9,
         "result": "proved"
       }
     ],
@@ -2736,8 +2736,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1612374,
-        "seconds": 93.0,
+        "heartbeats": 1612373,
+        "seconds": 87.6,
         "result": "proved"
       }
     ],
@@ -2777,7 +2777,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1256804,
-        "seconds": 75.2,
+        "seconds": 73.1,
         "result": "unsolved goals"
       }
     ],
@@ -2811,7 +2811,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 42369,
-        "seconds": 5.5,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
@@ -2842,7 +2842,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 58570,
-        "seconds": 5.8,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
@@ -2912,7 +2912,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52496,
-        "seconds": 5.7,
+        "seconds": 7.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2951,7 +2951,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52799,
-        "seconds": 6.5,
+        "seconds": 6.3,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2979,7 +2979,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 42394,
-        "seconds": 4.9,
+        "seconds": 5.0,
         "result": "unsolved goals"
       }
     ],
@@ -3036,7 +3036,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4023326,
-        "seconds": 238.5,
+        "seconds": 239.4,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -3085,7 +3085,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 63293,
-        "seconds": 6.5,
+        "seconds": 6.8,
         "result": "proved"
       }
     ],
@@ -3116,7 +3116,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 40801,
-        "seconds": 5.1,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -3147,7 +3147,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 39927,
-        "seconds": 5.6,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -3291,7 +3291,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52797,
-        "seconds": 6.6,
+        "seconds": 6.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3366,7 +3366,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 2.6,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
@@ -3446,7 +3446,7 @@
     "c": "stream_memory_open",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.stream_memory_open",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_config_group)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3492,7 +3492,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52104,
-        "seconds": 5.5,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -3522,7 +3522,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 250747,
-        "seconds": 20.3,
+        "seconds": 20.0,
         "result": "proved"
       }
     ],
@@ -3552,7 +3552,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 251110,
-        "seconds": 18.2,
+        "seconds": 19.9,
         "result": "proved"
       }
     ],
@@ -3581,7 +3581,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30480,
-        "seconds": 4.1,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
@@ -3637,8 +3637,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2489816,
-        "seconds": 167.4,
+        "heartbeats": 2489818,
+        "seconds": 165.1,
         "result": "unsolved goals"
       }
     ],
@@ -3708,8 +3708,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1708371,
-        "seconds": 137.2,
+        "heartbeats": 1708370,
+        "seconds": 130.7,
         "result": "unsolved goals"
       }
     ],
@@ -3749,7 +3749,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 627597,
-        "seconds": 44.2,
+        "seconds": 43.0,
         "result": "unsolved goals"
       }
     ],
@@ -3790,7 +3790,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 305658,
-        "seconds": 27.2,
+        "seconds": 30.7,
         "result": "unsolved goals"
       }
     ],
@@ -3865,8 +3865,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1976237,
-        "seconds": 126.2,
+        "heartbeats": 1976246,
+        "seconds": 117.7,
         "result": "proved"
       }
     ],
@@ -3895,7 +3895,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30508,
-        "seconds": 4.3,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -3924,7 +3924,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 37106,
-        "seconds": 5.0,
+        "seconds": 4.8,
         "result": "proved"
       }
     ],
