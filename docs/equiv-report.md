@@ -23,6 +23,21 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 
 ## Status now: 50 of 60 proved
 
+Callees outside the selections got contracts: `mp_get_config_group`
+(three, one for each option group and method the port reads),
+`mp_log_new` and `mp_msg_set_max_level` with the world, and libc's
+`vsnprintf` against the port's `cprintf`, each checked against compiled
+mpv or glibc 2.39 by a program that also catches a planted bug ("mpv's
+options and loggers", "The contract of `vsnprintf`"). They add no proved
+theorem: the 12 `stream/` functions that stopped at
+`mp_get_config_group` and the 7 `misc/` ones that stopped at
+`vsnprintf` are past them, and each stops next at a template or a
+stated callee with no template. `errno`, `ta_asprintf`, `av_aes_*`,
+`m_option_parse`, `mp_tags_set_bstr` and `vsnprintf` in `stream/` keep
+no contract, each for the reason written below. Counts stay 50 of 60
+and 34 of 72; the search ran in 23 minutes (`misc/`) and 64 minutes
+(`stream/`) with one Lean process and an empty cache.
+
 This round gave the loop tier callee steps for a function with any
 number of locals, a step for a `bstr` a callee made from a C string, and
 a loop rule in the allocation tier. `misc/` proves 4 more (50 of 60):
@@ -1058,7 +1073,7 @@ are past it; each stops at a template instead (`bstr_xappend_asprintf`
 at its parameter lists, 2 against 3; `bstr_xappend_vasprintf`,
 `write_json_str` and `json_append` at `struct bstr *` against `Vec<u8>`;
 `json_append_str`, `json_write` and `json_write_pretty` at `char **`
-against `Vec<u8>`), so the count stays 60 theorems, 46 proved. 10
+against `Vec<u8>`), so the count stays 60 theorems, 50 proved. 10
 functions are still not generated because a callee has neither a
 definition nor a contract (17 before the contract of `vsnprintf`):
 
@@ -1233,8 +1248,9 @@ minutes for the search of 72, against 59 without them), and `stream_concat.c`'s
 `fill_buffer` passed the 3 GB memory cap, which left it without a
 result.
 
-**What blocks the rest.** The first callee each row names, for the 30
-with neither a definition nor a contract (26 before
+**What blocks the rest.** The first callee each row names, for the 21
+with neither a definition nor a contract (30 before the contracts of
+`mp_get_config_group`, `mp_log_new` and `mp_msg_set_max_level`, 26 before
 `stream_create_instance`, `mp_parse_icy_metadata`,
 `mp_setup_av_network_options` and `parse_slice_range` were emitted, 28
 before the contracts of
@@ -1244,30 +1260,50 @@ added, 30 before `ta_xmemdup` became a runtime model):
 
 | Callee | Functions |
 | --- | ---: |
-| mpv's option system, outside both selections: `mp_get_config_group` (12: `stream_create_instance`, `mp_parse_icy_metadata` and 10 of their callers), `m_option_parse` (2: `parse_slice_range` and `stream_slice.c`'s `open2`) | 14 |
+| mpv's option system, outside both selections: `m_option_parse` (2: `parse_slice_range` and `stream_slice.c`'s `open2`) | 2 |
+| mpv's tags and talloc formatting, outside both selections: `mp_tags_set_bstr` (2: `mp_parse_icy_metadata`, `mp_icy_get_metadata`), `ta_talloc_asprintf_append_buffer` (`cookies_lavf`) | 3 |
 | FFmpeg: `av_free` (3), `av_aes_crypt` (2), `av_aes_alloc` (2), `avio_flush`, `av_dict_free`, `av_dict_set` | 10 |
 | libc: `errno` (`__errno_location`) | 1 |
-| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value (`bstr_xappend_asprintf` (2), which needs `vsnprintf`) | 5 |
+| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value here (`bstr_xappend_asprintf` (2): `vsnprintf`'s contract names the port's `cprintf::vsnprintf`, which `stream/`'s translation does not have) | 5 |
 
 `fstatfs`, `poll`, `mp_cancel_get_fd` and `mp_cancel_wait` got contracts
 (`equiv/Equiv/Host.lean`); `host_check.c`
 (`docs/research/contract-check/`) checks what they say of glibc's ABI.
 The rest were left:
 
-* `mp_get_config_group` and `m_option_parse` are mpv's option system,
-  outside both selections. A contract would have to say what the copy of
-  a config group holds, and the options the user set decide that.
-  `stream_create_instance` and `mp_parse_icy_metadata` are emitted now
-  (`docs/pilot-stream.md`), so 10 of the 12 functions that stopped at
-  them stop here; `stream_aes_ctr.c`'s `open2` stops at `av_aes_alloc`
-  and `stream_slice.c`'s at `m_option_parse`, both called before
-  `stream_create_instance`. Past `mp_get_config_group`,
-  `stream_create_instance` calls `mp_log_new` and `mp_msg_set_max_level`
-  (outside both selections), `match_proto` and `free_stream` (no
-  template), and the backend's `open` through `sinfo->open`, a call
-  through a function pointer; `mp_parse_icy_metadata` calls
-  `mp_tags_set_bstr` (outside both selections) and `mp_charset_guess`
-  (no theorem in `misc/`).
+* `mp_get_config_group`, `mp_log_new` and `mp_msg_set_max_level` have
+  contracts of the world now ("mpv's options and loggers"), so the 12
+  functions that stopped at `mp_get_config_group` are past it. None is
+  generated yet. 9 (`stream_create_instance`, `stream_create_with_args`,
+  `stream_create`, `open_output_stream`, `stream_read_file`,
+  `stream_read_file2`, `stream_concat_open`, `stream_memory_open` and
+  `load_cookies_from`) stop at the
+  backends' `open2`, which `stream_create_instance` calls through
+  `sinfo->open` and so takes as stated callees: `stream_aes_ctr.c`'s, the
+  first, has no template (output through a pointer: the port returns
+  `StreamOpenArgs`); `get_safe_protocols` and `get_unsafe_protocols`
+  follow (`char **` against `Vec<Vec<u8>>`). Their theorems would also
+  need `names` to relate the stream's `global` to the port's
+  `MpvGlobal`, and the stream relation leaves `global` unrelated, as it
+  leaves `cancel`. `mp_parse_icy_metadata` and `mp_icy_get_metadata` stop
+  at `mp_tags_set_bstr`, `cookies_lavf` at
+  `ta_talloc_asprintf_append_buffer`.
+* `mp_tags_set_bstr` is mpv's (`common/tags.c`, outside both
+  selections), and the port's is a pure function on `MpTags` (two vectors
+  of byte vectors). A contract would relate C's `struct mp_tags` (two
+  `char **` arrays and a count) in the model's memory to an `MpTags`
+  value, a relation no template has; and its two callers return a
+  `struct mp_tags *` against an `Option<MpTags>`, which has no template
+  either. Emitting `common/tags.c` would give it a definition and leave
+  the same missing relation.
+* `m_option_parse` (`stream_slice.c`'s `parse_slice_range` and `open2`)
+  is mpv's option parser. The port calls its own `parse_byte_size`,
+  which logs through the world. A contract would relate a C callee
+  outside the selection to one of the port's own functions that takes
+  the world: neither kind the linker has (a libc contract names a pure
+  model, a world contract a method of `Host`). It would also have to be
+  checked against `options/m_option.c`'s byte-size parser; and `open2`
+  then needs 20 stated callees, several with no template.
 * FFmpeg's `av_free`, `av_aes_*` and `av_dict_free` have no method in the
   port's world. `avio_flush` has one, but `write_buffer` then reads
   `avio->error`, an object of FFmpeg's that the C model's memory does not
@@ -1278,18 +1314,26 @@ The rest were left:
   now, and its caller, `stream_env.c`'s `open2`, stops at a template.
 * `av_aes_*`: a contract would relate FFmpeg's `AVAES` object, which the
   model's memory does not hold, to the port's `AvAes` value, and
-  `stream_aes_ctr.c`'s `priv` is not related yet. `av_free` is reached in
+  `stream_aes_ctr.c`'s `priv` is not related yet. The port computes AES
+  on values (`aes.rs`); FFmpeg's `AVAES` is a heap object with round keys
+  and a pointer to its `crypt` function, which no relation covers, and
+  `parse_url`'s parameter lists differ besides. `av_free` is reached in
   `stream_cb.c`'s `s_close` only through the call by C type to
   `stream_aes_ctr.c`'s `priv_destructor`.
-* `vsnprintf`, through `bstr_xappend_asprintf`: as in `misc/` ("What
-  still blocks `misc/`"), it needs a model of the format and of the
-  variadic arguments (`%s`, `%.*s` and `%lld` here).
+* `vsnprintf`, through `bstr_xappend_asprintf` (`mp_icy_add_header`,
+  `mp_icy_process`): it has a contract now ("The contract of
+  `vsnprintf`"), but the contract names the port's `cprintf::vsnprintf`,
+  which `stream/`'s translation does not have (the port of `stream/`
+  formats with its own `printf.rs`), so the linker does not offer it
+  there. The port's `stream/` functions do not call `cprintf` at all: a
+  theorem would have to show that `bstr_xappend_asprintf`'s format and
+  `printf.rs`'s pieces give the same bytes, which no tier derives.
 * `ta_xmemdup` is now a runtime model, as `ta_xstrdup` is
   (`lean/Achates/Talloc.lean`; `check-stream-fast` checks it through
   `bstrdup`). Its callers stop at templates instead: `bstrdup` at
   allocation, `stream_memory.c`'s `open2` at output through a pointer.
 
-The 4 with a callee in a cycle and no contract (8 before: `free_stream`
+Besides those 9, the 4 with a callee in a cycle and no contract (8 before: `free_stream`
 and the `s_close` of `stream_aes_ctr.c`, `stream_concat.c` and
 `stream_slice.c` listed `stream_aes_ctr.c`'s `priv_destructor`, a talloc
 destructor of another C type, as a `close` callback, and it has no Rust

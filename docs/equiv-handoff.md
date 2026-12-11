@@ -376,11 +376,26 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `stream_env.c`'s `open2` now that `getenv` has a contract.
   - `stream_create_instance` and `mp_parse_icy_metadata` are emitted
     (outside objects are blocks of unknown bytes, `offsetof` is clang's
-    constant). They and 10 of their callers stop at
-    `mp_get_config_group`, mpv's option system, which has neither a
-    definition nor a contract; past it are `mp_log_new`,
-    `mp_msg_set_max_level` and the backends' `open` through a pointer
-    (report, "What blocks the rest").
+    constant). `mp_get_config_group`, `mp_log_new` and
+    `mp_msg_set_max_level` have contracts of the world
+    (`Equiv.Host.configStream` and the rest; `HostContract::args` passes
+    the option group's static object), checked by
+    `docs/research/contract-check/config_check.c`. 9 of their callers
+    now stop at the backends' `open2` through `sinfo->open` (the first,
+    `stream_aes_ctr.c`'s, has no template), and the two ICY functions at
+    `mp_tags_set_bstr`. To use the option contracts a theorem also needs
+    the stream's `global` related to the port's `MpvGlobal` (`names`),
+    which the stream relation does not do yet, as for `cancel` (report,
+    "What blocks the rest").
+  - `vsnprintf` has a libc contract (`Equiv.Contract.vsnprintf`,
+    `ArgsAre` and `VaHolds` relate a `va_list` to the port's argument
+    slice), checked by `docs/research/contract-check/vsnprintf_check.rs`.
+    A libc contract is offered only where its model is in the
+    translation (`Linker::with_rust`), so `stream/` does not get it.
+    `errno` still has none: the report's "Why `errno` has no contract"
+    lists what one would take (a binder for its word, failing callees'
+    contracts that write it, and the port reading it from results instead
+    of `h.errno ()`).
   - Contracts of callees in a cycle through a function pointer
     (`get_size`, `fill_buffer`) are assumed, not discharged: that needs
     one induction on the fuel over the whole cycle.
