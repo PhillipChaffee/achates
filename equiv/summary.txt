@@ -60,6 +60,7 @@ proved at enum: 9
 proved at transport: 0
 proved at struct: 1
 proved at alloc: 2
+proved at chain: 0
 outcomes from the cache, not run again: 60
 tries this run: 11 (9 theorems with one, 1 with two)
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit

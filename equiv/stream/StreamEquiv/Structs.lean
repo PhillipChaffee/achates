@@ -358,4 +358,43 @@ member's bytes in an allocation of their own. -/
 def Own_stream_open_args (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.stream_h.StreamOpenArgs) : Prop :=
   Equiv.FieldApart m p 16 (v.url.val.length + 1) p 48
 
+/-- The `struct stream` at `p` and each `struct stream` it wraps, as `stream_get_size` reaches them through
+the member `get_size`; `rs` lists the bytes of each, which the calls may write. One
+whose `get_size` is `stream_slice.c`'s or `stream_aes_ctr.c`'s keeps the inner one in its own record, apart from
+the outer one and what that points to; one whose `get_size` is no such function
+runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says. -/
+inductive Chain_stream_get_size (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) :
+    Achates.Ptr → rmpv_stream.stream_h.Stream → List (Achates.Ptr × Nat) → Prop
+  | leaf {p : Achates.Ptr} {v : rmpv_stream.stream_h.Stream} :
+      Equiv.StreamGen.Backends_stream_get_size names m p v →
+      (v.get_size = .SliceGetSize → False) →
+      (v.get_size = .AesCtrGetSize → False) →
+      Chain_stream_get_size names m p v [(p, 224)]
+  | stream_slice {p : Achates.Ptr} {v : rmpv_stream.stream_h.Stream} {q i : Achates.Ptr} {w : rmpv_stream.stream_slice.Priv}
+      {iv : rmpv_stream.stream_h.Stream} {rs : List (Achates.Ptr × Nat)} :
+      v.get_size = .SliceGetSize →
+      v.priv_ = rmpv_stream.backend.Priv.Slicing w →
+      w.inner = some iv →
+      Equiv.FieldIs m p 80 Achates.Ptr q →
+      Equiv.StreamGen.Rel_priv_stream_slice m q w →
+      Equiv.FieldIs m q 16 Achates.Ptr i →
+      Equiv.StreamGen.Rel_stream m i iv →
+      Equiv.StreamGen.Own_stream m i iv →
+      Chain_stream_get_size names m i iv rs →
+      (∀ r ∈ rs, Equiv.StreamGen.Apart_stream m p v r.1 r.2) →
+      (∀ r ∈ rs, Equiv.StreamGen.Apart_priv_stream_slice m q w r.1 r.2) →
+      Chain_stream_get_size names m p v ((p, 224) :: rs)
+  | stream_aes_ctr {p : Achates.Ptr} {v : rmpv_stream.stream_h.Stream} {q i : Achates.Ptr} {w : rmpv_stream.stream_aes_ctr.Priv}
+      {iv : rmpv_stream.stream_h.Stream} {rs : List (Achates.Ptr × Nat)} :
+      v.get_size = .AesCtrGetSize →
+      v.priv_ = rmpv_stream.backend.Priv.AesCtr w →
+      w.inner = some iv →
+      Equiv.FieldIs m p 80 Achates.Ptr q →
+      Equiv.FieldIs m q 0 Achates.Ptr i →
+      Equiv.StreamGen.Rel_stream m i iv →
+      Equiv.StreamGen.Own_stream m i iv →
+      Chain_stream_get_size names m i iv rs →
+      (∀ r ∈ rs, Equiv.StreamGen.Apart_stream m p v r.1 r.2) →
+      Chain_stream_get_size names m p v ((p, 224) :: rs)
+
 end Equiv.StreamGen
