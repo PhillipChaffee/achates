@@ -17,11 +17,14 @@ use super::shape::Passed;
 /// The Lean module and its file.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.Views", "Equiv/Views.lean");
 
-/// The module of the steps of a function that measures a view a callee
-/// returned from the start of its argument (`split_ext`), and its file:
-/// the run that stores under the fuel bound (`ev_run_store`), so that a
-/// callee with a loop after a store fixes the bound, the facts of where
-/// the views lie, and the tests both sides make of the measure.
+/// The module of the run that stores under the fuel bound
+/// (`ev_run_store`), so that a callee with a loop after a store fixes the
+/// bound, and its file. With it, the steps of the functions that need that
+/// run: for `split_ext`, which measures a view a callee returned from the
+/// start of its argument, the facts of where the views lie and the tests
+/// both sides make of the measure; for `bstr_split_tok`, the port's casts
+/// of an `int` position as C's and the stores into two `bstr`s through
+/// pointers.
 pub(crate) const MEASURE: (&str, &str) = ("Equiv.Measure", "Equiv/Measure.lean");
 
 /// The run that fixes the fuel bound at a callee with a loop, and the one
