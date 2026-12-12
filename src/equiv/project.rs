@@ -218,6 +218,17 @@ impl Project {
         self.out.join(self.proved_lib()).join("Structs.lean")
     }
 
+    /// The module of the relations between the C tagged trees and the Rust
+    /// enums the theorems take ([`super::tree`]).
+    pub(crate) fn trees_module(&self) -> String {
+        format!("{}.Trees", self.proved_lib())
+    }
+
+    /// The file of [`Self::trees_module`].
+    pub(crate) fn trees_file(&self) -> PathBuf {
+        self.out.join(self.proved_lib()).join("Trees.lean")
+    }
+
     /// The Lean library of the Aeneas file.
     pub(crate) fn rust_library(&self) -> &str {
         &self.r_lib

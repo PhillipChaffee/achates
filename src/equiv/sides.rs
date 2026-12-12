@@ -23,6 +23,7 @@ use super::{
 
 mod chains;
 mod pointers;
+mod trees;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc
@@ -84,6 +85,8 @@ pub(super) struct Sides {
     structs: StructArgs,
     /// The relations made, in the order of their structs.
     relations: Vec<Relation>,
+    /// The tagged trees related to Rust enums ([`super::tree`]).
+    trees: Vec<super::tree::Tree>,
     /// The members of the structs that hold pointers to backends'
     /// functions.
     dispatch: Vec<dispatch::Member>,
@@ -164,6 +167,7 @@ impl Sides {
     pub(super) fn load(
         protos: BTreeMap<(String, String), Proto>,
         records: &BTreeMap<String, Record>,
+        trees: &BTreeMap<String, super::tree::CTree>,
         opts: &Options,
         status: &[Value],
     ) -> Result<Self> {
@@ -207,12 +211,15 @@ impl Sides {
                 .collect(),
             structs: StructArgs::new(),
             relations: Vec::new(),
+            trees: Vec::new(),
             dispatch: Vec::new(),
             cycles: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
         };
-        sides.relate(records, &crate::fsx::read_to_string(&opts.rust_lean)?);
+        let text = crate::fsx::read_to_string(&opts.rust_lean)?;
+        sides.relate(records, &text);
+        sides.add_trees(trees, &text);
         Ok(sides)
     }
 
@@ -875,8 +882,13 @@ impl Sides {
             &self.structs,
         ) {
             Err(why) => {
-                row.status = format!("no template yet: {why}");
-                return (row, None);
+                return match self.tree_goal(&thm, c_def, r_def, &reached, &mut row, why) {
+                    Ok(goal) => (row, Some(goal)),
+                    Err(why) => {
+                        row.status = format!("no template yet: {why}");
+                        (row, None)
+                    }
+                };
             }
             Ok(st) => st,
         };
