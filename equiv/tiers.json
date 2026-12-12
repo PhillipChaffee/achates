@@ -73,42 +73,32 @@
       "axioms": "'Equiv.Gen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_partial_utf8": {
-      "key": "b2d1e415946789fc2fd9ed82df9d0fce307c879c85971dda0d327732419d187e",
-      "proved": null,
-      "reason": "tier 3's script does not apply: maximum recursion depth has been reached",
+      "key": "056dd06cc88e89009d405127d8e8e769aaf5083735e8e061cf2dfbb24b652704",
+      "proved": 5,
       "tries": [
         {
-          "tier": 1,
-          "budget": 8000000,
-          "heartbeats": 230973,
-          "seconds": 23.9,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\nm : Achates.Mem\ns : Achates.Ptr\ns_s : Aeneas.Std.Slice Aeneas.Std.U8\nh_s : BstrIn m s s_s\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n⊢ Agree (fun r m' y => UnchangedIn m m' [(s, 16)] ∧ y.1.bv = r.bv ∧ BstrIn m' s y.2)\n    (do\n      let p ← StateT.run (s.add 1 8) m\n      let p ← StateT.run (Achates.Mem.load Achates.U64 p.1) p.2\n      if p.1.bv = BitVec.signExtend 64 0#32 then Except.ok ({ bv := 4294967295#32 }, p.2)\n"
-        },
-        {
-          "tier": 3,
-          "budget": 1000000,
-          "heartbeats": 15895,
-          "seconds": 3.8,
-          "result": "script step failed: maximum recursion depth has been reached",
-          "first_error": "maximum recursion depth has been reached\nuse `set_option maxRecDepth <num>` to increase limit\nuse `set_option diagnostics true` to get diagnostic information\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2122023,
+          "seconds": 213.7,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.bstr_decode_partial_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_utf8": {
-      "key": "cb0285d200288d0cc783c94820da0c7d8b0207918ae3d169ca3446fa1eebf977",
-      "proved": null,
-      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "key": "8fe9bc2a7467a4ed908573d607d3bb771dd5b5b729ce8cbb8802847d0684560f",
+      "proved": 5,
       "tries": [
         {
-          "tier": 2,
-          "budget": 4000000,
-          "heartbeats": 110725,
-          "seconds": 10.8,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isTrue.isTrue.isTrue\n  m : Achates.Mem\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  out_next : Achates.Ptr\n  h_out_next : BstrSlot m out_next\n  h_out_next_s : OtherView out_next s\n  left✝² : s.bytes.size = 16\n  left✝¹ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)\n  h_len : (↑s_s).length < 18446744073709551616\n  x✝¹ : ℕ\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2178376,
+          "seconds": 224.4,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.bstr_decode_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_eatend": {
       "key": "1cf2ae9f86e7eaf749a791c2d3d8b65590832cc413eae62a17996cb608f06b89",
