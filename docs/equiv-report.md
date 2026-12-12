@@ -21,7 +21,81 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 53 of 70 proved
+## Status now: 54 of 73 proved
+
+This round gave a template to a cursor into a C string (`char **`), and
+a result relation that admits `(bstr){0}`. The cursor template makes 3
+more `misc/` theorems (73): `json.c`'s `eat_c`, `eat_ws` and
+`json_skip_whitespace`. It proves `eat_c`, at the struct tier. `misc/`
+is at 54 of 73 (53 of 70 before), and `stream/` is unchanged (37 of
+74). No theorem proved before is lost. The new proof has Lean's three
+axioms only:
+
+| Theorem | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `misc/` `eat_c` | struct | 17,217 of 4M | 4 |
+
+With one Lean process, 67 of the 73 `misc/` theorems and all
+74 `stream/` ones came from the cache. The `misc/` search took
+3 minutes and the `stream/` one 1 minute.
+
+* **A cursor into a C string** (`src/equiv/cursor.rs`,
+  `Equiv/Cursor.lean`). The C side takes `char **s`, reads `**s` and
+  moves `*s`. The port takes the string as a slice and the position as a
+  `usize`, and gives the position back. The statement relates `*s` to
+  the string's start plus the position. That pointer is a member at
+  offset 0 of the `char **` (`FieldIs`), which the struct tier reads and
+  writes as it does an integer through a pointer. The hypotheses, for
+  each cursor `s`: `s` points to a pointer `pos_s` bytes into live
+  memory that holds the bytes of `s_s` and then a NUL (`h_s_str`,
+  `h_s`); `pos_s` is at most at the NUL (`h_s_pos`); and `s_s` and its
+  NUL are at most `Usize.max` bytes, so the port's `pos_s + 1` is a
+  `usize` (`h_s_fits`). The conclusion adds that after the call, `*s`
+  points into the string at the position the port gives back. The steps
+  relate the byte at the cursor on the two sides (`cstr_at_eq`,
+  `walk_load`), the C side's sign extension of it (`sext_cI8_eq`), and
+  the port's checked `+ 1` (`overflow_le`, `add_one_toNat`). A `char **`
+  is a cursor only where the port takes the bytes and a position for it:
+  a string the C side appends to, or a list of strings, keeps its own
+  reason.
+* **A `bstr` result that may be `(bstr){0}`** (`src/equiv/nullbstr.rs`,
+  `Equiv/NullBstr.lean`). `split_ext` returns `(bstr){0}` where the name
+  has no extension, `mp_split_proto` where the path is no URL, and
+  `mp_get_ext` returns what `split_ext` does. Its `start` is NULL.
+  `IsBstr` needs a pointer into a live block, so the three statements
+  were false. A function whose C side can return that literal, itself or
+  through a callee, now states its result with `IsBstrOrNull`: a view of
+  live bytes, or the 16 bytes of `(bstr){0}` against an empty slice.
+  This corrects the statements. It weakens no proved theorem, as no
+  proved function returns the literal. The three stay open (below).
+* **NULL in the argument relations.** `IsBstr` and `BstrIn`, the
+  relations of a `bstr` argument and of a `bstr *`, need a pointer into
+  a live block even where the length is 0 (`Region`). Only a struct
+  member's `BstrAt` admits a NULL `start`. So a caller that passes
+  `(bstr){0}` on has no use of its callee's theorem.
+* **`joint_split` in `calls_run`.** Splitting the two sides' tests
+  jointly in `calls_run` changed the heartbeats of the 12 proved
+  theorems that run it by -2.5% to +0.6%. It was not adopted.
+
+**Open, and why.** The targets of this round that are still open:
+
+| Theorem | Last tier tried | What blocks it |
+| --- | --- | --- |
+| `misc/` `eat_ws`, `json_skip_whitespace` | struct | `eat_ws` loops over the cursor, and `json_skip_whitespace` calls it. The struct tier has no loop rule, and no loop template takes a cursor |
+| `misc/` `read_id` | none | Not generated: it writes an `mpv_node`, which has no relation, and a NUL into the string |
+| `misc/` `split_ext` | loop | The loop tier's script does not close it (922K of 3M heartbeats). C computes the root's length as a pointer difference (`ext.start - 1 - path.start`), the port as `path.len() - ext.len() - 1`. The two agree only if `ext` ends where `path` ends: the results of `mp_basename_bstr` and of `bstr_splice` to the end must be suffixes of their arguments. Their theorems say only that the result points into the same block (`SameBlock`) |
+| `misc/` `mp_get_ext`, `mp_strip_ext` | tier 2 | `split_ext` has no theorem |
+| `misc/` `mp_split_proto` | tier 2 | The statement now admits `(bstr){0}`. Tier 2 stops at an `alloca` on the C side (static tables against Aeneas constants) |
+| `misc/` `mp_basename` | none | Not generated: no template relates a `char *` result to the port's slice. A relation needs the NUL after the bytes, so `mp_basename_bstr`'s result must be a suffix of the argument, which its theorem does not say |
+| `misc/` `mp_dirname` | tier 2 | `mp_basename` has no theorem, and the length `mp_basename(path) - path` needs where that pointer points |
+| `misc/` `mp_guess_lang_from_filename` | none | Not generated: C has 3 parameters, the port 1, which returns the other two with its result. C tests `lang_start` and `flags` for NULL before it writes them. It also loops over a static table, and calls `mp_strip_ext` (above) |
+| `stream/` `match_proto` | none | Not generated: C returns a pointer into `url` (`url + l + 3`, or `url` itself) or NULL, the port `Option<usize>`. No template relates a `char *` result to an offset into an argument. Its C side also calls `strncmp`, which has no contract |
+| `misc/` `term_disp_width` | none | Not generated: `*cut_pos` points into a `bstr` argument, not a C string, and the port takes and returns it as an offset alone. It loops, and calls `bstr_eatstart0` and `bstr_decode_partial_utf8` |
+| `misc/` `bstr_decode_utf8`, `bstr_split_utf8` | none | Not generated: they write `*out_next` only on some paths, and no template takes an output written on some paths. Their callee `bstr_decode_partial_utf8` is open (tier 3 reaches Lean's maximum recursion depth). `bstr_split_utf8` also needs that the rest is no longer than the string |
+| `misc/` `bstr_validate_utf8` | tier 2 | It has two loops and calls `bstr_decode_utf8` (above) |
+| `misc/` `bstr_eatend` | loop | The invariant's script stops ("simp made no progress", 143K heartbeats). It needs that a `bstr_endswith` that holds bounds the suffix's length by the string's, and a step for a store of the length alone |
+
+## Status after the chain round: 53 of 70 proved
 
 This round closed the cycle of `stream_get_size` in `stream/` through
 the backends that wrap another stream. The `get_size` of
@@ -1246,7 +1320,7 @@ and is named in its documentation, in `results.json` (`contracts`) and in
 | Theorem | Outcome | Callees given their definitions | Assumed |
 | --- | --- | --- | --- |
 | `misc/` `bstrcasecmp`, `bstrcasecmp0` | proved | none | `strncasecmp`: libc's returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing (`contract_strncasecmp`) |
-| `misc/` `bstr_case_startswith`, `bstr_case_endswith`, `mp_charset_is_utf16` | proved, at the loop tier through their callees' theorems ("Status now") | none | the same |
+| `misc/` `bstr_case_startswith`, `bstr_case_endswith`, `mp_charset_is_utf16` | proved, at the loop tier through their callees' theorems ("Status after the chain round") | none | the same |
 | `misc/` `canonicalize` | open: no loop template fits | `lang_compare` | the same |
 | `stream/` `bstrcasecmp0` | proved, by `misc/`'s theorem | `bstrcasecmp` of `misc/` | the same, for the `strncasecmp` `misc/`'s `bstrcasecmp` calls (`contract_strncasecmp_misc`) |
 | `stream/` `bstr_equals`, `bstr_equals0` | proved, by `misc/`'s theorems | `bstrcmp` of `misc/` | nothing |
