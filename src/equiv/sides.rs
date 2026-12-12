@@ -461,11 +461,18 @@ impl Sides {
     /// objects, the layout's answers, axioms of the Rust side), or whose
     /// loop no template takes.
     fn summary(&self, lean_name: &str) -> Option<calls::Summary> {
+        self.summary_with(lean_name, false)
+    }
+
+    /// [`Self::summary`], which also gives the theorem of a function that
+    /// takes the layout's answers (`[Achates.Adjacency]`) when
+    /// `adjacency`: the caller takes them too, and gives them on.
+    fn summary_with(&self, lean_name: &str, adjacency: bool) -> Option<calls::Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;
         let plain = !reach.reads_statics
             && reach.axioms.is_empty()
-            && !row.adjacency
+            && (adjacency || !row.adjacency)
             && !row.stated
             && row.linked.is_empty();
         if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_) | CLoop::Untried) {
