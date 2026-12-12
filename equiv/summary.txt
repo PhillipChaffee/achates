@@ -61,20 +61,21 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 23
+proved at loop: 24
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 2
 proved at alloc: 2
 proved at chain: 0
-outcomes from the cache, not run again: 80
-tries this run: 0 (0 theorems with one, 0 with two)
+outcomes from the cache, not run again: 78
+tries this run: 2 (2 theorems with one, 0 with two)
 open:   2  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`
+open:   1  budget: out of heartbeats at the top tier for its shape
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
-open:   4  loop: the script with the template's invariant does not close the theorem
+open:   2  loop: the script with the template's invariant does not close the theorem
 open:   2  memory: static tables against Aeneas constants
 open:   2  struct: what the members' reads leave is not closed by tier 1's steps
 open:   1  the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown
@@ -100,7 +101,7 @@ bstrtod -> -: not matched: no `rmpv_misc.bstr.bstrtod` in the Aeneas output
 bstr_splitchar -> rmpv_misc.bstr.bstr_splitchar: generated, proved at loop, 1 try (loop), cached
 bstr_strip_linebreaks -> rmpv_misc.bstr.bstr_strip_linebreaks: generated, proved at loop, 1 try (loop), cached
 bstr_eatstart -> rmpv_misc.bstr.bstr_eatstart: generated, proved at loop, 1 try (loop), cached
-bstr_eatend -> rmpv_misc.bstr.bstr_eatend: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem
+bstr_eatend -> rmpv_misc.bstr.bstr_eatend: generated, proved at loop, 1 try (loop)
 bstr_lower -> rmpv_misc.bstr.bstr_lower: no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
 bstr_sscanf -> -: not matched: no `rmpv_misc.bstr.bstr_sscanf` in the Aeneas output
 bstr_parse_utf8_code_length -> rmpv_misc.bstr.bstr_parse_utf8_code_length: generated, proved at enum, 1 try (enum), cached
@@ -213,7 +214,7 @@ mp_basename_bstr -> rmpv_misc.path_utils.mp_basename_bstr: generated, proved at 
 mp_basename -> rmpv_misc.path_utils.mp_basename: no template yet: result `ptr<const char:i8>` ↔ `Slice Std.U8`
 mp_dirname -> rmpv_misc.path_utils.mp_dirname: generated, open after 1 try (tier 2), cached: memory: static tables against Aeneas constants; assumes contract_memrchr
 mp_path_strip_trailing_separator -> rmpv_misc.path_utils.mp_path_strip_trailing_separator: generated, proved at tier 3, 1 try (tier 3), cached
-split_ext -> rmpv_misc.path_utils.split_ext: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_memrchr
+split_ext -> rmpv_misc.path_utils.split_ext: generated, open after 1 try (loop): budget: out of heartbeats at the top tier for its shape; assumes contract_memrchr
 mp_strip_ext -> rmpv_misc.path_utils.mp_strip_ext: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr
 mp_get_ext -> rmpv_misc.path_utils.mp_get_ext: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr
 mp_path_is_absolute -> rmpv_misc.path_utils.mp_path_is_absolute: generated, proved at tier 3, 1 try (tier 3), cached

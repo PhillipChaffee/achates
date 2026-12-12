@@ -11,6 +11,7 @@ import Equiv.Proved.bstr_splice
 import Equiv.Proved.bstr_splitchar
 import Equiv.Proved.bstr_strip_linebreaks
 import Equiv.Proved.bstr_eatstart
+import Equiv.Proved.bstr_eatend
 import Equiv.Proved.bstr_parse_utf8_code_length
 import Equiv.Proved.bstr_case_startswith
 import Equiv.Proved.bstr_case_endswith
