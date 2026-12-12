@@ -12,6 +12,8 @@ use crate::equiv::world::{calls_with, head_binders, host_params};
 mod bstrref;
 #[path = "byref.rs"]
 mod byref;
+#[path = "tabuf.rs"]
+mod tabuf;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +52,9 @@ enum Arg<'a> {
     /// A pointer to a `struct bstr` the C side only writes; Rust takes
     /// nothing for it and returns the slice (`bstrref`).
     BstrOut,
+    /// A pointer to a `struct bstr` whose `start` is a talloc buffer the
+    /// C side may grow; Rust takes a vector and gives it back (`tabuf`).
+    TaBstr,
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -109,6 +114,9 @@ pub(crate) enum Passed {
     BstrRef,
     /// A `struct bstr` the C side only writes (`Equiv.BstrSlot`).
     BstrOut,
+    /// A `struct bstr` whose talloc buffer the C side may grow
+    /// (`Equiv.TaBstr`).
+    TaBstr,
 }
 
 /// How the result corresponds.
@@ -156,14 +164,23 @@ pub(crate) struct Statement {
     /// The C parameters by their Lean names, in order, and how each
     /// passes.
     pub(crate) passed: Vec<(String, Passed)>,
-    /// The result is a struct the C side allocates (`Equiv.AllocStruct`).
-    pub(crate) struct_result: bool,
+    /// The relation of the result, when it is a struct the C side
+    /// allocates (`Equiv.AllocStruct`).
+    pub(crate) result_struct: Option<String>,
 }
 
 impl Statement {
-    /// The C side takes a talloc parent: it allocates.
+    /// The C side takes a talloc parent or a talloc buffer: it
+    /// allocates.
     pub(crate) fn alloc(&self) -> bool {
-        self.passed.iter().any(|(_, k)| *k == Passed::Parent)
+        self.passed
+            .iter()
+            .any(|(_, k)| matches!(k, Passed::Parent | Passed::TaBstr))
+    }
+
+    /// Some argument is a `struct bstr` with a talloc buffer (`tabuf`).
+    pub(crate) fn ta_buffer(&self) -> bool {
+        self.passed.iter().any(|(_, k)| *k == Passed::TaBstr)
     }
 
     /// Some argument is in memory as the struct tier takes it: a struct,
@@ -212,7 +229,10 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
     if let Some(conv) = int_conv(c_lean, rust) {
         return Ok(Arg::Scalar(conv));
     }
-    if let Some(a) = byref::arg(c_lean, ir, rust).or_else(|| bstrref::arg(c_lean, ir, rust)) {
+    if let Some(a) = byref::arg(c_lean, ir, rust)
+        .or_else(|| bstrref::arg(c_lean, ir, rust))
+        .or_else(|| tabuf::arg(c_lean, ir, rust))
+    {
         return Ok(a);
     }
     if let (Some(tag), "Ptr") = (pointee_tag(ir), c_lean)
@@ -431,20 +451,10 @@ fn signature<'a>(
     let back = given_back(&params, backs)?;
     byref::check_given_back(&params, &back)?;
     bstrref::check_given_back(&params, &back)?;
+    tabuf::check_given_back(&params, &back)?;
     bstrref::check_outputs(&c.body, &params)?;
-    if parents == 0 && matches!(result, Res::Struct(_)) {
-        return Err(format!(
-            "result `{}` ↔ `{r_ret}`: a struct the C side does not allocate under a parent",
-            proto.ret
-        ));
-    }
-    if parents > 0 && (!back.is_empty() || host.is_some()) {
-        return Err(
-            "allocation: the C side also writes through a pointer or uses the outside world, \
-             which no frame states with what it allocates"
-                .to_owned(),
-        );
-    }
+    check_alloc(&params, &back, result, parents > 0, host.is_some())
+        .map_err(|why| why.replace("RESULT", &format!("`{}` ↔ `{r_ret}`", proto.ret)))?;
     Ok(Signature {
         params,
         result,
@@ -453,6 +463,35 @@ fn signature<'a>(
         host,
         world,
     })
+}
+
+/// Fails where an allocation has no frame: a struct result the C side
+/// does not allocate under a parent (`RESULT` stands for the two types),
+/// or a function that allocates under a parent and also writes through a
+/// pointer other than a talloc buffer's, or uses the outside world.
+fn check_alloc(
+    params: &[Param<'_>],
+    back: &[usize],
+    result: Res<'_>,
+    parent: bool,
+    host: bool,
+) -> Result<(), String> {
+    if !parent && matches!(result, Res::Struct(_)) {
+        return Err(
+            "result RESULT: a struct the C side does not allocate under a parent".to_owned(),
+        );
+    }
+    let other_back = back
+        .iter()
+        .any(|&k| params.get(k).is_some_and(|p| p.arg != Arg::TaBstr));
+    if parent && (other_back || host) {
+        return Err(
+            "allocation: the C side also writes through a pointer or uses the outside world, \
+             which no frame states with what it allocates"
+                .to_owned(),
+        );
+    }
+    Ok(())
 }
 
 /// The parameters the Rust side gives back as `backs`: for each, in
@@ -465,6 +504,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             && p.rust == ty)
             || byref::back_type(p) == Some(ty)
             || bstrref::back_type(p) == Some(ty)
+            || tabuf::back_type(p) == Some(ty)
     };
     let mut out = Vec::new();
     let mut from = 0;
@@ -584,12 +624,9 @@ pub(crate) fn statement(
                 }
                 _ => vec![],
             })
-            .chain(match sig.result {
-                Res::Struct(s) => std::iter::once(s.rel.clone()).chain(s.own.clone()).collect(),
-                _ => vec![],
-            })
+            .chain(result_relations(sig.result))
             .collect(),
-        struct_result: matches!(sig.result, Res::Struct(_)),
+        result_struct: result_struct(sig.result),
         passed: params
             .iter()
             .map(|p| {
@@ -602,11 +639,31 @@ pub(crate) fn statement(
                     Arg::Parent => Passed::Parent,
                     Arg::BstrRef => Passed::BstrRef,
                     Arg::BstrOut => Passed::BstrOut,
+                    Arg::TaBstr => Passed::TaBstr,
                 };
                 (p.name.to_owned(), how)
             })
             .collect(),
     })
+}
+
+/// The relation of a struct result the C side allocates, if it is one.
+fn result_struct(result: Res<'_>) -> Option<String> {
+    match result {
+        Res::Struct(s) => Some(s.rel.clone()),
+        _ => None,
+    }
+}
+
+/// The relations of a struct result the C side allocates, its own
+/// apartness among them: none for any other result.
+fn result_relations(result: Res<'_>) -> Vec<String> {
+    match result {
+        Res::Struct(s) => std::iter::once(s.rel.clone())
+            .chain(s.own.clone())
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
 /// A parameter's binders, the Rust argument it gives, the kind of its
@@ -681,6 +738,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         ),
         Arg::ScalarRef(ty) => byref::param_text(p, ty),
         Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
+        Arg::TaBstr => tabuf::param_text(p),
     }
 }
 
@@ -688,14 +746,20 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
 /// `Equiv.allocBound`: the C model refuses an allocation of 64 MiB or
 /// more, which no Rust result agrees with.
 fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
-    if !params.iter().any(|p| p.arg == Arg::Parent) {
+    if !params
+        .iter()
+        .any(|p| matches!(p.arg, Arg::Parent | Arg::TaBstr))
+    {
         return Vec::new();
     }
     params
         .iter()
-        .filter(|p| matches!(p.arg, Arg::Bstr | Arg::CStr | Arg::Buffer))
+        .filter(|p| matches!(p.arg, Arg::Bstr | Arg::CStr | Arg::Buffer | Arg::TaBstr))
         .map(|p| {
             let n = p.name;
+            if p.arg == Arg::TaBstr {
+                return tabuf::small(p);
+            }
             (
                 format!("(h_{n}_small : s_{n}.length < Equiv.allocBound)"),
                 format!(
@@ -787,12 +851,16 @@ fn apartness(params: &[Param<'_>], back: &[usize]) -> Result<Vec<(String, String
             ));
         }
         for (k, o) in params.iter().enumerate() {
-            if k == g || matches!(o.arg, Arg::Scalar(_)) || (back.contains(&k) && k < g) {
+            if k == g
+                || matches!(o.arg, Arg::Scalar(_) | Arg::Parent)
+                || (back.contains(&k) && k < g)
+            {
                 continue;
             }
             let (a, b) = (gp.name, o.name);
             let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
                 _ if let Some(f) = bstrref::apart(gp, o) => f,
+                _ if let Some(f) = tabuf::apart(gp, o) => f,
                 (Arg::Struct(s), _, _, Some(len)) => format!("{} m {a} v_{a} {b} {len}", s.apart),
                 (_, Arg::Struct(s), Some(len), _) => format!("{} m {b} v_{b} {a} {len}", s.apart),
                 (_, _, Some(la), Some(lb)) => format!("Equiv.ApartAt {a} {la} {b} {lb}"),
@@ -889,6 +957,10 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
                 after.push(held);
                 backs.push("bstr");
             }
+            Arg::TaBstr => {
+                after.push(tabuf::back_text(p, &yk));
+                backs.push("talloc buffer");
+            }
             _ => {
                 regions.push(format!("({name}, s_{name}.length + 1)"));
                 after.push(format!("Equiv.IsCStr m' {name} {yk}"));
@@ -897,15 +969,25 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
         }
     }
     let parent = sig.params.iter().find(|p| p.arg == Arg::Parent);
-    let frame = parent.map_or_else(
+    let buffer = sig
+        .back
+        .iter()
+        .filter_map(|&k| sig.params.get(k))
+        .find(|p| p.arg == Arg::TaBstr);
+    let frame = buffer.map_or_else(
         || {
-            if regions.is_empty() {
-                "Equiv.Unchanged m m'".to_owned()
-            } else {
-                format!("Equiv.UnchangedIn m m' [{}]", regions.join(", "))
-            }
+            parent.map_or_else(
+                || {
+                    if regions.is_empty() {
+                        "Equiv.Unchanged m m'".to_owned()
+                    } else {
+                        format!("Equiv.UnchangedIn m m' [{}]", regions.join(", "))
+                    }
+                },
+                |p| format!("Equiv.Grown m m' {}", p.name),
+            )
         },
-        |p| format!("Equiv.Grown m m' {}", p.name),
+        tabuf::frame,
     );
     let parts: Vec<String> = std::iter::once(frame).chain(rel).chain(after).collect();
     let mut kind = format!("{kind} result");

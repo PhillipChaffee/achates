@@ -46,6 +46,10 @@ const SLOT_MODULE: (&str, &str) = ("Equiv.BstrRef", "Equiv/BstrRef.lean");
 /// and its file. Only the theorems with such a result import it.
 const ALLOC_STRUCT_MODULE: (&str, &str) = ("Equiv.AllocStruct", "Equiv/AllocStruct.lean");
 
+/// The module of the steps for a `struct bstr` whose talloc buffer the C
+/// side may grow, and its file. Only the theorems that take one import it.
+const TABUF_MODULE: (&str, &str) = ("Equiv.TaBuf", "Equiv/TaBuf.lean");
+
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
     c: BTreeSet<String>,
@@ -773,8 +777,8 @@ impl Sides {
     }
 
     /// A module of steps only some theorems use (`SLOT_MODULE`,
-    /// `ALLOC_STRUCT_MODULE`), imported, and its text, in the theorem's
-    /// sources.
+    /// `ALLOC_STRUCT_MODULE`, `TABUF_MODULE`), imported, and its text, in
+    /// the theorem's sources.
     fn add_module(
         &self,
         (module, file): (&str, &str),
@@ -922,8 +926,11 @@ impl Sides {
         if st.bstr_slots() {
             self.add_module(SLOT_MODULE, &mut imports, &mut sources);
         }
-        if st.struct_result {
+        if st.result_struct.is_some() {
             self.add_module(ALLOC_STRUCT_MODULE, &mut imports, &mut sources);
+        }
+        if st.ta_buffer() {
+            self.add_module(TABUF_MODULE, &mut imports, &mut sources);
         }
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {

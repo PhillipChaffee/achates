@@ -545,30 +545,30 @@ fn what_no_allocation_template_takes() {
 
 #[test]
 fn a_struct_allocated_under_a_parent_and_returned() {
-    let c = def("C.s_new", &[("fuel", "Nat"), ("ta_parent", "Ptr")], "M Ptr");
-    let r = def("R.s_new", &[], "Result m.S");
-    let p = Proto {
+    let c_new = def("C.s_new", &[("fuel", "Nat"), ("ta_parent", "Ptr")], "M Ptr");
+    let r_new = def("R.s_new", &[], "Result m.S");
+    let proto = Proto {
         params: vec!["ptr<void>".into()],
         ret: "ptr<struct s>".into(),
     };
-    let s = statement("t", &c, &p, &r, None, false, &structs()).unwrap();
-    assert!(s.alloc());
-    assert!(s.struct_result);
-    assert!(!s.struct_tier());
-    assert!(s.text.contains(
+    let st = statement("t", &c_new, &proto, &r_new, None, false, &structs()).unwrap();
+    assert!(st.alloc());
+    assert_eq!(st.result_struct.as_deref(), Some("Equiv.KGen.Rel_s"));
+    assert!(!st.struct_tier());
+    assert!(st.text.contains(
         "(fun r m' y => Equiv.Grown m m' ta_parent ∧ Equiv.KGen.Rel_s m' r y ∧ Equiv.KGen.Own_s m' r y)"
     ));
-    assert!(s.text.contains("(fun fuel => C.s_new fuel ta_parent) m"));
-    assert_eq!(s.relations, ["Equiv.KGen.Rel_s", "Equiv.KGen.Own_s"]);
-    assert_eq!(s.shape, "talloc parent arguments, allocated struct result");
+    assert!(st.text.contains("(fun fuel => C.s_new fuel ta_parent) m"));
+    assert_eq!(st.relations, ["Equiv.KGen.Rel_s", "Equiv.KGen.Own_s"]);
+    assert_eq!(st.shape, "talloc parent arguments, allocated struct result");
     // A struct with no member that points to memory has no `Own`.
     let mut plain = structs();
     if let Some(Ok(a)) = plain.get_mut(&("s".to_owned(), "m.S".to_owned())) {
         a.own = None;
     }
-    let s = statement("t", &c, &p, &r, None, false, &plain).unwrap();
+    let st = statement("t", &c_new, &proto, &r_new, None, false, &plain).unwrap();
     assert!(
-        s.text
+        st.text
             .contains("(fun r m' y => Equiv.Grown m m' ta_parent ∧ Equiv.KGen.Rel_s m' r y)")
     );
     // Without a parent, the C side returns a struct it does not allocate.
@@ -577,17 +577,20 @@ fn a_struct_allocated_under_a_parent_and_returned() {
         params: vec![],
         ret: "ptr<struct s>".into(),
     };
-    let e = statement("t", &c0, &p0, &r, None, false, &structs()).unwrap_err();
-    assert!(e.ends_with("a struct the C side does not allocate under a parent"), "{e}");
+    let why = statement("t", &c0, &p0, &r_new, None, false, &structs()).unwrap_err();
+    assert_eq!(
+        why,
+        "result `ptr<struct s>` ↔ `m.S`: a struct the C side does not allocate under a parent"
+    );
     // A struct with no relation says why.
     let rt = def("R.t_new", &[], "Result m.T");
     let pt = Proto {
         params: vec!["ptr<void>".into()],
         ret: "ptr<struct t>".into(),
     };
-    let e = statement("t", &c, &pt, &rt, None, false, &structs()).unwrap_err();
+    let why = statement("t", &c_new, &pt, &rt, None, false, &structs()).unwrap_err();
     assert_eq!(
-        e,
+        why,
         "result `ptr<struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output"
     );
 }
