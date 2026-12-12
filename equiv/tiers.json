@@ -95,6 +95,21 @@
         }
       ]
     },
+    "bstr_decode_utf8": {
+      "key": "cb0285d200288d0cc783c94820da0c7d8b0207918ae3d169ca3446fa1eebf977",
+      "proved": null,
+      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 110725,
+          "seconds": 10.8,
+          "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isTrue.isTrue.isTrue\n  m : Achates.Mem\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  out_next : Achates.Ptr\n  h_out_next : BstrSlot m out_next\n  h_out_next_s : OtherView out_next s\n  left✝² : s.bytes.size = 16\n  left✝¹ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)\n  h_len : (↑s_s).length < 18446744073709551616\n  x✝¹ : ℕ\n"
+        }
+      ]
+    },
     "bstr_eatend": {
       "key": "395a6750016c7ac3f0ecf296a6722e6a126f20c63d806641c3fd746c3742c8cb",
       "proved": null,
@@ -937,19 +952,18 @@
       ]
     },
     "mp_path_strip_trailing_separator": {
-      "key": "12f2cc10c36aef36a5dcd36d1e876195858a9ab017afe89b963489c3248b080d",
-      "proved": null,
-      "reason": "memory: static tables against Aeneas constants",
+      "key": "27d2d1b83a4d6972fd6201db6b6a316f0c48fbd89845c41797702f8ac5ef2331",
+      "proved": 3,
       "tries": [
         {
           "tier": 3,
           "budget": 1000000,
-          "heartbeats": 31590,
-          "seconds": 4.7,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Misc.Statics.init m\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nh_static_0 : Region m (Achates.Ptr.obj 15 0) (↑rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])\nh_path_b : ℕ\nh_path_o : ℤ\nh_path h_path_reg : Region m (Achates.Ptr.obj h_path_b h_path_o) (↑s_path ++ [0#uscalar])\nh_len : (↑s_path).length < 18446744073709551616\nh_ulen : (↑s_path).length < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits\nfuel : ℕ\nhfuel : 0 ≤ fuel\n"
+          "heartbeats": 96760,
+          "seconds": 26.1,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.mp_path_strip_trailing_separator' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_round_next_power_of_2": {
       "key": "8a0827ceb34ef1773dc1d20c97f56795a925d9f075169256d05da77a125bd54f",
@@ -1010,19 +1024,18 @@
       "axioms": "'Equiv.Gen.mp_tolower' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "ms_bom_guess": {
-      "key": "10a7567905a03d08d4ef3d4da3e6b6b76b87e8fa882d2e7e19f91e11a3335ed1",
-      "proved": null,
-      "reason": "loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop",
+      "key": "bdcd42cd5f962ec0c54d7e1d999614761b0916483453bce1753f5797ffbc3168",
+      "proved": 5,
       "tries": [
         {
-          "tier": 2,
-          "budget": 4000000,
-          "heartbeats": 4541,
-          "seconds": 2.0,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  buf : Achates.Agg\n  s_buf : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : buf.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr buf 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 buf 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_buf).length)\n  right✝ : Region m w✝ ↑s_buf\n  h_len : (↑s_buf).length < 18446744073709551616\n  x✝¹ : ℕ\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 375270,
+          "seconds": 51.8,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.ms_bom_guess' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "rotl_u64": {
       "key": "9e8fde4c0f03e11dbbf71d9d8f1817625f79751c0de4fee5276e2b383119f580",

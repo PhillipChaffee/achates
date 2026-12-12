@@ -28,6 +28,7 @@ import Equiv.Proved.mp_tolower
 import Equiv.Proved.mp_isupper
 import Equiv.Proved.mp_charset_is_utf8
 import Equiv.Proved.mp_charset_is_utf16
+import Equiv.Proved.ms_bom_guess
 import Equiv.Proved.bstr_startswith0
 import Equiv.Proved.ucdLookup
 import Equiv.Proved.ucdGraphemeJoins
@@ -47,6 +48,7 @@ import Equiv.Proved.bstr_equals0
 import Equiv.Proved.bstr_equals
 import Equiv.Proved.bstrto0
 import Equiv.Proved.mp_basename_bstr
+import Equiv.Proved.mp_path_strip_trailing_separator
 import Equiv.Proved.mp_path_is_absolute
 import Equiv.Proved.mp_is_url
 import Equiv.Proved.bstr_find0
