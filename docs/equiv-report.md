@@ -95,9 +95,14 @@ in the files that import the module.
 | `bstr_decode_partial_utf8` | loop | 2,122,025 | 3M | 172 | 681 MB |
 | `bstr_decode_utf8` | loop | 2,178,372 | 3M | 180 | 697 MB |
 
-Of `bstr_decode_utf8`'s heartbeats, 9,198 are its own proof. The rest
-is the callee's theorem, proved again in its file with `ViewStays`
-(2,088,103 heartbeats, under a budget of its own of 3M), and
+In the run that wrote the outputs, the search tried only these two
+theorems and took the other 79 of `misc/` and all 75 of `stream/` from
+the cache. There the two took 2,122,023 and 2,178,376 heartbeats, in
+214 and 224 s, and the whole run's peak was 702 MB.
+
+Of `bstr_decode_utf8`'s heartbeats, 9,198 are its own proof. Most of
+the rest is the callee's theorem, proved again in its file with
+`ViewStays` (2,088,103 heartbeats, under a budget of its own of 3M), and
 `bstr_parse_utf8_code_length`'s (68,034). `Equiv/SlotLoop.lean`
 elaborates in 8 s at a peak of 250 MB. Its 38 theorems take 12,301
 heartbeats in all, at most 1,845 each, under the default budget of
@@ -119,12 +124,14 @@ it, so no other theorem's cached outcome changed.
 | `misc/` `split_ext` | The loop tier runs out of heartbeats at the call of `bstrspn` (3,809,433 of 3M, 317 s), as after the views round | `call_step` takes no callee with a loop: `equal_any_fuel`'s `rfl` unfolds `bstrspn`'s loop until the budget runs out. The fuel-bound run (`ev_run`), which takes such a call, cannot reach it: `split_ext` stores into `basename` in the memory `mp_basename_bstr` left, and `ev_steps` makes no store there (`store_under` makes a new memory inside the step's subproof). Both are in `Equiv/LoopTactic.lean` and `Equiv/OffsetsCalls.lean`, which every theorem imports, so a change makes the search try every theorem of both selections again; and `call_step` is an `elab`, which a module that only some theorems import cannot change. `ev_run` is a `macro_rules`, so such a module can extend it with a store step of its own. Past the call, three more steps are needed ("Status after the views round") |
 | `misc/` `mp_get_ext`, `mp_strip_ext` | Tier 2 stops at the call of `memrchr` (`mp_get_ext`, 564,054 heartbeats, 38 s) and at `Mem.zero` (`mp_strip_ext`, 289,832 heartbeats, 16 s) | They need `split_ext`'s theorem as a step |
 
-**Checked** by the search (`achates equiv --prove`, which elaborates
-each proof module and checks its axioms: Lean's three only), by
-`lake build` of `Equiv.SlotLoop`, by unit tests of the generator
-(`src/equiv/sides/slotloop.rs`: the script of the template against a
-copy of the two sides, each refusal, and the restated callee), and by
-the gates.
+**Checked** by the search (`achates equiv --prove`, both selections,
+which elaborates each proof module and checks its axioms: Lean's three
+only), by `#print axioms` of the two theorems and of the restated
+callee (`propext`, `Classical.choice`, `Quot.sound`), by `lake build`
+of every module, `Equiv.SlotLoop` among them, by unit tests of the
+generator (`src/equiv/sides/slotloop.rs`: the script of the template
+against a copy of the two sides, each refusal, and the restated
+callee), and by the gates.
 
 ## Status after the C strings round: 62 of 81 proved
 
