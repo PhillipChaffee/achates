@@ -20,7 +20,10 @@ pub(crate) const CSTR_AT: &str = ".clib.cstr_at";
 /// Whether the C parameter `ir` (Lean type `c_lean`) is a cursor: a
 /// pointer to a pointer to `char`, which the C side may move.
 pub(super) fn is_cursor(c_lean: &str, ir: &str) -> bool {
-    let Some(inner) = ir.strip_prefix("ptr<ptr<").and_then(|i| i.strip_suffix(">>")) else {
+    let Some(inner) = ir
+        .strip_prefix("ptr<ptr<")
+        .and_then(|i| i.strip_suffix(">>"))
+    else {
         return false;
     };
     let inner = inner.strip_prefix("const ").unwrap_or(inner);
@@ -32,6 +35,35 @@ pub(super) fn is_cursor(c_lean: &str, ir: &str) -> bool {
 /// port takes for a cursor: the bytes and a `usize` into them.
 pub(super) fn takes(string: &str, position: &str) -> bool {
     string == "Slice Std.U8" && position == "Std.Usize"
+}
+
+/// How many of the C parameters (with their C types) are cursors: each
+/// takes two Rust parameters, the bytes and the position.
+pub(super) fn count(c_params: &[(&(String, String), &String)]) -> usize {
+    c_params
+        .iter()
+        .filter(|((_, ct), ir)| is_cursor(ct, ir))
+        .count()
+}
+
+/// If the C parameter of Lean type `lean` and C type `ir` is a cursor,
+/// its position: the Rust parameter after the bytes (of type `rt`), which
+/// it takes from `rest`.
+pub(super) fn position<'a>(
+    lean: &str,
+    ir: &str,
+    rt: &str,
+    rest: &mut std::slice::Iter<'a, (String, String)>,
+) -> Option<Result<&'a str, String>> {
+    if !is_cursor(lean, ir) {
+        return None;
+    }
+    Some(
+        rest.next()
+            .filter(|(_, pos)| takes(rt, pos))
+            .map(|(_, pos)| pos.as_str())
+            .ok_or_else(|| format!("cursor `{ir}` ↔ `{rt}` and no `Std.Usize` after it")),
+    )
 }
 
 /// The Rust type a cursor comes back as: its position.
@@ -113,14 +145,22 @@ mod tests {
     /// position, and gives the position back with the result.
     #[test]
     fn a_cursor_read_moved_and_given_back() {
-        let c = def("C.eat_c", &[("fuel", "Nat"), ("s", "Ptr"), ("c", "I8")], "M Bool");
+        let c = def(
+            "C.eat_c",
+            &[("fuel", "Nat"), ("s", "Ptr"), ("c", "I8")],
+            "M Bool",
+        );
         let p = Proto {
             params: vec!["ptr<ptr<const char:i8>>".into(), "char:i8".into()],
             ret: "_Bool:u8".into(),
         };
         let r = def(
             "R.eat_c",
-            &[("src", "Slice Std.U8"), ("pos", "Std.Usize"), ("c", "Std.U8")],
+            &[
+                ("src", "Slice Std.U8"),
+                ("pos", "Std.Usize"),
+                ("c", "Std.U8"),
+            ],
             "Result (Bool × Std.Usize)",
         );
         let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
@@ -140,14 +180,22 @@ mod tests {
             "{}",
             st.text
         );
-        assert!(st.text.contains("(R.eat_c s_s pos_s (Equiv.charU8 c))"), "{}", st.text);
+        assert!(
+            st.text.contains("(R.eat_c s_s pos_s (Equiv.charU8 c))"),
+            "{}",
+            st.text
+        );
         assert!(st.cursor());
         assert_eq!(st.passed[0], ("s".to_owned(), Passed::Cursor));
         assert_eq!(st.preconditions.len(), 1, "{:?}", st.preconditions);
         // The port must give the position back.
         let lost = def(
             "R.eat_c",
-            &[("src", "Slice Std.U8"), ("pos", "Std.Usize"), ("c", "Std.U8")],
+            &[
+                ("src", "Slice Std.U8"),
+                ("pos", "Std.Usize"),
+                ("c", "Std.U8"),
+            ],
             "Result Bool",
         );
         let e = statement("t", &c, &p, &lost, None, false, &StructArgs::new()).unwrap_err();

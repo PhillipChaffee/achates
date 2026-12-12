@@ -149,7 +149,7 @@ round was asked to close that are still open:
 
 | Theorem | Last tier tried | What blocks it |
 | --- | --- | --- |
-| `misc/` `mp_get_ext` | tier 2 | The statement is false. Where the name has no extension, C returns `split_ext`'s `(bstr){0}`, whose `start` is NULL; `IsBstr` needs a pointer into a live block. A relation that admits NULL with length 0 for an empty slice would change the statement |
+| `misc/` `mp_get_ext` | tier 2 | The statement was false. Where the name has no extension, C returns `split_ext`'s `(bstr){0}`, whose `start` is NULL; `IsBstr` needs a pointer into a live block. The pointers round states it with `IsBstrOrNull`, which admits that value. It is still open: `split_ext` has no theorem ("Status now") |
 | `misc/` `mp_strip_ext` | tier 2 | `split_ext` has no theorem: it gives `root` back through a `bstr *`, which has no template. Unfolded, its callees loop (`bstrspn`), and no loop template takes a callee given its definition. Tier 2 stops at `Mem.zero` (`bstr root = {0}`) |
 | `misc/` `mp_dirname` | tier 2 | `mp_basename` has no theorem: a `char *` result into the argument, against the port's slice, has no template. The length `mp_basename(path) - path` also needs where in `path` that pointer points. Tier 2, which unfolds the callee, stops at `Agg.get` (376K heartbeats) |
 | `misc/` `bstr_validate_utf8` | tier 2 | Its loop's step is `bstr_decode_utf8(s, &s)`, which has no theorem (C has 2 parameters, the port 1: the rest comes back through the pointer), and its failure branch has a second loop. A template takes one loop |
@@ -400,7 +400,8 @@ after the call. It does not fit all six:
   string and an offset (`src: &[u8], pos: &mut usize`), so the parameter
   lists differ. The C side has no pointer to the start, so a relation
   would say "`*src` points `pos` bytes into the string". Only `eat_c` has
-  no loop; `read_id` also builds an `mpv_node`.
+  no loop; `read_id` also builds an `mpv_node`. The pointers round gave
+  the cursor a template, and `eat_c` is proved ("Status now").
 * `stream/`'s `parse_line` takes such a cursor and `char *cols[7]`,
   pointers into the line, which the port has as seven offsets. It has
   nested loops.

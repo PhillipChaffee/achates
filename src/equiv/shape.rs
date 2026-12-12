@@ -10,10 +10,10 @@ use crate::equiv::world::{calls_with, head_binders, host_params};
 
 #[path = "bstrref.rs"]
 mod bstrref;
-#[path = "cursor.rs"]
-pub(crate) mod cursor;
 #[path = "byref.rs"]
 mod byref;
+#[path = "cursor.rs"]
+pub(crate) mod cursor;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -363,11 +363,7 @@ fn signature<'a>(
     let parents = c_params.iter().filter(|((n, _), _)| is_parent(n)).count();
     let (host, r_params) = host_params(rust);
     let irs: Vec<&str> = c_params.iter().map(|(_, ir)| ir.as_str()).collect();
-    // A cursor takes two Rust parameters, the bytes and the position.
-    let cursors = c_params
-        .iter()
-        .filter(|((_, ct), ir)| cursor::is_cursor(ct, ir))
-        .count();
+    let cursors = cursor::count(&c_params);
     let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + parents);
     let outs = bstrref::outputs(&irs, extra).unwrap_or_default();
     if c_params.len() + cursors != r_params.len() + parents + outs.len() {
@@ -400,21 +396,7 @@ fn signature<'a>(
         let Some((rn, rt)) = r_iter.next() else {
             break;
         };
-        if cursor::is_cursor(ct, ir) {
-            let Some((_, pos)) = r_iter.next().filter(|(_, pos)| cursor::takes(rt, pos)) else {
-                return Err(format!("cursor `{ir}` ↔ `{rt}` and no `Std.Usize` after it"));
-            };
-            params.push(Param {
-                name: n,
-                lean: ct,
-                ir,
-                rust: pos,
-                arg: Arg::Cursor,
-                backend: None,
-            });
-            continue;
-        }
-        let arg = arg(ct, ir, rt, structs)?;
+        let (rt, arg) = rust_arg((ct, ir), rt, &mut r_iter, structs)?;
         // The Rust side matches on the field that holds the backend's
         // state, itself or through a function of its module that does:
         // the C side then reads the backend's own record.
@@ -453,10 +435,7 @@ fn signature<'a>(
         None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
     };
     let back = given_back(&params, backs)?;
-    byref::check_given_back(&params, &back)?;
-    bstrref::check_given_back(&params, &back)?;
-    cursor::check_given_back(&params, &back)?;
-    bstrref::check_outputs(&c.body, &params)?;
+    check_back(c, &params, &back)?;
     if parents > 0 && (!back.is_empty() || host.is_some()) {
         return Err(
             "allocation: the C side also writes through a pointer or uses the outside world, \
@@ -472,6 +451,30 @@ fn signature<'a>(
         host,
         world,
     })
+}
+
+/// The Rust type the C parameter `(ct, ir)` is held as, against the Rust
+/// parameter of type `rt`, and its kind. A cursor is held as the position
+/// after the bytes, which it takes from `rest`.
+fn rust_arg<'a>(
+    (ct, ir): (&'a str, &'a str),
+    rt: &'a str,
+    rest: &mut std::slice::Iter<'a, (String, String)>,
+    structs: &'a StructArgs,
+) -> Result<(&'a str, Arg<'a>), String> {
+    match cursor::position(ct, ir, rt, rest) {
+        Some(pos) => Ok((pos?, Arg::Cursor)),
+        None => Ok((rt, arg(ct, ir, rt, structs)?)),
+    }
+}
+
+/// What each template that writes through a pointer asks of the C body
+/// and of the parameters the port gives back (`back`, their indices).
+fn check_back(c: &Def, params: &[Param<'_>], back: &[usize]) -> Result<(), String> {
+    byref::check_given_back(params, back)?;
+    bstrref::check_given_back(params, back)?;
+    cursor::check_given_back(params, back)?;
+    bstrref::check_outputs(&c.body, params)
 }
 
 /// The parameters the Rust side gives back as `backs`: for each, in

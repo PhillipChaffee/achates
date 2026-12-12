@@ -22,6 +22,7 @@ use super::{
 };
 
 mod chains;
+mod modules;
 mod pointers;
 
 /// Why a loop is left without a template in a theorem whose callees get
@@ -39,11 +40,6 @@ const HOST_MODULE: (&str, &str) = ("Equiv.Host", "Equiv/Host.lean");
 /// the world (`fstat (fd, &st)`), and its file. Only the theorems whose C
 /// side does so import it.
 const LOCALS_MODULE: (&str, &str) = ("Equiv.Locals", "Equiv/Locals.lean");
-
-/// The module of the steps for a `struct bstr` through a pointer, and its
-/// file. Only the theorems that take one, or call a function that does,
-/// import it.
-const SLOT_MODULE: (&str, &str) = ("Equiv.BstrRef", "Equiv/BstrRef.lean");
 
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
@@ -514,10 +510,7 @@ impl Sides {
         s.imports.extend(
             goal.imports
                 .into_iter()
-                .filter(|i| {
-                    [SLOT_MODULE.0, shape::cursor::MODULE.0, super::nullbstr::MODULE.0]
-                        .contains(&i.as_str())
-                }),
+                .filter(|i| modules::SHAPE_MODULES.contains(&i.as_str())),
         );
         Some(s)
     }
@@ -795,20 +788,6 @@ impl Sides {
         s
     }
 
-    /// The steps of a shape in their own module (`(module, file)`, as
-    /// `SLOT_MODULE`), imported, and their text, in the theorem's sources.
-    fn add_module(
-        &self,
-        (module, file): (&str, &str),
-        imports: &mut BTreeSet<String>,
-        sources: &mut String,
-    ) {
-        let text =
-            crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
-        imports.insert(module.to_owned());
-        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
-    }
-
     /// What the contracts with the port's outside world add to a goal
     /// whose C side reaches `c_reach`: their module, and the one of the
     /// steps for locals where a body it reaches hands a local to a callee
@@ -943,18 +922,7 @@ impl Sides {
             }
             None => (None, BTreeSet::new(), sources),
         };
-        if st.bstr_slots() {
-            self.add_module(SLOT_MODULE, &mut imports, &mut sources);
-        }
-        if st.cursor() {
-            // The port's read of the string stays folded for the step that
-            // relates it to the C side's (`Equiv/Cursor.lean`).
-            unfold.retain(|n| !n.ends_with(shape::cursor::CSTR_AT));
-            self.add_module(shape::cursor::MODULE, &mut imports, &mut sources);
-        }
-        if super::nullbstr::admits_null(&st) {
-            self.add_module(super::nullbstr::MODULE, &mut imports, &mut sources);
-        }
+        self.add_shape_modules(st, &mut unfold, &mut imports, &mut sources);
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);

@@ -72,7 +72,10 @@ fn may_null(c: &Def, c_defs: &BTreeMap<String, Def>, seen: &mut BTreeSet<String>
             return false;
         }
         if let Some(from) = value.strip_prefix("Mem.loadAgg ") {
-            return from.split_whitespace().next().is_some_and(|v| nulls.contains(v));
+            return from
+                .split_whitespace()
+                .next()
+                .is_some_and(|v| nulls.contains(v));
         }
         let Some(f) = value.split_whitespace().next() else {
             return false;
@@ -175,8 +178,14 @@ mod tests {
             Equiv.IsBstr m' r y.1 ∧ Equiv.BstrIn m' root y.2)";
         let mut st = statement(text);
         admit_null(&mut st, &defs["M.P.split_ext"], &defs);
-        assert!(st.text.contains("Equiv.IsBstrOrNull m' r y.1 ∧ Equiv.BstrIn m' root y.2"));
-        assert!(st.text.contains("Shape: bstr arguments, bstr view or `(bstr){0}` result."));
+        assert!(
+            st.text
+                .contains("Equiv.IsBstrOrNull m' r y.1 ∧ Equiv.BstrIn m' root y.2")
+        );
+        assert!(
+            st.text
+                .contains("Shape: bstr arguments, bstr view or `(bstr){0}` result.")
+        );
         assert_eq!(st.shape, "bstr arguments, bstr view or `(bstr){0}` result");
         assert!(admits_null(&st));
         let mut kept = statement(text);
