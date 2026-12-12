@@ -107,7 +107,7 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
     });
     let own = hoist(&lines, &goal.name, &mut callees);
     let mut out = String::new();
-    for (name, theorem) in &callees {
+    for Hoisted { name, theorem, .. } in &callees {
         let _ = writeln!(
             out,
             "{budget}/-- The theorem of `{name}`, for the proof of `{}`. -/\n{theorem}",
@@ -121,16 +121,32 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
     out
 }
 
+/// One callee's theorem, as [`hoist`] moves it out.
+struct Hoisted {
+    /// The callee, as the script names it.
+    name: String,
+    /// The theorem's name under the main one's.
+    id: String,
+    statement: String,
+    theorem: String,
+}
+
 /// Moves the theorems of callees out of a script: `have h_<callee> .. :
 /// Equiv.Equal .. := by` and the lines under it become a theorem
 /// `<main>.callee_<callee>` of their own (in `callees`, once for each
-/// callee, a callee's own callees before it), and the script takes it by
-/// name. Lean keeps what a proof made until the theorem ends, so a caller
-/// proved under its callees' proofs needs their memory on top of its own
-/// (`mp_is_url`: over 3 GB, for 2.4 GB apart). The facts of static
-/// tables (`Equiv/Global.lean`) move out the same way: `ms_bom_guess`
-/// under its two tables' proofs passes 3 GB, and 1.2 GB with them apart.
-fn hoist(lines: &[&str], main: &str, callees: &mut Vec<(String, String)>) -> Vec<String> {
+/// callee and statement, a callee's own callees before it), and the
+/// script takes it by name. Lean keeps what a proof made until the
+/// theorem ends, so a caller proved under its callees' proofs needs their
+/// memory on top of its own (`mp_is_url`: over 3 GB, for 2.4 GB apart).
+/// The facts of static tables (`Equiv/Global.lean`) move out the same
+/// way: `ms_bom_guess` under its two tables' proofs passes 3 GB, and
+/// 1.2 GB with them apart.
+///
+/// A callee needed with two statements (`bstr_splice`: plain under
+/// `bstr_find`, and with the block of its result under `bstr_split_tok`,
+/// which stores the result) gets a theorem for each, the second named
+/// with a prime.
+fn hoist(lines: &[&str], main: &str, callees: &mut Vec<Hoisted>) -> Vec<String> {
     let indent = |l: &str| l.len() - l.trim_start().len();
     let mut out = Vec::new();
     let mut i = 0;
@@ -169,17 +185,28 @@ fn hoist(lines: &[&str], main: &str, callees: &mut Vec<(String, String)>) -> Vec
             .collect();
         i += under;
         let body = hoist(&block, main, callees);
-        if !callees.iter().any(|(n, _)| n == name) {
-            callees.push((
-                name.to_owned(),
-                format!(
-                    "theorem {main}.callee_{name} {statement}:= by\n{}\n",
-                    body.join("\n")
-                ),
-            ));
-        }
+        let id = match callees
+            .iter()
+            .find(|c| c.name == name && c.statement == statement)
+        {
+            Some(c) => c.id.clone(),
+            None => {
+                let primes = callees.iter().filter(|c| c.name == name).count();
+                let id = format!("{name}{}", "'".repeat(primes));
+                callees.push(Hoisted {
+                    name: name.to_owned(),
+                    id: id.clone(),
+                    statement: statement.to_owned(),
+                    theorem: format!(
+                        "theorem {main}.callee_{id} {statement}:= by\n{}\n",
+                        body.join("\n")
+                    ),
+                });
+                id
+            }
+        };
         out.push(format!(
-            "{}have h_{name} := @{main}.callee_{name}",
+            "{}have h_{name} := @{main}.callee_{id}",
             " ".repeat(k)
         ));
     }
@@ -625,6 +652,46 @@ mod tests {
              B\n/-- doc -/\ntheorem f : True := by\n  have h_g := @f.callee_g\n  \
              have h_k := @f.callee_k\n  have h_count (s : S) : s < 2 := by\n    clear h_p\n    \
              count\n  run [f]\n"
+        );
+    }
+
+    #[test]
+    fn a_callee_needed_with_two_statements_gets_a_theorem_for_each() {
+        let lines = [
+            "have h_g (m : M) : Equiv.Equal (R) (g) := by",
+            "  have h_k (m : M) : Equiv.Equal (R) (k) := by",
+            "    tier [k]",
+            "  run [g]",
+            "have h_k (m : M) : Equiv.Equal (R) (k ∧ B) := by",
+            "  tier [k, B]",
+            "have h_k2 (m : M) : Equiv.Equal (R) (k2) := by",
+            "  have h_k (m : M) : Equiv.Equal (R) (k) := by",
+            "    tier [k]",
+            "  run [k2]",
+            "run [f]",
+        ];
+        let mut callees = Vec::new();
+        let script = hoist(&lines, "f", &mut callees);
+        assert_eq!(
+            script,
+            [
+                "have h_g := @f.callee_g",
+                "have h_k := @f.callee_k'",
+                "have h_k2 := @f.callee_k2",
+                "run [f]",
+            ]
+        );
+        let theorems: Vec<&str> = callees.iter().map(|c| c.theorem.as_str()).collect();
+        assert_eq!(
+            theorems,
+            [
+                "theorem f.callee_k (m : M) : Equiv.Equal (R) (k) := by\n  tier [k]\n",
+                "theorem f.callee_g (m : M) : Equiv.Equal (R) (g) := by\n  \
+                 have h_k := @f.callee_k\n  run [g]\n",
+                "theorem f.callee_k' (m : M) : Equiv.Equal (R) (k ∧ B) := by\n  tier [k, B]\n",
+                "theorem f.callee_k2 (m : M) : Equiv.Equal (R) (k2) := by\n  \
+                 have h_k := @f.callee_k\n  run [k2]\n",
+            ]
         );
     }
 
