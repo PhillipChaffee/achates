@@ -42,6 +42,10 @@ const LOCALS_MODULE: (&str, &str) = ("Equiv.Locals", "Equiv/Locals.lean");
 /// import it.
 const SLOT_MODULE: (&str, &str) = ("Equiv.BstrRef", "Equiv/BstrRef.lean");
 
+/// The module of the steps for a struct the C side allocates and returns,
+/// and its file. Only the theorems with such a result import it.
+const ALLOC_STRUCT_MODULE: (&str, &str) = ("Equiv.AllocStruct", "Equiv/AllocStruct.lean");
+
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
     c: BTreeSet<String>,
@@ -768,10 +772,15 @@ impl Sides {
         s
     }
 
-    /// The steps for a `struct bstr` through a pointer, imported, and
-    /// their text, in the theorem's sources.
-    fn add_slots(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
-        let (module, file) = SLOT_MODULE;
+    /// A module of steps only some theorems use (`SLOT_MODULE`,
+    /// `ALLOC_STRUCT_MODULE`), imported, and its text, in the theorem's
+    /// sources.
+    fn add_module(
+        &self,
+        (module, file): (&str, &str),
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
         let text =
             crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
         imports.insert(module.to_owned());
@@ -911,7 +920,10 @@ impl Sides {
             None => (None, BTreeSet::new(), sources),
         };
         if st.bstr_slots() {
-            self.add_slots(&mut imports, &mut sources);
+            self.add_module(SLOT_MODULE, &mut imports, &mut sources);
+        }
+        if st.struct_result {
+            self.add_module(ALLOC_STRUCT_MODULE, &mut imports, &mut sources);
         }
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {

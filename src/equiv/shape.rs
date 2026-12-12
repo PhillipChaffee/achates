@@ -113,7 +113,7 @@ pub(crate) enum Passed {
 
 /// How the result corresponds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Res {
+enum Res<'a> {
     /// `y = conv r`.
     Scalar(Conv),
     /// A C truth value (0 or 1) and a Rust `bool`.
@@ -130,6 +130,10 @@ enum Res {
     /// A `struct bstr` and the port's vector of its bytes, which the C
     /// side allocated.
     BstrOwned,
+    /// A pointer to a struct the C side allocates under the talloc
+    /// parent, and the struct the port returns by value: the relation
+    /// relates them in the memory after.
+    Struct(&'a StructArg),
 }
 
 /// A pair the templates cover.
@@ -152,6 +156,8 @@ pub(crate) struct Statement {
     /// The C parameters by their Lean names, in order, and how each
     /// passes.
     pub(crate) passed: Vec<(String, Passed)>,
+    /// The result is a struct the C side allocates (`Equiv.AllocStruct`).
+    pub(crate) struct_result: bool,
 }
 
 impl Statement {
@@ -230,9 +236,17 @@ fn writable(ir: &str) -> bool {
     ir.starts_with("ptr<") && !ir.starts_with("ptr<const ")
 }
 
-fn res(c_lean: &str, ir: &str, rust: &str) -> Result<Res, String> {
+fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Result<Res<'a>, String> {
     if let Some(conv) = int_conv(c_lean, rust) {
         return Ok(Res::Scalar(conv));
+    }
+    if let (Some(tag), "Ptr") = (pointee_tag(ir), c_lean)
+        && let Some(found) = structs.get(&(tag.to_owned(), rust.to_owned()))
+    {
+        return found
+            .as_ref()
+            .map(Res::Struct)
+            .map_err(|why| format!("result `{ir}` ↔ `{rust}`: {why}"));
     }
     match (c_lean, rust) {
         ("I32", "Bool") => Ok(Res::Truth),
@@ -311,7 +325,7 @@ fn components(t: &str) -> Vec<&str> {
 /// gives back after its result, in the order it returns them.
 struct Signature<'a> {
     params: Vec<Param<'a>>,
-    result: Res,
+    result: Res<'a>,
     /// The Rust result is a tuple whose first part is the result; with a
     /// C `void` result, every part is a parameter given back.
     leading_result: bool,
@@ -411,13 +425,19 @@ fn signature<'a>(
     let (result, leading_result, backs) = match parts.split_first() {
         None if c_ret == "Unit" && world.is_some() => (Res::Unit, false, &parts[..]),
         Some(_) if c_ret == "Unit" && r_ret != "Unit" => (Res::Unit, false, &parts[..]),
-        Some((first, later)) => (res(c_ret, &proto.ret, first)?, true, later),
+        Some((first, later)) => (res(c_ret, &proto.ret, first, structs)?, true, later),
         None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
     };
     let back = given_back(&params, backs)?;
     byref::check_given_back(&params, &back)?;
     bstrref::check_given_back(&params, &back)?;
     bstrref::check_outputs(&c.body, &params)?;
+    if parents == 0 && matches!(result, Res::Struct(_)) {
+        return Err(format!(
+            "result `{}` ↔ `{r_ret}`: a struct the C side does not allocate under a parent",
+            proto.ret
+        ));
+    }
     if parents > 0 && (!back.is_empty() || host.is_some()) {
         return Err(
             "allocation: the C side also writes through a pointer or uses the outside world, \
@@ -564,7 +584,12 @@ pub(crate) fn statement(
                 }
                 _ => vec![],
             })
+            .chain(match sig.result {
+                Res::Struct(s) => std::iter::once(s.rel.clone()).chain(s.own.clone()).collect(),
+                _ => vec![],
+            })
             .collect(),
+        struct_result: matches!(sig.result, Res::Struct(_)),
         passed: params
             .iter()
             .map(|p| {
@@ -826,6 +851,13 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
         Res::BstrOwned => (
             Some(format!("Equiv.IsBstr m' r {y}.slice")),
             "allocated bstr",
+        ),
+        Res::Struct(s) => (
+            Some(s.own.as_ref().map_or_else(
+                || format!("{} m' r {y}", s.rel),
+                |own| format!("{} m' r {y} ∧ {own} m' r {y}", s.rel),
+            )),
+            "allocated struct",
         ),
     };
     let mut regions = Vec::new();
