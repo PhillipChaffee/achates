@@ -8,10 +8,10 @@ use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
 use crate::equiv::world::{calls_with, head_binders, host_params};
 
-#[path = "byref.rs"]
-mod byref;
 #[path = "bstrref.rs"]
 mod bstrref;
+#[path = "byref.rs"]
+mod byref;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

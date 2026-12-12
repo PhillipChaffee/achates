@@ -66,9 +66,7 @@ pub(super) fn check_outputs(body: &str, params: &[Param<'_>]) -> Result<(), Stri
             });
             let null_test = format!("if ({var} != Ptr.null) then");
             let only_null = test.is_some_and(|t| t.trim() == null_test);
-            let returned = before
-                .iter()
-                .any(|l| l.trim_start().starts_with("return "));
+            let returned = before.iter().any(|l| l.trim_start().starts_with("return "));
             if (guarded && !only_null) || returned {
                 return Err(format!(
                     "output through a pointer: the C side writes `{}` (`{}`) only on some paths",
@@ -146,7 +144,10 @@ pub(super) fn apart(g: &Param<'_>, o: &Param<'_>) -> Option<String> {
 /// write, and what it holds after the call.
 pub(super) fn back_text(p: &Param<'_>, yk: &str) -> (String, String) {
     let n = p.name;
-    (format!("({n}, {SIZE})"), format!("Equiv.BstrIn m' {n} {yk}"))
+    (
+        format!("({n}, {SIZE})"),
+        format!("Equiv.BstrIn m' {n} {yk}"),
+    )
 }
 
 #[cfg(test)]

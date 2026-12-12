@@ -741,6 +741,43 @@ impl Sides {
         *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
     }
 
+    /// The script of a statement without a struct taken apart: the loop
+    /// and callee scripts take no value of an instance binder, a libc
+    /// callee's contract is a step, and a `struct bstr` through a pointer
+    /// has the steps of its own (`Equiv.BstrRef`).
+    fn script_of(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        st: &shape::Statement,
+        linked: &Linked,
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        let plain = linked.binders.is_empty() && linked.emitted.is_empty();
+        if plain && st.bstr_slots() {
+            return self.steps_script(c_def, rust, &st.passed, row, reach);
+        }
+        if plain {
+            return self.loop_script(c_def, rust, &st.passed, row, reach);
+        }
+        let s = self.contract_script(c_def, rust, &st.passed, linked, reach);
+        if s.is_none() && reach.c_loop == CLoop::Untried {
+            reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
+        }
+        s
+    }
+
+    /// The steps for a `struct bstr` through a pointer, imported, and
+    /// their text, in the theorem's sources.
+    fn add_slots(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
+        let (module, file) = SLOT_MODULE;
+        let text =
+            crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
+        imports.insert(module.to_owned());
+        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    }
+
     /// What the contracts with the port's outside world add to a goal
     /// whose C side reaches `c_reach`: their module, and the one of the
     /// steps for locals where a body it reaches hands a local to a callee
@@ -860,21 +897,10 @@ impl Sides {
         reach.args = args_of(st);
         row.shape = Some(st.shape.clone());
         row.preconditions.clone_from(&st.preconditions);
-        // The loop and callee scripts take no struct apart, and no value
-        // of an instance binder; a libc callee's contract is a step.
-        let plain = linked.binders.is_empty() && linked.emitted.is_empty();
         let scripted = if with_struct {
             None
-        } else if plain && st.bstr_slots() {
-            self.steps_script(c_def, rust, &st.passed, row, &mut reach)
-        } else if plain {
-            self.loop_script(c_def, rust, &st.passed, row, &mut reach)
         } else {
-            let s = self.contract_script(c_def, rust, &st.passed, linked, &mut reach);
-            if s.is_none() && reach.c_loop == CLoop::Untried {
-                reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
-            }
-            s
+            self.script_of(c_def, rust, st, linked, row, &mut reach)
         };
         let mut unfold = self.unfold(&c_reach, &r_reach);
         let (script, mut imports, mut sources) = match scripted {
@@ -885,11 +911,7 @@ impl Sides {
             None => (None, BTreeSet::new(), sources),
         };
         if st.bstr_slots() {
-            let (module, file) = SLOT_MODULE;
-            let text = crate::fsx::read_to_string(&self.project.lake_dir.join(file))
-                .unwrap_or_default();
-            imports.insert(module.to_owned());
-            sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+            self.add_slots(&mut imports, &mut sources);
         }
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {

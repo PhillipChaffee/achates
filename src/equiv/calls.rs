@@ -265,12 +265,7 @@ pub(crate) fn chain(
             Passed::CStr => {
                 let _ = writeln!(s, "cstr_cases h_{n}");
             }
-            Passed::Scalar
-            | Passed::Struct
-            | Passed::Buffer
-            | Passed::Parent
-            | Passed::BstrRef
-            | Passed::BstrOut => {}
+            _ => {}
         }
     }
     s.push_str("ev_run [UNFOLD] 0\nloop_run");
@@ -378,7 +373,9 @@ fn run(
     {
         // A `bstr` through a pointer (`Equiv/BstrRef.lean`): its run and
         // its leaves.
-        s.push_str("other_facts\nev_run [UNFOLD] 0\nslot_run\nall_goals first | slot_leaf | loop_leaf");
+        s.push_str(
+            "other_facts\nev_run [UNFOLD] 0\nslot_run\nall_goals first | slot_leaf | loop_leaf",
+        );
     } else {
         s.push_str("ev_run [UNFOLD] 0\ncalls_run");
     }

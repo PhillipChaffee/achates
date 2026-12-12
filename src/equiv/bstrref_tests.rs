@@ -33,7 +33,12 @@ fn splitchar(body: &str) -> (Def, Proto, Def) {
     (
         def(
             "C.split",
-            &[("fuel", "Nat"), ("str", "Agg"), ("rest", "Ptr"), ("c", "I8")],
+            &[
+                ("fuel", "Nat"),
+                ("str", "Agg"),
+                ("rest", "Ptr"),
+                ("c", "I8"),
+            ],
             "M Agg",
             body,
         ),
@@ -79,7 +84,10 @@ fn a_bstr_read_and_written_through_a_pointer() {
         "{}",
         st.text
     );
-    assert!(st.text.contains("(h_s_v_prefix : Equiv.OtherView s v_prefix)"));
+    assert!(
+        st.text
+            .contains("(h_s_v_prefix : Equiv.OtherView s v_prefix)")
+    );
     assert!(
         st.text
             .contains("Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' s y.2"),
@@ -166,7 +174,12 @@ fn what_the_bstr_pointer_template_does_not_take() {
     );
     assert!(state(&c, &p, &dropped).is_err());
     // The C side has two parameters more than the port, but one output.
-    let fewer = def("R.split", &[("str", "Slice Std.U8")], "Result (Slice Std.U8)", "");
+    let fewer = def(
+        "R.split",
+        &[("str", "Slice Std.U8")],
+        "Result (Slice Std.U8)",
+        "",
+    );
     assert!(state(&c, &p, &fewer).is_err());
 }
 
@@ -193,14 +206,11 @@ fn two_bstrs_through_pointers_are_apart() {
         "",
     );
     let st = state(&c, &p, &r).unwrap();
-    assert!(
-        st.text.contains("Equiv.ApartAt a 16 b 16"),
-        "{}",
-        st.text
-    );
+    assert!(st.text.contains("Equiv.ApartAt a 16 b 16"), "{}", st.text);
     assert!(st.text.contains("Equiv.OtherBlock a str"), "{}", st.text);
     assert!(
-        st.text.contains("Equiv.UnchangedIn m m' [(a, 16), (b, 16)]"),
+        st.text
+            .contains("Equiv.UnchangedIn m m' [(a, 16), (b, 16)]"),
         "{}",
         st.text
     );
