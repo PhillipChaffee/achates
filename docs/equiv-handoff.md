@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 64 of 81 generated theorems proved, two of them at the
+State: `misc/` 65 of 81 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -16,13 +16,16 @@ alone ("Status after the views round"), `eat_ws` and
 round"), and `bstr_decode_partial_utf8`, a loop that moves a `bstr`
 through a pointer and returns from inside it, with `bstr_decode_utf8`,
 which takes it as a step on its local copy of a `bstr` and copies the
-copy back ("Status now"). Each open one has its blocker in the report:
-in the tables "Open, and why" of "Status now", "Status after the C
+copy back ("Status after the loops round"), and `bstr_xappend`, a
+`struct bstr` whose talloc buffer grows ("Status now"). Each open one
+has its blocker in the report: in the tables "Open, and why" of
+"Status now", "Status after the loops round", "Status after the C
 strings round", "Status after the views round", "Status after the
 tables round", "Status after the trees round", "Status after the
 pointers round" and "Status after the chain round", for the 7 the
-bstr-pointer round added, in the text of the last, and for the 4 with
-a talloc buffer that grows, in "Allocation and growth". A `bstr`
+bstr-pointer round added, in the text of the last, and for the 3 left with
+a talloc buffer that grows, in "Status now" and "Allocation and
+growth". A `bstr`
 result the C
 side may build as `(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
@@ -152,7 +155,21 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - There are two `sym_step_mem` macros, one in `Equiv/Lemmas.lean` (it
   splits) and one in `Equiv/LoopTactic.lean` (it does not). A file that
   imports both gets an ambiguous `sym_step_mem`, so tier 2
-  (`Equiv/Tier2.lean`) cannot import `LoopTactic`. A theorem that assumes a
+  (`Equiv/Tier2.lean`) cannot import `LoopTactic`. Every attempt imports
+  both, and there `sym_step_mem` runs `LoopTactic`'s, which never
+  splits: a script or a probe that steps the allocation tier names
+  `alloc_step`, which `Equiv/Alloc.lean` parsed before the clash.
+- A simplifier's discharger runs with error recovery on. There
+  `all_goals omega` and `t <;> omega` log omega's failure, close the
+  goal with `sorry` and report success, so the rewrite goes ahead on a
+  condition nobody proved, and the proof fails far from the cause (a
+  trace shows the discharge as a success). End a discharger with
+  `first | done | omega`, which fails instead (`Equiv/TaGrow.lean`).
+- `rw [lemma ?h]` rewrites the first match anywhere in the goal, inside
+  an `if` branch the run has not reached as well, where the side
+  goals miss the branch's condition. Guard a probe by the head
+  operation (`c_at`), or let the step fail there and the split come
+  first. A theorem that assumes a
   contract is therefore proved by the callee-step script (`ev_run`,
   `calls_run`), never by tier 2.
 - A libc contract's C side takes no fuel, so `call_step` leaves the
@@ -365,7 +382,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the result is not negative (`src/equiv/bstrref.rs`). Next, in the
   order it pays:
   - `bstr_validate_utf8`: its step `bstr_decode_utf8(s, &s)` has a
-    theorem now (the slot loop, report "Status now"). It needs a loop
+    theorem now (the slot loop, report "Status after the loops round"). It needs a loop
     template whose state is its local `s` in memory, which the step
     writes through `&s`, and which runs a second loop (over the bytes
     after a cut) on its way out.
@@ -413,26 +430,36 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `mp_rand_next`: a struct relation for an array member (`uint64_t
     v[4]`) and struct-tier steps for `Array.index_usize` and
     `Array.update`. It has no loop.
+  - A pointer or NULL against an `Option`: `match_proto` (a pointer into
+    `url`, against `Option<usize>`), `node_map_get` and `node_map_bget`
+    (a pointer to an entry of the map, against `Option` of a tree), and,
+    with a `bstr` of NULL and 0 for NULL, `stream_read_complete` and
+    `bstr_sanitize_utf8_latin1`. One result relation serves them all:
+    NULL against `None`, and a pointer that relates to the value against
+    `Some`. What each needs besides is in the report ("Status now").
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
-  - A parent and an output through a pointer. `bstr_xappend` has a
-    template (a talloc buffer that grows: `TaBstr`, `TaGrown`,
-    `src/equiv/tabuf.rs`, `Equiv/TaBuf.lean`), and the runtime's
-    `talloc_get_size` and `talloc_realloc_size` are lemmas there. Its
-    proof needs four more pieces in the allocation tier: `TaBstr` taken
-    apart into the block facts the memory steps read (as `bstr_in_cases`
-    does for `BstrIn`); the four talloc lemmas as steps, with reads and
-    stores through the memory a moved allocation leaves (`regrown`, where
-    `reparent` keeps every block's bytes); a `memmove` step from a region
-    of the caller's into the new block; and a closer for `TaGrown` and
-    `TaBstr` on the final memory, as `grown_live` is for `Grown`.
+  - A parent and an output through a pointer. `bstr_xappend` is proved
+    (a talloc buffer that grows: `TaBstr`, `TaGrown`,
+    `src/equiv/tabuf.rs`, `Equiv/TaBuf.lean`; report, "Status now"). Its steps and leaf are in
+    `Equiv/TaGrow.lean`, which only the theorems of a talloc buffer
+    import: `tabuf_open` takes `TaBstr` apart once, `sym_step_tabuf`
+    steps the talloc calls, `memmove` and the port's vector, and
+    `tabuf_leaf` closes `TaGrown` (one lemma per push, store, move and
+    `kill`: `TaFr`) and the final `TaBstr`. They hook into the tier as
+    `macro_rules` of `alloc_step` and `alloc_leaf`.
     `docs/research/tabuf-check/xappend_check.c` runs mpv's code against
     what the statement claims, a buffer that moves among the cases.
     `add_indent`, `write_json_str` and `mp_append_utf8_bstr` have
     theorems: the first two loop with it as the step, and the third
     loops in `PUT_UTF8` before it (`TaRoom` bounds what a loop appends).
     They need its theorem as a step of the allocation tier's loop rule
-    first. `mp_append_escaped_string` returns a `bool`
+    first, and that theorem cannot chain yet: it assumes `TaSmall` (an
+    allocation under 2^20 bytes), and its result says nothing of the new
+    allocation's size, so the next call has no `TaSmall`. Replace it with
+    a bound the growth keeps, the allocation at most `max(2^20, 2 * len)`
+    bytes, in the hypothesis and in the result (report, the same
+    section). `mp_append_escaped_string` returns a `bool`
     against the port's `Option<&[u8]>`. `mp_parse_escape`, which it
     calls, returns a `bool` and moves `*code`, where the port returns
     the two as a pair. A call that reaches `stream_resize_buffer` has a
