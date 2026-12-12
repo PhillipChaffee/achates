@@ -24,6 +24,7 @@ use super::{
 mod chains;
 mod modules;
 mod pointers;
+mod trees;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc
@@ -80,6 +81,8 @@ pub(super) struct Sides {
     structs: StructArgs,
     /// The relations made, in the order of their structs.
     relations: Vec<Relation>,
+    /// The tagged trees related to Rust enums ([`super::tree`]).
+    trees: Vec<super::tree::Tree>,
     /// The members of the structs that hold pointers to backends'
     /// functions.
     dispatch: Vec<dispatch::Member>,
@@ -160,6 +163,7 @@ impl Sides {
     pub(super) fn load(
         protos: BTreeMap<(String, String), Proto>,
         records: &BTreeMap<String, Record>,
+        trees: &BTreeMap<String, super::tree::CTree>,
         opts: &Options,
         status: &[Value],
     ) -> Result<Self> {
@@ -203,12 +207,15 @@ impl Sides {
                 .collect(),
             structs: StructArgs::new(),
             relations: Vec::new(),
+            trees: Vec::new(),
             dispatch: Vec::new(),
             cycles: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
         };
-        sides.relate(records, &crate::fsx::read_to_string(&opts.rust_lean)?);
+        let text = crate::fsx::read_to_string(&opts.rust_lean)?;
+        sides.relate(records, &text);
+        sides.add_trees(trees, &text);
         Ok(sides)
     }
 
@@ -863,10 +870,7 @@ impl Sides {
             row.adjacency,
             &self.structs,
         ) {
-            Err(why) => {
-                row.status = format!("no template yet: {why}");
-                return (row, None);
-            }
+            Err(why) => return self.tree_pair(&thm, c_def, r_def, &reached, row, why),
             Ok(st) => st,
         };
         self.require_backends(&mut st, c_def);
@@ -1177,11 +1181,7 @@ impl Scripted {
     /// `script`, which uses the theorems `summaries`: what they reach
     /// stays folded, and their modules are imported.
     fn of(script: String, summaries: &[calls::Summary]) -> Self {
-        let mut imports: BTreeSet<String> =
-            summaries.iter().flat_map(|h| h.imports.clone()).collect();
-        if views::uses(&script) {
-            imports.insert(views::MODULE.0.to_owned());
-        }
+        let imports = views::imports(&script, summaries);
         Self {
             script,
             folded: summaries.iter().flat_map(|h| h.unfold.clone()).collect(),

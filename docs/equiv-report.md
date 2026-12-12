@@ -16,12 +16,116 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `src/equiv/` | `achates equiv`: name mapping, templates, the search (`search.rs`), the worker pool (`prove.rs`), the cache (`cache.rs`) |
 | `equiv/` | The bridge Lake project (`equiv/README.md`): both sides, the correspondence library, the tier scripts and lemmas |
 | `equiv/Equiv/Proved/`, `equiv/Equiv/Proved.lean` | Generated: one module for each theorem some tier proved, with that tier's script and budget, then a check of the proof's axioms; `Proved.lean` imports them all. Built by `make equiv-build`. |
+| `equiv/Equiv/Trees.lean` | Generated: the relations of tagged trees (`struct mpv_node` against `MpvNode`) that the comparisons' theorems take |
 | `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/` and its struct relations in `StreamEquiv/Structs.lean` |
 | `equiv/open/Open.lean` | Generated, not built: every open theorem, stated, with the script of its last try and that try's first error |
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 54 of 77 proved
+## Status now: 56 of 79 proved
+
+This round related `struct mpv_node` to the port's `MpvNode`, and gave
+the comparison of two trees a template. It makes 2 more `misc/`
+theorems (79): `node.c`'s `equal_mpv_node` and `equal_mpv_value`. Both
+are proved, at the loop tier, which runs the template's script. `misc/`
+is at 56 of 79 (54 of 77 after the buffers round), and `stream/` is
+unchanged (38 of 75). No theorem proved before is lost. The new
+proofs have Lean's three axioms only:
+
+| Theorem | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `misc/` `equal_mpv_node` | loop | 61,676 of 3M | 10 |
+| `misc/` `equal_mpv_value` | loop | 63,048 of 3M | 10 |
+
+The heartbeats are those of the whole file: the theorem and the steps
+it states before it, each under the tier's budget. The loop over a
+map's keys and elements takes about half (32,695); the loop over an
+array's elements 17,071, the value step 9,713 and the node step 1,199.
+The peak memory of the search's Lean process was 230 MB.
+
+* **The relation** (`src/equiv/tree.rs`, written to
+  `Equiv/Trees.lean`). A C struct with one enum member and one union
+  member is a tagged tree. `Rel_mpv_node P d m p v` says that the node
+  at `p` holds `v` to depth `d`: `v` is one `P` admits; `format`
+  (offset 8) holds the tag of `v`'s constructor (`Tag_mpv_node`); and
+  the union (offset 0) holds the payload. That is the bytes of a C
+  string and its NUL for `String`, the `int` for `Flag`, the
+  `int64_t` for `Int64`, the bits of the `double` for `Double`, a
+  pointer to a `struct mpv_node_list` for `NodeArray` and `NodeMap`,
+  and a pointer to a `struct mpv_byte_array` for `ByteArray`. The list
+  relation (`Rel_mpv_node_list`) says that `num` is the number of
+  elements, below 2^31, that `values` points to that many nodes, each
+  related at depth `d - 1`, and that `keys` points to that many C
+  strings; an empty array may be a null pointer. `Equiv.Tree.Holds`
+  says that the relation holds at some depth. The generator pairs each
+  constructor with the enum constant of the same name (with the
+  constants' common prefix cut, ignoring case and `_`), and with the
+  member of the union that its payload's type fits. Where two fit
+  (`String` and `ByteArray` both hold `Vec<u8>`), it takes the one of
+  the same name, or whose struct's tag ends in it (the member that
+  points to a `struct mpv_byte_array`). The relation of the list
+  follows the fields of the Rust struct by name. Nothing of it is
+  written for one function.
+* **No ownership in the relation.** It says nothing of which blocks a
+  tree owns, or that two trees are apart. A comparison only reads, so
+  it needs neither, and two trees may share memory or be the same. A
+  template that builds a node needs both (the table below).
+* **The template** (`src/equiv/tree_eq.rs`). The two C functions call
+  each other: `equal_mpv_node` compares the tags and calls
+  `equal_mpv_value` on the unions, which compares the payloads of one
+  tag and, for a list, loops over its elements with `equal_mpv_node`.
+  The port's two do the same. One induction over the depth proves both:
+  the value comparison at depth `d + 1` uses the node comparison at
+  depth `d`, and the node comparison at `d + 1` uses the value
+  comparison at `d + 1`. Each constructor's step follows its payload:
+  nothing to compare, a C string (`strcmp`), an integer, or a list. The
+  list step is a loop invariant (`forIn_agree`); a list with keys
+  compares them with `strcmp` first where the port compares keys (the
+  generator reads that from the port's arm of that tag). The fuel the C
+  side needs grows with the depth (2^32 + 2d), since a list holds fewer
+  than 2^31 elements.
+* **What the theorems assume**, in words:
+  * Both pointers point to trees that the relation relates to the
+    port's two values, to some depth (`h_a`, `h_b`).
+  * Neither tree holds a `double` or a byte array (`Cmp_mpv_node`). The
+    C model compares doubles as Lean `Float`s (`Float.beq`), which no
+    proof can evaluate. For a byte array, `equal_mpv_value` reads
+    `size` and `data` of a `struct mpv_byte_array` at the address it is
+    given, `&a->u` (node.c, lines 139 to 143). There `u` holds a pointer
+    to that struct, not the struct, so C reads the node's `format` and
+    padding as the size and the pointer as the data. That is mpv's bug.
+    The port compares the bytes, and the rmpv difference tests leave this
+    case out too.
+  * For `equal_mpv_value`, `format` is the tag that names a whole node
+    (`MPV_FORMAT_NODE`), or the tag that both trees have (`h_format`).
+    The theorem is of a call that gives it two nodes, as
+    `equal_mpv_node` does. Callers elsewhere in mpv pass a pointer to a
+    bare value (a `char *`, an `int64_t`); the statement does not cover
+    them.
+* **The library** (`Equiv/Tree.lean`): `strcmp_eq` (the C model's
+  `strcmp` and the port's agree on the bytes of two C strings, and the
+  C result is the port's as an `int`), `ArrayAt`, `Holds`, and steps
+  for the integer conversions of a count and an index.
+* **Checked** by the search (`achates equiv --prove`), by `lake build`
+  of the two proof modules and of `Equiv.Tree` and `Equiv.Trees`, and by
+  each proof's `#print axioms`. The same proof was first written and
+  checked by hand outside the generator, then made a template. Unit
+  tests (`src/equiv/tree_tests.rs`) check the pairing of constructors,
+  tags and members, the relation's text, the reasons a tree is refused,
+  a list without keys, and the template's steps.
+
+**Open, and why.** The other 11 functions of `node.c`, and `read_id`,
+which builds a node:
+
+| Theorem | Last tier tried | What blocks it |
+| --- | --- | --- |
+| `misc/` `node_init` | none | Not generated: it writes a whole node through `dst` and, for a list or a byte array, allocates one under `parent->u.list` (`talloc_zero`). The port returns the new node. No template writes a tree through a pointer, and the relation has no ownership part to say what the call allocates, and under which parent. An empty byte array has a null `data`, which `BstrField` (a live region) does not admit |
+| `misc/` `node_array_add`, `node_map_badd`, `node_map_add` | none | Not generated: `MP_TARRAY_GROW` grows the array of elements (and of keys) under the list as the talloc parent, and the C side returns `&list->values[num]`. The port pushes onto its `Vec`s and returns the index and the new tree. They need the growth of a talloc array against a `Vec`, a tree written through a pointer, and a result relation of a pointer into the elements against an index. `node_map_badd` also copies the key (`bstrdup0`) |
+| `misc/` `node_map_add_string`, `node_map_add_bstr`, `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | none | Not generated: each calls `node_map_add` (above) and writes the new node's value through the pointer it returns. The string ones copy the value under `dst->u.list` (`talloc_strdup`, `bstrto0`). `node_map_add_double` takes a C `double` where the port takes its bits (`u64`), so its statement needs the hypothesis that `v`'s bits are the port's `u64` |
+| `misc/` `node_map_get`, `node_map_bget` | none | Not generated: they return a pointer into the map's array of elements, or NULL. The port returns a copy of the element, or `None`. No result relation relates a pointer into a tree argument to an `Option` of a tree. `node_map_bget` also copies its `bstr` key to a stack slot first (`Mem.alloca`), so the tree's relation must hold after a new block is made: that needs a frame lemma for `Rel_mpv_node`, by induction over the depth, which the comparisons did not need (they make no block). Their loop is the comparison's loop over a list, with `bstr_equals0` (proved) in place of `strcmp`, so the list step of the template would carry over. `node_map_get` is `node_map_bget` after `bstr0` (proved) |
+| `misc/` `read_id` | none | Not generated: it writes a string node through a pointer, which no template does (as `node_init`), and a NUL into the string |
+
+## Status after the buffers round: 54 of 77 proved
 
 The buffers round gave two templates ("Allocation under a talloc
 parent"). The first is a struct the C side allocates under a talloc
@@ -254,7 +358,7 @@ round was asked to close that are still open:
 
 | Theorem | Last tier tried | What blocks it |
 | --- | --- | --- |
-| `misc/` `mp_get_ext` | tier 2 | The statement was false. Where the name has no extension, C returns `split_ext`'s `(bstr){0}`, whose `start` is NULL; `IsBstr` needs a pointer into a live block. The pointers round states it with `IsBstrOrNull`, which admits that value. It is still open: `split_ext` has no theorem ("Status now") |
+| `misc/` `mp_get_ext` | tier 2 | The statement was false. Where the name has no extension, C returns `split_ext`'s `(bstr){0}`, whose `start` is NULL; `IsBstr` needs a pointer into a live block. The pointers round states it with `IsBstrOrNull`, which admits that value. It is still open: `split_ext` has no theorem ("Status after the pointers round") |
 | `misc/` `mp_strip_ext` | tier 2 | `split_ext` has no theorem: it gives `root` back through a `bstr *`, which has no template. Unfolded, its callees loop (`bstrspn`), and no loop template takes a callee given its definition. Tier 2 stops at `Mem.zero` (`bstr root = {0}`) |
 | `misc/` `mp_dirname` | tier 2 | `mp_basename` has no theorem: a `char *` result into the argument, against the port's slice, has no template. The length `mp_basename(path) - path` also needs where in `path` that pointer points. Tier 2, which unfolds the callee, stops at `Agg.get` (376K heartbeats) |
 | `misc/` `bstr_validate_utf8` | tier 2 | Its loop's step is `bstr_decode_utf8(s, &s)`, which has no theorem (C has 2 parameters, the port 1: the rest comes back through the pointer), and its failure branch has a second loop. A template takes one loop |
@@ -506,7 +610,8 @@ after the call. It does not fit all six:
   lists differ. The C side has no pointer to the start, so a relation
   would say "`*src` points `pos` bytes into the string". Only `eat_c` has
   no loop; `read_id` also builds an `mpv_node`. The pointers round gave
-  the cursor a template, and `eat_c` is proved ("Status now").
+  the cursor a template, and `eat_c` is proved ("Status after the pointers
+  round").
 * `stream/`'s `parse_line` takes such a cursor and `char *cols[7]`,
   pointers into the line, which the port has as seven offsets. It has
   nested loops.
@@ -521,32 +626,19 @@ after the call. It does not fit all six:
 
 ### `mpv_node` (13 functions of `node.c`)
 
-`node.MpvNode` is not opaque and has no floats: the port holds a
-`double` as its bits (`u64`), and compares them as the C compares
-doubles (`double_eq`). The status says "no fields" because the struct
-relations (`src/equiv/structs.rs`) relate a C struct to a Lean
-`structure`, member by member, and `node.MpvNode` is an `inductive`: the
-Rust enum, one constructor per format. The C `struct mpv_node` is a
-tagged union: `format` says which member of `u` holds the value. Lists
-are `struct mpv_node_list` (a count, an array of nodes, an array of
-keys) behind a pointer, and a list holds nodes, so the type is
-recursive. A relation would have to follow the tag and recurse through
-the lists.
-
-A port change does not remove that work. A Rust struct with a tag and
-one field per member would give `structs.rs` fields, but the members of
-a C union share one offset, so they cannot be related member by member,
-and the lists would still hold nodes. Beyond the relation:
-
-* `node_init`, `node_array_add`, `node_map_add`, `node_map_badd` and the
-  five `node_map_add_*` functions allocate (`talloc_zero`,
-  `MP_TARRAY_GROW`, `bstrdup0`).
-* `node_map_get` and `node_map_bget` loop over the keys of a map.
-* `equal_mpv_value` and `equal_mpv_node` call each other and loop over
-  lists. `equal_mpv_value` takes `const void *`, whose type its `format`
-  argument gives.
-
-None of this is one template.
+`node.MpvNode` is a Rust enum, one constructor per format, and the C
+`struct mpv_node` a tagged union: `format` says which member of `u`
+holds the value. Lists are `struct mpv_node_list` (a count, an array of
+nodes, an array of keys) behind a pointer, and a list holds nodes, so
+the type is recursive. The struct relations (`src/equiv/structs.rs`)
+relate a C struct to a Lean `structure`, member by member, so they did
+not fit. A relation of its own (`src/equiv/tree.rs`) now follows the tag
+and recurses through the lists, and the two comparisons, which call
+each other, have a template and are proved ("Status now"). The
+builders and the lookups are not generated; the table there says what
+each needs. A port change would not have removed the work: the members
+of a C union share one offset, so they cannot be related member by
+member, and the lists would still hold nodes.
 
 ### `mp_rand_state`
 

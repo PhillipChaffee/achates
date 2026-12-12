@@ -5,6 +5,9 @@
 //! no longer than the string, which the port's `s.len() - prefix.len()`
 //! needs). Only the theorems whose script uses them import the module.
 
+use std::collections::BTreeSet;
+
+use super::calls::Summary;
 use super::lean::Def;
 use super::shape::Passed;
 
@@ -19,6 +22,16 @@ const VIEWS_SLOT_RUN: &str = "\nviews_slot_run\n";
 /// Whether `script` uses the module's steps.
 pub(crate) fn uses(script: &str) -> bool {
     script.contains(VIEWS_SLOT_RUN)
+}
+
+/// The modules `script`, which uses the theorems `summaries`, imports:
+/// theirs, and this one where it uses its steps.
+pub(crate) fn imports(script: &str, summaries: &[Summary]) -> BTreeSet<String> {
+    let mut imports: BTreeSet<String> = summaries.iter().flat_map(|h| h.imports.clone()).collect();
+    if uses(script) {
+        imports.insert(MODULE.0.to_owned());
+    }
+    imports
 }
 
 /// `script`, the script of `c` (whose parameters pass as `passed`), with

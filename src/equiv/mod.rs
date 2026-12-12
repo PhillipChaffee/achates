@@ -25,6 +25,8 @@ mod sha256;
 mod shape;
 mod sides;
 mod structs;
+mod tree;
+mod tree_eq;
 mod views;
 mod walks;
 mod world;
@@ -173,10 +175,12 @@ type Protos = BTreeMap<(String, String), Proto>;
 /// The C side of the selection as the front end reads it: the prototypes,
 /// and the layout of each struct a function takes a pointer to, by its
 /// tag, from the first file that defines it, and of each file's own
-/// `struct priv`, by `priv_<stem>`.
-fn c_side(entries: &[&Entry]) -> Result<(Protos, BTreeMap<String, Record>)> {
+/// `struct priv`, by `priv_<stem>`; and of those structs, the tagged
+/// trees ([`tree`]), by tag.
+fn c_side(entries: &[&Entry]) -> Result<CSide> {
     let mut protos = Protos::new();
     let mut records = BTreeMap::new();
+    let mut trees = BTreeMap::new();
     for e in entries {
         let loaded = frontend::load(e, true)?;
         let mut tags = BTreeSet::new();
@@ -203,9 +207,17 @@ fn c_side(entries: &[&Entry]) -> Result<(Protos, BTreeMap<String, Record>)> {
             );
         }
         add_records(e, &loaded.tu, &tags, &mut records)?;
+        tree::add(e, &loaded.tu, &records, &mut trees)?;
     }
-    Ok((protos, records))
+    Ok((protos, records, trees))
 }
+
+/// What [`c_side`] gives.
+type CSide = (
+    Protos,
+    BTreeMap<String, Record>,
+    BTreeMap<String, tree::CTree>,
+);
 
 /// Adds the layouts `e` gives of the structs `tags` by their tag, and of
 /// the file's own `struct priv`, which a struct's `void *priv` points to
@@ -258,10 +270,11 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
             .context("reading status.json")?,
     )?;
     std::fs::create_dir_all(&opts.out)?;
-    let (protos, records) = c_side(entries)?;
-    let sides = Sides::load(protos, &records, opts, &status)?;
+    let (protos, records, trees) = c_side(entries)?;
+    let sides = Sides::load(protos, &records, &trees, opts, &status)?;
     // The attempts of struct theorems import it.
     sides.write_structs()?;
+    sides.write_trees()?;
     let mut rows = Vec::new();
     let mut goals = Vec::new();
     let mut reach = Vec::new();

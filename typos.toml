@@ -3,7 +3,12 @@
 extend-exclude = ["Cargo.lock", "pilot/"]
 
 [default]
-extend-ignore-re = ["hash=[0-9a-f]{12}"]
+extend-ignore-re = [
+  "hash=[0-9a-f]{12}",
+  # mpv's name for the byte array member of `mpv_node`'s union, as
+  # src/equiv/testdata/misc_trees.json records it.
+  '"ba"',
+]
 
 [default.extend-words]
 # mpv file name prefix (ambient light sensor).
