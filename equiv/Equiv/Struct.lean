@@ -1,4 +1,5 @@
 import Equiv.Tactic
+import Equiv.CachedSimp
 import Equiv.Write
 import Equiv.Copy
 /-!
@@ -522,7 +523,7 @@ elab "split_c" : tactic => withMainContext do
   let some e ← findSplit? tgt | throwError "split_c: nothing to split"
   unless ((tgt.getArg! 3).find? (· == e)).isSome do
     throwError "split_c: the next split is on the Rust side"
-  evalTactic (← `(tactic| split))
+  evalTactic (← `(tactic| cached_split))
 
 /-- Whether the local `x` occurs in `e` only as the function of an
 application (`x a b`), as a join point of a `do` block does. -/
@@ -579,12 +580,15 @@ elab "c_jp_hide" : tactic => withMainContext do
   replaceMainGoal [← g.replaceTargetDefEq (mkAppN t.getAppFn (t.getAppArgs.set! 3 c))]
 
 /-- The computation the C side of an `Agree` goal runs first, under the
-binds whose continuations run after it. -/
+binds whose continuations run after it and the maps of its result
+(`f <$> x`, as a call whose result the caller drops ends: the
+`stream_resize_buffer` that `stream_drop_buffers` calls). -/
 def cStep? (t : Expr) : Option Expr := Id.run do
   let t := t.consumeMData
   unless t.isAppOfArity ``Equiv.Agree 5 do return none
   let mut c := (t.getArg! 3).consumeMData
-  while c.isAppOfArity ``Bind.bind 6 do c := (c.getArg! 4).consumeMData
+  while c.isAppOfArity ``Bind.bind 6 || c.isAppOfArity ``Functor.map 6 do
+    c := (if c.isAppOfArity ``Bind.bind 6 then c.getArg! 4 else c.getArg! 5).consumeMData
   return some (if c.isAppOfArity ``StateT.run 5 then c.getArg! 3 else c)
 
 /-- A join point the C side is at (`JP v k`): `v`, the code after the
@@ -1181,8 +1185,9 @@ the frame holds through the blocks made and ended (`unchanged_frame`).
 Join points: the code after an `if` that assigns a variable is a local
 definition, taken up in each branch that reaches it (`c_jp_hide`,
 `c_jp_open`, `c_jp_close`), rather than copied into both branches before
-the first one splits. Loop-free functions only: the fuel bound is taken
-to be 0. -/
+the first one splits. Each step's `simp` and each split keep `simp`'s
+cache across the binders of the C side (`cached_simp`, `cached_split`).
+Loop-free functions only: the fuel bound is taken to be 0. -/
 syntax "equiv_struct" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| equiv_struct [$xs,*]) => `(tactic| (
@@ -1208,7 +1213,7 @@ macro_rules
       try proj_mk
       hide_reads
       repeat' (first
-        | (fail_if_no_progress simp (disch := wr_disch) only [equiv_unfold, $xs,*,
+        | (fail_if_no_progress cached_simp (disch := wr_disch) only [equiv_unfold, $xs,*,
           Equiv.Loop.store_uint, Equiv.Loop.store_sint, Equiv.Loop.store_ptr, Equiv.store_bool,
           Equiv.run_add_wr, Equiv.addOk_wr, Equiv.run_load_wr_apart, Equiv.run_load_wr_encode,
           Equiv.accessOk_wr, Equiv.withMem_ok, Equiv.withMem_error, Equiv.withMem_withMem,
@@ -1244,11 +1249,11 @@ macro_rules
         | c_jp_open
         | c_jp_close
         | struct_case
-        | (split_c <;> try (exfalso; clear_layout; clear_reads; first | (simp_all; done) | bv_close))
+        | (split_c <;> try (exfalso; clear_layout; clear_reads; first | (rec_guard simp_all; done) | bv_close))
         | mem_if
         | (bstr_case <;> repeat region_obj1)
         | write_bounds
-        | (split <;> try (exfalso; clear_layout; clear_reads; first | (simp_all; done) | bv_close))
+        | (cached_split <;> try (exfalso; clear_layout; clear_reads; first | (rec_guard simp_all; done) | bv_close))
         | struct_step)
       all_goals try simp only [equiv_unfold, Equiv.unchanged_refl, Equiv.unchangedIn_refl,
         and_true, true_and]
@@ -1261,4 +1266,4 @@ macro_rules
       all_goals try optregion_frame
       all_goals try bstr_frame
       all_goals try struct_close
-      all_goals try first | rfl | (simp_all; done) | bvk))
+      all_goals try first | rfl | (rec_guard simp_all; done) | bvk))
