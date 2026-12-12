@@ -4,16 +4,17 @@
 //! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
 //! (`Equiv/TaBuf.lean`), a C string given back (`Equiv/CStrBack.lean`),
-//! where a callee's view lies (`Equiv/Views.lean`), and a loop that moves
-//! a cursor (`Equiv/CursorLoop.lean`). Only the theorems of that shape, or
-//! whose callees' scripts use the first three or `Views`, or whose own
-//! script is the cursor's loop, import them, and their text enters only
-//! those theorems' cache keys.
+//! where a callee's view lies (`Equiv/Views.lean`), a loop that moves a
+//! cursor (`Equiv/CursorLoop.lean`), and a pointer into a C string
+//! argument (`Equiv/CStrViews.lean`). Only the theorems of that shape, or
+//! whose callees' scripts use the first three, `Views` or `CStrViews`, or
+//! whose own script is the cursor's loop, import them, and their text
+//! enters only those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
 use super::{Sides, cursor_loop, sha256, shape};
-use crate::equiv::{nullbstr, views};
+use crate::equiv::{cstr_views, nullbstr, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -33,11 +34,12 @@ const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean")
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 4] = [
+pub(super) const SHAPE_MODULES: [&str; 5] = [
     SLOT_MODULE.0,
     shape::cursor::MODULE.0,
     nullbstr::MODULE.0,
     views::MODULE.0,
+    cstr_views::MODULE.0,
 ];
 
 impl Sides {
@@ -78,6 +80,10 @@ impl Sides {
         }
         if imports.contains(cursor_loop::MODULE.0) {
             self.add_module(cursor_loop::MODULE, imports, sources);
+        }
+        if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {
+            self.add_module(views::MODULE, imports, sources);
+            self.add_module(cstr_views::MODULE, imports, sources);
         }
     }
 

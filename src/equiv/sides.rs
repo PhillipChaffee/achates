@@ -18,7 +18,8 @@ use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
-    Options, Row, cache, calls, chain, defs_of, dispatch, lean_files, loops, sha256, views, walks,
+    Options, Row, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops, sha256,
+    views, walks,
 };
 
 mod chains;
@@ -914,7 +915,12 @@ impl Sides {
         let (script, mut imports, mut sources) = match scripted {
             Some(s) => {
                 unfold.retain(|n| !s.folded.contains(n));
-                (Some(s.script), s.imports, sources)
+                let script = if cstr_views::takes(&st.text) {
+                    cstr_views::adjust(&s.script)
+                } else {
+                    s.script
+                };
+                (Some(script), s.imports, sources)
             }
             None => (None, BTreeSet::new(), sources),
         };
