@@ -71,7 +71,7 @@ false for the cancel handle alone, so it is no longer known to be false.
   before most stopped early.
 
   Two open tries now pass 3 GB, and the watchdog stops them: `ring_copy`
-  after 138 s, and `stream_concat.c`'s `fill_buffer` after 291 s (1.88M
+  after 143 s, and `stream_concat.c`'s `fill_buffer` after 299 s (1.88M
   heartbeats). Before, `ring_copy` ended with goals left at 3.95M
   heartbeats, and that `fill_buffer` at `simp`'s step cap (208,968
   heartbeats, 33 s). Both are open before and after; the second is false
@@ -283,19 +283,26 @@ backend reads `s->buffer`, so each backend's theorem holds in that form.
 take the ring out, and there the contracts apply as they are; with the
 new form, its step only drops the ring's part of `Rel_stream`.
 
-**The appends round, merged.** Its four theorems of a talloc buffer now
-import `Equiv/TaGrow.lean`, so their keys changed, and the search tried
-them again under this round's `Struct.lean`. The other 77 `misc/`
-theorems came from the cache, and so did the 73 `stream/` theorems whose
-last try ended; the two stopped tries ran again and passed 3 GB again.
-`bstr_xappend` is proved at the allocation tier again, in 1,775,030
-heartbeats and 136 s, as in the appends round. `add_indent`,
+**The appends and splits rounds, merged.** The appends round's four
+theorems of a talloc buffer import `Equiv/TaGrow.lean`, and the splits
+round's `split_ext` and `bstr_split_tok` import `Equiv/Measure.lean`, so
+their keys changed, and the search tried them again under this round's
+`Struct.lean`. The other 75 `misc/` theorems came from the cache, and so
+did the 73 `stream/` theorems whose last try ended; the two stopped
+tries ran again and passed 3 GB again. `bstr_xappend` is proved at the
+allocation tier again, in 1,775,030 heartbeats and 136 s, as in the
+appends round. `split_ext` and `bstr_split_tok` are proved at the loop
+tier again, in 1,417,493 and 1,326,181 heartbeats (164 s and 124 s;
+1,417,488 and 1,326,173 in the splits round). `add_indent`,
 `write_json_str` and `mp_append_utf8_bstr` stop where they did (77,
 1,536,872 and 85 heartbeats). `Equiv/RingSteps.lean` extends the struct
-tier's `struct_case` and `split_refute`, and `Equiv/TaGrow.lean` the
-allocation tier's `alloc_step` and `alloc_leaf`, so neither changes the
-other's tier, and no theorem imports both. A file that imports both,
-with `bstr_xappend`'s proof and the step examples of
+tier's `struct_case` and `split_refute`, `Equiv/TaGrow.lean` the
+allocation tier's `alloc_step` and `alloc_leaf`, and
+`Equiv/Measure.lean` steps of the loop tier's run (`sym_step_loop`,
+`call_facts`, `joint_split`, `slot_leaf` and others), which neither of
+the other two tiers uses. So none changes another's tier, and no theorem
+imports two of them. A file that imports `Equiv.Rebuffer` and
+`Equiv.TaGrow`, with `bstr_xappend`'s proof and the step examples of
 `Equiv/RingSteps.lean`, checks without an error (138 s, 822 MB).
 
 **Checked.** By the searches (`achates equiv --prove`, both selections,
@@ -305,11 +312,12 @@ and check its axioms. By `#print axioms` of each new lemma of
 at that module's end, which its build runs. By the file that imports
 `Equiv.Rebuffer` and `Equiv.TaGrow` together (above). By the build of
 the root module `Equiv`, one module at a time, which imports every
-module of the library, those two among them, and every `misc/` proof
-(`bstr_xappend`'s in 146 s). By the two unit tests of a stopped try's
-cache entry (above). By `cancel_check.c` and `ring_frame_check.c`, each
-of whose planted bugs makes it fail. And by `./gates code` and
-`./gates hygiene`.
+module of the library, those two among them, and every `misc/` proof, so
+`Equiv.Measure` too (the proofs of `bstr_xappend`, `split_ext` and
+`bstr_split_tok` in 146 s, 130 s and 66 s). By the two unit tests of a
+stopped try's cache entry (above). By `cancel_check.c` and
+`ring_frame_check.c`, each of whose planted bugs makes it fail. And by
+`./gates code` and `./gates hygiene`.
 
 ## Status after the splits round: 67 of 81 proved
 
@@ -2251,11 +2259,11 @@ shrinks it into a new block.
 | `stream_seek_unbuffered` | Until the read and seek round false as stated: on a failed seek it calls `mp_cancel_test(s->cancel)`, and nothing gave `names` for `s->cancel`. It takes `h_s_cancel` now. On success it calls `stream_drop_buffers`, so it waits on that theorem's steps ("Status now") |
 | the `seek` of `stream_slice.c` and `stream_aes_ctr.c`, `stream_slice.c`'s `fill_buffer` | False as stated: they call `stream_seek` or `stream_read_partial` on the inner stream, and nothing in their statements relates the inner stream (only the chain does, for `get_size`, "A stream that wraps another") |
 | the `s_close` of `stream_slice.c`, `stream_aes_ctr.c` and `stream_concat.c` | False as stated: `free_stream` frees the inner streams. For an inner stream of `stream_aes_ctr.c`, the free reaches the record's destructor, which the C model does not run (`unsupported`) |
-| `stream_concat.c`'s `fill_buffer` and `seek` | False as stated: the same, on its sub-streams, and its `streams` array (`struct stream **` against `Vec Stream`) has no relation. Since the read and seek round the try of its `fill_buffer` passes 3 GB (291 s) and is stopped ("Status now") |
+| `stream_concat.c`'s `fill_buffer` and `seek` | False as stated: the same, on its sub-streams, and its `streams` array (`struct stream **` against `Vec Stream`) has no relation. Since the read and seek round the try of its `fill_buffer` passes 3 GB (299 s) and is stopped ("Status now") |
 | `stream_read_unbuffered` | It takes the `fill_buffer` of the three wrapping backends as their own theorems state, and those are false (above). The `fill_buffer` of `stream_file.c` and `stream_lavf.c` are open, so it unfolds them. It runs out of heartbeats (583 s in the read and seek round's search, 507 s before). Since that round it takes `names` for `s->cancel` (`h_s_cancel`) |
 | `stream_write_buffer` | It calls `s->write_buffer` in a loop until the backend has taken all of `len`, and the struct tier has no loop rule. It also takes `stream_lavf.c`'s `write_buffer` as that function's own theorem would state, and that theorem cannot be generated: `avio_write` and `avio_flush` have no contract |
 | the `fill_buffer`, `seek` and `get_size` of `stream_cb.c` | The C model cannot run them: they call the client's callbacks through pointers it does not know (`unsupported`, which agrees with nothing) |
-| `ring_copy` | True on the rings `ring_copy_check.c` runs. The tier's first `simp` passes `simp`'s cap of 100,000 steps on its goal, so the C side never reads a member (goals left at 3.95M heartbeats). With every join point kept, or the cap raised, the C side's steps reach both copies and bound them, but the port's side then passes 2.9 GB before the second copy: refuting the branches of the port's checks, and the port's terms after its first `copy_from_slice` (`docs/equiv-handoff.md`). In the read and seek round's search its try passed 3 GB after 138 s and was stopped ("Status now") |
+| `ring_copy` | True on the rings `ring_copy_check.c` runs. The tier's first `simp` passes `simp`'s cap of 100,000 steps on its goal, so the C side never reads a member (goals left at 3.95M heartbeats). With every join point kept, or the cap raised, the C side's steps reach both copies and bound them, but the port's side then passes 2.9 GB before the second copy: refuting the branches of the port's checks, and the port's terms after its first `copy_from_slice` (`docs/equiv-handoff.md`). In the read and seek round's search its try passed 3 GB after 143 s and was stopped ("Status now") |
 | `stream_lavf.c`'s `fill_buffer` | `avio_read_partial` writes into the caller's buffer. The facts about the stream must be carried across that call, from `Apart_stream`, one lemma for each form the tier keeps; without them the tier runs out of heartbeats (4M, 290 s) |
 | `stream_file.c`'s `fill_buffer` | A retry loop around `read`, which writes into the caller's buffer: the struct tier has no loop rule, and the call needs the same carry as `stream_lavf.c`'s |
 | `check_stream_network` | After `fstatfs`, a loop over a table of file system types; the loop templates take no callee with a contract |

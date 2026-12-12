@@ -342,7 +342,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `cached_simp` and `cached_split` (`Equiv/CachedSimp.lean`) keep it.
   Use them for a new step of that shape. The cache has no bound: on
   `ring_copy` and `stream_concat.c`'s `fill_buffer` the try passes 3 GB
-  (138 s, 291 s) and the watchdog stops it. A stopped try's cache entry
+  (143 s, 299 s) and the watchdog stops it. A stopped try's cache entry
   is kept but never taken (`Entry::stopped`), so every search runs both
   again.
 - `macro_rules` for a tactic are tried newest first, and an older rule
@@ -578,7 +578,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - `priv`: related per backend (`Backend_<file>`, `Rel_priv_<file>`);
   `bs_get_size` and `stream_concat.c`'s `get_size` are proved with it.
 - `ring_copy` is open. With `simp`'s cache kept, its try passes 3 GB after
-  138 s and the watchdog stops it ("Traps met"); before, it ended with
+  143 s and the watchdog stops it ("Traps met"); before, it ended with
   goals left at 3.95M heartbeats (195 s). The loop's first `simp` passes
   `simp`'s cap of 100,000 steps on its goal and fails, so the C side never
   reads a member: the loop splits the port's checks instead, and each of
