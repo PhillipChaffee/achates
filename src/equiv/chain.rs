@@ -135,8 +135,10 @@ pub(crate) struct Host {
     pub(crate) rust: String,
     /// The C struct's size in bytes.
     pub(crate) size: u64,
-    /// Its maps of function pointers, by their full names.
-    pub(crate) maps: Vec<String>,
+    /// What its steps unfold beside the relation and the apartness, by
+    /// full name: its maps of function pointers, and the member
+    /// predicates the struct tier opens (`Equiv.RingField`).
+    pub(crate) unfold: Vec<String>,
     /// The struct in words (`struct stream`).
     pub(crate) named: String,
 }
@@ -699,7 +701,7 @@ impl Chain {
         if let Some((rel, apart)) = &w.rel {
             unfold.extend([rel.clone(), apart.clone()]);
         }
-        unfold.extend(c.host.maps.iter().cloned());
+        unfold.extend(c.host.unfold.iter().cloned());
         let fn_name = head_args(head).map(|(n, _)| n).unwrap_or_default();
         let mut script = String::from("keep_rels\n  keep_apart");
         for d in self.once.iter().chain([&l.rust]) {
@@ -862,7 +864,7 @@ impl Chain {
         if let Some((rel, apart)) = &wr.rel {
             unfold.extend([rel.clone(), apart.clone()]);
         }
-        unfold.extend(cy.host.maps.iter().cloned());
+        unfold.extend(cy.host.unfold.iter().cloned());
         let _ = write!(
             out,
             "| @{stem} _ _ q i w iv rs {pat} =>\n  \

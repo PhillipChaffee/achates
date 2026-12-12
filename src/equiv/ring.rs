@@ -113,6 +113,12 @@ pub(crate) fn imports(relations: &[Relation], library: &str) -> Vec<String> {
     out
 }
 
+/// The member predicate a step must unfold to open a relation whose text
+/// is `text`: `RingField` where the relation relates a ring.
+pub(crate) fn unfold(text: &str) -> Option<String> {
+    text.contains(FIELD).then(|| FIELD.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,5 +217,13 @@ mod tests {
             "Lib",
         );
         assert_eq!(ringed, ["Equiv.Struct", "Lib", "Equiv.Ring"]);
+    }
+
+    #[test]
+    fn a_step_opens_the_ring_only_of_a_relation_with_one() {
+        let ringed = "Equiv.FieldIs m p 0 Achates.U32 ⟨v.e.bv⟩ ∧\n  \
+                      Equiv.RingField m p 8 v.b.val v.e.val v.k.val";
+        assert_eq!(unfold(ringed).as_deref(), Some("Equiv.RingField"));
+        assert_eq!(unfold("Equiv.BytesField m p 8 v.b.val"), None);
     }
 }

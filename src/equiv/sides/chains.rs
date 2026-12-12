@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 use super::{Def, Linked, Row, Sides, cache, lean, search, sha256, shape, short_name, world};
 use crate::equiv::chain::{self, Chain, Cycle, Host, Link, Wrapper};
 use crate::equiv::dispatch::{Member, Target};
-use crate::equiv::links;
 use crate::equiv::prove::{Goal, STEP_BUDGET};
 use crate::equiv::search::{Given, Reach};
 use crate::equiv::structs::{Port, Record, Relation};
+use crate::equiv::{links, ring};
 
 impl Sides {
     /// The wrappers among the backends of the struct `host`, whose Rust
@@ -134,7 +134,12 @@ impl Sides {
             own: arg.own.clone(),
             rust: arg.rust.clone(),
             size: arg.size,
-            maps: rel.maps.keys().map(|k| format!("{ns}.{k}")).collect(),
+            unfold: rel
+                .maps
+                .keys()
+                .map(|k| format!("{ns}.{k}"))
+                .chain(ring::unfold(&rel.text))
+                .collect(),
             named: format!("`struct {tag}`"),
         }
     }
