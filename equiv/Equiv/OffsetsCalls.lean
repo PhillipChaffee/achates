@@ -222,50 +222,9 @@ elab "store_under" : tactic => withMainContext do
     clear hrun
     simp only [equiv_mem, equiv_loop, Array.size_push, *] at hU)))
 
-/-- The first step of a side: what a run of binds starts with. -/
-partial def Equiv.Slot.head (e : Lean.Expr) : Lean.Expr :=
-  if e.isAppOfArity ``Bind.bind 6 then head (e.getArg! 4)
-  else if e.isAppOfArity ``Aeneas.Std.bind 4 then head (e.getArg! 2)
-  else e
-
-open Lean Elab Tactic Meta in
-/-- A test at the start of a side, kept as written (`hsplit`):
-* a test a hypothesis already decides is taken that way, with no split;
-* a test both sides make (as C's `x + 1` and the port's checked `x + 1`
-  test for overflow) is split once, for both;
-* the C side's overflow test is split alone, its hypothesis as written, so
-  that the port's same test, met later, is taken by the first rule.
-`split` would instead split each side's test apart and rewrite their
-hypotheses, leaving a path where both pass on which the run first tries,
-at length, to prove the path impossible. -/
-elab "joint_split" : tactic => withMainContext do
-  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
-  unless goal.isAppOfArity ``Equiv.Agree 5 do throwError "joint_split: not an `Agree` goal"
-  let test (e : Expr) : Option Expr :=
-    if e.isAppOfArity ``ite 5 then some (e.getArg! 1).consumeMData else none
-  let c := test (Equiv.Slot.head (goal.getArg! 3))
-  let r := test (Equiv.Slot.head (goal.getArg! 4))
-  for t in [r, c] do
-    let some p := t | continue
-    for d in ← getLCtx do
-      if d.isImplementationDetail then continue
-      let ty := (← instantiateMVars d.type).consumeMData
-      if ty == p || ty == mkNot p then
-        let h ← Term.exprToSyntax d.toExpr
-        evalTactic (← `(tactic| first | simp only [if_pos $h] | simp only [if_neg $h]))
-        return
-  let some p := c | throwError "joint_split: the C side does not start with a test"
-  unless r == some p || (p.find? (·.isConstOf ``BitVec.saddOverflow)).isSome do
-    throwError "joint_split: no test to split as written"
-  let ps ← Term.exprToSyntax p
-  evalTactic (← `(tactic|
-    by_cases hsplit : $ps <;> first | simp only [if_pos hsplit] | simp only [if_neg hsplit]))
-
 /-- Closes a leaf of a function that returns a `bstr`: an argument as it
 came, or what a callee returned (`IsBstr.move`: it points into an
-argument's block, which the caller's memory keeps). For a theorem stated
-for use as a step of a caller, also the block the result points into
-(`SameBlock`, `PtrBlock`): a callee's (`call_facts`), or an argument's. -/
+argument's block, which the caller's memory keeps). -/
 macro "call_leaf" : tactic => `(tactic| (
     simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok]
     refine Equiv.and_of_left ?u ?b
@@ -276,10 +235,6 @@ macro "call_leaf" : tactic => `(tactic| (
         | pop_frame
     case b =>
       intro hUf
-      try (
-        first | block_leaf | ptr_block_leaf
-        with_reducible refine And.intro ?_ ?blk
-        case blk => first | (with_reducible assumption) | same_block | ptr_block)
       first
         | bstr_result
         | (refine' Equiv.IsBstr.move (m := $(Lean.mkIdent `m)) ?hs ?hr ?hargs ?f1 ?f2
@@ -297,15 +252,14 @@ macro "call_leaf" : tactic => `(tactic| (
 facts of a returned `bstr`, an argument that is a length minus a constant,
 stores to locals after a call, `x + 1` on an `int` a callee returned, a
 `bool` a callee returned tested as an `int` (`sofBool_bne0`, so that the
-two sides' tests are one), a call on a literal that only the C side
-makes (`lit_call_step`), and the tests of `joint_split` before `split`. -/
+two sides' tests are one), and a call on a literal that only the C side
+makes (`lit_call_step`). -/
 macro "calls_run" : tactic => `(tactic| (
     repeat' (first
       | call_facts
       | (simp only [Equiv.hcast_len_sub, Equiv.hcast_zero_sub_len, Equiv.Loop.sofBool_bne0])
       | store_under
       | rw [Equiv.Loop.sadd_one]
-      | joint_split
       | ((fail_if_success at_loop); sym_step_loop)
       | (refine Equiv.agree_tail ?_
          first | call_step | (simp only [bind_assoc]; call_step))
