@@ -55,6 +55,7 @@ fn statement(name: &str, args: &str) -> Statement {
         relations: Vec::new(),
         passed: Vec::new(),
         result_struct: None,
+        back: Vec::new(),
     }
 }
 

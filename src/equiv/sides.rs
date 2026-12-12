@@ -22,6 +22,7 @@ use super::{
 };
 
 mod chains;
+pub(super) mod globals;
 mod modules;
 mod pointers;
 mod trees;
@@ -97,6 +98,8 @@ pub(super) struct Sides {
     /// selection's, whose functions this one's may call.
     own: Library,
     other: Option<Library>,
+    /// The C side's file-scope objects ([`globals::of_unit`]).
+    c_objects: BTreeMap<String, globals::CObject>,
 }
 
 /// The last part of a dotted name.
@@ -164,6 +167,7 @@ impl Sides {
         protos: BTreeMap<(String, String), Proto>,
         records: &BTreeMap<String, Record>,
         trees: &BTreeMap<String, super::tree::CTree>,
+        c_objects: BTreeMap<String, globals::CObject>,
         opts: &Options,
         status: &[Value],
     ) -> Result<Self> {
@@ -212,6 +216,7 @@ impl Sides {
             cycles: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
+            c_objects,
         };
         let text = crate::fsx::read_to_string(&opts.rust_lean)?;
         sides.relate(records, &text);
@@ -694,21 +699,7 @@ impl Sides {
         // The functions it calls stay folded and their theorems are steps.
         let summaries = self.summaries(c_def);
         if reach.reads_statics {
-            // The one template that reads a static object.
-            let scan = calls::scan(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs);
-            return match scan {
-                Ok((s, object)) => {
-                    reach.c_loop = CLoop::Template;
-                    let mut s = Scripted::of(s, &summaries);
-                    s.folded.insert(object);
-                    Some(s)
-                }
-                Err(scan) => {
-                    reach.c_loop =
-                        CLoop::NoTemplate(format!("{why}; below a search's result: {scan}"));
-                    None
-                }
-            };
+            return self.statics_loop(c_def, rust, passed, &summaries, &why, reach);
         }
         if let Ok(s) = calls::chain(c_def, passed, &summaries, &self.c_defs) {
             reach.c_loop = CLoop::Template;
@@ -926,6 +917,7 @@ impl Sides {
             None => (None, BTreeSet::new(), sources),
         };
         self.add_shape_modules(st, &mut unfold, &mut imports, &mut sources);
+        self.add_global_module(&mut imports, &mut sources);
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);

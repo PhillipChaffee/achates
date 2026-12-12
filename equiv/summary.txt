@@ -1,6 +1,6 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 79
+theorems generated: 80
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
 theorems with callees given their emitted definitions: 1
 theorems that assume contracts about callees: 19
@@ -16,6 +16,7 @@ theorems that assume contracts about callees: 19
     3  generated: C string arguments, scalar result
     1  generated: bstr and bstr output and scalar arguments, bstr view result, bstr given back
     1  generated: bstr and bstr output and scalar arguments, scalar result, bstr given back
+    1  generated: bstr and bstr output arguments, scalar result, bstr given back
     2  generated: bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back
     2  generated: bstr and bstr pointer arguments, scalar result, bstr given back
     2  generated: bstr and scalar arguments, bstr view result
@@ -45,7 +46,7 @@ theorems that assume contracts about callees: 19
     1  no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
     1  no template yet: logger: the C side takes a `struct mp_log`, which the port drops
     1  no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
-    2  no template yet: output through a pointer: the C side writes `out_next`
+    1  no template yet: output through a pointer: the C side writes `out_next`
     1  no template yet: parameter lists differ: C has 2, Rust has 3
     1  no template yet: parameter lists differ: C has 3, Rust has 1
     1  no template yet: result `_Bool:u8` ↔ `Bool ×`
@@ -58,26 +59,26 @@ theorems that assume contracts about callees: 19
 proved at tier 0: 1
 proved at tier 1: 4
 proved at tier 2: 11
-proved at tier 3: 2
+proved at tier 3: 3
 proved at tables: 2
-proved at loop: 22
+proved at loop: 23
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 2
 proved at alloc: 2
 proved at chain: 0
-outcomes from the cache, not run again: 79
+outcomes from the cache, not run again: 80
 tries this run: 0 (0 theorems with one, 0 with two)
 open:   2  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
-open:   1  loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
 open:   4  loop: the script with the template's invariant does not close the theorem
-open:   3  memory: static tables against Aeneas constants
+open:   2  memory: static tables against Aeneas constants
 open:   2  struct: what the members' reads leave is not closed by tier 1's steps
 open:   1  the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown
+open:   1  tier 2's script does not apply: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
 open:   2  tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown
 open:   1  tier 2's script does not apply: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
 open:   1  tier 3's script does not apply: maximum recursion depth has been reached
@@ -104,8 +105,8 @@ bstr_lower -> rmpv_misc.bstr.bstr_lower: no template yet: output through a point
 bstr_sscanf -> -: not matched: no `rmpv_misc.bstr.bstr_sscanf` in the Aeneas output
 bstr_parse_utf8_code_length -> rmpv_misc.bstr.bstr_parse_utf8_code_length: generated, proved at enum, 1 try (enum), cached
 bstr_decode_partial_utf8 -> rmpv_misc.bstr.bstr_decode_partial_utf8: generated, open after 2 tries (tier 1, then tier 3), cached: tier 3's script does not apply: maximum recursion depth has been reached
-bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths
-bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths
+bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: generated, open after 1 try (tier 2), cached: tier 2's script does not apply: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
+bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths, and returns before the store on others
 bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: no template yet: result `struct bstr` ↔ `Option (alloc.vec.Vec Std.U8)`
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
@@ -132,7 +133,7 @@ mp_isupper -> rmpv_misc.ctype.mp_isupper: generated, proved at enum, 1 try (enum
 ta_oom_p -> -: not matched: no `rmpv_misc.ta.ta_oom_p` in the Aeneas output
 mp_charset_is_utf8 -> rmpv_misc.charset_conv.mp_charset_is_utf8: generated, proved at loop, 1 try (loop), cached; assumes contract_strcasecmp
 mp_charset_is_utf16 -> rmpv_misc.charset_conv.mp_charset_is_utf16: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
-ms_bom_guess -> rmpv_misc.charset_conv.ms_bom_guess: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
+ms_bom_guess -> rmpv_misc.charset_conv.ms_bom_guess: generated, proved at loop, 1 try (loop), cached
 mp_charset_guess -> rmpv_misc.charset_conv.mp_charset_guess: not generated: the port calls mp_msg through its outside world, which the Rust side does not take
 mp_iconv_to_utf8 -> rmpv_misc.charset_conv.mp_iconv_to_utf8: no template yet: logger: the C side takes a `struct mp_log`, which the port drops
 bstr_startswith0 -> rmpv_misc.bstr.bstr_startswith0: generated, proved at tier 2, 1 try (tier 2), cached
@@ -211,7 +212,7 @@ bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), ca
 mp_basename_bstr -> rmpv_misc.path_utils.mp_basename_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_memrchr
 mp_basename -> rmpv_misc.path_utils.mp_basename: no template yet: result `ptr<const char:i8>` ↔ `Slice Std.U8`
 mp_dirname -> rmpv_misc.path_utils.mp_dirname: generated, open after 1 try (tier 2), cached: memory: static tables against Aeneas constants; assumes contract_memrchr
-mp_path_strip_trailing_separator -> rmpv_misc.path_utils.mp_path_strip_trailing_separator: generated, open after 1 try (tier 3), cached: memory: static tables against Aeneas constants
+mp_path_strip_trailing_separator -> rmpv_misc.path_utils.mp_path_strip_trailing_separator: generated, proved at tier 3, 1 try (tier 3), cached
 split_ext -> rmpv_misc.path_utils.split_ext: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_memrchr
 mp_strip_ext -> rmpv_misc.path_utils.mp_strip_ext: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr
 mp_get_ext -> rmpv_misc.path_utils.mp_get_ext: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr

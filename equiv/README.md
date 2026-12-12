@@ -34,6 +34,8 @@ because their Lake packages share names (both of `misc`'s are called
 | `Equiv/Attr.lean`, `Equiv/LoopAttr.lean` | The simp sets, declared apart from their lemmas |
 | `Equiv/Rotl.lean` | The simproc that repairs the `Decidable` instance of an `if` whose condition was rewritten |
 | `Equiv/Tables.lean` | The tables tier: a C `static const` integer array against the Aeneas constant array, and `static_region` for string literals |
+| `Equiv/Global.lean` | Static objects against the port's constants: `StrTable` (an array of `char *` against a function from an index to a byte slice), `static_global` (any of `StrTable`, `IsTable` and `IsCStr`, from `StaticsReady`), the loop tier's step at a table and at a C `int` count held as a `usize` (`table_step`, `cI32u`), and the leaf closer of an optional C string (`optcstr_leaf`) |
+| `Equiv/CStrBack.lean` | A C string the function writes in place and gives back: `strlen` on both sides at a string whose slice may hold a NUL before its end, the port's read and write of a byte against the C side's load and store (the store undefined where the block is not writable), and the leaves (`cstr_back_step`, `cstr_back_leaf`) |
 | `Equiv/Loop.lean` | The loop rule `forIn_agree`: a fuel-bounded C loop against the Aeneas recursive function, by one induction on a measure |
 | `Equiv/LoopStore.lean`, `LoopRegion.lean`, `LoopFrame.lean` | Loop tier memory: locals stored more than once, a pointer walking a caller's region, bodies whose callees have frames |
 | `Equiv/LoopCStr.lean`, `LoopLibc.lean`, `LoopWalk.lean` | Loop tier: `strchr`, `memchr` and pointer difference, walks over C strings |

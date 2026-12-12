@@ -199,6 +199,28 @@ theorem bstr_decode_partial_utf8 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aene
   equiv_tier3 [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.common.mp_log2]
 
 /- First error of tier 2:
+tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  case isTrue.isTrue.isTrue
+  m : Achates.Mem
+  s : Achates.Agg
+  s_s : Aeneas.Std.Slice Aeneas.Std.U8
+  out_next : Achates.Ptr
+  h_out_next : BstrSlot m out_next
+  h_out_next_s : OtherView out_next s
+  left✝² : s.bytes.size = 16
+  left✝¹ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)
+  h_len : (↑s_s).length < 18446744073709551616
+  x✝¹ : ℕ
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_c.bstr_decode_utf8` and `rmpv_misc.bstr.bstr_decode_utf8`. Shape: bstr and bstr output arguments, scalar result, bstr given back. -/
+theorem bstr_decode_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (out_next : Achates.Ptr) (h_out_next : Equiv.BstrSlot m out_next) (h_out_next_s : Equiv.OtherView out_next s) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_next, 16)] ∧ y.1 = (Equiv.i32 r) ∧ (0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2) ∧ (Achates.SInt.toInt r < 0 → Equiv.Unchanged m m' ∧ y.2 = s_s))
+      (fun fuel => Misc.Misc.Bstr_c.bstr_decode_utf8 fuel s out_next) m
+      (rmpv_misc.bstr.bstr_decode_utf8 s_s) := by
+  equiv_tier2 [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.common.mp_log2]
+
+/- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
   m : Achates.Mem
   s : Achates.Agg
@@ -241,28 +263,6 @@ theorem bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Stat
       (fun fuel => Misc.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m
       (rmpv_misc.bstr.bstr_xappend v_s s_append) := by
   equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady Misc.Statics.init m
-  buf : Achates.Agg
-  s_buf : Aeneas.Std.Slice Aeneas.Std.U8
-  left✝² : buf.bytes.size = 16
-  w✝ : Achates.Ptr
-  left✝¹ : Achates.Agg.get Achates.Ptr buf 0 = Except.ok w✝
-  left✝ : Achates.Agg.get Achates.U64 buf 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_buf).length)
-  right✝ : Region m w✝ ↑s_buf
-  h_len : (↑s_buf).length < 18446744073709551616
-  x✝¹ : ℕ
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Charset_conv_c.ms_bom_guess` and `rmpv_misc.charset_conv.ms_bom_guess`. Shape: bstr arguments, optional C string result. -/
-theorem ms_bom_guess (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.OptCStr m' r (y.map (·.val)))
-      (fun fuel => Misc.Misc.Charset_conv_c.ms_bom_guess fuel buf) m
-      (rmpv_misc.charset_conv.ms_bom_guess s_buf) := by
-  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Bstr_h.bstr_startswith0, Misc.Misc.Charset_conv_c.ms_bom_guess, Misc.Statics.g_Misc_Charset_conv_c_utf_bom, Misc.Statics.g_Misc_Charset_conv_c_utf_enc, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_startswith, rmpv_misc.bstr.bstr_startswith0, rmpv_misc.charset_conv.BOM_UTF16BE, rmpv_misc.charset_conv.BOM_UTF16LE, rmpv_misc.charset_conv.BOM_UTF8, rmpv_misc.charset_conv.ENC_UTF16BE, rmpv_misc.charset_conv.ENC_UTF16LE, rmpv_misc.charset_conv.ENC_UTF8, rmpv_misc.charset_conv.ms_bom_guess, rmpv_misc.charset_conv.utf_bom, rmpv_misc.charset_conv.utf_enc, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
 /- First error of struct:
 unsolved goals
@@ -391,28 +391,6 @@ theorem mp_dirname (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Static
       (fun fuel => Misc.Misc.Path_utils_c.mp_dirname fuel path) m
       (rmpv_misc.path_utils.mp_dirname s_path) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstrrchr, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Path_utils_c.mp_basename, Misc.Misc.Path_utils_c.mp_basename_bstr, Misc.Misc.Path_utils_c.mp_dirname, Misc.Statics.str_136, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstrrchr, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.DOT, rmpv_misc.path_utils.mp_basename, rmpv_misc.path_utils.mp_basename_bstr, rmpv_misc.path_utils.mp_dirname]
-
-/- First error of tier 3:
-unsolved goals
-m : Achates.Mem
-h_statics : StaticsReady Misc.Statics.init m
-s_path : Aeneas.Std.Slice Aeneas.Std.U8
-h_static_0 : Region m (Achates.Ptr.obj 15 0) (↑rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])
-h_path_b : ℕ
-h_path_o : ℤ
-h_path h_path_reg : Region m (Achates.Ptr.obj h_path_b h_path_o) (↑s_path ++ [0#uscalar])
-h_len : (↑s_path).length < 18446744073709551616
-h_ulen : (↑s_path).length < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits
-fuel : ℕ
-hfuel : 0 ≤ fuel
--/
-set_option maxHeartbeats 1000000 in
-/-- `Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator` and `rmpv_misc.path_utils.mp_path_strip_trailing_separator`. Shape: C string arguments, no result, C string given back. -/
-theorem mp_path_strip_trailing_separator (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(path, s_path.length + 1)] ∧ Equiv.IsCStr m' path y)
-      (fun fuel => Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator fuel path) m
-      (rmpv_misc.path_utils.mp_path_strip_trailing_separator s_path) := by
-  equiv_tier3 [Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.MP_PATH_SEPARATORS, rmpv_misc.path_utils.mp_path_strip_trailing_separator]
 
 /- First error of loop:
 The main goal is

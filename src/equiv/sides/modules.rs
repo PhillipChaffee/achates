@@ -3,10 +3,11 @@
 //! a C string (`Equiv/Cursor.lean`), a result that may be `(bstr){0}`
 //! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
-//! (`Equiv/TaBuf.lean`), a ring buffer the C side may replace
-//! (`Equiv/Rebuffer.lean`). Only the theorems of that shape, or whose
-//! callees' scripts use the first three, import them, and their text
-//! enters only those theorems' cache keys.
+//! (`Equiv/TaBuf.lean`), a C string given back (`Equiv/CStrBack.lean`),
+//! a ring buffer the C side may replace (`Equiv/Rebuffer.lean`). Only
+//! the theorems of that shape, or whose callees' scripts use the first
+//! three, import them, and their text enters only those theorems' cache
+//! keys.
 
 use std::collections::BTreeSet;
 
@@ -24,6 +25,10 @@ const ALLOC_STRUCT_MODULE: (&str, &str) = ("Equiv.AllocStruct", "Equiv/AllocStru
 /// The module of the steps for a `struct bstr` whose talloc buffer the C
 /// side may grow, and its file.
 const TABUF_MODULE: (&str, &str) = ("Equiv.TaBuf", "Equiv/TaBuf.lean");
+
+/// The module of the steps for a C string the C side writes in place and
+/// gives back, and its file.
+const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
@@ -58,6 +63,9 @@ impl Sides {
         if st.ta_buffer() {
             self.add_module(TABUF_MODULE, imports, sources);
         }
+        if st.cstr_back() {
+            self.add_module(CSTR_BACK_MODULE, imports, sources);
+        }
         if rebuffer::rebuffers(st) {
             self.add_module(rebuffer::MODULE, imports, sources);
         }
@@ -81,7 +89,7 @@ impl Sides {
 
     /// The module `(module, file)`, imported, and its text, in the
     /// theorem's sources.
-    fn add_module(
+    pub(super) fn add_module(
         &self,
         (module, file): (&str, &str),
         imports: &mut BTreeSet<String>,

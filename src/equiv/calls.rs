@@ -115,7 +115,7 @@ pub(crate) fn callees(c: &Def, c_defs: &BTreeMap<String, Def>) -> Vec<String> {
 
 /// Fails unless every function `c` calls has a theorem among `summaries`;
 /// `none` is what to say where it calls none, if that is a failure too.
-fn all_have_theorems(
+pub(crate) fn all_have_theorems(
     c: &Def,
     summaries: &[Summary],
     c_defs: &BTreeMap<String, Def>,
@@ -144,7 +144,7 @@ fn all_have_theorems(
 /// The memory at the start of a loop in a function whose locals are
 /// copies of its `bstr` arguments: the caller's blocks and one block for
 /// each, with the bytes `d0`, `d1`, ..
-fn start_memory(n: usize) -> String {
+pub(crate) fn start_memory(n: usize) -> String {
     let mut blocks = "m.blocks".to_owned();
     for i in 0..n {
         let b = block(&format!("d{i}"), 8);

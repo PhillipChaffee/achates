@@ -27,6 +27,7 @@ mod sha256;
 mod shape;
 mod sides;
 mod structs;
+mod tabloop;
 mod tree;
 mod tree_eq;
 mod walks;
@@ -182,8 +183,10 @@ fn c_side(entries: &[&Entry]) -> Result<CSide> {
     let mut protos = Protos::new();
     let mut records = BTreeMap::new();
     let mut trees = BTreeMap::new();
+    let mut objects = BTreeMap::new();
     for e in entries {
         let loaded = frontend::load(e, true)?;
+        objects.extend(sides::globals::of_unit(&e.file, &loaded.tu));
         let mut tags = BTreeSet::new();
         for f in &loaded.tu.functions {
             let base = f
@@ -210,14 +213,16 @@ fn c_side(entries: &[&Entry]) -> Result<CSide> {
         add_records(e, &loaded.tu, &tags, &mut records)?;
         tree::add(e, &loaded.tu, &records, &mut trees)?;
     }
-    Ok((protos, records, trees))
+    Ok((protos, records, trees, objects))
 }
 
-/// What [`c_side`] gives.
+/// What [`c_side`] gives; last, the file-scope objects, by the suffixes of
+/// their Lean names ([`sides::globals::of_unit`]).
 type CSide = (
     Protos,
     BTreeMap<String, Record>,
     BTreeMap<String, tree::CTree>,
+    BTreeMap<String, sides::globals::CObject>,
 );
 
 /// Adds the layouts `e` gives of the structs `tags` by their tag, and of
@@ -271,8 +276,8 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
             .context("reading status.json")?,
     )?;
     std::fs::create_dir_all(&opts.out)?;
-    let (protos, records, trees) = c_side(entries)?;
-    let sides = Sides::load(protos, &records, &trees, opts, &status)?;
+    let (protos, records, trees, objects) = c_side(entries)?;
+    let sides = Sides::load(protos, &records, &trees, objects, opts, &status)?;
     // The attempts of struct theorems import it.
     sides.write_structs()?;
     sides.write_trees()?;

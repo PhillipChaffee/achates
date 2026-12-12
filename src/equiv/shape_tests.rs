@@ -44,7 +44,7 @@ fn bstr_arguments_and_an_int_result() {
     assert!(s.text.contains("y = (Equiv.i32 r)"));
     assert!(s.text.contains("(R.bstrcmp s_a s_b)"));
     assert_eq!(s.preconditions.len(), 2);
-    assert!(s.bstr_arg && !s.cstr_arg);
+    assert!(s.bstr_arg && !s.cstr_arg && !s.cstr_back());
     let passed = vec![
         ("a".to_owned(), Passed::Bstr),
         ("b".to_owned(), Passed::Bstr),
@@ -409,6 +409,7 @@ fn a_c_string_changed_in_place_for_a_void_result() {
         st.shape,
         "C string arguments, no result, C string given back"
     );
+    assert!(st.cstr_arg && st.cstr_back());
     // A `const` string cannot be the one given back.
     let read = Proto {
         params: vec!["ptr<const char:i8>".into()],
