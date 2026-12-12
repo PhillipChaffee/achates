@@ -22,7 +22,98 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 56 of 79 proved
+## Status now: 57 of 79 proved
+
+This round made callee theorems say where a returned view lies, and
+gave a step to a `bstr` through a pointer whose `len` member alone is
+written. `misc/` is at 57 of 79 (56 of 79 after the `mpv_node` round),
+and `stream/` is unchanged (38 of 75). No theorem proved before is
+lost. The new proof has Lean's three axioms only:
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `misc/` `bstr_eatend` | loop | 169,990 of 3M | 16 | 265 MB |
+
+* **A length stored alone** (`Equiv/Views.lean`, `src/equiv/views.rs`).
+  `bstr_eatend` writes `s->len -= prefix.len` and leaves `s->start`.
+  `BstrIn.store_len_sub` says that the 16 bytes then hold the first
+  `len - k` bytes of the view they held, at the same start. The port
+  computes `s.len() - prefix.len()`, which fails when the suffix is the
+  longer. The C side only gets there after `bstr_endswith` was true, so
+  `rust_guard` takes the test from the port's call. A hypothesis
+  `bstr_endswith s p = ok true` unfolds, and the branch whose result
+  cannot be `true` closes. That leaves `p.len() <= s.len()`. The
+  generator takes this run (`views_slot_run`) where a function stores to
+  the `len` member of a `struct bstr` it was given through a pointer.
+* **Where a returned view lies** (`TailFrom`, `Tail`, `TailAt`).
+  `TailFrom a s r y j` says that the `bstr` value `r` (the port's `y`) is
+  the end of the argument `a` (the port's `s`) from byte `k` on. `r`'s
+  start is `k` bytes after `a`'s, in `a`'s block, and `y` is `s` without
+  its first `k` bytes. Where `j` is a position in `s`, `k` is `j`. All of
+  it holds only where `s` is shorter than 2^31 bytes (below). `Tail`
+  gives no position. `TailAt .. j e` is `TailFrom .. j` for a call whose
+  end argument `e` is the length (`bstr_splice(x, a, x.len)`).
+* **Who states it.** The generator adds the relation to a callee's
+  theorem as a caller states it, in a caller that measures a callee's
+  view from the start of a `bstr` argument (`split_ext`'s
+  `ext.start - 1 - path.start`, `views::measures_view`). The relation
+  follows the callee's arguments. With no `int` argument it is `Tail`
+  (`mp_basename_bstr`). With one it is `TailAt` from that argument to
+  the length (`bstr_cut`). With two or more it is `TailAt` from the
+  first to the last (`bstr_splice`). Only `split_ext` measures a
+  callee's view now. `bstrchr` and `bstrrchr` measure libc's pointer,
+  and get nothing. Each callee's own theorem keeps its statement.
+  Stating the relation there would make every caller prove it. Not
+  every view is an end of its argument (`bstr_strip`'s is not), so a
+  measuring caller of such a callee would get a `Tail` that is false.
+  None calls one now.
+* **Proved for the callees.** In `split_ext`'s file, the two callees
+  prove with the relation. `bstr_splice` takes `TailAt` (484,140
+  heartbeats, about 316,000 without it), and `mp_basename_bstr` takes
+  `Tail` (107,026). A file with both peaked at 581 MB. At a leaf of the callee's own run,
+  `tail_close` takes an argument returned as it came (`tailFrom_same`),
+  or a `bstr` value the C side built `X` bytes into the argument whose
+  port counterpart is the argument from an offset the run's arithmetic
+  shows to be `X` (`tailFrom_lit`). At a caller's call, `tail_split`
+  takes the relation apart from the rest of the result, and takes
+  `TailAt`'s premise where the end passed is the length as written. At
+  the caller's leaf, `tail_leaf` takes the argument as it came, a
+  callee's relation, or the two composed (`TailFrom.trans`).
+* **A new hypothesis** (`src/equiv/short.rs`). For a function that
+  measures a callee's view from the start of a `bstr` argument `x`, the
+  theorem assumes that `s_x` is shorter than 2^31 bytes, so that C's
+  `int` positions in it are exact (`h_x_short`). Only `split_ext` has
+  it. Without it the theorem is false. C passes `basename.len` to
+  `bstr_splice` as an `int`. For a path of 2^31 + 5 bytes, `x.y` and
+  then NUL bytes, that `int` is negative, so `bstr_splice` counts it
+  from the end, and `ext` is `y` and the next 7 bytes, not an end of the
+  path. C then gives `*root` the length 1 (`ext.start - 1 -
+  path.start`). The port's `&path[..path.len() - ext.len() - 1]` gives it
+  2147483644. `docs/research/views-check/split_ext_big.c` (mpv's
+  functions, copied) prints both and exits 1 when they differ. It does
+  for 2^31 + 5 bytes. For 2^31 - 1 bytes and for 100 both give 1. This
+  is a real difference between mpv and the port. To agree for every
+  length, the port would have to measure from the start, as C does.
+
+**Open, and why.** The targets of this round that are still open:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `misc/` `split_ext` | The loop tier's run takes the five locals and the call of `mp_basename_bstr`, then runs out of heartbeats at the call of `bstrspn` (3,809,429 of 3M, 336 s, 817 MB). Before this round it stopped at the leaf of `mp_basename_bstr`'s theorem | `bstrspn` has a loop. The fuel-bound run (`ev_run`) fixes the bound at the first call of a function with a loop, but cannot get there. Its steps (`ev_steps`) take no store into the memory a callee left (`store_under` makes a new memory, which cannot leave the step's subproof), and `split_ext` stores `basename` first. The loop tier's `call_step` takes callees without a loop only. `equal_any_fuel` needs the callee's C side to be the same at every fuel, and its `rfl` unfolds `bstrspn` until the budget runs out. Past that call the root leaf needs three more things. `bstrrchr`'s result must be below its argument's length, a fact of the port's count-down loop (`memrchr_loop`), as `below` gives for count-up searches. The C side's `ext.start - 1` and pointer difference must come from the composed `Tail` (`run_diff_rg` has the difference). And the root the C side builds needs its `BstrIn` |
+| `misc/` `mp_get_ext`, `mp_strip_ext` | Tier 2 stops at the call of `memrchr` (`mp_get_ext`) and at `Mem.zero` (`mp_strip_ext`). No loop template takes them | They call `split_ext`, and need its theorem as a step. At the call they need its new hypothesis, so each needs the same hypothesis of its own `path` |
+| `misc/` `mp_basename` | Not generated | Its result is a `const char *` into the argument, and the port's a slice. No template relates the two. It needs a C string version of `TailFrom` |
+| `misc/` `mp_dirname` | Tier 2 stops at `Agg.get` on the C side | Not worked on this round. It builds its `bstr` result from a static table's string and a call, and tier 2 has no step that reads a static `bstr` |
+| `stream/` `match_proto` | Not generated | Not worked on this round. Its result is a `const char *` into the argument, or NULL, and the port's an `Option<usize>`. It also calls `strncmp`, which needs a contract and a checker program |
+| `misc/` `eat_ws`, `json_skip_whitespace` | The struct tier leaves a goal after the reads of the cursor's members | Not worked on this round |
+
+* **Checked** by the search (`achates equiv --prove --only` for
+  `bstr_eatend` and `split_ext`), by `lake build Equiv.Views` (3.5 s,
+  196 MB), and by files that state the callee theorems as `split_ext`'s
+  file does and prove them. Unit tests in `src/equiv/views.rs` and
+  `src/equiv/short.rs` check where the run, the relation and the
+  hypothesis are added, and where they are not.
+
+## Status after the mpv_node round: 56 of 79 proved
 
 This round related `struct mpv_node` to the port's `MpvNode`, and gave
 the comparison of two trees a template. It makes 2 more `misc/`
@@ -634,7 +725,8 @@ the type is recursive. The struct relations (`src/equiv/structs.rs`)
 relate a C struct to a Lean `structure`, member by member, so they did
 not fit. A relation of its own (`src/equiv/tree.rs`) now follows the tag
 and recurses through the lists, and the two comparisons, which call
-each other, have a template and are proved ("Status now"). The
+each other, have a template and are proved ("Status after the mpv_node
+round"). The
 builders and the lookups are not generated; the table there says what
 each needs. A port change would not have removed the work: the members
 of a C union share one offset, so they cannot be related member by

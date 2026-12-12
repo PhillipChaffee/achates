@@ -14,6 +14,8 @@ mod bstrref;
 mod byref;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
+#[path = "short.rs"]
+mod short;
 #[path = "tabuf.rs"]
 mod tabuf;
 
@@ -624,7 +626,7 @@ pub(crate) fn statement(
     for (binder, why) in lengths(params)?
         .into_iter()
         .chain(apartness(params, &sig.back)?)
-        .chain(small(params))
+        .chain(short::sizes(c, params))
         .chain(rooms(&sig, &call))
     {
         let _ = write!(binders, " {binder}");
