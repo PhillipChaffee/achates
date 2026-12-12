@@ -22,7 +22,159 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 65 of 81 proved
+## Status now: 67 of 81 proved
+
+This round, the split family, lets the loop tier's run store into
+memory a callee left before a callee with a loop fixes the fuel bound,
+and adds the steps of two `bstr` functions of `path_utils.c` and
+`bstr.c`. `misc/` is at 67 of 81 (65 after the appends round):
+`split_ext` and `bstr_split_tok` are proved at the loop tier. `stream/`
+is at 38 of 75, as before. The port is unchanged. One hypothesis is
+added, in plain words below: `bstr_split_tok`'s string is shorter than
+2^31 bytes. No contract is added.
+
+| Theorem | Tier | Heartbeats | Budget | Seconds | Peak |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `misc/` `split_ext` | loop | 1,417,488 | 3M | 154 | 1.6 GB |
+| `misc/` `bstr_split_tok` | loop | 1,326,173 | 3M | 121 | 709 MB |
+
+The heartbeats and seconds are those of the search that wrote the
+outputs (`equiv/tiers.json`, `--jobs 1`), for the whole file, the
+callees' theorems first. The peak is Lean's anonymous memory
+(`RssAnon`) in a search of the theorem alone (`--only`), which the
+3 GB watchdog samples each second. The whole `misc/` search took 298
+seconds: it searched these two and took the other 79 outcomes from the
+cache.
+
+**`split_ext`** (`equiv/Equiv/Measure.lean`). The loops round left it
+at the call of `bstrspn`: `call_step` takes no callee with a loop, and
+the fuel-bound run `ev_run`, which takes such a call, stopped short of
+it at the store into `basename`, in memory `mp_basename_bstr` left.
+What is new, in the order the run meets it:
+
+* `ev_run_store`: `ev_run` with that store made under the fuel bound
+  (`store_under`), so that the run reaches `bstrspn` and fixes the bound
+  there. `ev_run` is a `macro_rules`, so the module extends it, and
+  `Equiv/LoopTactic.lean`, which every theorem imports, is unchanged.
+  The generator writes it where a function measures a view a callee
+  returned (`src/equiv/views.rs`).
+* Where the views lie: `tail_open` opens the `TailFrom` of a view a
+  callee returned into its start, its offset and its bytes, and
+  `rrchr_fact` gives the port's `bstrrchr` result below the length it
+  searched (`bstrrchr_lt`). That comes from the port's count-down
+  search: `memrchr_loop` finds a position below the count it starts
+  from (`memrchr_loop_lt`).
+* The tests. C's `dot_pos < 0 || dot_pos == basename.len - 1` and the
+  port's `dot_pos < 0 || dot_pos as usize == basename.len().wrapping_sub(1)`
+  are written differently, so `joint_split` did not take them as one
+  test. `measure_split` rewrites C's form into the port's
+  (`c_nonneg_test`, `c_len_sub_one_test`) and splits once. A path on
+  which the C side is undefined agrees with any port result
+  (`c_ub_leaf`). `ext.start - 1 - path.start` is a pointer subtraction
+  inside the region of `path` (`s_sub_in`, `run_diff_in`).
+* The leaves (`measure_leaf`): the result is `(bstr){0}` (`nullBstr_mk`)
+  or a view through a chain of views back to `path` (`view_isbstr`),
+  and `*root` holds the compound literal
+  `(bstr){path.start, ext.start - 1 - path.start}` after its store
+  (`BstrIn.store_lit`).
+
+**`bstr_split_tok`.** The loops round's run stopped where a `simp` made
+no progress. Printed whole, the goal showed where the run stopped. Five
+things stopped it, one after the other:
+
+* The theorems of callees, moved out of a script (`hoist`,
+  `src/equiv/prove.rs`), were kept once per callee, with the first
+  statement met. `bstr_split_tok` needs `bstr_splice` twice: plain,
+  under `bstr_find`, and with the block of its result (`SameBlock`),
+  for the store into `*out_left`. The plain one was kept, and the store
+  had no fact of what it stores. Each statement now gets its own
+  theorem, the second named with a prime
+  (`bstr_split_tok.callee_bstr_splice'`; `mp_dirname` gets
+  `callee_bstr0'` the same way).
+* `bstr_split_tok` stores `bstr0(tok)` in a local before it calls
+  `bstr_find`, which has a loop. The run stopped at that store, short of
+  the call that fixes the fuel bound. The generator now writes
+  `ev_run_store` also where a function stores a callee's result and then
+  calls a callee with a loop (`stores_before_loop`,
+  `src/equiv/views.rs`).
+* The port computes `pos + bsep.len` and `(int)str.len` through `usize`
+  (`wrapping_add`, `hcast`), where C widens the `int`. Five lemmas
+  rewrite the port's form into C's (`hcast_add_len`,
+  `hcast_add_len_nonneg`, `bne_nonneg_len`, `hcast_hcast_len`,
+  `toU_toS_len`), and `measure_casts` runs them as a step of the run.
+  It passes each lemma the hypothesis it needs by name. A `simp` whose
+  discharger searched the context (`disch := assumption`) ran for
+  minutes on this goal.
+* The store into `*out_right` is made in memory where `*out_left` was
+  stored, maybe in the same block. `store_under`'s side goal, the
+  access, then holds a test of whether the two blocks are the same,
+  which `omega` does not split. That `by` block logged its error, closed
+  the goal with `sorry` and went on, so the run looked whole and the
+  theorem failed only at its end. The module's `store_under` proves the
+  access on both sides of the test (`split_ifs`), and fails where it
+  cannot.
+* The leaf: `BstrIn` of each slot in the memory after both stores.
+  `BstrIn.store_first` keeps `*out_left` through the store into
+  `*out_right`, 16 bytes apart (`h_out_left_out_right`), and
+  `BstrIn.store_second` gives `*out_right`. `slot_bstr`'s
+  `BstrIn.store` spent 1.5M heartbeats in `whnf` on that memory, to
+  unfold `Array.modify`, before it failed. The new alternatives run
+  under `with_reducible` and fail at once where they do not apply.
+
+**The new hypothesis** (`src/equiv/short.rs`). `bstr_split_tok`'s
+theorem assumes `s_str is shorter than 2^31 bytes, so that C's int
+positions in it are exact` (`h_str_short`), the words the other short
+arguments use. Where `bstr_split_tok` finds no token, it keeps
+`str.len` in the `int` `pos`, and returns `pos != str.len`, with `pos`
+widened back to `size_t`. From 2^31 bytes the `int` wraps (gcc does so;
+C leaves the conversion to the implementation), and C's test, with the
+model's 64-bit `size_t`, is true. The port's `pos as usize != s.len()`
+is true too where `usize` has 64 bits. Where it has 32, the cast back
+undoes the wrap and the test is false. The theorems hold for both
+widths of `usize`, so without the hypothesis this one is false. A real
+Rust slice of bytes cannot have 2^31 bytes where `usize` has 32 bits
+(no allocation passes `isize::MAX`), so the hypothesis leaves out only
+lengths that Aeneas's model allows and a Rust program cannot make. The
+rule adds it where a function keeps a `bstr` argument's length in an
+`int` and tests an `int` for equality with that length
+(`int_length_compared`).
+
+**The cache.** `SEARCH_VERSION` is unchanged. A theorem imports
+`Equiv/Measure.lean` where its script uses `ev_run_store`, or takes as
+a step the theorem of a callee whose script does, and the module's text
+enters only those theorems' cache keys. Here these are `split_ext` and
+`bstr_split_tok`, the two theorems searched. `mp_get_ext`,
+`mp_strip_ext` and `mp_split_proto` have no script of steps (below), so
+their keys did not change. A callee's theorem kept per statement
+changes the file Lean checks, not the key. So `mp_dirname`'s outcome
+came from the cache, from a try with one `bstr0` theorem for both uses.
+A search of it alone (`--only`) with this round's generator fails at
+the same step (738,164 heartbeats, against 731,370 in the cache).
+
+**Open, and why.** The round's other targets:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `misc/` `mp_get_ext`, `mp_strip_ext` | Tier 2, the only tier tried. `mp_get_ext` stops inside the body of `split_ext`, which tier 2 unfolds, at the C side's call of `memrchr` (564K heartbeats, 38 s). `mp_strip_ext` stops before its call, at `Mem.zero`, which clears the length of its local `root = {0}` on the C side (290K heartbeats, 16 s) | `split_ext` is proved now, but its theorem is not offered as a step. The generator offers a callee's theorem only where it takes no more than its arguments (`summary` in `src/equiv/sides.rs`), and `split_ext` reads a static object: the `"."` it passes `bstrspn` (`h_statics`). So the loop tier is not tried. The statement does not fit the calls either. It takes `*root` as a `bstr` that holds a slice (`BstrIn m root s_root`): where there is no extension, the port returns the `root` it was given, so the 16 bytes must hold that slice before the call. `mp_get_ext` passes NULL. `mp_strip_ext` passes its local `root = {0}`, whose start is NULL, which no `Region` holds. And it assumes the path shorter than 2^31 bytes (`h_path_short`), which the callers' statements do not: the rule (`src/equiv/short.rs`) reads only the function's own code. Missing: steps for callee theorems that read static objects (`StaticsReady` kept through the caller's stores), statements of `split_ext` for a `root` that is NULL and for one that holds `(bstr){0}`, the hypothesis given to a function that passes its argument to such a callee, a call step for a pointer to a local of the caller (as `BstrIn.push` is for `bstr_decode_utf8`), and `mp_strip_ext`'s leaf `root.len ? root : path` against `if root.is_empty() { path } else { root }` |
+| `misc/` `mp_dirname` | The loop tier. Its run stops at the first call (`calls_run`): the C side calls `mp_basename(path)` where the port calls `bstr0(path)`, and the next step, `contract_fuel`, fails (738K heartbeats, 73 s) | This round added one fact it lacks: `bstrrchr`'s result is below the length it searched, from the port's count-down `memrchr_loop` (`memrchr_loop_lt`, `bstrrchr_lt`, given as `rrchr_fact` in the files that import `Equiv/Measure.lean`). Still missing, in the order the run meets them ("Status after the C strings round"): a step for the port's `bstr0(path)`, a call that C does not make; `mp_basename`'s theorem on the port's slice of the content; and that `CTail`'s offset `k` is at most the content's length. For that last one, `TailFrom` must say `k <= s.length`: a change to `Equiv/Views.lean`, which every theorem of a view imports |
+| `misc/` `bstr_split` | Tier 2, the only tier tried. It stops at the C side's own loop (`forIn`, 183K heartbeats, 13 s) | Its statement has a `bstr` slot (`rest`), and for such a statement the generator tries only callee steps and the slot loop template (`Equiv/SlotLoop.lean`; `script_of` in `src/equiv/sides.rs`). Neither takes a loop of the function's own. The loop is `bstrspn`'s (count while `strchr(sep, ..)` finds the byte), which the general template proves (`loop_rule`), but no template goes on after such a loop with callee steps: `bstr_cut`, `bstrcspn`, `bstr_cut` stored into `*rest`, and `bstr_splice`, steps that `bstr_split_tok` now has. Missing: that template. The statement takes `rest` non-NULL, so C's `if (rest)` is one branch |
+| `misc/` `mp_split_proto` | Tier 2, the only tier tried. It stops at an `alloca` of the C side (550K heartbeats, 47 s). The search names the static object it reads as the reason ("memory: static tables against Aeneas constants") | Both callees are proved, but `mp_is_url`'s theorem is not offered as a step: it reads a static object (`"://"`), as `split_ext` does. So there is no script of steps, and tier 2 unfolds both callees and their loops. With that step, the call of `bstr_split_tok` remains. Its theorem assumes its string, here `path`, shorter than 2^31 bytes (`h_str_short`), which `mp_split_proto`'s statement does not. Its `tok` is the static `"://"`, against the port's constant. Its slots are `&r`, a local of the caller, and `out_url` (the statement takes `out_url` non-NULL, so `&(bstr){0}` is not met). No call step takes a callee whose `BstrSlot` arguments point to the caller's frame: it needs `BstrSlot` of a new stack block, `ApartAt` of the two slots, `OtherView` of each against `path`, and `OtherBlock` of each against the static string. Then the leaf: where `path` is not a URL, C's `(bstr){0}` against the port's `&path[..0]` (`IsBstrOrNull`) |
+| `stream/` `bstr_getline` | Tier 2, the only tier tried. It stops inside the body of `bstr_splitchar`, which tier 2 unfolds, at the C side's `memchr` (392K heartbeats, 23 s) | It is `bstr_splitchar(str, rest, '\n')`. `misc/` proves `bstr_splitchar` at the loop tier, but `stream/` states no theorem of it (it is defined in `bstr.c`, which only `misc/` selects), so in `stream/` it is a callee given its emitted definition. A step that takes the first selection's theorem would close the call. Two things stand in the way: the generator takes callee theorems only from the statements it writes in the same selection (`summary` in `src/equiv/sides.rs`), and the `stream/` port calls its own copy of the function (`rmpv_stream.rmpv_misc.bstr.bstr_splitchar`, against `misc/`'s `rmpv_misc.bstr.bstr_splitchar`), so the theorem must be stated again over that copy, as the transport tier does for a function both selections state (`transport_script`) |
+| `misc/` `bstr_validate_utf8`, `stream/` `mp_url_unescape_inplace`, `mp_url_unescape` and its callers | Not worked on this round. Their cache keys did not change, and the search took their outcomes from the cache | As in "Status after the loops round" |
+
+**Checked** by the search (`achates equiv --prove`, both selections,
+which elaborates each new proof module and checks its axioms: Lean's
+three only), by `#print axioms` at the end of the two new proof modules
+(`propext`, `Classical.choice`, `Quot.sound`), by `lake build` of every
+module, one at a time, `Equiv.Measure` among them, by unit tests of the
+generator (`src/equiv/prove.rs`: a callee with two statements gets two
+theorems; `src/equiv/views.rs`: `ev_run_store` where a callee's result
+is stored before a callee with a loop, and not otherwise;
+`src/equiv/short.rs`: the hypothesis where an `int` copy of the length
+is tested for equality, and not where it is compared with `>`, not
+tested, or of another `bstr`), by the pilot tests, and by the gates.
+
+## Status after the appends round: 65 of 81 proved
 
 This round, talloc appends and pointer-or-NULL results, adds the steps
 and the leaf of a talloc buffer that grows. `misc/` is at 65 of 81 (64

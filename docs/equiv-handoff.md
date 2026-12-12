@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 65 of 81 generated theorems proved, three of them at the
+State: `misc/` 67 of 81 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -16,18 +16,20 @@ alone ("Status after the views round"), `eat_ws` and
 round"), and `bstr_decode_partial_utf8`, a loop that moves a `bstr`
 through a pointer and returns from inside it, with `bstr_decode_utf8`,
 which takes it as a step on its local copy of a `bstr` and copies the
-copy back ("Status after the loops round"), and `bstr_xappend`, a
-`struct bstr` whose talloc buffer grows ("Status now"). Each open one
-has its blocker in the report: in the tables "Open, and why" of
-"Status now", "Status after the loops round", "Status after the C
+copy back ("Status after the loops round"), `bstr_xappend`, a
+`struct bstr` whose talloc buffer grows ("Status after the appends
+round"), and `split_ext`, which measures a view from the start of its
+argument, with `bstr_split_tok`, which stores into two `bstr`s through
+pointers ("Status now"). Each open one has its blocker in the report:
+in the tables "Open, and why" of "Status now", "Status after the
+appends round", "Status after the loops round", "Status after the C
 strings round", "Status after the views round", "Status after the
 tables round", "Status after the trees round", "Status after the
 pointers round" and "Status after the chain round", for the 7 the
-bstr-pointer round added, in the text of the last, and for the 3 left with
-a talloc buffer that grows, in "Status now" and "Allocation and
-growth". A `bstr`
-result the C
-side may build as `(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
+bstr-pointer round added, in the text of the last, and for the 3 left
+with a talloc buffer that grows, in "Status after the appends round"
+and "Allocation and growth". A `bstr` result the C side may build as
+`(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
 `mp_icy_new`, a struct allocated under a parent and returned by value,
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
@@ -325,6 +327,30 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   break `bstrrchr`'s run, so `Equiv/CStrViews.lean` restates the one
   lemma it needs (`strlen_cnt`) and does not import it. Guard each new
   rule by a check that fails at once where it does not apply.
+- A `by` block inside a term (`(by omega)` as an argument of
+  `refine` or `obtain .. := f ..`), and the last alternative of a
+  `first`, run with error recovery on, as a discharger does: a failure
+  there is logged, the goal is closed with `sorry`, and the step
+  succeeds. `store_under` did so on `bstr_split_tok`'s second store,
+  and the theorem failed only at its end. Run such a step under
+  `Term.withoutErrToSorry <| withoutRecover` (`Equiv/Measure.lean`'s
+  `store_under`), so that it fails where it fails.
+- `simp (disch := assumption)` over a run's context, which holds dozens
+  of `Unchanged` and memory facts, ran for minutes on one goal. Pass a
+  lemma the hypothesis it needs by name (`measure_casts`).
+- A `refine` whose lemma does not fit can be costly in its failure:
+  `BstrIn.store` against memory with two stores spent 1.5M heartbeats
+  in `whnf` unfolding `Array.modify` before it failed. Run alternatives
+  that match on the shape of memory under `with_reducible`.
+- A name in a quotation (`` `(tactic| refine Equiv.BstrIn.store_first ..) ``)
+  is resolved where the macro is defined. If the lemma comes later in
+  the file, `Equiv.BstrIn` resolves and `.store_first` is read as a
+  field of it: "Unknown constant `BstrIn.store_first`". In a scratch
+  file, state the lemmas before the macros.
+- A callee needed with two statements gets two theorems
+  (`<main>.callee_<name>` and `<main>.callee_<name>'`, `hoist` in
+  `src/equiv/prove.rs`); before, the first statement met was kept for
+  both uses.
 
 ## Open
 
@@ -332,25 +358,33 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `Equiv/Views.lean` (`TailFrom`, `Tail`, `TailAt`, `tail_split`,
   `tail_leaf`, `tail_close`), `src/equiv/views.rs` (which callee
   theorems get the relation) and `src/equiv/short.rs` (the hypothesis
-  that the `bstr` is shorter than 2^31 bytes). `split_ext`'s callees
-  prove with it. Next, in the order it pays:
-  - `split_ext`: a call of a callee with a loop (`bstrspn`) after a
-    store into the memory an earlier callee left. `ev_steps` cannot
-    make that store (`store_under` makes a new memory inside the
-    step's subproof), and `call_step` takes no callee with a loop.
-    Its `rfl` unfolds the loop until the budget is spent (317 s in the
-    search). A test for a loop before the `rfl` would fail at once.
-    Both live in `Equiv/LoopTactic.lean`, which every theorem imports,
-    so either change makes the search try both selections again.
-    `call_step` is an `elab`, so a module that only some theorems
-    import cannot change it; `ev_run` is a `macro_rules` and can be
-    extended there, with a store step of its own.
-    Then the fact that `bstrrchr`'s result is below its argument's
-    length (the port's count-down `memrchr_loop`, as `below` does for
-    count-up searches), the C side's `ext.start - 1` and pointer
-    difference from the composed `Tail`, and the root's `BstrIn`.
-  - `mp_get_ext`, `mp_strip_ext`: `split_ext` as a step, with its
-    hypothesis taken from their own.
+  that the `bstr` is shorter than 2^31 bytes). `split_ext` and
+  `bstr_split_tok` are proved with `Equiv/Measure.lean`: the run that
+  stores under the fuel bound (`ev_run_store`), the facts and tests of
+  a measured view, the port's casts of an `int` position, and two
+  `bstr`s stored through pointers (report, "Status now"). Next, in the
+  order it pays:
+  - First, for the three callers below: a callee's theorem that reads
+    a static object is not offered as a step (`summary` in
+    `src/equiv/sides.rs` takes only theorems that need no more than
+    their arguments). `split_ext` reads the `"."` it passes `bstrspn`,
+    and `mp_is_url` reads `"://"`. The step needs `StaticsReady` of the
+    caller's memory at the call, kept through its pushes and stores.
+    And a callee's short hypothesis (`h_path_short`, `h_str_short`)
+    must become the caller's: `src/equiv/short.rs` reads only the
+    function's own code.
+  - `mp_split_proto`: then `bstr_split_tok` as a step, through a call
+    step for a callee whose `BstrSlot` arguments point to the caller's
+    locals (`&r`; `&(bstr){0}` only where `out_url` is NULL, which the
+    statement leaves out), with the static `"://"` as `tok`.
+  - `mp_get_ext`, `mp_strip_ext`: a second statement of `split_ext`,
+    for a `root` that is NULL or holds `(bstr){0}` against an empty
+    slice, then the same kind of call step, and `mp_strip_ext`'s leaf
+    `root.len ? root : path`.
+  - `bstr_split`: its statement has a slot, so only callee steps and
+    the slot loop template are tried. It needs a template for its own
+    counting loop (`bstrspn`'s, `loop_rule`) followed by the steps
+    `bstr_split_tok` has.
 - A pointer into the C string argument, and a loop that moves a cursor
   (report, "Status after the C strings round"):
   `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,
@@ -364,9 +398,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `mp_dirname`: a step for a call the port makes alone (`bstr0(path)`
     before `mp_basename`), then `mp_basename`'s theorem on the port's
     slice of the content, the pointer difference from `CTail`, the fact
-    that `k` is at most the content's length (the same count-down
-    `memrchr_loop` fact `split_ext` needs), and the `bstr` the C side
-    builds in its local.
+    that `k` is at most the content's length (`TailFrom` must say so,
+    in `Equiv/Views.lean`; the count-down `memrchr_loop` fact it rests
+    on is `memrchr_loop_lt` in `Equiv/Measure.lean`), and the `bstr`
+    the C side builds in its local.
   - `stream/`'s `match_proto`: a result relation for a pointer into the
     argument, or NULL, against `Option<usize>`, its leaf (`url + l + 3`),
     and a lemma for `n` bytes of `strncmp` like `Tree.lean`'s
