@@ -1,4 +1,5 @@
 import Equiv.Ring
+import Equiv.RingSteps
 /-!
 # A function that may replace a ring buffer
 
@@ -11,8 +12,9 @@ and imports this module.
 The struct tier's closer here (`rebuffered_frame`, a `struct_close`)
 takes a path on which the function replaced no ring: there the memory
 after is `UnchangedIn` the regions written, which asks more than
-`Rebuffered` (`rebuffered_of_unchangedIn`). A path through
-`ta_alloc_size` and `ta_free` has no step yet.
+`Rebuffered` (`rebuffered_of_unchangedIn`). The steps of a path through
+`ta_alloc_size` and `ta_free` are in `Equiv.RingSteps`; that path has no
+closer yet.
 -/
 
 namespace Equiv

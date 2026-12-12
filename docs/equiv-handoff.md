@@ -20,11 +20,12 @@ copy back ("Status after the loops round"), `bstr_xappend`, a
 `struct bstr` whose talloc buffer grows ("Status after the appends
 round"), `split_ext`, which measures a view from the start of its
 argument, with `bstr_split_tok`, which stores into two `bstr`s through
-pointers ("Status after the split round"), and `node_map_get` and
+pointers ("Status after the splits round"), and `node_map_get` and
 `node_map_bget`, lookups in a tree's keyed list that give a node or
 NULL against the port's `Option` ("Status now"). Each open one has its
 blocker in the report: in the tables "Open, and why" of "Status now",
-"Status after the split round", "Status after the appends round",
+"Status after the read and seek round", "Status after the splits
+round", "Status after the appends round",
 "Status after the loops round", "Status after the C strings round",
 "Status after the views round", "Status after the tables round",
 "Status after the trees round", "Status after the pointers round" and
@@ -45,10 +46,12 @@ related as a ring (`RingField`; report, "Status after the ring
 round"). With that, the statements of `stream_resize_buffer`,
 `stream_drop_buffers` and
 `stream_rebase_position` hold on every case `ring_frame_check.c` runs,
-but the struct tier does not close them yet. 19 of the 34 open
-ones are still false as stated: the backends' `fill_buffer` and the
-world's `read` take a buffer of defined bytes, the wrapping backends'
-inner streams have no relation, and their `s_close` frees a stream.
+but the struct tier does not close them yet (where each stops,
+"Status after the read and seek round"). 18 of the 34 open ones are
+still false as stated: the backends' `fill_buffer` and the world's
+`read` take a buffer of defined bytes, the port takes the ring out of
+the stream while a backend fills it, the wrapping backends' inner
+streams have no relation, and their `s_close` frees a stream.
 Most of the others need a step no tier has yet: a loop at the
 struct or the allocation tier, or facts carried across a call of the
 outside world that writes the caller's memory; the C model cannot run
@@ -306,11 +309,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   run for its dispatchers. The committed outputs must be that second
   run's: the pilot test writes every statement again from the committed
   `tiers.json`, and fails on a dispatcher written from another.
-- A Lean run that is stopped (here by the 3 GB memory watchdog) leaves its
-  theorem out of `tiers.json`, as a stopped run says nothing about it.
-  The pilot test then finds no entry for that theorem and fails, so every
-  theorem has to end under the cap. `stream_concat.c`'s `fill_buffer`
-  passed it while it took its callees' theorems.
+- A Lean run that is stopped (here by the 3 GB memory watchdog) says
+  nothing about its theorem. Its entry stays in `tiers.json`, so that the
+  pilot test can write the outputs again, but no search takes it as the
+  outcome (`Entry::stopped`): each search runs that theorem again.
 - Every attempt imports the modules of `LIBRARY` (`src/equiv/project.rs`)
   and the ones its theorem needs (`Equiv.Host`, `Equiv.Dispatch`,
   `Equiv.Locals`). A lemma stated in two of them stops every attempt that
@@ -330,6 +332,33 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   break `bstrrchr`'s run, so `Equiv/CStrViews.lean` restates the one
   lemma it needs (`strlen_cnt`) and does not import it. Guard each new
   rule by a check that fails at once where it does not apply.
+- Every attempt imports `Equiv/Struct.lean`, so a change to it makes the
+  search try all 81 `misc/` and 75 `stream/` theorems again (about 1 h
+  and 2 h at `--jobs 1` on this machine). Put a step only some theorems
+  need in a module only they import, as `Equiv/RingSteps.lean` is, and
+  add that module to their keys (`Sides::add_module`): a theorem's key
+  holds the text of each module added for it, not the modules those
+  import.
+- `simp` with a tactic discharger (`disch := wr_disch`), and the `simp`
+  inside Lean's `split`, drop `simp`'s cache at each binder of the C
+  side, which is one long chain of binders. The struct tier's
+  `cached_simp` and `cached_split` (`Equiv/CachedSimp.lean`) keep it.
+  Use them for a new step of that shape. The cache has no bound: on
+  `ring_copy` and `stream_concat.c`'s `fill_buffer` the try passes 3 GB
+  (143 s, 299 s) and the watchdog stops it. A stopped try's cache entry
+  is kept but never taken (`Entry::stopped`), so every search runs both
+  again.
+- `macro_rules` for a tactic are tried newest first, and an older rule
+  only where the newer ones fail. `Equiv/RingSteps.lean`'s rule for
+  `split_refute` never fails (its last case is `skip`), so in a theorem
+  that imports it the struct tier's own closer, `bv_close` on every
+  fact, is not tried at a split.
+- `Equiv.lean` does not import the stream port's translation
+  (`StreamRec`), so `Equiv.Host`, which does, is a root of its own
+  (`lakefile.toml`). `Equiv.lean` imports `Equiv.Rebuffer`, so no module
+  `Equiv.Rebuffer` imports may import `Equiv.Host`. That is why the
+  literal premises of a world's call are proved in `Equiv.Host` itself
+  (`premiseAt?`), not in `Equiv/RingSteps.lean`.
 - A `by` block inside a term (`(by omega)` as an argument of
   `refine` or `obtain .. := f ..`), and the last alternative of a
   `first`, run with error recovery on, as a discharger does: a failure
@@ -387,7 +416,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `bstr_split_tok` are proved with `Equiv/Measure.lean`: the run that
   stores under the fuel bound (`ev_run_store`), the facts and tests of
   a measured view, the port's casts of an `int` position, and two
-  `bstr`s stored through pointers (report, "Status after the split
+  `bstr`s stored through pointers (report, "Status after the splits
   round"). Next, in the order it pays:
   - First, for the three callers below: a callee's theorem that reads
     a static object is not offered as a step (`summary` in
@@ -442,10 +471,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the result is not negative (`src/equiv/bstrref.rs`). Next, in the
   order it pays:
   - `bstr_validate_utf8`: its step `bstr_decode_utf8(s, &s)` has a
-    theorem now (the slot loop, report "Status after the loops round"). It needs a loop
-    template whose state is its local `s` in memory, which the step
-    writes through `&s`, and which runs a second loop (over the bytes
-    after a cut) on its way out.
+    theorem now (the slot loop, report "Status after the loops round").
+    It needs a loop template whose state is its local `s` in memory,
+    which the step writes through `&s`, and which runs a second loop
+    (over the bytes after a cut) on its way out.
   - `stream/`'s `mp_url_unescape_inplace`: a loop template for a C
     string rewritten in place (`o` writes behind `i`, which reads). The
     store into the caller's string, the port's `Slice.update` and the
@@ -496,9 +525,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     What is left:
     - `match_proto`: `mp_is_url`, as `misc/` emits it, reads misc's
       `"://"` at block 142, which holds another string in `stream/`'s
-      memory, so the linker refuses it. Give `stream/` its own `mp_is_url` (in the
-      selection or the emitter), or give the binder a contract that a
-      program under `docs/research/` checks. Then a result kind
+      memory, so the linker refuses it. Give `stream/` its own
+      `mp_is_url` (in the selection or the emitter), or give the binder
+      a contract that a program under `docs/research/` checks. Then a result kind
       `OrNull IsNull (MovedBy url)`, a step for `strncmp` over `n` bytes,
       and a hypothesis that `url` is shorter than 2^31 bytes.
       `normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`
@@ -589,21 +618,23 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the writes.
 - `priv`: related per backend (`Backend_<file>`, `Rel_priv_<file>`);
   `bs_get_size` and `stream_concat.c`'s `get_size` are proved with it.
-- `ring_copy` is open. In the search it ends with goals left at 3.95M
-  heartbeats (195 s). The loop's first `simp` passes `simp`'s cap of
-  100,000 steps on its goal and fails, so the C side never reads a
-  member: the loop splits the port's checks instead, and each of the six
-  goals left starts at the read of `s->buf_start`. Putting `rust_canon`
-  back in the loop does not change that. With every join point kept as
-  `JP` (the rule before the ones that do not branch were copied), or with
-  `(config := { maxSteps := 1000000 })` on that `simp`, the same `simp`
-  takes the members' reads, and the run then grows past 2.9 GB (killed
-  after 130 s with the cap raised). Once the C side steps, its join
-  points are taken up once each, and `write_bounds` closes the bounds of
-  both copies in under 50K heartbeats each (1.76M and 4.8M before). A run
-  with marks between the steps (every join point kept and `rust_canon` in
-  the loop; a scratch copy of the tier, not committed) reaches the port's
-  first check at 1.74M heartbeats and shows where the rest goes:
+- `ring_copy` is open. With `simp`'s cache kept, its try passes 3 GB after
+  143 s and the watchdog stops it ("Traps met"); before, it ended with
+  goals left at 3.95M heartbeats (195 s). The loop's first `simp` passes
+  `simp`'s cap of 100,000 steps on its goal and fails, so the C side never
+  reads a member: the loop splits the port's checks instead, and each of
+  the six goals left starts at the read of `s->buf_start`. Putting
+  `rust_canon` back in the loop does not change that. With every join
+  point kept as `JP` (the rule before the ones that do not branch were
+  copied), or with `(config := { maxSteps := 1000000 })` on that `simp`,
+  the same `simp` takes the members' reads, and the run then grows past
+  2.9 GB (killed after 130 s with the cap raised). Once the C side steps,
+  its join points are taken up once each, and `write_bounds` closes the
+  bounds of both copies in under 50K heartbeats each (1.76M and 4.8M
+  before). A run with marks between the steps (every join point kept and
+  `rust_canon` in the loop; a scratch copy of the tier, not committed)
+  reaches the port's first check at 1.74M heartbeats and shows where the
+  rest goes:
   - The `simp` after the second `memcpy`'s `mem_if` takes 316K.
   - Each `split` of a port check (`uaddOverflow`, the range checks of
     `index_mut`, the length check of `copy_from_slice`) tries to refute
@@ -619,37 +650,43 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `BitVec.signExtend` 2,424 times). The next refutation passed 2.9 GB
     at 2.97M heartbeats, before the second copy and before `region_copy`
     meets the two copies.
-- The ring (report, "Status after the ring round"): `RingField` and `RingAt`
-  (`equiv/Equiv/Ring.lean`, written by `src/equiv/ring.rs`) relate
-  `stream.buffer`, and `Rebuffered` (also in `Ring.lean`, written by
+- The ring (report, "Status after the ring round" and "Status after
+  the read and seek round"):
+  `RingField` and `RingAt` (`equiv/Equiv/Ring.lean`, written by
+  `src/equiv/ring.rs`) relate `stream.buffer`, and `Rebuffered` (also in `Ring.lean`, written by
   `src/equiv/rebuffer.rs`, closed by `equiv/Equiv/Rebuffer.lean`) is
   the frame of a call that reaches `stream_resize_buffer`.
-  `docs/research/struct-check/ring_frame_check.c` checks both against
-  mpv's C. Next, in the order it pays:
-  - `stream_drop_buffers`, then `stream_rebase_position`: at the first
-    C step (`stream_tell`'s overflow check), both the struct tier's main
-    `simp` and `split_c` (Lean's `split`) pass `simp`'s cap of 100,000
-    steps. With its discharger `wr_disch` the main `simp` passes even a
-    cap of 3,000,000 steps (133 s); without the discharger it ends
-    within 200,000 steps (21 s). Past it they need steps for
-    `ta_alloc_size` and `ta_free` at the struct tier
-    (`equiv/Equiv/Alloc.lean` has their lemmas), the bound on the
-    rounded size (`mp_log2`), `RingAt` of the new ring, and a closer of
-    `Rebuffered` for a path that replaced the ring (`rebuffered_frame`
-    takes only a path that did not).
-  - `stream_resize_buffer` runs out of its 4M heartbeats. Given 12M, the
-    tier ends at 4.57M with six goals: the path where the first two
-    `mp_assert`s hold, at the read of `requested_buffer_size`, and five
-    where one fails, which need a step for `__assert_fail` (its model
-    reads three static C strings) and, in one, a closer of two contrary
-    conditions. It also copies with `ring_copy` (above).
-  - The read family (`stream_read_more` and the 9 that reach it):
-    `names` for `s->cancel` (`Rel_stream` leaves `cancel` out),
-    `Backends_stream_fill_buffer` where a callee calls through
-    `fill_buffer` (`src/equiv/sides/pointers.rs`, `require_backends`),
-    a `fill_buffer` contract and template on writable bytes that relate
-    only the bytes read, and a bound of 512 MiB on the ring's length in
-    `RingAt`. `stream_seek_unbuffered` needs only the first.
+  `equiv/Equiv/RingSteps.lean` steps the talloc calls of a path that
+  replaces the ring. `docs/research/struct-check/ring_frame_check.c`
+  checks the relation and the frame against mpv's C. Next, in the order
+  it pays:
+  - `stream_drop_buffers`, then `stream_rebase_position`: with `simp`'s
+    cache kept, the struct tier gets past `stream_tell`'s check, then
+    runs out of heartbeats on the splits of `stream_resize_buffer`'s
+    checks and the port's. `bv_close` on a branch it does not refute
+    costs up to 550,000 heartbeats, even on the near facts alone
+    (`clear_far`); given 8M, no path reaches `ta_alloc_size`. A
+    refutation with a heartbeat budget of its own pays first. Then the
+    bound on the rounded size (a lemma of `mp_round_next_power_of_2`'s
+    C model from `Nat.log2_self_le`), `RingAt` of the new ring after
+    `ring_copy` (itself open, above), and a closer of `Rebuffered` for a
+    path that replaced the ring (`rebuffered_frame` takes only a path
+    that did not).
+  - `stream_resize_buffer`: the same closer cost. Given 12M alone
+    (1,023 s, 2.81 GB), it splits 53 times, `split_refute` takes 10.75M
+    of the 12M (`bv_close` refutes nothing on 75 of 104 branches, and
+    spends up to 911K heartbeats on one), and no talloc step applies.
+    The paths where an `mp_assert` fails need a step for `__assert_fail`
+    (its model reads three static C strings: `Region.of_block` and
+    `Equiv.Loop.run_cstr`).
+  - The read family (`stream_read_more` and the 9 that reach it) is
+    false for two reasons left (report, "Status after the read and seek
+    round", reasons 3 and 8):
+    the world's `read` and each backend's `fill_buffer` need a contract
+    and template on writable bytes that relate only the bytes read, and
+    each backend's `fill_buffer` a form for a stream whose ring the port
+    has taken out (`core::mem::replace`). `stream_seek_unbuffered` is no
+    longer known to be false; it calls `stream_drop_buffers` (above).
   - The wrapping backends' `seek`, `fill_buffer` and `s_close`: a
     relation of the inner streams beyond the chain's `get_size`, a frame
     that names an inner stream's ring as one the call may replace, and,

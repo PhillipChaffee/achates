@@ -2,7 +2,8 @@
 //! search found, under a key that hashes everything the result depends
 //! on. An entry whose key differs from the theorem's key now is stale and
 //! the theorem is searched again; its time still serves as the cost
-//! estimate that orders the queue.
+//! estimate that orders the queue. So is an entry whose last try's Lean
+//! process stopped without a report ([`Entry::stopped`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -51,10 +52,30 @@ pub(crate) struct Entry {
     pub(crate) axioms: Option<String>,
 }
 
+/// How a try's result starts when its Lean process stopped without a
+/// report (killed, out of memory).
+pub(crate) const STOPPED: &str = "stopped: ";
+
 impl Entry {
     /// Wall time of its tries, the cost estimate for the next search.
     pub(crate) fn seconds(&self) -> f64 {
         self.tries.iter().map(|t| t.seconds).sum()
+    }
+
+    /// Whether its last try's Lean process stopped without a report. That
+    /// says nothing about the theorem: the entry is kept, so that the
+    /// outputs can be written from the cache again, but it is never taken
+    /// as the theorem's outcome, so the next search runs it again.
+    pub(crate) fn stopped(&self) -> bool {
+        self.tries
+            .last()
+            .is_some_and(|t| t.result.starts_with(STOPPED))
+    }
+
+    /// Whether it is the outcome of a theorem whose key is `key` now: the
+    /// key is the same and its last try did not stop.
+    pub(crate) fn holds_for(&self, key: &str) -> bool {
+        self.key == key && !self.stopped()
     }
 }
 
@@ -467,5 +488,37 @@ mod tests {
         assert_eq!(load(&path), Cache::default());
         std::fs::remove_dir_all(&dir)?;
         Ok(())
+    }
+
+    #[test]
+    fn an_entry_whose_lean_stopped_is_never_the_outcome() {
+        let entry = |result: &str| Entry {
+            key: "k".into(),
+            proved: None,
+            reason: Some("budget".into()),
+            tries: vec![TryRecord {
+                tier: 9,
+                budget: 4_000_000,
+                heartbeats: None,
+                seconds: 147.7,
+                result: result.into(),
+                first_error: None,
+            }],
+            axioms: None,
+        };
+        let open = entry("unsolved goals");
+        assert!(!open.stopped());
+        assert!(open.holds_for("k"));
+        assert!(!open.holds_for("other"));
+        let stopped = entry(&format!(
+            "{STOPPED}lean exited with exit status: 137 and no report: "
+        ));
+        assert!(stopped.stopped());
+        assert!(!stopped.holds_for("k"));
+        // Only the last try counts: one that stopped and was then run
+        // again to its end is an outcome.
+        let mut again = stopped;
+        again.tries.push(open.tries[0].clone());
+        assert!(again.holds_for("k"));
     }
 }

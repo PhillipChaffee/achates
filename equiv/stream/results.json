@@ -26,7 +26,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63103,
-        "seconds": 7.3,
+        "seconds": 7.9,
         "result": "proved"
       }
     ],
@@ -138,7 +138,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 3465,
-        "seconds": 3.2,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -166,8 +166,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 55490,
-        "seconds": 7.1,
+        "heartbeats": 48701,
+        "seconds": 6.5,
         "result": "proved"
       }
     ],
@@ -212,8 +212,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 5749,
-        "seconds": 3.2,
+        "heartbeats": 5735,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
@@ -342,7 +342,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.4,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
@@ -370,7 +370,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.6,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -434,7 +434,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 391643,
-        "seconds": 22.5,
+        "seconds": 24.3,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -467,7 +467,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 3.0,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -501,7 +501,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14773,
-        "seconds": 3.7,
+        "seconds": 3.8,
         "result": "proved"
       }
     ],
@@ -560,7 +560,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37231,
-        "seconds": 5.8,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -588,7 +588,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4975,
-        "seconds": 3.1,
+        "seconds": 3.0,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -621,7 +621,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 5660,
-        "seconds": 2.6,
+        "seconds": 2.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -688,7 +688,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174423,
-        "seconds": 15.0,
+        "seconds": 17.1,
         "result": "proved"
       }
     ],
@@ -713,18 +713,18 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isTrue.isTrue\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_dst : Aeneas.Std.Slice Aeneas.Std.U8\nlen pos : Achates.I32\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\nleft✝⁴³ : 0 ≤ Achates.SInt.toInt len\nright✝⁴⁴ : Achates.SInt.toInt len ≤ ↑s_dst.length\nw✝⁵ : Achates.Ptr\n",
+    "open_reason": "lean exited with exit status: 137 and no report: ",
+    "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3962452,
-        "seconds": 277.9,
-        "result": "unsolved goals"
+        "heartbeats": null,
+        "seconds": 143.4,
+        "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_resize_buffer",
@@ -759,8 +759,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4003514,
-        "seconds": 247.5,
+        "heartbeats": 4010533,
+        "seconds": 307.1,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -868,7 +868,10 @@
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buf` are apart, as Rust's borrow rules make them",
       "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`len` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -904,8 +907,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6007457,
-        "seconds": 507.4,
+        "heartbeats": 7562009,
+        "seconds": 582.9,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -921,6 +924,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`forward` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -955,13 +963,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nforward : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_forward_ask : ↑(i32 forward) ≤ ringBound\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\n",
+    "first_error": "unsolved goals\ncase isTrue.isFalse.isFalse.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nforward : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_forward_ask : ↑(i32 forward) ≤ ringBound\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1926379,
-        "seconds": 166.8,
+        "heartbeats": 6400232,
+        "seconds": 484.9,
         "result": "unsolved goals"
       }
     ],
@@ -980,6 +988,11 @@
       "`buf_size` is at least 0 and at most the length of `s_buf`: the C side may use that many bytes at `buf`",
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buf` are apart, as Rust's borrow rules make them",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`buf_size` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1013,15 +1026,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isTrue.isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nbuf_size : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_buf_size_ask : ↑(i32 buf_size) ≤ ringBound\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2587178,
-        "seconds": 232.9,
-        "result": "unsolved goals"
+        "heartbeats": 7560625,
+        "seconds": 529.4,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": true
@@ -1036,6 +1049,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1069,13 +1087,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue.isTrue.isFalse.isTrue.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1163946,
-        "seconds": 116.4,
+        "heartbeats": 6743977,
+        "seconds": 532.5,
         "result": "unsolved goals"
       }
     ],
@@ -1094,6 +1112,11 @@
       "`total` is at least 0 and at most the length of `s_mem`: the C side may use that many bytes at `mem`",
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `mem` are apart, as Rust's borrow rules make them",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`total` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1128,13 +1151,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_mem : Aeneas.Std.Slice Aeneas.Std.U8\ntotal : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_total_ask : ↑(i32 total) ≤ ringBound\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\n",
+    "first_error": "unsolved goals\ncase isFalse.isTrue.isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_mem : Aeneas.Std.Slice Aeneas.Std.U8\ntotal : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1306803,
-        "seconds": 110.6,
+        "heartbeats": 4893370,
+        "seconds": 385.4,
         "result": "unsolved goals"
       }
     ],
@@ -1150,6 +1173,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`forward_size` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1184,13 +1212,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nforward_size : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_forward_size_ask : ↑(i32 forward_size) ≤ ringBound\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
+    "first_error": "unsolved goals\ncase isFalse.isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nforward_size : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_forward_size_ask : ↑(i32 forward_size) ≤ ringBound\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1111764,
-        "seconds": 93.3,
+        "heartbeats": 5118343,
+        "seconds": 410.9,
         "result": "unsolved goals"
       }
     ],
@@ -1209,6 +1237,11 @@
       "`buf_size` is at least 0 and at most the length of `s_buf`: the C side may use that many bytes at `buf`",
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buf` are apart, as Rust's borrow rules make them",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`buf_size` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1243,13 +1276,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nbuf_size : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_buf_size_ask : ↑(i32 buf_size) ≤ ringBound\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\n",
+    "first_error": "unsolved goals\ncase isFalse.isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buf : Aeneas.Std.Slice Aeneas.Std.U8\nbuf_size : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1201864,
-        "seconds": 99.6,
+        "heartbeats": 4684630,
+        "seconds": 383.0,
         "result": "unsolved goals"
       }
     ],
@@ -1269,7 +1302,10 @@
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buf` are apart, as Rust's borrow rules make them",
       "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`len` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1304,8 +1340,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3916469,
-        "seconds": 293.6,
+        "heartbeats": 4687300,
+        "seconds": 414.5,
         "result": "unsolved goals"
       }
     ],
@@ -1321,6 +1357,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1353,15 +1394,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nlen : Achates.I64\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\ninst✝¹⁰ : Stream.Ext.fstat\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1120384,
-        "seconds": 91.9,
-        "result": "unsolved goals"
+        "heartbeats": 7559607,
+        "seconds": 548.6,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": true
@@ -1391,15 +1432,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝ : Stream.Ext.mp_msg\ncontract_mp_msg : Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 876453,
-        "seconds": 72.9,
-        "result": "unsolved goals"
+        "heartbeats": 4013955,
+        "seconds": 348.2,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": true
@@ -1429,15 +1470,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝ : Stream.Ext.mp_msg\ncontract_mp_msg : Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 877674,
-        "seconds": 72.8,
-        "result": "unsolved goals"
+        "heartbeats": 4011889,
+        "seconds": 318.6,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": true
@@ -1452,7 +1493,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1487,15 +1532,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝¹⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3453486,
-        "seconds": 171.3,
-        "result": "unsolved goals"
+        "heartbeats": 7561589,
+        "seconds": 579.5,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": true
@@ -1510,7 +1555,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1560,15 +1609,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 320471,
-        "seconds": 40.7,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+        "heartbeats": 7860398,
+        "seconds": 445.1,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": true
@@ -1583,6 +1632,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1638,8 +1692,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 135520,
-        "seconds": 22.7,
+        "heartbeats": 3707684,
+        "seconds": 307.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1697,8 +1751,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3615485,
-        "seconds": 293.8,
+        "heartbeats": 3137895,
+        "seconds": 294.3,
         "result": "proved"
       }
     ],
@@ -1734,6 +1788,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1790,8 +1849,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 132406,
-        "seconds": 22.1,
+        "heartbeats": 3704285,
+        "seconds": 303.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1950,7 +2009,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.2,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -1981,7 +2040,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.4,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -2008,8 +2067,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 18847,
-        "seconds": 4.7,
+        "heartbeats": 18557,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -2082,6 +2141,11 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -2132,14 +2196,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\n",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1613954,
-        "seconds": 150.2,
-        "result": "unsolved goals"
+        "heartbeats": 3745018,
+        "seconds": 323.8,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
     "cached": true
@@ -2153,6 +2217,7 @@
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
       "`s` and each `struct stream` it wraps (the inner one of a backend of `stream_slice.c` or `stream_aes_ctr.c`) are as `Equiv.StreamGen.Chain_stream_get_size` says: one that wraps none runs on its own backend, and each inner one, its struct and what its members point to share no byte with the outer one, what that one's members point to, or the backend's own record; the call may write the bytes of each of them (`rs`)",
       "the function `get_size` of `s` is `stream_aes_ctr.c`'s"
     ],
@@ -2179,8 +2244,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3777314,
-        "seconds": 330.6,
+        "heartbeats": 3297672,
+        "seconds": 319.6,
         "result": "proved"
       }
     ],
@@ -2194,7 +2259,8 @@
     "shape": "struct pointer arguments and the outside world, no result, struct given back",
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
-      "what the members of `s` point to lies outside its bytes"
+      "what the members of `s` point to lies outside its bytes",
+      "the function `close` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_close` says, and for no client's callback"
     ],
     "assumptions": [
       "talloc-model"
@@ -2215,13 +2281,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\ninst✝¹ : Stream.Ext.avio_close\n",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 306237,
-        "seconds": 35.6,
+        "heartbeats": 750971,
+        "seconds": 81.0,
         "result": "unsolved goals"
       }
     ],
@@ -2329,8 +2395,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 249943,
-        "seconds": 24.5,
+        "heartbeats": 245296,
+        "seconds": 25.1,
         "result": "proved"
       }
     ],
@@ -2361,8 +2427,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 320626,
-        "seconds": 32.8,
+        "heartbeats": 310638,
+        "seconds": 33.8,
         "result": "unsolved goals"
       }
     ],
@@ -2390,8 +2456,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 322765,
-        "seconds": 32.5,
+        "heartbeats": 314165,
+        "seconds": 32.4,
         "result": "unsolved goals"
       }
     ],
@@ -2419,8 +2485,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 462559,
-        "seconds": 41.4,
+        "heartbeats": 435436,
+        "seconds": 40.2,
         "result": "unsolved goals"
       }
     ],
@@ -2478,8 +2544,82 @@
       "`len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`len` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
+    ],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state",
+      "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
+      "`seek` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_seek`) agrees with `rmpv_stream.stream_aes_ctr.seek` as its own theorem would state",
+      "`fill_buffer` (stream_concat.c) (`contract_Stream_Stream_concat_c_fill_buffer`) agrees with `rmpv_stream.stream_concat.fill_buffer` as its own theorem would state",
+      "`seek` (stream_concat.c) (`contract_Stream_Stream_concat_c_seek`) agrees with `rmpv_stream.stream_concat.seek` as its own theorem would state",
+      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
+      "`mp_cancel_get_fd` (the outside world, `contract_mp_cancel_get_fd`, `Equiv.Host.cancelGetFd`) returns the descriptor the world's `mp_cancel_get_fd` returns for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
+      "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
+      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
+      "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
+      "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state",
+      "`seek` (stream_slice.c) (`contract_Stream_Stream_slice_c_seek`) agrees with `rmpv_stream.stream_slice.seek` as its own theorem would state",
+      "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
+    ],
+    "linked": [
+      "Stream.Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream.Stream_cb_c.get_size",
+      "Stream.Stream.Stream_cb_c.seek",
+      "Stream.Stream.Stream_concat_c.get_size",
+      "Stream.Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream.Stream_file_c.get_size",
+      "Stream.Stream.Stream_file_c.seek",
+      "Stream.Stream.Stream_file_c.write_buffer",
+      "Stream.Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream.Stream_lavf_c.get_size",
+      "Stream.Stream.Stream_lavf_c.seek",
+      "Misc.Common.Common_c.mp_round_next_power_of_2"
+    ],
+    "proved": null,
+    "open_reason": "lean exited with exit status: 137 and no report: ",
+    "first_error": "",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 1880738,
+        "seconds": 298.8,
+        "result": "stopped: lean exited with exit status: 137 and no report: "
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "seek",
+    "file": "../.mpv/stream/stream_concat.c",
+    "rust": "rmpv_stream.stream_concat.seek",
+    "status": "generated",
+    "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says",
+      "what the members of `s` point to lies outside its bytes",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -2534,81 +2674,9 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 208968,
-        "seconds": 33.0,
+        "heartbeats": 3736031,
+        "seconds": 322.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
-      }
-    ],
-    "cached": true
-  },
-  {
-    "c": "seek",
-    "file": "../.mpv/stream/stream_concat.c",
-    "rust": "rmpv_stream.stream_concat.seek",
-    "status": "generated",
-    "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says",
-      "what the members of `s` point to lies outside its bytes",
-      "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
-    ],
-    "assumptions": [
-      "alloc-succeeds",
-      "talloc-model"
-    ],
-    "adjacency": false,
-    "rust_axioms": [],
-    "contracts": [
-      "`fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state",
-      "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
-      "`seek` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_seek`) agrees with `rmpv_stream.stream_aes_ctr.seek` as its own theorem would state",
-      "`fill_buffer` (stream_concat.c) (`contract_Stream_Stream_concat_c_fill_buffer`) agrees with `rmpv_stream.stream_concat.fill_buffer` as its own theorem would state",
-      "`seek` (stream_concat.c) (`contract_Stream_Stream_concat_c_seek`) agrees with `rmpv_stream.stream_concat.seek` as its own theorem would state",
-      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
-      "`mp_cancel_get_fd` (the outside world, `contract_mp_cancel_get_fd`, `Equiv.Host.cancelGetFd`) returns the descriptor the world's `mp_cancel_get_fd` returns for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
-      "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
-      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
-      "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
-      "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
-      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
-      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
-      "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
-      "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
-      "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
-      "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state",
-      "`seek` (stream_slice.c) (`contract_Stream_Stream_slice_c_seek`) agrees with `rmpv_stream.stream_slice.seek` as its own theorem would state",
-      "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
-    ],
-    "linked": [
-      "Stream.Stream.Stream_bstr_c.bs_fill_buffer",
-      "Stream.Stream.Stream_bstr_c.bs_get_size",
-      "Stream.Stream.Stream_bstr_c.bs_seek",
-      "Stream.Stream.Stream_cb_c.fill_buffer",
-      "Stream.Stream.Stream_cb_c.get_size",
-      "Stream.Stream.Stream_cb_c.seek",
-      "Stream.Stream.Stream_concat_c.get_size",
-      "Stream.Stream.Stream_file_c.fill_buffer",
-      "Stream.Stream.Stream_file_c.get_size",
-      "Stream.Stream.Stream_file_c.seek",
-      "Stream.Stream.Stream_file_c.write_buffer",
-      "Stream.Stream.Stream_lavf_c.fill_buffer",
-      "Stream.Stream.Stream_lavf_c.get_size",
-      "Stream.Stream.Stream_lavf_c.seek",
-      "Misc.Common.Common_c.mp_round_next_power_of_2"
-    ],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\n",
-    "tries": [
-      {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 1661994,
-        "seconds": 162.4,
-        "result": "unsolved goals"
       }
     ],
     "cached": true
@@ -2635,8 +2703,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 36842,
-        "seconds": 6.3,
+        "heartbeats": 36843,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
@@ -2671,13 +2739,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\ninst✝¹ : Stream.Ext.avio_close\n",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 365149,
-        "seconds": 40.7,
+        "heartbeats": 1196936,
+        "seconds": 110.5,
         "result": "unsolved goals"
       }
     ],
@@ -2703,7 +2771,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 107292,
-        "seconds": 9.8,
+        "seconds": 11.2,
         "result": "proved"
       }
     ],
@@ -2775,8 +2843,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 249739,
-        "seconds": 25.7,
+        "heartbeats": 245174,
+        "seconds": 26.6,
         "result": "proved"
       }
     ],
@@ -2806,8 +2874,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1564685,
-        "seconds": 116.0,
+        "heartbeats": 1370876,
+        "seconds": 104.4,
         "result": "proved"
       }
     ],
@@ -2825,7 +2893,8 @@
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`max_len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
       "what the members of `s` point to lies outside its bytes",
-      "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them"
+      "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2840,15 +2909,15 @@
     ],
     "linked": [],
     "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nmax_len : Achates.I32\ninst✝⁵ : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1252830,
-        "seconds": 103.3,
-        "result": "unsolved goals"
+        "heartbeats": 4005386,
+        "seconds": 236.1,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": true
@@ -2880,8 +2949,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 43394,
-        "seconds": 7.6,
+        "heartbeats": 42115,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -2911,8 +2980,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 60523,
-        "seconds": 8.3,
+        "heartbeats": 57349,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
@@ -2942,8 +3011,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 62066,
-        "seconds": 8.9,
+        "heartbeats": 56742,
+        "seconds": 8.6,
         "result": "proved"
       }
     ],
@@ -2982,7 +3051,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52496,
-        "seconds": 7.7,
+        "seconds": 8.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3021,7 +3090,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52799,
-        "seconds": 7.6,
+        "seconds": 8.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3049,7 +3118,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 42394,
-        "seconds": 6.1,
+        "seconds": 6.2,
         "result": "unsolved goals"
       }
     ],
@@ -3105,8 +3174,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4022355,
-        "seconds": 309.6,
+        "heartbeats": 4023179,
+        "seconds": 337.3,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -3154,8 +3223,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 65086,
-        "seconds": 8.6,
+        "heartbeats": 58949,
+        "seconds": 8.1,
         "result": "proved"
       }
     ],
@@ -3185,8 +3254,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 41717,
-        "seconds": 7.6,
+        "heartbeats": 39113,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -3216,8 +3285,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 43838,
-        "seconds": 7.6,
+        "heartbeats": 41108,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -3361,7 +3430,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52797,
-        "seconds": 7.4,
+        "seconds": 8.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3436,7 +3505,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 2.2,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -3467,7 +3536,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.2,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -3562,7 +3631,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52104,
-        "seconds": 6.6,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -3591,8 +3660,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 249376,
-        "seconds": 25.3,
+        "heartbeats": 244916,
+        "seconds": 26.1,
         "result": "proved"
       }
     ],
@@ -3621,8 +3690,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 249758,
-        "seconds": 26.3,
+        "heartbeats": 245176,
+        "seconds": 24.6,
         "result": "proved"
       }
     ],
@@ -3650,8 +3719,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 30670,
-        "seconds": 6.1,
+        "heartbeats": 30671,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
@@ -3670,6 +3739,7 @@
       "`len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`len` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -3704,14 +3774,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nlen : Achates.I32\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\nh_len_ask : ↑(i32 len) ≤ ringBound\n",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2510542,
-        "seconds": 220.4,
-        "result": "unsolved goals"
+        "heartbeats": 3621540,
+        "seconds": 299.9,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
     "cached": true
@@ -3726,6 +3796,7 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says",
       "what the members of `s` point to lies outside its bytes",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -3776,14 +3847,14 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝²⁰ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹⁹ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝¹⁸ : Stream.Ext.Stream_Stream_aes_ctr_c_seek\n",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1720583,
-        "seconds": 151.1,
-        "result": "unsolved goals"
+        "heartbeats": 3729691,
+        "seconds": 303.1,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
     "cached": true
@@ -3823,8 +3894,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 4279201,
-        "seconds": 368.2,
+        "heartbeats": 3649209,
+        "seconds": 372.6,
         "result": "proved"
       }
     ],
@@ -3859,13 +3930,13 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\ninst✝¹ : Stream.Ext.avio_close\n",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 308190,
-        "seconds": 35.3,
+        "heartbeats": 767420,
+        "seconds": 81.6,
         "result": "unsolved goals"
       }
     ],
@@ -3940,8 +4011,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1911052,
-        "seconds": 149.5,
+        "heartbeats": 1701878,
+        "seconds": 192.4,
         "result": "proved"
       }
     ],
@@ -3969,8 +4040,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 30695,
-        "seconds": 5.8,
+        "heartbeats": 30697,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
@@ -3998,8 +4069,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 37305,
-        "seconds": 6.4,
+        "heartbeats": 37306,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],

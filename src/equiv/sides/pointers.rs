@@ -6,8 +6,11 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use serde_json::Value;
 
-use super::{Def, Linked, Sides, lean, search, sha256, shape};
+use super::{
+    Def, Linked, Port, Record, Relation, Sides, lean, search, sha256, shape, structs, world,
+};
 use crate::equiv::dispatch::{self, Member, Target};
+use crate::equiv::shape::BackendArg;
 
 /// The steps a proof through a function pointer starts with, and what
 /// goes with them.
@@ -62,12 +65,21 @@ impl Sides {
     }
 
     /// Adds to `st` the backends of each struct argument whose function
-    /// `c_def` calls through the pointer in its own body
-    /// ([`dispatch::require`]). A function that reaches such a call only
-    /// through a callee takes none, nor its callees' theorems: it stops
-    /// before that call, and they cost its proof time and memory.
+    /// `c_def`, or a function of its own file it calls (which its proof
+    /// unfolds), calls through the pointer ([`dispatch::require`]).
+    /// Without them the statement is false where it reaches the call: the
+    /// member may hold a client's callback, which the C model cannot run,
+    /// and each backend reads its own record. Its proof takes its callees'
+    /// theorems only for a call in its own body ([`Self::plan`]).
     pub(super) fn require_backends(&self, st: &mut shape::Statement, c_def: &Def) {
-        let used = dispatch::dispatched(&self.dispatch, &[c_def.body.as_str()]);
+        let reached = lean::reach(&self.c_defs, &c_def.name, &[]);
+        let bodies: Vec<&str> = reached
+            .iter()
+            .filter_map(|n| self.c_defs.get(n))
+            .map(|d| d.body.as_str())
+            .chain([c_def.body.as_str()])
+            .collect();
+        let used = dispatch::dispatched(&self.dispatch, &bodies);
         for (pred, why) in dispatch::require(&mut st.text, &used) {
             if !st.relations.contains(&pred) {
                 st.relations.push(pred);
@@ -77,11 +89,15 @@ impl Sides {
     }
 
     /// The steps the proof of `c_def`'s theorem starts with, where its
-    /// statement takes the backends of a member (in `relations`): the
+    /// statement takes the backends of a member (in `relations`) that its
+    /// own body or a linked callee's statement calls through: the
     /// theorems of the callees that have one (proved in the last search),
     /// and the recursive definitions the port `rust` reaches before any
-    /// callee. `linked` gives the callees' values; `sources` is the
-    /// theorem's digest so far.
+    /// callee. A member only a callee it unfolds calls through gives
+    /// none: the port may hand that call another stream than its own
+    /// (`stream_read_more` takes the ring out of it), which the callees'
+    /// theorems do not relate. `linked` gives the callees' values;
+    /// `sources` is the theorem's digest so far.
     pub(super) fn plan(
         &self,
         c_def: &Def,
@@ -90,10 +106,12 @@ impl Sides {
         relations: &[String],
         sources: &str,
     ) -> Option<Plan> {
+        let own = dispatch::dispatched(&self.dispatch, &[c_def.body.as_str()]);
         let used: Vec<&Member> = self
             .dispatch
             .iter()
             .filter(|d| relations.contains(&d.pred))
+            .filter(|d| own.contains(d) || linked.relations.contains(&d.pred))
             .collect();
         if used.is_empty() {
             return None;
@@ -209,4 +227,94 @@ impl Sides {
         }
         out
     }
+}
+
+/// The backends the struct `rt` at `host` can run on, by the port's
+/// module of each: each file's own record that a variant of the port holds
+/// (`records`), and each object of the world a backend keeps
+/// (`world::HANDLES`). The relations they need are added to `relations`,
+/// once each; `ns` is the namespace they are written in.
+pub(super) fn backends(
+    records: &BTreeMap<String, Record>,
+    host: &Record,
+    rt: &str,
+    port: &Port<'_>,
+    ns: &str,
+    relations: &mut Vec<Relation>,
+) -> BTreeMap<String, BackendArg> {
+    let mut add = |rel: Relation| {
+        if !relations.iter().any(|r| r.name == rel.name) {
+            relations.push(rel);
+        }
+    };
+    let mut out = BTreeMap::new();
+    for own in records.values().filter(|r| r.owner.is_some()) {
+        let Some(payload) = structs::payload(own) else {
+            continue;
+        };
+        let Ok(mut rel) = structs::relation(own, &payload, port) else {
+            continue;
+        };
+        let Ok(b) = structs::backend(own, &rel, host, rt, port) else {
+            continue;
+        };
+        let stem = own.owner.clone().unwrap_or_default();
+        let matchers = matchers(port, &stem, rt, &b.field);
+        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
+        let rel_name = Some(format!("{ns}.{}", rel.name));
+        out.insert(
+            stem,
+            BackendArg {
+                pred,
+                rel: rel_name,
+                field,
+                matchers,
+            },
+        );
+        rel.text.push('\n');
+        rel.text.push_str(&b.text);
+        add(rel);
+    }
+    for h in world::HANDLES {
+        let Ok(b) = structs::handle_backend(h, host, rt, port) else {
+            continue;
+        };
+        let matchers = matchers(port, h.stem, rt, &b.field);
+        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
+        out.insert(
+            h.stem.to_owned(),
+            BackendArg {
+                pred,
+                rel: None,
+                field,
+                matchers,
+            },
+        );
+        let (name, text, maps) = (b.name, b.text, BTreeMap::new());
+        add(Relation {
+            name,
+            apart: String::new(),
+            own: None,
+            text,
+            maps,
+            size: 0,
+        });
+    }
+    out
+}
+
+/// The functions of the port's module `stem` that take the struct `rt`
+/// first and match on its `field`, as the port names them in a call.
+fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
+    let root = format!("{}.", port.root);
+    port.defs
+        .values()
+        .filter(|d| d.name.rsplit('.').nth(1) == Some(stem))
+        .filter(|d| {
+            d.params.first().is_some_and(|(name, ty)| {
+                ty == rt && d.body.contains(&format!("match {name}.{field} with"))
+            })
+        })
+        .filter_map(|d| d.name.strip_prefix(&root).map(str::to_owned))
+        .collect()
 }

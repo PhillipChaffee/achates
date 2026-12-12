@@ -79,7 +79,7 @@ theorem stream_get_size.chain_leaf (H : Type) (inst : rmpv_stream.host.Host H) (
   keep_rels
   try unfold rmpv_stream.stream.stream_get_size
   try unfold rmpv_stream.backend.call_get_size
-  equiv_struct [Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_cb_c.get_size, rmpv_stream.client.has_size_fn, rmpv_stream.stream_cb.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backends_stream_get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
+  equiv_struct [Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_cb_c.get_size, rmpv_stream.client.has_size_fn, rmpv_stream.stream_cb.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backends_stream_get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backends_stream_get_size, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 set_option Elab.async false in
 set_option maxHeartbeats 8000000 in

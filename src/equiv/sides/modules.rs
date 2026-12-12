@@ -5,7 +5,8 @@
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
 //! (`Equiv/TaBuf.lean`, and its steps in `Equiv/TaGrow.lean`), a C string
 //! given back (`Equiv/CStrBack.lean`), a ring buffer the C side may replace
-//! (`Equiv/Rebuffer.lean`), where a callee's view lies
+//! (`Equiv/Rebuffer.lean`, and the steps of the talloc calls that replace
+//! it in `Equiv/RingSteps.lean`), where a callee's view lies
 //! (`Equiv/Views.lean`), a loop that moves a cursor
 //! (`Equiv/CursorLoop.lean`), a pointer into a C string argument
 //! (`Equiv/CStrViews.lean`), a loop that moves a `struct bstr` through a
@@ -94,6 +95,7 @@ impl Sides {
             self.add_module(CSTR_BACK_MODULE, imports, sources);
         }
         if rebuffer::rebuffers(st) {
+            self.add_module(rebuffer::STEPS, imports, sources);
             self.add_module(rebuffer::MODULE, imports, sources);
         }
         if st.text.contains("Equiv.OrNull ") {

@@ -43,15 +43,20 @@ def TaLeaf (m : Mem) (b : Nat) : Prop :=
   ∀ i (h : i < m.blocks.size), m.blocks[i].live = true → m.blocks[i].kind = .talloc →
     ∀ q, m.blocks[i].parent = some q → q < m.blocks.size ∧ q ≠ b
 
+/-- The longest ring mpv makes: 512 MiB (`STREAM_MAX_BUFFER_SIZE`).
+`stream_resize_buffer` caps the length it is asked for at this before it
+rounds it up to a power of 2, and 512 MiB is one. -/
+def ringMax : Nat := 2 ^ 29
+
 /-- The block `b` is a ring buffer of the bytes of `s` filled up to byte
 `n`: its first `min n s.length` bytes are those of `s` (`Region` of
 `s.take n`, which also says the block is live), it is as long as `s`,
-which is one byte more than `mask` and a power of 2 (as
-`stream_resize_buffer` rounds every ring it makes), and `ta_free` frees
-it alone (`TaLeaf`). -/
+which is one byte more than `mask`, a power of 2 and at most `ringMax`
+(as `stream_resize_buffer` makes every ring), and `ta_free` frees it
+alone (`TaLeaf`). -/
 def RingAt (m : Mem) (b : Nat) (s : List Aeneas.Std.U8) (n mask : Nat) : Prop :=
   Region m (.obj b 0) (s.take n) ∧ (blockOf m b).data.size = s.length ∧
-    s.length = mask + 1 ∧ s.length.isPowerOfTwo ∧ TaLeaf m b
+    s.length = mask + 1 ∧ (s.length.isPowerOfTwo ∧ s.length ≤ ringMax) ∧ TaLeaf m b
 
 /-- The `unsigned char *` member at byte `o` of the struct at `p` points
 to the start of a ring buffer of the bytes of `s` filled up to byte `n`,
@@ -73,9 +78,7 @@ With both at most 16 MiB, a ring it makes is at most 16 MiB, below
 64 MiB, the least allocation the C model refuses (`Mem.allocLimit`).
 `stream_read_more` gives it the larger of the ring's own length and at
 most 24 MiB: a ring it makes is then at most 32 MiB, and it keeps a ring
-of 64 MiB up to 512 MiB, a power of 2 (`RingAt`). A ring longer than
-512 MiB, which mpv never makes, it would replace with one of 512 MiB,
-which the C model refuses. -/
+of 64 MiB up to 512 MiB, a power of 2 at most `ringMax` (`RingAt`). -/
 def ringBound : Int := 2 ^ 24
 
 /-- A length a struct asks its ring for (`requested_buffer_size`): at

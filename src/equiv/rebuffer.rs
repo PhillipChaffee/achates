@@ -33,6 +33,12 @@ use super::structs::Relation;
 /// file: the closer of `Equiv.Rebuffered`.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.Rebuffer", "Equiv/Rebuffer.lean");
 
+/// The module `MODULE` imports for the talloc calls of a path that
+/// replaces the ring (`ta_alloc_size`, `ta_dbg_set_loc`, `ta_free`), and
+/// its file: its text is in the key of each theorem that imports
+/// `MODULE`.
+pub(crate) const STEPS: (&str, &str) = ("Equiv.RingSteps", "Equiv/RingSteps.lean");
+
 /// The frame the template gives a function that writes a struct.
 const FRAME: &str = "Equiv.UnchangedIn m m' ";
 

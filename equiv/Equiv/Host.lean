@@ -1,6 +1,7 @@
 import Equiv.Struct
 import Equiv.Alloc
 import Equiv.LoopFrame
+import Equiv.StructFrame
 import StreamRec
 
 /-! # The port's outside world
@@ -646,12 +647,45 @@ def hypOf? (ty : Expr) : MetaM (Option Expr) := do
     if ← withReducible (isDefEq d.type ty) then return some d.toExpr
   return none
 
+end Equiv.Host
+
+/-- The variadic arguments of a call, each the port's (`ArgIs`): equal
+integers. -/
+macro "args_are" : tactic => `(tactic| (
+  simp only [Equiv.Host.ArgsAre, Equiv.Host.ArgIs, true_and, and_true]
+  all_goals first | rfl | (simp only [Achates.SInt.toInt, Equiv.i32]; done) | bv_close))
+
+namespace Equiv.Host
+open Achates
+open Lean Elab Tactic Meta
+
+/-- A premise of a contract that no hypothesis gives, proved at the call:
+the bytes of a string literal (`IsCStr` of a static object, as the format
+`mp_msg` takes), through the writes since (`static_close`), or the
+variadic arguments (`args_are`). None where it is neither, or the proof
+fails. -/
+def premiseAt? (g : MVarId) (ty : Expr) : TacticM (Option Expr) := g.withContext do
+  unless ty.isAppOf ``Equiv.IsCStr || ty.isAppOf ``Equiv.Host.ArgsAre do return none
+  let s ← saveState
+  try
+    let mv ← mkFreshExprMVar ty
+    let gs ← Tactic.run mv.mvarId! (evalTactic (← `(tactic| first
+      | (unfold Equiv.IsCStr; static_close)
+      | args_are)))
+    if gs.isEmpty then return some (← instantiateMVars mv)
+    s.restore
+    return none
+  catch _ =>
+    s.restore
+    return none
+
 /-- `host_step` on `g` with the contract `d`: the step's call (its C side
 the goal's next step, its Rust side the goal's) is the contract's, and
 the contract's premises that are no value of the call (a region and its
-room) are hypotheses. The goal of the answers; throws where `d` is no
-contract of the goal's call. -/
-def applyContract (g : MVarId) (d : LocalDecl) : MetaM MVarId := do
+room) are hypotheses, or a literal's bytes or the variadic arguments
+(`premiseAt?`). The goal of the answers; throws where `d` is no contract
+of the goal's call. -/
+def applyContract (g : MVarId) (d : LocalDecl) : TacticM MVarId := do
   let gs ← try g.apply (mkConst ``host_step) catch _ => g.apply (mkConst ``host_step_last)
   let (xs, _, body) ← forallMetaTelescopeReducing d.type
   unless body.isAppOfArity ``Equiv.Equal 6 do throwError "not a contract"
@@ -664,7 +698,10 @@ def applyContract (g : MVarId) (d : LocalDecl) : MetaM MVarId := do
     unless x.isMVar do continue
     let ty ← instantiateMVars (← inferType x)
     unless ← isProp ty do throwError "a value the call does not give: {ty}"
-    let some h ← hypOf? ty | throwError "no hypothesis gives {ty}"
+    let h? ← match ← hypOf? ty with
+      | some h => pure (some h)
+      | none => premiseAt? g ty
+    let some h := h? | throwError "no hypothesis gives {ty}"
     x.mvarId!.assign h
   let rest ← gs.filterM fun x => return !(← x.isAssigned)
   let [ok] := rest | throwError "the step left {rest.length} goals"
