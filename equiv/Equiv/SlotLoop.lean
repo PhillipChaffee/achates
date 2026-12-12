@@ -1,4 +1,5 @@
 import Equiv.BstrRef
+import Equiv.Copy
 import Equiv.LoopTactic
 /-!
 A loop over a `struct bstr` the C side reads and writes through a pointer
@@ -17,6 +18,15 @@ so the steps, closers and leaves it adds change no other theorem.
 * `unchangedIn_setBstr`, `bstrIn_setBstr`: what the theorem says after
   the loop: the caller's memory changed in the 16 bytes alone, and they
   hold the rest of the slice from the position.
+* `ViewStays m m' p`: the view the `bstr` at `p` holds points into the
+  same block after as before. A caller that passes its local copy of a
+  `bstr` argument and copies the copy back through an out pointer
+  (`bstr_decode_utf8`'s `*out_next = s`) needs it: the out pointer's
+  block is not the argument's, so it is not the copy's either. The
+  callee's theorem says it in such callers alone (`slotloop::restate`).
+* `bstrIn_copy_back`, `unchangedIn_copy_back`, `unchanged_drop_local`:
+  what such a caller's theorem says after the copy back and the end of
+  the copy, or after the end alone.
 -/
 open Achates
 namespace Equiv
@@ -363,6 +373,233 @@ theorem slot_agree_ub {α β : Type} (R : α → Mem → β → Prop) (msg : Str
     (r : Aeneas.Std.Result β) : Agree R (.error (.ub msg)) r :=
   Or.inr (Or.inl ⟨_, rfl, trivial⟩)
 
+
+/-! ## A caller's local copy of the `bstr` -/
+
+/-- The view a `struct bstr` at `p` holds points into the same block in
+`m'` as in `m`. -/
+def ViewStays (m m' : Mem) (p : Ptr) : Prop :=
+  ∀ b o qb qo, p = .obj b o → CVal.decode (α := Ptr) (bytesAt m b o 8) = .ok (.obj qb qo) →
+    ∃ qo', CVal.decode (α := Ptr) (bytesAt m' b o 8) = .ok (.obj qb qo')
+
+theorem viewStays_refl (m : Mem) (p : Ptr) : ViewStays m m p :=
+  fun _ _ _ qo _ h => ⟨qo, h⟩
+
+/-- The 16 bytes written with a start in the block the old start was in. -/
+theorem viewStays_setBstr {m m' : Mem} {b vb : Nat} {blk : Block} {o po vo : Int} {n : U64}
+    {v : Agg} (h : Unchanged (setBstr m b o (.obj vb po) n) m') (hb : m.blocks[b]? = some blk)
+    (h0 : 0 ≤ o) (hn : o + 16 ≤ blk.data.size)
+    (hf : CVal.decode (α := Ptr) (blk.data.extract o.toNat (o.toNat + 8)) = Agg.get Ptr v 0)
+    (hs : Agg.get Ptr v 0 = .ok (.obj vb vo)) : ViewStays m m' (.obj b o) := by
+  intro b' o' qb qo hp hq
+  cases hp
+  simp only [bytesAt, blockOf_eq hb] at hq
+  rw [hf, hs] at hq
+  cases hq
+  refine ⟨po, ?_⟩
+  simp only [bytesAt, blockOf_eq (setBstr_block h hb)]
+  rw [extract_bstr_start _ _ _ _ h0 hn, Loop.decode_encode_obj]
+
+/-- The caller's local copy of a `bstr` value `v`, which points into
+block `b`, as a callee's `bstr` through a pointer. -/
+theorem BstrIn.push {m : Mem} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {b : Nat} {o : Int}
+    (hsz : v.bytes.size = 16) (hstart : Agg.get Ptr v 0 = .ok (.obj b o))
+    (hlen : Agg.get U64 v 8 = .ok (UInt.ofNat 64 s.val.length)) (hr : Region m (.obj b o) s.val) :
+    BstrIn { m with blocks := m.blocks.push { data := v.bytes, align := 8, kind := .stack } }
+      (.obj m.blocks.size 0) s := by
+  have hlt := region_lt hr
+  refine ⟨m.blocks.size, 0, v, rfl, ?_, ?_, ⟨hsz, _, hstart, hlen, region_push _ hr⟩, ?_⟩
+  · simp only [AccessOk, Array.getElem?_push_size]
+    simp [hsz]
+  · simp only [bytesAt, blockOf, Array.getElem?_push_size, Option.getD_some]
+    rw [← hsz]
+    simp
+  · intro b1 o1 b2 o2 hp hq
+    cases hp
+    rw [hstart] at hq
+    cases hq
+    omega
+
+theorem accessOk_read {m : Mem} {b : Nat} {o : Int} {n al : Nat} (h : AccessOk m b o n al true) :
+    AccessOk m b o n al false := by
+  unfold AccessOk at h ⊢
+  cases hb : m.blocks[b]? with
+  | none => rw [hb] at h; exact h.elim
+  | some blk =>
+    rw [hb] at h
+    exact ⟨h.1, h.2.1, h.2.2.1, fun h' => absurd h' (by decide), h.2.2.2.2⟩
+
+/-- The read of a whole `bstr` through a pointer. -/
+theorem BstrIn.loadAgg {m : Mem} {b : Nat} {o : Int} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : BstrIn m (.obj b o) s) :
+    ∃ v : Agg, (Mem.loadAgg (.obj b o) 16 8).run m = .ok (v, m) ∧ IsBstr m v s ∧
+      OtherView (.obj b o) v ∧ bytesAt m b o 16 = v.bytes := by
+  obtain ⟨b', o', v, hp, ha, hby, hv, hov⟩ := h
+  cases hp
+  refine ⟨v, ?_, hv, hov, hby⟩
+  rw [s_loadAgg (accessOk_read ha)]
+  simp only [bytesAt] at hby
+  rw [hby]
+
+/-- Writes of two different blocks, in either order. -/
+theorem modify_comm {α : Type} (a : Array α) {i j : Nat} (h : i ≠ j) (f g : α → α) :
+    (a.modify i f).modify j g = (a.modify j g).modify i f := by
+  apply Array.ext_getElem?
+  intro k
+  simp only [Array.getElem?_modify]
+  by_cases hi : i = k <;> by_cases hj : j = k
+  · omega
+  · simp [hi, hj]
+  · simp [hi, hj]
+  · simp [hi, hj]
+
+/-- A callee changed the caller's local copy alone, and the caller ended
+the copy: the caller's blocks are as they were. -/
+theorem unchanged_drop_local {m m2 : Mem} {blk : Block}
+    (hu : UnchangedIn { m with blocks := m.blocks.push blk } m2 [(.obj m.blocks.size 0, 16)]) :
+    Unchanged m { m2 with blocks := m2.blocks.modify m.blocks.size kill } := by
+  obtain ⟨h1, h2, h3⟩ := hu
+  simp only [Array.size_push] at h1 h2 h3
+  refine ⟨by simp only [Array.size_modify]; omega, fun i hi => ?_, fun i hi hk => ?_⟩
+  · obtain ⟨blk', hb', he, hsz, hd⟩ := h2 i (by omega)
+    have hm1 : (m.blocks.push blk)[i]'(by simp; omega) = m.blocks[i] := by
+      simp [Array.getElem_push, hi]
+    simp only [hm1] at he hsz hd
+    have hdata : blk'.data = m.blocks[i].data := by
+      apply Array.ext_getElem?
+      intro j
+      apply hd j
+      intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      subst hr
+      simp only [ApartAt]
+      omega
+    simp only [Array.getElem?_modify, show ¬ (m.blocks.size = i) by omega, ite_false, hb']
+    obtain ⟨d, a, l, ro, k, p, dt⟩ := blk'
+    simp only at hdata he ⊢
+    subst hdata
+    rw [he]
+  · simp only [Array.size_modify] at hi
+    by_cases he : i = m.blocks.size
+    · subst he
+      simp [Array.getElem_modify, kill]
+    · have := h3 i hi (by omega)
+      simp only [Array.getElem_modify, show ¬ (m.blocks.size = i) by omega, ite_false]
+      exact this
+
+/-- An access to a block of the caller's, in a memory `UnchangedIn` from
+it with a block pushed. -/
+theorem accessOk_unchangedIn {m m2 : Mem} {blk : Block} {rs : List (Ptr × Nat)} {b : Nat} {o : Int}
+    {n al : Nat} {w : Bool}
+    (hu : UnchangedIn { m with blocks := m.blocks.push blk } m2 rs) (ha : AccessOk m b o n al w) :
+    AccessOk m2 b o n al w := by
+  have hlt := accessOk_lt ha
+  obtain ⟨-, h2, -⟩ := hu
+  obtain ⟨blk', hb', he, hsz, -⟩ := h2 b (by simp; omega)
+  have hm1 : ({ m with blocks := m.blocks.push blk } : Mem).blocks[b]'(by simp; omega) =
+      m.blocks[b] := by
+    simp [Array.getElem_push, hlt]
+  rw [hm1] at he hsz
+  unfold AccessOk at ha ⊢
+  rw [hb']
+  rw [Array.getElem?_eq_getElem hlt] at ha
+  obtain ⟨d, a, l, ro, k, p, dt⟩ := blk'
+  simp only at he hsz ⊢
+  rw [← he] at ha
+  simp only at ha
+  rw [hsz]
+  exact ha
+
+/-- The store of the 16 bytes `bs` into block `ob`, then the end of the
+local block `k`: the store into the memory with the local ended. -/
+theorem copy_back_eq (m2 : Mem) {k ob : Nat} (h : ob ≠ k) {oo : Int} (h0 : 0 ≤ oo)
+    (bs : Array MByte) :
+    ({ m2 with blocks := (m2.blocks.modify ob fun blk =>
+        { blk with data := write blk.data oo.toNat bs }).modify k kill } : Mem) =
+      wr { m2 with blocks := m2.blocks.modify k kill } ob oo bs := by
+  simp only [wr, h0, ↓reduceIte]
+  rw [modify_comm _ h]
+
+/-- The caller's memory after a callee changed its local copy of a `bstr`
+alone, and the caller stored 16 bytes into block `ob` and ended the copy:
+changed in those 16 bytes alone. -/
+theorem unchangedIn_copy_back {m m2 : Mem} {blk : Block} {ob : Nat} {oo : Int}
+    {bs : Array MByte}
+    (hu : UnchangedIn { m with blocks := m.blocks.push blk } m2 [(.obj m.blocks.size 0, 16)])
+    (ha : AccessOk m ob oo 16 8 true) (hbs : bs.size = 16) :
+    UnchangedIn m { m2 with blocks := (m2.blocks.modify ob fun blk =>
+        { blk with data := write blk.data oo.toNat bs }).modify m.blocks.size kill }
+      [(.obj ob oo, 16)] := by
+  have hlt := accessOk_lt ha
+  rw [copy_back_eq m2 (by omega) (accessOk_facts ha).1]
+  refine unchangedIn_wr_of (unchanged_unchangedIn (unchanged_drop_local hu)
+    (unchangedIn_refl _ _)) ?_
+  simp only [Covers, hbs, or_false, true_and]
+  omega
+
+/-- The `bstr` a callee left in the caller's local copy of `v0`, copied
+back into block `ob` before the copy ends: the view points into the block
+`v0` pointed into (`ViewStays`), which is not `ob`. -/
+theorem bstrIn_copy_back {m m2 : Mem} {v0 v : Agg} {ob sb : Nat} {oo so : Int}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (hst : ViewStays { m with blocks := (m.blocks.push
+      { data := v0.bytes, align := 8, kind := .stack }) } m2 (.obj m.blocks.size 0))
+    (hv0 : Agg.get Ptr v0 0 = .ok (.obj sb so))
+    (hv : IsBstr m2 v s) (hov : OtherView (.obj m.blocks.size 0) v)
+    (hby : bytesAt m2 m.blocks.size 0 16 = v.bytes)
+    (hne : ob ≠ sb) (ha : AccessOk m2 ob oo 16 8 true) (hlt : ob < m.blocks.size) :
+    BstrIn { m2 with blocks := (m2.blocks.modify ob fun blk =>
+        { blk with data := write blk.data oo.toNat v.bytes }).modify m.blocks.size kill }
+      (.obj ob oo) s := by
+  obtain ⟨hsz, p, hp, hlen, hr⟩ := hv
+  have h0 : CVal.decode (α := Ptr) (bytesAt { m with blocks := (m.blocks.push
+      { data := v0.bytes, align := 8, kind := .stack }) } m.blocks.size 0 8) =
+        .ok (.obj sb so) := by
+    simp only [bytesAt, blockOf, Array.getElem?_push_size, Option.getD_some]
+    exact hv0
+  obtain ⟨qo, hq⟩ := hst _ _ _ _ rfl h0
+  have e : Agg.get Ptr v 0 = CVal.decode (α := Ptr) (bytesAt m2 m.blocks.size 0 8) := by
+    show CVal.decode (v.bytes.extract 0 (0 + 8)) = _
+    rw [← hby, extract_bytesAt _ _ _ _ _ _ (le_refl _) (by omega) (by omega)]
+    rfl
+  rw [e, hq] at hp
+  cases hp
+  have hne2 : m.blocks.size ≠ sb := hov _ _ _ _ rfl (e.trans hq)
+  have hf := accessOk_facts ha
+  rw [copy_back_eq m2 (by omega) hf.1]
+  obtain ⟨blk, hb⟩ : ∃ blk, m2.blocks[ob]? = some blk :=
+    ⟨_, Array.getElem?_eq_getElem (accessOk_lt ha)⟩
+  have hk : ({ m2 with blocks := m2.blocks.modify m.blocks.size kill } : Mem).blocks[ob]? =
+      some blk := by
+    rw [kill_get_ne m2 (by omega), hb]
+  rw [blockOf_eq hb] at hf
+  refine ⟨ob, oo, v, rfl, ?_, ?_, ⟨hsz, _, e.trans hq, hlen, ?_⟩, ?_⟩
+  · rw [accessOk_wr]
+    unfold AccessOk at ha ⊢
+    rw [hk]
+    rw [hb] at ha
+    exact ha
+  · rw [bytesAt_wr_in _ _ _ _ _ _ hk hf.1 (le_refl _) (by omega) (by omega)]
+    simp only [sub_self, Int.toNat_zero, Nat.zero_add]
+    rw [← hsz, Array.extract_size]
+  · refine region_frame_at hr fun _ => ?_
+    rw [wr_getElem?]
+    simp [Array.getElem?_modify, hne, hne2]
+  · intro b1 o1 b2 o2 h1 h2
+    cases h1
+    rw [e, hq] at h2
+    cases h2
+    exact hne
+
+/-- The caller's store through its out pointer, in the memory a callee
+left. -/
+theorem run_store_back {m m2 : Mem} {blk : Block} {rs : List (Ptr × Nat)} {ob : Nat} {oo : Int}
+    {bs : Array MByte} (hu : UnchangedIn { m with blocks := m.blocks.push blk } m2 rs)
+    (ha : BstrSlot m (.obj ob oo)) (hsz : bs.size = 16) :
+    (Mem.storeBytes (.obj ob oo) bs 8).run m2 = .ok ((), { m2 with blocks := (m2.blocks.modify ob
+      fun blk => { blk with data := write blk.data oo.toNat bs }) }) :=
+  s_storeBytes (by rw [hsz]; exact accessOk_unchangedIn hu (BstrSlot.access ha))
+
 end Equiv
 
 /-! ## Steps and closers
@@ -454,9 +691,27 @@ macro "slot_at_result" : tactic => `(tactic| first
     | (simp only [equiv_unfold, Equiv.Loop.cU8]; with_reducible rfl)
     | (simp_all only [equiv_unfold, Equiv.Loop.cU8, equiv_nat, equiv_loop_nat]; done))
 
+/-- The `bstr` at a leaf: the caller's, or the 16 bytes as the pass left
+them. -/
+macro "slot_at_bstr" : tactic => `(tactic| first
+    | assumption
+    | (refine Equiv.bstrIn_setBstr' (by first | assumption | exact Equiv.unchanged_refl _)
+         (Equiv.BstrIn.access (by assumption)) (by assumption) (by assumption) ?_ ?_ ?_
+       · first | rfl | (simp only [Achates.Ptr.obj.injEq, true_and]; loop_arith)
+       · first | rfl | (refine Equiv.uint_ofNat_sub_one_eq ?_ ?_ <;> loop_arith)
+       · loop_arith))
+
+/-- Where the `bstr`'s view points at a leaf: into the block it pointed
+into, with the 16 bytes as they were or as the pass left them. -/
+macro "slot_at_stays" : tactic => `(tactic| first
+    | exact Equiv.viewStays_refl _ _
+    | exact Equiv.viewStays_setBstr (by first | assumption | exact Equiv.unchanged_refl _)
+        (by assumption) (by assumption) (by assumption) (by assumption) (by assumption))
+
 /-- A leaf: the memory is the caller's, or the caller's with the 16 bytes
 written (`setBstr`); the result is the port's; the `bstr` holds the port's
-slice from the position. -/
+slice from the position, and where a caller needs it, its view points into
+the block it pointed into. -/
 macro "slot_at_leaf" : tactic => `(tactic| (
     (try simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok])
     refine ⟨?_, ?_, ?_⟩
@@ -466,12 +721,10 @@ macro "slot_at_leaf" : tactic => `(tactic| (
           (by assumption)
     · slot_at_result
     · first
-      | assumption
-      | (refine Equiv.bstrIn_setBstr' (by first | assumption | exact Equiv.unchanged_refl _)
-           (Equiv.BstrIn.access (by assumption)) (by assumption) (by assumption) ?_ ?_ ?_
-         · first | rfl | (simp only [Achates.Ptr.obj.injEq, true_and]; loop_arith)
-         · first | rfl | (refine Equiv.uint_ofNat_sub_one_eq ?_ ?_ <;> loop_arith)
-         · loop_arith)))
+      | slot_at_bstr
+      | (refine ⟨?_, ?_⟩
+         · slot_at_bstr
+         · slot_at_stays)))
 
 /-- `loop_intro`, with the shifts of both sides unfolded: the C side's
 `>>` of an `int`, the port's `>>>` of a `u32` by an `i32`. -/
@@ -597,3 +850,69 @@ macro_rules
         Aeneas.Std.I64.bv]
       repeat' slot_step
       all_goals slot_at_leaf))
+
+open Lean Elab Tactic Meta in
+/-- The rest of a caller that passed its local copy of a `bstr` argument
+to a callee whose theorem says where the view points (`ViewStays`), from
+the callee's result on: where the result is not negative, the C side
+copies the copy back through its out pointer and the port returns the
+callee's slice; else both return the argument as it was. -/
+elab "slot_copy_back" : tactic => withMainContext do
+  let mut found : Option (Expr × Expr × Expr) := none
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty := (← instantiateMVars d.type).consumeMData
+    unless ty.isAppOfArity ``And 2 do continue
+    let rest := ty.getArg! 1
+    unless rest.isAppOfArity ``And 2 && (rest.getArg! 1).isAppOfArity ``Equiv.ViewStays 3 do
+      continue
+    let some (_, lhs, rhs) := (ty.getArg! 0).eq? | continue
+    unless lhs.isAppOfArity ``Prod.fst 3 && rhs.isAppOfArity ``Equiv.i32 1 do continue
+    found := some (d.toExpr, lhs.getArg! 2, rhs.getArg! 0)
+  let some (h, y, r) := found
+    | throwError "slot_copy_back: no callee result that says `ViewStays`"
+  unless y.isFVar do throwError "slot_copy_back: the callee's result is not a local"
+  let hs ← Term.exprToSyntax h
+  let ys ← Term.exprToSyntax y
+  let rs ← Term.exprToSyntax r
+  evalTactic (← `(tactic| (
+    obtain ⟨hy1, hyb, hys⟩ := $hs
+    rcases hy : $ys with ⟨y1, y2⟩
+    subst hy
+    try dsimp only at hy1
+    try dsimp only at hyb
+    subst hy1
+    by_cases hr : 0 ≤ Achates.SInt.toInt $rs
+    · have hc : $rs ≥ 0 := hr
+      have hrust : Equiv.i32 $rs ≥ 0#i32 := hr
+      obtain ⟨v, hrun, hv, hov, hby⟩ := Equiv.BstrIn.loadAgg hyb
+      simp only [hc, decide_true, Bool.true_and, Bool.and_true, ↓reduceIte, StateT.run_bind, hrun,
+        Equiv.except_bind_ok]
+      rw [Equiv.run_store_back (by assumption) (by assumption) hv.1]
+      simp only [Aeneas.Std.uncurry_apply_pair, hrust, ↓reduceIte, Equiv.except_bind_ok,
+        StateT.run_pure, Equiv.except_pure, Equiv.agree_ok_ok]
+      exact ⟨Equiv.unchangedIn_copy_back (by assumption) (Equiv.BstrSlot.access (by assumption))
+        hv.1, trivial, fun _ => Equiv.bstrIn_copy_back hys (by assumption) hv hov hby
+          (by assumption)
+          (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
+          (by assumption), fun _ => absurd hr (by omega)⟩
+    · have hc : ¬ ($rs ≥ 0) := hr
+      have hrust : ¬ (Equiv.i32 $rs ≥ 0#i32) := hr
+      simp only [hc, decide_false, Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte,
+        Aeneas.Std.uncurry_apply_pair, hrust, StateT.run_pure, Equiv.except_pure,
+        Equiv.except_bind_ok, Equiv.agree_ok_ok]
+      exact ⟨Equiv.unchanged_unchangedIn (Equiv.unchanged_drop_local (by assumption))
+        (Equiv.unchangedIn_refl _ _), trivial, fun h => absurd h hr,
+        fun _ => ⟨Equiv.unchanged_drop_local (by assumption), trivial⟩⟩)))
+
+/-- A caller's leaf after a callee that moved the caller's local copy of a
+`bstr` argument. -/
+macro_rules
+  | `(tactic| slot_leaf) => `(tactic| slot_copy_back)
+
+/-- A callee's `bstr` through a pointer: the caller's local copy of its
+`bstr` argument. -/
+macro_rules
+  | `(tactic| bstr_arg) => `(tactic| (
+      target_is Equiv.BstrIn
+      exact Equiv.BstrIn.push (by assumption) (by assumption) (by assumption) (by assumption)))

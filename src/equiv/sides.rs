@@ -775,6 +775,7 @@ impl Sides {
         if plain && st.bstr_slots() {
             return self
                 .steps_script(c_def, rust, &st.passed, row, reach)
+                .map(slotloop::restated)
                 .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach));
         }
         if plain {

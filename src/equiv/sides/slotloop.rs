@@ -10,6 +10,12 @@
 //! the same name, and the C side has not returned (the flag is clear). The
 //! steps are in `Equiv/SlotLoop.lean`, which only the theorems of this
 //! template, and the callers that take them as steps, import.
+//!
+//! A caller that passes its local copy of a `bstr` argument and copies it
+//! back through an out pointer (`bstr_decode_utf8`) needs to know that the
+//! view still points into the argument's block, which is not the out
+//! pointer's. In such a caller's script the callee's theorem says so
+//! ([`restated`]); the template's leaves prove it.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -25,6 +31,10 @@ pub(super) const MODULE: (&str, &str) = ("Equiv.SlotLoop", "Equiv/SlotLoop.lean"
 
 /// The C types of the locals the template relates to the port's.
 const SCALARS: [&str; 8] = ["U8", "U16", "U32", "U64", "I8", "I16", "I32", "I64"];
+
+/// The template's first step after the facts, which tells its theorems
+/// from others' in a caller's script.
+const INTRO: &str = "slot_intro [";
 
 impl Sides {
     /// The template's script for `c_def`, if it fits, with the definitions
@@ -48,6 +58,66 @@ impl Sides {
         reach.c_loop = CLoop::Template;
         Some(s)
     }
+}
+
+/// `s`, a caller's script, with each theorem of a callee the template
+/// proves restated to say where its `bstr`'s view points after
+/// (`Equiv.ViewStays`). The script is unchanged where it has none.
+pub(super) fn restated(mut s: Scripted) -> Scripted {
+    s.script = restate(&s.script);
+    s
+}
+
+/// `script` with `Equiv.ViewStays` of the `bstr` added to each `have` of a
+/// theorem whose steps, a level in, are the template's ([`INTRO`]).
+fn restate(script: &str) -> String {
+    let lines: Vec<&str> = script.lines().collect();
+    let mut changed = false;
+    let mut out: Vec<String> = Vec::with_capacity(lines.len());
+    for (i, line) in lines.iter().enumerate() {
+        let rest = lines.get(i + 1..).unwrap_or_default();
+        if let Some(l) = stays_have(line, rest) {
+            changed = true;
+            out.push(l);
+        } else {
+            out.push((*line).to_owned());
+        }
+    }
+    if !changed {
+        return script.to_owned();
+    }
+    let mut text = out.join("\n");
+    if script.ends_with('\n') {
+        text.push('\n');
+    }
+    text
+}
+
+/// The number of spaces `line` starts with.
+fn indent(line: &str) -> usize {
+    line.len() - line.trim_start().len()
+}
+
+/// `line`, a callee's `have` whose steps are the lines of `rest` deeper
+/// than it, with `Equiv.ViewStays m m' x` after `Equiv.BstrIn m' x y.2`,
+/// where `x` is its `bstr` and the steps are the template's.
+fn stays_have(line: &str, rest: &[&str]) -> Option<String> {
+    let base = indent(line);
+    line.trim_start().strip_prefix("have h_")?;
+    let x = line
+        .split_once(" : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(")?
+        .1
+        .split_once(", 16)]")?
+        .0;
+    let ours = rest
+        .iter()
+        .take_while(|l| indent(l) > base)
+        .any(|l| indent(l) == base + 2 && l.trim_start().starts_with(INTRO));
+    let bstr = format!("Equiv.BstrIn m' {x} y.2) (fun fuel");
+    (ours && line.contains(&bstr)).then(|| {
+        let stays = format!("Equiv.BstrIn m' {x} y.2 ∧ Equiv.ViewStays m m' {x}) (fun fuel");
+        line.replacen(&bstr, &stays, 1)
+    })
 }
 
 /// A local the C loop sets, which the loop keeps in its state.
@@ -652,6 +722,31 @@ mod tests {
         assert!(e.contains("one offset and one flag"), "{e}");
         let e = roles(&locals, &st(&[("x", "Std.I8"), ("pos", "Std.Usize")])).unwrap_err();
         assert!(e.contains("no C local"), "{e}");
+    }
+
+    #[test]
+    fn a_callee_the_template_proves_says_where_its_view_points_in_a_caller() {
+        let have = "have h_f (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' s y.2) (fun fuel => C.f fuel s) m (R.f s_s) := by";
+        let ours = format!(
+            "{have}\n  bstr_in_cases h_s\n  slot_intro [C.f] (s_s.val.length + 1)\n  slot_run\nbstr_cases h_x\n"
+        );
+        let script = restate(&ours);
+        assert!(
+            script.contains(
+                "Equiv.BstrIn m' s y.2 ∧ Equiv.ViewStays m m' s) (fun fuel => C.f fuel s)"
+            )
+        );
+        assert_eq!(script.lines().count(), ours.lines().count());
+        assert!(script.ends_with("bstr_cases h_x\n"));
+        assert_eq!(restate(&script), script, "restated once");
+        // Another template's theorem, and the template's steps a level
+        // further in (a callee's callee), stay as they are.
+        for other in [
+            format!("{have}\n  bstr_in_cases h_s\n  ev_run [C.f] 0\nslot_intro [C.g] 1\n"),
+            format!("{have}\n  have h_g := by\n    slot_intro [C.g] 1\n"),
+        ] {
+            assert_eq!(restate(&other), other);
+        }
     }
 
     #[test]
