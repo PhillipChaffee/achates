@@ -61,7 +61,7 @@ impl Sides {
 
     /// The module `(module, file)`, imported, and its text, in the
     /// theorem's sources.
-    fn add_module(
+    pub(super) fn add_module(
         &self,
         (module, file): (&str, &str),
         imports: &mut BTreeSet<String>,

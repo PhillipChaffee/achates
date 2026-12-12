@@ -8,7 +8,8 @@
 //! as in rmpv (`testdata/MiscRec/RmpvMisc.lean`), and the C prototypes,
 //! struct layouts and tagged trees, which come from mpv's build, are
 //! recorded in `testdata/<selection>_protos.json`,
-//! `testdata/<selection>_records.json` and `testdata/misc_trees.json`.
+//! `testdata/<selection>_records.json`, `testdata/misc_trees.json` and
+//! `testdata/<selection>_objects.json`.
 //! The bridge is copied into a directory `equiv` beside a link `pilot` to
 //! the committed one, as its configuration names the first selection's C
 //! (`../pilot/misc`), which a later selection's callees may come from.
@@ -73,6 +74,8 @@ struct Pilot {
     records: &'static str,
     /// The tagged trees, as a JSON list.
     trees: &'static str,
+    /// The file-scope objects, as a JSON map ([`super::sides::globals::of_unit`]).
+    objects: &'static str,
     /// The outputs' directory, relative to `equiv/`.
     out: &'static str,
     generated: usize,
@@ -157,6 +160,7 @@ fn check(pilot: &Pilot) {
         protos(pilot.protos),
         &records(pilot.records),
         &trees(pilot.trees),
+        serde_json::from_str(pilot.objects).unwrap(),
         &opts,
         &status,
     )
@@ -221,6 +225,7 @@ fn the_committed_proofs_are_what_the_generator_writes() {
         protos: include_str!("testdata/misc_protos.json"),
         records: include_str!("testdata/misc_records.json"),
         trees: include_str!("testdata/misc_trees.json"),
+        objects: include_str!("testdata/misc_objects.json"),
         out: ".",
         generated: 79,
     });
@@ -235,6 +240,7 @@ fn the_committed_stream_proofs_are_what_the_generator_writes() {
         protos: include_str!("testdata/stream_protos.json"),
         records: include_str!("testdata/stream_records.json"),
         trees: "[]",
+        objects: include_str!("testdata/stream_objects.json"),
         out: "stream",
         generated: 75,
     });

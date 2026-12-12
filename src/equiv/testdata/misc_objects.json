@@ -1,0 +1,104 @@
+{
+  "=langmap": {
+    "Other": "array<const struct lang; 206>"
+  },
+  "=lock": {
+    "Other": "union (typedef pthread_mutex_t)"
+  },
+  "=mp_path_separators": {
+    "Chars": 2
+  },
+  "=s_joinRules": {
+    "Other": "array<array<const unsigned int:u32; 16>; 2>"
+  },
+  "=s_stage0": {
+    "Ints": {
+      "len": 544,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "=s_stage1": {
+    "Ints": {
+      "len": 1031,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "=s_stage2": {
+    "Ints": {
+      "len": 1916,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "=s_stage3": {
+    "Chars": 2114
+  },
+  "=special_escape": {
+    "Chars": 14
+  },
+  "=utf_bom": {
+    "Strings": 3
+  },
+  "=utf_enc": {
+    "Strings": 3
+  },
+  "=waiters": {
+    "Other": "ptr<struct waiter>"
+  },
+  "=wakeup": {
+    "Other": "struct (typedef mp_cond)"
+  },
+  "Charset_conv_c_utf_bom": {
+    "Strings": 3
+  },
+  "Charset_conv_c_utf_enc": {
+    "Strings": 3
+  },
+  "Codepoint_width_c_s_joinRules": {
+    "Other": "array<array<const unsigned int:u32; 16>; 2>"
+  },
+  "Codepoint_width_c_s_stage0": {
+    "Ints": {
+      "len": 544,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "Codepoint_width_c_s_stage1": {
+    "Ints": {
+      "len": 1031,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "Codepoint_width_c_s_stage2": {
+    "Ints": {
+      "len": 1916,
+      "bits": 16,
+      "signed": false
+    }
+  },
+  "Codepoint_width_c_s_stage3": {
+    "Chars": 2114
+  },
+  "Json_c_special_escape": {
+    "Chars": 14
+  },
+  "Language_c_langmap": {
+    "Other": "array<const struct lang; 206>"
+  },
+  "Path_utils_c_mp_path_separators": {
+    "Chars": 2
+  },
+  "Rendezvous_c_lock": {
+    "Other": "union (typedef pthread_mutex_t)"
+  },
+  "Rendezvous_c_waiters": {
+    "Other": "ptr<struct waiter>"
+  },
+  "Rendezvous_c_wakeup": {
+    "Other": "struct (typedef mp_cond)"
+  }
+}

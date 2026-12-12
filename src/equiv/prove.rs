@@ -127,7 +127,9 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
 /// callee, a callee's own callees before it), and the script takes it by
 /// name. Lean keeps what a proof made until the theorem ends, so a caller
 /// proved under its callees' proofs needs their memory on top of its own
-/// (`mp_is_url`: over 3 GB, for 2.4 GB apart).
+/// (`mp_is_url`: over 3 GB, for 2.4 GB apart). The facts of static
+/// tables (`Equiv/Global.lean`) move out the same way: `ms_bom_guess`
+/// under its two tables' proofs passes 3 GB, and 1.2 GB with them apart.
 fn hoist(lines: &[&str], main: &str, callees: &mut Vec<(String, String)>) -> Vec<String> {
     let indent = |l: &str| l.len() - l.trim_start().len();
     let mut out = Vec::new();
@@ -138,7 +140,12 @@ fn hoist(lines: &[&str], main: &str, callees: &mut Vec<(String, String)>) -> Vec
         let stated = t
             .strip_prefix("have h_")
             .and_then(|r| r.strip_suffix(":= by"))
-            .filter(|r| r.contains(" : Equiv.Equal ("))
+            .filter(|r| {
+                r.contains(" : Equiv.Equal (")
+                    || ["StrTable", "IsTable", "IsCStr"]
+                        .iter()
+                        .any(|f| r.contains(&format!(") : Equiv.{f} m ")))
+            })
             .and_then(|r| r.split_once(' '));
         let Some((name, statement)) = stated else {
             out.push((*line).to_owned());
