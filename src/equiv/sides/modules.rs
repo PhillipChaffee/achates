@@ -4,7 +4,8 @@
 //! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
 //! (`Equiv/TaBuf.lean`), a C string given back (`Equiv/CStrBack.lean`),
-//! a ring buffer the C side may replace (`Equiv/Rebuffer.lean`), where a
+//! a ring buffer the C side may replace (`Equiv/Rebuffer.lean`, and the
+//! steps of its talloc calls it imports, `Equiv/RingSteps.lean`), where a
 //! callee's view lies (`Equiv/Views.lean`), a loop that moves a cursor
 //! (`Equiv/CursorLoop.lean`), and a pointer into a C string argument
 //! (`Equiv/CStrViews.lean`). Only the theorems of that shape, or whose
@@ -75,6 +76,7 @@ impl Sides {
             self.add_module(CSTR_BACK_MODULE, imports, sources);
         }
         if rebuffer::rebuffers(st) {
+            self.add_module(rebuffer::STEPS, imports, sources);
             self.add_module(rebuffer::MODULE, imports, sources);
         }
         // A script that uses its steps, or a callee's that does, imports it

@@ -1,0 +1,337 @@
+import Equiv.Ring
+import Equiv.Alloc
+/-!
+# The talloc calls of a path that replaces a ring buffer
+
+`stream_resize_buffer` allocates the new ring under the stream
+(`ta_alloc_size`), gives it a debug name (`ta_dbg_set_loc`), and frees the
+old ring (`ta_free`). The struct tier steps these calls here, as
+`struct_step`s of the theorems that import `Equiv.Rebuffer`:
+
+* `ta_alloc_step`: `ta_alloc_size` under a parent that talloc accepts
+  (`TallocParent`) pushes a block (`run_ta_alloc_size`). Under any other
+  parent it is undefined (`run_ta_alloc_size_ub`), which agrees with
+  anything. An allocation of 64 MiB or more, which the C model refuses
+  (`unsupported`), is left as a goal: the arithmetic must refute it.
+* `ta_dbg_step`: `ta_dbg_set_loc` of the block just pushed returns it
+  (`run_ta_dbg_set_loc`).
+* `ta_free_step`: `ta_free` of a ring (`TaLeaf`) kills that block alone
+  and runs no destructor (`run_ta_free_leaf`).
+-/
+
+namespace Equiv
+open Achates
+
+/-! ## `Talloc.block` and `ta_alloc_size` -/
+
+theorem run_discard_error {α : Type} {x : M α} {m : Mem} {e : Err} (h : x.run m = .error e) :
+    (discard x).run m = .error e := by
+  simp only [discard, Functor.mapConst, StateT.run, StateT.map, Function.comp_apply,
+    Function.const] at h ⊢
+  rw [h]
+  rfl
+
+/-- `Talloc.block` of a pointer that talloc does not accept as a parent is
+undefined: it is not NULL and not the start of a live talloc block. -/
+theorem run_block_ub {m : Mem} {ctx : Ptr} (h : ¬ TallocParent m ctx) (what : String) :
+    ∃ s, (Talloc.block what ctx).run m = .error (.ub s) := by
+  unfold Talloc.block
+  split
+  · exact absurd (Or.inl rfl) h
+  · rename_i b
+    cases hb : m.blocks[b]? with
+    | none =>
+      simp [StateT.run, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, hb, ub,
+        throw, throwThe, MonadExceptOf.throw, StateT.lift, Except.bind, pure, Except.pure]
+    | some blk =>
+      by_cases hl : blk.live = true
+      · by_cases hk : blk.kind = .talloc
+        · exact absurd (Or.inr ⟨b, blk, rfl, hb, hl, hk⟩) h
+        · simp [StateT.run, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, hb, hl,
+            hk, ub, throw, throwThe, MonadExceptOf.throw, StateT.lift, Except.bind, pure,
+            Except.pure]
+      · simp [StateT.run, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, hb, hl,
+          ub, throw, throwThe, MonadExceptOf.throw, StateT.lift, Except.bind, pure, Except.pure]
+  · exact ⟨_, rfl⟩
+
+/-- `ta_alloc_size` under a parent talloc does not accept is undefined. -/
+theorem run_ta_alloc_size_ub {m : Mem} {ctx : Ptr} (h : ¬ TallocParent m ctx) (size : U64) :
+    ∃ s, (Talloc.ta_alloc_size ctx size).run m = .error (.ub s) := by
+  obtain ⟨s, hs⟩ := run_block_ub h "ta_alloc_size"
+  refine ⟨s, ?_⟩
+  unfold Talloc.ta_alloc_size
+  simp only [StateT.run_bind, run_discard_error hs, except_bind_error]
+
+/-- `ta_alloc_size` of 64 MiB or more under a parent talloc accepts: the C
+model refuses it. -/
+theorem run_ta_alloc_size_big {m : Mem} {ctx : Ptr} (h : TallocParent m ctx) (size : U64)
+    (hs : Mem.allocLimit ≤ size.toNat) :
+    ∃ s, (Talloc.ta_alloc_size ctx size).run m = .error (.unsupported s) := by
+  unfold Talloc.ta_alloc_size
+  simp only [StateT.run_bind, run_discard (run_block h _), except_bind_ok]
+  unfold Mem.alloc
+  rw [ite_eq_left hs]
+  exact ⟨_, rfl⟩
+
+/-! ## `ta_free` of a ring -/
+
+theorem foldl_fix {α β : Type} (f : α → α) (a : α) (hf : f a = a) (l : List β) :
+    l.foldl (fun acc _ => f acc) a = a := by
+  induction l with
+  | nil => rfl
+  | cons x t ih => simp only [List.foldl_cons, hf, ih]
+
+theorem filter_range_beq_of_le (b n : Nat) (h : n ≤ b) :
+    (List.range n).filter (fun i => i == b) = [] := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ, List.filter_append, ih (by omega)]
+    simp only [List.filter_cons, List.filter_nil, List.nil_append]
+    have : (n == b) = false := by simp only [beq_eq_false_iff_ne]; omega
+    rw [this]; rfl
+
+theorem filter_range_beq (b n : Nat) (h : b < n) :
+    (List.range n).filter (fun i => i == b) = [b] := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [List.range_succ, List.filter_append]
+    by_cases hb : b < n
+    · rw [ih hb]
+      have : (n == b) = false := by simp only [beq_eq_false_iff_ne]; omega
+      simp only [List.filter_cons, List.filter_nil, this]; rfl
+    · have hn : b = n := by omega
+      subst hn
+      rw [filter_range_beq_of_le b b (Nat.le_refl b)]
+      simp
+
+/-- The descendants of a ring: itself alone. -/
+theorem descendants_leaf {m : Mem} {b : Nat} (h : TaLeaf m b) (hb : b < m.blocks.size) :
+    Talloc.descendants m b = [b] := by
+  obtain ⟨-, -, hc⟩ := h
+  unfold Talloc.descendants
+  simp only []
+  refine foldl_fix _ _ ?_ _
+  refine Eq.trans ?_ (filter_range_beq b m.blocks.size hb)
+  apply List.filter_congr
+  intro i hi
+  have hi' : i < m.blocks.size := List.mem_range.mp hi
+  simp only [List.contains_cons, List.contains_nil, Bool.or_false, Array.getElem?_eq_getElem hi']
+  cases hp : m.blocks[i].parent with
+  | none => simp
+  | some q =>
+    by_cases hl : m.blocks[i].live = true
+    · by_cases hk : m.blocks[i].kind = .talloc
+      · have hqb : q ≠ b := (hc i hi' hl hk q hp).2
+        simp [hqb]
+      · simp [hk]
+    · simp [hl]
+
+/-- `ta_free` of a ring frees that block alone: it has no destructor and
+no talloc block is under it (`TaLeaf`). -/
+theorem run_ta_free_leaf {m : Mem} {b : Nat} (h : TaLeaf m b) (hb : b < m.blocks.size)
+    (hl : (m.blocks[b]'hb).live = true) :
+    (Talloc.ta_free (.obj b 0)).run m = .ok ((), { m with blocks := m.blocks.modify b kill }) := by
+  have hkd : (m.blocks[b]'hb).kind = .talloc := by
+    have := h.1; rwa [blockOf, Array.getElem?_eq_getElem hb, Option.getD_some] at this
+  have hd : (m.blocks[b]'hb).dtor = none := by
+    have := h.2.1; rwa [blockOf, Array.getElem?_eq_getElem hb, Option.getD_some] at this
+  unfold Talloc.ta_free
+  simp only [StateT.run_bind, run_block (tallocParent_obj hb hl hkd), except_bind_ok, parentOf]
+  simp only [StateT.run, bind, get, getThe, MonadStateOf.get, StateT.get, Except.bind, pure,
+    Except.pure]
+  rw [descendants_leaf h hb]
+  unfold Talloc.freeBlocks
+  simp only [bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, Except.bind,
+    List.any_cons, List.any_nil, Bool.or_false, Array.getElem?_eq_getElem hb, Option.bind_some,
+    hd, Option.isSome_none, Bool.false_eq_true, ite_false, pure, Except.pure, List.map_cons,
+    List.map_nil]
+  rfl
+
+/-- `ta_free` of a ring frees that block alone. -/
+theorem run_ta_free_ring {m : Mem} {b : Nat} {s : List Aeneas.Std.U8} {n k : Nat}
+    (h : RingAt m b s n k) :
+    (Talloc.ta_free (.obj b 0)).run m = .ok ((), { m with blocks := m.blocks.modify b kill }) := by
+  have hb := ringAt_lt h
+  have hl : (m.blocks[b]'hb).live = true := by
+    obtain ⟨b', off, blk, he, hbk, hl, -⟩ := h.1
+    simp only [Ptr.obj.injEq] at he
+    obtain ⟨rfl, -⟩ := he
+    rw [Array.getElem?_eq_getElem hb] at hbk
+    rw [Option.some.inj hbk]
+    exact hl
+  exact run_ta_free_leaf h.2.2.2.2 hb hl
+
+end Equiv
+
+/-! ## The steps -/
+
+namespace Equiv.RingSteps
+open Lean Elab Tactic Meta
+
+/-- Whether `t` is a record of more than four fields (the port's `Stream`),
+or a memory: a local of such a type is in nearly every fact, so sharing it
+says nothing about whether two facts bear on each other. -/
+def isWide (t : Expr) : MetaM Bool := do
+  let t ← whnfR t
+  if t.isConstOf ``Achates.Mem then return true
+  let some n := t.getAppFn.constName? | return false
+  let env ← getEnv
+  unless isStructure env n do return false
+  return (getStructureFields env n).size > 4
+
+/-- The local `e` reads a field of, a field of one of its fields, and so
+on (`x` of `x`, `x.f`, `x.f.g`), as projections or a projection
+function's applications: none where `e` is no such path. -/
+partial def pathRoot? (env : Environment) (e : Expr) : Option Expr :=
+  if e.isFVar then some e else
+    match e with
+    | .proj _ _ b => pathRoot? env b
+    | _ =>
+      match e.getAppFn.constName?.bind env.getProjectionFnInfo? with
+      | some info =>
+        if e.getAppNumArgs == info.numParams + 1 then pathRoot? env e.appArg! else none
+      | none => none
+
+/-- `e` is a field of a local, at any depth, and that local is not a
+memory: a memory's fields are in nearly every fact. -/
+def isPath (e : Expr) : MetaM Bool := do
+  if e.isFVar then return false
+  let some r := pathRoot? (← getEnv) e | return false
+  return !(← whnfR (← inferType r)).isConstOf ``Achates.Mem
+
+/-- The values `e` is about: each local in it, and each field of a local
+it reads (`x.f`, `x.f.g`, ..), but not a wide local itself (`isWide`). -/
+partial def valueAtoms (e : Expr) : MetaM (Std.HashSet Expr) := do
+  let mut out : Std.HashSet Expr := {}
+  let mut todo : Array Expr := #[e]
+  let mut seen : Std.HashSet Expr := {}
+  while !todo.isEmpty do
+    let x := todo.back!
+    todo := todo.pop
+    if seen.contains x then continue
+    seen := seen.insert x
+    match x with
+    | .fvar _ =>
+      unless ← isWide (← inferType x) do out := out.insert x
+    | .proj _ _ b =>
+      if ← isPath x then out := out.insert x
+      todo := todo.push b
+    | .app f a =>
+      if ← isPath x then out := out.insert x
+      todo := todo.push f |>.push a
+    | .lam _ t b _ | .forallE _ t b _ => todo := todo.push t |>.push b
+    | .letE _ t v b _ => todo := todo.push t |>.push v |>.push b
+    | .mdata _ b => todo := todo.push b
+    | _ => pure ()
+  return out
+
+/-- Clears the facts that share no value (`valueAtoms`) with the last
+fact, the condition a split has just added, or with the facts that share
+one with it: what a contradiction of that condition can use. -/
+elab "clear_far" : tactic => withMainContext do
+  let g ← getMainGoal
+  let decls := (← getLCtx).decls.toArray.filterMap id |>.filter (!·.isImplementationDetail)
+  let mut atoms : Array (FVarId × Std.HashSet Expr) := #[]
+  for d in decls do
+    unless ← isProp d.type do continue
+    atoms := atoms.push (d.fvarId, ← valueAtoms (← instantiateMVars d.type))
+  let some (last, lastAtoms) := atoms.back? | return
+  let mut near := lastAtoms
+  let mut keep : Std.HashSet FVarId := {last}
+  for _ in [0:2] do
+    let mut grown := near
+    for (f, fa) in atoms do
+      if keep.contains f then continue
+      if fa.toArray.any near.contains then
+        keep := keep.insert f
+        for a in fa do grown := grown.insert a
+    near := grown
+  let far := atoms.filterMap fun (f, _) => if keep.contains f then none else some f
+  replaceMainGoal [← g.tryClearMany far]
+
+/-- The first call of `f` (with `n` arguments) that the goal runs on a
+known memory, outside every binder (`StateT.run (f ..) M`): its arguments
+and the memory. -/
+def callAt? (t : Expr) (f : Name) (n : Nat) : Option (Array Expr × Expr) := do
+  let e ← t.find? fun e =>
+    e.isAppOfArity ``StateT.run 5 && !e.hasLooseBVars && (e.getArg! 3).isAppOfArity f n
+  return ((e.getArg! 3).getAppArgs, e.getArg! 4)
+
+/-- `ta_alloc_size` at the goal's C side: under a parent talloc accepts,
+the block it pushes (the case where the size is 64 MiB or more, which the
+C model refuses, left as a goal to refute); under any other, undefined. -/
+elab "ta_alloc_step" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some (args, mem) := callAt? t ``Achates.Talloc.ta_alloc_size 2
+    | throwError "ta_alloc_step: no call of ta_alloc_size"
+  let ctx ← Term.exprToSyntax args[0]!
+  let size ← Term.exprToSyntax args[1]!
+  let m ← Term.exprToSyntax mem
+  evalTactic (← `(tactic| (
+    by_cases hpar : Equiv.TallocParent $m $ctx
+    · by_cases hbig : Achates.Mem.allocLimit ≤ Achates.UInt.toNat $size
+      · obtain ⟨_, hrun⟩ := Equiv.run_ta_alloc_size_big hpar $size hbig
+        rw [hrun]
+        clear hrun
+        first | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done) | skip
+      · rw [Equiv.run_ta_alloc_size hpar $size (Nat.lt_of_not_le hbig)]
+    · obtain ⟨_, hrun⟩ := Equiv.run_ta_alloc_size_ub hpar $size
+      rw [hrun]
+      try simp only [Equiv.except_bind_error, Equiv.agree_ub_iff])))
+
+/-- `ta_dbg_set_loc` at the goal's C side, of the block just pushed: a
+talloc allocation (`Array.getElem?_push_size`), which it returns. -/
+elab "ta_dbg_step" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some (args, mem) := callAt? t ``Achates.Talloc.ta_dbg_set_loc 2
+    | throwError "ta_dbg_step: no call of ta_dbg_set_loc"
+  let m ← Term.exprToSyntax mem
+  let p ← Term.exprToSyntax args[0]!
+  let loc ← Term.exprToSyntax args[1]!
+  evalTactic (← `(tactic|
+    rw [Equiv.run_ta_dbg_set_loc (m := $m) (p := $p)
+      (Or.inr ⟨_, _, rfl, Array.getElem?_push_size, rfl, rfl⟩) $loc]))
+
+/-- `ta_free` at the goal's C side, of a ring the context has (`RingAt`
+of a memory before), carried to the memory of the call (`ring_frame`). -/
+elab "ta_free_step" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some (args, mem) := callAt? t ``Achates.Talloc.ta_free 1
+    | throwError "ta_free_step: no call of ta_free"
+  let p := args[0]!
+  unless p.isAppOfArity ``Achates.Ptr.obj 2 do throwError "ta_free_step: not an object"
+  let b := p.getArg! 0
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.RingAt 5 && ty.getArg! 1 == b do continue
+    let s ← saveState
+    try
+      let ring ← mkAppM ``Equiv.RingAt #[mem, b, ty.getArg! 2, ty.getArg! 3, ty.getArg! 4]
+      let rs ← Term.exprToSyntax ring
+      evalTactic (← `(tactic| (
+        have hring : $rs := by ring_frame
+        rw [Equiv.run_ta_free_ring hring])))
+      return
+    catch _ => s.restore
+  throwError "ta_free_step: no ring at the block freed"
+
+end Equiv.RingSteps
+
+/-- The split closer of a theorem that may replace a ring: `simp_all`, or
+the bit-vector arithmetic on the facts that bear on the split's condition
+alone (`clear_far`). Where both fail it closes nothing, and the struct
+tier's own closer, `bv_close` on every fact, is not tried: on the many
+branches of `stream_resize_buffer` that no fact refutes it costs up to a
+million heartbeats each. A branch that survives here is refuted at its
+end, by the closers' `bvk` on every fact. -/
+macro_rules | `(tactic| split_refute) => `(tactic| first
+  | (exfalso; clear_layout; clear_reads; (rec_guard simp_all; done))
+  | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done)
+  | skip)
+
+macro_rules | `(tactic| struct_case) => `(tactic| ta_alloc_step)
+macro_rules | `(tactic| struct_case) => `(tactic| ta_dbg_step)
+macro_rules | `(tactic| struct_case) => `(tactic| ta_free_step)
