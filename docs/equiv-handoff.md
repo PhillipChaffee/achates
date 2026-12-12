@@ -1,15 +1,16 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 50 of 60 generated theorems proved, two of them at the
+State: `misc/` 53 of 70 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"); each open one has its blocker in the report's
-first section ("Open, and why"). `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 36 of 72, among them
+first section ("Open, and why", and for the 7 the bstr-pointer round
+added, "Status now"). `stream/`
+(`make equiv-stream`, outputs in `equiv/stream/`) 37 of 74, among them
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
 and the `get_size` of the two backends that wrap another stream
 (`stream_slice.c`, `stream_aes_ctr.c`), proved by induction over the
 chain of wrapping streams (the `chain` tier), and `stream_file.c`'s
-`get_size` (a local handed to `fstat`). 22 of the 36 open ones are
+`get_size` (a local handed to `fstat`). 22 of the 37 open ones are
 false as stated: the C call can resize the stream's buffer or free a
 stream, and every struct template claims that the call makes and frees
 no block. Most of the others need a step no tier has yet: a loop at the
@@ -440,9 +441,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     callee's theorem as the step of each turn.
     `stream_read_unbuffered`'s `mp_cancel_test` call needs `names` for
     `stream->cancel`, which no relation gives yet (`Named`); it runs out
-    of heartbeats first. `stream_seek_unbuffered` calls the same
-    `mp_cancel_test` when the backend's seek fails and ends with goals
-    left; `stream_seek` stops at `simp`'s step cap.
+    of heartbeats first. The port holds `global` the same way, as a
+    number (`MpvGlobal.id : U64`, against `Cancel.ptr : Option U64`), so
+    one clause of `Rel_stream` that relates a member's pointer to such a
+    number by `names` would cover both (not tried).
+    `stream_seek_unbuffered` calls the same `mp_cancel_test` when the
+    backend's seek fails and ends with goals left; `stream_seek` stops at
+    `simp`'s step cap.
   - Only a function that calls through the member in its own body takes
     the backends and the callees' theorems (`require_backends`,
     `src/equiv/sides/pointers.rs`). Given them, the functions that reach
