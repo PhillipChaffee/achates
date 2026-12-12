@@ -619,3 +619,7 @@ pub(crate) fn module(imports: &[String], ns: &str, trees: &[Tree]) -> String {
     let _ = writeln!(s, "end {ns}");
     s
 }
+
+#[cfg(test)]
+#[path = "tree_tests.rs"]
+mod tests;

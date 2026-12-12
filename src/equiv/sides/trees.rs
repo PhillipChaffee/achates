@@ -324,3 +324,83 @@ fn statement(thm: &str, c_def: &Def, r_def: &Def, t: &Tree, ns: &str, params: &[
         c_def.name, r_def.name, c_def.name, r_def.name
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::equiv::tree::{List, Variant};
+
+    fn def(name: &str, params: &[(&str, &str)], ret: &str, body: &str) -> Def {
+        Def {
+            name: name.to_owned(),
+            params: params
+                .iter()
+                .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
+                .collect(),
+            ret: ret.to_owned(),
+            body: body.to_owned(),
+            axiom: false,
+            text: String::new(),
+        }
+    }
+
+    #[test]
+    fn the_arm_of_a_tag_says_whether_the_keys_are_compared() {
+        let body = "  massert (format = node.MPV_FORMAT_NODE_ARRAY)\n  \
+                    else node.equal_lists l_a l_b false\n  \
+                    massert (format = node.MPV_FORMAT_NODE_MAP)\n  \
+                    else node.equal_lists l_a l_b true\n  \
+                    massert (format = node.MPV_FORMAT_X)\n  \
+                    else node.equal_lists l_a l_b n\n";
+        assert_eq!(
+            keyed(body, "MPV_FORMAT_NODE_ARRAY", "equal_lists"),
+            Ok(false)
+        );
+        assert_eq!(keyed(body, "MPV_FORMAT_NODE_MAP", "equal_lists"), Ok(true));
+        assert!(keyed(body, "MPV_FORMAT_X", "equal_lists").is_err());
+        assert!(keyed(body, "MPV_FORMAT_NODE_MAP", "other").is_err());
+        assert!(keyed(body, "MPV_FORMAT_Y", "equal_lists").is_err());
+    }
+
+    #[test]
+    fn the_value_comparison_takes_its_tag_as_the_whole_node_or_the_trees_tag() {
+        let t = Tree {
+            tag: "n".to_owned(),
+            rust: "R.T".to_owned(),
+            size: 16,
+            kind_at: 8,
+            kind_ty: "U32".to_owned(),
+            variants: vec![Variant {
+                name: "A".to_owned(),
+                constant: "K_A".to_owned(),
+                tag: 0,
+                payload: Payload::Unit,
+            }],
+            list: None::<List>,
+            whole: Some(("K_N".to_owned(), 6)),
+            consts: vec![],
+        };
+        let c = def(
+            "C.eq",
+            &[("fuel", "Nat"), ("a", "Ptr"), ("b", "Ptr"), ("f", "I32")],
+            "M Bool",
+            "",
+        );
+        let r = def(
+            "R.eq",
+            &[("a", "T"), ("b", "T"), ("f", "Std.I32")],
+            "Result Bool",
+            "",
+        );
+        let text = statement("eq", &c, &r, &t, "NS", &["a", "b", "f"]);
+        for part in [
+            "theorem eq (m : Achates.Mem) (a : Achates.Ptr) (v_a : R.T) \
+             (h_a : Equiv.Tree.Holds (NS.Rel_n NS.Cmp_n) m a v_a)",
+            "(f : Achates.I32) (h_f : f.toInt = 6 ∨ (f.toInt = NS.Tag_n v_a ∧ f.toInt = NS.Tag_n v_b))",
+            "(fun fuel => C.eq fuel a b f) m",
+            "(R.eq v_a v_b (Equiv.i32 f)) := by\n  TACTIC",
+        ] {
+            assert!(text.contains(part), "{part}\n{text}");
+        }
+    }
+}
