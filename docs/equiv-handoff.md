@@ -311,7 +311,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     loops in `PUT_UTF8` before it (`TaRoom` bounds what a loop appends).
     They need its theorem as a step of the allocation tier's loop rule
     first. `mp_append_escaped_string` returns a `bool`
-    against the port's `Option<&[u8]>`. `TaGrown` has the shape that the
+    against the port's `Option<&[u8]>`. `mp_parse_escape`, which it
+    calls, returns a `bool` and moves `*code`, where the port returns
+    the two as a pair. `TaGrown` has the shape that the
     22 `stream/` theorems false as stated need: the call may make talloc
     blocks and kill the block it replaces. `stream_resize_buffer`
     replaces the stream's member `buffer`, so their frame would be one

@@ -36,7 +36,21 @@ growth"). `docs/research/tabuf-check/xappend_check.c` checks what
 `bstr_xappend`'s statement claims against mpv's code. A third template,
 a struct given back unchanged through a `const` pointer (the `open2` of
 three backends), was taken back: each statement it made was false
-("Other shapes"). The port is unchanged.
+("Other shapes"). The port is unchanged. `mp_icy_new`'s proof has
+Lean's three axioms only. After the merge of the pointers round, with
+one Lean process, 73 of the 77 `misc/` theorems and all 75 `stream/`
+ones came from the cache, and each search took about a minute.
+
+This round did not change the struct templates' frame. It still claims
+that a call makes and frees no block, so 22 `stream/` theorems stay
+false as stated ("Why each open theorem is open"). A frame that allows
+both is a round of its own. `stream_resize_buffer` makes a buffer under
+the stream and frees the old one: its frame would be one like `TaGrown`,
+over the stream's bytes and its member `buffer`, and the relation after
+the call must follow `buffer` into the new block. `free_stream` needs a
+frame in which the stream's block and every block under it die. Both
+need the runtime's `ta_alloc_size` and `ta_free` as steps of the struct
+tier, and `stream_resize_buffer` already runs out of heartbeats there.
 
 ## Status after the pointers round: 54 of 73 proved
 
@@ -571,7 +585,11 @@ loops (`do ... while`) around `mp_rand_next`.
   to the slice. `bstr_xappend_vasprintf` takes a `va_list` against the
   same slice, and formats twice through `vsnprintf`.
 * `mp_append_escaped_string` returns a `bool` where the port returns
-  `Option<&[u8]>`: no result template relates them.
+  `Option<&[u8]>`: no result template relates them. `mp_parse_escape`,
+  which it calls, now gets past its `bstr *dst`. It returns a `bool` and
+  moves `*code` past the escape, where the port returns the two as a
+  pair (`(bool, &[u8])`): no result template splits a pair between the
+  C result and a pointer argument.
 * `json_append` takes an `mpv_node` (above). `json_append_str`,
   `json_write` and `json_write_pretty` take `char **dst`, a talloc C
   string that grows, which the port has as a `Vec<u8>` whose length it
