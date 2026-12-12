@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 58 of 80 generated theorems proved, two of them at the
+State: `misc/` 59 of 80 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -8,13 +8,15 @@ comparisons of `mpv_node` trees (`equal_mpv_node`, `equal_mpv_value`,
 "Status after the trees round"), through a relation of tagged trees and
 an induction over their depth, `ms_bom_guess`, a loop over static
 tables of strings, and `mp_path_strip_trailing_separator`, a C string
-written in place and given back ("Status now"). Each open one has its blocker in the
-report: in the tables "Open, and why" of "Status now", "Status after
-the trees round", "Status after the pointers round" and "Status after
-the chain round", for the 7 the bstr-pointer round added,
-in the text of the last, and for the 4 with a talloc buffer that grows,
-in "Allocation and growth". A `bstr` result the C side may build as
-`(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
+written in place and given back ("Status after the tables round"), and
+`bstr_eatend`, which writes the `len` of a `bstr` through a pointer
+alone ("Status now"). Each open one has its blocker in the report: in
+the tables "Open, and why" of "Status now", "Status after the tables
+round", "Status after the trees round", "Status after the pointers
+round" and "Status after the chain round", for the 7 the bstr-pointer
+round added, in the text of the last, and for the 4 with a talloc
+buffer that grows, in "Allocation and growth". A `bstr` result the C
+side may build as `(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
 `mp_icy_new`, a struct allocated under a parent and returned by value,
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
@@ -288,15 +290,36 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 
 ## Open
 
-- Static tables (report, "Status now"): the C side's file-scope objects
-  and their types (`src/equiv/sides/globals.rs`), one fact per pair of a
-  static object and the port's item of the same name (`IsCStr`,
-  `IsTable`, `StrTable` in `Equiv/Global.lean`), each proved by
-  `static_global` in a theorem of its own, and the template of a loop
+- Where a returned view lies (report, "Status now"): `Equiv/Views.lean`
+  (`TailFrom`, `Tail`, `TailAt`, `tail_split`, `tail_leaf`,
+  `tail_close`), `src/equiv/views.rs` (which callee theorems get the
+  relation) and `src/equiv/short.rs` (the hypothesis that the `bstr` is
+  shorter than 2^31 bytes). `split_ext`'s callees prove with it. Next,
+  in the order it pays:
+  - `split_ext`: a call of a callee with a loop (`bstrspn`) after a
+    store into the memory an earlier callee left. `ev_steps` cannot
+    make that store (`store_under` makes a new memory inside the
+    step's subproof), and `call_step` takes no callee with a loop.
+    Its `rfl` unfolds the loop until the budget is spent (317 s in the
+    search). A test for a loop before the `rfl` would fail at once.
+    Then the fact that `bstrrchr`'s result is below its argument's
+    length (the port's count-down `memrchr_loop`, as `below` does for
+    count-up searches), the C side's `ext.start - 1` and pointer
+    difference from the composed `Tail`, and the root's `BstrIn`.
+  - `mp_get_ext`, `mp_strip_ext`: `split_ext` as a step, with its
+    hypothesis taken from their own.
+  - `mp_basename`, `stream/`'s `match_proto`: a C string version of
+    `TailFrom` for a `const char *` result into the argument, and for
+    `match_proto` an `Option<usize>` and a contract of `strncmp`.
+- Static tables (report, "Status after the tables round"): the C side's
+  file-scope objects and their types (`src/equiv/sides/globals.rs`), one
+  fact per pair of a static object and the port's item of the same name
+  (`IsCStr`, `IsTable`, `StrTable` in `Equiv/Global.lean`), each proved
+  by `static_global` in a theorem of its own, and the template of a loop
   over tables of strings (`src/equiv/tabloop.rs`, `table_step`).
   `bstr_decode_utf8` has a statement for an output written only where
-  the result is not negative (`src/equiv/bstrref.rs`). Next, in
-  the order it pays:
+  the result is not negative (`src/equiv/bstrref.rs`). Next, in the
+  order it pays:
   - `bstr_decode_partial_utf8`: a loop template for a `bstr` through a
     pointer (the C side advances it and returns from inside the loop;
     the port's loop in `decode_utf8_sequence_loop` keeps an offset and a
@@ -334,16 +357,15 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   each function of those groups has its reason there. An integer through
   a pointer has a template (`src/equiv/byref.rs`; `splitmix64` is
   proved). Next, in the order it pays:
-  - A `bstr` through a pointer, changed in place (`bstr_eatstart`,
-    `bstr_eatend`, `bstr_eatstart0`): the statement is in the report.
-    It needs the struct tier to take a proved callee's theorem as a step
-    (`bstr_startswith`, `bstr_endswith`, `bstr_cut`, `bstr0`), instead
-    of unfolding the callee into copies of copies of its arguments.
+  - A `bstr` through a pointer, changed in place: `bstr_eatstart`,
+    `bstr_eatstart0` and `bstr_eatend` are proved (`bstr_eatend` with
+    `Equiv/Views.lean`'s `BstrIn.store_len_sub` and `rust_guard`).
   - A `bstr` the C side only writes (`bstr_split` and the like): the
     same callee step, for their loop callees. `bstr_decode_utf8` writes
     only where its result is not negative, and has a statement that says
-    so (report, "Status now"). `bstr_split_utf8` returns before its
-    store, so its result does not show whether it wrote: no statement.
+    so (report, "Status after the tables round"). `bstr_split_utf8`
+    returns before its store, so its result does not show whether it
+    wrote: no statement.
   - `mp_rand_next`: a struct relation for an array member (`uint64_t
     v[4]`) and struct-tier steps for `Array.index_usize` and
     `Array.update`. It has no loop.

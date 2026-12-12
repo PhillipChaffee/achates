@@ -18,7 +18,7 @@ use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
-    Options, Row, cache, calls, chain, defs_of, dispatch, lean_files, loops, sha256, walks,
+    Options, Row, cache, calls, chain, defs_of, dispatch, lean_files, loops, sha256, views, walks,
 };
 
 mod chains;
@@ -549,7 +549,7 @@ impl Sides {
         let summaries = self.summaries(c_def);
         let statics = self.statics(c_def);
         let script = calls::steps(c_def, rust, passed, &summaries, &statics, &self.c_defs).ok()?;
-        let mut s = Scripted::of(script, &summaries);
+        let mut s = Scripted::of(views::adjust(script, c_def, passed), &summaries);
         s.folded.extend(statics);
         reach.c_loop = CLoop::Template;
         Some(s)
@@ -596,7 +596,7 @@ impl Sides {
         )
         .ok()?;
         reach.c_loop = CLoop::Template;
-        let mut s = Scripted::of(script, &summaries);
+        let mut s = Scripted::of(views::adjust(script, c_def, passed), &summaries);
         s.folded.extend(statics);
         Some(s)
     }
@@ -1173,10 +1173,11 @@ impl Scripted {
     /// `script`, which uses the theorems `summaries`: what they reach
     /// stays folded, and their modules are imported.
     fn of(script: String, summaries: &[calls::Summary]) -> Self {
+        let imports = views::imports(&script, summaries);
         Self {
             script,
             folded: summaries.iter().flat_map(|h| h.unfold.clone()).collect(),
-            imports: summaries.iter().flat_map(|h| h.imports.clone()).collect(),
+            imports,
         }
     }
 }

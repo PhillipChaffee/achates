@@ -111,19 +111,18 @@
       ]
     },
     "bstr_eatend": {
-      "key": "395a6750016c7ac3f0ecf296a6722e6a126f20c63d806641c3fd746c3742c8cb",
-      "proved": null,
-      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "key": "1cf2ae9f86e7eaf749a791c2d3d8b65590832cc413eae62a17996cb608f06b89",
+      "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 143157,
-          "seconds": 14.8,
-          "result": "script step failed: `simp` made no progress",
-          "first_error": "`simp` made no progress\n"
+          "heartbeats": 169990,
+          "seconds": 17.2,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.bstr_eatend' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_eatstart": {
       "key": "8bed659d054758f8a0baddc9792d6814dabd27a70752bc19a82aaef7254f4f25",
@@ -1052,17 +1051,17 @@
       "axioms": "'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "split_ext": {
-      "key": "6a34ebc767c0de9502aa5846e55bc9d50bdb3e0c1cae3c614428d5d572993740",
+      "key": "9ccdc2013d2b3bec14e5bf2afca23e5de11635fe4d5daf1696e238d6f9e6d2b4",
       "proved": null,
-      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 921760,
-          "seconds": 85.3,
-          "result": "script step failed: The main goal is",
-          "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y ∧ SameBlock [path] r)\n    (Except.ok\n      (path,\n        { blocks := (w✝.blocks.modify m.blocks.size kill).modify (m.blocks.size + 1) kill, vaArgs := w✝.vaArgs,\n          vaLists := w✝.vaLists, vaCalls := w✝.vaCalls }))\n    (Aeneas.Std.Result.ok s_path)\nbut was expected to be\n  ℕ\n"
+          "heartbeats": 3809433,
+          "seconds": 316.8,
+          "result": "out of heartbeats at `whnf`",
+          "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
       ]
     },

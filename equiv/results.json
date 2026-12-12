@@ -523,19 +523,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "`simp` made no progress\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 143157,
-        "seconds": 14.8,
-        "result": "script step failed: `simp` made no progress"
+        "heartbeats": 169990,
+        "seconds": 17.2,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_lower",
@@ -3250,7 +3250,8 @@
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
       "`root` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_root` in another block",
-      "the bytes of `root` and of `path` are apart, as Rust's borrow rules make them"
+      "the bytes of `root` and of `path` are apart, as Rust's borrow rules make them",
+      "`s_path` is shorter than 2^31 bytes, so that C's `int` positions in it are exact"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -3260,18 +3261,18 @@
     ],
     "linked": [],
     "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y ∧ SameBlock [path] r)\n    (Except.ok\n      (path,\n        { blocks := (w✝.blocks.modify m.blocks.size kill).modify (m.blocks.size + 1) kill, vaArgs := w✝.vaArgs,\n          vaLists := w✝.vaLists, vaCalls := w✝.vaCalls }))\n    (Aeneas.Std.Result.ok s_path)\nbut was expected to be\n  ℕ\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 921760,
-        "seconds": 85.3,
-        "result": "script step failed: The main goal is"
+        "heartbeats": 3809433,
+        "seconds": 316.8,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_strip_ext",

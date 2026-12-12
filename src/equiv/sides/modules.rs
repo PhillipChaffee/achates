@@ -4,15 +4,15 @@
 //! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
 //! (`Equiv/TaBuf.lean`), a C string given back (`Equiv/CStrBack.lean`),
-//! a ring buffer the C side may replace (`Equiv/Rebuffer.lean`). Only
-//! the theorems of that shape, or whose callees' scripts use the first
-//! three, import them, and their text enters only those theorems' cache
-//! keys.
+//! a ring buffer the C side may replace (`Equiv/Rebuffer.lean`), and
+//! where a callee's view lies (`Equiv/Views.lean`). Only the theorems of
+//! that shape, or whose callees' scripts use the first three or the last,
+//! import them, and their text enters only those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
 use super::{Sides, sha256, shape};
-use crate::equiv::{nullbstr, rebuffer, ring};
+use crate::equiv::{nullbstr, rebuffer, ring, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -32,8 +32,12 @@ const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean")
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 3] =
-    [SLOT_MODULE.0, shape::cursor::MODULE.0, nullbstr::MODULE.0];
+pub(super) const SHAPE_MODULES: [&str; 4] = [
+    SLOT_MODULE.0,
+    shape::cursor::MODULE.0,
+    nullbstr::MODULE.0,
+    views::MODULE.0,
+];
 
 impl Sides {
     /// The modules the statement `st` needs, imported, and their text, in
@@ -68,6 +72,11 @@ impl Sides {
         }
         if rebuffer::rebuffers(st) {
             self.add_module(rebuffer::MODULE, imports, sources);
+        }
+        // A script that uses its steps, or a callee's that does, imports it
+        // already: its text enters the key.
+        if imports.contains(views::MODULE.0) {
+            self.add_module(views::MODULE, imports, sources);
         }
     }
 
