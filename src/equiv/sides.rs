@@ -14,7 +14,7 @@ use super::links::{self, Library, Linked, Linker, Stated};
 use super::project::{self, Project, Proof};
 use super::prove::Goal;
 use super::search::{self, Args, CLoop, Given, Reach};
-use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
+use super::shape::{self, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
@@ -297,16 +297,9 @@ impl Sides {
                     backends: BTreeMap::new(),
                 };
                 self.relations.push(rel.clone());
-                for (r, h) in super::handles::relations(host, &rt, port.text, port.root, &ns) {
-                    if !self.relations.iter().any(|x| x.name == r.name) {
-                        self.relations.push(r);
-                    }
-                    let hs = self.handles.entry(arg.rel.clone()).or_default();
-                    if !hs.contains(&h) {
-                        hs.push(h);
-                    }
-                }
-                let backends = backends(records, host, &rt, &port, &ns, &mut self.relations);
+                let (relations, found) = (&mut self.relations, &mut self.handles);
+                handles::relate(relations, found, host, &rt, &port, &arg.rel, &ns);
+                let backends = pointers::backends(records, host, &rt, &port, &ns, relations);
                 let target = |k: &str| targets.get(k).cloned();
                 for (m, text) in dispatch::members(&rel, &arg.rust, &backends, &ns, &target) {
                     let name = short_name(&m.pred).to_owned();
@@ -1096,96 +1089,6 @@ impl Sides {
             *sources = sha256::hex(format!("{sources}\n{digest}").as_bytes());
         }
     }
-}
-
-/// The backends the struct `rt` at `host` can run on, by the port's
-/// module of each: each file's own record that a variant of the port holds
-/// (`records`), and each object of the world a backend keeps
-/// (`world::HANDLES`). The relations they need are added to `relations`,
-/// once each; `ns` is the namespace they are written in.
-fn backends(
-    records: &BTreeMap<String, Record>,
-    host: &Record,
-    rt: &str,
-    port: &Port<'_>,
-    ns: &str,
-    relations: &mut Vec<Relation>,
-) -> BTreeMap<String, BackendArg> {
-    let mut add = |rel: Relation| {
-        if !relations.iter().any(|r| r.name == rel.name) {
-            relations.push(rel);
-        }
-    };
-    let mut out = BTreeMap::new();
-    for own in records.values().filter(|r| r.owner.is_some()) {
-        let Some(payload) = structs::payload(own) else {
-            continue;
-        };
-        let Ok(mut rel) = structs::relation(own, &payload, port) else {
-            continue;
-        };
-        let Ok(b) = structs::backend(own, &rel, host, rt, port) else {
-            continue;
-        };
-        let stem = own.owner.clone().unwrap_or_default();
-        let matchers = matchers(port, &stem, rt, &b.field);
-        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
-        let rel_name = Some(format!("{ns}.{}", rel.name));
-        out.insert(
-            stem,
-            BackendArg {
-                pred,
-                rel: rel_name,
-                field,
-                matchers,
-            },
-        );
-        rel.text.push('\n');
-        rel.text.push_str(&b.text);
-        add(rel);
-    }
-    for h in world::HANDLES {
-        let Ok(b) = structs::handle_backend(h, host, rt, port) else {
-            continue;
-        };
-        let matchers = matchers(port, h.stem, rt, &b.field);
-        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
-        out.insert(
-            h.stem.to_owned(),
-            BackendArg {
-                pred,
-                rel: None,
-                field,
-                matchers,
-            },
-        );
-        let (name, text, maps) = (b.name, b.text, BTreeMap::new());
-        add(Relation {
-            name,
-            apart: String::new(),
-            own: None,
-            text,
-            maps,
-            size: 0,
-        });
-    }
-    out
-}
-
-/// The functions of the port's module `stem` that take the struct `rt`
-/// first and match on its `field`, as the port names them in a call.
-fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
-    let root = format!("{}.", port.root);
-    port.defs
-        .values()
-        .filter(|d| d.name.rsplit('.').nth(1) == Some(stem))
-        .filter(|d| {
-            d.params.first().is_some_and(|(name, ty)| {
-                ty == rt && d.body.contains(&format!("match {name}.{field} with"))
-            })
-        })
-        .filter_map(|d| d.name.strip_prefix(&root).map(str::to_owned))
-        .collect()
 }
 
 /// The kind of arguments a theorem takes, which the tier it starts at

@@ -6,8 +6,11 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use serde_json::Value;
 
-use super::{Def, Linked, Sides, lean, search, sha256, shape};
+use super::{
+    Def, Linked, Port, Record, Relation, Sides, lean, search, sha256, shape, structs, world,
+};
 use crate::equiv::dispatch::{self, Member, Target};
+use crate::equiv::shape::BackendArg;
 
 /// The steps a proof through a function pointer starts with, and what
 /// goes with them.
@@ -224,4 +227,94 @@ impl Sides {
         }
         out
     }
+}
+
+/// The backends the struct `rt` at `host` can run on, by the port's
+/// module of each: each file's own record that a variant of the port holds
+/// (`records`), and each object of the world a backend keeps
+/// (`world::HANDLES`). The relations they need are added to `relations`,
+/// once each; `ns` is the namespace they are written in.
+pub(super) fn backends(
+    records: &BTreeMap<String, Record>,
+    host: &Record,
+    rt: &str,
+    port: &Port<'_>,
+    ns: &str,
+    relations: &mut Vec<Relation>,
+) -> BTreeMap<String, BackendArg> {
+    let mut add = |rel: Relation| {
+        if !relations.iter().any(|r| r.name == rel.name) {
+            relations.push(rel);
+        }
+    };
+    let mut out = BTreeMap::new();
+    for own in records.values().filter(|r| r.owner.is_some()) {
+        let Some(payload) = structs::payload(own) else {
+            continue;
+        };
+        let Ok(mut rel) = structs::relation(own, &payload, port) else {
+            continue;
+        };
+        let Ok(b) = structs::backend(own, &rel, host, rt, port) else {
+            continue;
+        };
+        let stem = own.owner.clone().unwrap_or_default();
+        let matchers = matchers(port, &stem, rt, &b.field);
+        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
+        let rel_name = Some(format!("{ns}.{}", rel.name));
+        out.insert(
+            stem,
+            BackendArg {
+                pred,
+                rel: rel_name,
+                field,
+                matchers,
+            },
+        );
+        rel.text.push('\n');
+        rel.text.push_str(&b.text);
+        add(rel);
+    }
+    for h in world::HANDLES {
+        let Ok(b) = structs::handle_backend(h, host, rt, port) else {
+            continue;
+        };
+        let matchers = matchers(port, h.stem, rt, &b.field);
+        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
+        out.insert(
+            h.stem.to_owned(),
+            BackendArg {
+                pred,
+                rel: None,
+                field,
+                matchers,
+            },
+        );
+        let (name, text, maps) = (b.name, b.text, BTreeMap::new());
+        add(Relation {
+            name,
+            apart: String::new(),
+            own: None,
+            text,
+            maps,
+            size: 0,
+        });
+    }
+    out
+}
+
+/// The functions of the port's module `stem` that take the struct `rt`
+/// first and match on its `field`, as the port names them in a call.
+fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
+    let root = format!("{}.", port.root);
+    port.defs
+        .values()
+        .filter(|d| d.name.rsplit('.').nth(1) == Some(stem))
+        .filter(|d| {
+            d.params.first().is_some_and(|(name, ty)| {
+                ty == rt && d.body.contains(&format!("match {name}.{field} with"))
+            })
+        })
+        .filter_map(|d| d.name.strip_prefix(&root).map(str::to_owned))
+        .collect()
 }

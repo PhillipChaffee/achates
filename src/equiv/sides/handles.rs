@@ -2,8 +2,34 @@
 //! the outside world its port's handle names ([`crate::equiv::handles`]),
 //! where the theorem reaches a call that hands the member on.
 
-use super::{Def, Sides, lean, shape};
-use crate::equiv::handles;
+use std::collections::BTreeMap;
+
+use super::{Def, Port, Record, Relation, Sides, lean, shape};
+use crate::equiv::handles::{self, HandleArg};
+
+/// Adds the relations of the members of `host` (the port's struct `rt`)
+/// that point to an object of the outside world to `relations`, once
+/// each, and their predicates to `found` under `rel`, the full name of
+/// the struct's relation; `ns` is the namespace they are written in.
+pub(super) fn relate(
+    relations: &mut Vec<Relation>,
+    found: &mut BTreeMap<String, Vec<HandleArg>>,
+    host: &Record,
+    rt: &str,
+    port: &Port<'_>,
+    rel: &str,
+    ns: &str,
+) {
+    for (r, h) in handles::relations(host, rt, port.text, port.root, ns) {
+        if !relations.iter().any(|x| x.name == r.name) {
+            relations.push(r);
+        }
+        let hs = found.entry(rel.to_owned()).or_default();
+        if !hs.contains(&h) {
+            hs.push(h);
+        }
+    }
+}
 
 impl Sides {
     /// Adds to `st`, for each struct argument whose struct has a member
