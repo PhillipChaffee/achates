@@ -595,3 +595,51 @@ fn a_struct_allocated_under_a_parent_and_returned() {
         "result `ptr<struct t>` ↔ `m.T`: no fields of `m.T` in the Aeneas output"
     );
 }
+
+#[test]
+fn an_optional_bstr_is_none_where_c_returns_a_null_bstr_or_its_argument() {
+    let p = Proto {
+        params: vec!["ptr<void>".into(), "struct bstr".into()],
+        ret: "struct bstr".into(),
+    };
+    let r = def(
+        "R.f",
+        &[("s", "Slice Std.U8")],
+        "Result (Option (alloc.vec.Vec Std.U8))",
+    );
+    let mut c = def(
+        "C.f",
+        &[("fuel", "Nat"), ("talloc_ctx", "Ptr"), ("s", "Agg")],
+        "M Agg",
+    );
+    // `(bstr){0}` where nothing is allocated.
+    let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(
+        st.text.contains(
+            "Equiv.Grown m m' talloc_ctx ∧ \
+             Equiv.OrNull Equiv.IsNullBstr (fun r v => Equiv.IsBstr m' r v.slice) r y"
+        ),
+        "{}",
+        st.text
+    );
+    assert_eq!(
+        st.shape,
+        "bstr and talloc parent arguments, allocated bstr or none result"
+    );
+    // The argument as it came, from its stack slot.
+    c.body = "  let mut s_p : Ptr ← Mem.alloca 16 8\n  \
+              Mem.storeAgg s_p s 8\n  \
+              let t23 : Agg ← Mem.loadAgg s_p 16 8\n  \
+              return t23\n"
+        .to_owned();
+    let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(
+        st.text.contains("Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y"),
+        "{}",
+        st.text
+    );
+    // Not once the C side has written the slot again.
+    c.body.push_str("  Mem.storeAgg s_p t23 8\n");
+    let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(st.text.contains("Equiv.OrNull Equiv.IsNullBstr "), "{}", st.text);
+}

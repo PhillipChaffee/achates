@@ -152,6 +152,11 @@ enum Res<'a> {
     /// A `struct bstr` and the port's vector of its bytes, which the C
     /// side allocated.
     BstrOwned,
+    /// A `struct bstr` and the port's `Option` of a vector: `None` where
+    /// the C side returns `(bstr){NULL, 0}`, or its `struct bstr`
+    /// argument as it came (that argument's name), and the vector of a
+    /// `struct bstr` it allocated otherwise (`Equiv.OrNull`).
+    OptBstr(Option<&'a str>),
     /// A pointer to a struct the C side allocates under the talloc
     /// parent, and the struct the port returns by value: the relation
     /// relates them in the memory after.
@@ -305,6 +310,7 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         ("I32", "Bool") => Ok(Res::Truth),
         ("Agg", "Slice Std.U8") if ir == "struct bstr" => Ok(Res::Bstr),
         ("Agg", "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Res::BstrOwned),
+        ("Agg", "Option (alloc.vec.Vec Std.U8)") if ir == "struct bstr" => Ok(Res::OptBstr(None)),
         ("Ptr", "alloc.vec.Vec Std.U8") if is_char_ptr(ir) => Ok(Res::CStr),
         ("Ptr", "Option (alloc.vec.Vec Std.U8)" | "Option (Slice Std.U8)") if is_char_ptr(ir) => {
             Ok(Res::OptCStr)
@@ -492,6 +498,10 @@ fn signature<'a>(
         None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
     };
     let back = given_back(&params, backs)?;
+    let result = match result {
+        Res::OptBstr(_) => Res::OptBstr(returned_argument(c, &params)),
+        r => r,
+    };
     if result == Res::CTail {
         cstr_views::one_string(params.iter().map(|p| p.arg == Arg::CStr))?;
     }
@@ -506,6 +516,34 @@ fn signature<'a>(
         host,
         world,
         when_ok,
+    })
+}
+
+/// The `struct bstr` argument `c` returns as it came, if it returns one:
+/// a load of the argument's stack slot, which `c` stores only once, when
+/// it copies the argument there.
+fn returned_argument<'a>(c: &Def, params: &[Param<'a>]) -> Option<&'a str> {
+    let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
+    let returned: Vec<&str> = lines
+        .iter()
+        .filter_map(|l| l.strip_prefix("return "))
+        .collect();
+    params.iter().filter(|p| p.arg == Arg::Bstr).map(|p| p.name).find(|n| {
+        let slot = format!("{n}_p");
+        let load = format!("Mem.loadAgg {slot} 16 8");
+        let stores = lines
+            .iter()
+            .filter(|l| l.contains(&format!("Mem.storeAgg {slot} ")) || l.contains(&format!("Mem.store {slot} ")))
+            .count();
+        stores <= 1
+            && lines.iter().any(|l| {
+                l.strip_prefix("let ")
+                    .and_then(|r| r.split_once(" ← "))
+                    .is_some_and(|(var, value)| {
+                        let var = var.split(" :").next().unwrap_or(var).trim();
+                        value.trim() == load && returned.contains(&var)
+                    })
+            })
     })
 }
 
@@ -1016,6 +1054,13 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
         Res::BstrOwned => (
             Some(format!("Equiv.IsBstr m' r {y}.slice")),
             "allocated bstr",
+        ),
+        Res::OptBstr(arg) => (
+            Some(format!(
+                "Equiv.OrNull {} (fun r v => Equiv.IsBstr m' r v.slice) r {y}",
+                arg.map_or_else(|| "Equiv.IsNullBstr".to_owned(), |a| format!("(· = {a})"))
+            )),
+            "allocated bstr or none",
         ),
         Res::Struct(s) => (
             Some(s.own.as_ref().map_or_else(

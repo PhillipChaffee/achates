@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 
 use anyhow::Result;
 
+use super::modules::OR_NULL_MODULE;
 use super::{Def, Reached, Row, Sides, lean, sha256};
 use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
@@ -31,10 +32,6 @@ const PRECONDITION: &str = "both trees are related to depth some `d` (`Equiv.Tre
 
 /// What the value comparison's theorem assumes of its `format`, in words.
 const FORMAT: &str = "`format` is the tag that names a whole node, or the tag both trees have";
-
-/// The module of a result that is NULL or related, which a lookup's
-/// statement uses, and its file in the Lake directory.
-const OR_NULL: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.lean");
 
 /// The shape of a lookup's theorem, for the report.
 const LOOKUP_SHAPE: &str = "tagged tree and key arguments, a node of the tree or NULL as the result";
@@ -484,7 +481,7 @@ impl Sides {
         let lake = &self.project.lake_dir;
         let read = |f: &str| crate::fsx::read_to_string(&lake.join(f)).unwrap_or_default();
         let library = read(TREE_LIBRARY.1);
-        let or_null = read(OR_NULL.1);
+        let or_null = read(OR_NULL_MODULE.1);
         let module = self.trees_text().unwrap_or_default();
         let sources = sha256::hex(
             format!("{}\n{library}\n{or_null}\n{module}", reached.sources).as_bytes(),
@@ -494,7 +491,7 @@ impl Sides {
         let mut imports = vec![
             TREE_LIBRARY.0.to_owned(),
             self.project.trees_module(),
-            OR_NULL.0.to_owned(),
+            OR_NULL_MODULE.0.to_owned(),
         ];
         for s in &mut summaries {
             for i in s.imports.drain(..) {
