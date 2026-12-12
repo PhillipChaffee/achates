@@ -79,7 +79,7 @@ fn positions(script: String, c: &Def, passed: &[(String, Passed)]) -> String {
 /// where its last `int` argument is `x`'s length (`bstr_splice(x, a,
 /// x.len)`), from its only `int` argument (`bstr_cut(x, a)`), or from a
 /// position its theorem does not name (`mp_basename_bstr(x)`).
-fn tail_have(line: &str) -> Option<String> {
+pub(crate) fn tail_have(line: &str) -> Option<String> {
     let rest = line.trim_start().strip_prefix("have h_")?;
     let (binders, statement) = rest.split_once(" : Equiv.Equal (fun r m' y => ")?;
     let x = statement

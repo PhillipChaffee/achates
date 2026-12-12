@@ -535,7 +535,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_lower",
@@ -2219,16 +2219,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isFalse\nm : Achates.Mem\nb_src : ℕ\no_src : ℤ\ns_src : Aeneas.Std.Slice Aeneas.Std.U8\npos_src : Aeneas.Std.Usize\nh_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src\nh_src_pos : ↑pos_src ≤ s_src.length\nh_src_fits : s_src.length < Aeneas.Std.Usize.max\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 6938,
-        "seconds": 2.9,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 178267,
+        "seconds": 16.9,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -2247,16 +2247,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isFalse\nm : Achates.Mem\nb_src : ℕ\no_src : ℤ\ns_src : Aeneas.Std.Slice Aeneas.Std.U8\npos_src : Aeneas.Std.Usize\nh_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src\nh_src_pos : ↑pos_src ≤ s_src.length\nh_src_fits : s_src.length < Aeneas.Std.Usize.max\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 7126,
-        "seconds": 2.9,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 178267,
+        "seconds": 17.0,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3166,28 +3166,9 @@
     "c": "mp_basename",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_basename",
-    "status": "no template yet: result `ptr<const char:i8>` ↔ `Slice Std.U8`",
-    "shape": null,
-    "preconditions": [],
-    "assumptions": [],
-    "adjacency": false,
-    "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
-    "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
-  },
-  {
-    "c": "mp_dirname",
-    "file": "../.mpv/misc/path_utils.c",
-    "rust": "rmpv_misc.path_utils.mp_dirname",
     "status": "generated",
-    "shape": "C string arguments, bstr view result",
+    "shape": "C string arguments, pointer into a C string argument result",
     "preconditions": [
-      "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`path` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_path` and then a NUL"
     ],
     "assumptions": [],
@@ -3197,16 +3178,48 @@
       "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "memory: static tables against Aeneas constants",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case h_1.isTrue\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 375800,
-        "seconds": 19.0,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 685896,
+        "seconds": 58.4,
+        "result": "proved"
+      }
+    ],
+    "cached": true
+  },
+  {
+    "c": "mp_dirname",
+    "file": "../.mpv/misc/path_utils.c",
+    "rust": "rmpv_misc.path_utils.mp_dirname",
+    "status": "generated",
+    "shape": "C string arguments, bstr view result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`path` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_path` and then a NUL",
+      "`s_path` is shorter than 2^31 bytes, so that C's `int` positions in it are exact"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
+    ],
+    "linked": [],
+    "proved": null,
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)\n    (do\n      let p ←\n        do\n          let p ←\n            StateT.run (Misc.Misc.Path_utils_c.mp_basename fuel (Achates.Ptr.obj h_path_b h_path_o))\n                {\n                  blocks :=\n                    m.blocks.push\n                      {\n                        data :=\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 731370,
+        "seconds": 66.4,
+        "result": "script step failed: The main goal is"
       }
     ],
     "cached": true
@@ -3272,7 +3285,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_strip_ext",

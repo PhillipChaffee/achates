@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 59 of 80 generated theorems proved, two of them at the
+State: `misc/` 62 of 81 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -10,13 +10,15 @@ an induction over their depth, `ms_bom_guess`, a loop over static
 tables of strings, and `mp_path_strip_trailing_separator`, a C string
 written in place and given back ("Status after the tables round"), and
 `bstr_eatend`, which writes the `len` of a `bstr` through a pointer
-alone ("Status after the views round"). Each open one has its blocker
-in the report: in the tables "Open, and why" of "Status after the views
-round", "Status after the tables round", "Status after the trees
-round", "Status after the pointers round" and "Status after the chain
-round", for the 7 the bstr-pointer round added, in the text of the
-last, and for the 4 with a talloc buffer that grows, in "Allocation and
-growth". A `bstr` result the C
+alone ("Status after the views round"), `eat_ws` and
+`json_skip_whitespace`, loops that move a cursor, and `mp_basename`, a
+`char *` into its C string argument ("Status now"). Each open one has
+its blocker in the report: in the tables "Open, and why" of "Status
+now", "Status after the views round", "Status after the tables round",
+"Status after the trees round", "Status after the pointers round" and
+"Status after the chain round", for the 7 the bstr-pointer round added,
+in the text of the last, and for the 4 with a talloc buffer that grows,
+in "Allocation and growth". A `bstr` result the C
 side may build as `(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
 `mp_icy_new`, a struct allocated under a parent and returned by value,
@@ -26,7 +28,7 @@ and the `get_size` of the two backends that wrap another stream
 chain of wrapping streams (the `chain` tier), and `stream_file.c`'s
 `get_size` (a local handed to `fstat`). A call that may give the
 stream a new buffer is stated with `Rebuffered`, and the buffer is
-related as a ring (`RingField`; report, "Status now"). With that, the
+related as a ring (`RingField`; report, "Status after the ring round"). With that, the
 statements of `stream_resize_buffer`, `stream_drop_buffers` and
 `stream_rebase_position` hold on every case `ring_frame_check.c` runs,
 but the struct tier does not close them yet. 19 of the 37 open
@@ -294,6 +296,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - A theorem's own steps (`aux`) are named `<theorem>.<step>`. The two
   comparisons each carry a copy of the induction: they are searched
   apart, and neither can import the other's module before it is proved.
+- A module's `macro_rules` on `sym_step_loop`, `loop_leaf` or
+  `call_facts` take part in the runs of every theorem in a file that
+  imports it, callees' theorems included. `Equiv/CStrBack.lean`'s steps
+  break `bstrrchr`'s run, so `Equiv/CStrViews.lean` restates the one
+  lemma it needs (`strlen_cnt`) and does not import it. Guard each new
+  rule by a check that fails at once where it does not apply.
 
 ## Open
 
@@ -315,9 +323,26 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     difference from the composed `Tail`, and the root's `BstrIn`.
   - `mp_get_ext`, `mp_strip_ext`: `split_ext` as a step, with its
     hypothesis taken from their own.
-  - `mp_basename`, `stream/`'s `match_proto`: a C string version of
-    `TailFrom` for a `const char *` result into the argument, and for
-    `match_proto` an `Option<usize>` and a contract of `strncmp`.
+- A pointer into the C string argument, and a loop that moves a cursor
+  (report, "Status now"): `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,
+  `ctail_of_tail`, `bstr_start`) and `src/equiv/cstr_views.rs` (the
+  statement, and the callee theorems that get `StartsAt` and `Tail`);
+  `Equiv/CursorLoop.lean` (`Cursor.At`, `cursor_loop`) and
+  `src/equiv/sides/cursor_loop.rs` (where the template applies).
+  `src/equiv/short.rs` now also takes a C string argument from which a
+  callee's pointer is measured (`mp_dirname`). The port keeps measuring
+  views from the end; the report says why. Next, in the order it pays:
+  - `mp_dirname`: a step for a call the port makes alone (`bstr0(path)`
+    before `mp_basename`), then `mp_basename`'s theorem on the port's
+    slice of the content, the pointer difference from `CTail`, the fact
+    that `k` is at most the content's length (the same count-down
+    `memrchr_loop` fact `split_ext` needs), and the `bstr` the C side
+    builds in its local.
+  - `stream/`'s `match_proto`: a result relation for a pointer into the
+    argument, or NULL, against `Option<usize>`, its leaf (`url + l + 3`),
+    and a lemma for `n` bytes of `strncmp` like `Tree.lean`'s
+    `strcmp_eq`. `strncmp` is part of the C model (`Libc.strncmp`), so
+    it takes no contract and no checker.
 - Static tables (report, "Status after the tables round"): the C side's
   file-scope objects and their types (`src/equiv/sides/globals.rs`), one
   fact per pair of a static object and the port's item of the same name
@@ -475,7 +500,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `BitVec.signExtend` 2,424 times). The next refutation passed 2.9 GB
     at 2.97M heartbeats, before the second copy and before `region_copy`
     meets the two copies.
-- The ring (report, "Status now"): `RingField` and `RingAt`
+- The ring (report, "Status after the ring round"): `RingField` and `RingAt`
   (`equiv/Equiv/Ring.lean`, written by `src/equiv/ring.rs`) relate
   `stream.buffer`, and `Rebuffered` (also in `Ring.lean`, written by
   `src/equiv/rebuffer.rs`, closed by `equiv/Equiv/Rebuffer.lean`) is
@@ -526,8 +551,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - Libc contracts the port models: `memrchr`, `strtoll`, FFmpeg's
     `av_log2` and the world's `getenv` have contracts now (report,
     "The contract of `memrchr`" and after). Their callers mostly stop at
-    templates: the result shapes of `mp_basename` and
-    `bstr_sanitize_utf8_latin1`, `struct bstr *` outputs (`split_ext`,
+    templates: the result shape of `bstr_sanitize_utf8_latin1` (that of
+    `mp_basename` has one now), `struct bstr *` outputs (`split_ext`,
     `bstrtoll`, `read_str`, `header_to_utf8`), and `mp_dirname`,
     `mp_strip_ext` and `mp_get_ext`, whose loops take callees no loop
     template takes. `strcasecmp` has one (`mp_charset_is_utf8` is proved);

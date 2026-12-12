@@ -15,7 +15,7 @@ import Equiv.AllocLoop
 import Misc
 import MiscRec
 import Equiv.BstrRef
-import Equiv.Cursor
+import Equiv.CStrViews
 import Equiv.Host
 import Equiv.Locals
 import Equiv.NullBstr
@@ -243,50 +243,6 @@ theorem bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Stat
       (rmpv_misc.bstr.bstr_xappend v_s s_append) := by
   equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append]
 
-/- First error of struct:
-unsolved goals
-case isFalse
-m : Achates.Mem
-b_src : ℕ
-o_src : ℤ
-s_src : Aeneas.Std.Slice Aeneas.Std.U8
-pos_src : Aeneas.Std.Usize
-h_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src
-h_src_pos : ↑pos_src ≤ s_src.length
-h_src_fits : s_src.length < Aeneas.Std.Usize.max
-x✝¹ : ℕ
-x✝ : 0 ≤ x✝¹
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Json_c.eat_ws` and `rmpv_misc.json.eat_ws`. Shape: cursor arguments, no result, cursor given back. -/
-theorem eat_ws (m : Achates.Mem) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_fits : s_src.length < Aeneas.Std.Usize.max) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(src, 8)] ∧ Equiv.FieldIs m' src 0 Achates.Ptr (.obj b_src (o_src + (y.val : Int))))
-      (fun fuel => Misc.Misc.Json_c.eat_ws fuel src) m
-      (rmpv_misc.json.eat_ws s_src pos_src) := by
-  equiv_struct [Misc.Misc.Json_c.eat_ws, rmpv_misc.json.eat_ws]
-
-/- First error of struct:
-unsolved goals
-case isFalse
-m : Achates.Mem
-b_src : ℕ
-o_src : ℤ
-s_src : Aeneas.Std.Slice Aeneas.Std.U8
-pos_src : Aeneas.Std.Usize
-h_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src
-h_src_pos : ↑pos_src ≤ s_src.length
-h_src_fits : s_src.length < Aeneas.Std.Usize.max
-x✝¹ : ℕ
-x✝ : 0 ≤ x✝¹
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Json_c.json_skip_whitespace` and `rmpv_misc.json.json_skip_whitespace`. Shape: cursor arguments, no result, cursor given back. -/
-theorem json_skip_whitespace (m : Achates.Mem) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_fits : s_src.length < Aeneas.Std.Usize.max) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(src, 8)] ∧ Equiv.FieldIs m' src 0 Achates.Ptr (.obj b_src (o_src + (y.val : Int))))
-      (fun fuel => Misc.Misc.Json_c.json_skip_whitespace fuel src) m
-      (rmpv_misc.json.json_skip_whitespace s_src pos_src) := by
-  equiv_struct [Misc.Misc.Json_c.eat_ws, Misc.Misc.Json_c.json_skip_whitespace, rmpv_misc.json.eat_ws, rmpv_misc.json.json_skip_whitespace]
-
 /- First error of alloc:
 tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown
   m : Achates.Mem
@@ -347,29 +303,81 @@ theorem canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Stat
       (rmpv_misc.language.canonicalize s_lang) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Language_c.canonicalize, Misc.Misc.Language_c.lang_compare, Misc.Statics.g_Misc_Language_c_langmap, Misc.Sys.Stdlib_bsearch_h.bsearch, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower, rmpv_misc.language.canonicalize, rmpv_misc.language.lang_compare, rmpv_misc.language.tables.LANGMAP]
 
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  case h_1.isTrue
-  m : Achates.Mem
-  h_statics : StaticsReady Misc.Statics.init m
-  s_path : Aeneas.Std.Slice Aeneas.Std.U8
-  inst✝ : Misc.Ext.memrchr
-  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr
-  w✝² : ℕ
-  w✝¹ : ℤ
-  w✝ : Aeneas.Std.Slice Aeneas.Std.U8
-  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len
-  h_cut✝ :
+/- First error of loop:
+The main goal is
+  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)
+    (do
+      let p ←
+        do
+          let p ←
+            StateT.run (Misc.Misc.Path_utils_c.mp_basename fuel (Achates.Ptr.obj h_path_b h_path_o))
+                {
+                  blocks :=
+                    m.blocks.push
+                      {
+                        data :=
 -/
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr0`, for the proof of `mp_dirname`. -/
+theorem mp_dirname.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r ∧ Equiv.StartsAt s r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstrrchr`, for the proof of `mp_dirname`. -/
+theorem mp_dirname.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrrchr fuel str c) m (rmpv_misc.bstr.bstrrchr s_str (Equiv.i32 c)) := by
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  bstr_cases h_str
+  ev_run [Misc.Misc.Bstr_c.bstrrchr, rmpv_misc.bstr.bstrrchr] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `mp_dirname`. -/
+theorem mp_dirname.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_basename_bstr`, for the proof of `mp_dirname`. -/
+theorem mp_dirname.callee_mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [path] r ∧ Equiv.Tail path s_path r y) (fun fuel => Misc.Misc.Path_utils_c.mp_basename_bstr fuel path) m (rmpv_misc.path_utils.mp_basename_bstr s_path) := by
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  have h_bstrrchr := @mp_dirname.callee_bstrrchr
+  have h_bstr_splice := @mp_dirname.callee_bstr_splice
+  bstr_cases h_path
+  ev_run [Misc.Misc.Path_utils_c.mp_basename_bstr, rmpv_misc.path_utils.mp_basename_bstr] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_basename`, for the proof of `mp_dirname`. -/
+theorem mp_dirname.callee_mp_basename (m : Achates.Mem) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.CTail path s_path r y) (fun fuel => Misc.Misc.Path_utils_c.mp_basename fuel path) m (rmpv_misc.path_utils.mp_basename s_path) := by
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  have h_bstr0 := @mp_dirname.callee_bstr0
+  have h_mp_basename_bstr := @mp_dirname.callee_mp_basename_bstr
+  cstr_cases h_path
+  ev_run [Misc.Misc.Path_utils_c.mp_basename, rmpv_misc.path_utils.mp_basename] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Path_utils_c.mp_dirname` and `rmpv_misc.path_utils.mp_dirname`. Shape: C string arguments, bstr view result.
 Assumed, each a hypothesis `contract_..`:
 * `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing -/
-theorem mp_dirname (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
+theorem mp_dirname (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) (h_path_short : s_path.length < 2 ^ 31) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
       (fun fuel => Misc.Misc.Path_utils_c.mp_dirname fuel path) m
       (rmpv_misc.path_utils.mp_dirname s_path) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstrrchr, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Path_utils_c.mp_basename, Misc.Misc.Path_utils_c.mp_basename_bstr, Misc.Misc.Path_utils_c.mp_dirname, Misc.Statics.str_136, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstrrchr, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.DOT, rmpv_misc.path_utils.mp_basename, rmpv_misc.path_utils.mp_basename_bstr, rmpv_misc.path_utils.mp_dirname]
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  have h_mp_basename := @mp_dirname.callee_mp_basename
+  have h_bstr0 := @mp_dirname.callee_bstr0
+  static_strings [Misc.Statics.str_136, rmpv_misc.path_utils.mp_dirname]
+  cstr_cases h_path
+  ev_run [Misc.Misc.Path_utils_c.mp_dirname, rmpv_misc.path_utils.DOT, rmpv_misc.path_utils.mp_dirname] 0
+  calls_run
+  contract_fuel
 
 /- First error of loop:
 (deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached

@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
 use crate::equiv::world::{calls_with, head_binders, host_params};
@@ -145,6 +146,9 @@ enum Res<'a> {
     /// A `char *` that may be NULL and the port's `Option` of the bytes
     /// before its NUL.
     OptCStr,
+    /// A `char *` into the one C string argument and the port's slice of
+    /// the rest of that string (`Equiv.CTail`).
+    CTail,
     /// A `struct bstr` and the port's vector of its bytes, which the C
     /// side allocated.
     BstrOwned,
@@ -305,6 +309,7 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         ("Ptr", "Option (alloc.vec.Vec Std.U8)" | "Option (Slice Std.U8)") if is_char_ptr(ir) => {
             Ok(Res::OptCStr)
         }
+        ("Ptr", "Slice Std.U8") if is_char_ptr(ir) => Ok(Res::CTail),
         ("Unit", "Unit") => Ok(Res::Unit),
         _ => Err(format!("result `{ir}` ↔ `{rust}`")),
     }
@@ -487,6 +492,9 @@ fn signature<'a>(
         None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
     };
     let back = given_back(&params, backs)?;
+    if result == Res::CTail {
+        cstr_views::one_string(params.iter().map(|p| p.arg == Arg::CStr))?;
+    }
     let when_ok = bstrref::when_ok(&check_back(c, &params, &back)?, &params, result)?;
     check_alloc(&params, &back, result, parents > 0, host.is_some())
         .map_err(|why| why.replace("RESULT", &format!("`{}` ↔ `{r_ret}`", proto.ret)))?;
@@ -985,18 +993,10 @@ fn back_part(sig: &Signature<'_>, j: usize) -> String {
     proj(i + usize::from(sig.world.is_some_and(|w| w <= i)), n)
 }
 
-/// The relation of the results and the memory after, and the result's
-/// kind for the shape. Each parameter given back is a region the C side
-/// may write, and nothing else; afterwards it relates to the value given
-/// back.
-fn result_text(sig: &Signature<'_>) -> (String, String) {
-    let offset = usize::from(sig.leading_result);
-    // The parts of the Rust tuple, the world's among them; `at` is where
-    // a part of the C side's result is, past the world's.
-    let n = offset + sig.back.len() + usize::from(sig.world.is_some());
-    let at = |i: usize| i + usize::from(sig.world.is_some_and(|w| w <= i));
-    let y = proj(at(0), n);
-    let (rel, kind) = match sig.result {
+/// The relation of the result `r` (the port's `y`), if it has one, and
+/// its kind in words.
+fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
+    match sig.result {
         Res::Scalar(conv) => (Some(format!("{y} = {}", apply(conv, "r"))), "scalar"),
         Res::Truth => (Some(format!("r = Equiv.ofBool {y}")), "truth value"),
         Res::Bstr => (Some(format!("Equiv.IsBstr m' r {y}")), "bstr view"),
@@ -1005,6 +1005,13 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
         Res::OptCStr => (
             Some(format!("Equiv.OptCStr m' r ({y}.map (·.val))")),
             "optional C string",
+        ),
+        Res::CTail => (
+            sig.params
+                .iter()
+                .find(|p| p.arg == Arg::CStr)
+                .map(|p| cstr_views::relation(p.name, y)),
+            "pointer into a C string argument",
         ),
         Res::BstrOwned => (
             Some(format!("Equiv.IsBstr m' r {y}.slice")),
@@ -1017,7 +1024,21 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
             )),
             "allocated struct",
         ),
-    };
+    }
+}
+
+/// The relation of the results and the memory after, and the result's
+/// kind for the shape. Each parameter given back is a region the C side
+/// may write, and nothing else; afterwards it relates to the value given
+/// back.
+fn result_text(sig: &Signature<'_>) -> (String, String) {
+    let offset = usize::from(sig.leading_result);
+    // The parts of the Rust tuple, the world's among them; `at` is where
+    // a part of the C side's result is, past the world's.
+    let n = offset + sig.back.len() + usize::from(sig.world.is_some());
+    let at = |i: usize| i + usize::from(sig.world.is_some_and(|w| w <= i));
+    let y = proj(at(0), n);
+    let (rel, kind) = result_rel(sig, &y);
     let mut regions = Vec::new();
     let mut after = Vec::new();
     let mut backs = Vec::new();

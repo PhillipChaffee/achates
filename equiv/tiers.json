@@ -593,19 +593,18 @@
       "axioms": "'Equiv.Gen.eat_c' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "eat_ws": {
-      "key": "203b218cf86cd44889f3bdb8778e87c662e56211cda443e16e5479f65f318a3a",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "key": "5b3169e5a87cb8364a5cbd26b4cb2d6405142d084bb28433707d1d9595fa1f44",
+      "proved": 5,
       "tries": [
         {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 6938,
-          "seconds": 2.9,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\ncase isFalse\nm : Achates.Mem\nb_src : ℕ\no_src : ℤ\ns_src : Aeneas.Std.Slice Aeneas.Std.U8\npos_src : Aeneas.Std.Usize\nh_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src\nh_src_pos : ↑pos_src ≤ s_src.length\nh_src_fits : s_src.length < Aeneas.Std.Usize.max\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 178267,
+          "seconds": 16.9,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.eat_ws' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "equal_mpv_node": {
       "key": "f50dbee6f8387b9a094174b7ce60b7d3038dd1e7000557e306a86389049bf70b",
@@ -664,19 +663,18 @@
       "axioms": "'Equiv.Gen.is_valid_partial_sequence' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_skip_whitespace": {
-      "key": "b477f7f59584c0c238f6c52ab8324e063b23a84b2b96831ebbb1fc4767b9d3a1",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "key": "82cc41218787e13a7e254314c71fb5caab261929d0c584b5dbc5ef5ed6078e75",
+      "proved": 5,
       "tries": [
         {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 7126,
-          "seconds": 2.9,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\ncase isFalse\nm : Achates.Mem\nb_src : ℕ\no_src : ℤ\ns_src : Aeneas.Std.Slice Aeneas.Std.U8\npos_src : Aeneas.Std.Usize\nh_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src\nh_src_pos : ↑pos_src ≤ s_src.length\nh_src_fits : s_src.length < Aeneas.Std.Usize.max\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 178267,
+          "seconds": 17.0,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.json_skip_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_utf8_bstr": {
       "key": "f8c1bce07769750d7637dc10c0bff140bc6383a9be5f52a80d1b31e59a9c5869",
@@ -692,6 +690,20 @@
           "first_error": "`simp` made no progress\n"
         }
       ]
+    },
+    "mp_basename": {
+      "key": "88925b6dfd977a3fe97c9e66562e81f7e3d60f6622dff698a3ed5356b315936c",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 685896,
+          "seconds": 58.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.mp_basename' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_basename_bstr": {
       "key": "930be8a4bf33a929d8b0068862a9f6e1d2fd677a31577576a5b75e7b11dc7943",
@@ -736,17 +748,17 @@
       "axioms": "'Equiv.Gen.mp_charset_is_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_dirname": {
-      "key": "af8cf7e8e4dce68b732c8b277295c2d810cc39307ce1a1012f22df118264e86c",
+      "key": "b5412b2b11c97acd0ff009b37be712732dfbadd32310c3188c9f2da51bcc32d1",
       "proved": null,
-      "reason": "memory: static tables against Aeneas constants",
+      "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
-          "tier": 2,
-          "budget": 4000000,
-          "heartbeats": 375800,
-          "seconds": 19.0,
-          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case h_1.isTrue\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n  h_cut✝ :\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 731370,
+          "seconds": 66.4,
+          "result": "script step failed: The main goal is",
+          "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)\n    (do\n      let p ←\n        do\n          let p ←\n            StateT.run (Misc.Misc.Path_utils_c.mp_basename fuel (Achates.Ptr.obj h_path_b h_path_o))\n                {\n                  blocks :=\n                    m.blocks.push\n                      {\n                        data :=\n"
         }
       ]
     },
