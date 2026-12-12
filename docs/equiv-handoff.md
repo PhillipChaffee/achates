@@ -86,6 +86,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `Equiv/CallSteps.lean`). Lean tries the newest first and goes on to the
   next when one fails, so a new alternative must fail fast where it does
   not apply (`ptr_block_leaf` checks the goal first).
+- `tier2_intro` (`Equiv/Lemmas.lean`) runs `simp only
+  [Aeneas.Std.Slice.length, ..] at *` with no `try`, so it fails on a
+  theorem with no slice (`mp_icy_new` takes only the parent).
+  `Equiv/AllocStruct.lean` gives it an alternative with `try`, which only
+  its theorems import: a `try` in `Lemmas.lean` would change a library
+  file and so every cached proof's key. Put the `try` there at the next
+  change of the library, and drop the alternative.
 - A library file's change rebuilds every module of `Equiv.Proved`, which
   also checks that the proved theorems still hold. Build one module at a
   time under the watchdog; that takes about 15 minutes.
@@ -268,13 +275,26 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `Array.update`. It has no loop.
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
-  - A parent and an output through a pointer. `bstr_xappend`,
-    `bstr_decode_hex` and `read_id` write a `bstr`, a node or a cursor
-    through a pointer, which the port takes as `&mut` or returns, so they
-    stop at a difference of shape (`bstr *` against `Vec<u8>`, or the
-    parameter counts). They need the output template with `Grown` for
-    what the call allocates beside what it writes. `resize_append` is an
-    `assert` in the port: it takes only the count.
+  - A parent and an output through a pointer. `bstr_xappend` has a
+    template (a talloc buffer that grows: `TaBstr`, `TaGrown`,
+    `src/equiv/tabuf.rs`, `Equiv/TaBuf.lean`), and the runtime's
+    `talloc_get_size` and `talloc_realloc_size` are lemmas there. Its
+    proof needs four more pieces in the allocation tier: `TaBstr` taken
+    apart into the block facts the memory steps read (as `bstr_in_cases`
+    does for `BstrIn`); the four talloc lemmas as steps, with reads and
+    stores through the memory a moved allocation leaves (`regrown`, where
+    `reparent` keeps every block's bytes); a `memmove` step from a region
+    of the caller's into the new block; and a closer for `TaGrown` and
+    `TaBstr` on the final memory, as `grown_live` is for `Grown`.
+    `add_indent`, `write_json_str`, `mp_append_utf8_bstr` and
+    `mp_append_escaped_string` call it in a loop: they need its theorem
+    as a step first. `bstr_decode_hex` and `read_id` write a `bstr`, a
+    node or a cursor through a pointer, which the port takes as `&mut`
+    or returns, so they stop at a difference of shape (the parameter
+    counts).
+    `resize_append` is an `assert` in the port: it takes only the count,
+    so a theorem would need the C's `bstr` related to a vector the port
+    does not take, which the generator does not make.
   - A logger: the port drops `struct mp_log`, and `mp_charset_guess`
     calls `mp_msg` through a world its Rust side does not take.
   - `stream/`'s `bstrto0` is proved: `miscCopy` (`Equiv/MiscCopy.lean`)
@@ -294,9 +314,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `mp_file_url_to_filename` and `mp_file_get_path` call `mp_split_proto`
     (no template: a `bstr *` argument), and `simp` runs out of steps on
     the unfolded callees.
-  - Other shapes (`stream/`): `mp_icy_new` (a struct the port returns by
-    value), `mp_url_escape` (`ok` may be NULL: `Option<&[u8]>`),
-    `stream_read_complete` (`struct bstr` against `Option<Vec<u8>>`).
+  - A struct allocated under the parent and returned by value
+    (`Equiv/AllocStruct.lean`): `mp_icy_new` is proved.
+  - Other shapes (`stream/`): `mp_url_escape` (`ok` may be NULL:
+    `Option<&[u8]>`), `stream_read_complete` (`struct bstr` against
+    `Option<Vec<u8>>`, and a loop that grows the buffer and calls
+    `stream_read`).
 - Writes through a pointer: the struct tier has steps for stores
   (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`,
   `bs_fill_buffer` is proved); the two in-place C string functions need

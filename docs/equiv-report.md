@@ -483,11 +483,13 @@ frees what it returned.
 | `char *` | `Vec<u8>` | `IsCStr`: the vector's bytes, then a NUL |
 | `char *` | `Option<Vec<u8>>`, `Option<&[u8]>` | `OptCStr`: NULL for `None`, else the bytes and a NUL |
 | `struct bstr` | `Vec<u8>` | `IsBstr`: `start` points to the vector's bytes, and `len` is its length |
+| `struct s *` | the struct `S` | the struct's relation and its `Own`, as a struct argument has them |
 
 **What it refuses.** A `struct mp_log *` parameter: the port drops the
 logger, so nothing relates it. A C side that takes a parent and also
 writes through a pointer or uses the outside world: no frame yet states
-both what it writes and what it allocates.
+both what it writes and what it allocates, but for one talloc buffer
+that grows (`TaGrown`, below).
 
 **The tier.** `alloc` (`equiv_alloc` in `Equiv/Alloc.lean`, budget 4M
 heartbeats) runs on these theorems only. It is tier 2 with one more step,
@@ -525,8 +527,50 @@ steps on their unfolded callees, among them `mp_split_proto` and the
 loops of `mp_url_escape` and `mp_url_unescape_inplace`, which have no
 theorem).
 
-No contract was added. `TallocParent` and `allocBound` are about the
-arguments, and the talloc functions are the runtime's own models.
+**A struct allocated under the parent** (`Equiv/AllocStruct.lean`).
+`stream/`'s `mp_icy_new` returns `talloc_zero(ta_parent, struct mp_icy)`,
+and the port returns an `MpIcy` by value. The result relates by the
+struct's relation and its `Own` in the memory after the call, beside
+`Grown`. The tier steps `talloc_zero` (`run_ta_zalloc_size`) and reads
+each member of the zeroed block (`zero_member`). A NULL pointer member
+is apart from anything (`fieldApart_null`), and an empty vector is a
+NULL `bstr`. `mp_icy_new` is proved at the allocation tier (3,465
+heartbeats of 4M, 2.6 seconds). A struct the C side returns but does
+not allocate under a parent has no template.
+
+**A talloc buffer that grows** (`src/equiv/tabuf.rs`,
+`Equiv/TaBuf.lean`). `bstr_xappend(talloc_ctx, bstr *s, bstr append)`
+grows `s->start` with `talloc_realloc_size` when the bytes do not fit.
+The port pushes onto a `Vec<u8>`. The theorem relates the struct to the
+vector's bytes only (`TaBstr`):
+
+* `start` is NULL with no bytes, or the start of a live talloc
+  allocation whose first bytes are the vector's;
+* `len` is the number of bytes;
+* the struct is in another block than the buffer.
+
+The allocation's size is the C buffer's capacity. The port has no value
+for it, so the relation does not name it. After the call, `TaGrown m m'
+s q` holds. Every block but the buffer's is as it was, except for the
+struct's 16 bytes and, where the buffer was a block's parent, that
+parent: talloc moves the children with the allocation. What the call
+added and kept is talloc's. Two new hypotheses:
+
+* `TaSmall`: the buffer's allocation holds fewer than 2^20 bytes. The C
+  model refuses 2^26 bytes or more, so it can then grow the buffer.
+* `TaApart`: the bytes appended are in another block than the struct
+  and its buffer, as Rust's borrow rules make a `&mut Vec<u8>` and a
+  `&[u8]`.
+
+The runtime's models give `talloc_get_size` and `talloc_realloc_size`
+as lemmas (`run_ta_get_size_null`, `run_ta_get_size_obj`,
+`run_ta_realloc_null`, `run_ta_realloc_obj`), so no contract is needed.
+A moved allocation is `regrown`: the old block dead, its children
+reparented, and a new block with its bytes, parent and destructor.
+
+No contract was added. `TallocParent`, `allocBound`, `TaSmall` and
+`TaApart` are about the arguments, and the talloc functions are the
+runtime's own models.
 
 ## stream/, and theorems about a struct in memory
 
