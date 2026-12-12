@@ -17,6 +17,9 @@ pub(crate) const MODULE: (&str, &str) = ("Equiv.Cursor", "Equiv/Cursor.lean");
 /// step relates it to the C side's read as a whole (`cstr_at_eq`).
 pub(crate) const CSTR_AT: &str = ".clib.cstr_at";
 
+/// The Rust type of the bytes a cursor points into.
+const BYTES: &str = "Slice Std.U8";
+
 /// Whether the C parameter `ir` (Lean type `c_lean`) is a cursor: a
 /// pointer to a pointer to `char`, which the C side may move.
 pub(super) fn is_cursor(c_lean: &str, ir: &str) -> bool {
@@ -34,37 +37,49 @@ pub(super) fn is_cursor(c_lean: &str, ir: &str) -> bool {
 /// Whether the two Rust parameters `string` and `position` are what the
 /// port takes for a cursor: the bytes and a `usize` into them.
 pub(super) fn takes(string: &str, position: &str) -> bool {
-    string == "Slice Std.U8" && position == "Std.Usize"
+    string == BYTES && position == "Std.Usize"
 }
 
-/// How many of the C parameters (with their C types) are cursors: each
-/// takes two Rust parameters, the bytes and the position.
-pub(super) fn count(c_params: &[(&(String, String), &String)]) -> usize {
-    c_params
-        .iter()
-        .filter(|((_, ct), ir)| is_cursor(ct, ir))
-        .count()
+/// How many of the C parameters `c` (with their C types) are cursors:
+/// walking them with the Rust parameters `r`, a cursor takes two, the
+/// bytes and the position, where the port has them, a talloc parent
+/// none, and any other parameter one. Another `char **`, such as a string
+/// the C side appends to or a list of strings, is no cursor.
+pub(super) fn count(c: &[(&(String, String), &String)], r: &[(String, String)]) -> usize {
+    let (mut cursors, mut k) = (0, 0);
+    for ((name, lean), ir) in c {
+        if super::PARENTS.contains(&name.as_str()) {
+            continue;
+        }
+        let pair = matches!(r.get(k..k + 2), Some([(_, bytes), (_, pos)]) if takes(bytes, pos));
+        if is_cursor(lean, ir) && pair {
+            cursors += 1;
+            k += 2;
+        } else {
+            k += 1;
+        }
+    }
+    cursors
 }
 
-/// If the C parameter of Lean type `lean` and C type `ir` is a cursor,
-/// its position: the Rust parameter after the bytes (of type `rt`), which
-/// it takes from `rest`.
+/// If the C parameter of Lean type `lean` and C type `ir` is a cursor
+/// that the port takes as bytes (the Rust parameter of type `rt`), its
+/// position: the Rust parameter after the bytes, which it takes from
+/// `rest`.
 pub(super) fn position<'a>(
     lean: &str,
     ir: &str,
     rt: &str,
     rest: &mut std::slice::Iter<'a, (String, String)>,
 ) -> Option<Result<&'a str, String>> {
-    if !is_cursor(lean, ir) {
+    if !is_cursor(lean, ir) || rt != BYTES {
         return None;
     }
     Some(
         rest.next()
             .filter(|(_, pos)| takes(rt, pos))
             .map(|(_, pos)| pos.as_str())
-            .ok_or_else(|| {
-                format!("cursor `{ir}` ↔ `{rt}`: the port takes no bytes and position for it")
-            }),
+            .ok_or_else(|| format!("cursor `{ir}` ↔ `{rt}` and no `Std.Usize` after it")),
     )
 }
 
@@ -228,17 +243,50 @@ mod tests {
             position("Ptr", "ptr<char:i8>", "Slice Std.U8", &mut rest.iter()),
             None
         );
-        // `term_disp_width`'s `cut_pos`, which the port takes as an offset
-        // alone.
-        let e = position(
-            "Ptr",
-            "ptr<ptr<const unsigned char:u8>>",
-            "Std.Usize",
-            &mut rest.iter(),
-        );
+        let byte = [("c".to_owned(), "Std.U8".to_owned())];
+        let e = position("Ptr", "ptr<ptr<char:i8>>", "Slice Std.U8", &mut byte.iter());
         assert!(
-            matches!(&e, Some(Err(why)) if why.contains("the port takes no bytes and position")),
+            matches!(&e, Some(Err(why)) if why.contains("no `Std.Usize` after it")),
             "{e:?}"
         );
+        // `term_disp_width`'s `cut_pos`, which the port takes as an offset
+        // alone, keeps its own reason.
+        let cut = "ptr<ptr<const unsigned char:u8>>";
+        assert_eq!(position("Ptr", cut, "Std.Usize", &mut rest.iter()), None);
+    }
+
+    /// A `char **` is a cursor where the port takes the bytes and a
+    /// position for it, and no other.
+    #[test]
+    fn only_a_char_pointer_pointer_the_port_takes_as_bytes_and_a_position_is_a_cursor() {
+        let r = |types: &[&str]| -> Vec<(String, String)> {
+            types
+                .iter()
+                .map(|t| ("x".to_owned(), (*t).to_owned()))
+                .collect()
+        };
+        let c = |params: &[(&str, &str, &str)]| -> Vec<((String, String), String)> {
+            params
+                .iter()
+                .map(|(n, lean, ir)| (((*n).to_owned(), (*lean).to_owned()), (*ir).to_owned()))
+                .collect()
+        };
+        let n = |c: &[((String, String), String)], r: &[(String, String)]| {
+            count(&c.iter().map(|(p, ir)| (p, ir)).collect::<Vec<_>>(), r)
+        };
+        let cursor = ("s", "Ptr", "ptr<ptr<char:i8>>");
+        // `eat_c (char **s, char c)`, and after a talloc parent.
+        let eat_c = r(&["Slice Std.U8", "Std.Usize", "Std.U8"]);
+        assert_eq!(n(&c(&[cursor, ("c", "I8", "char:i8")]), &eat_c), 1);
+        let parent = ("ta_parent", "Ptr", "ptr<void>");
+        assert_eq!(n(&c(&[parent, cursor, ("c", "I8", "char:i8")]), &eat_c), 1);
+        // A string the C side appends to, against the port's vector.
+        let append = r(&["alloc.vec.Vec Std.U8", "Slice Std.U8", "Std.Usize"]);
+        assert_eq!(n(&c(&[cursor, cursor]), &append), 1);
+        assert_eq!(n(&c(&[cursor]), &r(&["alloc.vec.Vec Std.U8"])), 0);
+        // A list of strings.
+        let list = r(&["Slice (alloc.vec.Vec Std.U8)", "Slice Std.U8"]);
+        let bstr = ("b", "Agg", "struct bstr");
+        assert_eq!(n(&c(&[cursor, bstr]), &list), 0);
     }
 }

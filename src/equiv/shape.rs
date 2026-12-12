@@ -363,7 +363,7 @@ fn signature<'a>(
     let parents = c_params.iter().filter(|((n, _), _)| is_parent(n)).count();
     let (host, r_params) = host_params(rust);
     let irs: Vec<&str> = c_params.iter().map(|(_, ir)| ir.as_str()).collect();
-    let cursors = cursor::count(&c_params);
+    let cursors = cursor::count(&c_params, r_params);
     let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + parents);
     let outs = bstrref::outputs(&irs, extra).unwrap_or_default();
     if c_params.len() + cursors != r_params.len() + parents + outs.len() {
