@@ -350,7 +350,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - A callee needed with two statements gets two theorems
   (`<main>.callee_<name>` and `<main>.callee_<name>'`, `hoist` in
   `src/equiv/prove.rs`); before, the first statement met was kept for
-  both uses.
+  both uses. The cache key holds the script before `hoist` moves the
+  callee theorems out, so a change to `hoist` changes no key: search
+  the theorems it touches with `--only`, or raise `SEARCH_VERSION`.
 
 ## Open
 
