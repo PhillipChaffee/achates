@@ -2,15 +2,15 @@
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
     "add_indent": {
-      "key": "cad5d0225fcc48f50146a180bc0b08377ba950a20dff0877d6a33b91253a93bd",
+      "key": "8388f9063989d0ab1ba327f8a8088619c8dc104d15106856a56097798839c40a",
       "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`",
+      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`; over tables: a loop over static tables takes only `bstr` arguments",
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
           "heartbeats": 77,
-          "seconds": 2.2,
+          "seconds": 3.2,
           "result": "script step failed: `simp` made no progress",
           "first_error": "`simp` made no progress\n"
         }
@@ -384,19 +384,18 @@
       ]
     },
     "bstr_xappend": {
-      "key": "bf9aa581a7428947c154cd074ddff5843da99fd895d20f965643d70b9e799eaf",
-      "proved": null,
-      "reason": "the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "key": "6d86c367b767a7dd6de93881c47b1450f92a5a605f068d2e2060a350c6ba0d6b",
+      "proved": 10,
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 75398,
-          "seconds": 7.4,
-          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isFalse.isTrue\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s q_s : Achates.Ptr\n  v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  h_s : TaBstr m s q_s ↑v_s\n  append : Achates.Agg\n  s_append : Aeneas.Std.Slice Aeneas.Std.U8\n  h_s_append : TaApart s q_s append\n"
+          "heartbeats": 1775030,
+          "seconds": 149.4,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.bstr_xappend' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstrcasecmp": {
       "key": "40bc350e37ac99c74b1bb4116cdb0237f76997749487d95d8812a4a386ce473b",
@@ -667,7 +666,7 @@
       "axioms": "'Equiv.Gen.json_skip_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_utf8_bstr": {
-      "key": "f8c1bce07769750d7637dc10c0bff140bc6383a9be5f52a80d1b31e59a9c5869",
+      "key": "05365393e5568f075c32b1c8d557ff8b8e41f980879742b5b0617283e433963c",
       "proved": null,
       "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
@@ -675,7 +674,7 @@
           "tier": 10,
           "budget": 4000000,
           "heartbeats": 85,
-          "seconds": 2.1,
+          "seconds": 3.4,
           "result": "script step failed: `simp` made no progress",
           "first_error": "`simp` made no progress\n"
         }
@@ -1138,17 +1137,17 @@
       "axioms": "'Equiv.Gen.ucdToCharacterWidth' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "write_json_str": {
-      "key": "1898ee353a65a2526b3a549baf4fc075dc184a1824eec7d3d6c90c68e667a61e",
+      "key": "d9b86836d7a90a41771dffe03beecca6acc274ceb5c11186ebc5d5081fcc74ae",
       "proved": null,
       "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 218265,
-          "seconds": 14.3,
-          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  b q_b : Achates.Ptr\n  v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  h_b : TaBstr m b q_b ↑v_b\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  h_b_small : TaSmall m q_b\n  h_str_small : (↑s_str).length < allocBound\n  h_b_room :\n    ∀ (y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),\n      rmpv_misc.json.write_json_str v_b s_str = Aeneas.Std.Result.ok y → TaRoom ↑y\n"
+          "heartbeats": 1536872,
+          "seconds": 108.9,
+          "result": "script step failed: `simp` made no progress",
+          "first_error": "`simp` made no progress\n"
         }
       ]
     }
