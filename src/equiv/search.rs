@@ -70,8 +70,9 @@ pub(crate) const CHAIN: usize = 11;
 ///   at this tier;
 /// * the allocation tier, 4 million as tier 2: tier 2 with the steps of
 ///   talloc's allocations and the port's library functions that allocate,
-///   and the closers of `Grown` and of the allocated result. Its proofs,
-///   `bstrdup0` and `bstrto0`, need 6 and 15 thousand. Only theorems
+///   and the closers of `Grown` and of the allocated result. Its proofs
+///   need from 6 thousand (`bstrdup0`) to 1.78 million (`bstr_xappend`,
+///   with the steps of a talloc buffer that grows). Only theorems
 ///   whose C side takes a talloc parent run at this tier; one whose C
 ///   side loops runs at the loop tier when a template takes the loop, with
 ///   a script that ends in this tier's steps (`alloc_rest`);
