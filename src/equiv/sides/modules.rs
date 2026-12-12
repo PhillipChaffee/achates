@@ -7,11 +7,13 @@
 //! a ring buffer the C side may replace (`Equiv/Rebuffer.lean`), where a
 //! callee's view lies (`Equiv/Views.lean`), a loop that moves a cursor
 //! (`Equiv/CursorLoop.lean`), a pointer into a C string argument
-//! (`Equiv/CStrViews.lean`), and a loop that moves a `struct bstr`
-//! through a pointer (`Equiv/SlotLoop.lean`). Only the theorems of that
-//! shape, or whose callees' scripts use the first three, `Views`,
-//! `CStrViews` or `SlotLoop`, or whose own script is one of the two loops,
-//! import them, and their text enters only those theorems' cache keys.
+//! (`Equiv/CStrViews.lean`), a loop that moves a `struct bstr` through a
+//! pointer (`Equiv/SlotLoop.lean`), and a measure of a callee's view from
+//! the start of an argument (`Equiv/Measure.lean`). Only the theorems of
+//! that shape, or whose callees' scripts use the first three, `Views`,
+//! `CStrViews`, `SlotLoop` or `Measure`, or whose own script is one of the
+//! two loops, import them, and their text enters only those theorems'
+//! cache keys.
 
 use std::collections::BTreeSet;
 
@@ -36,13 +38,14 @@ const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean")
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 6] = [
+pub(super) const SHAPE_MODULES: [&str; 7] = [
     SLOT_MODULE.0,
     shape::cursor::MODULE.0,
     nullbstr::MODULE.0,
     views::MODULE.0,
     cstr_views::MODULE.0,
     slotloop::MODULE.0,
+    views::MEASURE.0,
 ];
 
 impl Sides {
@@ -78,6 +81,13 @@ impl Sides {
         }
         if rebuffer::rebuffers(st) {
             self.add_module(rebuffer::MODULE, imports, sources);
+        }
+        // `Measure` builds on `Views` and `NullBstr`, whose text enters the
+        // key with its own.
+        if imports.contains(views::MEASURE.0) {
+            imports.insert(views::MODULE.0.to_owned());
+            self.add_module(nullbstr::MODULE, imports, sources);
+            self.add_module(views::MEASURE, imports, sources);
         }
         // A script that uses their steps, or a callee's that does, imports
         // them already: their text enters the key.

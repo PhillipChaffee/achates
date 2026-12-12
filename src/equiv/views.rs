@@ -17,6 +17,18 @@ use super::shape::Passed;
 /// The Lean module and its file.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.Views", "Equiv/Views.lean");
 
+/// The module of the steps of a function that measures a view a callee
+/// returned from the start of its argument (`split_ext`), and its file:
+/// the run that stores under the fuel bound (`ev_run_store`), so that a
+/// callee with a loop after a store fixes the bound, the facts of where
+/// the views lie, and the tests both sides make of the measure.
+pub(crate) const MEASURE: (&str, &str) = ("Equiv.Measure", "Equiv/Measure.lean");
+
+/// The run that fixes the fuel bound at a callee with a loop, and the one
+/// that also stores under the bound.
+const EV_RUN: &str = "\nev_run [";
+const EV_RUN_STORE: &str = "\nev_run_store [";
+
 /// The run of a function with a `bstr` through a pointer, and the one
 /// that also takes the facts of a callee's tests where it is stuck.
 const SLOT_RUN: &str = "\nslot_run\n";
@@ -28,11 +40,15 @@ pub(crate) fn uses(script: &str) -> bool {
 }
 
 /// The modules `script`, which uses the theorems `summaries`, imports:
-/// theirs, and this one where it uses its steps.
+/// theirs, this one where it uses its steps, and [`MEASURE`] where it
+/// stores under the fuel bound.
 pub(crate) fn imports(script: &str, summaries: &[Summary]) -> BTreeSet<String> {
     let mut imports: BTreeSet<String> = summaries.iter().flat_map(|h| h.imports.clone()).collect();
     if uses(script) {
         imports.insert(MODULE.0.to_owned());
+    }
+    if script.contains(EV_RUN_STORE) {
+        imports.insert(MEASURE.0.to_owned());
     }
     imports
 }
@@ -55,7 +71,8 @@ pub(crate) fn adjust(script: String, c: &Def, passed: &[(String, Passed)]) -> St
 /// `c` measures a view a callee returned from the start of a `struct bstr`
 /// argument ([`measures_view`]), each callee's theorem that returns a view
 /// of one `bstr` argument (`SameBlock [x] r`) also says where the view lies
-/// in `x`.
+/// in `x`, and the run stores under the fuel bound: `split_ext` stores
+/// `mp_basename_bstr`'s view before it calls `bstrspn`, which has a loop.
 fn positions(script: String, c: &Def, passed: &[(String, Passed)]) -> String {
     if !passed
         .iter()
@@ -71,7 +88,7 @@ fn positions(script: String, c: &Def, passed: &[(String, Passed)]) -> String {
     if script.ends_with('\n') {
         out.push('\n');
     }
-    out
+    out.replacen(EV_RUN, EV_RUN_STORE, 1)
 }
 
 /// A callee's theorem as a `have` line, with where its view lies added
@@ -252,6 +269,12 @@ mod tests {
         ));
         assert!(out.contains("Equiv.SameBlock [path] r ∧ Equiv.Tail path s_path r y)"));
         assert!(out.ends_with("calls_run\n") && uses(&out));
+        // Its run stores under the fuel bound, with the module's steps.
+        let run = format!("{script}other_facts\nev_run [UNFOLD] 0\nslot_run\n");
+        let out = adjust(run, &def(SPLIT_EXT), &path);
+        assert!(out.contains("\nev_run_store [UNFOLD] 0\n") && !out.contains("\nev_run [UNFOLD]"));
+        assert!(imports(&out, &[]).contains(MEASURE.0));
+        assert!(!imports(&script, &[]).contains(MEASURE.0));
         // A caller that does not measure, measures no callee's view, or
         // measures from no `bstr` it was given.
         assert_eq!(adjust(script.clone(), &def(EATEND), &path), script);
