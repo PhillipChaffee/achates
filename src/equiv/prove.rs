@@ -127,7 +127,9 @@ struct Hoisted {
     name: String,
     /// The theorem's name under the main one's.
     id: String,
+    /// The statement, from the binders on, as the script has it.
     statement: String,
+    /// The theorem, with its proof.
     theorem: String,
 }
 
