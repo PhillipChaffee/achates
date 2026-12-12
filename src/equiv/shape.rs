@@ -375,6 +375,10 @@ struct Signature<'a> {
     /// Where the Rust result holds the world after the call, among its
     /// parts: no part of the C side's result.
     world: Option<usize>,
+    /// For an output the C side writes only where its result is not
+    /// negative ([`bstrref::check_outputs`]): the slice the port gives
+    /// back in its place where it is negative.
+    when_ok: Option<(usize, String)>,
 }
 
 /// The parameters and result of a pair, or why no template takes them.
@@ -469,7 +473,7 @@ fn signature<'a>(
         None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
     };
     let back = given_back(&params, backs)?;
-    check_back(c, &params, &back)?;
+    let when_ok = bstrref::when_ok(&check_back(c, &params, &back)?, &params, result)?;
     check_alloc(&params, &back, result, parents > 0, host.is_some())
         .map_err(|why| why.replace("RESULT", &format!("`{}` ↔ `{r_ret}`", proto.ret)))?;
     Ok(Signature {
@@ -479,6 +483,7 @@ fn signature<'a>(
         back,
         host,
         world,
+        when_ok,
     })
 }
 
@@ -528,7 +533,7 @@ fn rust_arg<'a>(
 
 /// What each template that writes through a pointer asks of the C body
 /// and of the parameters the port gives back (`back`, their indices).
-fn check_back(c: &Def, params: &[Param<'_>], back: &[usize]) -> Result<(), String> {
+fn check_back(c: &Def, params: &[Param<'_>], back: &[usize]) -> Result<Vec<usize>, String> {
     byref::check_given_back(params, back)?;
     bstrref::check_given_back(params, back)?;
     cursor::check_given_back(params, back)?;
@@ -1022,7 +1027,7 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
                 backs.push("integer");
             }
             Arg::BstrRef | Arg::BstrOut => {
-                let (region, held) = bstrref::back_text(p, &yk);
+                let (region, held) = bstrref::back_text(p, &yk, sig.when_ok.as_ref(), k);
                 regions.push(region);
                 after.push(held);
                 backs.push("bstr");
