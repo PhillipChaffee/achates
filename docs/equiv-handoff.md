@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 65 of 81 generated theorems proved, three of them at the
+State: `misc/` 67 of 84 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -16,19 +16,23 @@ alone ("Status after the views round"), `eat_ws` and
 round"), and `bstr_decode_partial_utf8`, a loop that moves a `bstr`
 through a pointer and returns from inside it, with `bstr_decode_utf8`,
 which takes it as a step on its local copy of a `bstr` and copies the
-copy back ("Status after the loops round"), and `bstr_xappend`, a
-`struct bstr` whose talloc buffer grows ("Status now"). Each open one
+copy back ("Status after the loops round"), `bstr_xappend`, a
+`struct bstr` whose talloc buffer grows ("Status after the talloc
+appends round"), and `node_map_get` and `node_map_bget`, lookups in a
+tree's keyed list that give a node or NULL against the port's `Option`
+("Status now"). Each open one
 has its blocker in the report: in the tables "Open, and why" of
-"Status now", "Status after the loops round", "Status after the C
+"Status now", "Status after the talloc appends round", "Status after
+the loops round", "Status after the C
 strings round", "Status after the views round", "Status after the
 tables round", "Status after the trees round", "Status after the
 pointers round" and "Status after the chain round", for the 7 the
 bstr-pointer round added, in the text of the last, and for the 3 left with
-a talloc buffer that grows, in "Status now" and "Allocation and
-growth". A `bstr`
+a talloc buffer that grows, in "Status after the talloc appends round"
+and "Allocation and growth". A `bstr`
 result the C
 side may build as `(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
+(`make equiv-stream`, outputs in `equiv/stream/`) 38 of 72, among them
 `mp_icy_new`, a struct allocated under a parent and returned by value,
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
 and the `get_size` of the two backends that wrap another stream
@@ -40,7 +44,7 @@ related as a ring (`RingField`; report, "Status after the ring
 round"). With that, the statements of `stream_resize_buffer`,
 `stream_drop_buffers` and
 `stream_rebase_position` hold on every case `ring_frame_check.c` runs,
-but the struct tier does not close them yet. 19 of the 37 open
+but the struct tier does not close them yet. 19 of the 34 open
 ones are still false as stated: the backends' `fill_buffer` and the
 world's `read` take a buffer of defined bytes, the wrapping backends'
 inner streams have no relation, and their `s_close` frees a stream.
@@ -325,6 +329,26 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   break `bstrrchr`'s run, so `Equiv/CStrViews.lean` restates the one
   lemma it needs (`strlen_cnt`) and does not import it. Guard each new
   rule by a check that fails at once where it does not apply.
+- Under `open Achates Equiv ...`, a bare `Holds` is not
+  `Equiv.Tree.Holds`: the templates write it in full.
+- `Equiv.equal_any_fuel (by intros; rfl) h fuel` fails when the C
+  function is not yet known as the tactic runs. Name the callee's
+  `Equal` first, with its type written out (`have h_mk :
+  Equiv.Equal (fun r m' y => ...) (fun fuel => f fuel k) m (g s) := by
+  apply h_f; all_goals assumption`), then pass `h_mk`.
+- A callee's theorem takes its hypotheses in its own order: `apply` it
+  and close the rest with `all_goals assumption`. `<;> assumption`
+  after a tactic that leaves one goal makes Lean's linter warn.
+- `once_forIn` is `Equiv.once_forIn`: `section C` of `Equiv/Simp.lean`
+  opens no namespace.
+- `Sides::summary(name, false)` refuses a callee whose theorem takes
+  `[Achates.Adjacency]`. Where the caller takes it too,
+  `summary(name, true)` gives the callee's theorem as a step.
+- Each selection numbers its own static objects' blocks: misc's `"://"`
+  is block 142, and in `stream/`'s memory block 142 holds
+  `"Icy-MetaInt"`. The linker refuses a definition of another selection
+  that reads that selection's static objects (`foreign_statics`,
+  `src/equiv/links.rs`).
 
 ## Open
 
@@ -430,18 +454,38 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `mp_rand_next`: a struct relation for an array member (`uint64_t
     v[4]`) and struct-tier steps for `Array.index_usize` and
     `Array.update`. It has no loop.
-  - A pointer or NULL against an `Option`: `match_proto` (a pointer into
-    `url`, against `Option<usize>`), `node_map_get` and `node_map_bget`
-    (a pointer to an entry of the map, against `Option` of a tree), and,
-    with a `bstr` of NULL and 0 for NULL, `stream_read_complete` and
-    `bstr_sanitize_utf8_latin1`. One result relation serves them all:
-    NULL against `None`, and a pointer that relates to the value against
-    `Some`. What each needs besides is in the report ("Status now").
+  - A pointer or NULL against an `Option` (`Equiv/OrNull.lean`; report,
+    "Status now"). `node_map_get` and `node_map_bget` are proved, by the
+    template of a lookup in a tree's keyed list (`src/equiv/tree_get.rs`).
+    What is left:
+    - `match_proto`: `mp_is_url`, as `misc/` emits it, reads misc's
+      `"://"` at block 142, which holds another string in `stream/`'s
+      memory, so the linker refuses it. Give `stream/` its own `mp_is_url` (in the
+      selection or the emitter), or give the binder a contract that a
+      program under `docs/research/` checks. Then a result kind
+      `OrNull IsNull (MovedBy url)`, a step for `strncmp` over `n` bytes,
+      and a hypothesis that `url` is shorter than 2^31 bytes.
+      `normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`
+      wait on the same first step, through `mp_split_proto`.
+    - `bstr_sanitize_utf8_latin1` has a statement: the C side returns
+      its input where the port returns `None`, and a new `struct bstr`
+      of the port's bytes where it returns `Some`. Its one try, at the
+      allocation tier, stops before the loop, at a store into a stack
+      slot (`Mem.storeBytes`), and no loop template of that tier takes
+      its callees (`bstr_decode_utf8`, `bstr_xappend`,
+      `mp_append_utf8_bstr`).
+    - `stream_read_complete`: its result has a relation now
+      (`IsNullBstr` against `None`), but no frame states an allocation
+      together with the outside world (`check_alloc`).
+    - `bstr_decode_hex`, `mp_parse_escape`, `mp_append_escaped_string`:
+      a result kind for a truth value with a value written through a
+      pointer, and then the same frame.
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
   - A parent and an output through a pointer. `bstr_xappend` is proved
     (a talloc buffer that grows: `TaBstr`, `TaGrown`,
-    `src/equiv/tabuf.rs`, `Equiv/TaBuf.lean`; report, "Status now"). Its steps and leaf are in
+    `src/equiv/tabuf.rs`, `Equiv/TaBuf.lean`; report, "Status after the
+    talloc appends round"). Its steps and leaf are in
     `Equiv/TaGrow.lean`, which only the theorems of a talloc buffer
     import: `tabuf_open` takes `TaBstr` apart once, `sym_step_tabuf`
     steps the talloc calls, `memmove` and the port's vector, and
