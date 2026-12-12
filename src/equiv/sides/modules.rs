@@ -10,7 +10,7 @@
 use std::collections::BTreeSet;
 
 use super::{Sides, sha256, shape};
-use crate::equiv::nullbstr;
+use crate::equiv::{nullbstr, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -26,8 +26,12 @@ const TABUF_MODULE: (&str, &str) = ("Equiv.TaBuf", "Equiv/TaBuf.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 3] =
-    [SLOT_MODULE.0, shape::cursor::MODULE.0, nullbstr::MODULE.0];
+pub(super) const SHAPE_MODULES: [&str; 4] = [
+    SLOT_MODULE.0,
+    shape::cursor::MODULE.0,
+    nullbstr::MODULE.0,
+    views::MODULE.0,
+];
 
 impl Sides {
     /// The modules the statement `st` needs, imported, and their text, in
@@ -56,6 +60,11 @@ impl Sides {
         }
         if st.ta_buffer() {
             self.add_module(TABUF_MODULE, imports, sources);
+        }
+        // A script that uses its steps, or a callee's that does, imports it
+        // already: its text enters the key.
+        if imports.contains(views::MODULE.0) {
+            self.add_module(views::MODULE, imports, sources);
         }
     }
 

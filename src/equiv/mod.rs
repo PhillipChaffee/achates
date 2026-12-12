@@ -25,6 +25,7 @@ mod sha256;
 mod shape;
 mod sides;
 mod structs;
+mod views;
 mod walks;
 mod world;
 
