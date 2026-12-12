@@ -1,0 +1,16 @@
+have h_bstr_parse_utf8_code_length (m : Achates.Mem) (b : Achates.U8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_parse_utf8_code_length fuel b) m (rmpv_misc.bstr.bstr_parse_utf8_code_length (Equiv.u8 b)) := by
+  clear h_s
+  TACTIC
+bstr_in_cases h_s
+other_facts
+slot_intro [UNFOLD] (s_s.val.length + 1)
+slot_run
+loop_run
+all_goals try slot_at_leaf
+all_goals (
+  slot_loop (f := rmpv_misc.bstr.decode_utf8_sequence_loop) (fixed := 2)
+    (inv := fun (cst : Option Achates.I32 × Achates.U32 × Achates.I32) m' ((r_codepoint, r_pos, r_n, r_truncated) : Aeneas.Std.U32 × Aeneas.Std.Usize × Aeneas.Std.I32 × Bool) => ∃ (po : Int) (k : Achates.U64), Equiv.Unchanged (Equiv.setBstr m h_s_b h_s_o (.obj h_s_view_b po) k) m' ∧ po = h_s_view_o + (r_pos.val : Int) ∧ k = Achates.UInt.ofNat 64 (s_s.val.length - r_pos.val) ∧ cst = (none, ⟨r_codepoint.bv⟩, Equiv.Loop.cI32 r_n) ∧ r_truncated = false ∧ r_pos.val ≤ s_s.val.length)
+    (post := fun (cst : Option Achates.I32 × Achates.U32 × Achates.I32) m' (y : Aeneas.Std.U32 × Aeneas.Std.Usize × Bool) => ∃ (po : Int) (k : Achates.U64) (ret : Option Achates.I32) (c_n : Achates.I32), Equiv.Unchanged (Equiv.setBstr m h_s_b h_s_o (.obj h_s_view_b po) k) m' ∧ po = h_s_view_o + (y.2.1.val : Int) ∧ k = Achates.UInt.ofNat 64 (s_s.val.length - y.2.1.val) ∧ cst = (ret, ⟨y.1.bv⟩, c_n) ∧ y.2.1.val ≤ s_s.val.length ∧ ((ret = some (Achates.SInt.ofInt 32 (-2)) ∧ y.2.2 = true) ∨ (ret = none ∧ y.2.2 = false)))
+    (measure := fun st => s_s.val.length - st.2.1.val)
+    [UNFOLD]
+  slot_rest [UNFOLD])
