@@ -5,8 +5,8 @@ import Equiv.Alloc
 
 `stream_resize_buffer` allocates the new ring under the stream
 (`ta_alloc_size`), gives it a debug name (`ta_dbg_set_loc`), and frees the
-old ring (`ta_free`). The struct tier steps these calls here, as
-`struct_step`s of the theorems that import `Equiv.Rebuffer`:
+old ring (`ta_free`). The struct tier steps these calls here, as cases of
+its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
 
 * `ta_alloc_step`: `ta_alloc_size` under a parent that talloc accepts
   (`TallocParent`) pushes a block (`run_ta_alloc_size`). Under any other
@@ -15,8 +15,12 @@ old ring (`ta_free`). The struct tier steps these calls here, as
   (`unsupported`), is left as a goal: the arithmetic must refute it.
 * `ta_dbg_step`: `ta_dbg_set_loc` of the block just pushed returns it
   (`run_ta_dbg_set_loc`).
-* `ta_free_step`: `ta_free` of a ring (`TaLeaf`) kills that block alone
-  and runs no destructor (`run_ta_free_leaf`).
+* `ta_free_step`: `ta_free` of a ring (`RingAt`, carried to the memory of
+  the call by `ring_frame`) kills that block alone and runs no destructor
+  (`run_ta_free_ring`, from `TaLeaf`).
+
+These theorems also refute a split's branch on the facts near its
+condition alone (`split_refute`, `clear_far`).
 -/
 
 namespace Equiv
@@ -261,7 +265,9 @@ def callAt? (t : Expr) (f : Name) (n : Nat) : Option (Array Expr × Expr) := do
 
 /-- `ta_alloc_size` at the goal's C side: under a parent talloc accepts,
 the block it pushes (the case where the size is 64 MiB or more, which the
-C model refuses, left as a goal to refute); under any other, undefined. -/
+C model refuses, left as a goal to refute); under any other, undefined.
+Each case is run on its own goal, so that a case left open does not make
+the step fail. -/
 elab "ta_alloc_step" : tactic => withMainContext do
   let t ← instantiateMVars (← getMainTarget)
   let some (args, mem) := callAt? t ``Achates.Talloc.ta_alloc_size 2
@@ -269,17 +275,30 @@ elab "ta_alloc_step" : tactic => withMainContext do
   let ctx ← Term.exprToSyntax args[0]!
   let size ← Term.exprToSyntax args[1]!
   let m ← Term.exprToSyntax mem
-  evalTactic (← `(tactic| (
-    by_cases hpar : Equiv.TallocParent $m $ctx
-    · by_cases hbig : Achates.Mem.allocLimit ≤ Achates.UInt.toNat $size
-      · obtain ⟨_, hrun⟩ := Equiv.run_ta_alloc_size_big hpar $size hbig
-        rw [hrun]
-        clear hrun
-        first | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done) | skip
-      · rw [Equiv.run_ta_alloc_size hpar $size (Nat.lt_of_not_le hbig)]
-    · obtain ⟨_, hrun⟩ := Equiv.run_ta_alloc_size_ub hpar $size
-      rw [hrun]
-      try simp only [Equiv.except_bind_error, Equiv.agree_ub_iff])))
+  let on (g : MVarId) (tac : TSyntax `tactic) : TacticM (List MVarId) := do
+    setGoals [g]
+    evalTactic tac
+    getGoals
+  evalTactic (← `(tactic| by_cases hpar : Equiv.TallocParent $m $ctx))
+  let [gPar, gNot] ← getGoals | throwError "ta_alloc_step: the parent's cases"
+  let restNot ← on gNot (← `(tactic| (
+    obtain ⟨_, hrun⟩ := Equiv.run_ta_alloc_size_ub ‹¬ Equiv.TallocParent $m $ctx› $size
+    rw [hrun]
+    clear hrun
+    try simp only [Equiv.except_bind_error, Equiv.agree_ub_iff])))
+  setGoals [gPar]
+  evalTactic (← `(tactic| by_cases hbig : 67108864 ≤ Achates.UInt.toNat $size))
+  let [gBig, gSmall] ← getGoals | throwError "ta_alloc_step: the size's cases"
+  let restBig ← on gBig (← `(tactic| (
+    obtain ⟨_, hrun⟩ := Equiv.run_ta_alloc_size_big ‹Equiv.TallocParent $m $ctx› $size
+      ‹67108864 ≤ Achates.UInt.toNat $size›
+    rw [hrun]
+    clear hrun
+    first | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done) | skip)))
+  let restSmall ← on gSmall (← `(tactic|
+    rw [Equiv.run_ta_alloc_size ‹Equiv.TallocParent $m $ctx› $size
+      (Nat.lt_of_not_le ‹¬ 67108864 ≤ Achates.UInt.toNat $size›)]))
+  setGoals (restSmall ++ restBig ++ restNot)
 
 /-- `ta_dbg_set_loc` at the goal's C side, of the block just pushed: a
 talloc allocation (`Array.getElem?_push_size`), which it returns. -/
@@ -312,7 +331,7 @@ elab "ta_free_step" : tactic => withMainContext do
       let ring ← mkAppM ``Equiv.RingAt #[mem, b, ty.getArg! 2, ty.getArg! 3, ty.getArg! 4]
       let rs ← Term.exprToSyntax ring
       evalTactic (← `(tactic| (
-        have hring : $rs := by ring_frame
+        have hring : $rs := by (ring_frame; done)
         rw [Equiv.run_ta_free_ring hring])))
       return
     catch _ => s.restore
@@ -320,15 +339,16 @@ elab "ta_free_step" : tactic => withMainContext do
 
 end Equiv.RingSteps
 
-/-- The split closer of a theorem that may replace a ring: `simp_all`, or
-the bit-vector arithmetic on the facts that bear on the split's condition
-alone (`clear_far`). Where both fail it closes nothing, and the struct
-tier's own closer, `bv_close` on every fact, is not tried: on the many
-branches of `stream_resize_buffer` that no fact refutes it costs up to a
-million heartbeats each. A branch that survives here is refuted at its
-end, by the closers' `bvk` on every fact. -/
+/-- The split closer of a theorem that may replace a ring: `simp_all`,
+then the bit-vector arithmetic (`bv_close`), each on only the facts that
+bear on the split's condition (`clear_far`). Where both fail it closes
+nothing, and a branch that survives is refuted at its end, by the
+closers' `bvk` on every fact. The struct tier's own closer, `bv_close` on
+every fact, is not tried: on `stream_drop_buffers` a split with it cost
+up to 1.6M heartbeats. `bv_close` on the near facts alone still costs up
+to 550,000 on a branch it does not refute. -/
 macro_rules | `(tactic| split_refute) => `(tactic| first
-  | (exfalso; clear_layout; clear_reads; (rec_guard simp_all; done))
+  | (exfalso; clear_layout; clear_reads; clear_far; (rec_guard simp_all; done))
   | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done)
   | skip)
 
