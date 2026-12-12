@@ -340,7 +340,7 @@ fn record(t: &Try) -> TryRecord {
         Some(Failure::Unsolved(_)) => "unsolved goals".to_owned(),
         Some(Failure::Script(line)) => format!("script step failed: {line}"),
         Some(Failure::Axioms(a)) => format!("axioms not Lean's own: {a}"),
-        Some(Failure::Stopped(why)) => format!("stopped: {why}"),
+        Some(Failure::Stopped(why)) => format!("{}{why}", cache::STOPPED),
     };
     TryRecord {
         tier: t.tier,
@@ -472,7 +472,7 @@ fn search_all(
     let mut first = Vec::new();
     for (i, (g, k)) in goals.iter().zip(&keys).enumerate() {
         let entry = old.theorems.get(&g.name);
-        if let (Some(e), Some(slot)) = (entry.filter(|e| &e.key == k), out.get_mut(i)) {
+        if let (Some(e), Some(slot)) = (entry.filter(|e| e.holds_for(k)), out.get_mut(i)) {
             *slot = Some(Outcome {
                 entry: e.clone(),
                 cached: true,
@@ -507,14 +507,11 @@ fn search_all(
             let r = reach.get(i).cloned().unwrap_or_default();
             *slot = Some(searched(k, ts, &r, tiers));
         }
-        // A Lean run that stopped says nothing about the theorem: it is
-        // not kept, so the next run searches it again.
-        let stopped = ts
-            .last()
-            .is_some_and(|t| matches!(t.failure, Some(Failure::Stopped(_))));
-        if let Some(o) = slot
-            && !stopped
-        {
+        // A Lean run that stopped says nothing about the theorem: its entry
+        // is kept, so that the outputs can be written from the cache again,
+        // but the next run does not take it (`Entry::holds_for`) and
+        // searches the theorem again.
+        if let Some(o) = slot {
             new_cache.theorems.insert(g.name.clone(), o.entry.clone());
         }
     }
@@ -603,5 +600,18 @@ mod tests {
         let mut proved = failed(2, memory);
         proved.failure = None;
         assert_eq!(next_tier(&[proved], &r), None);
+    }
+
+    #[test]
+    fn a_try_whose_lean_stopped_is_kept_but_not_taken_from_the_cache() {
+        let r = Reach::default();
+        let tiers = search::tiers();
+        let stopped = failed(9, Failure::Stopped("lean exited with signal: 9".into()));
+        let o = searched("k", &[stopped], &r, &tiers);
+        assert!(o.entry.stopped());
+        assert!(!o.entry.holds_for("k"));
+        let open = searched("k", &[failed(9, Failure::Script("e".into()))], &r, &tiers);
+        assert!(!open.entry.stopped());
+        assert!(open.entry.holds_for("k"));
     }
 }

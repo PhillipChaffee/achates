@@ -267,7 +267,8 @@ pub(crate) enum Failure {
     /// No error, but the axioms are not Lean's own, or never came.
     Axioms(String),
     /// Lean stopped without a word on the theorem (killed, out of
-    /// memory). Not a property of the theorem: never cached.
+    /// memory). Not a property of the theorem: its cache entry is kept but
+    /// never taken as the outcome (`cache::Entry::stopped`).
     Stopped(String),
 }
 
