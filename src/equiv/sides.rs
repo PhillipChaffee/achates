@@ -25,6 +25,7 @@ mod chains;
 pub(super) mod globals;
 mod modules;
 mod pointers;
+mod slotloop;
 mod trees;
 
 /// Why a loop is left without a template in a theorem whose callees get
@@ -772,7 +773,9 @@ impl Sides {
     ) -> Option<Scripted> {
         let plain = linked.binders.is_empty() && linked.emitted.is_empty();
         if plain && st.bstr_slots() {
-            return self.steps_script(c_def, rust, &st.passed, row, reach);
+            return self
+                .steps_script(c_def, rust, &st.passed, row, reach)
+                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach));
         }
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);

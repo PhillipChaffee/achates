@@ -164,7 +164,10 @@ fn inner_return(body: &[&str]) -> Result<String, String> {
 fn loop_locals<'a>(cut: &loops::Cut<'a>) -> Result<Vec<Local<'a>>, String> {
     let mut out = Vec::new();
     for l in &cut.before {
-        let Some((name, rest)) = l.trim().strip_prefix("let mut ").and_then(|d| d.split_once(" : "))
+        let Some((name, rest)) = l
+            .trim()
+            .strip_prefix("let mut ")
+            .and_then(|d| d.split_once(" : "))
         else {
             continue;
         };
@@ -174,7 +177,9 @@ fn loop_locals<'a>(cut: &loops::Cut<'a>) -> Result<Vec<Local<'a>>, String> {
         }
         let ty = rest.split_whitespace().next().unwrap_or_default();
         if !SCALARS.contains(&ty) {
-            return Err(format!("the C loop sets `{name}`, of type `{ty}`, not a scalar"));
+            return Err(format!(
+                "the C loop sets `{name}`, of type `{ty}`, not a scalar"
+            ));
         }
         let port = name
             .rsplit_once('_')
@@ -216,10 +221,10 @@ fn port_loop<'a>(
         })
         .min()
         .unwrap_or(0);
-    if calls.is_empty() || fixed == d.params.len() {
+    let state = d.params.get(fixed..).unwrap_or_default();
+    if calls.is_empty() || state.is_empty() {
         return Err(format!("`{}` does not call itself on a new state", d.name));
     }
-    let state = &d.params[fixed..];
     let result = loop_result(d, state)?;
     Ok(PortLoop {
         name: &d.name,
@@ -237,7 +242,14 @@ fn recursive_calls(d: &Def) -> Vec<Vec<&str>> {
         .iter()
         .enumerate()
         .filter(|(_, w)| own(w))
-        .map(|(i, _)| words.iter().skip(i + 1).take(d.params.len()).copied().collect())
+        .map(|(i, _)| {
+            words
+                .iter()
+                .skip(i + 1)
+                .take(d.params.len())
+                .copied()
+                .collect()
+        })
         .collect()
 }
 
@@ -255,7 +267,10 @@ fn loop_result(d: &Def, state: &[(String, String)]) -> Result<Vec<String>, Strin
     let names: Vec<String> = first.split(", ").map(str::to_owned).collect();
     let known = |n: &String| state.iter().any(|(s, _)| s == n);
     if tuples.iter().any(|t| *t != first) || !names.iter().all(known) {
-        return Err(format!("`{}` returns other than parts of its state", d.name));
+        return Err(format!(
+            "`{}` returns other than parts of its state",
+            d.name
+        ));
     }
     Ok(names)
 }
@@ -263,7 +278,7 @@ fn loop_result(d: &Def, state: &[(String, String)]) -> Result<Vec<String>, Strin
 /// The role of each part of the port loop's `state`: the C local of the
 /// same name and type, else the offset (a `usize`) or the flag (a
 /// `bool`), one of each; every C local has its part.
-fn roles(locals: &[Local], state: &[(String, String)]) -> Result<Vec<Role>, String> {
+fn roles(locals: &[Local<'_>], state: &[(String, String)]) -> Result<Vec<Role>, String> {
     let roles: Vec<Role> = state
         .iter()
         .map(|(n, t)| {
@@ -356,7 +371,12 @@ impl Rule<'_> {
     }
 
     fn inv(&self) -> String {
-        let names: Vec<String> = self.port.state.iter().map(|(n, _)| format!("r_{n}")).collect();
+        let names: Vec<String> = self
+            .port
+            .state
+            .iter()
+            .map(|(n, _)| format!("r_{n}"))
+            .collect();
         let types: Vec<String> = self.port.state.iter().map(|(_, t)| port_type(t)).collect();
         let locals: Vec<String> = self
             .locals
@@ -393,7 +413,10 @@ impl Rule<'_> {
             .filter_map(|n| self.port.state.iter().find(|(s, _)| s == n))
             .map(|(_, t)| port_type(t))
             .collect();
-        let mut binders = format!("(po : Int) (k : Achates.U64) (ret : Option Achates.{})", self.ret_ty);
+        let mut binders = format!(
+            "(po : Int) (k : Achates.U64) (ret : Option Achates.{})",
+            self.ret_ty
+        );
         let mut locals = Vec::new();
         for (i, l) in self.locals.iter().enumerate() {
             if let Some(y) = self.result(self.named(Role::Local(i))) {
@@ -420,7 +443,11 @@ impl Rule<'_> {
 
     fn measure(&self) -> String {
         let state = self.port.state;
-        let i = self.roles.iter().position(|r| *r == Role::Offset).unwrap_or(0);
+        let i = self
+            .roles
+            .iter()
+            .position(|r| *r == Role::Offset)
+            .unwrap_or(0);
         format!(
             "fun st => s_{}.val.length - {}.val",
             self.p,
@@ -509,13 +536,32 @@ mod tests {
         let one = &[("s", Passed::BstrRef)];
         let cases = [
             (
-                edited("return (SInt.ofInt 32 (-2))\n        let t16", "return (SInt.ofInt 32 (-3))\n        let t16"),
+                edited(
+                    "return (SInt.ofInt 32 (-2))\n        let t16",
+                    "return (SInt.ofInt 32 (-3))\n        let t16",
+                ),
                 "different values",
             ),
-            (edited("return (SInt.ofInt 32 (-2))", "return (t15)"), "not a constant"),
-            (edited("return (SInt.ofInt 32 (-2))", "pure ()"), "does not return from inside"),
-            (edited("n_3 := t27", "pure ()"), "is not in the port's loop"),
-            (edited("let mut n_3 : I32", "let mut n_3 : Ptr"), "not a scalar"),
+            (
+                edited("return (SInt.ofInt 32 (-2))", "return (t15)"),
+                "not a constant",
+            ),
+            (
+                edited("return (SInt.ofInt 32 (-2))", "pure ()"),
+                "does not return from inside",
+            ),
+            (
+                edited("n_3 := t27", "pure ()"),
+                "the port's `n` is no C local",
+            ),
+            (
+                edited("n_3 := t27", "n_3 := t27\n      bytes_2 := t27"),
+                "is not in the port's loop",
+            ),
+            (
+                edited("let mut n_3 : I32", "let mut n_3 : Ptr"),
+                "not a scalar",
+            ),
             (
                 edited("let mut codepoint_1 : U32", "let mut codepoint_1 : U64"),
                 "no C local the loop sets",
@@ -538,41 +584,71 @@ mod tests {
         assert!(e.contains("sets no local"), "{e}");
     }
 
-    /// The port loop of the test data with `from` replaced by `to`.
-    fn port_with(from: &str, to: &str) -> Result<String, String> {
-        let text = RUST.replace(from, to);
+    /// The port loop `rust` reaches in the test data with each `(from, to)`
+    /// of `edits` made.
+    fn port_of(rust: &str, edits: &[(&str, &str)]) -> Result<String, String> {
+        let text = edits
+            .iter()
+            .fold(RUST.to_owned(), |t, (from, to)| t.replace(from, to));
         let r_defs = defs(&text);
-        port_loop(&r_defs, "rmpv_misc.bstr.bstr_decode_partial_utf8", "rmpv_misc")
+        port_loop(&r_defs, rust, "rmpv_misc")
             .map(|p| format!("{} {} {:?}", p.name, p.fixed, p.result))
+    }
+
+    fn port_with(edits: &[(&str, &str)]) -> Result<String, String> {
+        port_of("rmpv_misc.bstr.bstr_decode_partial_utf8", edits)
     }
 
     #[test]
     fn the_port_loop_is_the_one_recursive_function_reached_with_its_fixed_parameters() {
         assert_eq!(
-            port_with("", "").unwrap(),
+            port_with(&[]).unwrap(),
             "rmpv_misc.bstr.decode_utf8_sequence_loop 2 [\"codepoint\", \"pos\", \"truncated\"]"
         );
-        let e = port_with("partial_fixpoint", "").unwrap_err();
+        let e = port_of("rmpv_misc.bstr.check_decoded_utf8", &[]).unwrap_err();
         assert!(e.contains("reaches 0 loops"), "{e}");
-        let e = port_with(
+        let same = "codepoint pos n truncated";
+        let e = port_with(&[
+            ("codepoint1 pos1 n1 truncated", same),
+            ("codepoint pos n true", same),
+        ])
+        .unwrap_err();
+        assert!(e.contains("on a new state"), "{e}");
+        let e = port_with(&[(
             "then ok (codepoint, pos, truncated)",
             "then ok (codepoint, pos, true)",
-        )
+        )])
         .unwrap_err();
         assert!(e.contains("returns other than parts of its state"), "{e}");
-        let e = port_with("ok (codepoint, pos, truncated)", "ok codepoint").unwrap_err();
+        let e = port_with(&[("ok (codepoint, pos, truncated)", "ok codepoint")]).unwrap_err();
         assert!(e.contains("returns no tuple"), "{e}");
     }
 
     #[test]
     fn the_port_state_needs_one_offset_and_one_flag() {
-        let locals = [Local { ty: "U32", port: "codepoint" }];
+        let locals = [Local {
+            ty: "U32",
+            port: "codepoint",
+        }];
         let st = |xs: &[(&str, &str)]| -> Vec<(String, String)> {
-            xs.iter().map(|(n, t)| ((*n).to_owned(), (*t).to_owned())).collect()
+            xs.iter()
+                .map(|(n, t)| ((*n).to_owned(), (*t).to_owned()))
+                .collect()
         };
-        let ok = roles(&locals, &st(&[("codepoint", "Std.U32"), ("pos", "Std.Usize"), ("b", "Bool")]));
+        let ok = roles(
+            &locals,
+            &st(&[
+                ("codepoint", "Std.U32"),
+                ("pos", "Std.Usize"),
+                ("b", "Bool"),
+            ]),
+        );
         assert_eq!(ok.unwrap(), [Role::Local(0), Role::Offset, Role::Flag]);
-        let e = roles(&locals, &st(&[("codepoint", "Std.U32"), ("pos", "Std.Usize")])).unwrap_err();
+        let e = roles(
+            &locals,
+            &st(&[("codepoint", "Std.U32"), ("pos", "Std.Usize")]),
+        )
+        .unwrap_err();
         assert!(e.contains("one offset and one flag"), "{e}");
         let e = roles(&locals, &st(&[("x", "Std.I8"), ("pos", "Std.Usize")])).unwrap_err();
         assert!(e.contains("no C local"), "{e}");
