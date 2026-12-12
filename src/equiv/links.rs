@@ -786,6 +786,13 @@ impl<'a> Linker<'a> {
                 format!("callees with neither a definition nor a contract ({c_name})")
             });
         };
+        if let Some(object) = self.foreign_statics(callee, clib) {
+            return Err(format!(
+                "`{c_name}`, as the {} selection emits it, reads that selection's static object \
+                 `{object}`, which is not in this selection's memory",
+                clib.root
+            ));
+        }
         if !self.recursive(callee, clib)
             && let Ok(v) = self.instance(callee, clib)
         {
@@ -844,6 +851,22 @@ impl<'a> Linker<'a> {
             .filter_map(|b| lib.classes.get(b))
             .filter_map(|n| self.find(n, lib))
             .collect()
+    }
+
+    /// A static object of another selection that `def`, a definition of
+    /// that selection (`lib`), reads, or a function its body calls does.
+    /// Each selection numbers its own static objects' blocks, so in this
+    /// selection's memory that block holds something else (misc's
+    /// `"://"` is stream's `"Icy-MetaInt"`). The functions `def` takes as
+    /// binders get their values, and this check, in turn.
+    fn foreign_statics(&self, def: &Def, lib: &Library) -> Option<String> {
+        if lib.root == self.own.root {
+            return None;
+        }
+        let statics = format!("{}.Statics.", lib.root);
+        super::lean::reach(&lib.defs, &def.name, &[])
+            .into_iter()
+            .find(|n| n.starts_with(&statics))
     }
 
     /// `def` takes itself as a parameter, through the binders of the
