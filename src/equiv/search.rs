@@ -79,10 +79,11 @@ pub(crate) const CHAIN: usize = 11;
 ///   induction over a chain of structs that wrap one another (`chain`),
 ///   whose file also proves the chain's steps, each at the struct tier's
 ///   tactic, and the callees' theorems of its first step. The heartbeats
-///   of a file add up: `stream_slice_get_size`'s needs 4.2 million in
-///   all, more than the struct tier's 4 million, for no step over 1.4
-///   million. Only the theorems of a chain's dispatcher and wrapping
-///   backends run at this tier.
+///   of a file add up: `stream_slice_get_size`'s needs 4.3 million in
+///   all, more than the struct tier's 4 million, while its largest
+///   declaration (the theorem of `stream_file.c`'s `get_size`, which it
+///   proves again) needs 1.6 million. Only the theorems of a chain's
+///   dispatcher and wrapping backends run at this tier.
 pub(crate) fn tiers() -> Vec<Tier> {
     let t = |label: &str, tactic: &str, budget: u64| Tier {
         label: label.to_owned(),
