@@ -528,23 +528,30 @@ fn returned_argument<'a>(c: &Def, params: &[Param<'a>]) -> Option<&'a str> {
         .iter()
         .filter_map(|l| l.strip_prefix("return "))
         .collect();
-    params.iter().filter(|p| p.arg == Arg::Bstr).map(|p| p.name).find(|n| {
-        let slot = format!("{n}_p");
-        let load = format!("Mem.loadAgg {slot} 16 8");
-        let stores = lines
-            .iter()
-            .filter(|l| l.contains(&format!("Mem.storeAgg {slot} ")) || l.contains(&format!("Mem.store {slot} ")))
-            .count();
-        stores <= 1
-            && lines.iter().any(|l| {
-                l.strip_prefix("let ")
-                    .and_then(|r| r.split_once(" ← "))
-                    .is_some_and(|(var, value)| {
-                        let var = var.split(" :").next().unwrap_or(var).trim();
-                        value.trim() == load && returned.contains(&var)
-                    })
-            })
-    })
+    params
+        .iter()
+        .filter(|p| p.arg == Arg::Bstr)
+        .map(|p| p.name)
+        .find(|n| {
+            let slot = format!("{n}_p");
+            let load = format!("Mem.loadAgg {slot} 16 8");
+            let stores = lines
+                .iter()
+                .filter(|l| {
+                    l.contains(&format!("Mem.storeAgg {slot} "))
+                        || l.contains(&format!("Mem.store {slot} "))
+                })
+                .count();
+            stores <= 1
+                && lines.iter().any(|l| {
+                    l.strip_prefix("let ")
+                        .and_then(|r| r.split_once(" ← "))
+                        .is_some_and(|(var, value)| {
+                            let var = var.split(" :").next().unwrap_or(var).trim();
+                            value.trim() == load && returned.contains(&var)
+                        })
+                })
+        })
 }
 
 /// Fails where an allocation has no frame: a struct result the C side

@@ -10,9 +10,9 @@ use anyhow::Result;
 
 use super::modules::OR_NULL_MODULE;
 use super::{Def, Reached, Row, Sides, lean, sha256};
+use crate::equiv::calls;
 use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
-use crate::equiv::calls;
 use crate::equiv::tree::{self, CTree, Payload, Tree};
 use crate::equiv::tree_eq::{self, Names, Side};
 use crate::equiv::tree_get;
@@ -34,7 +34,8 @@ const PRECONDITION: &str = "both trees are related to depth some `d` (`Equiv.Tre
 const FORMAT: &str = "`format` is the tag that names a whole node, or the tag both trees have";
 
 /// The shape of a lookup's theorem, for the report.
-const LOOKUP_SHAPE: &str = "tagged tree and key arguments, a node of the tree or NULL as the result";
+const LOOKUP_SHAPE: &str =
+    "tagged tree and key arguments, a node of the tree or NULL as the result";
 
 /// What the theorem of a lookup assumes of the tree, in words.
 const LOOKUP_PRECONDITION: &str = "the tree is related to depth some `d` \
@@ -321,9 +322,7 @@ impl Sides {
             .into_iter()
             .filter(|d| {
                 d.name != r_def.name
-                    && d.params.len() == 2
-                    && d.params[0].1 == rust_ty
-                    && d.params[1].1 == "Slice Std.U8"
+                    && matches!(d.params.as_slice(), [(_, a), (_, b)] if a == rust_ty && b == "Slice Std.U8")
                     && d.ret == format!("Result (Option {rust_ty})")
             })
             .collect()
@@ -332,11 +331,7 @@ impl Sides {
     /// The theorem of the C callee `c_name` of a lookup whose C side
     /// takes the layout's answers when `adjacency`, with the script's
     /// `have` of it; or why it has none.
-    fn lookup_callee(
-        &self,
-        c_name: &str,
-        adjacency: bool,
-    ) -> Result<calls::Summary, String> {
+    fn lookup_callee(&self, c_name: &str, adjacency: bool) -> Result<calls::Summary, String> {
         self.summary(c_name, adjacency)
             .ok_or_else(|| format!("the C callee `{c_name}` has no theorem to use as a step"))
     }
@@ -401,6 +396,58 @@ impl Sides {
         Ok((names, eq))
     }
 
+    /// The lookup by a C string `c_def` and `r_def`, which make a `struct
+    /// bstr` of the key and look up by it: the names of that lookup, the
+    /// theorems of the maker and of the comparison of keys, and the
+    /// maker's names; or why the template does not take them.
+    fn lookup_by_cstr(
+        &self,
+        c_def: &Def,
+        r_def: &Def,
+        t: &Tree,
+    ) -> Result<(tree_get::Names, Vec<calls::Summary>, tree_get::Make), String> {
+        let root = format!("{}.", self.project.r_root);
+        let rust_ty = t.rust.strip_prefix(&root).unwrap_or(&t.rust);
+        let called = calls::callees(c_def, &self.c_defs);
+        let [c_mk, c_get] = called.as_slice() else {
+            return Err(
+                "the C lookup by a C string calls other than a maker of a `struct bstr` \
+                 and a lookup"
+                    .to_owned(),
+            );
+        };
+        let lookups = self.rust_lookups(r_def, rust_ty);
+        let [r_get] = lookups.as_slice() else {
+            return Err("the Rust lookup by a C string calls no one lookup".to_owned());
+        };
+        let c_get_def = self
+            .c_defs
+            .get(c_get)
+            .ok_or_else(|| format!("no C definition `{c_get}`"))?;
+        let (names, eq) = self.lookup_names(c_get_def, r_get, t)?;
+        let mk = self.lookup_callee(c_mk, c_def.text.contains("[Adjacency]"))?;
+        let r_mk_short = mk.rust.strip_prefix(&root).unwrap_or(&mk.rust);
+        let makes = mk
+            .statement
+            .starts_with("Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)")
+            && mk.binders.matches("Equiv.IsCStr m ").count() == 1;
+        let r_key = r_def.params.get(1).map_or("", |(n, _)| n.as_str());
+        if !makes || !r_def.body.contains(&format!("{r_mk_short} {r_key}")) {
+            return Err(format!(
+                "the theorem of `{}` makes no `struct bstr` of a C string as the lookup needs",
+                mk.name
+            ));
+        }
+        let make = tree_get::Make {
+            c_mk: c_mk.clone(),
+            r_mk: mk.rust.clone(),
+            mk: mk.name.clone(),
+            c_wrap: c_def.name.clone(),
+            r_wrap: r_def.name.clone(),
+        };
+        Ok((names, vec![mk, eq], make))
+    }
+
     /// The goal of a lookup in the tree `t`: `c_def` and `r_def`, which
     /// take the tree and a key; or why the template does not take them.
     fn lookup_goal(
@@ -428,64 +475,34 @@ impl Sides {
                 );
             }
         };
-        let root = format!("{}.", self.project.r_root);
-        let rust_ty = t.rust.strip_prefix(&root).unwrap_or(&t.rust);
         let (names, mut summaries, make) = match kind {
             Key::Bstr => {
                 let (names, eq) = self.lookup_names(c_def, r_def, t)?;
                 (names, vec![eq], None)
             }
             Key::CStr => {
-                let called = calls::callees(c_def, &self.c_defs);
-                let [c_mk, c_get] = called.as_slice() else {
-                    return Err(
-                        "the C lookup by a C string calls other than a maker of a `struct bstr` \
-                         and a lookup"
-                            .to_owned(),
-                    );
-                };
-                let lookups = self.rust_lookups(r_def, rust_ty);
-                let [r_get] = lookups.as_slice() else {
-                    return Err("the Rust lookup by a C string calls no one lookup".to_owned());
-                };
-                let c_get_def = self
-                    .c_defs
-                    .get(c_get)
-                    .ok_or_else(|| format!("no C definition `{c_get}`"))?;
-                let (names, eq) = self.lookup_names(c_get_def, r_get, t)?;
-                let mk = self.lookup_callee(c_mk, c_def.text.contains("[Adjacency]"))?;
-                let r_mk_short = mk.rust.strip_prefix(&root).unwrap_or(&mk.rust);
-                let makes = mk
-                    .statement
-                    .starts_with("Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)")
-                    && mk.binders.matches("Equiv.IsCStr m ").count() == 1;
-                let r_key = r_def.params.get(1).map_or("", |(n, _)| n.as_str());
-                if !makes || !r_def.body.contains(&format!("{r_mk_short} {r_key}")) {
-                    return Err(format!(
-                        "the theorem of `{}` makes no `struct bstr` of a C string as the lookup needs",
-                        mk.name
-                    ));
-                }
-                let make = tree_get::Make {
-                    c_mk: c_mk.clone(),
-                    r_mk: mk.rust.clone(),
-                    mk: mk.name.clone(),
-                    c_wrap: c_def.name.clone(),
-                    r_wrap: r_def.name.clone(),
-                };
-                (names, vec![mk, eq], Some(make))
+                let (names, summaries, make) = self.lookup_by_cstr(c_def, r_def, t)?;
+                (names, summaries, Some(make))
             }
         };
         let haves: String = summaries.iter().map(|s| s.have(&[])).collect();
-        let text = lookup_statement(thm, c_def, r_def, t, &names.ns, (src, key), kind, row.adjacency);
+        let text = lookup_statement(
+            thm,
+            c_def,
+            r_def,
+            t,
+            &names.ns,
+            (src, key),
+            kind,
+            row.adjacency,
+        );
         let lake = &self.project.lake_dir;
         let read = |f: &str| crate::fsx::read_to_string(&lake.join(f)).unwrap_or_default();
         let library = read(TREE_LIBRARY.1);
         let or_null = read(OR_NULL_MODULE.1);
         let module = self.trees_text().unwrap_or_default();
-        let sources = sha256::hex(
-            format!("{}\n{library}\n{or_null}\n{module}", reached.sources).as_bytes(),
-        );
+        let sources =
+            sha256::hex(format!("{}\n{library}\n{or_null}\n{module}", reached.sources).as_bytes());
         let mut reach = reached.reach.clone();
         reach.c_loop = CLoop::Template;
         let mut imports = vec![
@@ -558,7 +575,9 @@ fn lookup_ctor(body: &str, r_loop: &str) -> Result<String, String> {
                 .unwrap_or_default();
             found = Some(ctor.to_owned());
         } else if rhs != "ok none" {
-            return Err(format!("an arm of the lookup that finds something else: `{arm}`"));
+            return Err(format!(
+                "an arm of the lookup that finds something else: `{arm}`"
+            ));
         }
     }
     found.ok_or_else(|| format!("no arm of the lookup starts `{r_loop}` from 0"))
@@ -583,7 +602,11 @@ fn lookup_statement(
     adjacency: bool,
 ) -> String {
     let rel = format!("{ns}.{}", t.rel());
-    let inst = if adjacency { " [Achates.Adjacency]" } else { "" };
+    let inst = if adjacency {
+        " [Achates.Adjacency]"
+    } else {
+        ""
+    };
     let key_binders = match kind {
         Key::Bstr => format!(
             "({key} : Achates.Agg) (s_{key} : Aeneas.Std.Slice Aeneas.Std.U8) \
@@ -755,10 +778,12 @@ mod tests {
         assert_eq!(lookup_ctor(body, "node.get_loop"), Ok("NodeMap".to_owned()));
         let other = body.replace("NodeArray _ => ok none", "NodeArray l => ok (some x)");
         assert!(
-            lookup_ctor(&other, "node.get_loop")
-                .is_err_and(|e| e.contains("finds something else"))
+            lookup_ctor(&other, "node.get_loop").is_err_and(|e| e.contains("finds something else"))
         );
-        let twice = body.replace("NodeArray _ => ok none", "NodeArray l => node.get_loop key l 0#usize");
+        let twice = body.replace(
+            "NodeArray _ => ok none",
+            "NodeArray l => node.get_loop key l 0#usize",
+        );
         assert!(lookup_ctor(&twice, "node.get_loop").is_err_and(|e| e.contains("more than one")));
         let late = body.replace("list 0#usize", "list 1#usize");
         assert!(lookup_ctor(&late, "node.get_loop").is_err());
@@ -778,8 +803,18 @@ mod tests {
             whole: None,
             consts: vec![],
         };
-        let c = def("C.get", &[("fuel", "Nat"), ("src", "Ptr"), ("key", "Agg")], "M Ptr", "");
-        let r = def("R.get", &[("src", "T"), ("key", "Slice Std.U8")], "Result (Option T)", "");
+        let c = def(
+            "C.get",
+            &[("fuel", "Nat"), ("src", "Ptr"), ("key", "Agg")],
+            "M Ptr",
+            "",
+        );
+        let r = def(
+            "R.get",
+            &[("src", "T"), ("key", "Slice Std.U8")],
+            "Result (Option T)",
+            "",
+        );
         let text = lookup_statement("get", &c, &r, &t, "NS", ("src", "key"), Key::Bstr, true);
         for part in [
             "theorem get [Achates.Adjacency] (m : Achates.Mem) (P : R.T → Prop) (src : Achates.Ptr) \
@@ -796,8 +831,10 @@ mod tests {
         let text = lookup_statement("get", &c, &r, &t, "NS", ("src", "name"), Key::CStr, false);
         assert!(text.contains("theorem get (m : Achates.Mem)"), "{text}");
         assert!(
-            text.contains("(name : Achates.Ptr) (s_name : Aeneas.Std.Slice Aeneas.Std.U8) \
-                           (h_name : Equiv.IsCStr m name s_name)"),
+            text.contains(
+                "(name : Achates.Ptr) (s_name : Aeneas.Std.Slice Aeneas.Std.U8) \
+                           (h_name : Equiv.IsCStr m name s_name)"
+            ),
             "{text}"
         );
     }

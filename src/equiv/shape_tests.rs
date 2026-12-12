@@ -634,12 +634,17 @@ fn an_optional_bstr_is_none_where_c_returns_a_null_bstr_or_its_argument() {
         .to_owned();
     let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
     assert!(
-        st.text.contains("Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y"),
+        st.text
+            .contains("Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y"),
         "{}",
         st.text
     );
     // Not once the C side has written the slot again.
     c.body.push_str("  Mem.storeAgg s_p t23 8\n");
     let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
-    assert!(st.text.contains("Equiv.OrNull Equiv.IsNullBstr "), "{}", st.text);
+    assert!(
+        st.text.contains("Equiv.OrNull Equiv.IsNullBstr "),
+        "{}",
+        st.text
+    );
 }

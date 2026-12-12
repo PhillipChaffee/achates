@@ -365,7 +365,11 @@ mod tests {
 
     /// The placeholders `text` still has.
     fn unfilled(text: &str) -> Vec<&str> {
-        text.split('@').skip(1).step_by(2).filter(|w| w.chars().all(|c| c.is_ascii_uppercase())).collect()
+        text.split('@')
+            .skip(1)
+            .step_by(2)
+            .filter(|w| w.chars().all(|c| c.is_ascii_uppercase()))
+            .collect()
     }
 
     #[test]
