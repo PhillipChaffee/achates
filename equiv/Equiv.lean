@@ -24,6 +24,7 @@ import Equiv.AllocLoop
 import Equiv.BstrRef
 import Equiv.AllocStruct
 import Equiv.TaBuf
+import Equiv.TaGrow
 import Equiv.Global
 import Equiv.CStrBack
 import Equiv.Ring
