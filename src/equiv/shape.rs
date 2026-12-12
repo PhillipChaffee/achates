@@ -581,10 +581,12 @@ pub(crate) fn statement(
         pre.extend(why);
         kinds.push(kind);
     }
+    let call = format!("({}{r_args})", rust.name);
     for (binder, why) in lengths(params)?
         .into_iter()
         .chain(apartness(params, &sig.back)?)
         .chain(small(params))
+        .chain(rooms(&sig, &call))
     {
         let _ = write!(binders, " {binder}");
         pre.push(why);
@@ -602,8 +604,8 @@ pub(crate) fn statement(
     let text = format!(
         "/-- `{}` and `{}`. Shape: {shape}. -/\ntheorem {thm} {binders} :\n    \
          Equiv.Equal (fun r m' y => {rel})\n      \
-         (fun fuel => {} fuel{c_args}) m\n      ({}{r_args}) := by\n  TACTIC\n",
-        c.name, rust.name, c.name, rust.name
+         (fun fuel => {} fuel{c_args}) m\n      {call} := by\n  TACTIC\n",
+        c.name, rust.name, c.name
     );
     Ok(Statement {
         shape,
@@ -774,6 +776,19 @@ fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
         .collect()
 }
 
+/// For each talloc buffer given back, that the vector the port gives
+/// back for it is short (`tabuf::room`): `call` is the Rust call.
+fn rooms(sig: &Signature<'_>, call: &str) -> Vec<(String, String)> {
+    sig.back
+        .iter()
+        .enumerate()
+        .filter_map(|(j, &k)| {
+            let p = sig.params.get(k).filter(|p| p.arg == Arg::TaBstr)?;
+            Some(tabuf::room(p, call, &back_part(sig, j)))
+        })
+        .collect()
+}
+
 /// The Lean type of the bytes a `bstr` argument is a view of.
 fn rust_bytes(rust: &str) -> &'static str {
     if rust.starts_with("alloc.vec.Vec") {
@@ -899,6 +914,15 @@ fn proj(i: usize, n: usize) -> String {
     s
 }
 
+/// The part of the Rust result `y` that the `j`-th parameter given back
+/// comes back as.
+fn back_part(sig: &Signature<'_>, j: usize) -> String {
+    let offset = usize::from(sig.leading_result);
+    let n = offset + sig.back.len() + usize::from(sig.world.is_some());
+    let i = offset + j;
+    proj(i + usize::from(sig.world.is_some_and(|w| w <= i)), n)
+}
+
 /// The relation of the results and the memory after, and the result's
 /// kind for the shape. Each parameter given back is a region the C side
 /// may write, and nothing else; afterwards it relates to the value given
@@ -937,7 +961,7 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
     let mut backs = Vec::new();
     for (j, &k) in sig.back.iter().enumerate() {
         let Some(p) = sig.params.get(k) else { continue };
-        let (name, yk) = (p.name, proj(at(offset + j), n));
+        let (name, yk) = (p.name, back_part(sig, j));
         match p.arg {
             Arg::Struct(s) => {
                 regions.push(format!("({name}, {})", s.size));

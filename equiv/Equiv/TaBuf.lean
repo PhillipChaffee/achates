@@ -13,7 +13,8 @@ the C model does with it: the allocation is smaller than `allocBound`
 (`TaSmall`), so that the model, which refuses an allocation of 2^26 bytes
 or more, can grow it; and the bytes appended are in another block than
 the `struct bstr` and its buffer (`TaApart`), as Rust's borrow rules make
-a `&mut Vec<u8>` and a `&[u8]`.
+a `&mut Vec<u8>` and a `&[u8]`. A third bounds what a C loop may append:
+the vector the port gives back holds fewer than 2 MiB (`TaRoom`).
 
 * `run_ta_get_size_null`, `run_ta_get_size_obj`: `talloc_get_size`.
 * `run_ta_realloc_null`, `run_ta_realloc_obj`: `talloc_realloc_size` of
@@ -42,6 +43,14 @@ def TaBstr (m : Mem) (p q : Ptr) (v : List Aeneas.Std.U8) : Prop :=
 bytes (1 MiB). -/
 def TaSmall (m : Mem) (q : Ptr) : Prop :=
   ∀ b blk, q = .obj b 0 → m.blocks[b]? = some blk → blk.data.size < allocBound
+
+/-- The port's vector after the call holds fewer than `2 * allocBound`
+bytes (2 MiB). A C loop may append any number of times, and the C model
+refuses an allocation of 2^26 bytes or more; with this and `TaSmall`,
+every size the buffer grows to is below 2^22 bytes. `bstr_xappend`'s own
+hypotheses give it already: a buffer of fewer than 1 MiB and fewer than
+1 MiB appended. -/
+def TaRoom (v : List Aeneas.Std.U8) : Prop := v.length < 2 * allocBound
 
 /-- The bytes of the `bstr` value `a` are in a block other than the
 `struct bstr` at `p` and other than its buffer at `q`. -/
@@ -131,7 +140,7 @@ theorem run_ta_realloc_obj {m : Mem} {ctx : Ptr} {b : Nat} {old : Block}
   rw [if_neg hne]
   simp only [StateT.run_bind, run_alloc _ _ _ _ _ hs, except_bind_ok]
   rw [run_storeBytes (b := m.blocks.size) (off := 0) Array.getElem?_push_size rfl (le_refl _)
-    (by simp <;> omega) rfl (.inl (le_refl _))]
+    (by simp) rfl (.inl (le_refl _))]
   simp only [except_bind_ok, StateT.run_modify, s_popFrame, List.foldl_cons, List.foldl_nil,
     StateT.run_pure, except_pure]
   simp only [Except.ok.injEq, Prod.mk.injEq, true_and, Mem.mk.injEq, and_true]

@@ -63,7 +63,12 @@ fn a_bstr_appended_to_under_a_parent() {
             "(fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val)"
         )
     );
-    assert!(st.text.contains("(R.bstr_xappend v_s s_append)"));
+    assert!(
+        st.text.contains(
+            "(h_s_room : ∀ y, (R.bstr_xappend v_s s_append) = .ok y → Equiv.TaRoom y.val)"
+        )
+    );
+    assert!(st.text.contains("(R.bstr_xappend v_s s_append) := by"));
     assert_eq!(
         st.shape,
         "bstr and talloc buffer and talloc parent arguments, no result, talloc buffer given back"
@@ -96,6 +101,23 @@ fn a_bstr_appended_to_under_a_parent() {
     assert!(st.text.contains("(h_b_str : Equiv.TaApartPtr b q_b str)"));
     assert!(st.text.contains("(h_b_small : Equiv.TaSmall m q_b)"));
     assert!(st.text.contains("Equiv.TaGrown m m' b q_b ∧"));
+    // With a result before it, the vector is the second part.
+    let c = def("C.g", &[("fuel", "Nat"), ("b", "Ptr")], "M I32");
+    let r = def(
+        "R.g",
+        &[("b", "alloc.vec.Vec Std.U8")],
+        "Result (Std.I32 × (alloc.vec.Vec Std.U8))",
+    );
+    let p = Proto {
+        params: vec!["ptr<struct bstr>".into()],
+        ret: "int:i32".into(),
+    };
+    let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(
+        st.text
+            .contains("(h_b_room : ∀ y, (R.g v_b) = .ok y → Equiv.TaRoom y.2.val)")
+    );
+    assert!(st.text.contains("∃ q', Equiv.TaBstr m' b q' y.2.val"));
 }
 
 #[test]

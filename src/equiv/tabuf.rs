@@ -83,6 +83,23 @@ pub(super) fn small(p: &Param<'_>) -> (String, String) {
     )
 }
 
+/// The hypothesis that bounds what the call appends to such a parameter,
+/// given back as `yk` of the result `y` of the Rust call `call`: the
+/// vector the port gives back holds fewer than 2 MiB (`Equiv.TaRoom`). A
+/// C loop may append any number of times, and the C model refuses an
+/// allocation of 64 MiB or more; with this and `small`, every size the
+/// buffer grows to stays below 4 MiB.
+pub(super) fn room(p: &Param<'_>, call: &str, yk: &str) -> (String, String) {
+    let n = p.name;
+    (
+        format!("(h_{n}_room : ∀ y, {call} = .ok y → Equiv.TaRoom {yk}.val)"),
+        format!(
+            "the vector the port gives back for `{n}` holds fewer than 2 MiB: a C loop may append \
+             any number of times, and the C model refuses to allocate 64 MiB or more"
+        ),
+    )
+}
+
 /// The apartness of a parameter given back, `g`, that points to a `bstr`
 /// with a talloc buffer, and another pointer parameter `o`: the bytes of a
 /// `bstr` or a C string are in another block than the `struct bstr` and
