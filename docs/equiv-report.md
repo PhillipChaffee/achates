@@ -23,8 +23,27 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 
 ## Status now: 50 of 60 proved
 
-Callees outside the selections got contracts: `mp_get_config_group`
-(three, one for each option group and method the port reads),
+This round closed the cycle of `stream_get_size` in `stream/` through
+the backends that wrap another stream. The `get_size` of
+`stream_slice.c` and `stream_aes_ctr.c` are proved by induction over the
+chain of streams that wrap one another, at a new tier, `chain`, and
+`stream_get_size` no longer assumes their contracts ("A stream that
+wraps another"). With it, `stream/` is at 36 of 72 (34 before). Each of the
+36 open `stream/` theorems has its reason written down ("Why each open
+theorem is open"). 22 of them are false as stated: the C call can
+resize the stream's buffer or free a stream, and every struct template
+claims that the call makes and frees no block. Its proofs, with Lean's
+three axioms only:
+
+| Theorem | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `stream/` `stream_get_size` | chain | CHAIN-GS of 8M | CHAIN-GS-S |
+| `stream/` `stream_aes_ctr.c`'s `get_size` | chain | CHAIN-AES of 8M | CHAIN-AES-S |
+| `stream/` `stream_slice.c`'s `get_size` | chain | CHAIN-SLICE of 8M | CHAIN-SLICE-S |
+
+In the round before, callees outside the selections got contracts:
+`mp_get_config_group` (three, one for each option group and method the
+port reads),
 `mp_log_new` and `mp_msg_set_max_level` with the world, and libc's
 `vsnprintf` against the port's `cprintf`, each checked against compiled
 mpv or glibc 2.39 by a program that also catches a planted bug ("mpv's
@@ -38,7 +57,7 @@ no contract, each for the reason written below. Counts stay 50 of 60
 and 34 of 72; the search ran in 23 minutes (`misc/`) and 64 minutes
 (`stream/`) with one Lean process and an empty cache.
 
-This round gave the loop tier callee steps for a function with any
+The loops round gave the loop tier callee steps for a function with any
 number of locals, a step for a `bstr` a callee made from a C string, and
 a loop rule in the allocation tier. `misc/` proves 4 more (50 of 60):
 `bstr_case_startswith`, `bstr_case_endswith`, `mp_basename_bstr` and
@@ -58,24 +77,6 @@ search of all 60 `misc/` theorems ran in 26 minutes and of all 72
 | `misc/` `mp_charset_is_utf16` | loop | 1,384,305 of 3M | 132 |
 | `stream/` `col_dup` | loop | 63,103 of 3M | 6 |
 | `stream/` `bstrto0` | alloc | 14,773 of 4M | 3 |
-
-A round beside it closed the cycle of `stream_get_size` in `stream/`
-through the backends that wrap another stream. The `get_size` of
-`stream_slice.c` and `stream_aes_ctr.c` are proved by induction over the
-chain of streams that wrap one another, at a new tier, `chain`, and
-`stream_get_size` no longer assumes their contracts ("A stream that
-wraps another"). With both rounds, `stream/` is at 36 of 72. Each of the
-36 open `stream/` theorems has its reason written down ("Why each open
-theorem is open"). 22 of them are false as stated: the C call can
-resize the stream's buffer or free a stream, and every struct template
-claims that the call makes and frees no block. Its proofs, with Lean's
-three axioms only:
-
-| Theorem | Tier | Heartbeats | Seconds |
-| --- | --- | ---: | ---: |
-| `stream/` `stream_get_size` | chain | CHAIN-GS of 8M | CHAIN-GS-S |
-| `stream/` `stream_aes_ctr.c`'s `get_size` | chain | CHAIN-AES of 8M | CHAIN-AES-S |
-| `stream/` `stream_slice.c`'s `get_size` | chain | CHAIN-SLICE of 8M | CHAIN-SLICE-S |
 
 * **Locals.** `pop_frame` (`Equiv/CallSteps.lean`) shows the
   `Unchanged` at a function's end whatever number of locals
