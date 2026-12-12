@@ -24,10 +24,12 @@ pub(crate) const TRANSPORT: usize = 8;
 pub(crate) const STRUCT: usize = 9;
 /// The index of the allocation tier in [`tiers`].
 pub(crate) const ALLOC: usize = 10;
+/// The index of the chain tier in [`tiers`].
+pub(crate) const CHAIN: usize = 11;
 
 /// The tiers, by index: 0, 1, 2, 3, then the tables tier, the loop tier,
 /// tier 2 with branches merged, the enumeration tier, the transport tier,
-/// the struct tier and the allocation tier.
+/// the struct tier, the allocation tier and the chain tier.
 ///
 /// Each has its own heartbeat budget, the most a try at that tier is
 /// allowed, set from measurement (`docs/equiv-report.md`, "Budgets"), in
@@ -72,7 +74,16 @@ pub(crate) const ALLOC: usize = 10;
 ///   `bstrdup0` and `bstrto0`, need 6 and 15 thousand. Only theorems
 ///   whose C side takes a talloc parent run at this tier; one whose C
 ///   side loops runs at the loop tier when a template takes the loop, with
-///   a script that ends in this tier's steps (`alloc_rest`).
+///   a script that ends in this tier's steps (`alloc_rest`);
+/// * the chain tier, 8 million: the theorem's own script (`SCRIPT`), the
+///   induction over a chain of structs that wrap one another (`chain`),
+///   whose file also proves the chain's steps, each at the struct tier's
+///   tactic, and the callees' theorems of its first step. The heartbeats
+///   of a file add up: `stream_slice_get_size`'s needs 4.3 million in
+///   all, more than the struct tier's 4 million, while its largest
+///   declaration (the theorem of `stream_file.c`'s `get_size`, which it
+///   proves again) needs 1.6 million. Only the theorems of a chain's
+///   dispatcher and wrapping backends run at this tier.
 pub(crate) fn tiers() -> Vec<Tier> {
     let t = |label: &str, tactic: &str, budget: u64| Tier {
         label: label.to_owned(),
@@ -91,6 +102,7 @@ pub(crate) fn tiers() -> Vec<Tier> {
         t("transport", "TRANSPORT", 1_000_000),
         t("struct", "equiv_struct [UNFOLD]", 4_000_000),
         t("alloc", "equiv_alloc [UNFOLD]", 4_000_000),
+        t("chain", "SCRIPT", 8_000_000),
     ]
 }
 
@@ -157,9 +169,21 @@ pub(crate) struct Reach {
     pub(crate) args: Args,
     /// [`Def::merges`](super::lean::Def::merges) of the C function itself.
     pub(crate) merges: usize,
+    /// The script the theorem comes with, if any.
+    pub(crate) given: Given,
+}
+
+/// Where a theorem's script comes from when it comes with one.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum Given {
+    /// It does not: each tier's own tactic.
+    #[default]
+    No,
     /// The theorem another selection proved of the same two functions,
     /// which the transport tier applies.
-    pub(crate) proved_by: Option<String>,
+    Transport,
+    /// The induction over a chain of structs that wrap one another.
+    Chain,
 }
 
 /// From this many merges on, tier 2 with branches merged is the first
@@ -169,6 +193,8 @@ pub(crate) const MERGES: usize = 4;
 
 /// The tier a theorem's first try runs at.
 ///
+/// * A chain's theorem whose Rust side reaches no Aeneas axiom: the chain
+///   tier, the only one that has its script.
 /// * A transport script: the transport tier, which does no work of its
 ///   own.
 /// * A Rust side that reaches an Aeneas axiom: tier 0, the cheapest, since
@@ -192,7 +218,10 @@ pub(crate) const MERGES: usize = 4;
 ///   value leaves literals to compute.
 /// * Otherwise tier 1: scalars with branches.
 pub(crate) fn predict(r: &Reach) -> usize {
-    if r.proved_by.is_some() {
+    if r.given == Given::Chain && r.axioms.is_empty() {
+        return CHAIN;
+    }
+    if r.given == Given::Transport {
         return TRANSPORT;
     }
     // A theorem whose Rust side reaches an Aeneas axiom cannot count,
@@ -345,12 +374,14 @@ pub(crate) const ALLOC_LOOP: &str =
     "allocation: the C side loops, and no loop template of the allocation tier fits";
 pub(crate) const ALLOC_LEFT: &str =
     "allocation: what the allocation tier's steps leave is not closed by its closers";
+pub(crate) const CHAIN_LEFT: &str =
+    "chain: a step of the chain or the theorem's own case of it does not close";
 
 /// The tier a failure at `tier` points to, or why none would help.
 ///
 /// What no tier has comes first, whatever the failure: an Aeneas axiom;
-/// at the struct tier, its own failure; a C loop the invariant template
-/// does not fit. After the transport or the
+/// at the struct or the chain tier, its own failure; a C loop the
+/// invariant template does not fit. After the transport or the
 /// enumeration tier, the theorem goes on as if it had neither: at the tier
 /// its shape predicts without them. A theorem at the loop tier
 /// or the tables tier has no other tier to go to. Then a Rust recursion
@@ -412,7 +443,7 @@ fn after_shortcut(tier: usize, r: &Reach) -> Next {
         r.args
     };
     Next::Tier(predict(&Reach {
-        proved_by: None,
+        given: Given::No,
         args,
         ..r.clone()
     }))
@@ -468,13 +499,21 @@ fn unhelped(failure: &Failure, r: &Reach) -> Option<Next> {
 }
 
 /// The stops of the shapes no other tier serves: a loop with no template,
-/// and the last tiers of the loop, table and struct shapes.
+/// and the last tiers of the loop, table, struct and chain shapes.
 fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
-    let budget = matches!(failure, Failure::Budget { .. });
+    // The budget ran out, or the script left `why`.
+    let left = |why: &str| {
+        let budget = matches!(failure, Failure::Budget { .. });
+        Some(stop(if budget { BUDGET } else { why }))
+    };
+    // A chain's theorem has no other script.
+    if tier == CHAIN {
+        return left(CHAIN_LEFT);
+    }
     // The struct tier walks the loops it meets: its own failure is the
     // one to report.
     if tier == STRUCT {
-        return Some(stop(if budget { BUDGET } else { STRUCT_LEFT }));
+        return left(STRUCT_LEFT);
     }
     if tier == ALLOC {
         return Some(alloc_stop(failure, r));
@@ -483,10 +522,10 @@ fn final_stop(tier: usize, failure: &Failure, r: &Reach) -> Option<Next> {
         return Some(Next::Stop(format!("{C_LOOP}: {why}")));
     }
     if tier == LOOP || r.c_loop == CLoop::Template {
-        return Some(stop(if budget { BUDGET } else { LOOP_SCRIPT }));
+        return left(LOOP_SCRIPT);
     }
     if tier == TABLES {
-        return Some(stop(if budget { BUDGET } else { STATICS }));
+        return left(STATICS);
     }
     None
 }
@@ -618,7 +657,7 @@ mod tests {
         assert_eq!(predict(&byte(false)), 0);
         // `bstr_cut` of a selection that holds a copy of `misc`.
         let moved = Reach {
-            proved_by: Some("Equiv.Gen.bstr_cut".into()),
+            given: Given::Transport,
             ..template
         };
         assert_eq!(predict(&moved), TRANSPORT);
@@ -669,7 +708,7 @@ mod tests {
     fn a_shortcut_that_fails_gives_way_to_the_shapes_tier() {
         let script = Failure::Script("apply failed".into());
         let moved = |r: Reach| Reach {
-            proved_by: Some("Equiv.Gen.bstr_cut".into()),
+            given: Given::Transport,
             ..r
         };
         let template = Reach {
@@ -708,7 +747,7 @@ mod tests {
         assert_eq!(decide(STRUCT, &budget, &r), stop(BUDGET));
         // Without the struct tier's shortcut, a transport would go there.
         let moved = Reach {
-            proved_by: Some("Equiv.Gen.f".into()),
+            given: Given::Transport,
             ..r
         };
         assert_eq!(decide(TRANSPORT, &script, &moved), Next::Tier(STRUCT));
@@ -723,6 +762,31 @@ mod tests {
         assert_eq!(predict(&looping), TRANSPORT);
         assert_eq!(decide(STRUCT, &script, &looping), stop(STRUCT_LEFT));
         assert_eq!(decide(STRUCT, &budget, &looping), stop(BUDGET));
+    }
+
+    #[test]
+    fn a_chains_theorem_goes_to_the_chain_tier_and_stops_there() {
+        // A chain's theorem has its own script, whatever else it has: a
+        // struct argument here.
+        let r = Reach {
+            args: Args::Struct,
+            given: Given::Chain,
+            ..scalar(true)
+        };
+        assert_eq!(predict(&r), CHAIN);
+        assert_eq!(tiers()[CHAIN].label, "chain");
+        assert_eq!(tiers()[CHAIN].tactic, "SCRIPT");
+        let script = Failure::Script("simp failed".into());
+        assert_eq!(decide(CHAIN, &script, &r), stop(CHAIN_LEFT));
+        let budget = Failure::Budget { at: "whnf".into() };
+        assert_eq!(decide(CHAIN, &budget, &r), stop(BUDGET));
+        // An Aeneas axiom still comes first.
+        let axiom = Reach {
+            axioms: vec!["Aeneas.x".into()],
+            ..r
+        };
+        assert_eq!(predict(&axiom), 0);
+        assert_eq!(decide(CHAIN, &script, &axiom), stop(AXIOM));
     }
 
     #[test]
@@ -983,7 +1047,7 @@ mod tests {
         assert_eq!(decide(LOOP, &left, &counted), stop(LOOP_SCRIPT));
         // A transport comes first; after it, the allocation tier.
         let moved = Reach {
-            proved_by: Some("Equiv.Gen.f".into()),
+            given: Given::Transport,
             ..r
         };
         assert_eq!(predict(&moved), TRANSPORT);

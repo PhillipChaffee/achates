@@ -42,7 +42,14 @@ pub(crate) struct Goal {
     /// theorems of the callees a call through a function pointer reaches,
     /// and the recursive definitions to unfold once (`dispatch`).
     pub(crate) prelude: Option<String>,
+    /// Declarations the theorem's file states and proves before it, each
+    /// theorem under [`STEP_BUDGET`]: the steps of a chain (`chain`).
+    pub(crate) aux: Option<String>,
 }
+
+/// The line before each theorem of a goal's `aux`, which the try's file
+/// gives the budget of the theorem's own.
+pub(crate) const STEP_BUDGET: &str = "EQUIV_STEP_BUDGET\n";
 
 /// A tier: a label for the report, the tactic it writes and its budget.
 #[derive(Debug, Clone)]
@@ -75,7 +82,8 @@ pub(crate) struct Try {
 /// The theorem with `tier`'s script as its proof, `budget` (a line that
 /// sets one) before it. The theorems of its callees that the script
 /// states and proves on the way come first, each under `budget` too:
-/// see [`hoist`].
+/// see [`hoist`]; then the goal's own declarations (`aux`), whose
+/// theorems' callees are hoisted with the theorem's.
 pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
     // The statement has `TACTIC` two spaces in: a script's further lines
     // go under it.
@@ -93,6 +101,10 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
     let text = goal.text.replace("TACTIC", &tac);
     let lines: Vec<&str> = text.lines().collect();
     let mut callees = Vec::new();
+    let aux = goal.aux.as_deref().map(|a| {
+        let lines: Vec<&str> = a.lines().collect();
+        hoist(&lines, &goal.name, &mut callees).join("\n")
+    });
     let own = hoist(&lines, &goal.name, &mut callees);
     let mut out = String::new();
     for (name, theorem) in &callees {
@@ -101,6 +113,9 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
             "{budget}/-- The theorem of `{name}`, for the proof of `{}`. -/\n{theorem}",
             goal.name
         );
+    }
+    if let Some(a) = aux {
+        let _ = writeln!(out, "{}\n", a.replace(STEP_BUDGET, budget));
     }
     let _ = writeln!(out, "{budget}{}", own.join("\n"));
     out
@@ -538,6 +553,7 @@ mod tests {
             transport: None,
             imports: Vec::new(),
             prelude: None,
+            aux: None,
         };
         let own = Tier {
             label: "loop".into(),
@@ -585,6 +601,7 @@ mod tests {
             transport: None,
             imports: Vec::new(),
             prelude: None,
+            aux: None,
         };
         let own = Tier {
             label: "loop".into(),

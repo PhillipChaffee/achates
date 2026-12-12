@@ -11,6 +11,7 @@
 
 mod cache;
 mod calls;
+mod chain;
 mod dispatch;
 mod lean;
 mod links;
