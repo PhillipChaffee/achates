@@ -22,7 +22,111 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 59 of 80 proved
+## Status now: 61 of 80 proved
+
+This round adds a loop template for a `struct bstr` that the C side
+moves through a pointer and returns from inside its loop, and a step
+for a caller that passes its local copy of a `bstr` to such a function
+and copies the copy back. `misc/` is at 61 of 80 (59 after the frame
+round): `bstr_decode_partial_utf8` and `bstr_decode_utf8` are proved.
+`stream/` is at 38 of 75, as before. The port is unchanged. No
+statement is new, and no hypothesis or contract is added.
+
+**The template** (`src/equiv/sides/slotloop.rs`,
+`equiv/Equiv/SlotLoop.lean`). `bstr_decode_partial_utf8(struct bstr *s)`
+reads the byte at `s->start` and moves the `bstr` one byte on
+(`s->start++; s->len--`) in each pass of its loop. It returns
+`BSTR_DECODE_TRUNCATED_SEQUENCE` (-2) from inside the loop where the
+sequence ends early: the string ends, or a byte is not a continuation
+byte. The port's loop is a recursive function,
+`decode_utf8_sequence_loop`, over an offset `pos` into the slice. Where
+the sequence ends early, it sets a flag (`truncated`) and returns at
+its next call. The template relates the two:
+
+* The C loop's state, as the emitter writes it, is the value to return
+  (an `Option`) and the locals the loop sets (`codepoint`, `n`). The
+  port's state is the parameters its recursive calls change
+  (`codepoint`, `pos`, `n`, `truncated`). The generator matches each C
+  local to the port's parameter of the same name, the offset to `pos`,
+  and the C side's return to the flag. It refuses the loop when a part
+  has no match, when the C loop returns more than one constant, or when
+  a local is not a scalar.
+* The invariant: the memory is the caller's with the 16 bytes of the
+  `bstr` written by the two stores, with the start at `start + pos` and
+  the length `len - pos` (`Equiv.setBstr`); the C locals hold the
+  port's values; the C side has not returned and the flag is clear.
+* Where the port's loop ends: the same, with the C side returned
+  exactly where the flag is set.
+
+The leaves then give what the theorem says: the caller's memory changed
+in the 16 bytes alone, and they hold the rest of the slice from the
+offset.
+
+**The caller.** `bstr_decode_utf8(struct bstr s, struct bstr *out_next)`
+calls `bstr_decode_partial_utf8(&s)` on its local copy of `s`. Where the
+result is not negative and `out_next` is not NULL (the statement takes
+it to point to 16 writable bytes), it copies the copy to `*out_next`.
+Its proof takes the callee's theorem as a step. Two things were
+missing:
+
+* a step that passes the caller's local copy as the callee's `bstr`
+  through a pointer (`BstrIn.push`);
+* where the copy's view points after the call. The statement says that
+  `out_next` is not in the block that `s` points into
+  (`h_out_next_s`). The callee's theorem said only that the copy holds
+  a view of the rest of the slice, in some block. In a caller whose
+  script takes a theorem of the template, that theorem now also says
+  that the view points into the block it pointed into before
+  (`Equiv.ViewStays`; `slotloop::restated` adds it to the callee's
+  `have`). The template's leaves prove it: each pass stores a start in
+  the same block. It is a conclusion that the callee's proof shows, not
+  an assumption.
+
+Then `slot_copy_back` runs the rest of the caller: the test of the
+result on both sides, the read of the copy, the store through
+`out_next`, the end of the copy, and the leaves (`bstrIn_copy_back`,
+`unchangedIn_copy_back`, `unchanged_drop_local`). `slot_leaf` tries it
+in the files that import the module.
+
+**Costs.** Each search ran alone (`--only`, `--jobs 1`):
+
+| Theorem | Tier | Heartbeats | Budget | Seconds | Peak |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `bstr_decode_partial_utf8` | loop | 2,122,025 | 3M | 172 | 681 MB |
+| `bstr_decode_utf8` | loop | 2,178,372 | 3M | 180 | 697 MB |
+
+Of `bstr_decode_utf8`'s heartbeats, 9,198 are its own proof. The rest
+is the callee's theorem, proved again in its file with `ViewStays`
+(2,088,103 heartbeats, under a budget of its own of 3M), and
+`bstr_parse_utf8_code_length`'s (68,034). `Equiv/SlotLoop.lean`
+elaborates in 8 s at a peak of 250 MB. Its 38 theorems take 12,301
+heartbeats in all, at most 1,845 each, under the default budget of
+200,000. Only the theorems of the template and their callers import
+it, so no other theorem's cached outcome changed.
+
+**Open, and why.** The other targets of this round:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `misc/` `bstr_validate_utf8` | Tier 2 stops at `forIn` (12,131 heartbeats, 2.7 s). No loop template fits: the function has two loops, and a template takes one | Its step, `bstr_decode_utf8(s, &s)`, has a theorem now, and the call fits it: the out pointer is the loop's own local `s`, which is not in the block the view points into. What is missing is a template whose state is that local in memory, which the step writes through `&s`, and which runs the second loop (over the bytes after a cut, `for (n = 1; n < bytes; n++)`) on its way out of the first |
+| `stream/` `mp_url_unescape_inplace` | Tier 2 stops at `forIn` (4,975 heartbeats, 3.1 s). No loop template fits: the counting scan takes a `bstr`, the walk two C strings, and the search by calls `bstr` arguments | A template for a C string rewritten in place. The C loop reads at `i` and writes at `o`, with `o <= i`, and decodes `%XX` with `hex2dec` (proved, a step). The invariant must say that bytes `0..o` hold the port's output so far, that bytes `i..len` are still the input, and that `i` and `o` are the port's two indices. `Equiv/CStrBack.lean` has the store into the caller's string and the leaves that template would use |
+| `stream/` `check_stream_network` | Tier 1 leaves goals (42,394 heartbeats, 6.1 s). No loop template is tried: the templates take no callee given by a contract (`fstatfs`) | A template that takes the contract's step before the loop. Its table is not static: the C side fills a local array of 25 `uint32_t` (`Mem.storeList`) on each call, and `IsTable` holds for static objects only, so the loop needs the same fact for a table in a local. And the C side's `return true` from inside the loop against the port's `found` flag, which this round's template has for a `bstr` loop |
+| `stream/` `mp_url_unescape`, `mp_file_url_to_filename`, `mp_file_get_path`, `normalize_url` | The allocation tier stops at `ta_xstrdup` (`mp_url_unescape`, 5,660 heartbeats, 2.6 s); for the other three a `simp` passes its cap of steps (about 52,500 heartbeats, 7.5 s each). No loop template of that tier fits: the loops are in their callees, which have no theorem | They call `mp_url_unescape_inplace` (above), or `mp_split_proto` (below), or both, and unfold them. `mp_url_unescape` also needs a step for `ta_xstrdup`, and `normalize_url` calls `mp_url_escape`, which has no statement (a `const char *` against an `Option`) |
+| `misc/` `bstr_split` | Tier 2 stops at `forIn` (183,234 heartbeats, 13 s): its own loop, which skips the bytes of `sep` with `strchr`. No loop template is tried | A `bstr` through a pointer has two scripts. The callee steps refuse a function with a loop of its own. This round's template takes a `bstr` that the function reads and moves through the pointer, and `bstr_split` only writes `*rest`, after its loop, which moves a local index over its argument. It needs a counting scan (as `bstrspn` is proved) followed by the steps of its callees (`bstr_cut`, `bstrcspn`, `bstr_splice`) and the store through `rest` where it is not NULL |
+| `misc/` `bstr_split_tok` | The loop tier's callee steps leave a goal where a `simp` makes no progress (2,333,137 of 3M heartbeats, 225 s). `equiv/open/Open.lean` keeps only the start of that goal | It has no loop of its own. Its callee `bstr_find` loops, and `ev_run` takes that call. After it, the C side stores through both out pointers, each into the memory a callee left (`bstr_splice`, then `bstr_cut`), and computes `pos + bsep.len` and `(int)str.len` where the port uses `wrapping_add` and `hcast`. Which of these the `simp` stops at needs a run that prints the whole goal; this round made none |
+| `stream/` `bstr_getline` | Tier 2 stops at the C side's `memchr` (391,643 heartbeats, 22.5 s) | It is `bstr_splitchar(str, rest, '\n')`. `bstr_splitchar` is a `misc/` function, so in `stream/` it is a callee given its emitted definition, and tier 2 unfolds it down to `bstrchr`'s `memchr`. `misc/` proves `bstr_splitchar` at the loop tier. A step that takes the first selection's theorem for such a callee would close the call; there is none: a callee given its definition is unfolded |
+| `misc/` `mp_split_proto` | Tier 2 stops at `Mem.alloca` (549,774 heartbeats, 47 s) | It passes pointers to two locals (`bstr r` and the compound literal `(bstr){0}`) to `bstr_split_tok`, which is open (above). It needs that theorem, and a step that takes a callee's theorem whose arguments point to the caller's locals |
+| `misc/` `split_ext` | The loop tier runs out of heartbeats at the call of `bstrspn` (3,809,433 of 3M, 317 s), as after the views round | `call_step` takes no callee with a loop: `equal_any_fuel`'s `rfl` unfolds `bstrspn`'s loop until the budget runs out. The fuel-bound run (`ev_run`), which takes such a call, cannot reach it: `split_ext` stores into `basename` in the memory `mp_basename_bstr` left, and `ev_steps` makes no store there (`store_under` makes a new memory inside the step's subproof). Both are in `Equiv/LoopTactic.lean` and `Equiv/OffsetsCalls.lean`, which every theorem imports, so a change makes the search try every theorem of both selections again; and `call_step` is an `elab`, which a module that only some theorems import cannot change. `ev_run` is a `macro_rules`, so such a module can extend it with a store step of its own. Past the call, three more steps are needed ("Status after the views round") |
+| `misc/` `mp_get_ext`, `mp_strip_ext` | Tier 2 stops at the call of `memrchr` (`mp_get_ext`, 564,054 heartbeats, 38 s) and at `Mem.zero` (`mp_strip_ext`, 289,832 heartbeats, 16 s) | They need `split_ext`'s theorem as a step |
+
+**Checked** by the search (`achates equiv --prove`, which elaborates
+each proof module and checks its axioms: Lean's three only), by
+`lake build` of `Equiv.SlotLoop`, by unit tests of the generator
+(`src/equiv/sides/slotloop.rs`: the script of the template against a
+copy of the two sides, each refusal, and the restated callee), and by
+the gates.
+
+## Status after the frame round: 59 of 80 proved
 
 This round lets a struct theorem's statement say that the C call
 allocates and frees memory. Before it, every struct template claimed
@@ -1374,7 +1478,7 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | theorems generated | 75 |
 | proved | 38 |
 | open: the struct tier does not close it (below) | 1 |
-| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 19 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status now"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 27 |
+| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 19 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the frame round"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 27 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path`) | 4 |
@@ -1470,8 +1574,9 @@ another"). Every proof has only Lean's three axioms.
 
 **Why each open theorem is open.** Each of the 37 open theorems is in
 one row below. 19 of them are false as stated. Before the ring round
-("Status now") 22 were: the C call can make a block or free one, and
-every struct template claimed that it does not (`UnchangedIn`: each
+("Status after the frame round") 22 were: the C call can make a block
+or free one, and every struct template
+claimed that it does not (`UnchangedIn`: each
 block of the memory before the call keeps its liveness, and each block
 the call makes is dead again).
 `docs/research/struct-check/resize_check.c` runs mpv's code for this:
@@ -1486,8 +1591,8 @@ shrinks it into a new block.
 
 | Theorems | Why open |
 | --- | --- |
-| `stream_resize_buffer`, `stream_drop_buffers`, `stream_rebase_position` | They allocate the new buffer under the stream and free the old one. Since the ring round they are stated with `Rebuffered` and `RingField`, and they hold on every case `ring_frame_check.c` runs. The struct tier does not close them yet ("Status now") |
-| `stream_read_more`, `stream_peek`, `stream_read_peek`, `stream_skip_read`, `stream_read_partial`, `stream_read`, `stream_read_char_fallback`, `stream_skip_bom`, `stream_seek`, `stream_seek_skip` | False as stated: each reaches `stream_read_unbuffered`, which calls `mp_cancel_test(s->cancel)` with no `names` for `s->cancel`, and `s->fill_buffer` with no `Backends_stream_fill_buffer`, into ring bytes that are undefined in C after a resize ("Status now") |
+| `stream_resize_buffer`, `stream_drop_buffers`, `stream_rebase_position` | They allocate the new buffer under the stream and free the old one. Since the ring round they are stated with `Rebuffered` and `RingField`, and they hold on every case `ring_frame_check.c` runs. The struct tier does not close them yet ("Status after the frame round") |
+| `stream_read_more`, `stream_peek`, `stream_read_peek`, `stream_skip_read`, `stream_read_partial`, `stream_read`, `stream_read_char_fallback`, `stream_skip_bom`, `stream_seek`, `stream_seek_skip` | False as stated: each reaches `stream_read_unbuffered`, which calls `mp_cancel_test(s->cancel)` with no `names` for `s->cancel`, and `s->fill_buffer` with no `Backends_stream_fill_buffer`, into ring bytes that are undefined in C after a resize ("Status after the frame round") |
 | `stream_seek_unbuffered` | False as stated: on a failed seek it calls `mp_cancel_test(s->cancel)`, with no `names` for `s->cancel` |
 | the `seek` of `stream_slice.c` and `stream_aes_ctr.c`, `stream_slice.c`'s `fill_buffer` | False as stated: they call `stream_seek` or `stream_read_partial` on the inner stream, and nothing in their statements relates the inner stream (only the chain does, for `get_size`, "A stream that wraps another") |
 | the `s_close` of `stream_slice.c`, `stream_aes_ctr.c` and `stream_concat.c` | False as stated: `free_stream` frees the inner streams. For an inner stream of `stream_aes_ctr.c`, the free reaches the record's destructor, which the C model does not run (`unsupported`) |
@@ -1540,7 +1645,7 @@ predicates are in `equiv/Equiv/Struct.lean`):
 | `_Bool` bit-field | `Bool` | `BitsAre`: the bits clang gives it hold 0 or 1 |
 | `char *` | `Vec U8`, `Option (Vec U8)` | `CStrField`, `OptCStrField`: a C string of the vector's bytes, or NULL for `none` |
 | `unsigned char *` | `Vec U8` | `BytesField`: the pointer is to the first byte of a block that holds the vector's bytes, all written, and nothing else |
-| `unsigned char *` that `src/equiv/ring.rs` names a ring (`stream.buffer`) | `Vec U8` | `RingField`: the pointer is to the first byte of a talloc block with no destructor and no children. The block is as long as the vector, which is `buffer_mask + 1` bytes long, a power of 2, and its bytes before `buf_end` are the vector's ("Status now") |
+| `unsigned char *` that `src/equiv/ring.rs` names a ring (`stream.buffer`) | `Vec U8` | `RingField`: the pointer is to the first byte of a talloc block with no destructor and no children. The block is as long as the vector, which is `buffer_mask + 1` bytes long, a power of 2, and its bytes before `buf_end` are the vector's ("Status after the frame round") |
 | `struct bstr` | `Vec U8` | `BstrField`: `len` is the vector's length and `start` points to its bytes (`Region`), or is NULL when the vector is empty, as `talloc_zero` leaves a struct's `bstr` members (`BstrAt`) |
 | function pointer | a `*Fn` enum of the port | `FieldIs` of the C function the variant stands for: the C function paired with the Rust function the port's dispatcher calls for it, NULL for `Null` |
 
