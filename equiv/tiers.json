@@ -57,6 +57,72 @@
       ],
       "axioms": "'Equiv.Gen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "bstr_decode_partial_utf8": {
+      "key": "f26d08ec6f38512f460d7e35c3c2cd4d8119e33bb884d458292b94030ba3b0c9",
+      "proved": null,
+      "reason": "tier 3's script does not apply: maximum recursion depth has been reached",
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 230973,
+          "seconds": 23.0,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nm : Achates.Mem\ns : Achates.Ptr\ns_s : Aeneas.Std.Slice Aeneas.Std.U8\nh_s : BstrIn m s s_s\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n⊢ Agree (fun r m' y => UnchangedIn m m' [(s, 16)] ∧ y.1.bv = r.bv ∧ BstrIn m' s y.2)\n    (do\n      let p ← StateT.run (s.add 1 8) m\n      let p ← StateT.run (Achates.Mem.load Achates.U64 p.1) p.2\n      if p.1.bv = BitVec.signExtend 64 0#32 then Except.ok ({ bv := 4294967295#32 }, p.2)\n"
+        },
+        {
+          "tier": 3,
+          "budget": 1000000,
+          "heartbeats": 15895,
+          "seconds": 3.5,
+          "result": "script step failed: maximum recursion depth has been reached",
+          "first_error": "maximum recursion depth has been reached\nuse `set_option maxRecDepth <num>` to increase limit\nuse `set_option diagnostics true` to get diagnostic information\n"
+        }
+      ]
+    },
+    "bstr_eatend": {
+      "key": "be305238dd0bac15ddddfd5adcd6f82568cd5f66581e7134626dffe586c33e4b",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 143156,
+          "seconds": 14.5,
+          "result": "script step failed: `simp` made no progress",
+          "first_error": "`simp` made no progress\n"
+        }
+      ]
+    },
+    "bstr_eatstart": {
+      "key": "92fef3e39206aa133165e45631d9f001d245d0c8cf67fe5936dac86abbd49ec7",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 279624,
+          "seconds": 27.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.bstr_eatstart' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_eatstart0": {
+      "key": "49a54f3b0727d0ad6307ae36b26320c50780deb3824d6e4139eaffecaf2bdcb1",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 354003,
+          "seconds": 33.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.bstr_eatstart0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "bstr_endswith": {
       "key": "48bed2280f222ab0071b0cd0761adb46894cdb3a8826c21f61b951b54fb40375",
       "proved": 2,
@@ -182,6 +248,50 @@
         }
       ],
       "axioms": "'Equiv.Gen.bstr_splice' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_split": {
+      "key": "4f39033498ded4902d8357a696b8fbedb05704b748db58f65e400d7e3fb0b507",
+      "proved": null,
+      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 183234,
+          "seconds": 14.1,
+          "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str s_sep : Aeneas.Std.Slice Aeneas.Std.U8\n  rest : Achates.Ptr\n  h_rest : BstrSlot m rest\n  h_rest_str : OtherView rest str\n  w✝³ : ℕ\n  w✝² : ℤ\n  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝² : rmpv_misc.clib.strlen_loop s_sep 0#usize = Aeneas.Std.Result.ok w✝¹.len\n  h_cut✝ :\n"
+        }
+      ]
+    },
+    "bstr_split_tok": {
+      "key": "5bcc9c5c4cda66319045f62a9676dc926f8e4b31a7561cd02c8f854fba7cda9b",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2333138,
+          "seconds": 228.5,
+          "result": "script step failed: `simp` made no progress",
+          "first_error": "`simp` made no progress\n"
+        }
+      ]
+    },
+    "bstr_splitchar": {
+      "key": "02b28f47d986dc5de5347c7c0229569b14ae8988f92d2d976ffcde15ee1831da",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1616098,
+          "seconds": 138.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.bstr_splitchar' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_startswith": {
       "key": "d6276e7355bbf11aa14719d00e36e2ce9429e02b5dd42c8b0f533b4fcf90deaf",
@@ -393,6 +503,21 @@
         }
       ],
       "axioms": "'Equiv.Gen.bstrto0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstrtoll": {
+      "key": "55e25a5eb151a86d7d9cb9402cd070a4b0c0b8e46f20a6b40c761702cf29dc85",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 706896,
+          "seconds": 63.5,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase rest\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nh_str_sz : str.bytes.size = 16\nh_str_len : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nh_str_b : ℕ\nh_str_o : ℤ\nh_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_str_b h_str_o)\nh_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n"
+        }
+      ]
     },
     "canonicalize": {
       "key": "90555b429c0845a4bc57e8c0bc39a7bed65f96aa02ab5ed3c39e6158dc112ccf",
@@ -723,6 +848,21 @@
       ],
       "axioms": "'Equiv.Gen.mp_round_next_power_of_2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_split_proto": {
+      "key": "2466017e7fcd5a4c971438c6fc143a05321f6c3fbb09f6dc9f65ee0ba3a0066c",
+      "proved": null,
+      "reason": "memory: static tables against Aeneas constants",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 549976,
+          "seconds": 43.9,
+          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  out_url : Achates.Ptr\n  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_out_url : BstrIn m out_url s_out_url\n  h_out_url_path : OtherView out_url path\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n"
+        }
+      ]
+    },
     "mp_strip_ext": {
       "key": "19d9251a5f914ab48f26042fd6965f763035af6487a5aec66c7c9cdcd771703c",
       "proved": null,
@@ -780,6 +920,21 @@
         }
       ],
       "axioms": "'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "split_ext": {
+      "key": "c0904ab1afb926f58d1325235586e21e397b81a99f3c48d1c3a5e2759faa49a2",
+      "proved": null,
+      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 921755,
+          "seconds": 77.6,
+          "result": "script step failed: The main goal is",
+          "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y ∧ SameBlock [path] r)\n    (Except.ok\n      (path,\n        { blocks := (w✝.blocks.modify m.blocks.size kill).modify (m.blocks.size + 1) kill, vaArgs := w✝.vaArgs,\n          vaLists := w✝.vaLists, vaCalls := w✝.vaCalls }))\n    (Aeneas.Std.Result.ok s_path)\nbut was expected to be\n  ℕ\n"
+        }
+      ]
     },
     "splitmix64": {
       "key": "182e904643b3a4449483febc864fc4e1599b2e7ec0e9d34eab96723a58aaa465",

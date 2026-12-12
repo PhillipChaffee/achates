@@ -14,6 +14,7 @@ import Equiv.Alloc
 import Equiv.AllocLoop
 import Misc
 import MiscRec
+import Equiv.BstrRef
 import Equiv.Host
 import Equiv.Locals
 
@@ -26,6 +27,173 @@ set_option linter.unusedVariables false
 set_option linter.concreteInstances false
 
 namespace Equiv.Gen
+
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  str : Achates.Agg
+  s_str s_sep : Aeneas.Std.Slice Aeneas.Std.U8
+  rest : Achates.Ptr
+  h_rest : BstrSlot m rest
+  h_rest_str : OtherView rest str
+  w✝³ : ℕ
+  w✝² : ℤ
+  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8
+  h_len✝² : rmpv_misc.clib.strlen_loop s_sep 0#usize = Aeneas.Std.Result.ok w✝¹.len
+  h_cut✝ :
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_c.bstr_split` and `rmpv_misc.bstr.bstr_split`. Shape: C string and bstr and bstr output arguments, bstr view result, bstr given back. -/
+theorem bstr_split (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (sep : Achates.Ptr) (s_sep : Aeneas.Std.Slice Aeneas.Std.U8) (h_sep : Equiv.IsCStr m sep s_sep) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (h_rest_str : Equiv.OtherView rest str) (h_rest_sep : Equiv.OtherBlock rest sep) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ Equiv.IsBstr m' r y.1 ∧ Equiv.BstrIn m' rest y.2)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_split fuel str sep rest) m
+      (rmpv_misc.bstr.bstr_split s_str s_sep) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split, Misc.Misc.Bstr_c.bstrcspn, Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_split, rmpv_misc.bstr.bstrcspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr]
+
+/- First error of loop:
+`simp` made no progress
+-/
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr0`, for the proof of `bstr_split_tok`. -/
+theorem bstr_split_tok.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `bstr_split_tok`. -/
+theorem bstr_split_tok.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_startswith`, for the proof of `bstr_split_tok`. -/
+theorem bstr_split_tok.callee_bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_find`, for the proof of `bstr_split_tok`. -/
+theorem bstr_split_tok.callee_bstr_find (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Agg) (s_needle : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_needle : Equiv.IsBstr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_find fuel haystack needle) m (rmpv_misc.bstr.bstr_find s_haystack s_needle) := by
+  have h_bstr_splice := @bstr_split_tok.callee_bstr_splice
+  have h_bstr_startswith := @bstr_split_tok.callee_bstr_startswith
+  bstr_cases h_haystack
+  bstr_cases h_needle
+  loop_intro [Misc.Misc.Bstr_c.bstr_find, rmpv_misc.bstr.bstr_find] (s_haystack.val.length + 1)
+  loop_run
+  loop_rule (rf := fun (i : Aeneas.Std.I32) => rmpv_misc.bstr.bstr_find_loop s_haystack s_needle i)
+    (inv := fun (b : Option Achates.I32 × Achates.I32) m' (i : Aeneas.Std.I32) => ∃ d0 d1, Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ d0.size = 16 ∧ d1.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_haystack_b h_haystack_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_haystack.val.length) ∧ Achates.Agg.get Achates.Ptr ⟨d1⟩ 0 = .ok (.obj h_needle_b h_needle_o) ∧ Achates.Agg.get Achates.U64 ⟨d1⟩ 8 = .ok (Achates.UInt.ofNat 64 s_needle.val.length) ∧ b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_haystack.val.length)
+    (post := fun (b : Option Achates.I32 × Achates.I32) m' (y : Aeneas.Std.I32) => ∃ (d0 d1 : Array Achates.MByte) (r : Option Achates.I32) (i : Aeneas.Std.I32), Equiv.Unchanged { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 8, kind := .stack } } m' ∧ b = (r, Equiv.Loop.cI32 i) ∧ (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (-1)#i32)))
+    (measure := fun i => s_haystack.val.length - i.val.toNat) (start := 0#i32)
+    (eq := rmpv_misc.bstr.bstr_find_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_find, rmpv_misc.bstr.bstr_find]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_cut`, for the proof of `bstr_split_tok`. -/
+theorem bstr_split_tok.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstr_split_tok` and `rmpv_misc.bstr.bstr_split_tok`. Shape: C string and bstr and bstr output arguments, scalar result, bstr given back. -/
+theorem bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.BstrIn m' out_right y.2.2)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m
+      (rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
+  have h_bstr0 := @bstr_split_tok.callee_bstr0
+  have h_bstr_find := @bstr_split_tok.callee_bstr_find
+  have h_bstr_splice := @bstr_split_tok.callee_bstr_splice
+  have h_bstr_cut := @bstr_split_tok.callee_bstr_cut
+  bstr_cases h_str
+  cstr_cases h_tok
+  slot_cases h_out_left
+  slot_cases h_out_right
+  other_facts
+  ev_run [Misc.Misc.Bstr_c.bstr_split_tok, rmpv_misc.bstr.bstr_split_tok] 0
+  slot_run
+  all_goals first | slot_leaf | loop_leaf
+
+/- First error of loop:
+unsolved goals
+case rest
+m : Achates.Mem
+str : Achates.Agg
+s_str : Aeneas.Std.Slice Aeneas.Std.U8
+h_str_sz : str.bytes.size = 16
+h_str_len : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)
+h_str_b : ℕ
+h_str_o : ℤ
+h_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_str_b h_str_o)
+h_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str
+h_len : (↑s_str).length < 18446744073709551616
+-/
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_lstrip`, for the proof of `bstrtoll`. -/
+theorem bstrtoll.callee_bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_lstrip fuel str) m (rmpv_misc.bstr.bstr_lstrip s_str) := by
+  bstr_cases h_str
+  loop_intro [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.ctype.mp_isspace] (s_str.val.length + 1)
+  loop_run
+  loop_rule (rf := fun i => rmpv_misc.bstr.bstr_lstrip_loop s_str i)
+    (inv := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d, m' = { m with blocks := m.blocks.push { data := d, align := 8, kind := .stack } } ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+    (post := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d, m' = { m with blocks := m.blocks.push { data := d, align := 8, kind := .stack } } ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
+    (measure := fun i => s_str.val.length - i.val) (start := 0#usize)
+    (eq := rmpv_misc.bstr.bstr_lstrip_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.ctype.mp_isspace]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_cut`, for the proof of `bstrtoll`. -/
+theorem bstrtoll.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstrtoll` and `rmpv_misc.bstr.bstrtoll`. Shape: bstr and bstr output and scalar arguments, scalar result, bstr given back.
+Assumed, each a hypothesis `contract_..`:
+* `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took -/
+theorem bstrtoll (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (base : Achates.I32) (h_rest_str : Equiv.OtherView rest str) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.BstrIn m' rest y.2)
+      (fun fuel => Misc.Misc.Bstr_c.bstrtoll fuel str rest base) m
+      (rmpv_misc.bstr.bstrtoll s_str (Equiv.i32 base)) := by
+  have h_strtoll := contract_strtoll
+  unfold Equiv.Contract.strtoll at h_strtoll
+  have h_bstr_lstrip := @bstrtoll.callee_bstr_lstrip
+  have h_bstr_cut := @bstrtoll.callee_bstr_cut
+  bstr_cases h_str
+  slot_cases h_rest
+  other_facts
+  ev_run [Misc.Misc.Bstr_c.bstrtoll, rmpv_misc.bstr.bstrtoll, rmpv_misc.clib.cstr_at, rmpv_misc.clib.digit_value, rmpv_misc.clib.is_prefix, rmpv_misc.clib.isspace, rmpv_misc.clib.scan_base_prefix, rmpv_misc.clib.scan_digits, rmpv_misc.clib.scan_integer, rmpv_misc.clib.scan_sign, rmpv_misc.clib.tolower] 0
+  slot_run
+  all_goals first | slot_leaf | loop_leaf
+  contract_fuel
+
+/- First error of loop:
+`simp` made no progress
+-/
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_endswith`, for the proof of `bstr_eatend`. -/
+theorem bstr_eatend.callee_bstr_endswith (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Agg) (s_suffix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_suffix : Equiv.IsBstr m suffix s_suffix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_endswith fuel str suffix) m (rmpv_misc.bstr.bstr_endswith s_str s_suffix) := by
+  equiv_tier2 [Misc.Misc.Bstr_h.bstr_endswith, rmpv_misc.bstr.bstr_endswith, rmpv_misc.clib.memcmp]
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Bstr_c.bstr_eatend` and `rmpv_misc.bstr.bstr_eatend`. Shape: bstr and bstr pointer arguments, scalar result, bstr given back. -/
+theorem bstr_eatend (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) (v_prefix : Achates.Agg) (s_v_prefix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) (h_s_v_prefix : Equiv.OtherView s v_prefix) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' s y.2)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_eatend fuel s v_prefix) m
+      (rmpv_misc.bstr.bstr_eatend s_s s_v_prefix) := by
+  have h_bstr_endswith := @bstr_eatend.callee_bstr_endswith
+  bstr_in_cases h_s
+  bstr_cases h_v_prefix
+  other_facts
+  ev_run [Misc.Misc.Bstr_c.bstr_eatend, rmpv_misc.bstr.bstr_eatend] 0
+  slot_run
+  all_goals first | slot_leaf | loop_leaf
+
+/- First error of tier 3:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+-/
+set_option maxHeartbeats 1000000 in
+/-- `Misc.Misc.Bstr_c.bstr_decode_partial_utf8` and `rmpv_misc.bstr.bstr_decode_partial_utf8`. Shape: bstr pointer arguments, scalar result, bstr given back. -/
+theorem bstr_decode_partial_utf8 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' s y.2)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_decode_partial_utf8 fuel s) m
+      (rmpv_misc.bstr.bstr_decode_partial_utf8 s_s) := by
+  equiv_tier3 [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.common.mp_log2]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
@@ -142,6 +310,81 @@ theorem mp_path_strip_trailing_separator (m : Achates.Mem) (h_statics : Equiv.St
       (rmpv_misc.path_utils.mp_path_strip_trailing_separator s_path) := by
   equiv_tier3 [Misc.Misc.Path_utils_c.mp_path_strip_trailing_separator, Misc.Statics.g_Misc_Path_utils_c_mp_path_separators, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.MP_PATH_SEPARATORS, rmpv_misc.path_utils.mp_path_strip_trailing_separator]
 
+/- First error of loop:
+The main goal is
+  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y ∧ SameBlock [path] r)
+    (Except.ok
+      (path,
+        { blocks := (w✝.blocks.modify m.blocks.size kill).modify (m.blocks.size + 1) kill, vaArgs := w✝.vaArgs,
+          vaLists := w✝.vaLists, vaCalls := w✝.vaCalls }))
+    (Aeneas.Std.Result.ok s_path)
+but was expected to be
+  ℕ
+-/
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstrrchr`, for the proof of `split_ext`. -/
+theorem split_ext.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrrchr fuel str c) m (rmpv_misc.bstr.bstrrchr s_str (Equiv.i32 c)) := by
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  bstr_cases h_str
+  ev_run [Misc.Misc.Bstr_c.bstrrchr, rmpv_misc.bstr.bstrrchr] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_splice`, for the proof of `split_ext`. -/
+theorem split_ext.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_basename_bstr`, for the proof of `split_ext`. -/
+theorem split_ext.callee_mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [path] r) (fun fuel => Misc.Misc.Path_utils_c.mp_basename_bstr fuel path) m (rmpv_misc.path_utils.mp_basename_bstr s_path) := by
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  have h_bstrrchr := @split_ext.callee_bstrrchr
+  have h_bstr_splice := @split_ext.callee_bstr_splice
+  bstr_cases h_path
+  ev_run [Misc.Misc.Path_utils_c.mp_basename_bstr, rmpv_misc.path_utils.mp_basename_bstr] 0
+  calls_run
+  contract_fuel
+
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstrspn`, for the proof of `split_ext`. -/
+theorem split_ext.callee_bstrspn (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (accept : Achates.Ptr) (s_accept : Aeneas.Std.Slice Aeneas.Std.U8) (h_accept : Equiv.IsCStr m accept s_accept) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrspn fuel str accept) m (rmpv_misc.bstr.bstrspn s_str s_accept) := by
+  bstr_cases h_str
+  cstr_cases h_accept
+  loop_intro [Misc.Misc.Bstr_c.bstrspn, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr] (s_str.val.length + 1)
+  loop_run
+  loop_rule (rf := fun i => rmpv_misc.bstr.bstrspn_loop s_str s_accept i)
+    (inv := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+    (post := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d0 d1, m' = { m with blocks := (m.blocks.push { data := d0, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_str_b h_str_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_str.val.length) ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+    (measure := fun i => s_str.val.length - i.val.toNat) (start := 0#i32)
+    (eq := rmpv_misc.bstr.bstrspn_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstrspn, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr]
+  loop_run
+
+set_option maxHeartbeats 3000000 in
+/-- `Misc.Misc.Path_utils_c.split_ext` and `rmpv_misc.path_utils.split_ext`. Shape: bstr and bstr pointer arguments, bstr view result, bstr given back.
+Assumed, each a hypothesis `contract_..`:
+* `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing -/
+theorem split_ext (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (root : Achates.Ptr) (s_root : Aeneas.Std.Slice Aeneas.Std.U8) (h_root : Equiv.BstrIn m root s_root) (h_root_path : Equiv.OtherView root path) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(root, 16)] ∧ Equiv.IsBstr m' r y.1 ∧ Equiv.BstrIn m' root y.2)
+      (fun fuel => Misc.Misc.Path_utils_c.split_ext fuel path root) m
+      (rmpv_misc.path_utils.split_ext s_path s_root) := by
+  have h_memrchr := contract_memrchr
+  unfold Equiv.Contract.memrchr at h_memrchr
+  have h_mp_basename_bstr := @split_ext.callee_mp_basename_bstr
+  have h_bstrspn := @split_ext.callee_bstrspn
+  have h_bstr_splice := @split_ext.callee_bstr_splice
+  have h_bstrrchr := @split_ext.callee_bstrrchr
+  static_strings [Misc.Statics.str_136, rmpv_misc.path_utils.split_ext]
+  bstr_cases h_path
+  bstr_in_cases h_root
+  other_facts
+  ev_run [Misc.Misc.Path_utils_c.split_ext, rmpv_misc.path_utils.split_ext] 0
+  slot_run
+  all_goals first | slot_leaf | loop_leaf
+  contract_fuel
+
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown
   m : Achates.Mem
@@ -237,6 +480,28 @@ theorem mp_path_isdir (H : Type) (inst : rmpv_misc.host.Host H) (h : H) (m : Ach
       (fun fuel => Misc.Misc.Path_utils_c.mp_path_isdir fuel path) m
       (rmpv_misc.path_utils.mp_path_isdir inst h s_path) := by
   equiv_tier2 [Misc.Misc.Path_utils_c.mp_path_isdir, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.S_IFDIR, rmpv_misc.path_utils.S_IFMT, rmpv_misc.path_utils.mp_path_isdir]
+
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  path : Achates.Agg
+  s_path : Aeneas.Std.Slice Aeneas.Std.U8
+  out_url : Achates.Ptr
+  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8
+  h_out_url : BstrIn m out_url s_out_url
+  h_out_url_path : OtherView out_url path
+  left✝² : path.bytes.size = 16
+  w✝ : Achates.Ptr
+  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Path_utils_c.mp_split_proto` and `rmpv_misc.path_utils.mp_split_proto`. Shape: bstr and bstr pointer arguments, bstr view result, bstr given back. -/
+theorem mp_split_proto (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (out_url : Achates.Ptr) (s_out_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_out_url : Equiv.BstrIn m out_url s_out_url) (h_out_url_path : Equiv.OtherView out_url path) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_url, 16)] ∧ Equiv.IsBstr m' r y.1 ∧ Equiv.BstrIn m' out_url y.2)
+      (fun fuel => Misc.Misc.Path_utils_c.mp_split_proto fuel path out_url) m
+      (rmpv_misc.path_utils.mp_split_proto s_path s_out_url) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Misc.Path_utils_c.mp_split_proto, Misc.Statics.str_142, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_cut, rmpv_misc.bstr.bstr_find, rmpv_misc.bstr.bstr_find0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_split_tok, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen, rmpv_misc.ctype.mp_isalnum, rmpv_misc.ctype.mp_isalpha, rmpv_misc.ctype.mp_isdigit, rmpv_misc.ctype.mp_islower, rmpv_misc.ctype.mp_isupper, rmpv_misc.path_utils.mp_is_url, rmpv_misc.path_utils.mp_split_proto]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown
