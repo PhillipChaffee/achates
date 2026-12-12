@@ -539,45 +539,6 @@ macro "slot_call_leaf" : tactic => `(tactic| (
       | exact Equiv.unchanged_unchangedIn (by assumption) (by assumption)
     · repeat' (first | assumption | (refine And.intro ?_ ?_))))
 
-/-- The first step of a side: what a run of binds starts with. -/
-partial def Equiv.Slot.head (e : Lean.Expr) : Lean.Expr :=
-  if e.isAppOfArity ``Bind.bind 6 then head (e.getArg! 4)
-  else if e.isAppOfArity ``Aeneas.Std.bind 4 then head (e.getArg! 2)
-  else e
-
-open Lean Elab Tactic Meta in
-/-- A test at the start of a side, kept as written (`hsplit`):
-* a test a hypothesis already decides is taken that way, with no split;
-* a test both sides make (as C's `x + 1` and the port's checked `x + 1`
-  test for overflow) is split once, for both;
-* the C side's overflow test is split alone, its hypothesis as written, so
-  that the port's same test, met later, is taken by the first rule.
-`split` would instead split each side's test apart and rewrite their
-hypotheses, leaving a path where both pass on which the run first tries,
-at length, to prove the path impossible. -/
-elab "joint_split" : tactic => withMainContext do
-  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
-  unless goal.isAppOfArity ``Equiv.Agree 5 do throwError "joint_split: not an `Agree` goal"
-  let test (e : Expr) : Option Expr :=
-    if e.isAppOfArity ``ite 5 then some (e.getArg! 1).consumeMData else none
-  let c := test (Equiv.Slot.head (goal.getArg! 3))
-  let r := test (Equiv.Slot.head (goal.getArg! 4))
-  for t in [r, c] do
-    let some p := t | continue
-    for d in ← getLCtx do
-      if d.isImplementationDetail then continue
-      let ty := (← instantiateMVars d.type).consumeMData
-      if ty == p || ty == mkNot p then
-        let h ← Term.exprToSyntax d.toExpr
-        evalTactic (← `(tactic| first | simp only [if_pos $h] | simp only [if_neg $h]))
-        return
-  let some p := c | throwError "joint_split: the C side does not start with a test"
-  unless r == some p || (p.find? (·.isConstOf ``BitVec.saddOverflow)).isSome do
-    throwError "joint_split: no test to split as written"
-  let ps ← Term.exprToSyntax p
-  evalTactic (← `(tactic|
-    by_cases hsplit : $ps <;> first | simp only [if_pos hsplit] | simp only [if_neg hsplit]))
-
 /-- The loop tier's run (`calls_run`) for a function with a `bstr` through
 a pointer: `(int)len` as the port's `len as i32` (`i32_toS_len`), so that
 the two sides' tests of it are one, and the tests of `joint_split` before

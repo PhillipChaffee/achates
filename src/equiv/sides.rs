@@ -490,8 +490,11 @@ impl Sides {
         // Everything the callee reaches stays folded in the caller, which
         // imports the steps the callee's script uses.
         let mut s = calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)?;
-        s.imports
-            .extend(goal.imports.into_iter().filter(|i| i == SLOT_MODULE.0));
+        s.imports.extend(
+            goal.imports
+                .into_iter()
+                .filter(|i| i == SLOT_MODULE.0 || i == shape::cursor::MODULE.0),
+        );
         Some(s)
     }
 
@@ -768,10 +771,14 @@ impl Sides {
         s
     }
 
-    /// The steps for a `struct bstr` through a pointer, imported, and
-    /// their text, in the theorem's sources.
-    fn add_slots(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
-        let (module, file) = SLOT_MODULE;
+    /// The steps of a shape in their own module (`(module, file)`, as
+    /// `SLOT_MODULE`), imported, and their text, in the theorem's sources.
+    fn add_module(
+        &self,
+        (module, file): (&str, &str),
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
         let text =
             crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
         imports.insert(module.to_owned());
@@ -860,6 +867,7 @@ impl Sides {
             Ok(st) => st,
         };
         self.require_backends(&mut st, c_def);
+        super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
         row.contracts.clone_from(&linked.contracts);
@@ -911,7 +919,13 @@ impl Sides {
             None => (None, BTreeSet::new(), sources),
         };
         if st.bstr_slots() {
-            self.add_slots(&mut imports, &mut sources);
+            self.add_module(SLOT_MODULE, &mut imports, &mut sources);
+        }
+        if st.cursor() {
+            // The port's read of the string stays folded for the step that
+            // relates it to the C side's (`Equiv/Cursor.lean`).
+            unfold.retain(|n| !n.ends_with(shape::cursor::CSTR_AT));
+            self.add_module(shape::cursor::MODULE, &mut imports, &mut sources);
         }
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
@@ -1014,6 +1028,7 @@ impl Sides {
         )
         .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
+        super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {

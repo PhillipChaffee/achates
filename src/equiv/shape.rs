@@ -10,6 +10,8 @@ use crate::equiv::world::{calls_with, head_binders, host_params};
 
 #[path = "bstrref.rs"]
 mod bstrref;
+#[path = "cursor.rs"]
+pub(crate) mod cursor;
 #[path = "byref.rs"]
 mod byref;
 
@@ -50,6 +52,10 @@ enum Arg<'a> {
     /// A pointer to a `struct bstr` the C side only writes; Rust takes
     /// nothing for it and returns the slice (`bstrref`).
     BstrOut,
+    /// A pointer to a `char *` into a C string, which the C side may move;
+    /// Rust takes the string and the position, and gives the position
+    /// back (`cursor`).
+    Cursor,
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -109,6 +115,8 @@ pub(crate) enum Passed {
     BstrRef,
     /// A `struct bstr` the C side only writes (`Equiv.BstrSlot`).
     BstrOut,
+    /// A cursor into a C string (`Equiv.FieldIs` of its pointer).
+    Cursor,
 }
 
 /// How the result corresponds.
@@ -163,7 +171,14 @@ impl Statement {
     /// Some argument is in memory as the struct tier takes it: a struct,
     /// or an integer through a pointer (`byref`).
     pub(crate) fn struct_tier(&self) -> bool {
-        self.passed.iter().any(|(_, k)| *k == Passed::Struct)
+        self.passed
+            .iter()
+            .any(|(_, k)| matches!(k, Passed::Struct | Passed::Cursor))
+    }
+
+    /// Some argument is a cursor into a C string (`cursor`).
+    pub(crate) fn cursor(&self) -> bool {
+        self.passed.iter().any(|(_, k)| *k == Passed::Cursor)
     }
 
     /// Some argument is a `struct bstr` through a pointer (`bstrref`).
@@ -344,9 +359,14 @@ fn signature<'a>(
     let parents = c_params.iter().filter(|((n, _), _)| is_parent(n)).count();
     let (host, r_params) = host_params(rust);
     let irs: Vec<&str> = c_params.iter().map(|(_, ir)| ir.as_str()).collect();
-    let extra = c_params.len().saturating_sub(r_params.len() + parents);
+    // A cursor takes two Rust parameters, the bytes and the position.
+    let cursors = c_params
+        .iter()
+        .filter(|((_, ct), ir)| cursor::is_cursor(ct, ir))
+        .count();
+    let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + parents);
     let outs = bstrref::outputs(&irs, extra).unwrap_or_default();
-    if c_params.len() != r_params.len() + parents + outs.len() {
+    if c_params.len() + cursors != r_params.len() + parents + outs.len() {
         return Err(format!(
             "parameter lists differ: C has {}, Rust has {}",
             c_params.len() - parents,
@@ -376,6 +396,20 @@ fn signature<'a>(
         let Some((rn, rt)) = r_iter.next() else {
             break;
         };
+        if cursor::is_cursor(ct, ir) {
+            let Some((_, pos)) = r_iter.next().filter(|(_, pos)| cursor::takes(rt, pos)) else {
+                return Err(format!("cursor `{ir}` ↔ `{rt}` and no `Std.Usize` after it"));
+            };
+            params.push(Param {
+                name: n,
+                lean: ct,
+                ir,
+                rust: pos,
+                arg: Arg::Cursor,
+                backend: None,
+            });
+            continue;
+        }
         let arg = arg(ct, ir, rt, structs)?;
         // The Rust side matches on the field that holds the backend's
         // state, itself or through a function of its module that does:
@@ -417,6 +451,7 @@ fn signature<'a>(
     let back = given_back(&params, backs)?;
     byref::check_given_back(&params, &back)?;
     bstrref::check_given_back(&params, &back)?;
+    cursor::check_given_back(&params, &back)?;
     bstrref::check_outputs(&c.body, &params)?;
     if parents > 0 && (!back.is_empty() || host.is_some()) {
         return Err(
@@ -445,6 +480,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             && p.rust == ty)
             || byref::back_type(p) == Some(ty)
             || bstrref::back_type(p) == Some(ty)
+            || cursor::back_type(p) == Some(ty)
     };
     let mut out = Vec::new();
     let mut from = 0;
@@ -577,6 +613,7 @@ pub(crate) fn statement(
                     Arg::Parent => Passed::Parent,
                     Arg::BstrRef => Passed::BstrRef,
                     Arg::BstrOut => Passed::BstrOut,
+                    Arg::Cursor => Passed::Cursor,
                 };
                 (p.name.to_owned(), how)
             })
@@ -656,6 +693,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         ),
         Arg::ScalarRef(ty) => byref::param_text(p, ty),
         Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
+        Arg::Cursor => cursor::param_text(p),
     }
 }
 
@@ -698,6 +736,7 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
         Arg::Buffer => Some(format!("s_{}.length", p.name)),
         Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
         Arg::ScalarRef(ty) => Some(byref::size(ty).to_string()),
+        Arg::Cursor => Some("8".to_owned()),
         _ => None,
     }
 }
@@ -856,6 +895,12 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
                 regions.push(region);
                 after.push(held);
                 backs.push("bstr");
+            }
+            Arg::Cursor => {
+                let (region, held) = cursor::back_text(p, &yk);
+                regions.push(region);
+                after.push(held);
+                backs.push("cursor");
             }
             _ => {
                 regions.push(format!("({name}, s_{name}.length + 1)"));

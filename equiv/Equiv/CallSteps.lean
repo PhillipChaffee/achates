@@ -9,7 +9,7 @@ Steps for a function whose work is calls, with any number of locals.
   the locals pushed after them, the stores into the locals). The proof
   peels one kill, push or store at a time; `UnchangedBut` holds the locals
   that are still live.
-* The sizes of three or four pushed locals compared (`eq_add_one_add_one`,
+* The sizes of three to six pushed locals compared (`eq_add_one_add_one`,
   `lt_add_one_add_one`, ...), so that a store into the first of them
   evaluates.
 * `aggEta`: a local that holds a whole `bstr`, read back, is the `bstr`.
@@ -117,14 +117,20 @@ theorem but_modify {m X : Mem} {bs : Array Block} {j : Nat} {f : Block → Block
       exact absurd (hji ▸ hL) hi'
     · exact h3 i hi hk hi'
 
-/-- The sizes of a memory with three or four locals pushed, compared: a
+/-- The sizes of a memory with three to six locals pushed, compared: a
 store into one of the first locals evaluates. -/
 theorem eq_add_one_add_one (a : Nat) : (a = a + 1 + 1) = False := eq_false (by omega)
 theorem eq_add_one_add_one_add_one (a : Nat) : (a = a + 1 + 1 + 1) = False := eq_false (by omega)
+theorem eq_add_four (a : Nat) : (a = a + 1 + 1 + 1 + 1) = False := eq_false (by omega)
+theorem eq_add_five (a : Nat) : (a = a + 1 + 1 + 1 + 1 + 1) = False := eq_false (by omega)
 theorem add_one_add_one_eq (a : Nat) : (a + 1 + 1 = a) = False := eq_false (by omega)
 theorem add_one_add_one_add_one_eq (a : Nat) : (a + 1 + 1 + 1 = a) = False := eq_false (by omega)
+theorem add_four_eq (a : Nat) : (a + 1 + 1 + 1 + 1 = a) = False := eq_false (by omega)
+theorem add_five_eq (a : Nat) : (a + 1 + 1 + 1 + 1 + 1 = a) = False := eq_false (by omega)
 theorem lt_add_one_add_one (a : Nat) : (a < a + 1 + 1) = True := eq_true (by omega)
 theorem lt_add_one_add_one_add_one (a : Nat) : (a < a + 1 + 1 + 1) = True := eq_true (by omega)
+theorem lt_add_four (a : Nat) : (a < a + 1 + 1 + 1 + 1) = True := eq_true (by omega)
+theorem lt_add_five (a : Nat) : (a < a + 1 + 1 + 1 + 1 + 1) = True := eq_true (by omega)
 
 /-- C's `x + 1` on an `int` a callee returned, as the port's `i32` `x + 1`
 (`sadd_cI32` for a value that is not written `cI32 i`). -/
@@ -134,8 +140,9 @@ theorem sadd_one (x : Achates.I32) :
         .error (.ub (saddMsg (Equiv.i32 x)))
       else .ok (cI32 (isucc (Equiv.i32 x))) := sadd_cI32 (Equiv.i32 x)
 
-attribute [equiv_loop] eq_add_one_add_one eq_add_one_add_one_add_one add_one_add_one_eq
-  add_one_add_one_add_one_eq lt_add_one_add_one lt_add_one_add_one_add_one
+attribute [equiv_loop] eq_add_one_add_one eq_add_one_add_one_add_one eq_add_four eq_add_five
+  add_one_add_one_eq add_one_add_one_add_one_eq add_four_eq add_five_eq lt_add_one_add_one
+  lt_add_one_add_one_add_one lt_add_four lt_add_five
 
 open Lean Meta in
 /-- A local that holds a whole aggregate, read back: `⟨a.bytes⟩` is `a`.
