@@ -92,25 +92,31 @@ impl Summary {
 /// order of their first call.
 pub(crate) fn callees(c: &Def, c_defs: &BTreeMap<String, Def>) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for l in c.body.lines() {
-        let mut words = l.split_whitespace().peekable();
-        while let Some(w) = words.next() {
-            if words.peek() != Some(&"fuel") {
-                continue;
-            }
-            let w = w.trim_start_matches('(');
-            let found = c_defs
-                .keys()
-                .find(|n| n.as_str() == w || n.ends_with(&format!(".{w}")));
-            if let Some(n) = found
-                && n != &c.name
-                && !out.contains(n)
-            {
-                out.push(n.clone());
-            }
+    for n in c.body.lines().flat_map(|l| called(l, c, c_defs)) {
+        if !out.contains(n) {
+            out.push(n.clone());
         }
     }
     out
+}
+
+/// The functions among `c_defs` other than `c` that the line `l` of `c`
+/// calls by name (`Misc.Bstr_h.bstr0 fuel tok_v`).
+pub(crate) fn called<'a>(l: &str, c: &Def, c_defs: &'a BTreeMap<String, Def>) -> Vec<&'a String> {
+    let words: Vec<&str> = l.split_whitespace().collect();
+    words
+        .windows(2)
+        .filter_map(|pair| match pair {
+            [w, "fuel"] => Some(w.trim_start_matches('(')),
+            _ => None,
+        })
+        .filter_map(|w| {
+            c_defs
+                .keys()
+                .find(|n| n.as_str() == w || n.ends_with(&format!(".{w}")))
+        })
+        .filter(|n| **n != c.name)
+        .collect()
 }
 
 /// Fails unless every function `c` calls has a theorem among `summaries`;

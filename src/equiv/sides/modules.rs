@@ -9,16 +9,19 @@
 //! it in `Equiv/RingSteps.lean`), where a callee's view lies
 //! (`Equiv/Views.lean`), a loop that moves a cursor
 //! (`Equiv/CursorLoop.lean`), a pointer into a C string argument
-//! (`Equiv/CStrViews.lean`), and a loop that moves a `struct bstr` through
-//! a pointer (`Equiv/SlotLoop.lean`). Only the theorems of that shape, or
-//! whose callees' scripts use the first three, `Views`, `CStrViews` or
-//! `SlotLoop`, or whose own script is one of the two loops, import them,
-//! and their text enters only those theorems' cache keys.
+//! (`Equiv/CStrViews.lean`), a loop that moves a `struct bstr` through a
+//! pointer (`Equiv/SlotLoop.lean`), and a run that stores under the fuel
+//! bound, with the steps of its two functions (`Equiv/Measure.lean`:
+//! `split_ext` and `bstr_split_tok`). Only the theorems of that shape, or
+//! whose callees' scripts use the first three, `Views`, `CStrViews`,
+//! `SlotLoop` or `Measure`, or whose own script is one of the two loops,
+//! import them, and their text enters only those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
-use super::{Sides, cursor_loop, sha256, shape, slotloop};
-use crate::equiv::{cstr_views, nullbstr, rebuffer, ring, views};
+use super::{Scripted, Sides, cursor_loop, sha256, shape, slotloop};
+use crate::equiv::lean::Def;
+use crate::equiv::{calls, cstr_views, nullbstr, rebuffer, ring, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -43,13 +46,14 @@ const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean")
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 6] = [
+pub(super) const SHAPE_MODULES: [&str; 7] = [
     SLOT_MODULE.0,
     shape::cursor::MODULE.0,
     nullbstr::MODULE.0,
     views::MODULE.0,
     cstr_views::MODULE.0,
     slotloop::MODULE.0,
+    views::MEASURE.0,
 ];
 
 impl Sides {
@@ -87,6 +91,13 @@ impl Sides {
         if rebuffer::rebuffers(st) {
             self.add_module(rebuffer::STEPS, imports, sources);
             self.add_module(rebuffer::MODULE, imports, sources);
+        }
+        // `Measure` builds on `Views` and `NullBstr`, whose text enters the
+        // key with its own.
+        if imports.contains(views::MEASURE.0) {
+            imports.insert(views::MODULE.0.to_owned());
+            self.add_module(nullbstr::MODULE, imports, sources);
+            self.add_module(views::MEASURE, imports, sources);
         }
         // A script that uses their steps, or a callee's that does, imports
         // them already: their text enters the key.
@@ -132,5 +143,21 @@ impl Sides {
             crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
         imports.insert(module.to_owned());
         *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    }
+
+    /// `script`, a script of steps of `c_def`, with the runs and facts the
+    /// view modules add ([`views::adjust`]), and what its callees'
+    /// theorems (`summaries`) leave folded and import.
+    pub(super) fn adjusted(
+        &self,
+        script: String,
+        c_def: &Def,
+        passed: &[(String, shape::Passed)],
+        summaries: &[calls::Summary],
+    ) -> Scripted {
+        Scripted::of(
+            views::adjust(script, c_def, passed, &self.c_defs),
+            summaries,
+        )
     }
 }
