@@ -1138,6 +1138,14 @@ macro_rules
   · first | region_copy | region_frame
   all_goals first | omega_near | (clear_layout; bv_close) | omega | bvk))
 
+/-- A branch of a split whose condition contradicts the context, closed
+by `simp_all` or by bit-vector arithmetic (`bv_close`), with the layout
+and the member reads cleared. A later module may give it an alternative
+(with `macro_rules`), which Lean tries first; one that ends in `skip`
+where it closes nothing keeps this one from being tried. -/
+macro "split_refute" : tactic => `(tactic|
+  (exfalso; clear_layout; clear_reads; first | (rec_guard simp_all; done) | bv_close))
+
 /-- A step a later module gives the struct tier (with `macro_rules`), tried
 after the others: none here. -/
 syntax "struct_step" : tactic
@@ -1249,11 +1257,11 @@ macro_rules
         | c_jp_open
         | c_jp_close
         | struct_case
-        | (split_c <;> try (exfalso; clear_layout; clear_reads; first | (rec_guard simp_all; done) | bv_close))
+        | (split_c <;> try split_refute)
         | mem_if
         | (bstr_case <;> repeat region_obj1)
         | write_bounds
-        | (cached_split <;> try (exfalso; clear_layout; clear_reads; first | (rec_guard simp_all; done) | bv_close))
+        | (cached_split <;> try split_refute)
         | struct_step)
       all_goals try simp only [equiv_unfold, Equiv.unchanged_refl, Equiv.unchangedIn_refl,
         and_true, true_and]
