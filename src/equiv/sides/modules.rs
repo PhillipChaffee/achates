@@ -4,14 +4,15 @@
 //! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
 //! (`Equiv/TaBuf.lean`), a C string given back (`Equiv/CStrBack.lean`),
-//! and where a callee's view lies (`Equiv/Views.lean`). Only the theorems
-//! of that shape, or whose callees' scripts use the first three or the
-//! last, import them, and their text enters only those theorems' cache
-//! keys.
+//! where a callee's view lies (`Equiv/Views.lean`), and a loop that moves
+//! a cursor (`Equiv/CursorLoop.lean`). Only the theorems of that shape, or
+//! whose callees' scripts use the first three or `Views`, or whose own
+//! script is the cursor's loop, import them, and their text enters only
+//! those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
-use super::{Sides, sha256, shape};
+use super::{Sides, cursor_loop, sha256, shape};
 use crate::equiv::{nullbstr, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -74,6 +75,9 @@ impl Sides {
         // already: its text enters the key.
         if imports.contains(views::MODULE.0) {
             self.add_module(views::MODULE, imports, sources);
+        }
+        if imports.contains(cursor_loop::MODULE.0) {
+            self.add_module(cursor_loop::MODULE, imports, sources);
         }
     }
 

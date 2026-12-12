@@ -231,7 +231,11 @@ pub(crate) fn predict(r: &Reach) -> usize {
         return 0;
     }
     if r.args == Args::Struct {
-        return STRUCT;
+        return if r.c_loop == CLoop::Template {
+            LOOP
+        } else {
+            STRUCT
+        };
     }
     if r.args == Args::Alloc {
         return if r.c_loop == CLoop::Template {
@@ -668,6 +672,15 @@ mod tests {
             ..bstr()
         };
         assert_eq!(predict(&opaque), 0);
+        // `eat_ws`: a cursor, at the struct tier, whose loop has a
+        // script; `eat_c`, a cursor and no loop.
+        let cursor = |c_loop| Reach {
+            c_loop,
+            args: Args::Struct,
+            ..bstr()
+        };
+        assert_eq!(predict(&cursor(CLoop::Template)), LOOP);
+        assert_eq!(predict(&cursor(CLoop::None)), STRUCT);
         // `ucdLookup`: scalars and static tables.
         let tables = Reach {
             reads_statics: true,

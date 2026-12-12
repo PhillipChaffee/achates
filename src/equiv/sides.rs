@@ -22,6 +22,7 @@ use super::{
 };
 
 mod chains;
+mod cursor_loop;
 pub(super) mod globals;
 mod modules;
 mod pointers;
@@ -905,7 +906,7 @@ impl Sides {
         row.shape = Some(st.shape.clone());
         row.preconditions.clone_from(&st.preconditions);
         let scripted = if with_struct {
-            None
+            self.cursor_loop_script(st, rust, (&c_reach, &r_reach), &mut reach)
         } else {
             self.script_of(c_def, rust, st, linked, row, &mut reach)
         };
