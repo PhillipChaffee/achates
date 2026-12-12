@@ -145,7 +145,7 @@ fn cycle(links: Vec<Link>, names: bool) -> Cycle {
             own: Some("k.Own_host".into()),
             rust: "k.m.Host".into(),
             size: 224,
-            maps: vec!["k.fn_GetSizeFn".into()],
+            unfold: vec!["k.fn_GetSizeFn".into()],
             named: "`struct host`".into(),
         },
         chain: "k.Chain_f".into(),

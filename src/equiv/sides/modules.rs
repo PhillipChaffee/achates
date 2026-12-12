@@ -4,17 +4,18 @@
 //! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
 //! (`Equiv/TaBuf.lean`), a C string given back (`Equiv/CStrBack.lean`),
-//! where a callee's view lies (`Equiv/Views.lean`), a loop that moves a
-//! cursor (`Equiv/CursorLoop.lean`), and a pointer into a C string
-//! argument (`Equiv/CStrViews.lean`). Only the theorems of that shape, or
-//! whose callees' scripts use the first three, `Views` or `CStrViews`, or
-//! whose own script is the cursor's loop, import them, and their text
-//! enters only those theorems' cache keys.
+//! a ring buffer the C side may replace (`Equiv/Rebuffer.lean`), where a
+//! callee's view lies (`Equiv/Views.lean`), a loop that moves a cursor
+//! (`Equiv/CursorLoop.lean`), and a pointer into a C string argument
+//! (`Equiv/CStrViews.lean`). Only the theorems of that shape, or whose
+//! callees' scripts use the first three, `Views` or `CStrViews`, or whose
+//! own script is the cursor's loop, import them, and their text enters
+//! only those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
 use super::{Sides, cursor_loop, sha256, shape};
-use crate::equiv::{cstr_views, nullbstr, views};
+use crate::equiv::{cstr_views, nullbstr, rebuffer, ring, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -73,6 +74,9 @@ impl Sides {
         if st.cstr_back() {
             self.add_module(CSTR_BACK_MODULE, imports, sources);
         }
+        if rebuffer::rebuffers(st) {
+            self.add_module(rebuffer::MODULE, imports, sources);
+        }
         // A script that uses its steps, or a callee's that does, imports it
         // already: its text enters the key.
         if imports.contains(views::MODULE.0) {
@@ -84,6 +88,22 @@ impl Sides {
         if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {
             self.add_module(views::MODULE, imports, sources);
             self.add_module(cstr_views::MODULE, imports, sources);
+        }
+    }
+
+    /// Where the module of the relations `text` relates a ring buffer
+    /// (`Equiv.RingField`): the predicate unfolded, and its module's text
+    /// in the theorem's sources.
+    pub(super) fn add_ring(
+        &self,
+        text: &str,
+        unfold: &mut Vec<String>,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        if text.contains(ring::FIELD) {
+            unfold.push(ring::FIELD.to_owned());
+            self.add_module(ring::MODULE, imports, sources);
         }
     }
 

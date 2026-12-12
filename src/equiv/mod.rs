@@ -21,6 +21,8 @@ mod nullbstr;
 mod outputs;
 mod project;
 mod prove;
+mod rebuffer;
+mod ring;
 mod search;
 mod sha256;
 mod shape;
