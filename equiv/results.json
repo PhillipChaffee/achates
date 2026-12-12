@@ -775,7 +775,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 75398,
-        "seconds": 6.9,
+        "seconds": 7.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2191,7 +2191,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "eat_ws",
@@ -2219,7 +2219,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_skip_whitespace",
@@ -2247,7 +2247,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "read_id",
@@ -2368,7 +2368,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 218265,
-        "seconds": 13.9,
+        "seconds": 14.3,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2402,7 +2402,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 77,
-        "seconds": 2.3,
+        "seconds": 2.2,
         "result": "script step failed: `simp` made no progress"
       }
     ],
@@ -3300,7 +3300,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_is_absolute",
@@ -4237,7 +4237,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 85,
-        "seconds": 2.3,
+        "seconds": 2.1,
         "result": "script step failed: `simp` made no progress"
       }
     ],
