@@ -44,7 +44,9 @@ callees' theorems first. The peak is Lean's anonymous memory
 (`RssAnon`) in a search of the theorem alone (`--only`), which the
 3 GB watchdog samples each second. The whole `misc/` search took 298
 seconds: it searched these two and took the other 79 outcomes from the
-cache.
+cache. The committed outputs come from a second run, which took all 81
+from the cache, as `make equiv` does now. The `stream/` search took
+all 75 from the cache, and its outputs did not change.
 
 **`split_ext`** (`equiv/Equiv/Measure.lean`). The loops round left it
 at the call of `bstrspn`: `call_step` takes no callee with a loop, and
@@ -166,13 +168,15 @@ the same step (738,164 heartbeats, against 731,370 in the cache).
 which elaborates each new proof module and checks its axioms: Lean's
 three only), by `#print axioms` at the end of the two new proof modules
 (`propext`, `Classical.choice`, `Quot.sound`), by `lake build` of every
-module, one at a time, `Equiv.Measure` among them, by unit tests of the
-generator (`src/equiv/prove.rs`: a callee with two statements gets two
-theorems; `src/equiv/views.rs`: `ev_run_store` where a callee's result
-is stored before a callee with a loop, and not otherwise;
-`src/equiv/short.rs`: the hypothesis where an `int` copy of the length
-is tested for equality, and not where it is compared with `>`, not
-tested, or of another `bstr`), by the pilot tests, and by the gates.
+module of both selections, one at a time, `Equiv.Measure` among them,
+by a search of `mp_dirname` alone with this round's generator, by unit
+tests of the generator (`src/equiv/prove.rs`: a callee with two
+statements gets two theorems; `src/equiv/views.rs`: `ev_run_store`
+where a callee's result is stored before a callee with a loop, and not
+otherwise; `src/equiv/short.rs`: the hypothesis where an `int` copy of
+the length is tested for equality, and not where it is compared with
+`>`, not tested, or of another `bstr`), by the pilot tests, and by the
+gates.
 
 ## Status after the appends round: 65 of 81 proved
 
