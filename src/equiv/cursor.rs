@@ -62,7 +62,9 @@ pub(super) fn position<'a>(
         rest.next()
             .filter(|(_, pos)| takes(rt, pos))
             .map(|(_, pos)| pos.as_str())
-            .ok_or_else(|| format!("cursor `{ir}` ↔ `{rt}` and no `Std.Usize` after it")),
+            .ok_or_else(|| {
+                format!("cursor `{ir}` ↔ `{rt}`: the port takes no bytes and position for it")
+            }),
     )
 }
 
@@ -106,8 +108,8 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
     );
     let why = format!(
         "`{n}` (`{ir}`) points to a pointer `pos_{n}` bytes into live memory that holds the bytes of \
-         `s_{n}` and then a NUL, at most at the NUL; `s_{n}` and its NUL are fewer than 2^64 bytes, \
-         so `pos_{n} + 1` is a `usize`"
+         `s_{n}` and then a NUL, at most at the NUL; `s_{n}` and its NUL are at most `Usize.max` \
+         bytes, so `pos_{n} + 1` is a `usize`"
     );
     (binders, format!("s_{n} pos_{n}"), "cursor", Some(why))
 }
@@ -217,5 +219,26 @@ mod tests {
         assert!(takes("Slice Std.U8", "Std.Usize"));
         assert!(!takes("Slice Std.U8", "Std.U32"));
         assert!(!takes("alloc.vec.Vec Std.U8", "Std.Usize"));
+        let rest = [("pos".to_owned(), "Std.Usize".to_owned())];
+        assert_eq!(
+            position("Ptr", "ptr<ptr<char:i8>>", "Slice Std.U8", &mut rest.iter()),
+            Some(Ok("Std.Usize"))
+        );
+        assert_eq!(
+            position("Ptr", "ptr<char:i8>", "Slice Std.U8", &mut rest.iter()),
+            None
+        );
+        // `term_disp_width`'s `cut_pos`, which the port takes as an offset
+        // alone.
+        let e = position(
+            "Ptr",
+            "ptr<ptr<const unsigned char:u8>>",
+            "Std.Usize",
+            &mut rest.iter(),
+        );
+        assert!(
+            matches!(&e, Some(Err(why)) if why.contains("the port takes no bytes and position")),
+            "{e:?}"
+        );
     }
 }
