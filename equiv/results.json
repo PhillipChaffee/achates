@@ -779,7 +779,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -2253,7 +2253,7 @@
     "c": "read_id",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_id",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2274,7 +2274,7 @@
     "c": "read_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_str",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2372,7 +2372,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "add_indent",
@@ -2406,13 +2406,13 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_append",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_append",
-    "status": "no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2738,7 +2738,7 @@
     "c": "node_init",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_init",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2759,7 +2759,7 @@
     "c": "node_array_add",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_array_add",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2780,7 +2780,7 @@
     "c": "node_map_add",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2801,7 +2801,7 @@
     "c": "node_map_badd",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_badd",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2822,7 +2822,7 @@
     "c": "node_map_add_string",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_string",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2843,7 +2843,7 @@
     "c": "node_map_add_bstr",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_bstr",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2864,7 +2864,7 @@
     "c": "node_map_add_int64",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_int64",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2885,7 +2885,7 @@
     "c": "node_map_add_double",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_double",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2906,7 +2906,7 @@
     "c": "node_map_add_flag",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_flag",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2927,7 +2927,7 @@
     "c": "node_map_get",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_get",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2947,7 +2947,7 @@
     "c": "node_map_bget",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_bget",
-    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2967,9 +2967,12 @@
     "c": "equal_mpv_value",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.equal_mpv_value",
-    "status": "no template yet: argument `ptr<const void>` ↔ `node.MpvNode`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree arguments, truth value result",
+    "preconditions": [
+      "both trees are related to depth some `d` (`Equiv.Tree.Holds`), and hold no `double` (the C model compares doubles as Lean `Float`s, which no proof can evaluate) and no byte array (the C reads a byte array's size and data through the address of the node's union, which holds a pointer to them, not them)",
+      "`format` is the tag that names a whole node, or the tag both trees have"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -2977,19 +2980,29 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 63048,
+        "seconds": 9.9,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "equal_mpv_node",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.equal_mpv_node",
-    "status": "no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree arguments, truth value result",
+    "preconditions": [
+      "both trees are related to depth some `d` (`Equiv.Tree.Holds`), and hold no `double` (the C model compares doubles as Lean `Float`s, which no proof can evaluate) and no byte array (the C reads a byte array's size and data through the address of the node's union, which holds a pointer to them, not them)"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -2997,11 +3010,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 61676,
+        "seconds": 9.8,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_equals0",
@@ -4241,7 +4262,7 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_parse_escape",
