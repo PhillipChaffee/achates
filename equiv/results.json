@@ -28,7 +28,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcasecmp",
@@ -59,7 +59,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrchr",
@@ -87,7 +87,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrrchr",
@@ -117,7 +117,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcspn",
@@ -146,7 +146,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrspn",
@@ -175,7 +175,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find",
@@ -206,7 +206,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_lstrip",
@@ -234,7 +234,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_strip",
@@ -262,33 +262,57 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_split",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_split",
-    "status": "no template yet: parameter lists differ: C has 3, Rust has 2",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and bstr and bstr output arguments, bstr view result, bstr given back",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`sep` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_sep` and then a NUL",
+      "`rest` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `rest` and of `str` are apart, as Rust's borrow rules make them",
+      "the bytes of `rest` and of `sep` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str s_sep : Aeneas.Std.Slice Aeneas.Std.U8\n  rest : Achates.Ptr\n  h_rest : BstrSlot m rest\n  h_rest_str : OtherView rest str\n  w✝³ : ℕ\n  w✝² : ℤ\n  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝² : rmpv_misc.clib.strlen_loop s_sep 0#usize = Aeneas.Std.Result.ok w✝¹.len\n  h_cut✝ :\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 183234,
+        "seconds": 14.1,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
     "c": "bstr_split_tok",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_split_tok",
-    "status": "no template yet: parameter lists differ: C has 4, Rust has 2",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and bstr and bstr output arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`tok` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_tok` and then a NUL",
+      "`out_left` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "`out_right` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `out_left` and of `str` are apart, as Rust's borrow rules make them",
+      "the bytes of `out_left` and of `tok` are apart, as Rust's borrow rules make them",
+      "the bytes of `out_left` and of `out_right` are apart, as Rust's borrow rules make them",
+      "the bytes of `out_right` and of `str` are apart, as Rust's borrow rules make them",
+      "the bytes of `out_right` and of `tok` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -297,9 +321,17 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "`simp` made no progress\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2333138,
+        "seconds": 228.5,
+        "result": "script step failed: `simp` made no progress"
+      }
+    ],
     "cached": false
   },
   {
@@ -328,24 +360,38 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrtoll",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstrtoll",
-    "status": "no template yet: parameter lists differ: C has 3, Rust has 2",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr output and scalar arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`rest` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `rest` and of `str` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "unsolved goals\ncase rest\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nh_str_sz : str.bytes.size = 16\nh_str_len : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nh_str_b : ℕ\nh_str_o : ℤ\nh_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_str_b h_str_o)\nh_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 706896,
+        "seconds": 63.5,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -370,18 +416,30 @@
     "c": "bstr_splitchar",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_splitchar",
-    "status": "no template yet: parameter lists differ: C has 3, Rust has 2",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr output and scalar arguments, bstr view result, bstr given back",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`rest` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `rest` and of `str` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1616098,
+        "seconds": 138.7,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -413,15 +471,19 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_eatstart",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_eatstart",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr pointer arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_s` in another block",
+      "`v_prefix` (`struct bstr`) is a view of `s_v_prefix`: its start is an object pointer to live memory holding those bytes",
+      "the bytes of `s` and of `v_prefix` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -429,19 +491,31 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 279624,
+        "seconds": 27.5,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "bstr_eatend",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_eatend",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr pointer arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_s` in another block",
+      "`v_prefix` (`struct bstr`) is a view of `s_v_prefix`: its start is an object pointer to live memory holding those bytes",
+      "the bytes of `s` and of `v_prefix` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -450,9 +524,17 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "`simp` made no progress\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 143156,
+        "seconds": 14.5,
+        "result": "script step failed: `simp` made no progress"
+      }
+    ],
     "cached": false
   },
   {
@@ -518,31 +600,48 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_partial_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_partial_utf8",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr pointer arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_s` in another block"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "tier 3's script does not apply: maximum recursion depth has been reached",
+    "first_error": "maximum recursion depth has been reached\nuse `set_option maxRecDepth <num>` to increase limit\nuse `set_option diagnostics true` to get diagnostic information\n",
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": 230973,
+        "seconds": 23.0,
+        "result": "unsolved goals"
+      },
+      {
+        "tier": 3,
+        "budget": 1000000,
+        "heartbeats": 15895,
+        "seconds": 3.5,
+        "result": "script step failed: maximum recursion depth has been reached"
+      }
+    ],
     "cached": false
   },
   {
     "c": "bstr_decode_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_utf8",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
+    "status": "no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -560,7 +659,7 @@
     "c": "bstr_split_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_split_utf8",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
+    "status": "no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -600,7 +699,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_sanitize_utf8_latin1",
@@ -627,7 +726,7 @@
     "c": "resize_append",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.resize_append",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
+    "status": "no template yet: argument `unsigned long:u64` ↔ `Std.Usize`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -736,7 +835,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_case_endswith",
@@ -767,7 +866,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "h_to_i",
@@ -793,13 +892,13 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_decode_hex",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_hex",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
+    "status": "no template yet: result `_Bool:u8` ↔ `Option (alloc.vec.Vec Std.U8)`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -882,7 +981,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_cut",
@@ -910,7 +1009,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_endswith",
@@ -941,7 +1040,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_endswith0",
@@ -972,7 +1071,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith",
@@ -1003,7 +1102,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcasecmp0",
@@ -1034,7 +1133,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcmp0",
@@ -1065,7 +1164,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrdup0",
@@ -1098,7 +1197,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isspace",
@@ -1124,7 +1223,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_tolower",
@@ -1150,7 +1249,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isupper",
@@ -1176,7 +1275,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ta_oom_p",
@@ -1225,7 +1324,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_charset_is_utf16",
@@ -1256,7 +1355,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ms_bom_guess",
@@ -1287,7 +1386,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_charset_guess",
@@ -1359,7 +1458,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ucdLookup",
@@ -1387,7 +1486,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ucdGraphemeJoins",
@@ -1415,7 +1514,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ucdGraphemeDone",
@@ -1441,7 +1540,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "ucdToCharacterWidth",
@@ -1467,7 +1566,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "is_valid_partial_sequence",
@@ -1495,7 +1594,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "term_disp_width",
@@ -1521,9 +1620,13 @@
     "c": "bstr_eatstart0",
     "file": "../.mpv/misc/bstr.h",
     "rust": "rmpv_misc.bstr.bstr_eatstart0",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and bstr pointer arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_s` in another block",
+      "`v_prefix` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_v_prefix` and then a NUL",
+      "the bytes of `s` and of `v_prefix` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -1531,10 +1634,18 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 354003,
+        "seconds": 33.3,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -2327,7 +2438,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isalpha",
@@ -2353,7 +2464,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isdigit",
@@ -2379,7 +2490,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_islower",
@@ -2405,7 +2516,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "lang_compare",
@@ -2456,7 +2567,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_match_lang",
@@ -2543,7 +2654,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_init",
@@ -2843,7 +2954,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals",
@@ -2874,7 +2985,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrto0",
@@ -2908,7 +3019,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_basename_bstr",
@@ -2938,7 +3049,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_basename",
@@ -2987,7 +3098,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Agg.get` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_strip_trailing_separator",
@@ -3016,24 +3127,39 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "split_ext",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.split_ext",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr pointer arguments, bstr view result, bstr given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
+      "`root` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_root` in another block",
+      "the bytes of `root` and of `path` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y ∧ SameBlock [path] r)\n    (Except.ok\n      (path,\n        { blocks := (w✝.blocks.modify m.blocks.size kill).modify (m.blocks.size + 1) kill, vaArgs := w✝.vaArgs,\n          vaLists := w✝.vaLists, vaCalls := w✝.vaCalls }))\n    (Aeneas.Std.Result.ok s_path)\nbut was expected to be\n  ℕ\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 921755,
+        "seconds": 77.6,
+        "result": "script step failed: The main goal is"
+      }
+    ],
     "cached": false
   },
   {
@@ -3065,7 +3191,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_get_ext",
@@ -3096,7 +3222,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_is_absolute",
@@ -3125,7 +3251,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_join_bstr",
@@ -3240,7 +3366,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_isdir",
@@ -3270,7 +3396,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_is_url",
@@ -3301,15 +3427,20 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_split_proto",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_split_proto",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `Slice Std.U8`: no fields of `Slice Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr pointer arguments, bstr view result, bstr given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
+      "`out_url` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_out_url` in another block",
+      "the bytes of `out_url` and of `path` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -3318,9 +3449,17 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "memory: static tables against Aeneas constants",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  out_url : Achates.Ptr\n  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_out_url : BstrIn m out_url s_out_url\n  h_out_url_path : OtherView out_url path\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 549976,
+        "seconds": 43.9,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -3355,7 +3494,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find0",
@@ -3386,7 +3525,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "rotl_u64",
@@ -3412,7 +3551,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "splitmix64",
@@ -3440,7 +3579,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_rand_seed",
@@ -4097,7 +4236,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_round_next_power_of_2",
@@ -4123,6 +4262,6 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   }
 ]

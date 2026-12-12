@@ -21,3 +21,4 @@ import Equiv.StructFrame
 import Equiv.Contracts
 import Equiv.Alloc
 import Equiv.AllocLoop
+import Equiv.BstrRef

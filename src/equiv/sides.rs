@@ -40,6 +40,11 @@ const HOST_MODULE: (&str, &str) = ("Equiv.Host", "Equiv/Host.lean");
 /// side does so import it.
 const LOCALS_MODULE: (&str, &str) = ("Equiv.Locals", "Equiv/Locals.lean");
 
+/// The module of the steps for a `struct bstr` through a pointer, and its
+/// file. Only the theorems that take one, or call a function that does,
+/// import it.
+const SLOT_MODULE: (&str, &str) = ("Equiv.BstrRef", "Equiv/BstrRef.lean");
+
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
     c: BTreeSet<String>,
@@ -503,8 +508,12 @@ impl Sides {
             }
             (t, _) => t,
         };
-        // Everything the callee reaches stays folded in the caller.
-        calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)
+        // Everything the callee reaches stays folded in the caller, which
+        // imports the steps the callee's script uses.
+        let mut s = calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)?;
+        s.imports
+            .extend(goal.imports.into_iter().filter(|i| i == SLOT_MODULE.0));
+        Some(s)
     }
 
     /// The theorems of the functions `c_def` calls that have one.
@@ -753,6 +762,43 @@ impl Sides {
         *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
     }
 
+    /// The script of a statement without a struct taken apart: the loop
+    /// and callee scripts take no value of an instance binder, a libc
+    /// callee's contract is a step, and a `struct bstr` through a pointer
+    /// has the steps of its own (`Equiv.BstrRef`).
+    fn script_of(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        st: &shape::Statement,
+        linked: &Linked,
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        let plain = linked.binders.is_empty() && linked.emitted.is_empty();
+        if plain && st.bstr_slots() {
+            return self.steps_script(c_def, rust, &st.passed, row, reach);
+        }
+        if plain {
+            return self.loop_script(c_def, rust, &st.passed, row, reach);
+        }
+        let s = self.contract_script(c_def, rust, &st.passed, linked, reach);
+        if s.is_none() && reach.c_loop == CLoop::Untried {
+            reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
+        }
+        s
+    }
+
+    /// The steps for a `struct bstr` through a pointer, imported, and
+    /// their text, in the theorem's sources.
+    fn add_slots(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
+        let (module, file) = SLOT_MODULE;
+        let text =
+            crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
+        imports.insert(module.to_owned());
+        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    }
+
     /// What the contracts with the port's outside world add to a goal
     /// whose C side reaches `c_reach`: their module, and the one of the
     /// steps for locals where a body it reaches hands a local to a callee
@@ -873,19 +919,10 @@ impl Sides {
         reach.args = args_of(st);
         row.shape = Some(st.shape.clone());
         row.preconditions.clone_from(&st.preconditions);
-        // The loop and callee scripts take no struct apart, and no value
-        // of an instance binder; a libc callee's contract is a step.
-        let plain = linked.binders.is_empty() && linked.emitted.is_empty();
         let scripted = if with_struct {
             None
-        } else if plain {
-            self.loop_script(c_def, rust, &st.passed, row, &mut reach)
         } else {
-            let s = self.contract_script(c_def, rust, &st.passed, linked, &mut reach);
-            if s.is_none() && reach.c_loop == CLoop::Untried {
-                reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
-            }
-            s
+            self.script_of(c_def, rust, st, linked, row, &mut reach)
         };
         let mut unfold = self.unfold(&c_reach, &r_reach);
         let (script, mut imports, mut sources) = match scripted {
@@ -895,6 +932,9 @@ impl Sides {
             }
             None => (None, BTreeSet::new(), sources),
         };
+        if st.bstr_slots() {
+            self.add_slots(&mut imports, &mut sources);
+        }
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);

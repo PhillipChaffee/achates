@@ -16,6 +16,7 @@ import Misc
 import MiscRec
 import Stream
 import StreamRec
+import Equiv.BstrRef
 import Equiv.Dispatch
 import Equiv.Host
 import Equiv.Locals
@@ -30,6 +31,29 @@ set_option linter.unusedVariables false
 set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
+
+/- First error of tier 2:
+tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  str : Achates.Agg
+  s_str : Aeneas.Std.Slice Aeneas.Std.U8
+  rest : Achates.Ptr
+  h_rest : BstrSlot m rest
+  h_rest_str : OtherView rest str
+  left✝² : str.bytes.size = 16
+  w✝ : Achates.Ptr
+  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝
+  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)
+  right✝ : Region m w✝ ↑s_str
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Misc.Bstr_h.bstr_getline` and `rmpv_stream.rmpv_misc.bstr.bstr_getline`. Shape: bstr and bstr output arguments, bstr view result, bstr given back.
+Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_splitchar`. -/
+theorem bstr_getline (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (h_rest_str : Equiv.OtherView rest str) :
+    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ Equiv.IsBstr m' r y.1 ∧ Equiv.BstrIn m' rest y.2)
+      (fun fuel => @Stream.Misc.Bstr_h.bstr_getline ⟨Misc.Misc.Bstr_c.bstr_splitchar fuel⟩ fuel str rest) m
+      (rmpv_stream.rmpv_misc.bstr.bstr_getline s_str) := by
+  equiv_tier2 [Stream.Misc.Bstr_h.bstr_getline, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_getline, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_splitchar, rmpv_stream.rmpv_misc.bstr.bstrchr, rmpv_stream.rmpv_misc.clib.memchr, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_splitchar, Misc.Misc.Bstr_c.bstrchr, Misc.Misc.Bstr_h.bstr_cut]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown

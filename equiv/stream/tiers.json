@@ -71,6 +71,20 @@
       ],
       "axioms": "'Equiv.StreamGen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "bstr_eatstart0": {
+      "key": "71ffb90979145aef76e80abc7232dce0d74704692e80abe4235b163dbf816921",
+      "proved": 8,
+      "tries": [
+        {
+          "tier": 8,
+          "budget": 1000000,
+          "heartbeats": 103,
+          "seconds": 5.6,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.bstr_eatstart0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "bstr_equals": {
       "key": "812cde4aaf91781c838a0f43178b91b4cb514576861f283204a0e785cca1ba58",
       "proved": 8,
@@ -98,6 +112,21 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr_equals0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_getline": {
+      "key": "22065599b7af5068e8923f368e0c0b54f80e67f1090f80557f94c31160a3ffce",
+      "proved": null,
+      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 391643,
+          "seconds": 21.0,
+          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  rest : Achates.Ptr\n  h_rest : BstrSlot m rest\n  h_rest_str : OtherView rest str\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  right✝ : Region m w✝ ↑s_str\n"
+        }
+      ]
     },
     "bstr_startswith": {
       "key": "6ade80a5b269825f0f97e8d0717022bf5b00c8b1f04a12923229110db9323885",

@@ -8,7 +8,9 @@ import Equiv.Proved.bstr_find
 import Equiv.Proved.bstr_lstrip
 import Equiv.Proved.bstr_strip
 import Equiv.Proved.bstr_splice
+import Equiv.Proved.bstr_splitchar
 import Equiv.Proved.bstr_strip_linebreaks
+import Equiv.Proved.bstr_eatstart
 import Equiv.Proved.bstr_parse_utf8_code_length
 import Equiv.Proved.bstr_case_startswith
 import Equiv.Proved.bstr_case_endswith
@@ -32,6 +34,7 @@ import Equiv.Proved.ucdGraphemeJoins
 import Equiv.Proved.ucdGraphemeDone
 import Equiv.Proved.ucdToCharacterWidth
 import Equiv.Proved.is_valid_partial_sequence
+import Equiv.Proved.bstr_eatstart0
 import Equiv.Proved.mp_isalnum
 import Equiv.Proved.mp_isalpha
 import Equiv.Proved.mp_isdigit
