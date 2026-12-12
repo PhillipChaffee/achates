@@ -32,7 +32,7 @@ lost. The new proof has Lean's three axioms only:
 
 | Theorem | Tier | Heartbeats | Seconds | Peak memory |
 | --- | --- | ---: | ---: | ---: |
-| `misc/` `bstr_eatend` | loop | 169,990 of 3M | 16 | 265 MB |
+| `misc/` `bstr_eatend` | loop | 169,990 of 3M | 17 | 265 MB |
 
 * **A length stored alone** (`Equiv/Views.lean`, `src/equiv/views.rs`).
   `bstr_eatend` writes `s->len -= prefix.len` and leaves `s->start`.
@@ -99,17 +99,20 @@ lost. The new proof has Lean's three axioms only:
 
 | Theorem | Where it stops | What blocks it |
 | --- | --- | --- |
-| `misc/` `split_ext` | The loop tier's run takes the five locals and the call of `mp_basename_bstr`, then runs out of heartbeats at the call of `bstrspn` (3,809,429 of 3M, 336 s, 817 MB). Before this round it stopped at the leaf of `mp_basename_bstr`'s theorem | `bstrspn` has a loop. The fuel-bound run (`ev_run`) fixes the bound at the first call of a function with a loop, but cannot get there. Its steps (`ev_steps`) take no store into the memory a callee left (`store_under` makes a new memory, which cannot leave the step's subproof), and `split_ext` stores `basename` first. The loop tier's `call_step` takes callees without a loop only. `equal_any_fuel` needs the callee's C side to be the same at every fuel, and its `rfl` unfolds `bstrspn` until the budget runs out. Past that call the root leaf needs three more things. `bstrrchr`'s result must be below its argument's length, a fact of the port's count-down loop (`memrchr_loop`), as `below` gives for count-up searches. The C side's `ext.start - 1` and pointer difference must come from the composed `Tail` (`run_diff_rg` has the difference). And the root the C side builds needs its `BstrIn` |
-| `misc/` `mp_get_ext`, `mp_strip_ext` | Tier 2 stops at the call of `memrchr` (`mp_get_ext`) and at `Mem.zero` (`mp_strip_ext`). No loop template takes them | They call `split_ext`, and need its theorem as a step. At the call they need its new hypothesis, so each needs the same hypothesis of its own `path` |
+| `misc/` `split_ext` | The loop tier's run takes the five locals and the call of `mp_basename_bstr`, then runs out of heartbeats at the call of `bstrspn` (3,809,433 of 3M, 317 s, 815 MB). Before this round it stopped at the leaf of `mp_basename_bstr`'s theorem | `bstrspn` has a loop. The fuel-bound run (`ev_run`) fixes the bound at the first call of a function with a loop, but cannot get there. Its steps (`ev_steps`) take no store into the memory a callee left (`store_under` makes a new memory, which cannot leave the step's subproof), and `split_ext` stores `basename` first. The loop tier's `call_step` takes callees without a loop only. `equal_any_fuel` needs the callee's C side to be the same at every fuel, and its `rfl` unfolds `bstrspn` until the budget runs out. Past that call the root leaf needs three more things. `bstrrchr`'s result must be below its argument's length, a fact of the port's count-down loop (`memrchr_loop`), as `below` gives for count-up searches. The C side's `ext.start - 1` and pointer difference must come from the composed `Tail` (`run_diff_rg` has the difference). And the root the C side builds needs its `BstrIn` |
+| `misc/` `mp_get_ext`, `mp_strip_ext` | Tier 2 stops at the call of `memrchr` (`mp_get_ext`, 564,054 heartbeats, 38 s) and at `Mem.zero` (`mp_strip_ext`, 289,832 heartbeats, 16 s). No loop template takes them | They call `split_ext`, and need its theorem as a step. At the call they need its new hypothesis, so each needs the same hypothesis of its own `path` |
 | `misc/` `mp_basename` | Not generated | Its result is a `const char *` into the argument, and the port's a slice. No template relates the two. It needs a C string version of `TailFrom` |
-| `misc/` `mp_dirname` | Tier 2 stops at `Agg.get` on the C side | Not worked on this round. It builds its `bstr` result from a static table's string and a call, and tier 2 has no step that reads a static `bstr` |
+| `misc/` `mp_dirname` | Tier 2 stops at `Agg.get` on the C side (375,800 heartbeats, 19 s) | Not worked on this round. Its length is `mp_basename(path) - path`, a pointer difference with a callee's `const char *` result, so it needs what `mp_basename` needs. Its other result is the literal `"."`, against the port's constant `DOT` |
 | `stream/` `match_proto` | Not generated | Not worked on this round. Its result is a `const char *` into the argument, or NULL, and the port's an `Option<usize>`. It also calls `strncmp`, which needs a contract and a checker program |
-| `misc/` `eat_ws`, `json_skip_whitespace` | The struct tier leaves a goal after the reads of the cursor's members | Not worked on this round |
+| `misc/` `eat_ws`, `json_skip_whitespace` | The struct tier leaves a goal after the reads of the cursor's members (6,938 and 7,126 heartbeats, 3 s each) | Not worked on this round |
 
-* **Checked** by the search (`achates equiv --prove --only` for
-  `bstr_eatend` and `split_ext`), by `lake build Equiv.Views` (3.5 s,
-  196 MB), and by files that state the callee theorems as `split_ext`'s
-  file does and prove them. Unit tests in `src/equiv/views.rs` and
+* **Checked** by the search (`achates equiv --prove`, both
+  selections, after the tables round was merged), by `lake build` of
+  every module, `Equiv.Views` among them (4 s, 199 MB), and by files
+  that state the callee theorems as `split_ext`'s file does and prove
+  them. The search tried only `bstr_eatend` and `split_ext` again in
+  `misc/`; the other 78 outcomes, and all 75 of `stream/`, came from
+  the cache. Unit tests in `src/equiv/views.rs` and
   `src/equiv/short.rs` check where the run, the relation and the
   hypothesis are added, and where they are not.
 

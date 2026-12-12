@@ -300,7 +300,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     store into the memory an earlier callee left. `ev_steps` cannot
     make that store (`store_under` makes a new memory inside the
     step's subproof), and `call_step` takes no callee with a loop.
-    Its `rfl` unfolds the loop until the budget is spent (336 s in the
+    Its `rfl` unfolds the loop until the budget is spent (317 s in the
     search). A test for a loop before the `rfl` would fail at once.
     Then the fact that `bstrrchr`'s result is below its argument's
     length (the port's count-down `memrchr_loop`, as `below` does for
