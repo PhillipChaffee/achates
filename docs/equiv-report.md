@@ -127,6 +127,7 @@ With one Lean process, 67 of the 73 `misc/` theorems and all
 | `misc/` `bstr_eatend` | loop | The invariant's script stops ("simp made no progress", 143K heartbeats). It needs that a `bstr_endswith` that holds bounds the suffix's length by the string's, and a step for a store of the length alone |
 
 ## Status after the chain round: 53 of 70 proved
+
 The chain round closed the cycle of `stream_get_size` in `stream/` through
 the backends that wrap another stream. The `get_size` of
 `stream_slice.c` and `stream_aes_ctr.c` are proved by induction over the
