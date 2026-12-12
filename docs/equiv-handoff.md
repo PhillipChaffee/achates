@@ -1,11 +1,13 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 53 of 70 generated theorems proved, two of them at the
+State: `misc/` 53 of 74 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"); each open one has its blocker in the report's
-first section ("Open, and why", and for the 7 the bstr-pointer round
-added, "Status now"). `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 37 of 74, among them
+first section ("Open, and why", for the 7 the bstr-pointer round
+added, "Status now", and for the 4 with a talloc buffer that grows,
+"Allocation and growth"). `stream/`
+(`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
+`mp_icy_new`, a struct allocated under a parent and returned by value,
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
 and the `get_size` of the two backends that wrap another stream
 (`stream_slice.c`, `stream_aes_ctr.c`), proved by induction over the
@@ -291,12 +293,24 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `reparent` keeps every block's bytes); a `memmove` step from a region
     of the caller's into the new block; and a closer for `TaGrown` and
     `TaBstr` on the final memory, as `grown_live` is for `Grown`.
-    `add_indent`, `write_json_str`, `mp_append_utf8_bstr` and
-    `mp_append_escaped_string` call it in a loop: they need its theorem
-    as a step first. `bstr_decode_hex` and `read_id` write a `bstr`, a
+    `docs/research/tabuf-check/xappend_check.c` runs mpv's code against
+    what the statement claims, a buffer that moves among the cases.
+    `add_indent`, `write_json_str` and `mp_append_utf8_bstr` have
+    theorems: the first two loop with it as the step, and the third
+    loops in `PUT_UTF8` before it (`TaRoom` bounds what a loop appends).
+    They need its theorem as a step of the allocation tier's loop rule
+    first. `mp_append_escaped_string` returns a `bool`
+    against the port's `Option<&[u8]>`. `TaGrown` has the shape that the
+    22 `stream/` theorems false as stated need: the call may make talloc
+    blocks and kill the block it replaces. `stream_resize_buffer`
+    replaces the stream's member `buffer`, so their frame would be one
+    like `TaGrown`, over the stream's bytes and that member.
+    `free_stream` needs one in which the stream's block and the blocks
+    under it die. `bstr_decode_hex` and `read_id` write a `bstr`, a
     node or a cursor through a pointer, which the port takes as `&mut`
     or returns, so they stop at a difference of shape (the parameter
-    counts).
+    counts, and `bstr_decode_hex`'s `bool` against the port's
+    `Option<Vec<u8>>`).
     `resize_append` is an `assert` in the port: it takes only the count,
     so a theorem would need the C's `bstr` related to a vector the port
     does not take, which the generator does not make.
