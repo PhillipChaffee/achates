@@ -211,6 +211,193 @@ theorem BstrIn.store_lit {X : Array Block} {va : Array VaArgs} {vl : Array VaSta
       (.obj b o) s :=
   BstrIn.store (v := ⟨_⟩) ha (isBstr_app_lit hr hz hn) (otherView_lit hne)
 
+/-! ## `bstr_split_tok`: the port's casts as C's, and two slots stored
+
+C keeps a position in an `int` and widens it to `size_t` for a sum or a
+test; the port keeps it in an `i32` and casts it to `usize`. Each lemma
+below rewrites the port's form into C's where both name the same `int`
+(`measure_casts`). -/
+
+/-- `(pos + len) as i32` in the port, `(int)(pos + len)` in C, `pos` an
+`int` and `len` a slice's length: `pos` widened with its sign on both. -/
+theorem hcast_add_len {α : Type} (a : Achates.I32) (y : Aeneas.Std.Slice α) :
+    Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.core.num.Usize.wrapping_add
+        (Aeneas.Std.IScalar.hcast .Usize (Equiv.i32 a)) (Aeneas.Std.Slice.len y)) =
+      Equiv.i32 (UInt.toS 32 (SInt.toU 64 a + UInt.ofNat 64 y.val.length)) := by
+  have hlen : (Aeneas.Std.Slice.len y).bv.toNat = y.val.length := by simp
+  have hb := (Aeneas.Std.Slice.len y).bv.isLt
+  have ha := a.bv.isLt
+  show (⟨((a.bv.signExtend System.Platform.numBits) + (Aeneas.Std.Slice.len y).bv).setWidth 32⟩ :
+      Aeneas.Std.I32) = ⟨((BitVec.ofInt 64 a.bv.toInt) + BitVec.ofNat 64 y.val.length).setWidth 32⟩
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_signExtend, BitVec.toNat_ofInt,
+    BitVec.toNat_ofNat, hlen, BitVec.toInt_eq_msb_cond]
+  rw [hlen] at hb
+  rcases System.Platform.numBits_eq with h | h <;> simp only [h] at hb ⊢ <;> split <;> omega
+
+/-- As `hcast_add_len`, where the port made `pos` a `usize` from its
+value, known not negative. -/
+theorem hcast_add_len_nonneg {α : Type} (a : Achates.I32) (y : Aeneas.Std.Slice α) (h)
+    (ha : ¬ a < 0) :
+    Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.core.num.Usize.wrapping_add
+        (Aeneas.Std.UScalar.ofNatCore (↑(Equiv.i32 a) : Int).toNat h) (Aeneas.Std.Slice.len y)) =
+      Equiv.i32 (UInt.toS 32 (SInt.toU 64 a + UInt.ofNat 64 y.val.length)) := by
+  have hlen : (Aeneas.Std.Slice.len y).bv.toNat = y.val.length := by simp
+  have hb := (Aeneas.Std.Slice.len y).bv.isLt
+  have hlt := a.bv.isLt
+  have h0 : ¬ a.bv.toInt < 0 := ha
+  have hx : (Aeneas.Std.UScalar.ofNatCore (↑(Equiv.i32 a) : Int).toNat h).bv.toNat =
+      a.bv.toInt.toNat := rfl
+  show (⟨(@HAdd.hAdd (BitVec System.Platform.numBits) (BitVec System.Platform.numBits) _ _
+      (Aeneas.Std.UScalar.ofNatCore (↑(Equiv.i32 a) : Int).toNat h).bv
+      (Aeneas.Std.Slice.len y).bv).setWidth 32⟩ : Aeneas.Std.I32) =
+    ⟨((BitVec.ofInt 64 a.bv.toInt) + BitVec.ofNat 64 y.val.length).setWidth 32⟩
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_add, BitVec.toNat_ofInt,
+    BitVec.toNat_ofNat, hlen, hx, BitVec.toInt_eq_msb_cond] at h0 ⊢
+  rw [hlen] at hb
+  rcases System.Platform.numBits_eq with h | h <;> simp only [h] at hb ⊢ <;> split at h0 <;>
+    simp_all <;> omega
+
+theorem uint_eq_iff {w : Nat} (x y : Achates.UInt w) : x = y ↔ x.bv.toNat = y.bv.toNat := by
+  cases x; cases y; simp [BitVec.toNat_inj]
+
+/-- `pos as usize != s.len()` in the port, `pos != s.len` in C, `pos` an
+`int` known not negative. -/
+theorem bne_nonneg_len {α : Type} (a : Achates.I32) (s : Aeneas.Std.Slice α) (h)
+    (ha : ¬ a < 0) :
+    (Aeneas.Std.UScalar.ofNatCore (↑(Equiv.i32 a) : Int).toNat h != Aeneas.Std.Slice.len s) =
+      (SInt.toU 64 a != UInt.ofNat 64 s.val.length) := by
+  have h0 : ¬ a.bv.toInt < 0 := ha
+  have hb := (Aeneas.Std.Slice.len s).bv.isLt
+  have hlen : (Aeneas.Std.Slice.len s).bv.toNat = s.val.length := by simp
+  have hx : (Aeneas.Std.UScalar.ofNatCore (↑(Equiv.i32 a) : Int).toNat h).bv.toNat =
+      a.bv.toInt.toNat := rfl
+  have hlt := a.bv.isLt
+  have key : (Aeneas.Std.UScalar.ofNatCore (↑(Equiv.i32 a) : Int).toNat h =
+      Aeneas.Std.Slice.len s) ↔ (SInt.toU 64 a = UInt.ofNat 64 s.val.length) := by
+    rw [Aeneas.Std.UScalar.eq_equiv_bv_eq, uint_eq_iff, ← BitVec.toNat_inj, hx, hlen]
+    show _ ↔ (BitVec.ofInt 64 a.bv.toInt).toNat = (BitVec.ofNat 64 s.val.length).toNat
+    simp only [BitVec.toNat_ofInt, BitVec.toNat_ofNat, BitVec.toInt_eq_msb_cond] at h0 ⊢
+    rw [hlen] at hb
+    rcases System.Platform.numBits_eq with hn | hn <;> simp only [hn] at hb <;>
+      split at h0 <;> simp_all <;> omega
+  rw [Bool.eq_iff_iff, bne_iff_ne, bne_iff_ne]
+  exact not_congr key
+
+/-- `s.len() as i32 as usize`, of a slice shorter than 2^31: its length. -/
+theorem hcast_hcast_len {α : Type} (s : Aeneas.Std.Slice α) (h : s.val.length < 2 ^ 31) :
+    Aeneas.Std.IScalar.hcast .Usize (Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.Slice.len s)) =
+      Aeneas.Std.Slice.len s := by
+  have hlen : (Aeneas.Std.Slice.len s).bv.toNat = s.val.length := by simp
+  rw [Aeneas.Std.UScalar.eq_equiv_bv_eq]
+  show ((Aeneas.Std.Slice.len s).bv.setWidth 32).signExtend System.Platform.numBits = _
+  apply BitVec.eq_of_toNat_eq
+  have hm : ((Aeneas.Std.Slice.len s).bv.setWidth 32).msb = false := by
+    rw [BitVec.msb_eq_false_iff_two_mul_lt, BitVec.toNat_setWidth, hlen]; omega
+  have hb := (Aeneas.Std.Slice.len s).bv.isLt
+  rw [hlen] at hb
+  simp only [BitVec.toNat_signExtend, hm, BitVec.toNat_setWidth, hlen, Bool.false_eq_true,
+    ite_false, Nat.add_zero]
+  rcases System.Platform.numBits_eq with hn | hn <;> simp only [hn] at hb ⊢ <;> omega
+
+/-- `(size_t)(int)n`, `n` below 2^31: `n`. -/
+theorem toU_toS_len (n : Nat) (h : n < 2 ^ 31) :
+    SInt.toU 64 (UInt.toS 32 (UInt.ofNat 64 n)) = UInt.ofNat 64 n := by
+  rw [uint_eq_iff]
+  show (BitVec.ofInt 64 ((BitVec.ofNat 64 n).setWidth 32).toInt).toNat = (BitVec.ofNat 64 n).toNat
+  have hm : ((BitVec.ofNat 64 n).setWidth 32).msb = false := by
+    rw [BitVec.msb_eq_false_iff_two_mul_lt, BitVec.toNat_setWidth, BitVec.toNat_ofNat]; omega
+  rw [BitVec.toInt_eq_toNat_of_msb hm, BitVec.toNat_ofInt, BitVec.toNat_setWidth,
+    BitVec.toNat_ofNat]
+  omega
+
+/-- As `hcast_add_len`, where `pos` is `(int)len` of another slice. -/
+theorem hcast_add_len_len {α β : Type} (s : Aeneas.Std.Slice α) (y : Aeneas.Std.Slice β) :
+    Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.core.num.Usize.wrapping_add
+        (Aeneas.Std.IScalar.hcast .Usize (Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.Slice.len s)))
+        (Aeneas.Std.Slice.len y)) =
+      Equiv.i32 (UInt.toS 32 (SInt.toU 64 (UInt.toS 32 (UInt.ofNat 64 s.val.length)) +
+        UInt.ofNat 64 y.val.length)) := by
+  rw [← Equiv.Loop.i32_toS_len]; exact hcast_add_len _ _
+
+/-- A write beside `n` bytes leaves them: in another block, or apart in
+the same one. -/
+theorem bytesAt_wr_beside (m : Mem) (b : Nat) (o : Int) (bs : Array MByte) (b' : Nat) (o' : Int)
+    (n : Nat) (h0' : 0 ≤ o') (hp : ApartAt (.obj b' o') n (.obj b o) bs.size) :
+    bytesAt (wr m b o bs) b' o' n = bytesAt m b' o' n := by
+  by_cases hb : b = b'
+  · subst hb
+    by_cases h0 : 0 ≤ o
+    · simp only [ApartAt] at hp
+      simp only [bytesAt, blockOf, wr_getElem?, h0, true_and, ite_true]
+      cases hm : m.blocks[b]? with
+      | none => simp
+      | some blk =>
+        simp only [Option.map_some, Option.getD_some]
+        exact Loop.extract_write_other _ _ _ _ _ (by omega)
+    · simp [wr, h0]
+  · exact bytesAt_wr_apart m b o bs b' o' n hb
+
+/-- A store of a whole `bstr` into 16 bytes, then a store of 16 bytes
+apart from them (`bstr_split_tok`'s `*out_left`, then `*out_right`): the
+first 16 bytes hold the `bstr`, whose slice is in a block neither store
+writes. The memory is written with its fields, as the run's normal form
+has it. -/
+theorem BstrIn.store_first {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+    {b : Nat} {o : Int} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {b' : Nat} {o' : Int}
+    {v' : Agg} (ha : AccessOk ⟨X, va, vl, vc⟩ b o 16 8 true) (hv : IsBstr ⟨X, va, vl, vc⟩ v s)
+    (hov : OtherView (.obj b o) v) (hov' : OtherView (.obj b' o') v)
+    (hp : ApartAt (.obj b o) 16 (.obj b' o') 16) (hsz : v'.bytes.size = 16) (h0' : 0 ≤ o') :
+    BstrIn ⟨(X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }).modify b'
+      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc⟩ (.obj b o) s := by
+  have h0 : 0 ≤ o := (accessOk_facts ha).1
+  have hw : (⟨(X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }).modify b'
+      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc⟩ : Mem) =
+      wr (wr ⟨X, va, vl, vc⟩ b o v.bytes) b' o' v'.bytes := by
+    simp [wr, h0, h0']
+  rw [hw]
+  obtain ⟨hsz16, q, hq, hl, hr⟩ := hv
+  obtain ⟨qb, qo, rfl⟩ := region_obj hr
+  refine ⟨b, o, v, rfl, ?_, ?_, ⟨hsz16, _, hq, hl, region_wr_apart (region_wr_apart hr ?_) ?_⟩,
+    hov⟩
+  · simp only [accessOk_wr]; exact ha
+  · rw [bytesAt_wr_beside _ _ _ _ _ _ _ h0 (by rw [hsz]; exact hp)]
+    unfold AccessOk at ha
+    split at ha
+    · rename_i blk hb
+      obtain ⟨-, -, hn, -, -⟩ := ha
+      simp only [bytesAt, blockOf, wr_getElem?, h0, true_and, ite_true, hb, Option.map_some,
+        Option.getD_some]
+      exact Loop.extract_write_same _ _ _ _ (by omega) (by omega)
+    · exact ha.elim
+  · exact Or.inl (Ne.symm (hov b o qb qo rfl hq))
+  · exact Or.inl (Ne.symm (hov' b' o' qb qo rfl hq))
+
+/-- A store of 16 bytes, then a store of a whole `bstr` into other 16
+bytes (`*out_right`): these hold the `bstr`, whose slice is in a block
+neither store writes. -/
+theorem BstrIn.store_second {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+    {b : Nat} {o : Int} {v : Agg} {b' : Nat} {o' : Int} {v' : Agg}
+    {s' : Aeneas.Std.Slice Aeneas.Std.U8} (ha' : AccessOk ⟨X, va, vl, vc⟩ b' o' 16 8 true)
+    (h0 : 0 ≤ o) (hv' : IsBstr ⟨X, va, vl, vc⟩ v' s') (hov' : OtherView (.obj b' o') v')
+    (hov : OtherView (.obj b o) v') :
+    BstrIn ⟨(X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }).modify b'
+      fun blk => { blk with data := write blk.data o'.toNat v'.bytes }, va, vl, vc⟩ (.obj b' o')
+      s' := by
+  have hw : (⟨X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes }, va, vl,
+      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b o v.bytes := by
+    simp [wr, h0]
+  refine BstrIn.store (X := X.modify b fun blk => { blk with data := write blk.data o.toNat v.bytes })
+    ?_ ?_ hov'
+  · rw [hw, accessOk_wr]; exact ha'
+  · rw [hw]
+    obtain ⟨hsz, q, hq, hl, hr⟩ := hv'
+    obtain ⟨qb, qo, rfl⟩ := region_obj hr
+    exact ⟨hsz, _, hq, hl, region_wr_apart hr (Or.inl (Ne.symm (hov b o qb qo rfl hq)))⟩
+
 end Equiv
 
 open Lean Elab Tactic Meta in
@@ -554,3 +741,103 @@ elab "measure_leaf" : tactic => do
         done)))
 
 macro_rules | `(tactic| slot_leaf) => `(tactic| measure_leaf)
+
+open Lean Elab Tactic Meta in
+/-- `store_under` where the 16 bytes stored into may share a block with
+16 bytes the run stored into before (`bstr_split_tok`'s `*out_left`,
+then `*out_right`): the access is proved on both sides of the test
+whether they share it (`split_ifs`). Where the access is not proved, the
+step fails; `store_under`'s own logs the error and goes on. -/
+elab_rules : tactic
+  | `(tactic| store_under) => withMainContext do
+  let goal ← instantiateMVars (← getMainTarget)
+  let some st := goal.find? fun e =>
+      e.isAppOfArity ``StateT.run 5 && (e.getArg! 3).isAppOfArity ``Achates.Mem.storeBytes 3 &&
+      (e.getArg! 4).isFVar && ((e.getArg! 3).getArg! 0).isAppOfArity ``Achates.Ptr.obj 2
+    | throwError "store_under: no store in a memory a callee left"
+  let call := st.getArg! 3
+  let mem := st.getArg! 4
+  let ptr := call.getArg! 0
+  let mut hyp : Option Expr := none
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty := (← instantiateMVars d.type).consumeMData
+    unless ty.isAppOfArity ``Equiv.Unchanged 2 do continue
+    if (ty.getArg! 0).isFVar then continue
+    if ty.getArg! 1 == mem then hyp := some d.toExpr
+  let some hU := hyp | throwError "store_under: the memory is not known as `Unchanged`"
+  let hU ← Term.exprToSyntax hU
+  let b ← Term.exprToSyntax (ptr.getArg! 0)
+  let off ← Term.exprToSyntax (ptr.getArg! 1)
+  let bs ← Term.exprToSyntax (call.getArg! 1)
+  let al ← Term.exprToSyntax (call.getArg! 2)
+  Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| (
+    obtain ⟨_, hrun, hU⟩ := Equiv.u_storeBytes (b := $b) (off := $off) (bs := $bs) (al := $al) $hU
+      (by
+        simp only [equiv_mem, equiv_loop, *]
+        first
+          | omega
+          | (split_ifs <;> simp only [equiv_mem, equiv_loop, *] <;> omega))
+    rw [hrun]
+    clear hrun
+    simp only [equiv_mem, equiv_loop, Array.size_push, *] at hU)))
+
+open Lean Elab Tactic Meta in
+/-- Rewrites the port's casts into C's where both name the same `int`
+(`hcast_add_len` and the lemmas after it), and `x != x` to `false`, which
+the rewrites leave once a load fills in `x` (C's `pos != str.len` after
+`pos = (int)str.len`). The hypotheses a rewrite needs (`¬ pos < 0`, the
+slice shorter than 2^31) are passed by name, so that no discharger
+searches the context. Fails where nothing changes. -/
+elab "measure_casts" : tactic => withMainContext do
+  let before ← getMainTarget
+  let mut tacs : Array (TSyntax `tactic) := #[
+    ← `(tactic| simp only [Equiv.hcast_add_len, Equiv.hcast_add_len_len, bne_self_eq_false])]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    let h ← Term.exprToSyntax (mkFVar d.fvarId)
+    if let some p := ty.not? then
+      if p.isAppOfArity ``LT.lt 4 then
+        tacs := tacs.push (← `(tactic| simp only [Equiv.hcast_add_len_nonneg (ha := $h),
+          Equiv.bne_nonneg_len (ha := $h)]))
+    else if ty.isAppOfArity ``LT.lt 4 && (ty.getArg! 2).isAppOfArity ``List.length 2 then
+      tacs := tacs.push (← `(tactic| simp only [Equiv.hcast_hcast_len _ $h, Equiv.toU_toS_len _ $h]))
+  for t in tacs do
+    try
+      Term.withoutErrToSorry <| withoutRecover <| evalTactic t
+    catch _ => pure ()
+  if (← getGoals).isEmpty then return
+  if (← instantiateMVars (← getMainTarget)) == before then
+    throwError "measure_casts: no cast to rewrite"
+
+/-- The port's casts as C's (`measure_casts`), as a step of the run. -/
+macro_rules
+  | `(tactic| sym_step_loop) => `(tactic| measure_casts)
+
+/-- `BstrIn` in a normal form with stores into two slots: the slot stored
+first, kept by the second store apart from it (`BstrIn.store_first`), or
+the slot stored second (`BstrIn.store_second`). `with_reducible` keeps
+the unifier from unfolding `Array.modify`, so that both fail at once on a
+normal form with one store; the `refine` of `BstrIn.store` there costs
+1.5M heartbeats in `whnf` on a normal form with two. -/
+macro_rules
+  | `(tactic| slot_bstr) => `(tactic| (
+      first
+        | with_reducible
+            refine Equiv.BstrIn.store_first ?ha ?hv ?hov ?hov' (by assumption)
+              (by assumption) (by assumption)
+        | with_reducible
+            refine Equiv.BstrIn.store_second ?ha ?h0 ?hv ?hov ?hov'
+      case ha =>
+        first
+          | exact Equiv.BstrIn.access (by assumption)
+          | exact Equiv.BstrSlot.access (by assumption)
+      case hv => slot_isbstr
+      all_goals first
+        | assumption
+        | (refine Equiv.OtherView.same ?_ (by assumption)
+           intro a ha
+           simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+           subst ha
+           assumption)))
