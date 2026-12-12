@@ -17,8 +17,9 @@
 //! rounded up to a power of 2: the size callers ask for (`new`), or more
 //! where the struct asks for more (`requested_buffer_size`). Such a
 //! theorem takes that the struct asks for at most 16 MiB and that each
-//! `int` argument is at most 16 MiB, so that each size the C side asks
-//! for is below 64 MiB.
+//! `int` argument is at most 16 MiB, so that each ring the C side makes
+//! from a ring of at most 512 MiB, the most mpv makes, is below 64 MiB
+//! (`Equiv.ringBound`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;

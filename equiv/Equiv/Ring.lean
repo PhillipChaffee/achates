@@ -66,13 +66,16 @@ ring ends no other member's bytes. -/
 def RingApart (m : Mem) (p : Ptr) (o : Int) (n : Nat) (ro : Int) (k : Nat) : Prop :=
   ∀ r q, FieldIs m p o Ptr r → FieldIs m p ro Ptr q → ApartAt r n q k
 
-/-- The most bytes a theorem lets a caller ask a ring for: 16 MiB. mpv
-asks for at most the larger of a length the caller gives and the ring's
-own, plus half of `requested_buffer_size`, rounded up to a power of 2: a
-new ring is then at most 32 MiB, below 64 MiB, the least allocation the
-C model refuses (`Mem.allocLimit`). A ring that is already 64 MiB or
-more is a power of 2 (`RingAt`) that no such ask passes, so mpv keeps
-it. -/
+/-- The most bytes a theorem lets a caller ask a ring for: 16 MiB.
+`stream_resize_buffer` takes the larger of the length it is given and
+`requested_buffer_size`, at most 512 MiB, rounded up to a power of 2.
+With both at most 16 MiB, a ring it makes is at most 16 MiB, below
+64 MiB, the least allocation the C model refuses (`Mem.allocLimit`).
+`stream_read_more` gives it the larger of the ring's own length and at
+most 24 MiB: a ring it makes is then at most 32 MiB, and it keeps a ring
+of 64 MiB up to 512 MiB, a power of 2 (`RingAt`). A ring longer than
+512 MiB, which mpv never makes, it would replace with one of 512 MiB,
+which the C model refuses. -/
 def ringBound : Int := 2 ^ 24
 
 /-- A length a struct asks its ring for (`requested_buffer_size`): at
