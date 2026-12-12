@@ -523,8 +523,8 @@ elab "slot_store_leaf" : tactic => do
         intro hf
         repeat' (first
           | (refine Equiv.BstrIn.frame ?_ hf; slot_bstr)
-          | (refine And.intro ?_ ?_)
           | (target_is Equiv.IsBstr; slot_isbstr)
+          | (target_is And; refine And.intro ?_ ?_)
           | rfl
           | decide))))
 
