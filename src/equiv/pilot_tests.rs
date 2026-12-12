@@ -227,7 +227,7 @@ fn the_committed_proofs_are_what_the_generator_writes() {
         trees: include_str!("testdata/misc_trees.json"),
         objects: include_str!("testdata/misc_objects.json"),
         out: ".",
-        generated: 79,
+        generated: 80,
     });
 }
 
