@@ -25,3 +25,4 @@ import Equiv.BstrRef
 import Equiv.AllocStruct
 import Equiv.TaBuf
 import Equiv.Global
+import Equiv.CStrBack

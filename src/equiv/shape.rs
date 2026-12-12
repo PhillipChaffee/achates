@@ -175,6 +175,8 @@ pub(crate) struct Statement {
     /// The relation of the result, when it is a struct the C side
     /// allocates (`Equiv.AllocStruct`).
     pub(crate) result_struct: Option<String>,
+    /// The parameters given back, by their indices in `passed`.
+    pub(crate) back: Vec<usize>,
 }
 
 impl Statement {
@@ -202,6 +204,16 @@ impl Statement {
     /// Some argument is a cursor into a C string (`cursor`).
     pub(crate) fn cursor(&self) -> bool {
         self.passed.iter().any(|(_, k)| *k == Passed::Cursor)
+    }
+
+    /// Some C string argument is given back: the C side may write it in
+    /// place (`IsCStr m'` in the relation).
+    pub(crate) fn cstr_back(&self) -> bool {
+        self.back.iter().any(|&k| {
+            self.passed
+                .get(k)
+                .is_some_and(|(_, how)| *how == Passed::CStr)
+        })
     }
 
     /// Some argument is a `struct bstr` through a pointer (`bstrref`).
@@ -677,25 +689,26 @@ pub(crate) fn statement(
             .chain(result_relations(sig.result))
             .collect(),
         result_struct: result_struct(sig.result),
-        passed: params
-            .iter()
-            .map(|p| {
-                let how = match p.arg {
-                    Arg::Scalar(_) => Passed::Scalar,
-                    Arg::Bstr => Passed::Bstr,
-                    Arg::CStr => Passed::CStr,
-                    Arg::Buffer => Passed::Buffer,
-                    Arg::Struct(_) | Arg::ScalarRef(_) => Passed::Struct,
-                    Arg::Parent => Passed::Parent,
-                    Arg::BstrRef => Passed::BstrRef,
-                    Arg::BstrOut => Passed::BstrOut,
-                    Arg::Cursor => Passed::Cursor,
-                    Arg::TaBstr => Passed::TaBstr,
-                };
-                (p.name.to_owned(), how)
-            })
-            .collect(),
+        passed: params.iter().map(passed).collect(),
+        back: sig.back.clone(),
     })
+}
+
+/// How the parameter `p` passes, by its name.
+fn passed(p: &Param<'_>) -> (String, Passed) {
+    let how = match p.arg {
+        Arg::Scalar(_) => Passed::Scalar,
+        Arg::Bstr => Passed::Bstr,
+        Arg::CStr => Passed::CStr,
+        Arg::Buffer => Passed::Buffer,
+        Arg::Struct(_) | Arg::ScalarRef(_) => Passed::Struct,
+        Arg::Parent => Passed::Parent,
+        Arg::BstrRef => Passed::BstrRef,
+        Arg::BstrOut => Passed::BstrOut,
+        Arg::Cursor => Passed::Cursor,
+        Arg::TaBstr => Passed::TaBstr,
+    };
+    (p.name.to_owned(), how)
 }
 
 /// The relation of a struct result the C side allocates, if it is one.
