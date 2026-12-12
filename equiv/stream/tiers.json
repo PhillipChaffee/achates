@@ -355,6 +355,20 @@
       ],
       "axioms": "'Equiv.StreamGen.mp_icy_active' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_icy_new": {
+      "key": "ef9f3162f1bf53b29c962e57c268ec54ed732b6a41e4b84b3097e0b9c57995e5",
+      "proved": 10,
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 3465,
+          "seconds": 3.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.mp_icy_new' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "mp_icy_reset": {
       "key": "0636de6928aceefbd6e3e87cbdee8e66679c25d627da92ea38ad5c0cf2935b04",
       "proved": 9,
