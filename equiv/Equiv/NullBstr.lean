@@ -7,9 +7,9 @@ Some C functions return `(bstr){0}` where the port returns no bytes
 `start` is NULL, which `IsBstr` excludes: it needs a live region. The
 statement of such a function relates its result by `IsBstrOrNull`, a view
 of the port's bytes or `(bstr){0}` with no bytes. The generator states it
-for a function that returns such a literal, or what a callee that may
-returned (`src/equiv/nullbstr.rs`); other `bstr` results keep `IsBstr`,
-whose view their callers need.
+for a function that returns such a literal, itself or as the result of a
+callee that may (`src/equiv/nullbstr.rs`); other `bstr` results keep
+`IsBstr`, whose view their callers need.
 
 `nullBstr_mk` is the literal as the C side leaves it: a NULL `start`, then
 8 zero bytes (`Mem.zero` on `len`). `IsBstrOrNull.frame` carries the

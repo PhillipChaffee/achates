@@ -43,8 +43,8 @@ pub(crate) fn admit_null(st: &mut Statement, c: &Def, c_defs: &BTreeMap<String, 
 }
 
 /// Whether `c` may return a `bstr` whose `start` is NULL: it returns a
-/// compound literal (`clN`) whose `start` it set to NULL, or what a call
-/// of a function that may returned.
+/// compound literal (`clN`) whose `start` it set to NULL, or the result of
+/// a call of a function that may.
 pub(crate) fn may_return_null(c: &Def, c_defs: &BTreeMap<String, Def>) -> bool {
     may_null(c, c_defs, &mut BTreeSet::new())
 }

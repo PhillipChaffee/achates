@@ -19,8 +19,8 @@ test, so that the two sides' tests of the byte are one):
   is the port's test of the two bytes (`sext_cI8_eq`).
 
 Its closer (`struct_close`): the port's `pos + 1` overflows on no path,
-since the string and its NUL are fewer than 2^64 bytes (`overflow_le`),
-and is `pos + 1` where it does not (`add_one_toNat`).
+since the string and its NUL are at most `Usize.max` bytes
+(`overflow_le`), and is `pos + 1` where it does not (`add_one_toNat`).
 -/
 open Achates
 namespace Equiv.Cursor
