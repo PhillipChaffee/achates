@@ -502,13 +502,9 @@ fn check_alloc(
 /// order, the next parameter of its type that the C side may write
 /// through; or why they cannot be told apart.
 fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String> {
-    // A struct may come back through a `const` pointer too, when the
-    // writable parameters do not account for all the port gives back: the
-    // port then hands back the value it borrowed, which the C side may not
-    // write.
-    let can = |p: &Param<'_>, ty: &str, with_const: bool| {
+    let can = |p: &Param<'_>, ty: &str| {
         (matches!(p.arg, Arg::Struct(_) | Arg::Buffer | Arg::CStr)
-            && (writable(p.ir) || (with_const && matches!(p.arg, Arg::Struct(_))))
+            && writable(p.ir)
             && p.rust == ty)
             || byref::back_type(p) == Some(ty)
             || bstrref::back_type(p) == Some(ty)
@@ -517,16 +513,14 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
     let mut out = Vec::new();
     let mut from = 0;
     for b in backs {
-        let wanted = backs.iter().filter(|x| *x == b).count();
-        let count = |with_const| params.iter().filter(|p| can(p, b, with_const)).count();
-        let with_const = count(false) < wanted;
-        if count(with_const) > wanted {
+        let candidates = params.iter().filter(|p| can(p, b)).count();
+        if candidates > backs.iter().filter(|x| *x == b).count() {
             return Err(format!(
                 "output through a pointer: which `{b}` parameter the port gives back is ambiguous"
             ));
         }
         let k = (from..params.len())
-            .find(|&k| params.get(k).is_some_and(|p| can(p, b, with_const)))
+            .find(|&k| params.get(k).is_some_and(|p| can(p, b)))
             .ok_or_else(|| {
                 format!(
                     "output through a pointer: Rust returns `{b}`, which no parameter gives back"
@@ -871,12 +865,6 @@ fn apartness(params: &[Param<'_>], back: &[usize]) -> Result<Vec<(String, String
             let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
                 _ if let Some(f) = bstrref::apart(gp, o) => f,
                 _ if let Some(f) = tabuf::apart(gp, o) => f,
-                // Two structs: each one's bytes are apart from the other
-                // and from all its members point to.
-                (Arg::Struct(x), Arg::Struct(y), _, _) => format!(
-                    "{} m {a} v_{a} {b} {} ∧ {} m {b} v_{b} {a} {}",
-                    x.apart, y.size, y.apart, x.size
-                ),
                 (Arg::Struct(s), _, _, Some(len)) => format!("{} m {a} v_{a} {b} {len}", s.apart),
                 (_, Arg::Struct(s), Some(len), _) => format!("{} m {b} v_{b} {a} {len}", s.apart),
                 (_, _, Some(la), Some(lb)) => format!("Equiv.ApartAt {a} {la} {b} {lb}"),
@@ -952,15 +940,9 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
         let (name, yk) = (p.name, proj(at(offset + j), n));
         match p.arg {
             Arg::Struct(s) => {
-                // The C side may not write through a `const` pointer: its
-                // bytes are outside the frame, and still relate after.
-                if writable(p.ir) {
-                    regions.push(format!("({name}, {})", s.size));
-                    backs.push("struct");
-                } else {
-                    backs.push("const struct");
-                }
+                regions.push(format!("({name}, {})", s.size));
                 after.push(format!("{} m' {name} {yk}", s.rel));
+                backs.push("struct");
             }
             Arg::Buffer => {
                 regions.push(format!("({name}, s_{name}.length)"));

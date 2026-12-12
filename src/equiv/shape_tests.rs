@@ -186,52 +186,6 @@ fn a_struct_pointer_read_and_given_back() {
 }
 
 #[test]
-fn a_const_struct_the_port_gives_back() {
-    let c = def(
-        "C.f",
-        &[("fuel", "Nat"), ("p", "Ptr"), ("q", "Ptr")],
-        "M I32",
-    );
-    let proto = Proto {
-        params: vec!["ptr<struct s>".into(), "ptr<const struct s>".into()],
-        ret: "int:i32".into(),
-    };
-    let both = def(
-        "R.f",
-        &[("p", "m.S"), ("q", "m.S")],
-        "Result (Std.I32 × m.S × m.S)",
-    );
-    let st = statement("t", &c, &proto, &both, None, false, &structs()).unwrap();
-    // The C side may write `p` only; `q` relates afterwards as well.
-    assert!(
-        st.text.contains(
-            "Equiv.UnchangedIn m m' [(p, 24)] ∧ y.1 = (Equiv.i32 r) ∧ \
-             Equiv.KGen.Rel_s m' p y.2.1 ∧ Equiv.KGen.Rel_s m' q y.2.2"
-        ),
-        "{}",
-        st.text
-    );
-    assert!(
-        st.text.contains(
-            "(h_p_q : Equiv.KGen.Apart_s m p v_p q 24 ∧ Equiv.KGen.Apart_s m q v_q p 24)"
-        )
-    );
-    assert_eq!(
-        st.shape,
-        "struct pointer arguments, scalar result, struct given back, const struct given back"
-    );
-    // Read only, the second struct is apart from the first all the same.
-    let read = def(
-        "R.f",
-        &[("p", "m.S"), ("q", "m.S")],
-        "Result (Std.I32 × m.S)",
-    );
-    let st = statement("t", &c, &proto, &read, None, false, &structs()).unwrap();
-    assert!(st.text.contains("Equiv.UnchangedIn m m' [(p, 24)]"));
-    assert!(st.text.contains("(h_p_q : Equiv.KGen.Apart_s m p v_p q 24"));
-}
-
-#[test]
 fn a_function_of_the_outside_world_holds_for_every_world() {
     let c = def(
         "C.seek",
