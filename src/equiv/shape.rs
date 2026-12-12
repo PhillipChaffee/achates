@@ -10,6 +10,8 @@ use crate::equiv::world::{calls_with, head_binders, host_params};
 
 #[path = "byref.rs"]
 mod byref;
+#[path = "bstrref.rs"]
+mod bstrref;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +44,12 @@ enum Arg<'a> {
     /// A pointer to an integer of this Achates type, which the C side may
     /// read and write; Rust takes the integer and gives it back.
     ScalarRef(&'static str),
+    /// A pointer to a `struct bstr` the C side may read and write; Rust
+    /// takes the slice and gives it back (`bstrref`).
+    BstrRef,
+    /// A pointer to a `struct bstr` the C side only writes; Rust takes
+    /// nothing for it and returns the slice (`bstrref`).
+    BstrOut,
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -96,6 +104,11 @@ pub(crate) enum Passed {
     Buffer,
     Struct,
     Parent,
+    /// A `struct bstr` through a pointer the port gives back
+    /// (`Equiv.BstrIn`).
+    BstrRef,
+    /// A `struct bstr` the C side only writes (`Equiv.BstrSlot`).
+    BstrOut,
 }
 
 /// How the result corresponds.
@@ -152,6 +165,13 @@ impl Statement {
     pub(crate) fn struct_tier(&self) -> bool {
         self.passed.iter().any(|(_, k)| *k == Passed::Struct)
     }
+
+    /// Some argument is a `struct bstr` through a pointer (`bstrref`).
+    pub(crate) fn bstr_slots(&self) -> bool {
+        self.passed
+            .iter()
+            .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut))
+    }
 }
 
 /// The C prototype as the front end reads it, for what the Lean types do
@@ -186,7 +206,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
     if let Some(conv) = int_conv(c_lean, rust) {
         return Ok(Arg::Scalar(conv));
     }
-    if let Some(a) = byref::arg(c_lean, ir, rust) {
+    if let Some(a) = byref::arg(c_lean, ir, rust).or_else(|| bstrref::arg(c_lean, ir, rust)) {
         return Ok(a);
     }
     if let (Some(tag), "Ptr") = (pointee_tag(ir), c_lean)
@@ -323,7 +343,10 @@ fn signature<'a>(
     let is_parent = |n: &str| PARENTS.contains(&n);
     let parents = c_params.iter().filter(|((n, _), _)| is_parent(n)).count();
     let (host, r_params) = host_params(rust);
-    if c_params.len() != r_params.len() + parents {
+    let irs: Vec<&str> = c_params.iter().map(|(_, ir)| ir.as_str()).collect();
+    let extra = c_params.len().saturating_sub(r_params.len() + parents);
+    let outs = bstrref::outputs(&irs, extra).unwrap_or_default();
+    if c_params.len() != r_params.len() + parents + outs.len() {
         return Err(format!(
             "parameter lists differ: C has {}, Rust has {}",
             c_params.len() - parents,
@@ -333,14 +356,19 @@ fn signature<'a>(
     let module = rust.name.rsplit('.').nth(1).unwrap_or_default();
     let mut params = Vec::new();
     let mut r_iter = r_params.iter();
-    for ((n, ct), ir) in &c_params {
-        if is_parent(n) {
+    for (k, ((n, ct), ir)) in c_params.iter().enumerate() {
+        // An output the C side only writes, or a parent: no Rust parameter.
+        let fixed = outs
+            .contains(&k)
+            .then_some(Arg::BstrOut)
+            .or_else(|| is_parent(n).then_some(Arg::Parent));
+        if let Some(arg) = fixed {
             params.push(Param {
                 name: n,
                 lean: ct,
                 ir,
                 rust: "",
-                arg: Arg::Parent,
+                arg,
                 backend: None,
             });
             continue;
@@ -388,6 +416,8 @@ fn signature<'a>(
     };
     let back = given_back(&params, backs)?;
     byref::check_given_back(&params, &back)?;
+    bstrref::check_given_back(&params, &back)?;
+    bstrref::check_outputs(&c.body, &params)?;
     if parents > 0 && (!back.is_empty() || host.is_some()) {
         return Err(
             "allocation: the C side also writes through a pointer or uses the outside world, \
@@ -414,6 +444,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             && writable(p.ir)
             && p.rust == ty)
             || byref::back_type(p) == Some(ty)
+            || bstrref::back_type(p) == Some(ty)
     };
     let mut out = Vec::new();
     let mut from = 0;
@@ -544,6 +575,8 @@ pub(crate) fn statement(
                     Arg::Buffer => Passed::Buffer,
                     Arg::Struct(_) | Arg::ScalarRef(_) => Passed::Struct,
                     Arg::Parent => Passed::Parent,
+                    Arg::BstrRef => Passed::BstrRef,
+                    Arg::BstrOut => Passed::BstrOut,
                 };
                 (p.name.to_owned(), how)
             })
@@ -622,6 +655,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
             )),
         ),
         Arg::ScalarRef(ty) => byref::param_text(p, ty),
+        Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
     }
 }
 
@@ -733,6 +767,7 @@ fn apartness(params: &[Param<'_>], back: &[usize]) -> Result<Vec<(String, String
             }
             let (a, b) = (gp.name, o.name);
             let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
+                _ if let Some(f) = bstrref::apart(gp, o) => f,
                 (Arg::Struct(s), _, _, Some(len)) => format!("{} m {a} v_{a} {b} {len}", s.apart),
                 (_, Arg::Struct(s), Some(len), _) => format!("{} m {b} v_{b} {a} {len}", s.apart),
                 (_, _, Some(la), Some(lb)) => format!("Equiv.ApartAt {a} {la} {b} {lb}"),
@@ -815,6 +850,12 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
                 regions.push(region);
                 after.push(held);
                 backs.push("integer");
+            }
+            Arg::BstrRef | Arg::BstrOut => {
+                let (region, held) = bstrref::back_text(p, &yk);
+                regions.push(region);
+                after.push(held);
+                backs.push("bstr");
             }
             _ => {
                 regions.push(format!("({name}, s_{name}.length + 1)"));

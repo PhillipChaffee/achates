@@ -37,6 +37,11 @@ const HOST_MODULE: (&str, &str) = ("Equiv.Host", "Equiv/Host.lean");
 /// side does so import it.
 const LOCALS_MODULE: (&str, &str) = ("Equiv.Locals", "Equiv/Locals.lean");
 
+/// The module of the steps for a `struct bstr` through a pointer, and its
+/// file. Only the theorems that take one, or call a function that does,
+/// import it.
+const SLOT_MODULE: (&str, &str) = ("Equiv.BstrRef", "Equiv/BstrRef.lean");
+
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
     c: BTreeSet<String>,
@@ -482,8 +487,12 @@ impl Sides {
             }
             (t, _) => t,
         };
-        // Everything the callee reaches stays folded in the caller.
-        calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)
+        // Everything the callee reaches stays folded in the caller, which
+        // imports the steps the callee's script uses.
+        let mut s = calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)?;
+        s.imports
+            .extend(goal.imports.into_iter().filter(|i| i == SLOT_MODULE.0));
+        Some(s)
     }
 
     /// The theorems of the functions `c_def` calls that have one.
@@ -856,6 +865,8 @@ impl Sides {
         let plain = linked.binders.is_empty() && linked.emitted.is_empty();
         let scripted = if with_struct {
             None
+        } else if plain && st.bstr_slots() {
+            self.steps_script(c_def, rust, &st.passed, row, &mut reach)
         } else if plain {
             self.loop_script(c_def, rust, &st.passed, row, &mut reach)
         } else {
@@ -873,6 +884,13 @@ impl Sides {
             }
             None => (None, BTreeSet::new(), sources),
         };
+        if st.bstr_slots() {
+            let (module, file) = SLOT_MODULE;
+            let text = crate::fsx::read_to_string(&self.project.lake_dir.join(file))
+                .unwrap_or_default();
+            imports.insert(module.to_owned());
+            sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);

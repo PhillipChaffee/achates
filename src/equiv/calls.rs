@@ -265,7 +265,12 @@ pub(crate) fn chain(
             Passed::CStr => {
                 let _ = writeln!(s, "cstr_cases h_{n}");
             }
-            Passed::Scalar | Passed::Struct | Passed::Buffer | Passed::Parent => {}
+            Passed::Scalar
+            | Passed::Struct
+            | Passed::Buffer
+            | Passed::Parent
+            | Passed::BstrRef
+            | Passed::BstrOut => {}
         }
     }
     s.push_str("ev_run [UNFOLD] 0\nloop_run");
@@ -358,10 +363,25 @@ fn run(
             Passed::CStr => {
                 let _ = writeln!(s, "cstr_cases h_{n}");
             }
+            Passed::BstrRef => {
+                let _ = writeln!(s, "bstr_in_cases h_{n}");
+            }
+            Passed::BstrOut => {
+                let _ = writeln!(s, "slot_cases h_{n}");
+            }
             Passed::Scalar | Passed::Struct | Passed::Buffer | Passed::Parent => {}
         }
     }
-    s.push_str("ev_run [UNFOLD] 0\ncalls_run");
+    if passed
+        .iter()
+        .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut))
+    {
+        // A `bstr` through a pointer (`Equiv/BstrRef.lean`): its run and
+        // its leaves.
+        s.push_str("other_facts\nev_run [UNFOLD] 0\nslot_run\nall_goals first | slot_leaf | loop_leaf");
+    } else {
+        s.push_str("ev_run [UNFOLD] 0\ncalls_run");
+    }
     s
 }
 
@@ -440,9 +460,14 @@ pub(crate) fn steps(
     if stepped(c, summaries, c_defs)?.is_empty() {
         return Err("the function calls no function".to_owned());
     }
-    if !summaries
+    // A `bstr` through a pointer has no other template.
+    let slots = passed
         .iter()
-        .any(|h| h.tactic.starts_with("equiv_tier2m "))
+        .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut));
+    if !slots
+        && !summaries
+            .iter()
+            .any(|h| h.tactic.starts_with("equiv_tier2m "))
     {
         return Err("no callee takes the tier with branches merged".to_owned());
     }
