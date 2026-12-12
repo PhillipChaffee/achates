@@ -779,7 +779,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -2372,7 +2372,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "add_indent",
@@ -2406,13 +2406,13 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_append",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_append",
-    "status": "no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
+    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2992,7 +2992,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "equal_mpv_node",
@@ -3022,7 +3022,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals0",
@@ -4262,7 +4262,7 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_parse_escape",
