@@ -13,6 +13,8 @@ import Equiv.Proved.bstr_strip_linebreaks
 import Equiv.Proved.bstr_eatstart
 import Equiv.Proved.bstr_eatend
 import Equiv.Proved.bstr_parse_utf8_code_length
+import Equiv.Proved.bstr_decode_partial_utf8
+import Equiv.Proved.bstr_decode_utf8
 import Equiv.Proved.bstr_case_startswith
 import Equiv.Proved.bstr_case_endswith
 import Equiv.Proved.h_to_i

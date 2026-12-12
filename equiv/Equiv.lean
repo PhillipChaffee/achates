@@ -28,3 +28,4 @@ import Equiv.Global
 import Equiv.CStrBack
 import Equiv.Ring
 import Equiv.Rebuffer
+import Equiv.SlotLoop

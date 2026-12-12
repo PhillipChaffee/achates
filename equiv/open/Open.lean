@@ -164,41 +164,6 @@ theorem bstrtoll (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slic
   all_goals first | slot_leaf | loop_leaf
   contract_fuel
 
-/- First error of tier 3:
-maximum recursion depth has been reached
-use `set_option maxRecDepth <num>` to increase limit
-use `set_option diagnostics true` to get diagnostic information
--/
-set_option maxHeartbeats 1000000 in
-/-- `Misc.Misc.Bstr_c.bstr_decode_partial_utf8` and `rmpv_misc.bstr.bstr_decode_partial_utf8`. Shape: bstr pointer arguments, scalar result, bstr given back. -/
-theorem bstr_decode_partial_utf8 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' s y.2)
-      (fun fuel => Misc.Misc.Bstr_c.bstr_decode_partial_utf8 fuel s) m
-      (rmpv_misc.bstr.bstr_decode_partial_utf8 s_s) := by
-  equiv_tier3 [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.common.mp_log2]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  case isTrue.isTrue.isTrue
-  m : Achates.Mem
-  s : Achates.Agg
-  s_s : Aeneas.Std.Slice Aeneas.Std.U8
-  out_next : Achates.Ptr
-  h_out_next : BstrSlot m out_next
-  h_out_next_s : OtherView out_next s
-  left✝² : s.bytes.size = 16
-  left✝¹ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)
-  h_len : (↑s_s).length < 18446744073709551616
-  x✝¹ : ℕ
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_c.bstr_decode_utf8` and `rmpv_misc.bstr.bstr_decode_utf8`. Shape: bstr and bstr output arguments, scalar result, bstr given back. -/
-theorem bstr_decode_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (out_next : Achates.Ptr) (h_out_next : Equiv.BstrSlot m out_next) (h_out_next_s : Equiv.OtherView out_next s) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_next, 16)] ∧ y.1 = (Equiv.i32 r) ∧ (0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2) ∧ (Achates.SInt.toInt r < 0 → Equiv.Unchanged m m' ∧ y.2 = s_s))
-      (fun fuel => Misc.Misc.Bstr_c.bstr_decode_utf8 fuel s out_next) m
-      (rmpv_misc.bstr.bstr_decode_utf8 s_s) := by
-  equiv_tier2 [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.common.mp_log2]
-
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
   m : Achates.Mem

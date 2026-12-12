@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 62 of 81 generated theorems proved, two of them at the
+State: `misc/` 64 of 81 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -12,13 +12,18 @@ written in place and given back ("Status after the tables round"), and
 `bstr_eatend`, which writes the `len` of a `bstr` through a pointer
 alone ("Status after the views round"), `eat_ws` and
 `json_skip_whitespace`, loops that move a cursor, and `mp_basename`, a
-`char *` into its C string argument ("Status now"). Each open one has
-its blocker in the report: in the tables "Open, and why" of "Status
-now", "Status after the views round", "Status after the tables round",
-"Status after the trees round", "Status after the pointers round" and
-"Status after the chain round", for the 7 the bstr-pointer round added,
-in the text of the last, and for the 4 with a talloc buffer that grows,
-in "Allocation and growth". A `bstr` result the C
+`char *` into its C string argument ("Status after the C strings
+round"), and `bstr_decode_partial_utf8`, a loop that moves a `bstr`
+through a pointer and returns from inside it, with `bstr_decode_utf8`,
+which takes it as a step on its local copy of a `bstr` and copies the
+copy back ("Status now"). Each open one has its blocker in the report:
+in the tables "Open, and why" of "Status now", "Status after the C
+strings round", "Status after the views round", "Status after the
+tables round", "Status after the trees round", "Status after the
+pointers round" and "Status after the chain round", for the 7 the
+bstr-pointer round added, in the text of the last, and for the 4 with
+a talloc buffer that grows, in "Allocation and growth". A `bstr`
+result the C
 side may build as `(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
 `mp_icy_new`, a struct allocated under a parent and returned by value,
@@ -28,8 +33,9 @@ and the `get_size` of the two backends that wrap another stream
 chain of wrapping streams (the `chain` tier), and `stream_file.c`'s
 `get_size` (a local handed to `fstat`). A call that may give the
 stream a new buffer is stated with `Rebuffered`, and the buffer is
-related as a ring (`RingField`; report, "Status after the ring round"). With that, the
-statements of `stream_resize_buffer`, `stream_drop_buffers` and
+related as a ring (`RingField`; report, "Status after the ring
+round"). With that, the statements of `stream_resize_buffer`,
+`stream_drop_buffers` and
 `stream_rebase_position` hold on every case `ring_frame_check.c` runs,
 but the struct tier does not close them yet. 19 of the 37 open
 ones are still false as stated: the backends' `fill_buffer` and the
@@ -317,6 +323,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     step's subproof), and `call_step` takes no callee with a loop.
     Its `rfl` unfolds the loop until the budget is spent (317 s in the
     search). A test for a loop before the `rfl` would fail at once.
+    Both live in `Equiv/LoopTactic.lean`, which every theorem imports,
+    so either change makes the search try both selections again.
+    `call_step` is an `elab`, so a module that only some theorems
+    import cannot change it; `ev_run` is a `macro_rules` and can be
+    extended there, with a store step of its own.
     Then the fact that `bstrrchr`'s result is below its argument's
     length (the port's count-down `memrchr_loop`, as `below` does for
     count-up searches), the C side's `ext.start - 1` and pointer
@@ -324,7 +335,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `mp_get_ext`, `mp_strip_ext`: `split_ext` as a step, with its
     hypothesis taken from their own.
 - A pointer into the C string argument, and a loop that moves a cursor
-  (report, "Status now"): `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,
+  (report, "Status after the C strings round"):
+  `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,
   `ctail_of_tail`, `bstr_start`) and `src/equiv/cstr_views.rs` (the
   statement, and the callee theorems that get `StartsAt` and `Tail`);
   `Equiv/CursorLoop.lean` (`Cursor.At`, `cursor_loop`) and
@@ -352,11 +364,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `bstr_decode_utf8` has a statement for an output written only where
   the result is not negative (`src/equiv/bstrref.rs`). Next, in the
   order it pays:
-  - `bstr_decode_partial_utf8`: a loop template for a `bstr` through a
-    pointer (the C side advances it and returns from inside the loop;
-    the port's loop in `decode_utf8_sequence_loop` keeps an offset and a
-    `truncated` flag). Its theorem is the step `bstr_decode_utf8` needs,
-    and that one is the step of `bstr_validate_utf8`'s first loop.
+  - `bstr_validate_utf8`: its step `bstr_decode_utf8(s, &s)` has a
+    theorem now (the slot loop, report "Status now"). It needs a loop
+    template whose state is its local `s` in memory, which the step
+    writes through `&s`, and which runs a second loop (over the bytes
+    after a cut) on its way out.
   - `stream/`'s `mp_url_unescape_inplace`: a loop template for a C
     string rewritten in place (`o` writes behind `i`, which reads). The
     store into the caller's string, the port's `Slice.update` and the
