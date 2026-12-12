@@ -2,7 +2,9 @@
    of the memory, against what the theorems of equiv/stream claim of the C
    side since the ring round (equiv/Equiv/Ring.lean):
 
-   R1  the ring is as long as `buffer_mask + 1`, a power of 2 (`RingAt`);
+   R1  the ring is as long as `buffer_mask + 1`, a power of 2, and at most
+       512 MiB (`STREAM_MAX_BUFFER_SIZE`) whatever the call is asked for
+       (`RingAt`);
    R2  every byte of the ring before `buf_end` (in the ring's own order:
        bytes 0 .. min(buf_end, length) - 1) was written, so the C model
        holds it defined (`RingAt`'s `Region` of `s.take buf_end`);
@@ -47,8 +49,9 @@
      peek: 2636 calls
      seek: 2384 calls
      read_more: 2645 calls
-     new rings whose bytes past buf_end were left unwritten: 8972
-     all claims hold over 20040 calls
+     a ring asked for 600 MiB: 536870912 bytes
+     new rings whose bytes past buf_end were left unwritten: 8973
+     all claims hold over 20042 calls
    and exits 0. Each planted bug below, built with -DPARTS='"<file>"',
    makes it stop at the first call that breaks a claim, print what broke,
    and exit 1:
@@ -64,7 +67,12 @@
          FAIL resize: ring byte for source byte 11859758               (M1)
      sed 's/ta_free(s->buffer);/ta_free(s->buffer); ta_free(s->path); s->path = NULL;/' \
        stream_parts.inc > planted_free.inc
-         FAIL create: a block of 5 bytes was freed                     (R4) */
+         FAIL create: a block of 5 bytes was freed                     (R4)
+     sed 's/new = MPMIN(new, STREAM_MAX_BUFFER_SIZE);/;/' \
+       stream_parts.inc > planted_max.inc
+         FAIL bound: ring of 1073741824 bytes, longer than 512 MiB     (R1)
+   A block of 64 MiB or more is not poisoned: only the ring of the last
+   call is one, and no byte of it is read, so it costs no memory. */
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -77,10 +85,11 @@
 static void *blocks[MAX_BLOCKS];
 static int nblocks;
 
+#define BIG ((size_t)64 << 20)
 static void *poisoned_malloc(size_t n) {
     unsigned char *p = malloc(n);
     if (!p || nblocks == MAX_BLOCKS) abort();
-    memset(p, POISON, n);
+    if (n < BIG) memset(p, POISON, n);
     blocks[nblocks++] = p;
     return p;
 }
@@ -222,6 +231,7 @@ static void check(const char *what, struct stream *s) {
     struct ta_header *h = get_header(ring);
     CHECK(len == (size_t)s->buffer_mask + 1, "ring of %zu bytes, mask %u", len, s->buffer_mask); /* R1 */
     CHECK(len && (len & (len - 1)) == 0, "ring of %zu bytes, not a power of 2", len);
+    CHECK(len <= STREAM_MAX_BUFFER_SIZE, "ring of %zu bytes, longer than 512 MiB", len);
     size_t upto = s->buf_end < len ? s->buf_end : len;
     for (size_t i = 0; i < upto; i++)                                     /* R2 */
         CHECK(ring[i] != POISON, "ring byte %zu of %zu before buf_end %u unwritten", i, len,
@@ -315,6 +325,16 @@ int main(void) {
         ta_free(s);
     }
     for (int i = 0; i < 8; i++) printf("%s: %d calls\n", names[i], counts[i]);
+    /* The bound: asked for more than 512 MiB, the ring is 512 MiB. */
+    if (!fails) {
+        struct stream *s = make(16);
+        const char *what = "bound";
+        take_snapshot(s);
+        stream_resize_buffer(s, 0, 600 << 20);
+        check(what, s);
+        printf("a ring asked for 600 MiB: %zu bytes\n", ta_get_size(s->buffer));
+        ta_free(s);
+    }
     printf("new rings whose bytes past buf_end were left unwritten: %d\n", tails_unwritten);
     if (fails) {
         printf("%d claims failed\n", fails);
