@@ -66,18 +66,17 @@ proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 2
-proved at alloc: 2
+proved at alloc: 3
 proved at chain: 0
-outcomes from the cache, not run again: 79
-tries this run: 2 (2 theorems with one, 0 with two)
+outcomes from the cache, not run again: 81
+tries this run: 0 (0 theorems with one, 0 with two)
 open:   2  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
-open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`
+open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`; over tables: a loop over static tables takes only `bstr` arguments
 open:   1  budget: out of heartbeats at the top tier for its shape
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 open:   3  loop: the script with the template's invariant does not close the theorem
 open:   1  memory: static tables against Aeneas constants
-open:   1  the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown
 open:   2  tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown
 open:   1  tier 2's script does not apply: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
 
@@ -102,13 +101,13 @@ bstr_eatend -> rmpv_misc.bstr.bstr_eatend: generated, proved at loop, 1 try (loo
 bstr_lower -> rmpv_misc.bstr.bstr_lower: no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
 bstr_sscanf -> -: not matched: no `rmpv_misc.bstr.bstr_sscanf` in the Aeneas output
 bstr_parse_utf8_code_length -> rmpv_misc.bstr.bstr_parse_utf8_code_length: generated, proved at enum, 1 try (enum), cached
-bstr_decode_partial_utf8 -> rmpv_misc.bstr.bstr_decode_partial_utf8: generated, proved at loop, 1 try (loop)
-bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: generated, proved at loop, 1 try (loop)
+bstr_decode_partial_utf8 -> rmpv_misc.bstr.bstr_decode_partial_utf8: generated, proved at loop, 1 try (loop), cached
+bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: generated, proved at loop, 1 try (loop), cached
 bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths, and returns before the store on others
 bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: no template yet: result `struct bstr` ↔ `Option (alloc.vec.Vec Std.U8)`
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
-bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, open after 1 try (alloc), cached: the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown
+bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
 bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: no template yet: parameter lists differ: C has 2, Rust has 3
 bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`
 bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
@@ -176,7 +175,7 @@ read_str -> rmpv_misc.json.read_str: no template yet: a tagged tree argument (`R
 read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
 json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
 write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf
-add_indent -> rmpv_misc.json.add_indent: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`
+add_indent -> rmpv_misc.json.add_indent: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`; over tables: a loop over static tables takes only `bstr` arguments
 json_append -> rmpv_misc.json.json_append: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 json_append_str -> rmpv_misc.json.json_append_str: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
 json_write -> rmpv_misc.json.json_write: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`

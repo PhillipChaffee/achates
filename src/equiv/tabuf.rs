@@ -64,8 +64,8 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
         "talloc buffer",
         Some(format!(
             "`{n}` (`{ir}`) points to a `struct bstr` the C side may read and write, in another block than its \
-             `start` `q_{n}`, which is NULL with no bytes or the start of a live talloc allocation holding the \
-             bytes of `v_{n}` first; its `len` is their number"
+             `start` `q_{n}`, which is NULL with no bytes or the start of a live talloc allocation the C side \
+             may write, holding the bytes of `v_{n}` first; its `len` is their number"
         )),
     )
 }
