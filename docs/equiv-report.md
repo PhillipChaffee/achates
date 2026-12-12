@@ -22,7 +22,128 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 59 of 80 proved
+## Status now: 62 of 81 proved
+
+This round gave the loop tier a template for a loop that moves a cursor
+forward, and stated a `char *` result that points into the one C string
+argument. `json.c`'s `eat_ws` and `json_skip_whitespace` and
+`path_utils.c`'s `mp_basename` are proved, at the loop tier. `misc/` is
+at 62 of 81 (59 of 80 after the ring round; `mp_basename` was not
+generated before). `stream/` is unchanged (38 of 75). No theorem proved
+before is lost. The new proofs have Lean's three axioms only:
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `misc/` `eat_ws` | loop | 178,267 of 3M | 17 | 235 MB |
+| `misc/` `json_skip_whitespace` | loop | 178,267 of 3M | 17 | 235 MB |
+| `misc/` `mp_basename` | loop | 685,896 of 3M | 58 | 740 MB |
+
+The heartbeats and seconds are the search's, for the whole file: for
+`mp_basename` its four callees' theorems come first. The peak memory is
+Lean's anonymous memory (`RssAnon`, what the 3 GB limit watches),
+sampled each second while the proof module is built alone (19, 19 and
+45 s).
+
+* **A loop that moves a cursor** (`Equiv/CursorLoop.lean`,
+  `src/equiv/sides/cursor_loop.rs`). `eat_ws` takes a `char **` and
+  moves it past spaces, tabs and line ends. The port takes the string
+  and a position, and returns the new position from a loop of its own
+  (`eat_ws_loop`). The struct tier read the cursor's members and stopped
+  there. The template's invariant, `Cursor.At m m' src b o s pos`, says
+  four things. Only the cursor's 8 bytes changed since the loop began.
+  They hold the pointer `pos` bytes into the string. The string is still
+  there. `pos` is at most its length. Each pass reads the byte at the
+  cursor on both sides. Where the loop goes on, the C side stores the
+  cursor one byte on and the port adds one (`At.next`). The measure is
+  the bytes left after `pos`. At the exit, the C cursor points `pos`
+  bytes into the string, which is what the theorem says. The generator
+  takes the template where the statement has one cursor, the C code it
+  reaches has one loop and no recursion, the port returns a `usize`, and
+  the port's code has one recursive function of a slice and a position.
+  `json_skip_whitespace` only calls `eat_ws`, and proves with both C
+  functions unfolded. `predict` starts such a theorem at the loop tier,
+  not the struct tier.
+* **A `char *` into the C string argument** (`Equiv/CStrViews.lean`,
+  `src/equiv/cstr_views.rs`). `mp_basename` returns
+  `mp_basename_bstr(bstr0(path)).start`, and the port returns a slice.
+  The relation is `CTail path s_path r y`. If `s_path` is shorter than
+  2^31 bytes, `r` points `k` bytes after `path`, in its block, and `y` is
+  the string's content (its bytes before the first NUL) without its
+  first `k` bytes. The generator states it for a `char *` result against
+  a slice where exactly one argument is a C string. In such a file,
+  `bstr0`'s theorem also says that its view starts at the pointer
+  (`StartsAt`), and `mp_basename_bstr`'s says where its view lies
+  (`Tail`, from the views round). At the leaf, `ctail_of_tail` composes
+  the two, with the port's `bstr0` taking the bytes before the first NUL
+  (`bstr0_cnt`). `bstr_start` steps the C side's read of the start of a
+  `bstr` a callee returned. A caller whose callee's script uses the
+  module imports it (`mp_dirname`). The module does not import
+  `Equiv/CStrBack.lean`. That module's steps take part in every run of a
+  file that imports it, and they break `bstrrchr`'s, so the one lemma
+  needed from it is stated again (`strlen_cnt`).
+* **For 2^31 bytes or more, `CTail` says nothing.** There C's `int`
+  positions wrap. `docs/research/views-check/dirname_big.c` (mpv's
+  functions, copied) builds C strings of up to 2^32 bytes from one 1 MiB
+  block mapped again and again. For 2^31 + 5 bytes, C's `mp_basename`
+  points 2 bytes in, and the string from there has 2147483651 bytes. The
+  port's slice has 8. For 100 and for 2^31 - 1 bytes the two agree. For
+  2^31 and for 2^32 + 3 they differ.
+* **The `short` rule for a C string** (`src/equiv/short.rs`).
+  `mp_dirname` returns `{path, mp_basename(path) - path}`. Its theorem
+  now assumes that `s_path` is shorter than 2^31 bytes (`h_path_short`),
+  in the same words as `split_ext`'s. Without it the theorem is false. For
+  2^31 + 5 bytes, C's length is 2 and the port's 2147483645
+  (`dirname_big.c`). The rule adds it for a C string argument from which
+  a function measures a pointer a callee returned.
+* **The port stays as it is.** C measures a view from the start of its
+  argument: `split_ext`'s `ext.start - 1 - path.start`, `mp_dirname`'s
+  `mp_basename(path) - path`, and `mp_basename`'s pointer itself. The
+  port measures from the end: `path.len() - ext.len() - 1`,
+  `path.len() - mp_basename(path).len()`, and a slice. The two agree
+  where the view is an end of the argument. C's views are ends only
+  where C's `int` positions are exact, below 2^31 bytes. Above that, gcc
+  wraps `(int)len`, which C leaves to the implementation (it is not
+  undefined), and C takes views that are not ends (`split_ext_big.c`,
+  `dirname_big.c`). To compute what C computes, the port needs each
+  view's position in its argument. A slice does not carry it. Safe Rust
+  can get it only from addresses (`as_ptr() as usize`), which Aeneas
+  does not translate. So `bstr_splice` and `mp_basename_bstr` would have
+  to return their positions too, and every caller would change with
+  them. Their theorems, proved now, would change as well, and C has no
+  function that the new ones pair with call by call. That cost buys
+  agreement on strings of 2 GiB or more. The port keeps the difference,
+  the theorems keep `h_path_short` in plain words, and the difference is
+  recorded here as a real one between mpv and the port.
+* **`strncmp` needs no contract.** `match_proto` calls `strncmp`, which
+  the C model has as part of libc (`lean/Achates/Libc.lean`): the
+  emitter writes `Libc.strncmp`, not a call to the outside world. Its
+  result, the difference of the first bytes that differ, is the
+  emitter's assumption `cmp-byte-difference`, which
+  `docs/check-report.md` confirms for glibc. Contracts and their
+  checkers are for callees of the outside world (`Ext`), such as
+  `strncasecmp`. What `match_proto` needs is a lemma, `Tree.lean`'s
+  `strcmp_eq` for `n` bytes: the model's `strncmp` on two C strings
+  against the port's `clib::strncmp` on their slices.
+
+**Open, and why.** The targets of this round that are still open:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `misc/` `mp_dirname` | The loop tier's run stops at its first call (731,370 heartbeats with its callees' theorems, 66 s). The port calls `bstr0(path)` and then `mp_basename` on that slice. C calls `mp_basename(path)` directly | No step takes a call the port makes alone. After it, three facts: `mp_basename`'s theorem on the port's slice (`IsCStr` of the content), the pointer difference from `CTail`, and that `k` is at most the content's length. That last one needs `bstrrchr`'s result below its argument's length, a fact of the port's count-down `memrchr_loop`, which `split_ext`'s root needs too. Then the `bstr` the C side builds in its local `ret`. The `"."` branch has its step (`lit_call_step`, with the fact `h_static_0` of the tables round) |
+| `stream/` `match_proto` | Not generated: no template relates a `char *` into the argument, or NULL, to the port's `Option<usize>` | A relation for that result: NULL against `None`, and `url + k`, in `url`'s block, against `Some(k)`. A leaf that builds `url + l + 3` from the port's `l + 3`. The `strncmp` lemma above. Its callees have what they need: `strncasecmp` has a contract, and `bstr0` and `mp_is_url` have theorems in `misc/` |
+
+* **Checked** by the search (`achates equiv --prove`, both selections),
+  by `lake build` of every module, `Equiv.CursorLoop` (3 s, 207 MB)
+  and `Equiv.CStrViews` (3 s, 181 MB) among them, and by the check of
+  the axioms at the end of each new proof module. In `misc/` the search
+  tried only the four theorems above; the other 77 outcomes, and
+  all 75 of `stream/`, came from the cache. Unit tests in
+  `src/equiv/sides/cursor_loop.rs`, `src/equiv/cstr_views.rs`,
+  `src/equiv/short.rs` and `src/equiv/search.rs` check where the
+  template, the relation and the hypothesis are added, and where they
+  are not.
+
+## Status after the ring round: 59 of 80 proved
 
 This round lets a struct theorem's statement say that the C call
 allocates and frees memory. Before it, every struct template claimed
