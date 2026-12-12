@@ -870,15 +870,7 @@ impl Sides {
             row.adjacency,
             &self.structs,
         ) {
-            Err(why) => {
-                return match self.tree_goal(&thm, c_def, r_def, &reached, &mut row, why) {
-                    Ok(goal) => (row, Some(goal)),
-                    Err(why) => {
-                        row.status = format!("no template yet: {why}");
-                        (row, None)
-                    }
-                };
-            }
+            Err(why) => return self.tree_pair(&thm, c_def, r_def, &reached, row, why),
             Ok(st) => st,
         };
         self.require_backends(&mut st, c_def);

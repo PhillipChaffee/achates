@@ -205,9 +205,9 @@ theorem strcmp_eq {m : Mem} {p q : Ptr} {s t : Aeneas.Std.Slice Aeneas.Std.U8}
   obtain ⟨y, hy, hyv⟩ := strncmp_loop_eq s t ((cnt s.val).length + 1) 0#usize
     (by simp) (by simp) (by simp)
   refine ⟨y, hy, ?_⟩
-  obtain ⟨bp, op, -, hpe, -⟩ := id hp
-  obtain ⟨bq, oq, -, hqe, -⟩ := id hq
-  subst hpe hqe
+  obtain ⟨bp, op, -, hp_eq, -⟩ := id hp
+  obtain ⟨bq, oq, -, hq_eq, -⟩ := id hq
+  subst hp_eq hq_eq
   unfold Libc.strcmp
   simp only [StateT.run_bind]
   rw [run_cstr hp (fun _ _ => rfl)]

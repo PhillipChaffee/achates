@@ -175,9 +175,9 @@ theorem @G@.list_@CTOR@ (d f : Nat) (m : Mem) (a b : Ptr) (x y : @L@)
           rw [Equiv.Tree.bv_slt_small _ _ (by omega) hs32 (by omega) (by omega)]; simp [hlt]
         simp only [StateT.run_bind, hna.2, except_bind_ok, SInt.ofInt, hcl, decide_true,
           Bool.true_eq_false, ↓reduceIte]
-        have hsi : (BitVec.ofInt 32 (s.val : Int)).toInt = (s.val : Int) :=
+        have hs_int : (BitVec.ofInt 32 (s.val : Int)).toInt = (s.val : Int) :=
           Equiv.Tree.bv_toInt_small _ (by omega) hs32
-        rw [hsi]
+        rw [hs_int]
 @KEYBLOCK@        obtain ⟨qva, hqva1, hqva2⟩ := hva
         obtain ⟨qvb, hqvb1, hqvb2⟩ := hvb
         rcases hvsa with ⟨-, hnil⟩ | ⟨-, hvela⟩
@@ -350,8 +350,8 @@ theorem @G@.node_step (d : Nat) (hv : @G@.ValueOK (d + 1)) : @G@.NodeOK (d + 1) 
   simp only [StateT.run_bind, hqa1, hqa2, hqb1, hqb2, except_bind_ok]
   rw [@RN@]
   simp only [@G@.format_tag, Aeneas.Std.bind_ok]
-  have ba := @TAG@.bound va
-  have bb := @TAG@.bound vb
+  have tag_a := @TAG@.bound va
+  have tag_b := @TAG@.bound vb
   by_cases ht : @TAG@ va = @TAG@ vb
   · have hc : (UInt.ofInt 32 (@TAG@ va) != UInt.ofInt 32 (@TAG@ vb)) = false := by
       rw [ht]; simp
@@ -363,7 +363,7 @@ theorem @G@.node_step (d : Nat) (hv : @G@.ValueOK (d + 1)) : @G@.NodeOK (d + 1) 
     rw [(@G@.tag_toS va).2] at h
     simp only [StateT.run_bind, hqa1, hqa2, except_bind_ok]
     exact h
-  · have hinj := Equiv.Tree.bv_ofInt_inj _ _ ba.1 ba.2 bb.1 bb.2
+  · have hinj := Equiv.Tree.bv_ofInt_inj _ _ tag_a.1 tag_a.2 tag_b.1 tag_b.2
     have hc : (UInt.ofInt 32 (@TAG@ va) != UInt.ofInt 32 (@TAG@ vb)) = true := by
       simp only [bne_iff_ne, ne_eq]
       intro h; exact ht (hinj.mp (congrArg UInt.bv h))

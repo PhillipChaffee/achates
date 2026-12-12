@@ -178,10 +178,31 @@ impl Sides {
         })
     }
 
+    /// The row and goal of a pair the other templates refused for `why`:
+    /// the goal of a tree comparison when [`Self::tree_goal`] makes one,
+    /// else the row left without a template.
+    pub(super) fn tree_pair(
+        &self,
+        thm: &str,
+        c_def: &Def,
+        r_def: &Def,
+        reached: &Reached,
+        mut row: Row,
+        why: String,
+    ) -> (Row, Option<(Goal, Reach)>) {
+        match self.tree_goal(thm, c_def, r_def, reached, &mut row, why) {
+            Ok(goal) => (row, Some(goal)),
+            Err(why) => {
+                row.status = format!("no template yet: {why}");
+                (row, None)
+            }
+        }
+    }
+
     /// The goal of `c_def` and `r_def` when they are one side of a tree
     /// comparison, or why they have none: `why`, the reason the other
     /// templates gave, unless it is the tree argument.
-    pub(super) fn tree_goal(
+    fn tree_goal(
         &self,
         thm: &str,
         c_def: &Def,

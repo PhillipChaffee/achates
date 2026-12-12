@@ -57,7 +57,9 @@ fn records(json: &str) -> BTreeMap<String, Record> {
 /// The tagged trees recorded in `json`, by tag.
 fn trees(json: &str) -> BTreeMap<String, CTree> {
     let list: Vec<CTree> = serde_json::from_str(json).unwrap();
-    list.into_iter().map(|t| (t.record.tag.clone(), t)).collect()
+    list.into_iter()
+        .map(|t| (t.record.tag.clone(), t))
+        .collect()
 }
 
 /// A selection as committed: its emitted C, the Aeneas output, the C
