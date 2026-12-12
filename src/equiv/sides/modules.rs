@@ -1,0 +1,75 @@
+//! The modules of steps a theorem imports for the shape of its statement:
+//! a `struct bstr` through a pointer (`Equiv/BstrRef.lean`), a cursor into
+//! a C string (`Equiv/Cursor.lean`), a result that may be `(bstr){0}`
+//! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
+//! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
+//! (`Equiv/TaBuf.lean`). Only the theorems of that shape, or whose
+//! callees' scripts use the first three, import them, and their text
+//! enters only those theorems' cache keys.
+
+use std::collections::BTreeSet;
+
+use super::{Sides, sha256, shape};
+use crate::equiv::nullbstr;
+
+/// The module of the steps for a `struct bstr` through a pointer, and its
+/// file.
+const SLOT_MODULE: (&str, &str) = ("Equiv.BstrRef", "Equiv/BstrRef.lean");
+
+/// The module of the steps for a struct the C side allocates and returns,
+/// and its file.
+const ALLOC_STRUCT_MODULE: (&str, &str) = ("Equiv.AllocStruct", "Equiv/AllocStruct.lean");
+
+/// The module of the steps for a `struct bstr` whose talloc buffer the C
+/// side may grow, and its file.
+const TABUF_MODULE: (&str, &str) = ("Equiv.TaBuf", "Equiv/TaBuf.lean");
+
+/// The modules of this kind, which a caller imports where its callees'
+/// scripts do.
+pub(super) const SHAPE_MODULES: [&str; 3] =
+    [SLOT_MODULE.0, shape::cursor::MODULE.0, nullbstr::MODULE.0];
+
+impl Sides {
+    /// The modules the statement `st` needs, imported, and their text, in
+    /// the theorem's sources. For a cursor, the port's read of the string
+    /// stays folded (out of `unfold`) for the step that relates it to the
+    /// C side's.
+    pub(super) fn add_shape_modules(
+        &self,
+        st: &shape::Statement,
+        unfold: &mut Vec<String>,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        if st.bstr_slots() {
+            self.add_module(SLOT_MODULE, imports, sources);
+        }
+        if st.cursor() {
+            unfold.retain(|n| !n.ends_with(shape::cursor::CSTR_AT));
+            self.add_module(shape::cursor::MODULE, imports, sources);
+        }
+        if nullbstr::admits_null(st) {
+            self.add_module(nullbstr::MODULE, imports, sources);
+        }
+        if st.result_struct.is_some() {
+            self.add_module(ALLOC_STRUCT_MODULE, imports, sources);
+        }
+        if st.ta_buffer() {
+            self.add_module(TABUF_MODULE, imports, sources);
+        }
+    }
+
+    /// The module `(module, file)`, imported, and its text, in the
+    /// theorem's sources.
+    fn add_module(
+        &self,
+        (module, file): (&str, &str),
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        let text =
+            crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
+        imports.insert(module.to_owned());
+        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    }
+}

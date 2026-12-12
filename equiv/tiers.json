@@ -1,21 +1,6 @@
 {
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
-    "add_indent": {
-      "key": "cad5d0225fcc48f50146a180bc0b08377ba950a20dff0877d6a33b91253a93bd",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`",
-      "tries": [
-        {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 77,
-          "seconds": 2.3,
-          "result": "script step failed: `simp` made no progress",
-          "first_error": "`simp` made no progress\n"
-        }
-      ]
-    },
     "bstr0": {
       "key": "b5ec062e564337cf221f013ce50c3912a47a4212457aac02c48aa7c3ad11fd49",
       "proved": 2,
@@ -379,21 +364,6 @@
         }
       ]
     },
-    "bstr_xappend": {
-      "key": "bf9aa581a7428947c154cd074ddff5843da99fd895d20f965643d70b9e799eaf",
-      "proved": null,
-      "reason": "the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-      "tries": [
-        {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 75398,
-          "seconds": 6.9,
-          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isFalse.isTrue\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s q_s : Achates.Ptr\n  v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  h_s : TaBstr m s q_s ↑v_s\n  append : Achates.Agg\n  s_append : Aeneas.Std.Slice Aeneas.Std.U8\n  h_s_append : TaApart s q_s append\n"
-        }
-      ]
-    },
     "bstrcasecmp": {
       "key": "40bc350e37ac99c74b1bb4116cdb0237f76997749487d95d8812a4a386ce473b",
       "proved": 5,
@@ -564,6 +534,35 @@
         }
       ]
     },
+    "eat_c": {
+      "key": "18c3f0c44ad8f887a85e29d55a81bb8bba2d5de272ec87cc9f84195530d50384",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 17217,
+          "seconds": 3.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.eat_c' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "eat_ws": {
+      "key": "203b218cf86cd44889f3bdb8778e87c662e56211cda443e16e5479f65f318a3a",
+      "proved": null,
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 6938,
+          "seconds": 2.9,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase isFalse\nm : Achates.Mem\nb_src : ℕ\no_src : ℤ\ns_src : Aeneas.Std.Slice Aeneas.Std.U8\npos_src : Aeneas.Std.Usize\nh_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src\nh_src_pos : ↑pos_src ≤ s_src.length\nh_src_fits : s_src.length < Aeneas.Std.Usize.max\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n"
+        }
+      ]
+    },
     "h_to_i": {
       "key": "f807e967a54407f2eb21f571e8d1efc5d828edcec2e38d4b238b96f3c6938308",
       "proved": 7,
@@ -592,18 +591,18 @@
       ],
       "axioms": "'Equiv.Gen.is_valid_partial_sequence' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
-    "mp_append_utf8_bstr": {
-      "key": "f8c1bce07769750d7637dc10c0bff140bc6383a9be5f52a80d1b31e59a9c5869",
+    "json_skip_whitespace": {
+      "key": "b477f7f59584c0c238f6c52ab8324e063b23a84b2b96831ebbb1fc4767b9d3a1",
       "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
-          "tier": 10,
+          "tier": 9,
           "budget": 4000000,
-          "heartbeats": 85,
-          "seconds": 2.3,
-          "result": "script step failed: `simp` made no progress",
-          "first_error": "`simp` made no progress\n"
+          "heartbeats": 7126,
+          "seconds": 2.9,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase isFalse\nm : Achates.Mem\nb_src : ℕ\no_src : ℤ\ns_src : Aeneas.Std.Slice Aeneas.Std.U8\npos_src : Aeneas.Std.Usize\nh_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src\nh_src_pos : ↑pos_src ≤ s_src.length\nh_src_fits : s_src.length < Aeneas.Std.Usize.max\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n"
         }
       ]
     },
@@ -665,15 +664,15 @@
       ]
     },
     "mp_get_ext": {
-      "key": "b2f2d6d0e8034602442a3bbd79180166bc590f8f32518b04ad36e1bd5eae6de0",
+      "key": "95a8fc7d9e389df9276c8c5a509ea1b0cbadd1cb4135e2978392574d0c9159f6",
       "proved": null,
       "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
         {
           "tier": 2,
           "budget": 4000000,
-          "heartbeats": 565205,
-          "seconds": 26.8,
+          "heartbeats": 564054,
+          "seconds": 38.4,
           "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
           "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n  right✝ : Region m w✝ ↑s_path\n"
         }
@@ -894,15 +893,15 @@
       "axioms": "'Equiv.Gen.mp_round_next_power_of_2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_split_proto": {
-      "key": "7dbb432cfb5717de04211347ddb2be17de8818791c71d1f39856eaf62405f3fe",
+      "key": "751fcb14156cea3e19fb011f72777abb3aa875df7494ec56ac5fa42aade48a73",
       "proved": null,
       "reason": "memory: static tables against Aeneas constants",
       "tries": [
         {
           "tier": 2,
           "budget": 4000000,
-          "heartbeats": 549976,
-          "seconds": 49.1,
+          "heartbeats": 549774,
+          "seconds": 46.9,
           "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown",
           "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  out_url : Achates.Ptr\n  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_out_url : BstrIn m out_url s_out_url\n  h_out_url_path : OtherView out_url path\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n"
         }
@@ -967,15 +966,15 @@
       "axioms": "'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "split_ext": {
-      "key": "71f1e952b8572998b3d006dd5f5590b4c159b3c59ffc7a1e93e15e6b8a3404d4",
+      "key": "6a34ebc767c0de9502aa5846e55bc9d50bdb3e0c1cae3c614428d5d572993740",
       "proved": null,
       "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 921762,
-          "seconds": 84.8,
+          "heartbeats": 921760,
+          "seconds": 85.3,
           "result": "script step failed: The main goal is",
           "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y ∧ SameBlock [path] r)\n    (Except.ok\n      (path,\n        { blocks := (w✝.blocks.modify m.blocks.size kill).modify (m.blocks.size + 1) kill, vaArgs := w✝.vaArgs,\n          vaLists := w✝.vaLists, vaCalls := w✝.vaCalls }))\n    (Aeneas.Std.Result.ok s_path)\nbut was expected to be\n  ℕ\n"
         }
@@ -1050,21 +1049,6 @@
         }
       ],
       "axioms": "'Equiv.Gen.ucdToCharacterWidth' depends on axioms: [propext, Classical.choice, Quot.sound]"
-    },
-    "write_json_str": {
-      "key": "1898ee353a65a2526b3a549baf4fc075dc184a1824eec7d3d6c90c68e667a61e",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-      "tries": [
-        {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 218265,
-          "seconds": 13.9,
-          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  b q_b : Achates.Ptr\n  v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  h_b : TaBstr m b q_b ↑v_b\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  h_b_small : TaSmall m q_b\n  h_str_small : (↑s_str).length < allocBound\n  h_b_room :\n    ∀ (y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),\n      rmpv_misc.json.write_json_str v_b s_str = Aeneas.Std.Result.ok y → TaRoom ↑y\n"
-        }
-      ]
     }
   }
 }

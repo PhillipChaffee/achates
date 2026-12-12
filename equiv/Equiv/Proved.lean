@@ -35,6 +35,7 @@ import Equiv.Proved.ucdGraphemeDone
 import Equiv.Proved.ucdToCharacterWidth
 import Equiv.Proved.is_valid_partial_sequence
 import Equiv.Proved.bstr_eatstart0
+import Equiv.Proved.eat_c
 import Equiv.Proved.mp_isalnum
 import Equiv.Proved.mp_isalpha
 import Equiv.Proved.mp_isdigit

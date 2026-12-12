@@ -1,12 +1,16 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 53 of 74 generated theorems proved, two of them at the
+State: `misc/` 54 of 77 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
-under a talloc parent"); each open one has its blocker in the report's
-first section ("Open, and why", for the 7 the bstr-pointer round
-added, "Status now", and for the 4 with a talloc buffer that grows,
-"Allocation and growth"). `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
+under a talloc parent"), and `eat_c` through a cursor into a C string
+(`char **`, "Status after the pointers round"). Each open one has its
+blocker in the report: in the tables "Open, and why" of "Status after
+the pointers round" and "Status after the chain round", for the 7 the
+bstr-pointer round added, in the text of the second, and for the 4
+with a talloc buffer that grows, in "Allocation and growth". A `bstr`
+result the C side may build as `(bstr){0}` is stated with
+`IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
+`equiv/stream/`) 38 of 75, among them
 `mp_icy_new`, a struct allocated under a parent and returned by value,
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
 and the `get_size` of the two backends that wrap another stream
@@ -155,6 +159,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - `Equiv.Host` imports `StreamRec`, so `Equiv` does not import it; it is a
   root of its own in `lakefile.toml`. Its text enters the cache key of the
   theorems that take the world only.
+- `Equiv/Cursor.lean` and `Equiv/NullBstr.lean` are imported only by the
+  theorems of their shape, and their text enters only those theorems'
+  cache keys (`src/equiv/sides/modules.rs`). No proof imports
+  `Equiv.NullBstr` yet, so `make equiv-build` does not build it, but
+  `lake build Equiv.NullBstr` does. A root in `lakefile.toml` would
+  change the global cache key: add it in a round that starts from an
+  empty cache.
 - `bstr_case_startswith`, `bstr_case_endswith` and `mp_charset_is_utf16`
   stopped at their third local: `equiv_mem` did not simplify
   `m.blocks.size = m.blocks.size + 1 + 1`. `Equiv/CallSteps.lean` has

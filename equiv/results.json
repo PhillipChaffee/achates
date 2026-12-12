@@ -2169,61 +2169,91 @@
     "c": "eat_c",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.eat_c",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "cursor and scalar arguments, scalar result, cursor given back",
+    "preconditions": [
+      "`s` (`ptr<ptr<char:i8>>`) points to a pointer `pos_s` bytes into live memory that holds the bytes of `s_s` and then a NUL, at most at the NUL; `s_s` and its NUL are at most `Usize.max` bytes, so `pos_s + 1` is a `usize`"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 17217,
+        "seconds": 3.7,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "eat_ws",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.eat_ws",
-    "status": "no template yet: parameter lists differ: C has 1, Rust has 2",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "cursor arguments, no result, cursor given back",
+    "preconditions": [
+      "`src` (`ptr<ptr<char:i8>>`) points to a pointer `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; `s_src` and its NUL are at most `Usize.max` bytes, so `pos_src + 1` is a `usize`"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase isFalse\nm : Achates.Mem\nb_src : ℕ\no_src : ℤ\ns_src : Aeneas.Std.Slice Aeneas.Std.U8\npos_src : Aeneas.Std.Usize\nh_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src\nh_src_pos : ↑pos_src ≤ s_src.length\nh_src_fits : s_src.length < Aeneas.Std.Usize.max\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 6938,
+        "seconds": 2.9,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "json_skip_whitespace",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_skip_whitespace",
-    "status": "no template yet: parameter lists differ: C has 1, Rust has 2",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "cursor arguments, no result, cursor given back",
+    "preconditions": [
+      "`src` (`ptr<ptr<char:i8>>`) points to a pointer `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; `s_src` and its NUL are at most `Usize.max` bytes, so `pos_src + 1` is a `usize`"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase isFalse\nm : Achates.Mem\nb_src : ℕ\no_src : ℤ\ns_src : Aeneas.Std.Slice Aeneas.Std.U8\npos_src : Aeneas.Std.Usize\nh_src_str : IsCStr m (Achates.Ptr.obj b_src o_src) s_src\nh_src_pos : ↑pos_src ≤ s_src.length\nh_src_fits : s_src.length < Aeneas.Std.Usize.max\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 7126,
+        "seconds": 2.9,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "read_id",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_id",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
+    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2244,7 +2274,7 @@
     "c": "read_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.read_str",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
+    "status": "no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3182,7 +3212,7 @@
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.split_ext",
     "status": "generated",
-    "shape": "bstr and bstr pointer arguments, bstr view result, bstr given back",
+    "shape": "bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back",
     "preconditions": [
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
@@ -3203,8 +3233,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 921762,
-        "seconds": 84.8,
+        "heartbeats": 921760,
+        "seconds": 85.3,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -3246,7 +3276,7 @@
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_get_ext",
     "status": "generated",
-    "shape": "bstr arguments, bstr view result",
+    "shape": "bstr arguments, bstr view or `(bstr){0}` result",
     "preconditions": [
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes"
@@ -3265,12 +3295,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 565205,
-        "seconds": 26.8,
+        "heartbeats": 564054,
+        "seconds": 38.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_is_absolute",
@@ -3482,7 +3512,7 @@
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_split_proto",
     "status": "generated",
-    "shape": "bstr and bstr pointer arguments, bstr view result, bstr given back",
+    "shape": "bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back",
     "preconditions": [
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
@@ -3503,8 +3533,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 549976,
-        "seconds": 49.1,
+        "heartbeats": 549774,
+        "seconds": 46.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],

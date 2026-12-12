@@ -22,6 +22,7 @@ use super::{
 };
 
 mod chains;
+mod modules;
 mod pointers;
 
 /// Why a loop is left without a template in a theorem whose callees get
@@ -39,19 +40,6 @@ const HOST_MODULE: (&str, &str) = ("Equiv.Host", "Equiv/Host.lean");
 /// the world (`fstat (fd, &st)`), and its file. Only the theorems whose C
 /// side does so import it.
 const LOCALS_MODULE: (&str, &str) = ("Equiv.Locals", "Equiv/Locals.lean");
-
-/// The module of the steps for a `struct bstr` through a pointer, and its
-/// file. Only the theorems that take one, or call a function that does,
-/// import it.
-const SLOT_MODULE: (&str, &str) = ("Equiv.BstrRef", "Equiv/BstrRef.lean");
-
-/// The module of the steps for a struct the C side allocates and returns,
-/// and its file. Only the theorems with such a result import it.
-const ALLOC_STRUCT_MODULE: (&str, &str) = ("Equiv.AllocStruct", "Equiv/AllocStruct.lean");
-
-/// The module of the steps for a `struct bstr` whose talloc buffer the C
-/// side may grow, and its file. Only the theorems that take one import it.
-const TABUF_MODULE: (&str, &str) = ("Equiv.TaBuf", "Equiv/TaBuf.lean");
 
 /// What a pair reaches on each side, and what follows from it.
 struct Reached {
@@ -519,8 +507,11 @@ impl Sides {
         // Everything the callee reaches stays folded in the caller, which
         // imports the steps the callee's script uses.
         let mut s = calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)?;
-        s.imports
-            .extend(goal.imports.into_iter().filter(|i| i == SLOT_MODULE.0));
+        s.imports.extend(
+            goal.imports
+                .into_iter()
+                .filter(|i| modules::SHAPE_MODULES.contains(&i.as_str())),
+        );
         Some(s)
     }
 
@@ -797,21 +788,6 @@ impl Sides {
         s
     }
 
-    /// A module of steps only some theorems use (`SLOT_MODULE`,
-    /// `ALLOC_STRUCT_MODULE`, `TABUF_MODULE`), imported, and its text, in
-    /// the theorem's sources.
-    fn add_module(
-        &self,
-        (module, file): (&str, &str),
-        imports: &mut BTreeSet<String>,
-        sources: &mut String,
-    ) {
-        let text =
-            crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
-        imports.insert(module.to_owned());
-        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
-    }
-
     /// What the contracts with the port's outside world add to a goal
     /// whose C side reaches `c_reach`: their module, and the one of the
     /// steps for locals where a body it reaches hands a local to a callee
@@ -894,6 +870,7 @@ impl Sides {
             Ok(st) => st,
         };
         self.require_backends(&mut st, c_def);
+        super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
         row.contracts.clone_from(&linked.contracts);
@@ -945,15 +922,7 @@ impl Sides {
             }
             None => (None, BTreeSet::new(), sources),
         };
-        if st.bstr_slots() {
-            self.add_module(SLOT_MODULE, &mut imports, &mut sources);
-        }
-        if st.result_struct.is_some() {
-            self.add_module(ALLOC_STRUCT_MODULE, &mut imports, &mut sources);
-        }
-        if st.ta_buffer() {
-            self.add_module(TABUF_MODULE, &mut imports, &mut sources);
-        }
+        self.add_shape_modules(st, &mut unfold, &mut imports, &mut sources);
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);
@@ -1056,6 +1025,7 @@ impl Sides {
         )
         .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
+        super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {
