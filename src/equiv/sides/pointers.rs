@@ -62,12 +62,21 @@ impl Sides {
     }
 
     /// Adds to `st` the backends of each struct argument whose function
-    /// `c_def` calls through the pointer in its own body
-    /// ([`dispatch::require`]). A function that reaches such a call only
-    /// through a callee takes none, nor its callees' theorems: it stops
-    /// before that call, and they cost its proof time and memory.
+    /// `c_def`, or a function of its own file it calls (which its proof
+    /// unfolds), calls through the pointer ([`dispatch::require`]).
+    /// Without them the statement is false where it reaches the call: the
+    /// member may hold a client's callback, which the C model cannot run,
+    /// and each backend reads its own record. Its proof takes its callees'
+    /// theorems only for a call in its own body ([`Self::plan`]).
     pub(super) fn require_backends(&self, st: &mut shape::Statement, c_def: &Def) {
-        let used = dispatch::dispatched(&self.dispatch, &[c_def.body.as_str()]);
+        let reached = lean::reach(&self.c_defs, &c_def.name, &[]);
+        let bodies: Vec<&str> = reached
+            .iter()
+            .filter_map(|n| self.c_defs.get(n))
+            .map(|d| d.body.as_str())
+            .chain([c_def.body.as_str()])
+            .collect();
+        let used = dispatch::dispatched(&self.dispatch, &bodies);
         for (pred, why) in dispatch::require(&mut st.text, &used) {
             if !st.relations.contains(&pred) {
                 st.relations.push(pred);
@@ -77,11 +86,15 @@ impl Sides {
     }
 
     /// The steps the proof of `c_def`'s theorem starts with, where its
-    /// statement takes the backends of a member (in `relations`): the
+    /// statement takes the backends of a member (in `relations`) that its
+    /// own body or a linked callee's statement calls through: the
     /// theorems of the callees that have one (proved in the last search),
     /// and the recursive definitions the port `rust` reaches before any
-    /// callee. `linked` gives the callees' values; `sources` is the
-    /// theorem's digest so far.
+    /// callee. A member only a callee it unfolds calls through gives
+    /// none: the port may hand that call another stream than its own
+    /// (`stream_read_more` takes the ring out of it), which the callees'
+    /// theorems do not relate. `linked` gives the callees' values;
+    /// `sources` is the theorem's digest so far.
     pub(super) fn plan(
         &self,
         c_def: &Def,
@@ -90,10 +103,12 @@ impl Sides {
         relations: &[String],
         sources: &str,
     ) -> Option<Plan> {
+        let own = dispatch::dispatched(&self.dispatch, &[c_def.body.as_str()]);
         let used: Vec<&Member> = self
             .dispatch
             .iter()
             .filter(|d| relations.contains(&d.pred))
+            .filter(|d| own.contains(d) || linked.relations.contains(&d.pred))
             .collect();
         if used.is_empty() {
             return None;
