@@ -333,8 +333,14 @@ fn equiv_prove_searches_caches_and_reports_each_outcome() -> R<()> {
     );
     let cache = std::fs::read_to_string(dir.join("lake/tiers.json"))?;
     assert!(cache.contains("\"add_one\""), "{cache}");
-    // A Lean run that stopped is not cached.
-    assert!(!cache.contains("\"sum_to\""), "{cache}");
+    // A Lean run that stopped is kept, marked as stopped, so that the
+    // outputs can be written from the cache again.
+    let v: serde_json::Value = serde_json::from_str(&cache)?;
+    let stopped = v["theorems"]["sum_to"]["tries"][0]["result"].as_str();
+    assert!(
+        stopped.is_some_and(|r| r.starts_with("stopped: ")),
+        "{cache}"
+    );
 
     // Again: every outcome but the stopped one comes from the cache.
     let again = ok(&achates(&dir, &prove, &env)?);
