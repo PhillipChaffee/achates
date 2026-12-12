@@ -12,6 +12,8 @@ use crate::equiv::world::{calls_with, head_binders, host_params};
 mod bstrref;
 #[path = "byref.rs"]
 mod byref;
+#[path = "cursor.rs"]
+pub(crate) mod cursor;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +52,10 @@ enum Arg<'a> {
     /// A pointer to a `struct bstr` the C side only writes; Rust takes
     /// nothing for it and returns the slice (`bstrref`).
     BstrOut,
+    /// A pointer to a `char *` into a C string, which the C side may move;
+    /// Rust takes the string and the position, and gives the position
+    /// back (`cursor`).
+    Cursor,
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -109,6 +115,8 @@ pub(crate) enum Passed {
     BstrRef,
     /// A `struct bstr` the C side only writes (`Equiv.BstrSlot`).
     BstrOut,
+    /// A cursor into a C string (`Equiv.FieldIs` of its pointer).
+    Cursor,
 }
 
 /// How the result corresponds.
@@ -163,7 +171,14 @@ impl Statement {
     /// Some argument is in memory as the struct tier takes it: a struct,
     /// or an integer through a pointer (`byref`).
     pub(crate) fn struct_tier(&self) -> bool {
-        self.passed.iter().any(|(_, k)| *k == Passed::Struct)
+        self.passed
+            .iter()
+            .any(|(_, k)| matches!(k, Passed::Struct | Passed::Cursor))
+    }
+
+    /// Some argument is a cursor into a C string (`cursor`).
+    pub(crate) fn cursor(&self) -> bool {
+        self.passed.iter().any(|(_, k)| *k == Passed::Cursor)
     }
 
     /// Some argument is a `struct bstr` through a pointer (`bstrref`).
@@ -348,9 +363,10 @@ fn signature<'a>(
     let parents = c_params.iter().filter(|((n, _), _)| is_parent(n)).count();
     let (host, r_params) = host_params(rust);
     let irs: Vec<&str> = c_params.iter().map(|(_, ir)| ir.as_str()).collect();
-    let extra = c_params.len().saturating_sub(r_params.len() + parents);
+    let cursors = cursor::count(&c_params, r_params);
+    let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + parents);
     let outs = bstrref::outputs(&irs, extra).unwrap_or_default();
-    if c_params.len() != r_params.len() + parents + outs.len() {
+    if c_params.len() + cursors != r_params.len() + parents + outs.len() {
         return Err(format!(
             "parameter lists differ: C has {}, Rust has {}",
             c_params.len() - parents,
@@ -380,7 +396,7 @@ fn signature<'a>(
         let Some((rn, rt)) = r_iter.next() else {
             break;
         };
-        let arg = arg(ct, ir, rt, structs)?;
+        let (rt, arg) = rust_arg((ct, ir), rt, &mut r_iter, structs)?;
         // The Rust side matches on the field that holds the backend's
         // state, itself or through a function of its module that does:
         // the C side then reads the backend's own record.
@@ -419,9 +435,7 @@ fn signature<'a>(
         None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
     };
     let back = given_back(&params, backs)?;
-    byref::check_given_back(&params, &back)?;
-    bstrref::check_given_back(&params, &back)?;
-    bstrref::check_outputs(&c.body, &params)?;
+    check_back(c, &params, &back)?;
     if parents > 0 && (!back.is_empty() || host.is_some()) {
         return Err(
             "allocation: the C side also writes through a pointer or uses the outside world, \
@@ -439,6 +453,30 @@ fn signature<'a>(
     })
 }
 
+/// The Rust type the C parameter `(ct, ir)` is held as, against the Rust
+/// parameter of type `rt`, and its kind. A cursor is held as the position
+/// after the bytes, which it takes from `rest`.
+fn rust_arg<'a>(
+    (ct, ir): (&'a str, &'a str),
+    rt: &'a str,
+    rest: &mut std::slice::Iter<'a, (String, String)>,
+    structs: &'a StructArgs,
+) -> Result<(&'a str, Arg<'a>), String> {
+    match cursor::position(ct, ir, rt, rest) {
+        Some(pos) => Ok((pos?, Arg::Cursor)),
+        None => Ok((rt, arg(ct, ir, rt, structs)?)),
+    }
+}
+
+/// What each template that writes through a pointer asks of the C body
+/// and of the parameters the port gives back (`back`, their indices).
+fn check_back(c: &Def, params: &[Param<'_>], back: &[usize]) -> Result<(), String> {
+    byref::check_given_back(params, back)?;
+    bstrref::check_given_back(params, back)?;
+    cursor::check_given_back(params, back)?;
+    bstrref::check_outputs(&c.body, params)
+}
+
 /// The parameters the Rust side gives back as `backs`: for each, in
 /// order, the next parameter of its type that the C side may write
 /// through; or why they cannot be told apart.
@@ -449,6 +487,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             && p.rust == ty)
             || byref::back_type(p) == Some(ty)
             || bstrref::back_type(p) == Some(ty)
+            || cursor::back_type(p) == Some(ty)
     };
     let mut out = Vec::new();
     let mut from = 0;
@@ -581,6 +620,7 @@ pub(crate) fn statement(
                     Arg::Parent => Passed::Parent,
                     Arg::BstrRef => Passed::BstrRef,
                     Arg::BstrOut => Passed::BstrOut,
+                    Arg::Cursor => Passed::Cursor,
                 };
                 (p.name.to_owned(), how)
             })
@@ -660,6 +700,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         ),
         Arg::ScalarRef(ty) => byref::param_text(p, ty),
         Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
+        Arg::Cursor => cursor::param_text(p),
     }
 }
 
@@ -702,6 +743,7 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
         Arg::Buffer => Some(format!("s_{}.length", p.name)),
         Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
         Arg::ScalarRef(ty) => Some(byref::size(ty).to_string()),
+        Arg::Cursor => Some("8".to_owned()),
         _ => None,
     }
 }
@@ -860,6 +902,12 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
                 regions.push(region);
                 after.push(held);
                 backs.push("bstr");
+            }
+            Arg::Cursor => {
+                let (region, held) = cursor::back_text(p, &yk);
+                regions.push(region);
+                after.push(held);
+                backs.push("cursor");
             }
             _ => {
                 regions.push(format!("({name}, s_{name}.length + 1)"));

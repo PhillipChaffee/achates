@@ -36,7 +36,7 @@
     "c": "parse_line",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.parse_line",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
+    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -395,7 +395,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_getline",
@@ -427,7 +427,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstrcasecmp0",

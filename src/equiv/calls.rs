@@ -364,7 +364,7 @@ fn run(
             Passed::BstrOut => {
                 let _ = writeln!(s, "slot_cases h_{n}");
             }
-            Passed::Scalar | Passed::Struct | Passed::Buffer | Passed::Parent => {}
+            Passed::Scalar | Passed::Struct | Passed::Buffer | Passed::Parent | Passed::Cursor => {}
         }
     }
     if passed
