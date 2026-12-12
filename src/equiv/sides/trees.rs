@@ -515,7 +515,19 @@ impl Sides {
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.to_owned());
         row.shape = Some(LOOKUP_SHAPE.to_owned());
-        row.preconditions = vec![LOOKUP_PRECONDITION.to_owned()];
+        row.preconditions = vec![
+            LOOKUP_PRECONDITION.to_owned(),
+            match kind {
+                Key::Bstr => format!(
+                    "`{key}` (`struct bstr`) is a view of `s_{key}`: its start is an object \
+                     pointer to live memory holding those bytes"
+                ),
+                Key::CStr => format!(
+                    "`{key}` (`const char *`) points to live memory holding the bytes of \
+                     `s_{key}` and then a NUL"
+                ),
+            },
+        ];
         Ok((goal, reach))
     }
 }
