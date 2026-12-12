@@ -5,16 +5,18 @@
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
 //! (`Equiv/TaBuf.lean`), a C string given back (`Equiv/CStrBack.lean`),
 //! a ring buffer the C side may replace (`Equiv/Rebuffer.lean`), where a
-//! callee's view lies (`Equiv/Views.lean`), and a loop that moves a
-//! `struct bstr` through a pointer (`Equiv/SlotLoop.lean`). Only the
-//! theorems of that shape, or whose callees' scripts use the first three
-//! or the last two, import them, and their text enters only those
-//! theorems' cache keys.
+//! callee's view lies (`Equiv/Views.lean`), a loop that moves a cursor
+//! (`Equiv/CursorLoop.lean`), a pointer into a C string argument
+//! (`Equiv/CStrViews.lean`), and a loop that moves a `struct bstr`
+//! through a pointer (`Equiv/SlotLoop.lean`). Only the theorems of that
+//! shape, or whose callees' scripts use the first three, `Views`,
+//! `CStrViews` or `SlotLoop`, or whose own script is one of the two loops,
+//! import them, and their text enters only those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
-use super::{Sides, sha256, shape, slotloop};
-use crate::equiv::{nullbstr, rebuffer, ring, views};
+use super::{Sides, cursor_loop, sha256, shape, slotloop};
+use crate::equiv::{cstr_views, nullbstr, rebuffer, ring, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -34,11 +36,12 @@ const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean")
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 5] = [
+pub(super) const SHAPE_MODULES: [&str; 6] = [
     SLOT_MODULE.0,
     shape::cursor::MODULE.0,
     nullbstr::MODULE.0,
     views::MODULE.0,
+    cstr_views::MODULE.0,
     slotloop::MODULE.0,
 ];
 
@@ -82,6 +85,13 @@ impl Sides {
             if imports.contains(module.0) {
                 self.add_module(module, imports, sources);
             }
+        }
+        if imports.contains(cursor_loop::MODULE.0) {
+            self.add_module(cursor_loop::MODULE, imports, sources);
+        }
+        if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {
+            self.add_module(views::MODULE, imports, sources);
+            self.add_module(cstr_views::MODULE, imports, sources);
         }
     }
 

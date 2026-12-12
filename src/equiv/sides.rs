@@ -18,10 +18,12 @@ use super::shape::{self, BackendArg, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
-    Options, Row, cache, calls, chain, defs_of, dispatch, lean_files, loops, sha256, views, walks,
+    Options, Row, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops, sha256,
+    views, walks,
 };
 
 mod chains;
+mod cursor_loop;
 pub(super) mod globals;
 mod modules;
 mod pointers;
@@ -908,7 +910,7 @@ impl Sides {
         row.shape = Some(st.shape.clone());
         row.preconditions.clone_from(&st.preconditions);
         let scripted = if with_struct {
-            None
+            self.cursor_loop_script(st, rust, (&c_reach, &r_reach), &mut reach)
         } else {
             self.script_of(c_def, rust, st, linked, row, &mut reach)
         };
@@ -916,7 +918,12 @@ impl Sides {
         let (script, mut imports, mut sources) = match scripted {
             Some(s) => {
                 unfold.retain(|n| !s.folded.contains(n));
-                (Some(s.script), s.imports, sources)
+                let script = if cstr_views::takes(&st.text) {
+                    cstr_views::adjust(&s.script)
+                } else {
+                    s.script
+                };
+                (Some(script), s.imports, sources)
             }
             None => (None, BTreeSet::new(), sources),
         };

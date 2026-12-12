@@ -199,13 +199,13 @@ pub(crate) const MERGES: usize = 4;
 ///   own.
 /// * A Rust side that reaches an Aeneas axiom: tier 0, the cheapest, since
 ///   no proof of it counts; the try still checks the statement.
+/// * A C loop a template fits: the loop tier, the only one with a loop
+///   rule. For a talloc parent its script ends in the allocation tier's
+///   steps; for a cursor (`eat_ws`) it reads the cursor's member itself.
 /// * A struct argument: the struct tier, the only one that takes its
 ///   relation apart.
 /// * A talloc parent: the allocation tier, the only one that follows an
-///   allocation; or, where a template takes the C side's loop, the loop
-///   tier, whose script ends in the allocation tier's steps.
-/// * A C loop the invariant template fits: the loop tier, the only one
-///   with a loop rule.
+///   allocation.
 /// * Only scalars, static objects read and no C loop: the tables tier,
 ///   the only one that relates static tables to the Aeneas constants.
 /// * A library scan (`memchr`, `strchr`) and no C loop: tier 3, the only
@@ -230,18 +230,14 @@ pub(crate) fn predict(r: &Reach) -> usize {
     if !r.axioms.is_empty() {
         return 0;
     }
+    if r.c_loop == CLoop::Template {
+        return LOOP;
+    }
     if r.args == Args::Struct {
         return STRUCT;
     }
     if r.args == Args::Alloc {
-        return if r.c_loop == CLoop::Template {
-            LOOP
-        } else {
-            ALLOC
-        };
-    }
-    if r.c_loop == CLoop::Template {
-        return LOOP;
+        return ALLOC;
     }
     if !r.args.memory() && r.reads_statics && r.c_loop == CLoop::None {
         return TABLES;
@@ -668,6 +664,15 @@ mod tests {
             ..bstr()
         };
         assert_eq!(predict(&opaque), 0);
+        // `eat_ws`: a cursor, at the struct tier, whose loop has a
+        // script; `eat_c`, a cursor and no loop.
+        let cursor = |c_loop| Reach {
+            c_loop,
+            args: Args::Struct,
+            ..bstr()
+        };
+        assert_eq!(predict(&cursor(CLoop::Template)), LOOP);
+        assert_eq!(predict(&cursor(CLoop::None)), STRUCT);
         // `ucdLookup`: scalars and static tables.
         let tables = Reach {
             reads_statics: true,
