@@ -1,14 +1,17 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 54 of 73 generated theorems proved, two of them at the
+State: `misc/` 56 of 75 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
-under a talloc parent"), and `eat_c` through a cursor into a C string
-(`char **`, "Status now"). Each open one has its blocker in the
-report's first two sections: in their tables "Open, and why", and for
-the 7 the bstr-pointer round added, in the text of "Status after the
-chain round". A `bstr` result the C side may build as `(bstr){0}` is
-stated with `IsBstrOrNull`. `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 37 of 74, among them
+under a talloc parent"), `eat_c` through a cursor into a C string
+(`char **`, "Status after the pointers round"), and `node.c`'s two
+comparisons of `mpv_node` trees (`equal_mpv_node`, `equal_mpv_value`,
+"Status now"), through a relation of tagged trees and an induction over
+their depth. Each open one has its blocker in the report's first three
+sections: in their tables "Open, and why", and for the 7 the
+bstr-pointer round added, in the text of "Status after the chain
+round". A `bstr` result the C side may build as `(bstr){0}` is stated
+with `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
+`equiv/stream/`) 37 of 74, among them
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
 and the `get_size` of the two backends that wrap another stream
 (`stream_slice.c`, `stream_aes_ctr.c`), proved by induction over the
@@ -262,9 +265,33 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `Equiv.Locals`). A lemma stated in two of them stops every attempt that
   imports both (`push_modify_size` was in `Equiv/Alloc.lean` and
   `Equiv/Locals.lean`): state it once, and import that module.
+- A Rust string literal whose line ends in `\` drops the leading
+  spaces of the next line. Each block of `src/equiv/tree_eq.rs` that
+  starts indented begins on the line of its opening quote.
+- `cI32` is a name in `Equiv.Loop` and in `Equiv.Tree`, and the steps of
+  the tree template open both: the template writes `Equiv.Tree.cI32`.
+- A theorem's own steps (`aux`) are named `<theorem>.<step>`. The two
+  comparisons each carry a copy of the induction: they are searched
+  apart, and neither can import the other's module before it is proved.
 
 ## Open
 
+- Tagged trees (report, "Status now"): the relation `Rel_<tag>`
+  (`src/equiv/tree.rs`, written to `Equiv/Trees.lean`), the template of
+  the two comparisons (`src/equiv/tree_eq.rs`) and the glue
+  (`src/equiv/sides/trees.rs`). Next, in the order it pays:
+  - `node_map_get`, `node_map_bget`: a result relation for a pointer
+    into a tree argument, or NULL, against an `Option` of a tree, and a
+    frame lemma for `Rel_<tag>` (by induction over the depth): the C
+    side copies its `bstr` key to a stack slot before the loop, so the
+    relation must survive a new block. Their loop is the comparison's
+    loop over a list, with `bstr_equals0` in place of `strcmp`. They
+    take the relation with `P := fun _ => True`: only the comparisons
+    leave out doubles and byte arrays.
+  - The builders (`node_init`, the `node_*_add*` functions, `json.c`'s
+    `read_id`): an ownership part of the relation (which blocks a tree
+    owns, under which talloc parent), a template that writes a tree
+    through a pointer, and the growth of a talloc array against a `Vec`.
 - Shapes with no template (report, "Shapes with no template, and why"):
   each function of those groups has its reason there. An integer through
   a pointer has a template (`src/equiv/byref.rs`; `splitmix64` is
