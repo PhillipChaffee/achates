@@ -168,6 +168,7 @@ mod tests {
             relations: Vec::new(),
             result_struct: None,
             passed: Vec::new(),
+            back: Vec::new(),
         }
     }
 

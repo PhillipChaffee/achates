@@ -17,6 +17,7 @@ import MiscRec
 import Stream
 import StreamRec
 import Equiv.BstrRef
+import Equiv.CStrBack
 import Equiv.Dispatch
 import Equiv.Host
 import Equiv.Locals

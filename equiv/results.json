@@ -641,25 +641,37 @@
     "c": "bstr_decode_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_utf8",
-    "status": "no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr output arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`s` (`struct bstr`) is a view of `s_s`: its start is an object pointer to live memory holding those bytes",
+      "`out_next` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `out_next` and of `s` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isTrue.isTrue.isTrue\n  m : Achates.Mem\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  out_next : Achates.Ptr\n  h_out_next : BstrSlot m out_next\n  h_out_next_s : OtherView out_next s\n  left✝² : s.bytes.size = 16\n  left✝¹ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)\n  h_len : (↑s_s).length < 18446744073709551616\n  x✝¹ : ℕ\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 110725,
+        "seconds": 10.8,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_split_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_split_utf8",
-    "status": "no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths",
+    "status": "no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths, and returns before the store on others",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -1391,16 +1403,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  buf : Achates.Agg\n  s_buf : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : buf.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr buf 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 buf 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_buf).length)\n  right✝ : Region m w✝ ↑s_buf\n  h_len : (↑s_buf).length < 18446744073709551616\n  x✝¹ : ℕ\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 4541,
-        "seconds": 2.0,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 375270,
+        "seconds": 51.8,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3214,16 +3226,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "memory: static tables against Aeneas constants",
-    "first_error": "unsolved goals\nm : Achates.Mem\nh_statics : StaticsReady Misc.Statics.init m\ns_path : Aeneas.Std.Slice Aeneas.Std.U8\nh_static_0 : Region m (Achates.Ptr.obj 15 0) (↑rmpv_misc.path_utils.MP_PATH_SEPARATORS ++ [0#uscalar])\nh_path_b : ℕ\nh_path_o : ℤ\nh_path h_path_reg : Region m (Achates.Ptr.obj h_path_b h_path_o) (↑s_path ++ [0#uscalar])\nh_len : (↑s_path).length < 18446744073709551616\nh_ulen : (↑s_path).length < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits\nfuel : ℕ\nhfuel : 0 ≤ fuel\n",
+    "proved": "tier 3",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 31590,
-        "seconds": 4.7,
-        "result": "unsolved goals"
+        "heartbeats": 96760,
+        "seconds": 26.1,
+        "result": "proved"
       }
     ],
     "cached": true

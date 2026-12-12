@@ -139,9 +139,73 @@ fn a_bstr_the_c_side_only_writes() {
     );
 }
 
+/// `bstr_decode_utf8(struct bstr s, struct bstr *out_next)`: the C side
+/// writes `out_next` only where its result is not negative.
+const DECODE_BODY: &str = "\
+    let t1 : I32 ← C.partial fuel s_p
+    let mut res_1 : I32 := t1
+    if ((decide (res_1 ≥ (0 : I32))) && (out_next_v != Ptr.null)) then
+      let t2 : Agg ← Mem.loadAgg s_p 16 8
+      Mem.storeAgg out_next_v t2 8
+    return res_1";
+
+fn decode(body: &str) -> (Def, Proto, Def) {
+    (
+        def(
+            "C.decode",
+            &[("fuel", "Nat"), ("s", "Agg"), ("out_next", "Ptr")],
+            "M I32",
+            body,
+        ),
+        proto(&["struct bstr", "ptr<struct bstr>"], "int:i32"),
+        def(
+            "R.decode",
+            &[("s", "Slice Std.U8")],
+            "Result (Std.I32 × (Slice Std.U8))",
+            "",
+        ),
+    )
+}
+
+#[test]
+fn an_output_written_where_the_result_is_not_negative() {
+    let (c, p, r) = decode(DECODE_BODY);
+    let st = state(&c, &p, &r).unwrap();
+    // Written where the result is not negative; otherwise the memory is
+    // as it was, and the port gives back the slice it took.
+    assert!(
+        st.text.contains(
+            "Equiv.UnchangedIn m m' [(out_next, 16)] ∧ y.1 = (Equiv.i32 r) ∧ \
+             (0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2) ∧ \
+             (Achates.SInt.toInt r < 0 → Equiv.Unchanged m m' ∧ y.2 = s_s)"
+        ),
+        "{}",
+        st.text
+    );
+    assert!(st.text.contains("(R.decode s_s)"), "{}", st.text);
+    // A store on every path as well: written on every path.
+    let both = DECODE_BODY.replace(
+        "    return res_1",
+        "    Mem.storeAgg out_next_v t2 8\n    return res_1",
+    );
+    let (c, p, r) = decode(&both);
+    let st = state(&c, &p, &r).unwrap();
+    assert!(
+        st.text
+            .contains("y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' out_next y.2"),
+        "{}",
+        st.text
+    );
+    // A `return` of something else: not only where the result says so.
+    let other = DECODE_BODY.replace("    return res_1", "    return t1");
+    let (c, p, r) = decode(&other);
+    assert!(state(&c, &p, &r).is_err());
+}
+
 #[test]
 fn an_output_written_only_on_some_paths_has_no_template() {
-    // `bstr_decode_utf8`: the store is under a test of the result too.
+    // As `bstr_decode_utf8`, with a `bstr` result: the port's rest where
+    // the C side writes nothing has nothing to be.
     let guarded = "\
     if ((decide (res_1 ≥ (0 : I32))) && (rest_v != Ptr.null)) then
       Mem.storeAgg rest_v t2 8
@@ -150,7 +214,18 @@ fn an_output_written_only_on_some_paths_has_no_template() {
     let e = state(&c, &p, &r).unwrap_err();
     assert_eq!(
         e,
-        "output through a pointer: the C side writes `rest` (`ptr<struct bstr>`) only on some paths"
+        "output through a pointer: `rest` is written where the result is not negative, and the \
+         function does not take one `bstr` and return an `int`"
+    );
+    // Under a test of something else.
+    let other = guarded
+        .replace("res_1 ≥", "t9 ≥")
+        .replace("return res_1", "return t9 + 1");
+    let (c, p, r) = splitchar(&other);
+    assert_eq!(
+        state(&c, &p, &r).unwrap_err(),
+        "output through a pointer: the C side writes `rest` (`ptr<struct bstr>`) only on some \
+         paths, under a test of more than its result's sign"
     );
     // `bstr_split_utf8`: a path returns before the store.
     let early = "\
@@ -159,7 +234,11 @@ fn an_output_written_only_on_some_paths_has_no_template() {
     Mem.storeAgg rest_v t2 8
     return t9";
     let (c, p, r) = splitchar(early);
-    assert!(state(&c, &p, &r).is_err());
+    assert_eq!(
+        state(&c, &p, &r).unwrap_err(),
+        "output through a pointer: the C side writes `rest` (`ptr<struct bstr>`) only on some \
+         paths, and returns before the store on others"
+    );
 }
 
 #[test]

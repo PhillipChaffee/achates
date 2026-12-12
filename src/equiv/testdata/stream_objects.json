@@ -1,0 +1,194 @@
+{
+  "=bom": {
+    "Strings": 3
+  },
+  "=hex_digits": {
+    "Chars": 17
+  },
+  "=http_like": {
+    "Strings": 6
+  },
+  "=mp_network_conf": {
+    "Other": "const struct m_sub_options"
+  },
+  "=prefix": {
+    "Strings": 2
+  },
+  "=safe_protos": {
+    "Other": "array<ptr<ptr<const char:i8>>; 21>"
+  },
+  "=stream_conf": {
+    "Other": "const struct m_sub_options"
+  },
+  "=stream_info_aes_ctr": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_avdevice": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_cb": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_concat": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_edl": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_env": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_fd": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_ffmpeg": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_ffmpeg_unsafe": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_file": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_memory": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_mf": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_mpv": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_null": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_info_slice": {
+    "Other": "const struct stream_info_st"
+  },
+  "=stream_lavf_conf": {
+    "Other": "const struct m_sub_options"
+  },
+  "=stream_list": {
+    "Other": "array<const ptr<const struct stream_info_st>; 14>"
+  },
+  "=url_default_ok": {
+    "Chars": 67
+  },
+  "Network_c_mp_network_conf": {
+    "Other": "const struct m_sub_options"
+  },
+  "Stream_aes_ctr_c_stream_info_aes_ctr": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_avdevice_c_stream_info_avdevice": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_bom": {
+    "Strings": 3
+  },
+  "Stream_c_hex_digits": {
+    "Chars": 17
+  },
+  "Stream_c_stream_conf": {
+    "Other": "const struct m_sub_options"
+  },
+  "Stream_c_stream_info_aes_ctr": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_avdevice": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_cb": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_edl": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_env": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_fd": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_ffmpeg": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_ffmpeg_unsafe": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_file": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_memory": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_mf": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_mpv": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_null": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_info_slice": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_c_stream_list": {
+    "Other": "array<const ptr<const struct stream_info_st>; 14>"
+  },
+  "Stream_c_url_default_ok": {
+    "Chars": 67
+  },
+  "Stream_cb_c_stream_info_cb": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_concat_c_stream_info_concat": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_edl_c_stream_info_edl": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_env_c_stream_info_env": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_file_c_stream_info_fd": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_file_c_stream_info_file": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_lavf_c_http_like": {
+    "Strings": 6
+  },
+  "Stream_lavf_c_prefix": {
+    "Strings": 2
+  },
+  "Stream_lavf_c_safe_protos": {
+    "Other": "array<ptr<ptr<const char:i8>>; 21>"
+  },
+  "Stream_lavf_c_stream_info_ffmpeg": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_lavf_c_stream_info_ffmpeg_unsafe": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_lavf_c_stream_lavf_conf": {
+    "Other": "const struct m_sub_options"
+  },
+  "Stream_memory_c_stream_info_memory": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_mf_c_stream_info_mf": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_mpv_c_stream_info_mpv": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_null_c_stream_info_null": {
+    "Other": "const struct stream_info_st"
+  },
+  "Stream_slice_c_stream_info_slice": {
+    "Other": "const struct stream_info_st"
+  }
+}
