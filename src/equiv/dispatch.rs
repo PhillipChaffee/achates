@@ -71,6 +71,9 @@ pub(crate) struct Member {
     pub(crate) names: bool,
     /// The C functions its variants stand for, as `Ptr.fn` names them.
     pub(crate) keys: Vec<String>,
+    /// Each variant that stands for a C function, with the function as
+    /// `Ptr.fn` names it.
+    pub(crate) variants: Vec<(String, String)>,
     /// The Lean names of the C functions of the variants that run on a
     /// backend with a predicate: the callees whose theorems a proof takes.
     pub(crate) callees: Vec<String>,
@@ -111,6 +114,7 @@ fn field_of<'a>(rel: &'a str, map: &str) -> Option<&'a str> {
 struct Arms {
     conj: Vec<String>,
     keys: Vec<String>,
+    variants: Vec<(String, String)>,
     callees: Vec<String>,
     names: bool,
 }
@@ -129,6 +133,7 @@ fn arms(
     for (v, key) in variants(map) {
         let Some(key) = key else { continue };
         let t = target(&key);
+        a.variants.push((v.clone(), key.clone()));
         a.keys.push(key);
         let Some(t) = t else { continue };
         let held = format!("v.{field} = .{v}");
@@ -197,6 +202,7 @@ pub(crate) fn members(
             pred: format!("{ns}.{name}"),
             names: a.names,
             keys: a.keys,
+            variants: a.variants,
             callees: a.callees,
             folded: folded.clone(),
         };

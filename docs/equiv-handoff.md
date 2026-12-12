@@ -1,18 +1,23 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 50 of 60 generated theorems proved, two of them at the
+State: `misc/` 53 of 70 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"); each open one has its blocker in the report's
-first section ("Open, and why"). `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 34 of 72, among them
-`col_dup`, a loop before an allocation, and
-the dispatcher `stream_get_size` (through its callees' theorems) and
-`stream_file.c`'s `get_size` (a local handed to `fstat`). The open ones
-are mostly the functions that reach `s->fill_buffer`, `s->seek` or
-`s->write_buffer`, the backends that wrap another stream, copies into a
-buffer, and calls of the outside world that write the caller's memory,
-which the struct tier has no step for yet
-(`docs/equiv-report.md`, the `stream/` section). Callees a C function
+first section ("Open, and why", and for the 7 the bstr-pointer round
+added, "Status now"). `stream/`
+(`make equiv-stream`, outputs in `equiv/stream/`) 37 of 74, among them
+`col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
+and the `get_size` of the two backends that wrap another stream
+(`stream_slice.c`, `stream_aes_ctr.c`), proved by induction over the
+chain of wrapping streams (the `chain` tier), and `stream_file.c`'s
+`get_size` (a local handed to `fstat`). 22 of the 37 open ones are
+false as stated: the C call can resize the stream's buffer or free a
+stream, and every struct template claims that the call makes and frees
+no block. Most of the others need a step no tier has yet: a loop at the
+struct or the allocation tier, or facts carried across a call of the
+outside world that writes the caller's memory; the C model cannot run
+`stream_cb.c`'s callbacks, and `ring_copy` passes the simplifier's step
+cap (`docs/equiv-report.md`, "Why each open theorem is open"). Callees a C function
 takes as parameters get their emitted definitions or a contract
 ("Callees taken as parameters" there). The port reaches the world outside
 `stream/` through the trait `Host` (rmpv 20f5e7b); a theorem that takes
@@ -419,9 +424,17 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     lists what one would take (a binder for its word, failing callees'
     contracts that write it, and the port reading it from results instead
     of `h.errno ()`).
-  - Contracts of callees in a cycle through a function pointer
-    (`get_size`, `fill_buffer`) are assumed, not discharged: that needs
-    one induction on the fuel over the whole cycle.
+  - Callees in a cycle through a function pointer: the cycle of
+    `get_size` is closed by one induction over the chain of streams
+    (`src/equiv/chain.rs`; report, "A stream that wraps another"). The
+    cycles of `fill_buffer`, `seek` and `close` keep their contracts.
+    Their wrapping functions are false as stated: they reach
+    `stream_resize_buffer` (allocates and frees,
+    `docs/research/struct-check/resize_check.c`) or `free_stream`. They
+    need a claim that lets the call allocate under the stream and free
+    what it held (`Grown`); the chain then closes each cycle the same way,
+    once a dispatcher of that member (`stream_read_unbuffered`,
+    `stream_seek_unbuffered`) is proved.
 - The outside world (report, "The outside world"). What is left:
   - `stream_file.c`'s `get_size` is proved with the steps of
     `Equiv/Locals.lean` (report, "Locals handed to the world").
@@ -440,8 +453,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     through their callees' theorems (`Equiv/Dispatch.lean`, report "Calls
     through a function pointer"). `stream_get_size` is proved that way:
     it takes the theorems of `bs_get_size` and of the `get_size` of
-    `stream_concat.c`, `stream_file.c` and `stream_lavf.c`, and assumes
-    those of `stream_aes_ctr.c` and `stream_slice.c` (the cycle).
+    `stream_concat.c`, `stream_file.c` and `stream_lavf.c` for a stream
+    that wraps none, and goes through the `get_size` of
+    `stream_aes_ctr.c` and `stream_slice.c` by induction over the chain
+    (`Chain_stream_get_size`), which proves those two as well.
     `stream_write_buffer` calls `s->write_buffer` in a loop until the
     backend has taken all of `len`, and the struct tier has no loop rule:
     it ends with goals left on the path into the loop. A rule for it needs
@@ -449,9 +464,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     callee's theorem as the step of each turn.
     `stream_read_unbuffered`'s `mp_cancel_test` call needs `names` for
     `stream->cancel`, which no relation gives yet (`Named`); it runs out
-    of heartbeats first. `stream_seek_unbuffered` calls the same
-    `mp_cancel_test` when the backend's seek fails and ends with goals
-    left; `stream_seek` stops at `simp`'s step cap.
+    of heartbeats first. The port holds `global` the same way, as a
+    number (`MpvGlobal.id : U64`, against `Cancel.ptr : Option U64`), so
+    one clause of `Rel_stream` that relates a member's pointer to such a
+    number by `names` would cover both (not tried).
+    `stream_seek_unbuffered` calls the same `mp_cancel_test` when the
+    backend's seek fails and ends with goals left; `stream_seek` stops at
+    `simp`'s step cap.
   - Only a function that calls through the member in its own body takes
     the backends and the callees' theorems (`require_backends`,
     `src/equiv/sides/pointers.rs`). Given them, the functions that reach
@@ -467,15 +486,22 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     the transport tier's does).
   - The wrapping backends (`stream_aes_ctr.c`, `stream_concat.c`,
     `stream_slice.c`) read their inner stream through `p->inner`
-    (`streams` in `stream_concat.c`), which no relation covers, and call
-    the dispatchers on it. A relation of the inner stream is recursive:
-    the port's types are one nested inductive (`backend.Priv` holds the
-    `Priv` of `stream_aes_ctr` and `stream_slice`, each with an
-    `Option Stream`, and of `stream_concat`, with a `Vec Stream`), so it
-    has to be defined by recursion on the Rust value, and a wrapper's
-    theorem proved together with the dispatcher's it calls, by one
-    induction over the cycle (on the value's depth, or the fuel). Until
-    then the dispatchers assume the wrappers' theorems (cycle contracts).
+    (`streams` in `stream_concat.c`) and call the dispatchers on it. The
+    chain relates the inner stream of `stream_aes_ctr.c` and
+    `stream_slice.c`: an inductive predicate whose constructors are the
+    wrappers (`Chain_<dispatcher>`, written beside the relations), with
+    the closure of the cycle's fuel parameters (`<thm>.cyc`), one step
+    per constructor proved at the struct tier's tactic, and the induction
+    (`<thm>.chain`), all written into each theorem's own file. The
+    generator finds such a cycle itself (`Sides::cycles`): a member whose
+    variants call the dispatcher on a `struct stream *` their record
+    holds. Only `get_size` fits so far. `stream_concat.c` holds a
+    `struct stream **` against a `Vec Stream`, a tree rather than a
+    chain, with a loop over it: it needs a relation of the array and a
+    loop rule first.
+  - A search after adding a tier, or a root of the bridge's Lake package,
+    starts from an empty cache: the global cache key holds the tiers and
+    the `lean_lib` blocks. Plan a full search of both selections.
   - `stream_cb.c` calls the client's callbacks through pointers the C
     model does not know (`unsupported`; a call through a pointer reaches
     only functions of a compatible C type, and no function of the

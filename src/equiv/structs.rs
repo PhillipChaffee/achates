@@ -680,7 +680,7 @@ pub(crate) fn backend(
 /// state, whose Rust type is `payload`: the enum and its variant that hold
 /// `payload`, the byte of the host's `void *` member `member`, and the
 /// host's Rust field of that enum. Or why there is none.
-fn slot<'a>(
+pub(crate) fn slot<'a>(
     host: &Record,
     member: &str,
     host_ty: &str,

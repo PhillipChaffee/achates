@@ -26,7 +26,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63103,
-        "seconds": 6.9,
+        "seconds": 7.3,
         "result": "proved"
       }
     ],
@@ -156,7 +156,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 55438,
-        "seconds": 5.6,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
@@ -202,7 +202,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 5735,
-        "seconds": 3.3,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -331,7 +331,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.9,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -391,7 +391,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 103,
-        "seconds": 5.6,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -423,7 +423,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 391643,
-        "seconds": 21.0,
+        "seconds": 22.5,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -456,7 +456,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.8,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -490,7 +490,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14773,
-        "seconds": 4.0,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -523,7 +523,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.7,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -549,7 +549,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37231,
-        "seconds": 5.3,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -577,7 +577,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4975,
-        "seconds": 2.4,
+        "seconds": 2.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -610,7 +610,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 5660,
-        "seconds": 3.0,
+        "seconds": 2.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -677,7 +677,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174423,
-        "seconds": 11.9,
+        "seconds": 15.0,
         "result": "proved"
       }
     ],
@@ -708,8 +708,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3973919,
-        "seconds": 203.3,
+        "heartbeats": 3973917,
+        "seconds": 263.7,
         "result": "unsolved goals"
       }
     ],
@@ -746,7 +746,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4003526,
-        "seconds": 188.4,
+        "seconds": 240.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -888,8 +888,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6072507,
-        "seconds": 398.0,
+        "heartbeats": 6072495,
+        "seconds": 601.3,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -943,7 +943,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1904345,
-        "seconds": 135.6,
+        "seconds": 160.1,
         "result": "unsolved goals"
       }
     ],
@@ -999,8 +999,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2557906,
-        "seconds": 189.1,
+        "heartbeats": 2557894,
+        "seconds": 223.7,
         "result": "unsolved goals"
       }
     ],
@@ -1054,7 +1054,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1160084,
-        "seconds": 81.5,
+        "seconds": 98.9,
         "result": "unsolved goals"
       }
     ],
@@ -1111,7 +1111,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1299152,
-        "seconds": 83.1,
+        "seconds": 103.7,
         "result": "unsolved goals"
       }
     ],
@@ -1164,8 +1164,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1104902,
-        "seconds": 65.1,
+        "heartbeats": 1104903,
+        "seconds": 83.3,
         "result": "unsolved goals"
       }
     ],
@@ -1221,8 +1221,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1194541,
-        "seconds": 72.0,
+        "heartbeats": 1194540,
+        "seconds": 90.2,
         "result": "unsolved goals"
       }
     ],
@@ -1275,8 +1275,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3974957,
-        "seconds": 228.1,
+        "heartbeats": 3974964,
+        "seconds": 281.9,
         "result": "unsolved goals"
       }
     ],
@@ -1329,8 +1329,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1113919,
-        "seconds": 66.0,
+        "heartbeats": 1113920,
+        "seconds": 83.2,
         "result": "unsolved goals"
       }
     ],
@@ -1367,7 +1367,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 873252,
-        "seconds": 52.0,
+        "seconds": 64.1,
         "result": "unsolved goals"
       }
     ],
@@ -1404,7 +1404,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 874759,
-        "seconds": 51.2,
+        "seconds": 64.9,
         "result": "unsolved goals"
       }
     ],
@@ -1460,8 +1460,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3448011,
-        "seconds": 137.5,
+        "heartbeats": 3447982,
+        "seconds": 164.8,
         "result": "unsolved goals"
       }
     ],
@@ -1533,7 +1533,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 307645,
-        "seconds": 32.5,
+        "seconds": 36.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1604,7 +1604,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 127163,
-        "seconds": 17.1,
+        "seconds": 17.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1637,33 +1637,33 @@
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
-      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback"
+      "`s` and each `struct stream` it wraps (the inner one of a backend of `stream_slice.c` or `stream_aes_ctr.c`) are as `Equiv.StreamGen.Chain_stream_get_size` says: one that wraps none runs on its own backend, and each inner one, its struct and what its members point to share no byte with the outer one, what that one's members point to, or the backend's own record; the call may write the bytes of each of them (`rs`)"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
       "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
-      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
-      "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state"
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
       "Stream.Stream.Stream_cb_c.get_size",
       "Stream.Stream.Stream_concat_c.get_size",
       "Stream.Stream.Stream_file_c.get_size",
-      "Stream.Stream.Stream_lavf_c.get_size"
+      "Stream.Stream.Stream_lavf_c.get_size",
+      "Stream.Stream.Stream_slice_c.get_size",
+      "Stream.Stream.Stream_aes_ctr_c.get_size"
     ],
-    "proved": "struct",
+    "proved": "chain",
     "open_reason": null,
     "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 2714922,
-        "seconds": 165.1,
+        "tier": 11,
+        "budget": 8000000,
+        "heartbeats": 3635711,
+        "seconds": 300.5,
         "result": "proved"
       }
     ],
@@ -1755,7 +1755,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 124458,
-        "seconds": 15.1,
+        "seconds": 16.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1914,7 +1914,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.6,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -1945,7 +1945,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 3.0,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -1973,7 +1973,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18903,
-        "seconds": 3.5,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
@@ -2100,8 +2100,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1602817,
-        "seconds": 115.7,
+        "heartbeats": 1602816,
+        "seconds": 137.6,
         "result": "unsolved goals"
       }
     ],
@@ -2115,34 +2115,36 @@
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
-      "what the members of `s` point to lies outside its bytes"
+      "what the members of `s` point to lies outside its bytes",
+      "`s` and each `struct stream` it wraps (the inner one of a backend of `stream_slice.c` or `stream_aes_ctr.c`) are as `Equiv.StreamGen.Chain_stream_get_size` says: one that wraps none runs on its own backend, and each inner one, its struct and what its members point to share no byte with the outer one, what that one's members point to, or the backend's own record; the call may write the bytes of each of them (`rs`)",
+      "the function `get_size` of `s` is `stream_aes_ctr.c`'s"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
       "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
-      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
-      "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state"
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
       "Stream.Stream.Stream_cb_c.get_size",
       "Stream.Stream.Stream_concat_c.get_size",
       "Stream.Stream.Stream_file_c.get_size",
-      "Stream.Stream.Stream_lavf_c.get_size"
+      "Stream.Stream.Stream_lavf_c.get_size",
+      "Stream.Stream.Stream_slice_c.get_size",
+      "Stream.Stream.Stream_aes_ctr_c.get_size"
     ],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝³ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝² : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\ninst✝¹ : Stream.Ext.avio_size\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\ncontract_avio_size : Host.avioSize names Stream.Ext.avio_size.call inst.avio_size\n",
+    "proved": "chain",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 484441,
-        "seconds": 37.8,
-        "result": "unsolved goals"
+        "tier": 11,
+        "budget": 8000000,
+        "heartbeats": 3794289,
+        "seconds": 319.3,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -2182,7 +2184,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 303652,
-        "seconds": 33.3,
+        "seconds": 32.8,
         "result": "unsolved goals"
       }
     ],
@@ -2291,7 +2293,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 251320,
-        "seconds": 18.2,
+        "seconds": 22.2,
         "result": "proved"
       }
     ],
@@ -2323,7 +2325,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 320773,
-        "seconds": 26.7,
+        "seconds": 29.7,
         "result": "unsolved goals"
       }
     ],
@@ -2352,7 +2354,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 322013,
-        "seconds": 25.0,
+        "seconds": 27.9,
         "result": "unsolved goals"
       }
     ],
@@ -2381,7 +2383,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 462601,
-        "seconds": 34.4,
+        "seconds": 39.8,
         "result": "unsolved goals"
       }
     ],
@@ -2494,7 +2496,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 189498,
-        "seconds": 21.4,
+        "seconds": 23.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2565,7 +2567,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1651811,
-        "seconds": 134.0,
+        "seconds": 147.1,
         "result": "unsolved goals"
       }
     ],
@@ -2594,7 +2596,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 36626,
-        "seconds": 5.1,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
@@ -2635,7 +2637,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 362896,
-        "seconds": 31.0,
+        "seconds": 37.7,
         "result": "unsolved goals"
       }
     ],
@@ -2661,7 +2663,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 107292,
-        "seconds": 7.7,
+        "seconds": 9.8,
         "result": "proved"
       }
     ],
@@ -2734,7 +2736,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 251104,
-        "seconds": 18.9,
+        "seconds": 22.5,
         "result": "proved"
       }
     ],
@@ -2765,7 +2767,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1612373,
-        "seconds": 87.6,
+        "seconds": 110.3,
         "result": "proved"
       }
     ],
@@ -2805,7 +2807,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1256804,
-        "seconds": 73.1,
+        "seconds": 94.0,
         "result": "unsolved goals"
       }
     ],
@@ -2839,7 +2841,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 42369,
-        "seconds": 5.6,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -2870,7 +2872,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 58570,
-        "seconds": 6.7,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -2901,7 +2903,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 57451,
-        "seconds": 7.0,
+        "seconds": 7.6,
         "result": "proved"
       }
     ],
@@ -2940,7 +2942,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52496,
-        "seconds": 7.1,
+        "seconds": 7.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2979,7 +2981,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52799,
-        "seconds": 6.3,
+        "seconds": 7.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3007,7 +3009,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 42394,
-        "seconds": 5.0,
+        "seconds": 6.1,
         "result": "unsolved goals"
       }
     ],
@@ -3063,8 +3065,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4023326,
-        "seconds": 239.4,
+        "heartbeats": 4023327,
+        "seconds": 290.3,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -3113,7 +3115,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 63293,
-        "seconds": 6.8,
+        "seconds": 7.6,
         "result": "proved"
       }
     ],
@@ -3144,7 +3146,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 40801,
-        "seconds": 5.4,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -3175,7 +3177,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 39927,
-        "seconds": 6.3,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -3319,7 +3321,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52797,
-        "seconds": 6.4,
+        "seconds": 7.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3394,7 +3396,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 2.0,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -3425,7 +3427,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.4,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -3520,7 +3522,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52104,
-        "seconds": 5.8,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -3550,7 +3552,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 250747,
-        "seconds": 20.0,
+        "seconds": 23.0,
         "result": "proved"
       }
     ],
@@ -3580,7 +3582,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 251110,
-        "seconds": 19.9,
+        "seconds": 22.3,
         "result": "proved"
       }
     ],
@@ -3609,7 +3611,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30480,
-        "seconds": 4.4,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
@@ -3666,7 +3668,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 2489818,
-        "seconds": 165.1,
+        "seconds": 210.6,
         "result": "unsolved goals"
       }
     ],
@@ -3737,7 +3739,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1708370,
-        "seconds": 130.7,
+        "seconds": 149.3,
         "result": "unsolved goals"
       }
     ],
@@ -3750,35 +3752,37 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says",
-      "what the members of `s` point to lies outside its bytes"
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `s` point to lies outside its bytes",
+      "`s` and each `struct stream` it wraps (the inner one of a backend of `stream_slice.c` or `stream_aes_ctr.c`) are as `Equiv.StreamGen.Chain_stream_get_size` says: one that wraps none runs on its own backend, and each inner one, its struct and what its members point to share no byte with the outer one, what that one's members point to, or the backend's own record; the call may write the bytes of each of them (`rs`)",
+      "the function `get_size` of `s` is `stream_slice.c`'s"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
       "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
-      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
-      "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state"
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory"
     ],
     "linked": [
       "Stream.Stream.Stream_bstr_c.bs_get_size",
       "Stream.Stream.Stream_cb_c.get_size",
       "Stream.Stream.Stream_concat_c.get_size",
       "Stream.Stream.Stream_file_c.get_size",
-      "Stream.Stream.Stream_lavf_c.get_size"
+      "Stream.Stream.Stream_lavf_c.get_size",
+      "Stream.Stream.Stream_slice_c.get_size",
+      "Stream.Stream.Stream_aes_ctr_c.get_size"
     ],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝³ : Stream.Ext.Stream_Stream_aes_ctr_c_get_size\ninst✝² : Stream.Ext.fstat\ncontract_fstat : Host.fstat Stream.Ext.fstat.call inst.fstat\ninst✝¹ : Stream.Ext.avio_size\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\ncontract_avio_size : Host.avioSize names Stream.Ext.avio_size.call inst.avio_size\n",
+    "proved": "chain",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 627597,
-        "seconds": 43.0,
-        "result": "unsolved goals"
+        "tier": 11,
+        "budget": 8000000,
+        "heartbeats": 4288367,
+        "seconds": 341.6,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3818,7 +3822,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 305658,
-        "seconds": 30.7,
+        "seconds": 32.2,
         "result": "unsolved goals"
       }
     ],
@@ -3893,8 +3897,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1976246,
-        "seconds": 117.7,
+        "heartbeats": 1976237,
+        "seconds": 144.8,
         "result": "proved"
       }
     ],
@@ -3923,7 +3927,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30508,
-        "seconds": 4.2,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
@@ -3952,7 +3956,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 37106,
-        "seconds": 4.8,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],

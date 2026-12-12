@@ -292,6 +292,10 @@ fn apply(conv: Conv, x: &str) -> String {
 /// allocates, which the port drops: it returns what it allocates.
 const PARENTS: [&str; 2] = ["talloc_ctx", "ta_parent"];
 
+/// How the words of a struct argument's hypothesis go on when it runs on
+/// the theorem's own backend.
+pub(crate) const RUNS_ON: &str = ", and it runs on this function's backend";
+
 /// One C parameter: its Lean name and type, its C type, the Rust type,
 /// and how it passes.
 struct Param<'a> {
@@ -728,7 +732,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
                 let _ = write!(binder, " (h_{n}_backend : {}{names} m {n} v_{n})", b.pred);
                 let _ = write!(
                     why,
-                    ", and it runs on this function's backend: its state is related to the port's as `{}` says",
+                    "{RUNS_ON}: its state is related to the port's as `{}` says",
                     b.pred
                 );
             }

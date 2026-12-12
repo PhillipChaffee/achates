@@ -11,12 +11,21 @@ use super::project::Project;
 use super::prove::{self, Goal, Tier};
 use super::{Options, Outcome, Row};
 
-/// The budget line and the statement with `tier`'s script.
+/// The budget line and the statement with `tier`'s script. A goal with
+/// declarations of its own (a chain's steps) elaborates each theorem of
+/// its file before the next, as its try did (`equiv_budget`): elaborated
+/// side by side, those of `stream_slice.c`'s `get_size` pass 3 GB when
+/// its module builds, and one at a time the build stays under 2.4 GB.
 fn with_budget(goal: &Goal, tier: &Tier) -> String {
+    let serial = if goal.aux.is_some() {
+        "set_option Elab.async false in\n"
+    } else {
+        ""
+    };
     prove::proof(
         goal,
         tier,
-        &format!("set_option maxHeartbeats {} in\n", tier.budget),
+        &format!("{serial}set_option maxHeartbeats {} in\n", tier.budget),
     )
 }
 
@@ -346,7 +355,40 @@ fn assumed(r: &Row) -> String {
 #[cfg(test)]
 mod tests {
     use super::super::Row;
-    use super::{contracts_text, reason};
+    use super::super::prove::{Goal, STEP_BUDGET, Tier};
+    use super::{contracts_text, reason, with_budget};
+
+    #[test]
+    fn a_chains_file_elaborates_its_theorems_one_at_a_time() {
+        let mut goal = Goal {
+            name: "f".into(),
+            text: "theorem f : True := by\n  TACTIC\n".into(),
+            unfold: Vec::new(),
+            sources: String::new(),
+            script: None,
+            transport: None,
+            imports: Vec::new(),
+            prelude: None,
+            aux: None,
+        };
+        let tier = Tier {
+            label: "chain".into(),
+            tactic: "trivial".into(),
+            budget: 8,
+        };
+        assert_eq!(
+            with_budget(&goal, &tier),
+            "set_option maxHeartbeats 8 in\ntheorem f : True := by\n  trivial\n"
+        );
+        goal.aux = Some(format!("{STEP_BUDGET}theorem f.step : True := trivial"));
+        assert_eq!(
+            with_budget(&goal, &tier),
+            "set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
+             theorem f.step : True := trivial\n\n\
+             set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
+             theorem f : True := by\n  trivial\n"
+        );
+    }
 
     #[test]
     fn the_summary_ends_with_each_contract_in_words() {
