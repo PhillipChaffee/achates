@@ -26,11 +26,12 @@ open Achates
 namespace Equiv
 
 /-- `q` starts a talloc buffer whose first bytes are those of `v`: NULL,
-when there are none, or the start of a live talloc allocation. -/
+when there are none, or the start of a live talloc allocation, which the C
+side may write (the C model makes only constant objects read-only). -/
 def TaBuf (m : Mem) (q : Ptr) (v : List Aeneas.Std.U8) : Prop :=
   (q = .null ∧ v = []) ∨
     ((∃ b blk, q = .obj b 0 ∧ m.blocks[b]? = some blk ∧ blk.live = true ∧
-      blk.kind = .talloc) ∧ Region m q v)
+      blk.kind = .talloc ∧ blk.readonly = false) ∧ Region m q v)
 
 /-- The 16 bytes at `p` are a `struct bstr` the C side may read and write
 (`BstrSlot`): its `start` is `q`, a talloc buffer of the bytes of `v` in
