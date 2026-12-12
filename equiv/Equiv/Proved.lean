@@ -38,6 +38,8 @@ import Equiv.Proved.ucdToCharacterWidth
 import Equiv.Proved.is_valid_partial_sequence
 import Equiv.Proved.bstr_eatstart0
 import Equiv.Proved.eat_c
+import Equiv.Proved.eat_ws
+import Equiv.Proved.json_skip_whitespace
 import Equiv.Proved.mp_isalnum
 import Equiv.Proved.mp_isalpha
 import Equiv.Proved.mp_isdigit
@@ -49,6 +51,7 @@ import Equiv.Proved.bstr_equals0
 import Equiv.Proved.bstr_equals
 import Equiv.Proved.bstrto0
 import Equiv.Proved.mp_basename_bstr
+import Equiv.Proved.mp_basename
 import Equiv.Proved.mp_path_strip_trailing_separator
 import Equiv.Proved.mp_path_is_absolute
 import Equiv.Proved.mp_is_url
