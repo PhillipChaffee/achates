@@ -1,13 +1,14 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 57 of 80 generated theorems proved, two of them at the
+State: `misc/` 58 of 80 generated theorems proved, two of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
 comparisons of `mpv_node` trees (`equal_mpv_node`, `equal_mpv_value`,
 "Status after the trees round"), through a relation of tagged trees and
-an induction over their depth, and `ms_bom_guess`, a loop over static
-tables of strings ("Status now"). Each open one has its blocker in the
+an induction over their depth, `ms_bom_guess`, a loop over static
+tables of strings, and `mp_path_strip_trailing_separator`, a C string
+written in place and given back ("Status now"). Each open one has its blocker in the
 report: in the tables "Open, and why" of "Status now", "Status after
 the trees round", "Status after the pointers round" and "Status after
 the chain round", for the 7 the bstr-pointer round added,
@@ -301,11 +302,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     the port's loop in `decode_utf8_sequence_loop` keeps an offset and a
     `truncated` flag). Its theorem is the step `bstr_decode_utf8` needs,
     and that one is the step of `bstr_validate_utf8`'s first loop.
-  - `mp_path_strip_trailing_separator` and `stream/`'s
-    `mp_url_unescape_inplace`: a store into the caller's C string
-    against the port's `Slice.update`, and a leaf closer for
-    `UnchangedIn` and `IsCStr` given back. Tier 2 already steps the
-    first one's `strlen`.
+  - `stream/`'s `mp_url_unescape_inplace`: a loop template for a C
+    string rewritten in place (`o` writes behind `i`, which reads). The
+    store into the caller's string, the port's `Slice.update` and the
+    leaves are in `Equiv/CStrBack.lean`, which closed
+    `mp_path_strip_trailing_separator`; the theorem imports it.
   - `canonicalize`: a fact for a static array of structs against an
     array constant of Rust structs (`langmap`, `LANGMAP`), and a loop
     template for the model's glibc `bsearch`, which calls `lang_compare`

@@ -22,25 +22,29 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 57 of 80 proved
+## Status now: 58 of 80 proved
 
 This round related the static tables the C side reads to the port's
 constants, and gave a loop over tables of strings a template.
-`charset_conv.c`'s `ms_bom_guess` is proved, at the loop tier. The
-round also states `bstr_decode_utf8`, whose output the C side writes
-only where its result is not negative; it is open. `misc/` is at 57 of
-80 (56 of 79 after the trees round), and `stream/` is unchanged (38 of
-75). No theorem proved before is lost. The new proof has Lean's three
-axioms only:
+`charset_conv.c`'s `ms_bom_guess` is proved, at the loop tier. It also
+gave the loop tier the steps of a C string the function writes in place
+and gives back, and `path_utils.c`'s `mp_path_strip_trailing_separator`
+is proved, at tier 3. The round also states `bstr_decode_utf8`, whose
+output the C side writes only where its result is not negative; it is
+open. `misc/` is at 58 of 80 (56 of 79 after the trees round), and
+`stream/` is unchanged (38 of 75). No theorem proved before is lost.
+The new proofs have Lean's three axioms only:
 
 | Theorem | Tier | Heartbeats | Seconds |
 | --- | --- | ---: | ---: |
 | `misc/` `ms_bom_guess` | loop | 375,270 of 3M | 52 |
+| `misc/` `mp_path_strip_trailing_separator` | tier 3 | 96,760 of 1M | 26 |
 
-The heartbeats are those of the whole file: the theorem, and before it
-the theorems of its callee (`bstr_startswith0`) and of its two tables,
-each under the tier's budget. Lean's peak memory was 1.07 GB in the
-search, and 1.29 GB when the proof module is checked alone.
+The heartbeats of `ms_bom_guess` are those of the whole file: the
+theorem, and before it the theorems of its callee (`bstr_startswith0`)
+and of its two tables, each under the tier's budget. Lean's peak memory
+was 1.07 GB in the search, and 1.29 GB when the proof module is checked
+alone. For `mp_path_strip_trailing_separator` it was 0.54 GB in both.
 
 * **The facts** (`src/equiv/sides/globals.rs`, `Equiv/Global.lean`).
   The generator now records the C type of each object a C file defines
@@ -99,15 +103,38 @@ search, and 1.29 GB when the proof module is checked alone.
   the port gave back the slice it took. The port's comment says why it
   returns its input there: mpv's callers pass their own string as
   `out_next`, or do not read it after an error.
-* **What `ms_bom_guess`'s theorem assumes**, in words: the memory holds
-  the static objects as `Misc.Statics.init` leaves them, and `buf` is a
-  view of `s_buf`.
+* **A C string given back** (`Equiv/CStrBack.lean`). A theorem whose
+  relation gives a C string argument back (`IsCStr m'`) imports the
+  module (`src/equiv/sides/modules.rs`), so its rules enter only the
+  cache keys of those theorems: `mp_path_strip_trailing_separator` and
+  `stream/`'s `mp_url_unescape_inplace`. It adds steps to the loop
+  tier's `sym_step_loop`. `strlen` on both sides gives the length of the
+  bytes before the first NUL, `cnt s`, also where the slice holds a NUL
+  before its end (`run_strlen_rg`, `strlen_loop_cnt`). The port's read
+  of a byte becomes `cat`, as the C side's `walk_load` gives it
+  (`index_cat`), and a `char` passed to `strchr` as an `int` becomes the
+  port's byte (`c8_cI8`). The C store into the caller's string takes its
+  `_if` form (`run_storeBytes_if`): it is undefined where the block is
+  not writable (a string literal), and otherwise meets the port's
+  `Slice.update` (`update_set`). `cstr_back_leaf` closes the leaves:
+  the string as the caller gave it, or with the byte stored
+  (`cstr_back_wr`: the memory is unchanged outside the string's bytes
+  and its NUL). Tier 3 already proved the static region of
+  `mp_path_separators` and the port's `strchr` over `MP_PATH_SEPARATORS`
+  (`cIn`).
+* **What the two theorems assume**, in words: the memory holds the
+  static objects as `Misc.Statics.init` leaves them; for `ms_bom_guess`,
+  `buf` is a view of `s_buf`; for `mp_path_strip_trailing_separator`,
+  `path` points to live memory holding the bytes of `s_path` and then a
+  NUL. The second does not assume the memory is writable: where it is
+  not, the C store is undefined, and the theorem says nothing there.
 * **Checked** by the search (`achates equiv --prove`), by `lake build`
-  of the proof module and of `Equiv.Global`, and by the proof's `#print
-  axioms`. Unit tests check the pairing of objects and facts
-  (`sides/globals.rs`), the template's bound (`tabloop.rs`), and the
-  outputs written where the result is not negative, with the shapes it
-  still refuses (`bstrref_tests.rs`).
+  of the two proof modules, of `Equiv.Global` and of `Equiv.CStrBack`,
+  and by each proof's `#print axioms`. Unit tests check the pairing of
+  objects and facts (`sides/globals.rs`), the template's bound
+  (`tabloop.rs`), the outputs written where the result is not negative,
+  with the shapes it still refuses (`bstrref_tests.rs`), and which
+  statements give a C string back (`shape_tests.rs`).
 
 **Open, and why.** Each target of this round that is still open:
 
@@ -116,14 +143,13 @@ search, and 1.29 GB when the proof module is checked alone.
 | `misc/` `mp_split_proto` | tier 2 | Tier 2 stops at `Mem.alloca` (549,774 heartbeats, 47 s). It reads no table: its only static object is the literal `"://"`. It makes two locals, `bstr r` and the compound literal `(bstr){0}`, and passes pointers to them to `bstr_split_tok`, which is open (its loop script leaves "`simp` made no progress" after 2.33M heartbeats, 225 s). It needs that theorem, and a step that takes a callee's theorem where the arguments point to the caller's locals |
 | `misc/` `mp_charset_guess` | none | Not generated: the C side logs with `mp_verbose` (`mp_msg`, the outside world) and takes a `struct mp_log *`; the port drops the messages and takes no world, so the generator has no statement for the pair. It also calls `bstr_validate_utf8`, which is open. `ms_bom_guess`, which it calls, is now proved |
 | `misc/` `canonicalize` | tier 2 | Tier 2 stops at `UInt.div` (75,945 heartbeats, 5.2 s), in the C side's `bsearch`. That `bsearch` needs no contract: the model holds its code, glibc's inline `bsearch` from `<bits/stdlib-bsearch.h>` (`Sys.Stdlib_bsearch_h.bsearch`), a loop over `l`, `u` and `idx` in stack locals that calls the comparator through a function pointer. The port's loop probes the same index, `(l + u) / 2`. Three things are missing. `langmap` is an array of 206 `struct lang` of 8 bytes (two `{char s[3]; uint8_t l;}`), against the port's `LANGMAP`, an array of Rust structs: no fact relates an array of structs to an array constant, so the pair has none. No loop template takes a loop that calls a function through a pointer. `lang_compare` has no theorem: it takes `const void *` where the port takes an index |
-| `misc/` `mp_path_strip_trailing_separator` | tier 3 | Tier 3 leaves the whole function as a goal (31,590 heartbeats, 7.6 s). The static table is not what stops it: tier 3 proves the region of `mp_path_separators` (`h_static_0`). Tier 3 has no step for `strlen` on a C string whose slice may hold a NUL before its end. Run by hand at tier 2 (13,929 heartbeats), the script steps `strlen` (`cstr_intro` gives the content before the first NUL, and the port's `strlen_loop` result), then fails with "`simp` made no progress". Its goal where the length is 0 is the leaf `UnchangedIn m m [(path, n + 1)] ∧ IsCStr m path s_path`, and `cstr_intro` has taken `IsCStr` apart, so nothing closes it. Tier 2 also has no step for the C store of a NUL into the caller's C string against the port's `Slice.update` |
 | `misc/` `mp_guess_lang_from_filename` | none | Not generated: the C side takes `int *lang_start` and `enum track_flags *flags` and writes them (each tested for NULL), and the port returns the two with its result, so the parameter lists differ (3 against 1). No template takes an integer output the C side only writes. Its loop over `suffixes` (`{"sdh", "hi", "cc"}`) is the shape `StrTable` and `table_step` serve, but it sits inside a `while (true)` loop with two more loops, and the function calls `mp_strip_ext`, which is open |
 | `misc/` `bstr_decode_partial_utf8` | tier 3 | Tier 1 leaves goals (230,973 heartbeats, 24 s); tier 3 reaches Lean's maximum recursion depth (15,895 heartbeats, 3.8 s). The C loop moves the `bstr` through the pointer (`s->start++; s->len--`) and returns -2 from inside the loop. The port's loop is in its callee `decode_utf8_sequence_loop`, over an offset `pos` into the slice; a truncated sequence sets a flag, and the loop returns at the next call. A theorem whose `bstr` comes through a pointer gets only the script for a function without a loop (`calls::steps`), so no loop template is tried, and the search runs tiers 1 and 3, which take no C loop. It needs a loop template whose invariant says that `s` holds a view of the slice from `pos`, that `codepoint` and `n` are the port's, and that a C `return` inside the loop meets the port's pass that sets the flag |
 | `misc/` `bstr_decode_utf8` | tier 2 | Stated this round (above). Tier 2 unfolds `bstr_decode_partial_utf8`, which has no theorem to take as a step, and stops at a store (`Mem.storeBytes`) on the C side (110,725 heartbeats, 10.8 s). Its proof needs that theorem as a step: the C side calls it on a pointer to its copy of `s` |
 | `misc/` `bstr_split_utf8` | none | Not generated: the C side returns `(bstr){0}` before it writes `*out_next` when the code is negative, so which path it took is not in its result. The port returns an empty slice and its input there. A statement would have to tell the paths apart by the port's result (an empty first part exactly on a failure, since a success consumes a byte), which is a fact about the decoder, not about the shape. It also calls `bstr_decode_utf8` |
 | `misc/` `bstr_validate_utf8` | tier 2 | Tier 2 stops at `forIn` (12,131 heartbeats, 2.7 s). It has two loops in sequence on a failure (the loop over the string, then the loop over the bytes after a cut), and a template takes one loop. Its step, `bstr_decode_utf8(s, &s)`, now has a statement that fits it: the output is the loop's own `s`, written where the result is not negative and left as it was otherwise, as the port's `next` is. That theorem is open |
 | `misc/` `bstr_sanitize_utf8_latin1` | none | Not generated: the C side returns its input when it is valid UTF-8 and a new talloc buffer otherwise; the port returns `None` or the new `Vec`. No result relation takes "the input itself, or an allocation" against an `Option`. Its loop also appends to a talloc buffer (`bstr_xappend`, `mp_append_utf8_bstr`, both open) and calls `bstr_decode_utf8` |
-| `stream/` `mp_url_unescape_inplace` | tier 2 | Not attempted this round. Tier 2 stops at `forIn` (4,975 heartbeats, 2.6 s): no loop template takes a loop that rewrites a C string in place, reading ahead of where it writes. It needs that template, and the store step `mp_path_strip_trailing_separator` needs |
+| `stream/` `mp_url_unescape_inplace` | tier 2 | Tier 2 stops at `forIn` (4,975 heartbeats, 3.1 s): no loop template takes a loop that rewrites a C string in place, reading ahead of where it writes. It now imports `Equiv/CStrBack.lean`, whose store step and leaves a template for that loop would use; it needs the template, whose invariant says that bytes `0..o` hold the port's output so far and bytes `i..` are still the input |
 | `stream/` `check_stream_network` | tier 1 | Not attempted this round. Tier 1 leaves goals (42,394 heartbeats, 6.1 s), and no loop template is tried: the templates take no callee given by a contract (`fstatfs`). Its table is not static: the C side fills a local array of 25 `uint32_t` (`Mem.storeList`, 24 types and a 0 that ends the loop) on each call. The port loops over the constant `STYPES` (24 entries) with a `found` flag. It needs a loop template that takes the contract's step before the loop, a fact for a table the C side fills in a local (`IsTable` holds for static objects only), and the C side's `return true` inside the loop against the port's flag |
 
 ## Status after the trees round: 56 of 79 proved
