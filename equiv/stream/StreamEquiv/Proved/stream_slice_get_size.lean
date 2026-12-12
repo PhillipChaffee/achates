@@ -15,6 +15,7 @@ import Stream
 import StreamRec
 import Equiv.Host
 import Equiv.Locals
+import Equiv.Ring
 import StreamEquiv.Structs
 import Equiv.Chain
 import Equiv.Dispatch
@@ -33,25 +34,25 @@ set_option Elab.async false in
 set_option maxHeartbeats 8000000 in
 /-- The theorem of `bs_get_size`, for the proof of `stream_slice_get_size`. -/
 theorem stream_slice_get_size.callee_bs_get_size (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_bstr m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2) (fun fuel => Stream.Stream.Stream_bstr_c.bs_get_size fuel s) m (rmpv_stream.stream_bstr.bs_get_size v_s) := by
-  equiv_struct [Stream.Stream.Stream_bstr_c.bs_get_size, rmpv_stream.stream_bstr.bs_get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_bstr, Equiv.StreamGen.Rel_priv_stream_bstr, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_bstr_c.bs_get_size, rmpv_stream.stream_bstr.bs_get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_bstr, Equiv.StreamGen.Rel_priv_stream_bstr, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 set_option Elab.async false in
 set_option maxHeartbeats 8000000 in
 /-- The theorem of `stream_concat_get_size`, for the proof of `stream_slice_get_size`. -/
 theorem stream_slice_get_size.callee_stream_concat_get_size (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_concat m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2) (fun fuel => Stream.Stream.Stream_concat_c.get_size fuel s) m (rmpv_stream.stream_concat.get_size v_s) := by
-  equiv_struct [Stream.Stream.Stream_concat_c.get_size, rmpv_stream.stream_concat.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_concat_c.get_size, rmpv_stream.stream_concat.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_concat, Equiv.StreamGen.Rel_priv_stream_concat, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 set_option Elab.async false in
 set_option maxHeartbeats 8000000 in
 /-- The theorem of `stream_file_get_size`, for the proof of `stream_slice_get_size`. -/
 theorem stream_slice_get_size.callee_stream_file_get_size (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_file m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun fuel => Stream.Stream.Stream_file_c.get_size fuel s) m (rmpv_stream.stream_file.get_size inst h v_s) := by
-  equiv_struct [Stream.Stream.Stream_file_c.get_size, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_file, Equiv.StreamGen.Rel_priv_stream_file, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_file_c.get_size, rmpv_stream.stream_file.S_IFMT, rmpv_stream.stream_file.S_IFREG, rmpv_stream.stream_file.get_size, rmpv_stream.stream_file.priv_fd, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_file, Equiv.StreamGen.Rel_priv_stream_file, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 set_option Elab.async false in
 set_option maxHeartbeats 8000000 in
 /-- The theorem of `stream_lavf_get_size`, for the proof of `stream_slice_get_size`. -/
 theorem stream_slice_get_size.callee_stream_lavf_get_size (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_lavf names m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun fuel => Stream.Stream.Stream_lavf_c.get_size fuel s) m (rmpv_stream.stream_lavf.get_size inst h v_s) := by
-  equiv_struct [Stream.Stream.Stream_lavf_c.get_size, rmpv_stream.stream_lavf.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_lavf_c.get_size, rmpv_stream.stream_lavf.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backend_stream_lavf, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 open Achates in
 /-- The C functions of `stream_get_size`'s cycle, each with its own parameters of the
@@ -78,7 +79,7 @@ theorem stream_slice_get_size.chain_leaf (H : Type) (inst : rmpv_stream.host.Hos
   keep_rels
   try unfold rmpv_stream.stream.stream_get_size
   try unfold rmpv_stream.backend.call_get_size
-  equiv_struct [Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_cb_c.get_size, rmpv_stream.client.has_size_fn, rmpv_stream.stream_cb.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backends_stream_get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [Stream.Stream.Stream_c.stream_get_size, Stream.Stream.Stream_cb_c.get_size, rmpv_stream.client.has_size_fn, rmpv_stream.stream_cb.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backends_stream_get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 set_option Elab.async false in
 set_option maxHeartbeats 8000000 in
@@ -98,7 +99,7 @@ theorem stream_slice_get_size.chain_stream_slice (H : Type) (inst : rmpv_stream.
   try unfold rmpv_stream.stream_slice.get_size
   unfold Stream.Stream.Stream_c.stream_get_size
   repeat proj_mk
-  equiv_struct [stream_slice_get_size.cyc, Stream.Stream.Stream_slice_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.Apart_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [stream_slice_get_size.cyc, Stream.Stream.Stream_slice_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.Apart_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 set_option Elab.async false in
 set_option maxHeartbeats 8000000 in
@@ -118,7 +119,7 @@ theorem stream_slice_get_size.chain_stream_aes_ctr (H : Type) (inst : rmpv_strea
   try unfold rmpv_stream.stream_aes_ctr.get_size
   unfold Stream.Stream.Stream_c.stream_get_size
   repeat proj_mk
-  equiv_struct [stream_slice_get_size.cyc, Stream.Stream.Stream_aes_ctr_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+  equiv_struct [stream_slice_get_size.cyc, Stream.Stream.Stream_aes_ctr_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 set_option Elab.async false in
 set_option maxHeartbeats 8000000 in
@@ -169,7 +170,7 @@ theorem stream_slice_get_size (H : Type) (inst : rmpv_stream.host.Host H) (h : H
     keep_apart
     try unfold rmpv_stream.stream_slice.get_size
     repeat proj_mk
-    equiv_struct [Stream.Stream.Stream_slice_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.Apart_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn]
+    equiv_struct [Stream.Stream.Stream_slice_c.get_size, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_priv_stream_slice, Equiv.StreamGen.Apart_priv_stream_slice, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
 /-- info: 'Equiv.StreamGen.stream_slice_get_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

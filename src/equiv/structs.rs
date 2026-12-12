@@ -16,6 +16,7 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use super::lean::Def;
+use super::ring;
 use super::world::Handle;
 use crate::compdb::Entry;
 use crate::emit::layout::{self, FieldAt, Layouts};
@@ -506,7 +507,19 @@ pub(crate) fn relation(record: &Record, ty: &str, port: &Port<'_>) -> Result<Rel
             .find(|(n, _)| *n == m.name || *n == format!("{}_", m.name));
         let got = field
             .ok_or_else(|| "no Rust field of that name".to_owned())
-            .and_then(|(f, rty)| fact(m, f, rty, port));
+            .and_then(|(f, rty)| {
+                ring::of(&record.key(), &m.name).map_or_else(
+                    || fact(m, f, rty, port),
+                    |r| {
+                        let (text, region) = ring::fact(r, m, f, rty, &fields)?;
+                        Ok(Fact {
+                            text,
+                            map: None,
+                            region: Some(region),
+                        })
+                    },
+                )
+            });
         match got {
             Ok(f) => {
                 facts.push(f.text);
@@ -595,6 +608,7 @@ fn own_text(
     let facts: Vec<String> = regions
         .iter()
         .map(|(o, len)| format!("Equiv.FieldApart m p {o} {len} p {size}"))
+        .chain(ring::aparts(record, regions))
         .collect();
     format!(
         "\n/-- No region a member of the {} at `p` points to, as `{rel}`\n\

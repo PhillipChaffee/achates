@@ -10,12 +10,13 @@ an induction over their depth, `ms_bom_guess`, a loop over static
 tables of strings, and `mp_path_strip_trailing_separator`, a C string
 written in place and given back ("Status after the tables round"), and
 `bstr_eatend`, which writes the `len` of a `bstr` through a pointer
-alone ("Status now"). Each open one has its blocker in the report: in
-the tables "Open, and why" of "Status now", "Status after the tables
-round", "Status after the trees round", "Status after the pointers
-round" and "Status after the chain round", for the 7 the bstr-pointer
-round added, in the text of the last, and for the 4 with a talloc
-buffer that grows, in "Allocation and growth". A `bstr` result the C
+alone ("Status after the views round"). Each open one has its blocker
+in the report: in the tables "Open, and why" of "Status after the views
+round", "Status after the tables round", "Status after the trees
+round", "Status after the pointers round" and "Status after the chain
+round", for the 7 the bstr-pointer round added, in the text of the
+last, and for the 4 with a talloc buffer that grows, in "Allocation and
+growth". A `bstr` result the C
 side may build as `(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
 (`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
 `mp_icy_new`, a struct allocated under a parent and returned by value,
@@ -23,10 +24,16 @@ side may build as `(bstr){0}` is stated with `IsBstrOrNull`. `stream/`
 and the `get_size` of the two backends that wrap another stream
 (`stream_slice.c`, `stream_aes_ctr.c`), proved by induction over the
 chain of wrapping streams (the `chain` tier), and `stream_file.c`'s
-`get_size` (a local handed to `fstat`). 22 of the 37 open ones are
-false as stated: the C call can resize the stream's buffer or free a
-stream, and every struct template claims that the call makes and frees
-no block. Most of the others need a step no tier has yet: a loop at the
+`get_size` (a local handed to `fstat`). A call that may give the
+stream a new buffer is stated with `Rebuffered`, and the buffer is
+related as a ring (`RingField`; report, "Status now"). With that, the
+statements of `stream_resize_buffer`, `stream_drop_buffers` and
+`stream_rebase_position` hold on every case `ring_frame_check.c` runs,
+but the struct tier does not close them yet. 19 of the 37 open
+ones are still false as stated: the backends' `fill_buffer` and the
+world's `read` take a buffer of defined bytes, the wrapping backends'
+inner streams have no relation, and their `s_close` frees a stream.
+Most of the others need a step no tier has yet: a loop at the
 struct or the allocation tier, or facts carried across a call of the
 outside world that writes the caller's memory; the C model cannot run
 `stream_cb.c`'s callbacks, and `ring_copy` passes the simplifier's step
@@ -290,12 +297,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 
 ## Open
 
-- Where a returned view lies (report, "Status now"): `Equiv/Views.lean`
-  (`TailFrom`, `Tail`, `TailAt`, `tail_split`, `tail_leaf`,
-  `tail_close`), `src/equiv/views.rs` (which callee theorems get the
-  relation) and `src/equiv/short.rs` (the hypothesis that the `bstr` is
-  shorter than 2^31 bytes). `split_ext`'s callees prove with it. Next,
-  in the order it pays:
+- Where a returned view lies (report, "Status after the views round"):
+  `Equiv/Views.lean` (`TailFrom`, `Tail`, `TailAt`, `tail_split`,
+  `tail_leaf`, `tail_close`), `src/equiv/views.rs` (which callee
+  theorems get the relation) and `src/equiv/short.rs` (the hypothesis
+  that the `bstr` is shorter than 2^31 bytes). `split_ext`'s callees
+  prove with it. Next, in the order it pays:
   - `split_ext`: a call of a callee with a loop (`bstrspn`) after a
     store into the memory an earlier callee left. `ev_steps` cannot
     make that store (`store_under` makes a new memory inside the
@@ -391,11 +398,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     first. `mp_append_escaped_string` returns a `bool`
     against the port's `Option<&[u8]>`. `mp_parse_escape`, which it
     calls, returns a `bool` and moves `*code`, where the port returns
-    the two as a pair. `TaGrown` has the shape that the
-    22 `stream/` theorems false as stated need: the call may make talloc
-    blocks and kill the block it replaces. `stream_resize_buffer`
-    replaces the stream's member `buffer`, so their frame would be one
-    like `TaGrown`, over the stream's bytes and that member.
+    the two as a pair. A call that reaches `stream_resize_buffer` has a
+    frame of `TaGrown`'s shape now, `Rebuffered` (the ring, below): the
+    call may make talloc blocks and kill the ring it replaces.
     `free_stream` needs one in which the stream's block and the blocks
     under it die. `bstr_decode_hex` and `read_id` write a `bstr`, a
     node or a cursor through a pointer, which the port takes as `&mut`
@@ -470,6 +475,42 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `BitVec.signExtend` 2,424 times). The next refutation passed 2.9 GB
     at 2.97M heartbeats, before the second copy and before `region_copy`
     meets the two copies.
+- The ring (report, "Status now"): `RingField` and `RingAt`
+  (`equiv/Equiv/Ring.lean`, written by `src/equiv/ring.rs`) relate
+  `stream.buffer`, and `Rebuffered` (also in `Ring.lean`, written by
+  `src/equiv/rebuffer.rs`, closed by `equiv/Equiv/Rebuffer.lean`) is
+  the frame of a call that reaches `stream_resize_buffer`.
+  `docs/research/struct-check/ring_frame_check.c` checks both against
+  mpv's C. Next, in the order it pays:
+  - `stream_drop_buffers`, then `stream_rebase_position`: at the first
+    C step (`stream_tell`'s overflow check), both the struct tier's main
+    `simp` and `split_c` (Lean's `split`) pass `simp`'s cap of 100,000
+    steps. With its discharger `wr_disch` the main `simp` passes even a
+    cap of 3,000,000 steps (133 s); without the discharger it ends
+    within 200,000 steps (21 s). Past it they need steps for
+    `ta_alloc_size` and `ta_free` at the struct tier
+    (`equiv/Equiv/Alloc.lean` has their lemmas), the bound on the
+    rounded size (`mp_log2`), `RingAt` of the new ring, and a closer of
+    `Rebuffered` for a path that replaced the ring (`rebuffered_frame`
+    takes only a path that did not).
+  - `stream_resize_buffer` runs out of its 4M heartbeats. Given 12M, the
+    tier ends at 4.57M with six goals: the path where the first two
+    `mp_assert`s hold, at the read of `requested_buffer_size`, and five
+    where one fails, which need a step for `__assert_fail` (its model
+    reads three static C strings) and, in one, a closer of two contrary
+    conditions. It also copies with `ring_copy` (above).
+  - The read family (`stream_read_more` and the 9 that reach it):
+    `names` for `s->cancel` (`Rel_stream` leaves `cancel` out),
+    `Backends_stream_fill_buffer` where a callee calls through
+    `fill_buffer` (`src/equiv/sides/pointers.rs`, `require_backends`),
+    a `fill_buffer` contract and template on writable bytes that relate
+    only the bytes read, and a bound of 512 MiB on the ring's length in
+    `RingAt`. `stream_seek_unbuffered` needs only the first.
+  - The wrapping backends' `seek`, `fill_buffer` and `s_close`: a
+    relation of the inner streams beyond the chain's `get_size`, a frame
+    that names an inner stream's ring as one the call may replace, and,
+    for `s_close`, a frame in which a stream and the blocks under it
+    die.
 - Callees taken as parameters (`src/equiv/links.rs`) get their emitted
   definitions or a contract. What is left, in the order it pays:
   - 22 new `stream/` theorems stop at the struct tier
@@ -533,11 +574,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `get_size` is closed by one induction over the chain of streams
     (`src/equiv/chain.rs`; report, "A stream that wraps another"). The
     cycles of `fill_buffer`, `seek` and `close` keep their contracts.
-    Their wrapping functions are false as stated: they reach
-    `stream_resize_buffer` (allocates and frees,
-    `docs/research/struct-check/resize_check.c`) or `free_stream`. They
-    need a claim that lets the call allocate under the stream and free
-    what it held (`Grown`); the chain then closes each cycle the same way,
+    Their wrapping functions are false as stated: nothing relates the
+    inner stream but the chain's `get_size`, and `s_close` frees it
+    (`free_stream`). A call of the inner stream may replace its ring
+    (`stream_resize_buffer`, `docs/research/struct-check/resize_check.c`),
+    and `Rebuffered` names only the ring of the stream the theorem takes
+    (the ring, above). The chain then closes each cycle the same way,
     once a dispatcher of that member (`stream_read_unbuffered`,
     `stream_seek_unbuffered`) is proved.
 - The outside world (report, "The outside world"). What is left:
