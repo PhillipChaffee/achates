@@ -14,6 +14,7 @@ mod calls;
 mod chain;
 mod cstr_views;
 mod dispatch;
+mod handles;
 mod lean;
 mod links;
 mod loops;

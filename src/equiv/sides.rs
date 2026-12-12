@@ -25,6 +25,7 @@ use super::{
 mod chains;
 mod cursor_loop;
 pub(super) mod globals;
+mod handles;
 mod modules;
 mod pointers;
 mod trees;
@@ -84,6 +85,10 @@ pub(super) struct Sides {
     structs: StructArgs,
     /// The relations made, in the order of their structs.
     relations: Vec<Relation>,
+    /// The predicates of the members that point to an object of the
+    /// outside world (`handles`), by the full name of their struct's
+    /// relation.
+    handles: BTreeMap<String, Vec<super::handles::HandleArg>>,
     /// The tagged trees related to Rust enums ([`super::tree`]).
     trees: Vec<super::tree::Tree>,
     /// The members of the structs that hold pointers to backends'
@@ -213,6 +218,7 @@ impl Sides {
                 .collect(),
             structs: StructArgs::new(),
             relations: Vec::new(),
+            handles: BTreeMap::new(),
             trees: Vec::new(),
             dispatch: Vec::new(),
             cycles: Vec::new(),
@@ -290,6 +296,15 @@ impl Sides {
                     backends: BTreeMap::new(),
                 };
                 self.relations.push(rel.clone());
+                for (r, h) in super::handles::relations(host, &rt, port.text, port.root, &ns) {
+                    if !self.relations.iter().any(|x| x.name == r.name) {
+                        self.relations.push(r);
+                    }
+                    let hs = self.handles.entry(arg.rel.clone()).or_default();
+                    if !hs.contains(&h) {
+                        hs.push(h);
+                    }
+                }
                 let backends = backends(records, host, &rt, &port, &ns, &mut self.relations);
                 let target = |k: &str| targets.get(k).cloned();
                 for (m, text) in dispatch::members(&rel, &arg.rust, &backends, &ns, &target) {
@@ -327,7 +342,14 @@ impl Sides {
         if self.relations.is_empty() {
             return None;
         }
-        let imports = super::ring::imports(&self.relations, self.project.rust_library());
+        let mut imports = super::ring::imports(&self.relations, self.project.rust_library());
+        if self
+            .relations
+            .iter()
+            .any(|r| r.text.contains("Equiv.Host."))
+        {
+            imports.push(super::handles::MODULE.to_owned());
+        }
         Some(structs::module(
             &imports,
             &self.project.namespace(),
@@ -865,6 +887,7 @@ impl Sides {
             Ok(st) => st,
         };
         self.require_backends(&mut st, c_def);
+        self.require_handles(&mut st, c_def);
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         "generated".clone_into(&mut row.status);
@@ -1027,6 +1050,7 @@ impl Sides {
         )
         .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
+        self.require_handles(&mut st, c_def);
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
