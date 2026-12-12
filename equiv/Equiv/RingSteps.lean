@@ -355,3 +355,59 @@ macro_rules | `(tactic| split_refute) => `(tactic| first
 macro_rules | `(tactic| struct_case) => `(tactic| ta_alloc_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_dbg_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_free_step)
+
+/-! ## Each step on a small goal
+
+A step that fails, or leaves a case it should close, fails the build. -/
+
+section Tests
+open Achates Equiv
+
+/-- Under a parent: the block pushed, and the case of 64 MiB or more
+refuted from a bound on the size. -/
+example (m : Mem) (ctx : Ptr) (size : U64) (hp : TallocParent m ctx)
+    (hs : UInt.toNat size < 100) (P : Except Err (Ptr × Mem) → Prop)
+    (hP : ∀ m', P (.ok (.obj m.blocks.size 0, m'))) :
+    P ((Talloc.ta_alloc_size ctx size).run m) := by
+  ta_alloc_step
+  · exact hP _
+  · exact absurd hp ‹¬ TallocParent m ctx›
+
+/-- Under any other parent: undefined, which agrees with anything. -/
+example (m : Mem) (ctx : Ptr) (size : U64) (hp : ¬ TallocParent m ctx) (r : Nat) :
+    Agree (fun (_ : Ptr) (_ : Mem) (_ : Nat) => True) ((Talloc.ta_alloc_size ctx size).run m)
+      (.ok r) := by
+  ta_alloc_step
+  all_goals exact absurd ‹TallocParent m ctx› hp
+
+/-- Inside `first`, as in the struct tier's loop, it leaves its open
+cases: the block pushed, the case of 64 MiB or more, undefined. -/
+example (m : Mem) (ctx : Ptr) (size : U64) (P : Except Err (Ptr × Mem) → Prop)
+    (hP : ∀ c, P c) : P ((Talloc.ta_alloc_size ctx size).run m) := by
+  first | ta_alloc_step | fail "ta_alloc_step failed"
+  all_goals exact hP _
+
+/-- The block just pushed. -/
+example (m : Mem) (loc : Ptr) (P : Except Err (Ptr × Mem) → Prop)
+    (hP : P (.ok (.obj m.blocks.size 0,
+      { m with blocks := m.blocks.push ({ data := #[], align := 16, kind := .talloc } : Block) }))) :
+    P ((Talloc.ta_dbg_set_loc (.obj m.blocks.size 0) loc).run
+      { m with blocks := m.blocks.push ({ data := #[], align := 16, kind := .talloc } : Block) }) := by
+  ta_dbg_step
+  exact hP
+
+/-- A ring: that block alone dies. -/
+example (m : Mem) (b : Nat) (s : List Aeneas.Std.U8) (n k : Nat) (h : RingAt m b s n k)
+    (P : Except Err (Unit × Mem) → Prop)
+    (hP : P (.ok ((), { m with blocks := m.blocks.modify b kill }))) :
+    P ((Talloc.ta_free (.obj b 0)).run m) := by
+  ta_free_step
+  exact hP
+
+/-- The facts near the last one are kept, the others cleared. -/
+example (x y z : Nat) (h1 : x < 5) (_h2 : z = 7) (h3 : y = x) (h4 : 10 ≤ y) : False := by
+  clear_far
+  fail_if_success (have := _h2)
+  omega
+
+end Tests
