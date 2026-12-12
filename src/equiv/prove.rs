@@ -187,26 +187,24 @@ fn hoist(lines: &[&str], main: &str, callees: &mut Vec<Hoisted>) -> Vec<String> 
             .collect();
         i += under;
         let body = hoist(&block, main, callees);
-        let id = match callees
+        let found = callees
             .iter()
             .find(|c| c.name == name && c.statement == statement)
-        {
-            Some(c) => c.id.clone(),
-            None => {
-                let primes = callees.iter().filter(|c| c.name == name).count();
-                let id = format!("{name}{}", "'".repeat(primes));
-                callees.push(Hoisted {
-                    name: name.to_owned(),
-                    id: id.clone(),
-                    statement: statement.to_owned(),
-                    theorem: format!(
-                        "theorem {main}.callee_{id} {statement}:= by\n{}\n",
-                        body.join("\n")
-                    ),
-                });
-                id
-            }
-        };
+            .map(|c| c.id.clone());
+        let id = found.unwrap_or_else(|| {
+            let primes = callees.iter().filter(|c| c.name == name).count();
+            let id = format!("{name}{}", "'".repeat(primes));
+            callees.push(Hoisted {
+                name: name.to_owned(),
+                id: id.clone(),
+                statement: statement.to_owned(),
+                theorem: format!(
+                    "theorem {main}.callee_{id} {statement}:= by\n{}\n",
+                    body.join("\n")
+                ),
+            });
+            id
+        });
         out.push(format!(
             "{}have h_{name} := @{main}.callee_{id}",
             " ".repeat(k)

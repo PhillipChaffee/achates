@@ -18,8 +18,9 @@
 
 use std::collections::BTreeSet;
 
-use super::{Sides, cursor_loop, sha256, shape, slotloop};
-use crate::equiv::{cstr_views, nullbstr, rebuffer, ring, views};
+use super::{Scripted, Sides, cursor_loop, sha256, shape, slotloop};
+use crate::equiv::lean::Def;
+use crate::equiv::{calls, cstr_views, nullbstr, rebuffer, ring, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -140,5 +141,21 @@ impl Sides {
             crate::fsx::read_to_string(&self.project.lake_dir.join(file)).unwrap_or_default();
         imports.insert(module.to_owned());
         *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+    }
+
+    /// `script`, a script of steps of `c_def`, with the runs and facts the
+    /// view modules add ([`views::adjust`]), and what its callees'
+    /// theorems (`summaries`) leave folded and import.
+    pub(super) fn adjusted(
+        &self,
+        script: String,
+        c_def: &Def,
+        passed: &[(String, shape::Passed)],
+        summaries: &[calls::Summary],
+    ) -> Scripted {
+        Scripted::of(
+            views::adjust(script, c_def, passed, &self.c_defs),
+            summaries,
+        )
     }
 }

@@ -552,10 +552,7 @@ impl Sides {
         let summaries = self.summaries(c_def);
         let statics = self.statics(c_def);
         let script = calls::steps(c_def, rust, passed, &summaries, &statics, &self.c_defs).ok()?;
-        let mut s = Scripted::of(
-            views::adjust(script, c_def, passed, &self.c_defs),
-            &summaries,
-        );
+        let mut s = self.adjusted(script, c_def, passed, &summaries);
         s.folded.extend(statics);
         reach.c_loop = CLoop::Template;
         Some(s)
@@ -602,10 +599,7 @@ impl Sides {
         )
         .ok()?;
         reach.c_loop = CLoop::Template;
-        let mut s = Scripted::of(
-            views::adjust(script, c_def, passed, &self.c_defs),
-            &summaries,
-        );
+        let mut s = self.adjusted(script, c_def, passed, &summaries);
         s.folded.extend(statics);
         Some(s)
     }
