@@ -11,6 +11,10 @@ use super::calls;
 use super::lean::Def;
 use super::shape::Statement;
 
+/// The Lean module that defines `IsBstrOrNull`, and its file; only the
+/// theorems whose statement uses it import it.
+pub(crate) const MODULE: (&str, &str) = ("Equiv.NullBstr", "Equiv/NullBstr.lean");
+
 /// The result relation of a `bstr` view, and the one that admits
 /// `(bstr){0}`.
 const VIEW: &str = "Equiv.IsBstr m' r ";
@@ -19,6 +23,11 @@ const OR_NULL: &str = "Equiv.IsBstrOrNull m' r ";
 /// The result kind in the shape, and the one that admits `(bstr){0}`.
 const VIEW_KIND: &str = "bstr view result";
 const OR_NULL_KIND: &str = "bstr view or `(bstr){0}` result";
+
+/// Whether the statement `st` relates its result by `IsBstrOrNull`.
+pub(crate) fn admits_null(st: &Statement) -> bool {
+    st.text.contains(OR_NULL)
+}
 
 /// `st`, the statement of `c`, with its `bstr` result allowed to be
 /// `(bstr){0}` where `c` may return that ([`may_return_null`]).
@@ -169,8 +178,10 @@ mod tests {
         assert!(st.text.contains("Equiv.IsBstrOrNull m' r y.1 ∧ Equiv.BstrIn m' root y.2"));
         assert!(st.text.contains("Shape: bstr arguments, bstr view or `(bstr){0}` result."));
         assert_eq!(st.shape, "bstr arguments, bstr view or `(bstr){0}` result");
+        assert!(admits_null(&st));
         let mut kept = statement(text);
         admit_null(&mut kept, &defs["M.P.mp_strip_ext"], &defs);
         assert_eq!(kept.text, text);
+        assert!(!admits_null(&kept));
     }
 }

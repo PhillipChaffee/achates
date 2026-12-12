@@ -514,7 +514,10 @@ impl Sides {
         s.imports.extend(
             goal.imports
                 .into_iter()
-                .filter(|i| i == SLOT_MODULE.0 || i == shape::cursor::MODULE.0),
+                .filter(|i| {
+                    [SLOT_MODULE.0, shape::cursor::MODULE.0, super::nullbstr::MODULE.0]
+                        .contains(&i.as_str())
+                }),
         );
         Some(s)
     }
@@ -948,6 +951,9 @@ impl Sides {
             // relates it to the C side's (`Equiv/Cursor.lean`).
             unfold.retain(|n| !n.ends_with(shape::cursor::CSTR_AT));
             self.add_module(shape::cursor::MODULE, &mut imports, &mut sources);
+        }
+        if super::nullbstr::admits_null(&st) {
+            self.add_module(super::nullbstr::MODULE, &mut imports, &mut sources);
         }
         self.add_linked(linked, &mut unfold, &mut sources);
         if !linked.host.is_empty() {
