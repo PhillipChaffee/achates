@@ -116,9 +116,12 @@
     "c": "mp_icy_new",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_new",
-    "status": "no template yet: result `ptr<struct mp_icy>` ↔ `network.MpIcy`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "talloc parent arguments, allocated struct result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`ta_parent` is NULL or the start of a live talloc allocation: the parents talloc accepts"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -127,11 +130,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "alloc",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 3465,
+        "seconds": 3.3,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_icy_reset",

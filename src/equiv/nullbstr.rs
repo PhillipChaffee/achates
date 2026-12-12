@@ -166,6 +166,7 @@ mod tests {
             cstr_arg: false,
             byte_arg: false,
             relations: Vec::new(),
+            result_struct: None,
             passed: Vec::new(),
         }
     }

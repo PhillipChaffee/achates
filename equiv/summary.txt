@@ -1,13 +1,14 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 75
+theorems generated: 77
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
 theorems with callees given their emitted definitions: 1
-theorems that assume contracts about callees: 17
+theorems that assume contracts about callees: 19
     1  generated: C string and bstr and bstr output arguments, bstr view result, bstr given back
     1  generated: C string and bstr and bstr output arguments, scalar result, bstr given back
     8  generated: C string and bstr arguments, scalar result
     1  generated: C string and bstr pointer arguments, scalar result, bstr given back
+    1  generated: C string and talloc buffer arguments, no result, talloc buffer given back
     1  generated: C string arguments and the outside world, no result
     2  generated: C string arguments and the outside world, scalar result
     2  generated: C string arguments, bstr view result
@@ -19,6 +20,7 @@ theorems that assume contracts about callees: 17
     2  generated: bstr and bstr pointer arguments, scalar result, bstr given back
     2  generated: bstr and scalar arguments, bstr view result
     2  generated: bstr and scalar arguments, scalar result
+    1  generated: bstr and talloc buffer and talloc parent arguments, no result, talloc buffer given back
     2  generated: bstr and talloc parent arguments, C string result
     1  generated: bstr arguments, bstr view or `(bstr){0}` result
     6  generated: bstr arguments, bstr view result
@@ -27,24 +29,28 @@ theorems that assume contracts about callees: 17
     1  generated: bstr pointer arguments, scalar result, bstr given back
     1  generated: cursor and scalar arguments, scalar result, cursor given back
     2  generated: cursor arguments, no result, cursor given back
+    1  generated: scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back
+    1  generated: scalar and talloc buffer arguments, no result, talloc buffer given back
    10  generated: scalar arguments, scalar result
     6  generated: scalar arguments, truth value result
     1  generated: scalar pointer arguments, scalar result, integer given back
-    2  generated: tagged tree arguments, truth value result
-   13  no template yet: a tagged tree argument
+    2  no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
     1  no template yet: argument `ptr<const void>` ↔ `Std.Usize`
+    1  no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
     1  no template yet: argument `ptr<ptr<const unsigned char:u8>>` ↔ `Std.Usize`
-    8  no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+    1  no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`
     2  no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v`
+   13  no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
     1  no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
     1  no template yet: logger: the C side takes a `struct mp_log`, which the port drops
     1  no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
     2  no template yet: output through a pointer: the C side writes `out_next`
     1  no template yet: parameter lists differ: C has 2, Rust has 3
     1  no template yet: parameter lists differ: C has 3, Rust has 1
-    1  no template yet: result `_Bool:u8` ↔ `Option`
+    1  no template yet: result `_Bool:u8` ↔ `Bool ×`
+    2  no template yet: result `_Bool:u8` ↔ `Option`
     1  no template yet: result `ptr<const char:i8>` ↔ `Slice Std.U8`
     1  no template yet: result `struct bstr` ↔ `Option`
    10  not generated: callees with neither a definition nor a contract
@@ -55,7 +61,7 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 2
 proved at tables: 2
-proved at loop: 22
+proved at loop: 20
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
@@ -63,13 +69,16 @@ proved at struct: 2
 proved at alloc: 2
 proved at chain: 0
 outcomes from the cache, not run again: 73
-tries this run: 2 (2 theorems with one, 0 with two)
+tries this run: 4 (4 theorems with one, 0 with two)
+open:   2  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 open:   1  loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
 open:   4  loop: the script with the template's invariant does not close the theorem
 open:   3  memory: static tables against Aeneas constants
 open:   2  struct: what the members' reads leave is not closed by tier 1's steps
+open:   1  the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown
 open:   2  tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown
 open:   1  tier 2's script does not apply: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
 open:   1  tier 3's script does not apply: maximum recursion depth has been reached
@@ -101,9 +110,9 @@ bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: output throu
 bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: no template yet: result `struct bstr` ↔ `Option (alloc.vec.Vec Std.U8)`
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
-bstr_xappend -> rmpv_misc.bstr.bstr_xappend: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, open after 1 try (alloc): the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown
 bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: no template yet: parameter lists differ: C has 2, Rust has 3
-bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`
 bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 bstr_case_endswith -> rmpv_misc.bstr.bstr_case_endswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 h_to_i -> rmpv_misc.bstr.h_to_i: generated, proved at enum, 1 try (enum), cached
@@ -164,13 +173,13 @@ ta_oom_s -> -: not matched: no `rmpv_misc.ta.ta_oom_s` in the Aeneas output
 eat_c -> rmpv_misc.json.eat_c: generated, proved at struct, 1 try (struct), cached
 eat_ws -> rmpv_misc.json.eat_ws: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
 json_skip_whitespace -> rmpv_misc.json.json_skip_whitespace: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
-read_id -> rmpv_misc.json.read_id: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-read_str -> rmpv_misc.json.read_str: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+read_id -> rmpv_misc.json.read_id: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+read_str -> rmpv_misc.json.read_str: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
 json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
-write_json_str -> rmpv_misc.json.write_json_str: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
-add_indent -> rmpv_misc.json.add_indent: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
-json_append -> rmpv_misc.json.json_append: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf
+add_indent -> rmpv_misc.json.add_indent: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`
+json_append -> rmpv_misc.json.json_append: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 json_append_str -> rmpv_misc.json.json_append_str: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
 json_write -> rmpv_misc.json.json_write: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
 json_write_pretty -> rmpv_misc.json.json_write_pretty: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
@@ -184,19 +193,19 @@ mp_match_lang -> rmpv_misc.language.mp_match_lang: no template yet: argument `pt
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: no template yet: parameter lists differ: C has 3, Rust has 1
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
-node_init -> rmpv_misc.node.node_init: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_array_add -> rmpv_misc.node.node_array_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add -> rmpv_misc.node.node_map_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_string -> rmpv_misc.node.node_map_add_string: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_double -> rmpv_misc.node.node_map_add_double: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_flag -> rmpv_misc.node.node_map_add_flag: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_get -> rmpv_misc.node.node_map_get: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop)
-equal_mpv_node -> rmpv_misc.node.equal_mpv_node: generated, proved at loop, 1 try (loop)
+node_init -> rmpv_misc.node.node_init: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_array_add -> rmpv_misc.node.node_array_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add -> rmpv_misc.node.node_map_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_string -> rmpv_misc.node.node_map_add_string: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_double -> rmpv_misc.node.node_map_add_double: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_add_flag -> rmpv_misc.node.node_map_add_flag: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_get -> rmpv_misc.node.node_map_get: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+equal_mpv_value -> rmpv_misc.node.equal_mpv_value: no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
+equal_mpv_node -> rmpv_misc.node.equal_mpv_node: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
 bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2), cached
 bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached
@@ -248,17 +257,19 @@ retrigger_locked -> -: not matched: no `rmpv_misc.thread_tools.retrigger_locked`
 mp_cancel_set_cb -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_cb` in the Aeneas output
 mp_cancel_set_parent -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_parent` in the Aeneas output
 mp_cancel_get_fd -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_get_fd` in the Aeneas output
-mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
-mp_parse_escape -> rmpv_misc.common.mp_parse_escape: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
+mp_parse_escape -> rmpv_misc.common.mp_parse_escape: no template yet: result `_Bool:u8` ↔ `Bool × (Slice Std.U8)`
 mp_append_escaped_string_noalloc -> -: not matched: no `rmpv_misc.common.mp_append_escaped_string_noalloc` in the Aeneas output
-mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
+mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: no template yet: result `_Bool:u8` ↔ `Option (Slice Std.U8)`
 mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1), cached
 mp_round_next_power_of_2 -> rmpv_misc.common.mp_round_next_power_of_2: generated, proved at tier 1, 1 try (tier 1), cached
 
 The contracts the theorems assume, in words:
+contract_av_log2: `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing
 contract_memrchr: `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing
 contract_mkdir: `mkdir` (the outside world, `contract_mkdir`, `Equiv.Host.mkdir`) given a path with no NUL byte, returns what the world's `mkdir` returns for the same mode, and writes no byte of the model's memory
 contract_stat: `stat` (the outside world, `contract_stat`, `Equiv.Host.stat`) given a path with no NUL byte, returns 0 exactly where the world's `stat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_dev` (byte 0), `st_ino` (byte 8) and `st_mode` (byte 24) as the world's `stat` returns them
 contract_strcasecmp: `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
 contract_strncasecmp: `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
 contract_strtoll: `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took
+contract_vsnprintf: `vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed

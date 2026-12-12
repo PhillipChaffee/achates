@@ -351,21 +351,19 @@ fn run(
         let _ = writeln!(s, "static_strings [{}, {rust}]", statics.join(", "));
     }
     for (n, k) in passed {
-        match k {
-            Passed::Bstr => {
-                let _ = writeln!(s, "bstr_cases h_{n}");
-            }
-            Passed::CStr => {
-                let _ = writeln!(s, "cstr_cases h_{n}");
-            }
-            Passed::BstrRef => {
-                let _ = writeln!(s, "bstr_in_cases h_{n}");
-            }
-            Passed::BstrOut => {
-                let _ = writeln!(s, "slot_cases h_{n}");
-            }
-            Passed::Scalar | Passed::Struct | Passed::Buffer | Passed::Parent | Passed::Cursor => {}
-        }
+        let cases = match k {
+            Passed::Bstr => "bstr_cases",
+            Passed::CStr => "cstr_cases",
+            Passed::BstrRef => "bstr_in_cases",
+            Passed::BstrOut => "slot_cases",
+            Passed::Scalar
+            | Passed::Struct
+            | Passed::Buffer
+            | Passed::Parent
+            | Passed::Cursor
+            | Passed::TaBstr => continue,
+        };
+        let _ = writeln!(s, "{cases} h_{n}");
     }
     if passed
         .iter()

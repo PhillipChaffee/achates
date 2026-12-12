@@ -22,3 +22,5 @@ import Equiv.Contracts
 import Equiv.Alloc
 import Equiv.AllocLoop
 import Equiv.BstrRef
+import Equiv.AllocStruct
+import Equiv.TaBuf

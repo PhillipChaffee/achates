@@ -1,9 +1,11 @@
 //! The modules of steps a theorem imports for the shape of its statement:
 //! a `struct bstr` through a pointer (`Equiv/BstrRef.lean`), a cursor into
 //! a C string (`Equiv/Cursor.lean`), a result that may be `(bstr){0}`
-//! (`Equiv/NullBstr.lean`). Only the theorems of that shape, or whose
-//! callees' scripts use them, import them, and their text enters only
-//! those theorems' cache keys.
+//! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
+//! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
+//! (`Equiv/TaBuf.lean`). Only the theorems of that shape, or whose
+//! callees' scripts use the first three, import them, and their text
+//! enters only those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
@@ -13,6 +15,14 @@ use crate::equiv::nullbstr;
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
 const SLOT_MODULE: (&str, &str) = ("Equiv.BstrRef", "Equiv/BstrRef.lean");
+
+/// The module of the steps for a struct the C side allocates and returns,
+/// and its file.
+const ALLOC_STRUCT_MODULE: (&str, &str) = ("Equiv.AllocStruct", "Equiv/AllocStruct.lean");
+
+/// The module of the steps for a `struct bstr` whose talloc buffer the C
+/// side may grow, and its file.
+const TABUF_MODULE: (&str, &str) = ("Equiv.TaBuf", "Equiv/TaBuf.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
@@ -40,6 +50,12 @@ impl Sides {
         }
         if nullbstr::admits_null(st) {
             self.add_module(nullbstr::MODULE, imports, sources);
+        }
+        if st.result_struct.is_some() {
+            self.add_module(ALLOC_STRUCT_MODULE, imports, sources);
+        }
+        if st.ta_buffer() {
+            self.add_module(TABUF_MODULE, imports, sources);
         }
     }
 

@@ -22,15 +22,15 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 56 of 75 proved
+## Status now: 56 of 79 proved
 
 This round related `struct mpv_node` to the port's `MpvNode`, and gave
 the comparison of two trees a template. It makes 2 more `misc/`
-theorems (75): `node.c`'s `equal_mpv_node` and `equal_mpv_value`. Both
+theorems (79): `node.c`'s `equal_mpv_node` and `equal_mpv_value`. Both
 are proved, at the loop tier, which runs the template's script. `misc/`
-is at 56 of 75 (54 of 73 before), and `stream/` is unchanged (37 of
-74). No theorem proved before is lost. The new proofs have Lean's three
-axioms only:
+is at 56 of 79 (54 of 77 after the buffers round), and `stream/` is
+unchanged (38 of 75). No theorem proved before is lost. The new
+proofs have Lean's three axioms only:
 
 | Theorem | Tier | Heartbeats | Seconds |
 | --- | --- | ---: | ---: |
@@ -125,10 +125,41 @@ which builds a node:
 | `misc/` `node_map_get`, `node_map_bget` | none | Not generated: they return a pointer into the map's array of elements, or NULL. The port returns a copy of the element, or `None`. No result relation relates a pointer into a tree argument to an `Option` of a tree. `node_map_bget` also copies its `bstr` key to a stack slot first (`Mem.alloca`), so the tree's relation must hold after a new block is made: that needs a frame lemma for `Rel_mpv_node`, by induction over the depth, which the comparisons did not need (they make no block). Their loop is the comparison's loop over a list, with `bstr_equals0` (proved) in place of `strcmp`, so the list step of the template would carry over. `node_map_get` is `node_map_bget` after `bstr0` (proved) |
 | `misc/` `read_id` | none | Not generated: it writes a string node through a pointer, which no template does (as `node_init`), and a NUL into the string |
 
+## Status after the buffers round: 54 of 77 proved
+
+The buffers round gave two templates ("Allocation under a talloc
+parent"). The first is a struct the C side allocates under a talloc
+parent and returns, where the port returns the struct by value: with it
+`stream/`'s `mp_icy_new` is proved at the allocation tier (3,465 of 4M
+heartbeats, 3.3 seconds), so `stream/` is at 38 of 75. The second
+is a talloc buffer the C side grows, where the port pushes onto a
+`Vec<u8>`. It gives `misc/` 4 more theorems, all open, so `misc/` is
+at 54 of 77: `bstr_xappend`, and `add_indent`, `write_json_str` and
+`mp_append_utf8_bstr`, which call it and loop ("Allocation and
+growth"). `docs/research/tabuf-check/xappend_check.c` checks what
+`bstr_xappend`'s statement claims against mpv's code. A third template,
+a struct given back unchanged through a `const` pointer (the `open2` of
+three backends), was taken back: each statement it made was false
+("Other shapes"). The port is unchanged. `mp_icy_new`'s proof has
+Lean's three axioms only. After the merge of the pointers round, with
+one Lean process, 73 of the 77 `misc/` theorems and all 75 `stream/`
+ones came from the cache, and each search took about a minute.
+
+This round did not change the struct templates' frame. It still claims
+that a call makes and frees no block, so 22 `stream/` theorems stay
+false as stated ("Why each open theorem is open"). A frame that allows
+both is a round of its own. `stream_resize_buffer` makes a buffer under
+the stream and frees the old one: its frame would be one like `TaGrown`,
+over the stream's bytes and its member `buffer`, and the relation after
+the call must follow `buffer` into the new block. `free_stream` needs a
+frame in which the stream's block and every block under it die. Both
+need the runtime's `ta_alloc_size` and `ta_free` as steps of the struct
+tier, and `stream_resize_buffer` already runs out of heartbeats there.
+
 ## Status after the pointers round: 54 of 73 proved
 
-This round gave a template to a cursor into a C string (`char **`), and
-a result relation that admits `(bstr){0}`. The cursor template makes 3
+The pointers round gave a template to a cursor into a C string
+(`char **`), and a result relation that admits `(bstr){0}`. The cursor template makes 3
 more `misc/` theorems (73): `json.c`'s `eat_c`, `eat_ws` and
 `json_skip_whitespace`. It proves `eat_c`, at the struct tier. `misc/`
 is at 54 of 73 (53 of 70 before), and `stream/` is unchanged (37 of
@@ -181,7 +212,7 @@ With one Lean process, 67 of the 73 `misc/` theorems and all
   jointly in `calls_run` changed the heartbeats of the 12 proved
   theorems that run it by -2.5% to +0.6%. It was not adopted.
 
-**Open, and why.** The targets of this round that are still open:
+**Open, and why.** The targets of the pointers round that are still open:
 
 | Theorem | Last tier tried | What blocks it |
 | --- | --- | --- |
@@ -201,7 +232,7 @@ With one Lean process, 67 of the 73 `misc/` theorems and all
 
 ## Status after the chain round: 53 of 70 proved
 
-This round closed the cycle of `stream_get_size` in `stream/` through
+The chain round closed the cycle of `stream_get_size` in `stream/` through
 the backends that wrap another stream. The `get_size` of
 `stream_slice.c` and `stream_aes_ctr.c` are proved by induction over the
 chain of streams that wrap one another, at a new tier, `chain`, and
@@ -621,20 +652,53 @@ loops (`do ... while`) around `mp_rand_next`.
 
 ### Allocation and growth
 
-* `bstr_xappend` grows `s->start` with `talloc_realloc_size` in
-  `resize_append`, which reads `talloc_get_size`. The port appends to a
-  `Vec<u8>`. Neither call has a contract, and C's buffer size has no
-  Rust value. `resize_append` is an `assert` in the port: it takes only
-  the count. `add_indent` appends in a loop.
+* `bstr_xappend` has a theorem now ("A talloc buffer that grows",
+  below). It is open: the allocation tier's symbolic execution stops at
+  the C side's first load from the `struct bstr` (`Achates.Mem.load`),
+  as no step yet takes `TaBstr` apart into the facts about its block
+  that a load needs. `docs/equiv-handoff.md` lists the pieces a proof
+  needs.
+* `add_indent`, `write_json_str` and `mp_append_utf8_bstr` have
+  theorems now, open. The first two append in a loop with
+  `bstr_xappend` as the step; `mp_append_utf8_bstr` loops in
+  `PUT_UTF8` and then appends once. No loop template of the allocation
+  tier takes a callee given its definition or a contract. Each assumes
+  `TaRoom`: without it, `add_indent`'s statement was false for an
+  `indent` of 2^25 or more, as the C model refuses the allocation the
+  loop then needs.
+* `resize_append` grows the buffer and is an `assert` in the port: it
+  takes only the count. A theorem would relate the C's `bstr` to a
+  vector the port does not take, which the generator, pairing the
+  parameters one to one, does not make. Its `size_t` against the port's
+  `usize` has no conversion either.
+* `bstr_xappend_asprintf` takes C's `...`, and the port a `&[CArg]`
+  ("C has 2, Rust has 3"). The port is right: Rust has no C variadic
+  functions, and the port passes printf's arguments as a slice
+  everywhere. A template would relate the C model's variadic arguments
+  to the slice. `bstr_xappend_vasprintf` takes a `va_list` against the
+  same slice, and formats twice through `vsnprintf`.
+* `mp_append_escaped_string` returns a `bool` where the port returns
+  `Option<&[u8]>`: no result template relates them. `mp_parse_escape`,
+  which it calls, now gets past its `bstr *dst`. It returns a `bool` and
+  moves `*code` past the escape, where the port returns the two as a
+  pair (`(bool, &[u8])`): no result template splits a pair between the
+  C result and a pointer argument.
+* `json_append` takes an `mpv_node` (above). `json_append_str`,
+  `json_write` and `json_write_pretty` take `char **dst`, a talloc C
+  string that grows, which the port has as a `Vec<u8>` whose length it
+  finds with `strlen`. No template relates such a string.
 * `bstr_decode_hex` allocates its output, writes it through
   `struct bstr *out` only on success, and loops. The port returns
   `Option<Vec<u8>>`.
-* `stream/`'s `mp_icy_new` returns a struct allocated with
-  `talloc_zero(ta_parent, ..)`; the port returns the struct by value.
-  `mp_url_escape` allocates its result, loops, and takes `ok`, which may
-  be NULL (`Option<&[u8]>`). `stream_read_complete` grows a buffer with
-  `talloc_realloc_size` in a loop and returns `(bstr){NULL, 0}` on
-  failure, where the port returns `None`.
+* `stream/`'s `mp_icy_new` is proved ("A struct allocated under the
+  parent", below). `mp_url_escape` allocates its result, loops, and
+  takes `ok`, which may be NULL (`Option<&[u8]>`).
+  `stream_read_complete` grows a buffer with `talloc_realloc_size` in a
+  loop around `stream_read`, and returns `(bstr){NULL, 0}` on failure,
+  where the port returns `None`: no result template relates a
+  `struct bstr` to an `Option<Vec<u8>>`. `mp_icy_add_header` and
+  `mp_icy_process` reach `bstr_xappend_asprintf`, which has no theorem
+  or contract (above).
 
 ### Other shapes
 
@@ -652,15 +716,40 @@ loops (`do ... while`) around `mp_rand_next`.
   them.
 * `stream/`'s `free_stream` takes a stream that may be NULL, which the
   port has as `Option<Stream>`. It calls `s->close` through a pointer and
-  `talloc_free`.
-* The two `open2` of `stream_concat.c` and `stream_memory.c` take
-  `const struct stream_open_args *`. The port takes `&mut StreamOpenArgs`
-  for every backend's `open2` (`stream_concat.c` moves the sub-streams
-  out of `special_arg`), so it returns the arguments, and the C side
-  cannot write them.
+  `talloc_free`. It frees the stream and every block under it
+  (`docs/research/struct-check/resize_check.c` prints it), so its
+  theorem needs a frame in which those blocks die. The frame of a struct
+  argument says that the call frees no block, and would make the
+  statement false.
+* The `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`
+  take `const struct stream_open_args *`. The port takes
+  `&mut StreamOpenArgs` for every backend's `open2`, so it returns the
+  arguments, and the C side cannot write them. The port keeps `&mut`.
+  The dispatcher `call_open2` passes the same arguments to all six
+  backends, and three of them change them: `stream_concat.c` takes the
+  sub-streams out of `special_arg` (the C's `const` does not reach what
+  `special_arg` points to, and the concat stream takes over the
+  sub-streams), and `stream_aes_ctr.c` and `stream_slice.c` pass them on
+  to `stream_create_with_args` with another `url` (the C copies the
+  struct, `args2 = *args`; the port cannot copy the sub-streams, so it
+  swaps `url` in and back). A `&StreamOpenArgs` for the other three
+  would only move them to the next blocker, the apartness of two struct
+  pointers (as `stream_bstr_open2` below), and then to the frame below.
+  A template that brought the struct back through the `const` pointer
+  unchanged was tried and taken back (commit 605aac4): each statement it
+  made was false. Each C side keeps blocks it allocates under the stream
+  (its `priv` with `talloc_zero`, and copies of the data with
+  `bstrdup`), and the frame of a struct given back says the call keeps
+  no new block. `Rel_stream_open_args` also leaves out `special_arg`,
+  which the memory and concat backends read, so the two sides may read
+  different data under the same hypotheses. These need a relation for
+  `special_arg` (a `bstr` for the memory backend, the list of
+  sub-streams for concat) and a frame with the talloc allocations kept
+  under the stream beside the struct's writes.
 * `stream_bstr_open2` stops at apartness: no predicate says that two
   struct pointers, `s` given back and `args` read, are apart. After that
-  it allocates `priv` under the stream (`talloc_zero`) and calls
+  it allocates `priv` under the stream (`talloc_zero`) and keeps it, so
+  it needs the same frame with allocations, and it calls
   `ta_set_parent`, which has no contract.
 
 ## Allocation under a talloc parent
@@ -694,11 +783,13 @@ frees what it returned.
 | `char *` | `Vec<u8>` | `IsCStr`: the vector's bytes, then a NUL |
 | `char *` | `Option<Vec<u8>>`, `Option<&[u8]>` | `OptCStr`: NULL for `None`, else the bytes and a NUL |
 | `struct bstr` | `Vec<u8>` | `IsBstr`: `start` points to the vector's bytes, and `len` is its length |
+| `struct s *` | the struct `S` | the struct's relation and its `Own`, as a struct argument has them |
 
 **What it refuses.** A `struct mp_log *` parameter: the port drops the
 logger, so nothing relates it. A C side that takes a parent and also
 writes through a pointer or uses the outside world: no frame yet states
-both what it writes and what it allocates.
+both what it writes and what it allocates, but for one talloc buffer
+that grows (`TaGrown`, below).
 
 **The tier.** `alloc` (`equiv_alloc` in `Equiv/Alloc.lean`, budget 4M
 heartbeats) runs on these theorems only. It is tier 2 with one more step,
@@ -736,8 +827,71 @@ steps on their unfolded callees, among them `mp_split_proto` and the
 loops of `mp_url_escape` and `mp_url_unescape_inplace`, which have no
 theorem).
 
-No contract was added. `TallocParent` and `allocBound` are about the
-arguments, and the talloc functions are the runtime's own models.
+**A struct allocated under the parent** (`Equiv/AllocStruct.lean`).
+`stream/`'s `mp_icy_new` returns `talloc_zero(ta_parent, struct mp_icy)`,
+and the port returns an `MpIcy` by value. The result relates by the
+struct's relation and its `Own` in the memory after the call, beside
+`Grown`. The tier steps `talloc_zero` (`run_ta_zalloc_size`) and reads
+each member of the zeroed block (`zero_member`). A NULL pointer member
+is apart from anything (`fieldApart_null`), and an empty vector is a
+NULL `bstr`. `mp_icy_new` is proved at the allocation tier (3,465
+heartbeats of 4M, 3.3 seconds). A struct the C side returns but does
+not allocate under a parent has no template.
+
+**A talloc buffer that grows** (`src/equiv/tabuf.rs`,
+`Equiv/TaBuf.lean`). `bstr_xappend(talloc_ctx, bstr *s, bstr append)`
+grows `s->start` with `talloc_realloc_size` when the bytes do not fit.
+The port pushes onto a `Vec<u8>`. The theorem relates the struct to the
+vector's bytes only (`TaBstr`):
+
+* `start` is NULL with no bytes, or the start of a live talloc
+  allocation whose first bytes are the vector's;
+* `len` is the number of bytes;
+* the struct is in another block than the buffer.
+
+The allocation's size is the C buffer's capacity. The port has no value
+for it, so the relation does not name it. After the call, `TaGrown m m'
+s q` holds. Every block but the buffer's is as it was, except for the
+struct's 16 bytes and, where the buffer was a block's parent, that
+parent: talloc moves the children with the allocation. What the call
+added and kept is talloc's. Three new hypotheses:
+
+* `TaSmall`: the buffer's allocation holds fewer than 2^20 bytes. The C
+  model refuses 2^26 bytes or more, so it can then grow the buffer.
+* `TaApart`: the bytes appended are in another block than the struct
+  and its buffer, as Rust's borrow rules make a `&mut Vec<u8>` and a
+  `&[u8]`.
+* `TaRoom`: the vector the port gives back holds fewer than 2^21 bytes.
+  A C loop may append any number of times; with this and `TaSmall`,
+  every size the buffer grows to is below 2^22 bytes. Without it,
+  `add_indent`'s statement was false: with an `indent` of 2^25 or more
+  the C model must allocate 2^26 bytes, which it refuses, while the port
+  returns the vector. `bstr_xappend`'s own hypotheses already give it.
+
+The runtime's models give `talloc_get_size` and `talloc_realloc_size`
+as lemmas (`run_ta_get_size_null`, `run_ta_get_size_obj`,
+`run_ta_realloc_null`, `run_ta_realloc_obj`), so no contract is needed.
+A moved allocation is `regrown`: the old block dead, its children
+reparented, and a new block with its bytes, parent and destructor.
+
+`docs/research/tabuf-check/xappend_check.c` runs mpv's `bstr_xappend`
+with mpv's talloc on 11 cases: a NULL buffer, buffers with room, and
+five that grow, three of which move. In each, `TaBstr` and `TaGrown`
+hold. Every other allocation keeps its liveness, size, parent and
+bytes, and a child of the buffer follows it. The allocator is called at
+most once (a malloc for NULL, a realloc to grow) and never frees. A
+buffer that grows keeps its parent, whatever `talloc_ctx` is, as the
+model's `ta_realloc_size` does. With the struct templates' frame planted
+(`UnchangedIn`: no block the call makes stays live), the 7 cases that
+allocate differ. `TaGrown` is the kind of claim that the 22 `stream/`
+theorems false as stated need ("Why each open theorem is open"): the
+call may make talloc blocks and kill the one it replaces. For
+`stream_resize_buffer` the struct is the stream, not a 16-byte `bstr`,
+and the buffer is its member `buffer`.
+
+No contract was added. `TallocParent`, `allocBound`, `TaSmall` and
+`TaApart` are about the arguments, `TaRoom` about what the port returns
+for them, and the talloc functions are the runtime's own models.
 
 ## stream/, and theorems about a struct in memory
 
@@ -751,25 +905,28 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | --- | ---: |
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
-| theorems generated | 74 |
-| proved | 37 |
+| theorems generated | 75 |
+| proved | 38 |
 | open: the struct tier does not close it (below) | 1 |
 | open: it takes the outside world, and the struct tier does not close it ("The outside world"): 21 are false as stated, as the C call can resize a buffer or free a stream ("Why each open theorem is open"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 27 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path`) | 4 |
 | open: tier 2 stops at a libc call (`bstr_getline`, at `memchr`) | 1 |
-| no template yet: another shape (`match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, `header_to_utf8`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_icy_new`, `mp_url_escape`, `stream_read_complete`) | 12 |
+| no template yet: another shape (`match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, `header_to_utf8`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_url_escape`, `stream_read_complete`) | 11 |
 | not generated: the C side is not emitted | 1 |
 | not generated: a callee has neither a definition nor a contract | 21 |
 | not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 13 |
 | not matched: no function of that name in the Aeneas output | 5 |
 
-This round proved 2 more (35 before): the `get_size` of
-`stream_slice.c` and `stream_aes_ctr.c`, by induction over the chain of
-streams that wrap one another, which also frees `stream_get_size` of
-their contracts ("A stream that wraps another"). Every other theorem
-ends as before, and each of the 37 open ones has its reason below. The
+The buffers round made one more theorem and proved it (37 of 74
+before): `mp_icy_new`, at the allocation tier ("A struct allocated
+under the parent"). The chain round proved 2 more (35 before): the
+`get_size` of `stream_slice.c` and `stream_aes_ctr.c`, by induction
+over the chain of streams that wrap one another, which also frees
+`stream_get_size` of their contracts ("A stream that wraps another").
+Every other theorem ends as before, and each of the 37 open ones has
+its reason below. The
 search of the 72 theorems before the bstr-pointer merge took 93 minutes
 from an empty cache with one Lean process, on a machine shared with
 another worktree's Lean processes; after the merge, 72 of the 74 came
@@ -1641,7 +1798,11 @@ The rest were left:
   backends' `open2`, which `stream_create_instance` calls through
   `sinfo->open` and so takes as stated callees: `stream_aes_ctr.c`'s, the
   first, has no template (output through a pointer: the port returns
-  `StreamOpenArgs`); `get_safe_protocols` and `get_unsafe_protocols`
+  `StreamOpenArgs`; the "Other shapes" section says why a template for
+  it needs a relation for `special_arg` and a frame with allocations
+  first), and it calls `av_aes_alloc`, and `stream_slice.c`'s calls
+  `m_option_parse`, neither of which has a contract (below);
+  `get_safe_protocols` and `get_unsafe_protocols`
   follow (`char **` against `Vec<Vec<u8>>`). Their theorems would also
   need `names` to relate the stream's `global` to the port's
   `MpvGlobal`, and the stream relation leaves `global` unrelated, as it

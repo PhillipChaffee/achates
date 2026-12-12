@@ -747,9 +747,18 @@
     "c": "bstr_xappend",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_xappend",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and talloc buffer and talloc parent arguments, no result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_s`, which is NULL with no bytes or the start of a live talloc allocation holding the bytes of `v_s` first; its `len` is their number",
+      "`append` (`struct bstr`) is a view of `s_append`: its start is an object pointer to live memory holding those bytes",
+      "the bytes of `s` and of `append` are apart, as Rust's borrow rules make them",
+      "the allocation at `q_s` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`s_append` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the vector the port gives back for `s` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -759,9 +768,17 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "the allocation tier's script does not apply: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isFalse.isFalse.isTrue\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s q_s : Achates.Ptr\n  v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  h_s : TaBstr m s q_s ↑v_s\n  append : Achates.Agg\n  s_append : Aeneas.Std.Slice Aeneas.Std.U8\n  h_s_append : TaApart s q_s append\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 75398,
+        "seconds": 7.4,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.load` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -789,7 +806,7 @@
     "c": "bstr_xappend_vasprintf",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_xappend_vasprintf",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
+    "status": "no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2322,30 +2339,53 @@
     "c": "write_json_str",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.write_json_str",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and talloc buffer arguments, no result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`b` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_b`, which is NULL with no bytes or the start of a live talloc allocation holding the bytes of `v_b` first; its `len` is their number",
+      "`str` (`ptr<unsigned char:u8>`) points to live memory holding the bytes of `s_str` and then a NUL",
+      "the bytes of `b` and of `str` are apart, as Rust's borrow rules make them",
+      "the allocation at `q_b` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the vector the port gives back for `b` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  b q_b : Achates.Ptr\n  v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  h_b : TaBstr m b q_b ↑v_b\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  h_b_small : TaSmall m q_b\n  h_str_small : (↑s_str).length < allocBound\n  h_b_room :\n    ∀ (y : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8),\n      rmpv_misc.json.write_json_str v_b s_str = Aeneas.Std.Result.ok y → TaRoom ↑y\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 218265,
+        "seconds": 14.3,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.strlen` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
     "c": "add_indent",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.add_indent",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and talloc buffer arguments, no result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`b` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_b`, which is NULL with no bytes or the start of a live talloc allocation holding the bytes of `v_b` first; its `len` is their number",
+      "the allocation at `q_b` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the vector the port gives back for `b` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -2355,16 +2395,24 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`",
+    "first_error": "`simp` made no progress\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 77,
+        "seconds": 2.2,
+        "result": "script step failed: `simp` made no progress"
+      }
+    ],
     "cached": false
   },
   {
     "c": "json_append",
     "file": "../.mpv/misc/json.c",
     "rust": "rmpv_misc.json.json_append",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
+    "status": "no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -4183,28 +4231,44 @@
     "c": "mp_append_utf8_bstr",
     "file": "../.mpv/common/common.c",
     "rust": "rmpv_misc.common.mp_append_utf8_bstr",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`buf` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_buf`, which is NULL with no bytes or the start of a live talloc allocation holding the bytes of `v_buf` first; its `len` is their number",
+      "the allocation at `q_buf` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the vector the port gives back for `buf` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "`simp` made no progress\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 85,
+        "seconds": 2.1,
+        "result": "script step failed: `simp` made no progress"
+      }
+    ],
     "cached": false
   },
   {
     "c": "mp_parse_escape",
     "file": "../.mpv/common/common.c",
     "rust": "rmpv_misc.common.mp_parse_escape",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
+    "status": "no template yet: result `_Bool:u8` ↔ `Bool × (Slice Std.U8)`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -4246,7 +4310,7 @@
     "c": "mp_append_escaped_string",
     "file": "../.mpv/common/common.c",
     "rust": "rmpv_misc.common.mp_append_escaped_string",
-    "status": "no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output",
+    "status": "no template yet: result `_Bool:u8` ↔ `Option (Slice Std.U8)`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
