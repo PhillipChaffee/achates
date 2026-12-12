@@ -563,6 +563,34 @@
         }
       ]
     },
+    "equal_mpv_node": {
+      "key": "f50dbee6f8387b9a094174b7ce60b7d3038dd1e7000557e306a86389049bf70b",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 61676,
+          "seconds": 9.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.equal_mpv_node' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "equal_mpv_value": {
+      "key": "68a06652d2cc384f01fea9339a0cd7b337881d2c1e59483f414c6f307ecac094",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 63048,
+          "seconds": 9.9,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.equal_mpv_value' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "h_to_i": {
       "key": "f807e967a54407f2eb21f571e8d1efc5d828edcec2e38d4b238b96f3c6938308",
       "proved": 7,

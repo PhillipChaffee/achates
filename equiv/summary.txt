@@ -1,6 +1,6 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 73
+theorems generated: 75
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
 theorems with callees given their emitted definitions: 1
 theorems that assume contracts about callees: 17
@@ -30,15 +30,14 @@ theorems that assume contracts about callees: 17
    10  generated: scalar arguments, scalar result
     6  generated: scalar arguments, truth value result
     1  generated: scalar pointer arguments, scalar result, integer given back
-    1  no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+    2  generated: tagged tree arguments, truth value result
+   13  no template yet: a tagged tree argument
     1  no template yet: argument `ptr<const void>` ↔ `Std.Usize`
-    1  no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
     1  no template yet: argument `ptr<ptr<const unsigned char:u8>>` ↔ `Std.Usize`
     8  no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
     2  no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v`
-   13  no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
     1  no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
     1  no template yet: logger: the C side takes a `struct mp_log`, which the port drops
     1  no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
@@ -56,15 +55,15 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 2
 proved at tables: 2
-proved at loop: 20
+proved at loop: 22
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 2
 proved at alloc: 2
 proved at chain: 0
-outcomes from the cache, not run again: 67
-tries this run: 6 (6 theorems with one, 0 with two)
+outcomes from the cache, not run again: 73
+tries this run: 2 (2 theorems with one, 0 with two)
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 open:   1  loop: no invariant template fits the C loop: the C side also reads static objects; below a search's result: no search of the `bstr` for a static string before the loop
@@ -162,11 +161,11 @@ mp_hash_to_bstr -> rmpv_misc.hash.mp_hash_to_bstr: not generated: callees with n
 mp_mkostemps -> rmpv_misc.io_utils.mp_mkostemps: not generated: callees with neither a definition nor a contract (__errno_location)
 mp_save_to_file -> rmpv_misc.io_utils.mp_save_to_file: not generated: callees with neither a definition nor a contract (__errno_location)
 ta_oom_s -> -: not matched: no `rmpv_misc.ta.ta_oom_s` in the Aeneas output
-eat_c -> rmpv_misc.json.eat_c: generated, proved at struct, 1 try (struct)
-eat_ws -> rmpv_misc.json.eat_ws: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
-json_skip_whitespace -> rmpv_misc.json.json_skip_whitespace: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps
-read_id -> rmpv_misc.json.read_id: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-read_str -> rmpv_misc.json.read_str: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+eat_c -> rmpv_misc.json.eat_c: generated, proved at struct, 1 try (struct), cached
+eat_ws -> rmpv_misc.json.eat_ws: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+json_skip_whitespace -> rmpv_misc.json.json_skip_whitespace: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps
+read_id -> rmpv_misc.json.read_id: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+read_str -> rmpv_misc.json.read_str: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
 json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
 write_json_str -> rmpv_misc.json.write_json_str: no template yet: argument `ptr<struct bstr>` ↔ `alloc.vec.Vec Std.U8`: no fields of `alloc.vec.Vec Std.U8` in the Aeneas output
@@ -185,19 +184,19 @@ mp_match_lang -> rmpv_misc.language.mp_match_lang: no template yet: argument `pt
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: no template yet: parameter lists differ: C has 3, Rust has 1
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
-node_init -> rmpv_misc.node.node_init: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_array_add -> rmpv_misc.node.node_array_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_add -> rmpv_misc.node.node_map_add: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_add_string -> rmpv_misc.node.node_map_add_string: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_add_double -> rmpv_misc.node.node_map_add_double: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_add_flag -> rmpv_misc.node.node_map_add_flag: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_get -> rmpv_misc.node.node_map_get: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: argument `ptr<struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
-equal_mpv_value -> rmpv_misc.node.equal_mpv_value: no template yet: argument `ptr<const void>` ↔ `node.MpvNode`
-equal_mpv_node -> rmpv_misc.node.equal_mpv_node: no template yet: argument `ptr<const struct mpv_node>` ↔ `node.MpvNode`: no fields of `node.MpvNode` in the Aeneas output
+node_init -> rmpv_misc.node.node_init: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_array_add -> rmpv_misc.node.node_array_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_add -> rmpv_misc.node.node_map_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_add_string -> rmpv_misc.node.node_map_add_string: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_add_double -> rmpv_misc.node.node_map_add_double: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_add_flag -> rmpv_misc.node.node_map_add_flag: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_get -> rmpv_misc.node.node_map_get: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop)
+equal_mpv_node -> rmpv_misc.node.equal_mpv_node: generated, proved at loop, 1 try (loop)
 bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2), cached
 bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached
@@ -205,9 +204,9 @@ mp_basename_bstr -> rmpv_misc.path_utils.mp_basename_bstr: generated, proved at 
 mp_basename -> rmpv_misc.path_utils.mp_basename: no template yet: result `ptr<const char:i8>` ↔ `Slice Std.U8`
 mp_dirname -> rmpv_misc.path_utils.mp_dirname: generated, open after 1 try (tier 2), cached: memory: static tables against Aeneas constants; assumes contract_memrchr
 mp_path_strip_trailing_separator -> rmpv_misc.path_utils.mp_path_strip_trailing_separator: generated, open after 1 try (tier 3), cached: memory: static tables against Aeneas constants
-split_ext -> rmpv_misc.path_utils.split_ext: generated, open after 1 try (loop): loop: the script with the template's invariant does not close the theorem; assumes contract_memrchr
+split_ext -> rmpv_misc.path_utils.split_ext: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_memrchr
 mp_strip_ext -> rmpv_misc.path_utils.mp_strip_ext: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr
-mp_get_ext -> rmpv_misc.path_utils.mp_get_ext: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr
+mp_get_ext -> rmpv_misc.path_utils.mp_get_ext: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr
 mp_path_is_absolute -> rmpv_misc.path_utils.mp_path_is_absolute: generated, proved at tier 3, 1 try (tier 3), cached
 mp_path_join_bstr -> rmpv_misc.path_utils.mp_path_join_bstr: not generated: callees with neither a definition nor a contract (ta_asprintf)
 mp_path_join -> rmpv_misc.path_utils.mp_path_join: not generated: callees with neither a definition nor a contract (ta_asprintf)
@@ -216,7 +215,7 @@ mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: not generated: call
 mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, open after 1 try (tier 2), cached: tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown; assumes contract_stat
 mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, open after 1 try (tier 2), cached: tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown; assumes contract_stat
 mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
-mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: generated, open after 1 try (tier 2): memory: static tables against Aeneas constants
+mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: generated, open after 1 try (tier 2), cached: memory: static tables against Aeneas constants
 mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_mkdir, contract_stat
 bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop), cached
 rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1), cached

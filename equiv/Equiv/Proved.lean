@@ -41,6 +41,8 @@ import Equiv.Proved.mp_isalpha
 import Equiv.Proved.mp_isdigit
 import Equiv.Proved.mp_islower
 import Equiv.Proved.mp_natural_sort_cmp
+import Equiv.Proved.equal_mpv_value
+import Equiv.Proved.equal_mpv_node
 import Equiv.Proved.bstr_equals0
 import Equiv.Proved.bstr_equals
 import Equiv.Proved.bstrto0
