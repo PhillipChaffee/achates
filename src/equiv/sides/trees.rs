@@ -337,7 +337,7 @@ impl Sides {
         c_name: &str,
         adjacency: bool,
     ) -> Result<calls::Summary, String> {
-        self.summary_with(c_name, adjacency)
+        self.summary(c_name, adjacency)
             .ok_or_else(|| format!("the C callee `{c_name}` has no theorem to use as a step"))
     }
 
