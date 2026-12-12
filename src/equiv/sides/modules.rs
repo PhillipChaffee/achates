@@ -3,14 +3,15 @@
 //! a C string (`Equiv/Cursor.lean`), a result that may be `(bstr){0}`
 //! (`Equiv/NullBstr.lean`), a struct the C side allocates and returns
 //! (`Equiv/AllocStruct.lean`), a talloc buffer the C side grows
-//! (`Equiv/TaBuf.lean`). Only the theorems of that shape, or whose
+//! (`Equiv/TaBuf.lean`), a ring buffer the C side may replace
+//! (`Equiv/Rebuffer.lean`). Only the theorems of that shape, or whose
 //! callees' scripts use the first three, import them, and their text
 //! enters only those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
 use super::{Sides, sha256, shape};
-use crate::equiv::nullbstr;
+use crate::equiv::{nullbstr, rebuffer, ring};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -56,6 +57,25 @@ impl Sides {
         }
         if st.ta_buffer() {
             self.add_module(TABUF_MODULE, imports, sources);
+        }
+        if rebuffer::rebuffers(st) {
+            self.add_module(rebuffer::MODULE, imports, sources);
+        }
+    }
+
+    /// Where the module of the relations `text` relates a ring buffer
+    /// (`Equiv.RingField`): the predicate unfolded, and its module's text
+    /// in the theorem's sources.
+    pub(super) fn add_ring(
+        &self,
+        text: &str,
+        unfold: &mut Vec<String>,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        if text.contains(ring::FIELD) {
+            unfold.push(ring::FIELD.to_owned());
+            self.add_module(ring::MODULE, imports, sources);
         }
     }
 

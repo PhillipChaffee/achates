@@ -1,6 +1,7 @@
 import Equiv.Locals
 import Equiv.Dispatch
 import Equiv.StructFrame
+import Equiv.Ring
 
 /-! # A struct that wraps another of its kind
 
@@ -222,6 +223,17 @@ theorem bytesField_past {m m' : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn 
   rw [blockOf_eq hb] at hsz
   rw [hs]; exact hsz
 
+/-- A ring member past the call: its pointer as `fieldIs_past` carries
+it, the ring as `ringAt_unchangedIn` does, apart from `rs` as the
+member's `FieldApart` says. -/
+theorem ringField_past {m m' : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs)
+    {p : Ptr} {n : Nat} (ha : ∀ r ∈ rs, ApartAt p n r.1 r.2) {o : Int} (h0 : 0 ≤ o)
+    (hn : o + 8 ≤ n) {s : List Aeneas.Std.U8} {e k : Nat}
+    (hf : ∀ r ∈ rs, FieldApart m p o s.length r.1 r.2) (h : RingField m p o s e k) :
+    RingField m' p o s e k := by
+  obtain ⟨b, hq, hr⟩ := h
+  exact ⟨b, fieldIs_past hu ha h0 hn hq, ringAt_unchangedIn hu (fun r hr' => hf r hr' _ hq) hr⟩
+
 /-- A call that may write the regions `rs` may write any regions among
 which they are. -/
 theorem unchangedIn_mono {m m' : Mem} {rs rs' : List (Ptr × Nat)} (hu : UnchangedIn m m' rs)
@@ -255,6 +267,7 @@ def pastLemma? : Name → Option Name
   | ``Equiv.CStrField => some ``Equiv.cStrField_past
   | ``Equiv.OptCStrField => some ``Equiv.optCStrField_past
   | ``Equiv.BytesField => some ``Equiv.bytesField_past
+  | ``Equiv.RingField => some ``Equiv.ringField_past
   | _ => none
 
 /-- `Rel_<tag> m' p v` from `Rel_<tag> m p v`, through a call whose memory

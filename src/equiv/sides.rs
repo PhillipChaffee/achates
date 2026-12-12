@@ -313,10 +313,7 @@ impl Sides {
         if self.relations.is_empty() {
             return None;
         }
-        let imports = [
-            "Equiv.Struct".to_owned(),
-            self.project.rust_library().to_owned(),
-        ];
+        let imports = super::ring::imports(&self.relations, self.project.rust_library());
         Some(structs::module(
             &imports,
             &self.project.namespace(),
@@ -759,6 +756,7 @@ impl Sides {
         unfold.extend(maps);
         imports.insert(self.project.structs_module());
         *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        self.add_ring(&text, unfold, imports, sources);
     }
 
     /// The script of a statement without a struct taken apart: the loop
@@ -871,6 +869,7 @@ impl Sides {
         };
         self.require_backends(&mut st, c_def);
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
+        super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
         row.contracts.clone_from(&linked.contracts);
@@ -1026,6 +1025,7 @@ impl Sides {
         .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
+        super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {

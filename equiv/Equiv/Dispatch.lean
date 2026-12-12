@@ -1,5 +1,6 @@
 import Equiv.Struct
 import Equiv.Host
+import Equiv.Ring
 
 /-! # Calls through function pointers, and callees' theorems as steps
 
@@ -305,7 +306,7 @@ elab "open_rels" : tactic => withMainContext do
   evalTactic (← `(tactic| (
     simp only [$lemmas,*] at $ts*
     try simp only [Equiv.CStrField, Equiv.optCStrField_iff, Equiv.BytesField,
-      Equiv.WholeRegion, Equiv.BstrField, Int.reduceAdd] at $ts*
+      Equiv.WholeRegion, Equiv.BstrField, Equiv.RingField, Int.reduceAdd] at $ts*
     try simp only [Equiv.fieldIs_zero, Equiv.bitsAre_zero] at $ts*
     try simp only [Equiv.FieldIs, Equiv.BitsAre] at $ts*
     casesm* _ ∧ _, ∃ _, _
