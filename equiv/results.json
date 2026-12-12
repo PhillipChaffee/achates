@@ -311,7 +311,8 @@
       "the bytes of `out_left` and of `tok` are apart, as Rust's borrow rules make them",
       "the bytes of `out_left` and of `out_right` are apart, as Rust's borrow rules make them",
       "the bytes of `out_right` and of `str` are apart, as Rust's borrow rules make them",
-      "the bytes of `out_right` and of `tok` are apart, as Rust's borrow rules make them"
+      "the bytes of `out_right` and of `tok` are apart, as Rust's borrow rules make them",
+      "`s_str` is shorter than 2^31 bytes, so that C's `int` positions in it are exact"
     ],
     "assumptions": [
       "cmp-byte-difference"
@@ -320,16 +321,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "`simp` made no progress\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2333137,
-        "seconds": 224.8,
-        "result": "script step failed: `simp` made no progress"
+        "heartbeats": 1326173,
+        "seconds": 121.0,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3266,16 +3267,16 @@
       "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 3809433,
-        "seconds": 316.8,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 1417488,
+        "seconds": 153.5,
+        "result": "proved"
       }
     ],
     "cached": true

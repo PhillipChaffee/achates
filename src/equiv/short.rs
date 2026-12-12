@@ -9,6 +9,14 @@
 //! length of 1 where the port's `path.len() - ext.len() - 1` is
 //! 2147483644, and the C `mp_dirname` a length of 2 where the port's is
 //! 2147483645.
+//!
+//! `bstr_split_tok` keeps `str.len` in the `int` `pos` where it finds no
+//! token, and returns `pos != str.len`, which compares `pos` widened back
+//! to `size_t`. From 2^31 bytes the `int` wraps and C's test is true. The
+//! port's `pos as usize != s.len()` is false there where `usize` has 32
+//! bits: the cast back undoes the wrap. The theorems hold for both widths
+//! of `usize`, so this one is stated for an argument shorter than 2^31
+//! bytes too.
 
 use super::{Arg, Param};
 use crate::equiv::lean::Def;
@@ -23,15 +31,16 @@ pub(super) fn sizes(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
 }
 
 /// For each `struct bstr` parameter of `c` from whose start `c` measures a
-/// view a callee returned (`measures_view`), and each C string parameter
-/// from which it measures a pointer a callee returned
+/// view a callee returned (`measures_view`) or whose length it compares
+/// with an `int` it kept the length in (`int_length_compared`), and each C
+/// string parameter from which it measures a pointer a callee returned
 /// (`measures_pointer`), that its bytes are shorter than 2^31: the binder
 /// and the precondition in words.
 fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
     params
         .iter()
         .filter(|p| {
-            (p.arg == Arg::Bstr && measures_view(c, p.name))
+            (p.arg == Arg::Bstr && (measures_view(c, p.name) || int_length_compared(c, p.name)))
                 || (p.arg == Arg::CStr && measures_pointer(c, p.name))
         })
         .map(|p| {
@@ -45,6 +54,45 @@ fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
             )
         })
         .collect()
+}
+
+/// Whether `c` puts the length of its `struct bstr` parameter `n` in an
+/// `int` (`UInt.toS 32 t`, `t` loaded from `Ptr.add n_p 1 8`) and tests an
+/// `int` widened back to `size_t` for equality with that length
+/// (`SInt.toU 64 pos_2 != t15`): `bstr_split_tok`.
+fn int_length_compared(c: &Def, n: &str) -> bool {
+    let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
+    let member = format!(" : Ptr ← Ptr.add {n}_p 1 8");
+    let members: Vec<&str> = lines
+        .iter()
+        .filter_map(|l| l.strip_prefix("let ")?.strip_suffix(&member))
+        .collect();
+    let lengths: Vec<&str> = lines
+        .iter()
+        .filter_map(|l| {
+            let (var, from) = l
+                .strip_prefix("let ")?
+                .split_once(" : U64 ← Mem.load U64 ")?;
+            members.contains(&from).then_some(var)
+        })
+        .collect();
+    lines
+        .iter()
+        .any(|l| followed_by(l, "UInt.toS 32 ", &lengths))
+        && lines
+            .iter()
+            .filter(|l| l.contains("SInt.toU 64 "))
+            .any(|l| followed_by(l, " != ", &lengths) || followed_by(l, " == ", &lengths))
+}
+
+/// Whether some `pat` in `line` is followed by one of the names `words`.
+fn followed_by(line: &str, pat: &str, words: &[&str]) -> bool {
+    line.split(pat).skip(1).any(|rest| {
+        let end = rest
+            .find(|ch: char| !(ch.is_alphanumeric() || ch == '_'))
+            .unwrap_or(rest.len());
+        words.contains(&&rest[..end])
+    })
 }
 
 /// Whether `c` takes the difference of a pointer a callee returned
@@ -114,6 +162,30 @@ mod tests {
         let rchr =
             "    let t7 : Ptr ← Mem.load Ptr str_p\n    let t8 : I64 ← Ptr.diff pos_1 t7 1\n";
         assert!(short(&def(rchr), &[param("str", Arg::Bstr)]).is_empty());
+    }
+
+    #[test]
+    fn a_bstr_whose_length_an_int_kept_is_compared_with_is_short() {
+        // `bstr_split_tok`: `pos = str.len` and then `pos != str.len`.
+        let split_tok = "    let t5 : Ptr ← Ptr.add str_p 1 8\n    \
+            let t6 : U64 ← Mem.load U64 t5\n    let t7 : I32 := (UInt.toS 32 t6)\n    \
+            pos_2 := t7\n    let t14 : Ptr ← Ptr.add str_p 1 8\n    \
+            let t15 : U64 ← Mem.load U64 t14\n    \
+            return ((SInt.ofBool 32 ((SInt.toU 64 pos_2) != t15)) != 0)\n";
+        let params = [param("str", Arg::Bstr)];
+        let out = short(&def(split_tok), &params);
+        assert_eq!(
+            out.first().map(|(b, _)| b.as_str()),
+            Some("(h_str_short : s_str.length < 2 ^ 31)")
+        );
+        // `bstr_cut` tests the length with `>`; `bstr_splitchar` keeps it
+        // in an `int` and does not test it; another `bstr`'s length.
+        let greater = split_tok.replace(" != t15", " > t15");
+        let untested = split_tok.replace("(SInt.toU 64 pos_2) != t15", "true");
+        let other = split_tok.replace("Ptr.add str_p 1 8", "Ptr.add sep_p 1 8");
+        for body in [greater, untested, other] {
+            assert!(short(&def(&body), &params).is_empty(), "{body}");
+        }
     }
 
     #[test]

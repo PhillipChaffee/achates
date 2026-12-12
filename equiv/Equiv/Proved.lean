@@ -7,6 +7,7 @@ import Equiv.Proved.bstrspn
 import Equiv.Proved.bstr_find
 import Equiv.Proved.bstr_lstrip
 import Equiv.Proved.bstr_strip
+import Equiv.Proved.bstr_split_tok
 import Equiv.Proved.bstr_splice
 import Equiv.Proved.bstr_splitchar
 import Equiv.Proved.bstr_strip_linebreaks
@@ -56,6 +57,7 @@ import Equiv.Proved.bstrto0
 import Equiv.Proved.mp_basename_bstr
 import Equiv.Proved.mp_basename
 import Equiv.Proved.mp_path_strip_trailing_separator
+import Equiv.Proved.split_ext
 import Equiv.Proved.mp_path_is_absolute
 import Equiv.Proved.mp_is_url
 import Equiv.Proved.bstr_find0

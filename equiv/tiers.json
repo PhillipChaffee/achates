@@ -284,19 +284,18 @@
       ]
     },
     "bstr_split_tok": {
-      "key": "3ab2817ba452eeed1a40be8aabb397da831121a6e310c8802082f2b4a521f5b4",
-      "proved": null,
-      "reason": "loop: the script with the template's invariant does not close the theorem",
+      "key": "6b926a4411a36e6d3fd008112d6de3b5d30126a66a51f5746b73ffcbc4647e71",
+      "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2333137,
-          "seconds": 224.8,
-          "result": "script step failed: `simp` made no progress",
-          "first_error": "`simp` made no progress\n"
+          "heartbeats": 1326173,
+          "seconds": 121.0,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.bstr_split_tok' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_splitchar": {
       "key": "78a9012b9173e452fb4ed65737c708f2841d0ba5a32d0e0bb078aec777b8a33f",
@@ -1052,19 +1051,18 @@
       "axioms": "'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "split_ext": {
-      "key": "9ccdc2013d2b3bec14e5bf2afca23e5de11635fe4d5daf1696e238d6f9e6d2b4",
-      "proved": null,
-      "reason": "budget: out of heartbeats at the top tier for its shape",
+      "key": "fc956c0f095408041c101857a56237ef349633b0753b40b76577bd9bbd9bc5dd",
+      "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 3809433,
-          "seconds": 316.8,
-          "result": "out of heartbeats at `whnf`",
-          "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
+          "heartbeats": 1417488,
+          "seconds": 153.5,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.split_ext' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "splitmix64": {
       "key": "43e5037b669f626671ebbaf1fcd7636ecf2085e9703dd391a577e95569aeca1b",
