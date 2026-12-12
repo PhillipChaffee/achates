@@ -146,7 +146,97 @@ theorem c_len_sub_one_test' (a : Achates.I32) (n : Nat) (y : Aeneas.Std.Slice Ae
   simp only [Aeneas.Std.IScalar.lt_equiv] at ha
   exact Int.not_lt.mp ha
 
+/-- A block of the caller's is none of the fifth to eighth locals (`old_block_facts`
+has the first four). -/
+theorem old_block_facts_more {b n : Nat} (h : b < n) :
+    (b = n + 1 + 1 + 1 + 1) = False ∧ (b = n + 1 + 1 + 1 + 1 + 1) = False ∧
+      (b = n + 1 + 1 + 1 + 1 + 1 + 1) = False ∧ (b = n + 1 + 1 + 1 + 1 + 1 + 1 + 1) = False ∧
+      (n + 1 + 1 + 1 + 1 = b) = False ∧ (n + 1 + 1 + 1 + 1 + 1 = b) = False ∧
+      (n + 1 + 1 + 1 + 1 + 1 + 1 = b) = False ∧ (n + 1 + 1 + 1 + 1 + 1 + 1 + 1 = b) = False := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact eq_false (by omega)
+
+/-- A block of the caller's is below the size of the memory with up to
+eight locals pushed: a store into it moves below the pushes
+(`modify_push_lt`), so that the normal form without its locals keeps it. -/
+theorem old_block_lt {b n : Nat} (h : b < n) :
+    b < n + 1 ∧ b < n + 1 + 1 ∧ b < n + 1 + 1 + 1 ∧ b < n + 1 + 1 + 1 + 1 ∧
+      b < n + 1 + 1 + 1 + 1 + 1 ∧ b < n + 1 + 1 + 1 + 1 + 1 + 1 ∧
+      b < n + 1 + 1 + 1 + 1 + 1 + 1 + 1 := by
+  omega
+
+/-- `(uint64_t)` of a `ptrdiff_t` that is a length below `2^63`: the length. -/
+theorem toU_ofInt_nat {z : Int} {n : Nat} (h : z = n) (hn : n < 2 ^ 63) :
+    SInt.toU 64 (SInt.ofInt 64 z) = UInt.ofNat 64 n := by
+  subst h
+  simp only [SInt.toU, SInt.ofInt, UInt.ofInt, UInt.ofNat, SInt.toInt]
+  congr 1
+  rw [BitVec.toInt_ofInt]
+  have : ((n : Int).bmod (2 ^ 64)) = n := by
+    rw [Int.bmod_def]
+    split <;> omega
+  rw [this, BitVec.ofInt_natCast]
+
+/-- The compound literal `(bstr){p, q - p}` where `p` starts a region of
+the bytes of `c` and `q - p` is their number: a view of `c`. -/
+theorem isBstr_app_lit {m : Mem} {b : Nat} {o z : Int} {c : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : Region m (.obj b o) c.val) (hz : z = c.val.length) (hn : c.val.length < 2 ^ 63) :
+    IsBstr m ⟨CVal.encode (Ptr.obj b o) ++ CVal.encode (SInt.toU 64 (SInt.ofInt 64 z))⟩ c := by
+  rw [toU_ofInt_nat hz hn]
+  exact CStr.isBstr_mk h
+
+/-- A compound literal whose `start` points into another block than `p`. -/
+theorem otherView_lit {b b' : Nat} {o o' : Int} {x : Array MByte} (hne : b ≠ b') :
+    OtherView (.obj b o) ⟨CVal.encode (Ptr.obj b' o') ++ x⟩ := by
+  intro b1 o1 b2 o2 h1 h2
+  injection h1 with e1 e2
+  subst e1 e2
+  have : Agg.get Ptr ⟨CVal.encode (Ptr.obj b' o') ++ x⟩ 0 = .ok (.obj b' o') := by
+    show CVal.decode (α := Ptr) ((CVal.encode (Ptr.obj b' o') ++ x).extract 0 (0 + 8)) = _
+    rw [CStr.extract_append_left _ _ _ (CStr.size_encode_ptr _), CStr.decode_encode_obj]
+  rw [this] at h2
+  injection h2 with h2
+  injection h2 with h2
+  subst h2
+  exact hne
+
+/-- `BstrIn` after a store of the compound literal `(bstr){p, q - p}`
+into the 16 bytes (`split_ext`'s `*root`): `p` starts a region of the
+bytes of `s` in another block, and `q - p` is their number. -/
+theorem BstrIn.store_lit {X : Array Block} {va : Array VaArgs} {vl : Array VaState} {vc : Nat}
+    {b b' : Nat} {o o' z : Int} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (ha : AccessOk ⟨X, va, vl, vc⟩ b o 16 8 true) (hr : Region ⟨X, va, vl, vc⟩ (.obj b' o') s.val)
+    (hz : z = s.val.length) (hn : s.val.length < 2 ^ 63) (hne : b ≠ b') :
+    BstrIn ⟨X.modify b fun blk => { blk with data := (write blk.data o.toNat
+        (CVal.encode (Ptr.obj b' o') ++ CVal.encode (SInt.toU 64 (SInt.ofInt 64 z)))) }, va, vl, vc⟩
+      (.obj b o) s :=
+  BstrIn.store (v := ⟨_⟩) ha (isBstr_app_lit hr hz hn) (otherView_lit hne)
+
 end Equiv
+
+open Lean Elab Tactic Meta in
+/-- For each block of the caller's (`b < m.blocks.size`, as
+`bstr_in_cases` and `slot_cases` give it), the facts that it is none of
+the fifth to eighth locals and below the size with up to eight locals
+pushed, once. -/
+elab "more_block_facts" : tactic => withMainContext do
+  let mut found := false
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty := (← instantiateMVars d.type).consumeMData
+    let some (_, _, b, n) := ty.app4? ``LT.lt | continue
+    unless b.isFVar && n.isAppOfArity ``Array.size 2 && (n.getArg! 1).isAppOfArity ``Achates.Mem.blocks 1 do
+      continue
+    let facts ← inferType (← mkAppM ``Equiv.old_block_facts_more #[d.toExpr])
+    let some (first, _) := facts.and? | continue
+    let mut known := false
+    for d' in ← getLCtx do
+      if (← instantiateMVars d'.type).consumeMData == first then known := true
+    if known then continue
+    let h ← Term.exprToSyntax d.toExpr
+    evalTactic (← `(tactic| obtain ⟨_, _, _, _, _, _, _, _⟩ := Equiv.old_block_facts_more $h))
+    evalTactic (← `(tactic| obtain ⟨_, _, _, _, _, _, _⟩ := Equiv.old_block_lt $h))
+    found := true
+  unless found do throwError "more_block_facts: no block of the caller's without them"
 
 open Lean Elab Tactic Meta in
 /-- The start of the `bstr` value `v` as a hypothesis
@@ -316,7 +406,8 @@ macro_rules
          case r => assumption
          case f => loop_frame
          case h0 => omega
-         case h1 => omega))
+         case h1 => omega)
+      | fail "sym_step_loop: no step of a measure")
 
 /-- `(bstr){0}`'s `len`, zeroed: a store of 8 zero bytes. -/
 macro_rules
@@ -331,5 +422,135 @@ syntax "ev_run_store" "[" Lean.Parser.Tactic.simpLemma,* "]" term : tactic
 macro_rules
   | `(tactic| ev_run_store [$xs,*] $n) => `(tactic| (
       ev_intro [$xs,*]
-      repeat (ev_steps; first | ev_call $n | ((repeat call_facts); store_under))
+      try more_block_facts
+      repeat (ev_steps; first | ev_call $n | ((repeat call_facts); store_under) | fail "no step")
       try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
+
+open Lean Meta in
+/-- Whether a hypothesis says where the `bstr` value `x` starts, at a
+pointer that a `Region` hypothesis also gives. -/
+def Equiv.Measure.startsInRegion (x : Expr) : MetaM Bool := do
+  let lctx ← getLCtx
+  for d in lctx do
+    if d.isImplementationDetail then continue
+    let ty := (← instantiateMVars d.type).consumeMData
+    let some (_, lhs, rhs) := ty.eq? | continue
+    unless lhs.isAppOfArity ``Achates.Agg.get 4 && rhs.isAppOfArity ``Except.ok 3 do continue
+    unless (lhs.getArg! 0).isConstOf ``Achates.Ptr do continue
+    unless ← withNewMCtxDepth (isDefEq (lhs.getArg! 2) x) do continue
+    let p := rhs.getArg! 2
+    for d' in lctx do
+      if d'.isImplementationDetail then continue
+      let t := (← instantiateMVars d'.type).consumeMData
+      if t.isAppOfArity ``Equiv.Region 3 && t.getArg! 1 == p then return true
+  return false
+
+open Lean Meta in
+/-- A proof of `SameBlock [a] r` where `a` starts in a region a hypothesis
+gives: a hypothesis `SameBlock [x] r`, or one chained back through at
+most `n` more (`SameBlock.trans`), as a view of a view of an argument. -/
+partial def Equiv.Measure.blockChain (r : Expr) (n : Nat) : MetaM (Option Expr) := do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty := (← instantiateMVars d.type).consumeMData
+    unless ty.isAppOfArity ``Equiv.SameBlock 2 && ty.getArg! 1 == r do continue
+    let args := ty.getArg! 0
+    unless args.isAppOfArity ``List.cons 3 && (args.getArg! 2).isAppOfArity ``List.nil 1 do continue
+    let x := args.getArg! 1
+    if ← Equiv.Measure.startsInRegion x then return some d.toExpr
+    if n == 0 then continue
+    if let some q ← Equiv.Measure.blockChain x (n - 1) then
+      return some (← mkAppM ``Equiv.SameBlock.trans #[d.toExpr, q])
+  return none
+
+open Lean Elab Tactic Meta in
+/-- `IsBstr` of a view a callee returned of a view of an argument, in a
+memory where the 16 bytes changed: `IsBstr.move_at` through the chain of
+blocks back to the argument (`Equiv.Measure.blockChain`). -/
+elab "view_isbstr" : tactic => withMainContext do
+  let goal ← instantiateMVars (← getMainTarget)
+  unless goal.isAppOfArity ``Equiv.IsBstr 3 do throwError "view_isbstr: not an `IsBstr` goal"
+  let some hs ← Equiv.Measure.blockChain (goal.getArg! 1) 4
+    | throwError "view_isbstr: no chain of blocks back to an argument"
+  let hs ← Term.exprToSyntax hs
+  Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| (
+    refine' Equiv.IsBstr.move_at (m := $(mkIdent `m)) $hs ?hr ?hargs
+    case hr => assumption
+    case hargs =>
+      intro a ha
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+      subst ha
+      exact ⟨_, _, _, by assumption, by assumption, fun _ => by block_frame,
+        fun _ => by block_frame⟩)))
+
+/-- A length the run measured, as the facts of where the views lie give
+it. -/
+macro "measure_len" : tactic => `(tactic| (
+    simp only [Aeneas.Std.Slice.from_val, List.length_take, List.length_drop,
+      Aeneas.Std.UScalar.ofNatCore_val_eq, Aeneas.Std.Slice.length] at *
+    omega))
+
+/-- `slot_written`, where a store is of a compound literal: its size. -/
+macro "measure_written" : tactic => `(tactic| (
+    repeat (refine Equiv.unchangedIn_write ?_ (by omega) (by
+      simp only [Equiv.Covers, true_and, and_true, or_false, Equiv.Loop.size_encode_uint,
+        Equiv.Loop.size_encode_ptr, Array.size_append, Nat.reduceDiv, *] <;> omega))
+    exact Equiv.unchangedIn_refl _ _))
+
+open Lean Elab Tactic Meta in
+/-- A leaf of a function that returns a view or `(bstr){0}` and may store
+a compound literal into the 16 bytes it was given (`split_ext`): as
+`slot_store_leaf`, with `IsBstrOrNull` (`nullBstr_mk`, or the view by
+`view_isbstr`) and `BstrIn` after the literal's store
+(`BstrIn.store_lit`). -/
+elab "measure_leaf" : tactic => do
+  evalTactic (← `(tactic| simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure,
+    Equiv.except_bind_ok]))
+  withMainContext do
+    let goal ← instantiateMVars (← getMainTarget)
+    let some ui := goal.find? (·.isAppOfArity ``Equiv.UnchangedIn 3)
+      | throwError "measure_leaf: no `UnchangedIn` in the goal"
+    unless (goal.find? (·.isAppOfArity ``Equiv.IsBstrOrNull 3)).isSome do
+      throwError "measure_leaf: no `IsBstrOrNull` in the goal"
+    let mem := ui.getArg! 1
+    let mut found : Option Expr := none
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let ty := (← instantiateMVars d.type).consumeMData
+      unless ty.isAppOfArity ``Equiv.Unchanged 2 do continue
+      if (ty.getArg! 0).isFVar then continue
+      if (mem.find? (· == ty.getArg! 1)).isSome then found := some (ty.getArg! 0)
+    let some a := found | throwError "measure_leaf: no memory the run left"
+    unless a.isAppOfArity ``Achates.Mem.mk 4 do throwError "measure_leaf: not a normal form"
+    let m1 ← Term.exprToSyntax (mkAppN a.getAppFn #[Equiv.Slot.stripLocals (a.getArg! 0),
+      a.getArg! 1, a.getArg! 2, a.getArg! 3])
+    Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| (
+      refine Equiv.unchangedIn_and (m1 := $m1) ?hin ?hU ?hrest
+      case hU => slot_pop
+      case hin => measure_written
+      case hrest =>
+        intro hf
+        repeat' (first
+          | (target_is Equiv.BstrIn
+             refine Equiv.BstrIn.frame ?_ hf
+             first
+               | assumption
+               | (refine Equiv.BstrIn.store_lit ?ha ?hr ?hz ?hn ?hne
+                  case ha => exact Equiv.BstrIn.access (by assumption)
+                  case hr =>
+                    simp only [Aeneas.Std.Slice.from_val]
+                    exact Equiv.Loop.region_take (by assumption) _
+                  case hz => measure_len
+                  case hn => measure_len
+                  case hne => assumption))
+          | (target_is Equiv.IsBstrOrNull
+             first
+               | exact Or.inr (Equiv.nullBstr_mk (by
+                   simp only [Aeneas.Std.Slice.from_val, List.take_zero]))
+               | (refine Or.inl ?_
+                  view_isbstr))
+          | (target_is And
+             refine And.intro ?_ ?_))
+        done)))
+
+macro_rules | `(tactic| slot_leaf) => `(tactic| measure_leaf)
