@@ -126,11 +126,6 @@ theorem plain_init {init : M Unit} (hk : Keeps init) {m0 : Mem} (h0 : init.run {
     Plain m0.blocks :=
   hk.out {} () m0 h0 fun _ h => absurd h (Nat.not_lt_zero _)
 
-/-- The object at `p` is none of the static objects `init` makes: a
-local or an allocation, not a file-scope variable or a literal. -/
-def NotStatic (init : M Unit) (p : Ptr) : Prop :=
-  ∀ m0, init.run {} = .ok ((), m0) → ∀ b o, p = .obj b o → m0.blocks.size ≤ b
-
 /-- The static objects after a buffer grew, where the `struct bstr` at `p`
 is not one of them: none is the buffer (a talloc allocation) or has a
 parent, and the bytes of the `struct bstr` are in another block. -/
@@ -326,6 +321,82 @@ theorem taChain_end {init : M Unit} {m m' : Mem} {p q q' : Ptr} {v : List Aeneas
     TaGrown m m' p q ∧ ∃ q', TaBstr m' p q' v ∧ TaFits m' q' v.length ∧ TaFresh m q q' :=
   ⟨h.2.1, q', h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
 
+theorem TaChain.statics {init : M Unit} {m m' : Mem} {p q q' : Ptr} {v : List Aeneas.Std.U8}
+    (h : TaChain init m m' p q q' v) : StaticsReady init m' := h.1
+
+theorem TaChain.bstr {init : M Unit} {m m' : Mem} {p q q' : Ptr} {v : List Aeneas.Std.U8}
+    (h : TaChain init m m' p q q' v) : TaBstr m' p q' v := h.2.2.1
+
+theorem TaChain.fits {init : M Unit} {m m' : Mem} {p q q' : Ptr} {v : List Aeneas.Std.U8}
+    (h : TaChain init m m' p q q' v) : TaFits m' q' v.length := h.2.2.2.1
+
+/-- A `bstr` into a block `init` leaves read-only (a string literal) is
+apart from a `struct bstr` the C side may write and from its talloc
+buffer. The literal's block comes first (`ht`), so that `init`'s effect on
+it (`hk`, `eff_run`) is asked of a known block. -/
+theorem taApart_static {init : M Unit} {m' : Mem} {p q : Ptr} {v : List Aeneas.Std.U8}
+    {t : Agg} {k : Nat} {o : Int} (ht : PtrBlock [.obj k o] t) (hs : StaticsReady init m')
+    (hb : TaBstr m' p q v)
+    (hk : ∀ m0, init.run {} = .ok ((), m0) →
+      ∃ d al kd par dt, m0.blocks[k]? = some ⟨d, al, true, true, kd, par, dt⟩) :
+    TaApart p q t := by
+  obtain ⟨m0, h0, hx⟩ := hs
+  obtain ⟨d, al, kd, par, dt, hk⟩ := hk m0 h0
+  obtain ⟨k', o1, o', hm, hg⟩ := ht
+  simp only [List.mem_singleton, Ptr.obj.injEq] at hm
+  obtain ⟨rfl, -⟩ := hm
+  obtain ⟨⟨b, ob, rfl, ha⟩, -, -, hq, -⟩ := hb
+  refine ⟨fun b1 o2 b' o3 he hv => ?_, fun b1 o2 b' o3 he hv => ?_⟩
+  · cases he
+    rw [hg] at hv; cases hv
+    exact ne_of_readonly hk hx ha
+  · rw [hg] at hv; cases hv
+    rcases hq with ⟨rfl, -⟩ | ⟨⟨bq, blk, rfl, hbq, -, -, hro⟩, -⟩
+    · cases he
+    · cases he
+      rintro rfl
+      have hlt : b1 < m0.blocks.size := (Array.getElem?_eq_some_iff.mp hk).1
+      rw [hx.2 b1 hlt] at hbq
+      rw [Array.getElem?_eq_getElem hlt] at hk
+      rw [← Option.some.inj hbq, Option.some.inj hk] at hro
+      cases hro
+
+/-- `extend_from_slice` only appends. -/
+theorem extend_grows {v w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : Aeneas.Std.alloc.vec.Vec.extend_from_slice Aeneas.Std.core.clone.CloneU8 v s = .ok w) :
+    v.val.length ≤ w.val.length := by
+  unfold Aeneas.Std.alloc.vec.Vec.extend_from_slice at h
+  split at h
+  · obtain ⟨s', _, h⟩ := Equiv.bind_eq_ok h
+    cases Aeneas.Std.Result.ok_injective h
+    simp
+  · exact absurd h Aeneas.Std.fail_not_ok
+
+/-- A function's port side that returned, followed to what it returned
+(`h`): the goal's side is that result. -/
+theorem agree_rust_eq {α β : Type} {Q : α → Mem → β → Prop} {x : Except Err (α × Mem)}
+    {r r' : Aeneas.Std.Result β} (h : r = r') (hg : Agree Q x r') : Agree Q x r := h ▸ hg
+
+/-- `agree_rust_eq` in one pass of a loop. -/
+theorem pass_rust_eq {β γ σ : Type} {rf : σ → Aeneas.Std.Result γ} {Inv : β → Mem → σ → Prop}
+    {μ : σ → Nat} {Q : β → Mem → γ → Prop} {bound : Nat} {c : Except Err (ForInStep β × Mem)}
+    {r r' : Aeneas.Std.Result γ} (h : r = r') (hp : Pass rf Inv μ Q bound c r') :
+    Pass rf Inv μ Q bound c r := h ▸ hp
+
+/-- `pass_yield` where the port's side is what the Rust loop function
+returns from the next state (`hr`), not the call itself. -/
+theorem pass_yield_of {β γ σ : Type} {rf : σ → Aeneas.Std.Result γ} {Inv : β → Mem → σ → Prop}
+    {μ : σ → Nat} {Q : β → Mem → γ → Prop} {bound : Nat} {b' : β} {m' : Mem}
+    {r : Aeneas.Std.Result γ} (s' : σ) (hr : rf s' = r) (h : Inv b' m' s') (hμ : μ s' < bound) :
+    Pass rf Inv μ Q bound (.ok (.yield b', m')) r :=
+  hr ▸ pass_yield s' h hμ
+
+/-- C's `<` between a count the port holds and an `int` the caller passed,
+as the port's. -/
+theorem cI32_lt_i32 (n : Aeneas.Std.I32) (x : Achates.I32) :
+    (Equiv.Loop.cI32 n < x) = (n < Equiv.i32 x) := rfl
+
 end Equiv
 
 open Lean Elab Tactic Meta in
@@ -379,3 +450,413 @@ elab "keeps_rule" : tactic => withMainContext do
 open Lean Elab Tactic in
 /-- `Keeps` of a static initialiser: `keeps_rule` until done. -/
 elab "keeps_run" : tactic => do Equiv.runRules (← `(tactic| keeps_rule))
+
+/-! ## The template of a caller
+
+A caller of functions that grow its talloc buffer (`add_indent`) is proved
+with the port's side followed first: from the hypothesis that the port
+returns (`h_<b>_room`), the script names what it returned (`z`) and
+follows the port's body along that equation (`ta_replay`), so that each
+call the port makes is an equation of the context and every vector on the
+way is a part of `z` (`ta_grows`), within `TaRoom`. The C side then runs
+alone (`ta_run`): each call is a step by the callee's theorem
+(`known_call_step`), whose hypotheses come from the context, from the
+buffer's chain `h_chain` and from the static objects (`ta_arg`), and the
+chain moves on past it (`ta_after`). A loop that counts is a loop rule
+(`ta_count`) whose invariant is the chain and the port's loop returning
+`z`. -/
+
+open Lean Elab Tactic Meta in
+/-- Adds `a.val.length ≤ b.val.length` for each equation `f .. a .. = .ok b`
+of the context that `extend_grows` or a lemma `h_grows..` of the context
+applies to: the port's calls that only append. -/
+elab "ta_grows" : tactic => withMainContext do
+  let mut gs : Array Expr := #[mkConst ``Equiv.extend_grows]
+  let mut eqs : Array LocalDecl := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if d.userName.toString.startsWith "h_grows" then gs := gs.push d.toExpr
+    else if ty.isAppOfArity ``Eq 3 && (ty.getArg! 2).isAppOf ``Aeneas.Std.Result.ok then
+      eqs := eqs.push d
+  let mut facts : Array Expr := #[]
+  for g in gs do
+    for e in eqs do
+      let r ← observing? do
+        let (xs, _, _) ← forallMetaTelescopeReducing (← inferType g)
+        let some last := xs.back? | throwError "no premise"
+        let lt ← instantiateMVars (← inferType last)
+        let et ← instantiateMVars e.type
+        -- The same function on both sides, before any unfolding.
+        unless (lt.getArg! 1).getAppFn == (et.getArg! 1).getAppFn do throwError "other call"
+        unless ← isDefEq lt et do throwError "no match"
+        last.mvarId!.assign e.toExpr
+        let pf ← instantiateMVars (mkAppN g xs)
+        if pf.hasExprMVar then throwError "not all known"
+        return pf
+      if let some pf := r then facts := facts.push pf
+  liftMetaTactic fun goal => do
+    let mut goal := goal
+    for pf in facts do
+      let (_, g') ← goal.note `h_len pf
+      goal := g'
+    return [goal]
+
+/-- `TaRoom` of a vector the port builds on the way to its result, whose
+`TaRoom` is `h_room`. -/
+macro "ta_room" : tactic => do
+  let hr := Lean.mkIdent `h_room
+  `(tactic| (
+    ta_grows
+    have hroom := $hr
+    simp only [Equiv.TaRoom, Equiv.allocBound, Nat.reducePow, Nat.reduceMul] at hroom ⊢
+    omega))
+
+/-- `TaApart` of a `bstr` on a string literal (`PtrBlock` of a hypothesis
+of the context) and the chain's buffer. -/
+macro "ta_apart" : tactic => do
+  let hc := Lean.mkIdent `h_chain
+  `(tactic| (
+    refine Equiv.taApart_static (by assumption) (Equiv.TaChain.statics $hc)
+      (Equiv.TaChain.bstr $hc) ?_
+    intro m0 h0
+    exact ⟨_, _, _, _, _, Equiv.Eff.init (by eff_run) h0⟩))
+
+open Lean Elab Tactic Meta in
+/-- A hypothesis of a callee's theorem that the buffer's chain
+(`h_chain`), the static objects or the port's equations give, by the
+hypothesis's head. -/
+elab "ta_arg" : tactic => withMainContext do
+  let tgt ← whnfR (← instantiateMVars (← getMainTarget))
+  let hc := mkIdent `h_chain
+  let tac ← match tgt.getAppFn.constName? with
+    | some ``Equiv.TallocParent => `(tactic| exact Or.inl rfl)
+    | some ``Equiv.StaticsReady => `(tactic| exact Equiv.TaChain.statics $hc)
+    | some ``Equiv.TaBstr => `(tactic| exact Equiv.TaChain.bstr $hc)
+    | some ``Equiv.TaFits => `(tactic| exact Equiv.TaChain.fits $hc)
+    | some ``Equiv.TaApart => `(tactic| ta_apart)
+    | some ``Equiv.TaRoom => `(tactic| ta_room)
+    | some ``Exists => `(tactic| (refine ⟨_, by assumption, ?_⟩; ta_room))
+    | some ``LT.lt =>
+      `(tactic| (simp only [Equiv.allocBound, Aeneas.Std.Slice.length, Nat.reducePow]; decide))
+    | some ``Equiv.IsCStr => do
+      let mut alts : Array (TSyntax ``Lean.Parser.Tactic.tacticSeq) := #[]
+      for d in ← getLCtx do
+        if d.userName.toString.startsWith "h_tstr" then
+          alts := alts.push (← `(Lean.Parser.Tactic.tacticSeq|
+            exact $(mkIdent d.userName) _ (Equiv.TaChain.statics $hc)))
+      `(tactic| first $[| $alts]*)
+    | _ => throwError "ta_arg: no rule for {tgt}"
+  evalTactic tac
+
+/-- What a callee's theorem says after its call (`hq`): the buffer's
+chain at the memory after, by `taChain_unchanged` where the callee left
+the caller's blocks as they were, or by `taChain_step` where it grew the
+buffer. -/
+macro "ta_after" : tactic => do
+  let hc := Lean.mkIdent `h_chain
+  let hq := Lean.mkIdent `hq
+  `(tactic| (
+    obtain ⟨hU, hres⟩ := $hq
+    first
+      | (replace $hc := Equiv.taChain_unchanged $hc hU
+         clear hU
+         try (obtain ⟨hres, hres'⟩ := hres))
+      | (obtain ⟨q2, hb2, hf2, hr2⟩ := hres
+         replace $hc := Equiv.taChain_step $hc ‹Equiv.Keeps _› ‹Equiv.NotStatic _ _› hU hb2 hf2 hr2
+         clear hU hb2 hf2 hr2)))
+
+open Lean Elab Tactic Meta in
+/-- A call the C side makes whose result on the port's side is known: the
+callee has a theorem in the context, and the port's call returned (an
+equation of the context, or `bstr0` on a literal, `bstr0_lit`). The C side
+steps alone; the theorem's hypotheses come from the context first, then
+from `ta_arg`. The holes have names of their own: a name an earlier step
+gave a hole (`eff_run`'s, or this tactic's at the call before) would
+stand for that hole. -/
+elab "known_call_step" : tactic => withMainContext do
+  evalTactic (← `(tactic| try simp only [bind_assoc]))
+  withMainContext do
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
+  let isPass := goal.isAppOfArity ``Equiv.Pass 10
+  unless goal.isAppOfArity ``Equiv.Agree 5 || isPass do
+    throwError "known_call_step: not an Agree or Pass goal"
+  let mut c := if isPass then goal.getArg! 8 else goal.getArg! 3
+  for _ in [0:64] do
+    if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
+  unless c.isAppOfArity ``StateT.run 5 do throwError "known_call_step: no call"
+  let some cf := (c.getArg! 3).getAppFn.constName? | throwError "known_call_step: no call"
+  let mut why : MessageData := m!""
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    let body := ty.getForallBody
+    unless body.isAppOfArity ``Equiv.Equal 6 do continue
+    let hc := body.getArg! 3
+    unless hc.isLambda && hc.bindingBody!.getAppFn.constName? == some cf do continue
+    let h := mkIdent d.userName
+    let props ← forallTelescope ty fun xs _ => xs.mapM fun x => do
+      return (← inferType (← inferType x)).isProp
+    let mut args : Array (TSyntax `term) := #[]
+    let mut names : Array Ident := #[]
+    for p in props do
+      if p then
+        let nm := mkIdent (← mkFreshUserName `harg)
+        names := names.push nm
+        args := args.push (← `(?$nm))
+      else args := args.push (← `(_))
+    let hy := mkIdent (← mkFreshUserName `hy)
+    let hk := mkIdent (← mkFreshUserName `hk)
+    let saved ← saveState
+    try
+      if isPass then
+        evalTactic (← `(tactic|
+          refine' Equiv.pass_call (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?$hy ?$hk))
+      else
+        evalTactic (← `(tactic|
+          refine' Equiv.agree_call (Equiv.equal_any_fuel (by intros; rfl) ($h $args*) _) ?$hy ?$hk))
+      for nm in names do
+        let mut tyMsg : MessageData := m!""
+        for g in ← getGoals do
+          if (← g.getTag) == nm.getId then tyMsg := m!"{← instantiateMVars (← g.getType)}"
+        try
+          withAssignableSyntheticOpaque <| withoutRecover <| evalTactic (← `(tactic|
+            case $nm:ident => first | assumption | ta_arg))
+        catch e =>
+          throwError m!"{tyMsg}: {e.toMessageData}"
+      withAssignableSyntheticOpaque <| withoutRecover <| evalTactic (← `(tactic|
+        case $hy:ident => first | exact Equiv.bstr0_lit _ (by decide) | assumption))
+      let hq := mkIdent `hq
+      evalTactic (← `(tactic| case' $hk:ident => intro _ _ $hq:ident))
+      withoutRecover <| evalTactic (← `(tactic| ta_after))
+      return
+    catch e =>
+      if e.isRuntime then throw e
+      let msg := e.toMessageData
+      saved.restore
+      why := why ++ m!"\n{d.userName}: {msg}"
+  throwError m!"known_call_step: no theorem in the context applies{why}"
+
+open Lean Elab Tactic Meta in
+/-- The string literals of the C side as C strings of the port's literals,
+in every memory the static objects are ready in: `h_tstr_<k> : ∀ M,
+StaticsReady init M → IsCStr M p s`, for the memories a buffer's growth
+leads to. As `static_strings`: each constant of type `Achates.Ptr` of the
+list is a C object, each other one a port function, whose slice literals
+(in its value, and in its unfolding equation, where a loop's body is) are
+tried against each object. -/
+elab "ta_strings" "[" xs:ident,* "]" : tactic => withMainContext do
+  let rec go (e : Expr) (acc : Array Expr) : Array Expr :=
+    if e.isAppOf ``Aeneas.Std.Array.to_slice && !e.hasLooseBVars then
+      if acc.contains e then acc else acc.push e
+    else match e with
+      | .app f a => go a (go f acc)
+      | .lam _ t b _ => go b (go t acc)
+      | .forallE _ t b _ => go b (go t acc)
+      | .letE _ t v b _ => go b (go v (go t acc))
+      | .mdata _ b => go b acc
+      | .proj _ _ b => go b acc
+      | _ => acc
+  let mut ps : Array Ident := #[]
+  let mut strs : Array Expr := #[]
+  for x in xs.getElems do
+    let n ← realizeGlobalConstNoOverload x
+    let info ← getConstInfo n
+    if info.type.isConstOf ``Achates.Ptr then ps := ps.push x
+    else
+      if let some v := info.value? then strs := go v strs
+      if let some eq ← getUnfoldEqnFor? n (nonRec := true) then
+        strs := go (← getConstInfo eq).type strs
+  let some hd := (← getLCtx).findFromUserName? `h_statics
+    | throwError "ta_strings: no `h_statics`"
+  let hty ← whnfR (← instantiateMVars hd.type)
+  unless hty.isAppOfArity ``Equiv.StaticsReady 2 do
+    throwError "ta_strings: `h_statics` is not `StaticsReady`"
+  let init ← Term.exprToSyntax (hty.getArg! 0)
+  let mut k := 0
+  for p in ps do
+    for c in strs do
+      let hn := mkIdent (Name.mkSimple s!"h_tstr_{k}")
+      let cs ← Term.exprToSyntax c
+      let saved ← saveState
+      try
+        Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic|
+          have $hn : ∀ M, Equiv.StaticsReady $init M → Equiv.IsCStr M $p $cs := by
+            intro M hM
+            clear * - hM
+            static_region hM))
+        k := k + 1
+      catch e =>
+        if e.isRuntime then throw e
+        saved.restore
+
+open Lean Meta in
+/-- After `split at h`: the equation back under the name `h` (`split`
+gives an `if`'s equation back last, without its name), and the test it
+split on, the last hypothesis with a name of its making, named `hsplit`,
+as `split_contra` finds the C side's tests. (`rename_i` would take the
+names of the caller's context for inaccessible ones.) -/
+def Equiv.nameSplit (g : MVarId) (h : Name) : MetaM MVarId := g.withContext do
+  let mut g := g
+  let lctx ← getLCtx
+  let eq? := match lctx.findFromUserName? h with
+    | some d => some d
+    | none => lctx.lastDecl
+  let some eqd := eq? | return g
+  if eqd.userName != h then g ← g.rename eqd.fvarId h
+  let mut test : Option LocalDecl := none
+  for d in lctx do
+    if d.isImplementationDetail || d.fvarId == eqd.fvarId then continue
+    if d.userName.hasMacroScopes then test := some d
+  if let some d := test then g ← g.rename d.fvarId `hsplit
+  return g
+
+open Lean Elab Tactic Meta in
+/-- Follows the port's side along `h : e = .ok z` on every goal: a test
+(`if`, `match`) is split (the test named `hsplit`, as the C side's tests
+are, for `split_contra`), a bind's first step becomes an equation of its
+own (an `i32` count's `+ 1` the value without overflow), a result is
+`z`, and a call ends the walk. -/
+partial def Equiv.taReplay (h : Ident) : TacticM Unit := do
+  let mut out : List MVarId := []
+  for g in ← getGoals do
+    if ← g.isAssigned then continue
+    setGoals [g]
+    evalTactic (← `(tactic| try simp only [Aeneas.Std.lift, Aeneas.Std.bind_ok] at $h:ident))
+    let some g := (← getGoals).head? | continue
+    let next ← g.withContext do
+      let some d := (← getLCtx).findFromUserName? h.getId | return none
+      let ty ← instantiateMVars d.type
+      unless ty.isAppOfArity ``Eq 3 do return none
+      let lhs := (ty.getArg! 1).consumeMData
+      if lhs.isAppOf ``ite || lhs.isAppOf ``dite || (← isMatcherApp lhs) then
+        return some 0
+      if lhs.isAppOfArity ``Bind.bind 6 || lhs.isAppOfArity ``Aeneas.Std.bind 4 then
+        return some 1
+      if lhs.isAppOf ``Aeneas.Std.Result.ok then return some 2
+      if lhs.isAppOf ``Aeneas.Std.Result.fail then return some 3
+      return none
+    match next with
+    | some 0 =>
+      evalTactic (← `(tactic| split at $h:ident))
+      for g' in ← getGoals do
+        setGoals [← Equiv.nameSplit g' h.getId]
+        Equiv.taReplay h
+        out := out ++ (← getGoals)
+    | some 1 =>
+      let a := mkIdent (← mkFreshUserName `r)
+      let hx := mkIdent (← mkFreshUserName `hr)
+      let hb := mkIdent (← mkFreshUserName `hb)
+      evalTactic (← `(tactic| (
+        have $hb := Equiv.bind_eq_ok $h
+        clear $h:ident
+        obtain ⟨$a, $hx, $h⟩ := $hb)))
+      -- An `i32` count's `+ 1`: its value, where it does not overflow.
+      let saved ← saveState
+      try
+        evalTactic (← `(tactic| rw [Equiv.Loop.iadd_one] at $hx:ident))
+        evalTactic (← `(tactic| split at $hx:ident))
+        let [g1, g2] ← getGoals | throwError "ta_replay: not two cases"
+        setGoals [g1]
+        evalTactic (← `(tactic| exact absurd $hx Aeneas.Std.fail_not_ok))
+        setGoals [← Equiv.nameSplit g2 hx.getId]
+        evalTactic (← `(tactic| cases Aeneas.Std.Result.ok_injective $hx))
+      catch _ =>
+        saved.restore
+      Equiv.taReplay h
+      out := out ++ (← getGoals)
+    | some 2 =>
+      evalTactic (← `(tactic| cases Aeneas.Std.Result.ok_injective $h))
+      out := out ++ (← getGoals)
+    | some 3 =>
+      evalTactic (← `(tactic| exact absurd $h Aeneas.Std.fail_not_ok))
+    | _ => out := out ++ [g]
+  setGoals out
+
+elab "ta_replay " h:ident : tactic => Equiv.taReplay h
+
+/-- The C side's steps, a callee's theorem at each call, up to the
+function's end or its loop (where a step would unroll the loop). -/
+macro "ta_run" : tactic => `(tactic|
+  repeat' (first | ((fail_if_success at_loop); sym_step_loop) | known_call_step))
+
+/-- The end of the function: the buffer's chain is the result. -/
+macro "ta_leaf" : tactic => do
+  let hc := Lean.mkIdent `h_chain
+  `(tactic| (simp only [Equiv.agree_ok_ok]; exact Equiv.taChain_end $hc))
+
+/-- That a port function only appends to its vector, `∀ .., f v .. =
+.ok w → v.val.length ≤ w.val.length`, from its definition, for the
+equation `h` the binders were introduced with. -/
+macro "ta_grows_fn " f:ident h:ident : tactic => `(tactic| (
+    unfold $f at $h:ident
+    ta_replay $h
+    all_goals ((try simp only []); ta_grows; omega)))
+
+/-- That a Rust loop function only appends to the vector of its state:
+`h : f .. = .ok w` with the state `s0`, by the loop's measure. -/
+syntax "ta_grows_loop" "(" &"rf" ":=" term ")" "(" &"measure" ":=" term ")"
+  "(" &"eq" ":=" term ")" "(" &"start" ":=" term ")" "(" &"next" ":=" term ")" ident : tactic
+macro_rules
+  | `(tactic| ta_grows_loop (rf := $rf) (measure := $mu) (eq := $eq) (start := $s0)
+      (next := $s1) $h) => `(tactic| (
+      refine Equiv.result_range $rf $mu (fun s => ($s0).1.val.length ≤ s.1.val.length)
+        (fun y => ($s0).1.val.length ≤ y.val.length) ?_ $s0 (Nat.le_refl _) _ $h
+      intro s hI ih y hy
+      destruct_prod s
+      simp only at hI hy
+      rw [$eq:term] at hy
+      ta_replay hy
+      all_goals first
+        | exact ih $s1 (by simp only; ta_grows; omega) (by simp only; loop_arith) y hy
+        | ((try simp only []); ta_grows; omega)))
+
+/-- The loop rule at a loop that counts, where the buffer's chain and the
+port's loop returning `z` are the invariant: `rf` is the Rust loop
+function of its state, `cst` the C loop's state for a Rust state, `next` a
+state of `_` to unify with the Rust loop's next call, `eq` unfolds `rf`
+once, `init` builds the static objects, `p` and `q` are the `struct bstr`
+and its buffer at the start. The steps of a pass, its leaves and the rest
+of the function are run here. -/
+syntax "ta_count" "(" &"rf" ":=" term ")" "(" &"cst" ":=" term ")" "(" &"measure" ":=" term ")"
+  "(" &"next" ":=" term ")" "(" &"eq" ":=" term ")" "(" &"init" ":=" term ")"
+  "(" &"p" ":=" term ")" "(" &"q" ":=" term ")" : tactic
+macro_rules
+  | `(tactic| ta_count (rf := $rf) (cst := $cst) (measure := $mu) (next := $s1) (eq := $eq)
+      (init := $init) (p := $p) (q := $q)) => do
+    let hc := Lean.mkIdent `h_chain
+    let hz := Lean.mkIdent `hz
+    let z := Lean.mkIdent `z
+    let m := Lean.mkIdent `m
+    `(tactic| (
+      refine Equiv.agree_rust_eq $hz ?_
+      loop_apply (rf := $rf)
+        (inv := fun c M s => c = $cst s ∧ (∃ q', Equiv.TaChain $init $m M $p $q q' s.1.val) ∧
+          $rf s = .ok $z)
+        (post := fun _ M y => ∃ q', Equiv.TaChain $init $m M $p $q q' y.val)
+        (measure := $mu) (start := $s1)
+      case init => exact ⟨rfl, ⟨_, $hc⟩, $hz⟩
+      case fuel => loop_arith
+      case' rest =>
+        intro _ _ y hpost
+        obtain ⟨q', $hc⟩ := hpost
+        ta_run
+        all_goals ta_leaf
+      case step =>
+        intro c M s hinv
+        destruct_prod s
+        try simp only [] at hinv
+        obtain ⟨hc, ⟨q', $hc⟩, hloop⟩ := hinv
+        subst hc
+        try simp only [] at hloop ⊢
+        refine Equiv.pass_rust_eq hloop ?_
+        rw [$eq:term] at hloop
+        ta_replay hloop
+        all_goals (
+          try simp only [StateT.run_bind, Equiv.except_bind_ok, Equiv.cI32_lt_i32]
+          ta_run
+          all_goals first
+            | (refine Equiv.pass_yield_of $s1 hloop ?_ ?_
+               · exact ⟨rfl, ⟨_, $hc⟩, hloop⟩
+               · loop_arith)
+            | exact Equiv.pass_done ⟨_, $hc⟩)))

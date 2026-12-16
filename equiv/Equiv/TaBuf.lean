@@ -75,6 +75,13 @@ made. -/
 def TaFresh (m : Mem) (q q' : Ptr) : Prop :=
   q' = q ∨ ∀ b o, q' = .obj b o → m.blocks.size ≤ b
 
+/-- The object at `p` is none of the static objects `init` makes: a
+local or an allocation, not a file-scope variable or a literal. A caller
+that calls a function growing the buffer of the `struct bstr` at `p`
+keeps `StaticsReady` past the call by it (`Equiv/TaLoop.lean`). -/
+def NotStatic (init : M Unit) (p : Ptr) : Prop :=
+  ∀ m0, init.run {} = .ok ((), m0) → ∀ b o, p = .obj b o → m0.blocks.size ≤ b
+
 /-- The bytes of the `bstr` value `a` are in a block other than the
 `struct bstr` at `p` and other than its buffer at `q`. -/
 def TaApart (p q : Ptr) (a : Agg) : Prop :=
