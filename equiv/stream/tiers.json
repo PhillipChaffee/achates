@@ -311,36 +311,6 @@
       ],
       "axioms": "'Equiv.StreamGen.mf_stream_open' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
-    "mp_file_get_path": {
-      "key": "8e40a29a4558a06f05df1af9c78cdeca54363b574cf580bef95490c0f295cb10",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-      "tries": [
-        {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 52799,
-          "seconds": 8.5,
-          "result": "script step failed: `simp` failed: maximum number of steps exceeded",
-          "first_error": "`simp` failed: maximum number of steps exceeded\n"
-        }
-      ]
-    },
-    "mp_file_url_to_filename": {
-      "key": "4c116dffe282993ca89f6eed58bb3ab6cc3fab6594999e1f41c4b0f7e2aa5054",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-      "tries": [
-        {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 52496,
-          "seconds": 8.5,
-          "result": "script step failed: `simp` failed: maximum number of steps exceeded",
-          "first_error": "`simp` failed: maximum number of steps exceeded\n"
-        }
-      ]
-    },
     "mp_icy_active": {
       "key": "a9dc38f38354f54aa03a0ec0a5b69a8ff450a64734a8c270a2ce5920e4c0dbf3",
       "proved": 9,
@@ -413,21 +383,6 @@
         }
       ]
     },
-    "normalize_url": {
-      "key": "bcbd3e59b5af454f1554f642d2925acefd9f9a46d80ba6875ee0dd88cdaabdac",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-      "tries": [
-        {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 52797,
-          "seconds": 8.5,
-          "result": "script step failed: `simp` failed: maximum number of steps exceeded",
-          "first_error": "`simp` failed: maximum number of steps exceeded\n"
-        }
-      ]
-    },
     "open_mpv": {
       "key": "b2d389cdd423642e13f5ef95b501ca35c44818c9d60066ddc8b04b9a07040915",
       "proved": 9,
@@ -465,7 +420,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 143.4,
+          "seconds": 137.3,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -595,8 +550,8 @@
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 1880738,
-          "seconds": 298.8,
+          "heartbeats": 1880736,
+          "seconds": 337.4,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]

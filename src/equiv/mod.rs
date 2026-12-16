@@ -34,6 +34,7 @@ mod structs;
 mod tabloop;
 mod tree;
 mod tree_eq;
+mod tree_get;
 mod views;
 mod walks;
 mod world;

@@ -10,12 +10,14 @@
 //! (`Equiv/Views.lean`), a loop that moves a cursor
 //! (`Equiv/CursorLoop.lean`), a pointer into a C string argument
 //! (`Equiv/CStrViews.lean`), a loop that moves a `struct bstr` through a
-//! pointer (`Equiv/SlotLoop.lean`), and a run that stores under the fuel
+//! pointer (`Equiv/SlotLoop.lean`), a run that stores under the fuel
 //! bound, with the steps of its two functions (`Equiv/Measure.lean`:
-//! `split_ext` and `bstr_split_tok`). Only the theorems of that shape, or
-//! whose callees' scripts use the first three, `Views`, `CStrViews`,
-//! `SlotLoop` or `Measure`, or whose own script is one of the two loops,
-//! import them, and their text enters only those theorems' cache keys.
+//! `split_ext` and `bstr_split_tok`), and a result that is NULL or related
+//! against an `Option` (`Equiv/OrNull.lean`). Only the theorems of that
+//! shape, or whose callees' scripts use the first three, `Views`,
+//! `CStrViews`, `SlotLoop` or `Measure`, or whose own script is one of the
+//! two loops, import them, and their text enters only those theorems'
+//! cache keys.
 
 use std::collections::BTreeSet;
 
@@ -43,6 +45,10 @@ const TAGROW_MODULE: (&str, &str) = ("Equiv.TaGrow", "Equiv/TaGrow.lean");
 /// The module of the steps for a C string the C side writes in place and
 /// gives back, and its file.
 const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean");
+
+/// The module of a result that is NULL, or something related, against
+/// an `Option` (`Equiv.OrNull`), and its file.
+pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
@@ -92,6 +98,9 @@ impl Sides {
         if rebuffer::rebuffers(st) {
             self.add_module(rebuffer::STEPS, imports, sources);
             self.add_module(rebuffer::MODULE, imports, sources);
+        }
+        if st.text.contains("Equiv.OrNull ") {
+            self.add_module(OR_NULL_MODULE, imports, sources);
         }
         // `Measure` builds on `Views` and `NullBstr`, whose text enters the
         // key with its own.

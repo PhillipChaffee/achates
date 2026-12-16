@@ -372,3 +372,50 @@ fn the_statement_takes_the_values_and_lists_the_contracts() {
     assert_eq!(out.matches(NAMES_BINDER).count(), 1, "{out}");
     assert!(out.contains("(m : Achates.Mem) [S.Ext.h] (contract_h : P names) :\n"));
 }
+
+#[test]
+fn another_selections_definition_that_reads_its_static_objects_is_not_linked() {
+    let own = own();
+    let reads = lib(
+        "O",
+        "namespace O.Statics\n\ndef str_1 : Ptr := .obj 1 0\n\nend O.Statics\n\n\
+         namespace O.O.Bstr_c\n\n\
+         def find (fuel : Nat) (a : Agg) : M I32 := do\n  let t ← O.Bstr_c.look fuel a Statics.str_1\n  pure t\n\n\
+         def look (fuel : Nat) (a : Agg) (p : Ptr) : M I32 := do\n  pure 0\n\n\
+         def cmp (fuel : Nat) (a : Agg) : M I32 := do\n  let t ← O.Bstr_c.find fuel a\n  pure t\n\n\
+         end O.O.Bstr_c\n",
+        EXTERNALS,
+    );
+    let top = own.defs.get("S.S_x_c.top").expect("top");
+    let why = linker(&own, &reads).link(top).expect_err("refused");
+    assert_eq!(
+        why,
+        "`cmp`, as the O selection emits it, reads that selection's static object \
+         `O.Statics.str_1`, which is not in this selection's memory"
+    );
+    // Without the read, it is linked as before.
+    let clean = lib(
+        "O",
+        "namespace O.Statics\n\ndef str_1 : Ptr := .obj 1 0\n\nend O.Statics\n\n\
+         namespace O.O.Bstr_c\n\n\
+         def cmp (fuel : Nat) (a : Agg) : M I32 := do\n  pure 0\n\n\
+         end O.O.Bstr_c\n",
+        EXTERNALS,
+    );
+    assert!(linker(&own, &clean).link(top).is_ok());
+}
+
+#[test]
+fn this_selections_own_static_objects_are_read_as_before() {
+    let own = lib(
+        "S",
+        "namespace S.Statics\n\ndef str_1 : Ptr := .obj 1 0\n\nend S.Statics\n\n\
+         namespace S.S_x_c\n\n\
+         def cb (fuel : Nat) (s : Ptr) : M I64 := do\n  let t ← S.S_x_c.top fuel Statics.str_1\n  pure 0\n\n\
+         def top [Ext.S_x_c_cb] (fuel : Nat) (s : Ptr) : M I64 := do\n  pure 0\n\n\
+         end S.S_x_c\n",
+        EXTERNALS,
+    );
+    let top = own.defs.get("S.S_x_c.top").expect("top");
+    assert!(linker(&own, &other()).link(top).is_ok());
+}

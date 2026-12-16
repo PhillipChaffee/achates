@@ -113,6 +113,32 @@ fn the_relation_reads_each_payload_where_the_union_holds_it() {
 }
 
 #[test]
+fn the_relation_survives_a_memory_that_keeps_its_blocks() {
+    let t = derived(&mpv_node()).unwrap();
+    let text = t.text();
+    for line in [
+        "theorem Rel_mpv_node.kept (P : rmpv_misc.node.MpvNode → Prop) {m m' : Mem} \
+         (hk : CStr.Kept m.blocks m'.blocks) :",
+        "∀ d p v, Rel_mpv_node P d m p v → Rel_mpv_node P d m' p v := by",
+        "    | None =>\n      simp only [Rel_mpv_node] at h ⊢\n      \
+         exact ⟨h.1, kept_fieldIs hk h.2.1, h.2.2⟩",
+        "    | String x =>\n      simp only [Rel_mpv_node] at h ⊢\n      \
+         exact ⟨h.1, kept_fieldIs hk h.2.1, kept_cStrField hk h.2.2⟩",
+        "    | Double x =>\n      simp only [Rel_mpv_node] at h ⊢\n      \
+         exact ⟨h.1, kept_fieldIs hk h.2.1, kept_fieldIs hk h.2.2⟩",
+        "    | NodeMap x =>\n      simp only [Rel_mpv_node, Rel_mpv_node_list] at h ⊢",
+        "kept_arrayAt hk (fun e x hx => ih e x hx) h7",
+        "kept_arrayAt hk (fun e x hx => kept_cStrField hk hx) h9",
+        "    | ByteArray x =>",
+        "kept_bstrField hk h4⟩",
+    ] {
+        assert!(text.contains(line), "{line}\n{text}");
+    }
+    // Every constructor has its case.
+    assert_eq!(text.matches("\n      simp only [Rel_mpv_node").count(), 8);
+}
+
+#[test]
 fn a_list_without_keys_is_its_count_and_elements() {
     let mut c = mpv_node();
     let list = c.pointees.get_mut("mpv_node_list").unwrap();
