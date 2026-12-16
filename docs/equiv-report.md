@@ -102,15 +102,17 @@ them too (`Sides::summary`, `src/equiv/sides.rs`).
 
 **Costs.** Alone (`--only`, `--jobs 1`), `node_map_bget` took
 1,182,398 of its 3M heartbeats, in 93 s, and `node_map_get` 1,189,335,
-in 93 s. In the run that wrote the outputs: 1,182,396 in 98 s, and
-1,189,336 in 106 s. A theorem's count is the sum over its file: the
+in 93 s. In the run that wrote the outputs: 1,182,399 in 87 s, and
+1,189,338 in 90 s. A theorem's count is the sum over its file: the
 lookup lemma, the theorem, and the theorems of its callees, which the
 file proves again as steps (`bstr_equals0`, and `bstr0` for
 `node_map_get`). `bstr_equals0`'s own search took 1,154,721 heartbeats
 (tier 2, 63 s), and `bstr0`'s 6,470. `equal_mpv_value` and
 `equal_mpv_node` were searched again, as their keys hold
 `equiv/Equiv/Trees.lean`, which now has `kept`. They are proved as
-before, with the same heartbeats, in 11 s each.
+before, in 9 s each: `equal_mpv_value` with the same 63,048
+heartbeats, and `equal_mpv_node` with 61,677, one more than before,
+within what two runs of one try differ by ("The cache").
 
 **A `struct bstr` against an `Option` of a vector**
 (`src/equiv/shape.rs`). Where the port returns `None`, the C side
@@ -179,7 +181,7 @@ each of the six holds something else in `stream/`.
 | --- | --- | --- |
 | `stream/` `match_proto` | Not generated: `mp_is_url`, as `misc/` emits it, reads misc's `"://"` | `mp_is_url` must read stream's own `"://"`. Either `stream/` emits its own copy of `misc/path_utils.c`'s `mp_is_url` (a change to the selection or to the emitter), or the binder takes a contract: misc's theorem of `mp_is_url` without its `StaticsReady` hypothesis, which needs a checker program under `docs/research/` that catches a planted bug. Then: a result kind for a `char *` into the C string argument, or NULL, against `Option<usize>` (`OrNull IsNull (MovedBy url)`); a step for the model's `strncmp` over `n` bytes, like `Equiv/Tree.lean`'s `strcmp_eq`; and `strncasecmp`'s contract, which exists. And a hypothesis that `url` is shorter than 2^31 bytes: the port adds `l + 3` as an `i32`, which fails where C's `url + l + 3` does not. A match needs `url` at least `l + 3` bytes long, so only a string of 2^31 bytes or more reaches that. This is read from the two sources, and not run as compiled C |
 | `stream/` `normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename` | Not generated: `mp_split_proto` reads misc's `"://"` | The same as `match_proto`'s first step. They were open before, at the allocation tier: no loop template of that tier fits |
-| `misc/` `bstr_sanitize_utf8_latin1` | Open at the allocation tier. Its one try stops before the loop, at a `Mem.storeBytes` on the C side, one of the stores into its stack slots: no rule applies to it, or its side condition is not shown (110,260 of 4M heartbeats, 15 s). No loop script is tried: the loop templates take no callee given its definition or a contract | First, a step of the allocation tier for that store. Then the loop: it calls `bstr_decode_utf8`, `bstr_xappend` and `mp_append_utf8_bstr` on a `struct bstr` whose talloc buffer grows, and it reads static objects (assertions' texts). No loop template of the allocation tier takes callees like that ("Status after the appends round", `add_indent`), and `mp_append_utf8_bstr` is open itself |
+| `misc/` `bstr_sanitize_utf8_latin1` | Open at the allocation tier. Its one try stops before the loop, at a `Mem.storeBytes` on the C side, one of the stores into its stack slots: no rule applies to it, or its side condition is not shown (110,260 of 4M heartbeats, 11 s). No loop script is tried: the loop templates take no callee given its definition or a contract | First, a step of the allocation tier for that store. Then the loop: it calls `bstr_decode_utf8`, `bstr_xappend` and `mp_append_utf8_bstr` on a `struct bstr` whose talloc buffer grows, and it reads static objects (assertions' texts). No loop template of the allocation tier takes callees like that ("Status after the appends round", `add_indent`), and `mp_append_utf8_bstr` is open itself |
 | `stream/` `stream_read_complete` | No statement: the C side allocates under a talloc parent and also uses the outside world, which no frame states with what it allocates (`check_alloc`, `src/equiv/shape.rs`) | A frame for an allocation together with the outside world. The result itself now has a relation: `(bstr){NULL, 0}` against `None` |
 | `misc/` `bstr_decode_hex` | No statement: no result kind for a C truth value against `Option<Vec<u8>>` | A result kind: `false` and `*out` as it was against `None`, `true` and `*out` holding the port's bytes against `Some`. Then the frame: the C side allocates under a parent and also writes through `out`, which `check_alloc` refuses as for `stream_read_complete` |
 | `misc/` `mp_parse_escape`, `mp_append_escaped_string` | No statement: no result kind for a C truth value against `(bool, &[u8])` or `Option<&[u8]>` | A result kind for a truth value and a `struct bstr` moved through a pointer (`code`, `src`). Then the same frame: both grow `dst`, a talloc buffer, and also move the other `struct bstr` through its pointer |
@@ -187,9 +189,19 @@ each of the six holds something else in `stream/`.
 **Checked** by the search (`achates equiv --prove`, both selections,
 which elaborates each proof module and checks its axioms), by `lake
 build` of every module, by the unit tests of the template, the
-statements, the linker and the result kind, and by the gates. The two
-new theorems' `#guard_msgs` hold Lean's three axioms only (`propext`,
-`Classical.choice`, `Quot.sound`).
+statements, the linker and the result kind, by the pilot tests, which
+write every statement again from the committed caches and compare it
+with the committed outputs, and by the gates. The two new theorems'
+`#guard_msgs` hold Lean's three axioms only (`propext`,
+`Classical.choice`, `Quot.sound`). In the run that wrote the outputs,
+the `misc/` search tried the five theorems whose keys changed (the two
+lookups, `equal_mpv_value`, `equal_mpv_node` and
+`bstr_sanitize_utf8_latin1`) and took the 79 others from the cache. The
+`stream/` search took 70 from the cache and ran the two tries that pass
+3 GB again, as on main ("Status after the read and seek round"): the
+watchdog stopped `ring_copy` after 137 s, and `stream_concat.c`'s
+`fill_buffer` after 337 s, at 1,880,736 heartbeats. No proof module of
+either selection changed; `misc/` has the two new ones.
 
 ## Status after the read and seek round: 67 of 81 proved
 
