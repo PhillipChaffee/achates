@@ -34,6 +34,16 @@ theorem nextPowerOfTwo_zero : Nat.nextPowerOfTwo 0 = 1 :=
   Nat.nextPowerOfTwo_eq_iff.2 ⟨by omega, Nat.isPowerOfTwo_one,
     fun _ _ hk => Nat.pos_of_isPowerOfTwo hk⟩
 
+/-- The value on 0, which `stream_drop_buffers` asks for: the theorems
+that unfold the equations unfold this one too. -/
+theorem round_zero : round 0 = 1 := by
+  simp [round, nextPowerOfTwo_zero]
+
+/-- The same, where the 0 is the value of a bit-vector literal, as the
+port's equation gives it. -/
+theorem round_bv_zero {w : Nat} : round (0#w).toNat = 1 := by
+  simp [round_zero]
+
 /-- Above a value that is not a power of 2, the next one is 2 to one more
 than its `log2`. -/
 theorem nextPowerOfTwo_of_not {n : Nat} (h0 : n ≠ 0) (hp : ¬ n.isPowerOfTwo) :
@@ -148,7 +158,7 @@ theorem mp_round_next_power_of_2_c (fuel : Nat) (v : U32) :
     uint_zero, uint_bne, uint_beq, toU_one, toU_zero, uint_band, uint_sub, sint_lit32,
     sint_lit31, BitVec.toNat_and, BitVec.toNat_sub, BitVec.toNat_ofNat, uint_toNat]
   by_cases h0 : b.toNat = 0
-  · have hr : round 0 = 1 := by simp [round, nextPowerOfTwo_zero]
+  · have hr : round 0 = 1 := round_zero
     simp only [h0, hr, Nat.zero_mod, decide_true, Bool.not_true, Bool.not_false, ↓reduceIte]
     rfl
   have hs : (2 ^ 32 - 1 % 2 ^ 32 + b.toNat) % 2 ^ 32 = b.toNat - 1 := by omega
@@ -201,7 +211,7 @@ theorem port_aux (b : BitVec 32) :
     BitVec.toNat_eq, BitVec.lt_def, BitVec.toNat_ofNat, BitVec.uaddOverflow,
     Aeneas.Std.UScalarTy.U32_numBits_eq, Nat.zero_mod, Aeneas.Std.bind_ok]
   by_cases h0 : b.toNat = 0
-  · have hr : round 0 = 1 := by simp [round, nextPowerOfTwo_zero]
+  · have hr : round 0 = 1 := round_zero
     simp only [h0, hr, ↓reduceIte]
     rfl
   have hs : (b - 1#32).toNat = b.toNat - 1 := by
@@ -246,10 +256,13 @@ theorem port_aux (b : BitVec 32) :
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
   omega
 
-/-- The port's function as a value of its argument (`round`). -/
+/-- The port's function as a value of its argument (`round`). Written with
+`UScalar.bv`, not the abbreviation `U32.bv`, so that `simp` reduces the
+argument when it is a literal (`UScalar.bv (UScalar.mk v)` is `v`), and
+`round_bv_zero` then gives the value on 0. -/
 theorem mp_round_next_power_of_2_port (v : Aeneas.Std.U32) :
     rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2 v =
-      .ok ⟨BitVec.ofNat 32 (round v.bv.toNat)⟩ := by
+      .ok ⟨BitVec.ofNat 32 (round (@BitVec.toNat 32 (Aeneas.Std.UScalar.bv v)))⟩ := by
   cases v with | mk b => exact port_aux b
 
 /-! ## The bound, as `bv_close` uses it -/
@@ -263,5 +276,11 @@ example (n : BitVec 32) (h : n.toNat ≤ 2 ^ 24) :
 example (n : BitVec 32) (h : n.toNat ≤ 2 ^ 24) :
     n.toNat ≤ (BitVec.ofNat 32 (round n.toNat)).toNat := by
   bv_close
+
+/-- The port's call on the literal 0 is the literal 1 after the struct
+tier's `simp only` with the equations. -/
+example : rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2 (0#32#uscalar) =
+    .ok (1#32#uscalar) := by
+  simp only [mp_round_next_power_of_2_port, round_bv_zero]
 
 end Equiv.Round

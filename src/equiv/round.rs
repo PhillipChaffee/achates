@@ -16,10 +16,13 @@ const C: &str = "Misc.Common.Common_c.mp_round_next_power_of_2";
 /// The port's function, as the stream port's translation names its copy.
 const RUST: &str = "rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2";
 
-/// The equations, in place of the two definitions.
-const EQUATIONS: [&str; 2] = [
+/// The equations, in place of the two definitions, and the value on 0
+/// as each side gives it.
+const EQUATIONS: [&str; 4] = [
     "Equiv.Round.mp_round_next_power_of_2_c",
     "Equiv.Round.mp_round_next_power_of_2_port",
+    "Equiv.Round.round_zero",
+    "Equiv.Round.round_bv_zero",
 ];
 
 /// Replaces the two definitions in `unfold` by the equations, where it
@@ -50,7 +53,9 @@ mod tests {
                 "A.f",
                 "Misc.Common.Common_c.mp_log2",
                 EQUATIONS[0],
-                EQUATIONS[1]
+                EQUATIONS[1],
+                EQUATIONS[2],
+                EQUATIONS[3]
             ]
         );
     }
