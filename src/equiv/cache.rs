@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -104,10 +104,15 @@ pub(crate) fn load(path: &Path) -> Cache {
     })
 }
 
+/// Writes `cache` to `path`, through a file beside it that is then
+/// renamed over `path`: a run stopped while it writes leaves the cache it
+/// wrote before, whole.
 pub(crate) fn save(path: &Path, cache: &Cache) -> Result<()> {
     let mut c = cache.clone();
     ABOUT.clone_into(&mut c.about);
-    crate::fsx::write(path, (serde_json::to_string_pretty(&c)? + "\n").as_bytes())
+    let part = path.with_extension("json.part");
+    crate::fsx::write(&part, (serde_json::to_string_pretty(&c)? + "\n").as_bytes())?;
+    std::fs::rename(&part, path).with_context(|| format!("writing {}", path.display()))
 }
 
 /// Feeds `part` with its length first, so that no two lists of parts
@@ -484,6 +489,8 @@ mod tests {
         save(&path, &c)?;
         let back = load(&path);
         assert_eq!(back.theorems, c.theorems);
+        // Written beside, then renamed: no part file is left.
+        assert!(!dir.join("tiers.json.part").exists());
         std::fs::write(&path, "not json")?;
         assert_eq!(load(&path), Cache::default());
         std::fs::remove_dir_all(&dir)?;

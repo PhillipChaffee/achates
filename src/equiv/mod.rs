@@ -45,6 +45,7 @@ mod pilot_tests;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use anyhow::{Context as _, Result};
 use serde::Serialize;
@@ -498,7 +499,25 @@ fn search_all(
     ));
     let work = project.out.join("attempts");
     clear_attempts(&work);
-    let next = |g: usize, tries: &[Try]| next_tier(tries, reach.get(g)?);
+    // After a theorem's last try, its entry goes into the cache file at
+    // once: a run cut short (the machine restarted) keeps what it
+    // searched, and the next run takes those theorems from the cache.
+    let kept = Mutex::new(old);
+    let next = |g: usize, tries: &[Try]| {
+        let r = reach.get(g)?;
+        let n = next_tier(tries, r);
+        if let (None, Some(goal), Some(k)) = (n, goals.get(g), keys.get(g)) {
+            let entry = searched(k, tries, r, tiers).entry;
+            let mut c = kept.lock().unwrap_or_else(PoisonError::into_inner);
+            c.theorems.insert(goal.name.clone(), entry);
+            let saved = cache::save(&cache_path, &c);
+            drop(c);
+            if let Err(e) = saved {
+                progress(format_args!("achates equiv: {e:#}"));
+            }
+        }
+        n
+    };
     let tries = prove::run(goals, tiers, &first, &next, project, &work, opts.jobs)?;
     let mut new_cache = cache::Cache::default();
     for (i, g) in goals.iter().enumerate() {
