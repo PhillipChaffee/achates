@@ -932,6 +932,13 @@ elab "width_cases" : tactic => do
   if let some g ← rustCanonGoal (← getMainGoal) then replaceMainGoal [g]
   widthCasesCore
 
+/-- The goal in the forms `rustCanon` gives (`rustCanonGoal`), as
+`width_cases` puts it, for a goal with no `usize` in it: a member of the
+port's `I32` read through `I32.bv` (an `abbrev`) and through `IScalar.bv`
+is then one atom for `omega`, not two. Never fails. -/
+elab "rust_canon" : tactic => do
+  if let some g ← rustCanonGoal (← getMainGoal) then replaceMainGoal [g]
+
 /-- `bvk` with one case split for each bit vector whose sign matters. A
 value's sign comes up in its sign extension (`toNat_signExtend`) and in
 its integer (`toInt_eq_msb_cond`), both as its `msb`, which
@@ -953,11 +960,12 @@ macro "bvk_msb" : tactic => `(tactic| ((try simp only [BitVec.reduceToInt, Int.r
 /-- `bvk` on a question about the integers of both sides: a C `int` as
 its bit vector's (`SInt.toInt`), the length of a subslice the port takes
 (`List.slice_length`), and a `usize` at each of its widths where one
-occurs (`width_cases`). -/
+occurs (`width_cases`). Each value the port reads is in one form
+(`width_cases`, or `rust_canon` where there is no `usize`). -/
 macro "bv_close" : tactic => `(tactic| ((try simp only [Achates.SInt.toInt, Achates.UInt.toInt,
     Aeneas.Std.Slice.len, Aeneas.Std.Usize.ofNatCore, Aeneas.Std.UScalar.ofNatCore_bv,
     Aeneas.Std.Slice.from_val, List.slice_length] at *) <;>
-  first | (width_cases <;> bvk_msb) | bvk_msb))
+  first | (width_cases <;> bvk_msb) | (rust_canon; bvk_msb)))
 
 /-- For each write of copied bytes the C side made (`wr _ b o (bytesAt ..
 n)`) and each region the statement lets it write in the same block, that
