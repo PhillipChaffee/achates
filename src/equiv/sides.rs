@@ -473,14 +473,16 @@ impl Sides {
     /// step where a caller calls it, with the tactic that proves it: the
     /// one its own search would start with. None for a function without
     /// a theorem, or with one that takes more than its arguments (static
-    /// objects, the layout's answers, axioms of the Rust side), or whose
-    /// loop no template takes.
-    fn summary(&self, lean_name: &str) -> Option<calls::Summary> {
+    /// objects, the layout's answers unless `adjacency`, axioms of the
+    /// Rust side), or whose loop no template takes. With `adjacency`, the
+    /// caller takes the layout's answers (`[Achates.Adjacency]`) too, and
+    /// gives them on.
+    fn summary(&self, lean_name: &str, adjacency: bool) -> Option<calls::Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;
         let plain = !reach.reads_statics
             && reach.axioms.is_empty()
-            && !row.adjacency
+            && (adjacency || !row.adjacency)
             && !row.stated
             && row.linked.is_empty();
         if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_) | CLoop::Untried) {
@@ -546,7 +548,7 @@ impl Sides {
     fn summaries(&self, c_def: &Def) -> Vec<calls::Summary> {
         calls::callees(c_def, &self.c_defs)
             .iter()
-            .filter_map(|n| self.summary(n))
+            .filter_map(|n| self.summary(n, false))
             .collect()
     }
 

@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 67 of 81 generated theorems proved, three of them at the
+State: `misc/` 69 of 84 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -18,11 +18,14 @@ through a pointer and returns from inside it, with `bstr_decode_utf8`,
 which takes it as a step on its local copy of a `bstr` and copies the
 copy back ("Status after the loops round"), `bstr_xappend`, a
 `struct bstr` whose talloc buffer grows ("Status after the appends
-round"), and `split_ext`, which measures a view from the start of its
+round"), `split_ext`, which measures a view from the start of its
 argument, with `bstr_split_tok`, which stores into two `bstr`s through
-pointers ("Status after the splits round"). Each open one has its
+pointers ("Status after the splits round"), and `node_map_get` and
+`node_map_bget`, lookups in a tree's keyed list that give a node or
+NULL against the port's `Option` ("Status now"). Each open one has its
 blocker in the report: in the tables "Open, and why" of "Status now",
-"Status after the splits round", "Status after the appends round",
+"Status after the read and seek round", "Status after the splits
+round", "Status after the appends round",
 "Status after the loops round", "Status after the C strings round",
 "Status after the views round", "Status after the tables round",
 "Status after the trees round", "Status after the pointers round" and
@@ -30,8 +33,8 @@ blocker in the report: in the tables "Open, and why" of "Status now",
 in the text of the last, and for the 3 left with a talloc buffer that
 grows, in "Status after the appends round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
-`IsBstrOrNull`. `stream/`
-(`make equiv-stream`, outputs in `equiv/stream/`) 38 of 75, among them
+`IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
+`equiv/stream/`) 38 of 72, among them
 `mp_icy_new`, a struct allocated under a parent and returned by value,
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
 and the `get_size` of the two backends that wrap another stream
@@ -44,11 +47,11 @@ round"). With that, the statements of `stream_resize_buffer`,
 `stream_drop_buffers` and
 `stream_rebase_position` hold on every case `ring_frame_check.c` runs,
 but the struct tier does not close them yet (where each stops,
-"Status now"). 18 of the 37 open ones are still false as stated: the
-backends' `fill_buffer` and the world's `read` take a buffer of
-defined bytes, the port takes the ring out of the stream while a
-backend fills it, the wrapping backends' inner streams have no
-relation, and their `s_close` frees a stream.
+"Status after the read and seek round"). 18 of the 34 open ones are
+still false as stated: the backends' `fill_buffer` and the world's
+`read` take a buffer of defined bytes, the port takes the ring out of
+the stream while a backend fills it, the wrapping backends' inner
+streams have no relation, and their `s_close` frees a stream.
 Most of the others need a step no tier has yet: a loop at the
 struct or the allocation tier, or facts carried across a call of the
 outside world that writes the caller's memory; the C model cannot run
@@ -382,6 +385,26 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   both uses. The cache key holds the script before `hoist` moves the
   callee theorems out, so a change to `hoist` changes no key: search
   the theorems it touches with `--only`, or raise `SEARCH_VERSION`.
+- Under `open Achates Equiv ...`, a bare `Holds` is not
+  `Equiv.Tree.Holds`: the templates write it in full.
+- `Equiv.equal_any_fuel (by intros; rfl) h fuel` fails when the C
+  function is not yet known as the tactic runs. Name the callee's
+  `Equal` first, with its type written out (`have h_mk :
+  Equiv.Equal (fun r m' y => ...) (fun fuel => f fuel k) m (g s) := by
+  apply h_f; all_goals assumption`), then pass `h_mk`.
+- A callee's theorem takes its hypotheses in its own order: `apply` it
+  and close the rest with `all_goals assumption`. `<;> assumption`
+  after a tactic that leaves one goal makes Lean's linter warn.
+- `once_forIn` is `Equiv.once_forIn`: `section C` of `Equiv/Simp.lean`
+  opens no namespace.
+- `Sides::summary(name, false)` refuses a callee whose theorem takes
+  `[Achates.Adjacency]`. Where the caller takes it too,
+  `summary(name, true)` gives the callee's theorem as a step.
+- Each selection numbers its own static objects' blocks: misc's `"://"`
+  is block 142, and in `stream/`'s memory block 142 holds
+  `"Icy-MetaInt"`. The linker refuses a definition of another selection
+  that reads that selection's static objects (`foreign_statics`,
+  `src/equiv/links.rs`).
 
 ## Open
 
@@ -496,14 +519,32 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `mp_rand_next`: a struct relation for an array member (`uint64_t
     v[4]`) and struct-tier steps for `Array.index_usize` and
     `Array.update`. It has no loop.
-  - A pointer or NULL against an `Option`: `match_proto` (a pointer into
-    `url`, against `Option<usize>`), `node_map_get` and `node_map_bget`
-    (a pointer to an entry of the map, against `Option` of a tree), and,
-    with a `bstr` of NULL and 0 for NULL, `stream_read_complete` and
-    `bstr_sanitize_utf8_latin1`. One result relation serves them all:
-    NULL against `None`, and a pointer that relates to the value against
-    `Some`. What each needs besides is in the report ("Status after the
-    appends round").
+  - A pointer or NULL against an `Option` (`Equiv/OrNull.lean`; report,
+    "Status now"). `node_map_get` and `node_map_bget` are proved, by the
+    template of a lookup in a tree's keyed list (`src/equiv/tree_get.rs`).
+    What is left:
+    - `match_proto`: `mp_is_url`, as `misc/` emits it, reads misc's
+      `"://"` at block 142, which holds another string in `stream/`'s
+      memory, so the linker refuses it. Give `stream/` its own
+      `mp_is_url` (in the selection or the emitter), or give the binder
+      a contract that a program under `docs/research/` checks. Then a result kind
+      `OrNull IsNull (MovedBy url)`, a step for `strncmp` over `n` bytes,
+      and a hypothesis that `url` is shorter than 2^31 bytes.
+      `normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`
+      wait on the same first step, through `mp_split_proto`.
+    - `bstr_sanitize_utf8_latin1` has a statement: the C side returns
+      its input where the port returns `None`, and a new `struct bstr`
+      of the port's bytes where it returns `Some`. Its one try, at the
+      allocation tier, stops before the loop, at a store into a stack
+      slot (`Mem.storeBytes`), and no loop template of that tier takes
+      its callees (`bstr_decode_utf8`, `bstr_xappend`,
+      `mp_append_utf8_bstr`).
+    - `stream_read_complete`: its result has a relation now
+      (`IsNullBstr` against `None`), but no frame states an allocation
+      together with the outside world (`check_alloc`).
+    - `bstr_decode_hex`, `mp_parse_escape`, `mp_append_escaped_string`:
+      a result kind for a truth value with a value written through a
+      pointer, and then the same frame.
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
   - A parent and an output through a pointer. `bstr_xappend` is proved
@@ -609,7 +650,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `BitVec.signExtend` 2,424 times). The next refutation passed 2.9 GB
     at 2.97M heartbeats, before the second copy and before `region_copy`
     meets the two copies.
-- The ring (report, "Status after the ring round" and "Status now"):
+- The ring (report, "Status after the ring round" and "Status after
+  the read and seek round"):
   `RingField` and `RingAt` (`equiv/Equiv/Ring.lean`, written by
   `src/equiv/ring.rs`) relate `stream.buffer`, and `Rebuffered` (also in `Ring.lean`, written by
   `src/equiv/rebuffer.rs`, closed by `equiv/Equiv/Rebuffer.lean`) is
@@ -638,7 +680,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     (its model reads three static C strings: `Region.of_block` and
     `Equiv.Loop.run_cstr`).
   - The read family (`stream_read_more` and the 9 that reach it) is
-    false for two reasons left (report, "Status now", reasons 3 and 8):
+    false for two reasons left (report, "Status after the read and seek
+    round", reasons 3 and 8):
     the world's `read` and each backend's `fill_buffer` need a contract
     and template on writable bytes that relate only the bytes read, and
     each backend's `fill_buffer` a form for a stream whose ring the port

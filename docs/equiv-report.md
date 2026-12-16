@@ -22,7 +22,188 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 67 of 81 proved
+## Status now: 69 of 84 proved
+
+This round, results that are NULL or related, adds a relation for a C
+result that is NULL, or a value related to the port's, against the
+port's `Option` (`equiv/Equiv/OrNull.lean`). It adds a template for a
+lookup in a tagged tree's keyed list, a result kind for a `struct bstr`
+against an `Option` of a vector, and a check in the linker. `misc/` is
+at 69 of 84 (67 of 81 after the splits round and after the read and
+seek round): `node_map_bget` and `node_map_get` are proved at the loop
+tier, and `bstr_sanitize_utf8_latin1` now has a statement, which stays
+open. `stream/` is at 38 of 72 (38 of 75 before): three open theorems
+are no longer generated, as their C side would take `misc/`'s
+`mp_split_proto`, which reads misc's static objects (below). The port
+is unchanged, and no contract is added.
+
+**The relation.** `Equiv.OrNull onNone onSome r y` is `onNone r` where
+the port's `y` is `none`, and `onSome r v` where it is `some v`. With it
+come `Equiv.IsNull p` (`p` is NULL), `Equiv.IsNullBstr v` (`v` is a
+`struct bstr` of NULL and 0) and `Equiv.MovedBy p r k` (`r` is `p` moved
+`k` bytes in its block, for `match_proto`; no statement uses it yet).
+
+**The lookups** (`src/equiv/tree_get.rs`, `src/equiv/sides/trees.rs`).
+The theorem of `node_map_bget`:
+
+```lean
+theorem node_map_bget [Achates.Adjacency] (m : Achates.Mem)
+    (P : rmpv_misc.node.MpvNode → Prop) (src : Achates.Ptr) (v_src : rmpv_misc.node.MpvNode)
+    (h_src : Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node P) m src v_src)
+    (key : Achates.Agg) (s_key : Aeneas.Std.Slice Aeneas.Std.U8) (h_key : Equiv.IsBstr m key s_key) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧
+        Equiv.OrNull Equiv.IsNull (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node P) m') r y)
+      (fun fuel => Misc.Misc.Node_c.node_map_bget fuel src key) m
+      (rmpv_misc.node.node_map_bget v_src s_key)
+```
+
+In words: the tree at `src` is related to `v_src` to some depth, and
+every node has a property `P`; `key` is a view of `s_key`. Then the C
+side changes no byte that the memory had. It returns NULL where the
+port returns `none`. Where the port returns a node, the C side returns
+a pointer to a node related to it, with the same property. The theorem
+of `node_map_get` is the same, with a C string for the key.
+
+The template takes a pair by its shape. The port's function takes a
+tree and a slice and returns an `Option` of the tree. One arm of its
+`match` starts the loop `<name>_loop` from 0 on a list constructor with
+keys, and every other arm returns `none`. The C side calls one function,
+whose theorem compares a `struct bstr` with a C string
+(`bstr_equals0`). One lemma (`<theorem>.lookup`) proves the lookup at
+every fuel from `2 ^ 32` on: the loop runs at most `2 ^ 31` times, as
+the count is an `int`. The lemma takes the theorem of the comparison as
+a hypothesis, so a script can give it the callee's theorem whatever the
+order of that theorem's binders. The steps:
+
+* The C side copies the key into a stack slot. The lemma works in the
+  memory with that block, and the tree relation holds there:
+  `Rel_mpv_node.kept`, now generated into `equiv/Equiv/Trees.lean` for
+  each tree, says that the relation holds in a memory that keeps every
+  block of the old one. Its lemmas (`kept_fieldIs`, `kept_cStrField`,
+  `kept_bstrField`, `kept_arrayAt` and others) are in
+  `equiv/Equiv/Tree.lean`.
+* The loop goes by `forIn_agree`. The invariant: the memory is
+  `Unchanged` from the one with the slot, there is no result yet, the C
+  index is the port's, and the index is at most the count. The measure
+  is the count plus one, less the index.
+* Each pass loads the key from its slot and the key pointer from the
+  keys' array, and calls `bstr_equals0` by its theorem. On a match, the
+  result is the pointer to `values[i]`, and `ArrayAt` relates that
+  element to the port's. Otherwise the next index: C's `i + 1` does not
+  overflow, as the index is below the count.
+* After the loop, `popFrame` kills the slot (`unchanged_pop1`), and the
+  node found is related in the final memory by `kept`.
+* The lookup by a C string calls `bstr0` by its theorem, and then the
+  same lemma in the memory that `bstr0` leaves.
+
+`bstr_equals0` takes the layout's answers (`[Achates.Adjacency]`). A
+callee like that now gives its theorem as a step where the caller takes
+them too (`Sides::summary`, `src/equiv/sides.rs`).
+
+**Costs.** Alone (`--only`, `--jobs 1`), `node_map_bget` took
+1,182,398 of its 3M heartbeats, in 93 s, and `node_map_get` 1,189,335,
+in 93 s. In the run that wrote the outputs: 1,182,399 in 87 s, and
+1,189,338 in 90 s. A theorem's count is the sum over its file: the
+lookup lemma, the theorem, and the theorems of its callees, which the
+file proves again as steps (`bstr_equals0`, and `bstr0` for
+`node_map_get`). `bstr_equals0`'s own search took 1,154,721 heartbeats
+(tier 2, 63 s), and `bstr0`'s 6,470. `equal_mpv_value` and
+`equal_mpv_node` were searched again, as their keys hold
+`equiv/Equiv/Trees.lean`, which now has `kept`. They are proved as
+before, in 9 s each: `equal_mpv_value` with the same 63,048
+heartbeats, and `equal_mpv_node` with 61,677, one more than before,
+within what two runs of one try differ by ("The cache").
+
+**A `struct bstr` against an `Option` of a vector**
+(`src/equiv/shape.rs`). Where the port returns `None`, the C side
+returns a `struct bstr` of NULL and 0 (`IsNullBstr`), or the `struct
+bstr` argument it was given, which it stores at most once and returns
+unchanged (`returned_argument`). Where the port returns `Some v`, the C
+result is a view of `v`'s bytes in the final memory. The statement of
+`bstr_sanitize_utf8_latin1` (with `[Achates.Adjacency]`, the static
+objects' hypothesis and the contract of `av_log2`):
+
+```lean
+theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem)
+    (h_statics : Equiv.StaticsReady Misc.Statics.init m)
+    (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx)
+    (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s)
+    (h_s_small : s_s.length < Equiv.allocBound) [Misc.Ext.av_log2]
+    (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧
+        Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1 fuel talloc_ctx s) m
+      (rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s)
+```
+
+In words: the memory holds the static objects as `Misc.Statics.init`
+leaves them, `talloc_ctx` is NULL or a live talloc allocation, and `s`
+is a view of `s_s`, shorter than 1 MiB. Then the C side changes no
+block the memory had, and every block it adds is allocated under
+`talloc_ctx` (`Grown`). It returns `s` itself where the port returns
+`None`, and a view of the port's bytes where it returns `Some`.
+
+**Static objects of another selection** (`src/equiv/links.rs`). Each
+selection numbers the blocks of its own static objects. `stream/`'s
+`match_proto` took the emitted `mp_is_url` of `misc/`, which reads
+misc's `"://"` at block 142. In stream's memory, block 142 holds
+`"Icy-MetaInt"`, and stream's own `"://"` is at block 156. So the C side
+of that theorem would have searched for the wrong string. The linker
+now refuses a definition of another selection when it reads that
+selection's static objects, itself or through a function it calls, and
+the row names the object. A function that the definition takes as a
+binder gets its value, and this check, in turn. The rows that changed:
+
+| Object of `misc/` (block) | Read by | Rows of `stream/` |
+| --- | --- | --- |
+| `"://"` (142) | `mp_is_url`, `mp_split_proto` | `match_proto`; `normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`, by `mp_split_proto`; and 8 that reach `mp_is_url`: `stream_create`, `stream_create_instance`, `stream_create_with_args`, `open_output_stream`, `stream_read_file`, `stream_read_file2`, `stream_concat_open`, `stream_memory_open` |
+| `"s->len <= size"` (21), an assertion's text | `bstr_xappend`, `bstr_xappend_asprintf` | `load_cookies_from`, `cookies_lavf`, `mp_icy_add_header`, `mp_icy_process` |
+| `"\r\n"` (19) | `bstr_strip_linebreaks` | `mp_icy_get_metadata`, `mp_parse_icy_metadata` |
+| `utf_bom` (0), a table | `mp_charset_guess` | `header_to_utf8` |
+| `"../.mpv/misc/bstr.c:444"` (25), talloc's record of where it allocates | `bstr_decode_hex` | `stream_memory.c`'s `open2` |
+| `"../.mpv/misc/thread_pool.c"` (148), an assertion's file | `mp_cancel_new`, through a call by a function pointer | `open_cb` |
+
+Before, three of these rows were open at the allocation tier
+(`normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename`), and
+three had no template (`match_proto`, `header_to_utf8` and that
+`open2`). The 15 others were not generated already, for a callee with
+neither a definition nor a contract, or a callee's parameter with no
+contract; they now name the object.
+
+No proved theorem linked such a definition: every proved row of both
+selections has the same statement as before. The blocks were compared
+in `pilot/misc/Misc/Statics.lean` and `pilot/stream/Stream/Statics.lean`:
+each of the six holds something else in `stream/`.
+
+**Open, and why.**
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `stream/` `match_proto` | Not generated: `mp_is_url`, as `misc/` emits it, reads misc's `"://"` | `mp_is_url` must read stream's own `"://"`. Either `stream/` emits its own copy of `misc/path_utils.c`'s `mp_is_url` (a change to the selection or to the emitter), or the binder takes a contract: misc's theorem of `mp_is_url` without its `StaticsReady` hypothesis, which needs a checker program under `docs/research/` that catches a planted bug. Then: a result kind for a `char *` into the C string argument, or NULL, against `Option<usize>` (`OrNull IsNull (MovedBy url)`); a step for the model's `strncmp` over `n` bytes, like `Equiv/Tree.lean`'s `strcmp_eq`; and `strncasecmp`'s contract, which exists. And a hypothesis that `url` is shorter than 2^31 bytes: the port adds `l + 3` as an `i32`, which fails where C's `url + l + 3` does not. A match needs `url` at least `l + 3` bytes long, so only a string of 2^31 bytes or more reaches that. This is read from the two sources, and not run as compiled C |
+| `stream/` `normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename` | Not generated: `mp_split_proto` reads misc's `"://"` | The same as `match_proto`'s first step. They were open before, at the allocation tier: no loop template of that tier fits |
+| `misc/` `bstr_sanitize_utf8_latin1` | Open at the allocation tier. Its one try stops before the loop, at a `Mem.storeBytes` on the C side, one of the stores into its stack slots: no rule applies to it, or its side condition is not shown (110,260 of 4M heartbeats, 11 s). No loop script is tried: the loop templates take no callee given its definition or a contract | First, a step of the allocation tier for that store. Then the loop: it calls `bstr_decode_utf8`, `bstr_xappend` and `mp_append_utf8_bstr` on a `struct bstr` whose talloc buffer grows, and it reads static objects (assertions' texts). No loop template of the allocation tier takes callees like that ("Status after the appends round", `add_indent`), and `mp_append_utf8_bstr` is open itself |
+| `stream/` `stream_read_complete` | No statement: the C side allocates under a talloc parent and also uses the outside world, which no frame states with what it allocates (`check_alloc`, `src/equiv/shape.rs`) | A frame for an allocation together with the outside world. The result itself now has a relation: `(bstr){NULL, 0}` against `None` |
+| `misc/` `bstr_decode_hex` | No statement: no result kind for a C truth value against `Option<Vec<u8>>` | A result kind: `false` and `*out` as it was against `None`, `true` and `*out` holding the port's bytes against `Some`. Then the frame: the C side allocates under a parent and also writes through `out`, which `check_alloc` refuses as for `stream_read_complete` |
+| `misc/` `mp_parse_escape`, `mp_append_escaped_string` | No statement: no result kind for a C truth value against `(bool, &[u8])` or `Option<&[u8]>` | A result kind for a truth value and a `struct bstr` moved through a pointer (`code`, `src`). Then the same frame: both grow `dst`, a talloc buffer, and also move the other `struct bstr` through its pointer |
+
+**Checked** by the search (`achates equiv --prove`, both selections,
+which elaborates each proof module and checks its axioms), by `lake
+build` of every module, by the unit tests of the template, the
+statements, the linker and the result kind, by the pilot tests, which
+write every statement again from the committed caches and compare it
+with the committed outputs, and by the gates. The two new theorems'
+`#guard_msgs` hold Lean's three axioms only (`propext`,
+`Classical.choice`, `Quot.sound`). In the run that wrote the outputs,
+the `misc/` search tried the five theorems whose keys changed (the two
+lookups, `equal_mpv_value`, `equal_mpv_node` and
+`bstr_sanitize_utf8_latin1`) and took the 79 others from the cache. The
+`stream/` search took 70 from the cache and ran the two tries that pass
+3 GB again, as on main ("Status after the read and seek round"): the
+watchdog stopped `ring_copy` after 137 s, and `stream_concat.c`'s
+`fill_buffer` after 337 s, at 1,880,736 heartbeats. No proof module of
+either selection changed; `misc/` has the two new ones.
+
+## Status after the read and seek round: 67 of 81 proved
 
 This round, the read and seek round, worked on the `stream/` theorems
 that reach `stream_resize_buffer`: the three the ring round made true,
@@ -1867,9 +2048,9 @@ relate a C struct to a Lean `structure`, member by member, so they did
 not fit. A relation of its own (`src/equiv/tree.rs`) now follows the tag
 and recurses through the lists, and the two comparisons, which call
 each other, have a template and are proved ("Status after the trees
-round"). The
-builders and the lookups are not generated; the table there says what
-each needs. A port change would not have removed the work: the members
+round"). So do the two lookups, `node_map_get` and `node_map_bget`
+("Status now"). The builders are not generated; the table of the trees
+round says what each needs. A port change would not have removed the work: the members
 of a C union share one offset, so they cannot be related member by
 member, and the lists would still hold nodes.
 
@@ -1925,8 +2106,9 @@ loops (`do ... while`) around `mp_rand_next`.
   takes `ok`, which may be NULL (`Option<&[u8]>`).
   `stream_read_complete` grows a buffer with `talloc_realloc_size` in a
   loop around `stream_read`, and returns `(bstr){NULL, 0}` on failure,
-  where the port returns `None`: no result template relates a
-  `struct bstr` to an `Option<Vec<u8>>`. `mp_icy_add_header` and
+  where the port returns `None`. That result has a relation now
+  (`IsNullBstr`, "Status now"), but no frame states an allocation
+  together with the outside world. `mp_icy_add_header` and
   `mp_icy_process` reach `bstr_xappend_asprintf`, which has no theorem
   or contract (above).
 
@@ -1942,8 +2124,9 @@ loops (`do ... while`) around `mp_rand_next`.
   calls `mp_cancel_test` through the outside world. No template casts a
   `void *`.
 * `stream/`'s `match_proto` returns a pointer into `url`, or NULL. The
-  port returns `Option<usize>`, the offset. No result template relates
-  them.
+  port returns `Option<usize>`, the offset. `Equiv.OrNull` with
+  `MovedBy` states that result, but no result kind uses it yet, and the
+  linker refuses the `mp_is_url` it calls ("Status now").
 * `stream/`'s `free_stream` takes a stream that may be NULL, which the
   port has as `Option<Stream>`. It calls `s->close` through a pointer and
   `talloc_free`. It frees the stream and every block under it
@@ -2138,19 +2321,25 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | --- | ---: |
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
-| theorems generated | 75 |
+| theorems generated | 72 |
 | proved | 38 |
 | open: the struct tier does not close it (below) | 1 |
-| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status now"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 27 |
+| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status after the read and seek round"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 27 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
-| open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path`) | 4 |
+| open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`) | 1 |
 | open: tier 2 stops at a libc call (`bstr_getline`, at `memchr`) | 1 |
-| no template yet: another shape (`match_proto`, `interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, `header_to_utf8`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_url_escape`, `stream_read_complete`) | 11 |
+| no template yet: another shape (`interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c` and `stream_env.c`, `free_stream`, `mp_url_escape`, `stream_read_complete`) | 8 |
 | not generated: the C side is not emitted | 1 |
-| not generated: a callee has neither a definition nor a contract | 21 |
-| not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 13 |
+| not generated: a callee has neither a definition nor a contract | 15 |
+| not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 4 |
+| not generated: a definition of `misc/` it would link reads misc's static objects, which are other objects in this memory ("Status now") | 21 |
 | not matched: no function of that name in the Aeneas output | 5 |
+
+The round of results that are NULL or related made 3 fewer theorems
+(75 before), and proved none more: `normalize_url`, `mp_file_get_path`
+and `mp_file_url_to_filename` are no longer generated, as the `misc/`
+definition they would link reads misc's static objects ("Status now").
 
 The buffers round made one more theorem and proved it (37 of 74
 before): `mp_icy_new`, at the allocation tier ("A struct allocated
@@ -2235,7 +2424,7 @@ another, through the theorems of the `get_size` the other backends run
 (chain tier, "Calls through a function pointer", "A stream that wraps
 another"). Every proof has only Lean's three axioms.
 
-**Why each open theorem is open.** Each of the 37 open theorems is in
+**Why each open theorem is open.** Each of the 34 open theorems is in
 one row below. 18 of them are false as stated. Before the ring round
 ("Status after the ring round") 22 were: the C call can make a block
 or free one, and every struct template
@@ -2254,21 +2443,21 @@ shrinks it into a new block.
 
 | Theorems | Why open |
 | --- | --- |
-| `stream_resize_buffer`, `stream_drop_buffers`, `stream_rebase_position` | They allocate the new buffer under the stream and free the old one. Since the ring round they are stated with `Rebuffered` and `RingField`, and they hold on every case `ring_frame_check.c` runs. The struct tier does not close them yet ("Status after the ring round"; where each stops now, "Status now") |
-| `stream_read_more`, `stream_peek`, `stream_read_peek`, `stream_skip_read`, `stream_read_partial`, `stream_read`, `stream_read_char_fallback`, `stream_skip_bom`, `stream_seek`, `stream_seek_skip` | False as stated: each reaches `stream_read_more`, which hands the backend's `fill_buffer` ring bytes that are undefined in C after a resize, where the world's `read` and each backend's contract take defined bytes, and a stream whose ring the port has taken out, where each backend's contract takes `Rel_stream`. Since the read and seek round they take `names` for `s->cancel` and `Backends_stream_fill_buffer` ("Status now", reasons 3 and 8) |
-| `stream_seek_unbuffered` | Until the read and seek round false as stated: on a failed seek it calls `mp_cancel_test(s->cancel)`, and nothing gave `names` for `s->cancel`. It takes `h_s_cancel` now. On success it calls `stream_drop_buffers`, so it waits on that theorem's steps ("Status now") |
+| `stream_resize_buffer`, `stream_drop_buffers`, `stream_rebase_position` | They allocate the new buffer under the stream and free the old one. Since the ring round they are stated with `Rebuffered` and `RingField`, and they hold on every case `ring_frame_check.c` runs. The struct tier does not close them yet ("Status after the ring round"; where each stops now, "Status after the read and seek round") |
+| `stream_read_more`, `stream_peek`, `stream_read_peek`, `stream_skip_read`, `stream_read_partial`, `stream_read`, `stream_read_char_fallback`, `stream_skip_bom`, `stream_seek`, `stream_seek_skip` | False as stated: each reaches `stream_read_more`, which hands the backend's `fill_buffer` ring bytes that are undefined in C after a resize, where the world's `read` and each backend's contract take defined bytes, and a stream whose ring the port has taken out, where each backend's contract takes `Rel_stream`. Since the read and seek round they take `names` for `s->cancel` and `Backends_stream_fill_buffer` ("Status after the read and seek round", reasons 3 and 8) |
+| `stream_seek_unbuffered` | Until the read and seek round false as stated: on a failed seek it calls `mp_cancel_test(s->cancel)`, and nothing gave `names` for `s->cancel`. It takes `h_s_cancel` now. On success it calls `stream_drop_buffers`, so it waits on that theorem's steps ("Status after the read and seek round") |
 | the `seek` of `stream_slice.c` and `stream_aes_ctr.c`, `stream_slice.c`'s `fill_buffer` | False as stated: they call `stream_seek` or `stream_read_partial` on the inner stream, and nothing in their statements relates the inner stream (only the chain does, for `get_size`, "A stream that wraps another") |
 | the `s_close` of `stream_slice.c`, `stream_aes_ctr.c` and `stream_concat.c` | False as stated: `free_stream` frees the inner streams. For an inner stream of `stream_aes_ctr.c`, the free reaches the record's destructor, which the C model does not run (`unsupported`) |
-| `stream_concat.c`'s `fill_buffer` and `seek` | False as stated: the same, on its sub-streams, and its `streams` array (`struct stream **` against `Vec Stream`) has no relation. Since the read and seek round the try of its `fill_buffer` passes 3 GB (299 s) and is stopped ("Status now") |
+| `stream_concat.c`'s `fill_buffer` and `seek` | False as stated: the same, on its sub-streams, and its `streams` array (`struct stream **` against `Vec Stream`) has no relation. Since the read and seek round the try of its `fill_buffer` passes 3 GB (299 s) and is stopped ("Status after the read and seek round") |
 | `stream_read_unbuffered` | It takes the `fill_buffer` of the three wrapping backends as their own theorems state, and those are false (above). The `fill_buffer` of `stream_file.c` and `stream_lavf.c` are open, so it unfolds them. It runs out of heartbeats (583 s in the read and seek round's search, 507 s before). Since that round it takes `names` for `s->cancel` (`h_s_cancel`) |
 | `stream_write_buffer` | It calls `s->write_buffer` in a loop until the backend has taken all of `len`, and the struct tier has no loop rule. It also takes `stream_lavf.c`'s `write_buffer` as that function's own theorem would state, and that theorem cannot be generated: `avio_write` and `avio_flush` have no contract |
 | the `fill_buffer`, `seek` and `get_size` of `stream_cb.c` | The C model cannot run them: they call the client's callbacks through pointers it does not know (`unsupported`, which agrees with nothing) |
-| `ring_copy` | True on the rings `ring_copy_check.c` runs. The tier's first `simp` passes `simp`'s cap of 100,000 steps on its goal, so the C side never reads a member (goals left at 3.95M heartbeats). With every join point kept, or the cap raised, the C side's steps reach both copies and bound them, but the port's side then passes 2.9 GB before the second copy: refuting the branches of the port's checks, and the port's terms after its first `copy_from_slice` (`docs/equiv-handoff.md`). In the read and seek round's search its try passed 3 GB after 143 s and was stopped ("Status now") |
+| `ring_copy` | True on the rings `ring_copy_check.c` runs. The tier's first `simp` passes `simp`'s cap of 100,000 steps on its goal, so the C side never reads a member (goals left at 3.95M heartbeats). With every join point kept, or the cap raised, the C side's steps reach both copies and bound them, but the port's side then passes 2.9 GB before the second copy: refuting the branches of the port's checks, and the port's terms after its first `copy_from_slice` (`docs/equiv-handoff.md`). In the read and seek round's search its try passed 3 GB after 143 s and was stopped ("Status after the read and seek round") |
 | `stream_lavf.c`'s `fill_buffer` | `avio_read_partial` writes into the caller's buffer. The facts about the stream must be carried across that call, from `Apart_stream`, one lemma for each form the tier keeps; without them the tier runs out of heartbeats (4M, 290 s) |
 | `stream_file.c`'s `fill_buffer` | A retry loop around `read`, which writes into the caller's buffer: the struct tier has no loop rule, and the call needs the same carry as `stream_lavf.c`'s |
 | `check_stream_network` | After `fstatfs`, a loop over a table of file system types; the loop templates take no callee with a contract |
 | `mp_url_unescape_inplace` | A C loop that writes the string in place, which no loop template takes |
-| `mp_url_unescape`, `normalize_url`, `mp_file_url_to_filename`, `mp_file_get_path` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above) |
+| `mp_url_unescape` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above). `normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path` were in this row; they are no longer generated, as `misc/`'s `mp_split_proto` reads misc's static objects ("Status now") |
 | `bstr_getline` | Tier 2 stops at the C side's `memchr` (`Achates.Libc.memchr`): no rule of tier 2 applies to it, or its rule's side condition could not be shown |
 
 The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
@@ -2308,7 +2497,7 @@ predicates are in `equiv/Equiv/Struct.lean`):
 | `_Bool` bit-field | `Bool` | `BitsAre`: the bits clang gives it hold 0 or 1 |
 | `char *` | `Vec U8`, `Option (Vec U8)` | `CStrField`, `OptCStrField`: a C string of the vector's bytes, or NULL for `none` |
 | `unsigned char *` | `Vec U8` | `BytesField`: the pointer is to the first byte of a block that holds the vector's bytes, all written, and nothing else |
-| `unsigned char *` that `src/equiv/ring.rs` names a ring (`stream.buffer`) | `Vec U8` | `RingField`: the pointer is to the first byte of a talloc block with no destructor and no children. The block is as long as the vector, which is `buffer_mask + 1` bytes long, a power of 2 and at most 512 MiB, and its bytes before `buf_end` are the vector's ("Status after the ring round", "Status now") |
+| `unsigned char *` that `src/equiv/ring.rs` names a ring (`stream.buffer`) | `Vec U8` | `RingField`: the pointer is to the first byte of a talloc block with no destructor and no children. The block is as long as the vector, which is `buffer_mask + 1` bytes long, a power of 2 and at most 512 MiB, and its bytes before `buf_end` are the vector's ("Status after the ring round", "Status after the read and seek round") |
 | `struct bstr` | `Vec U8` | `BstrField`: `len` is the vector's length and `start` points to its bytes (`Region`), or is NULL when the vector is empty, as `talloc_zero` leaves a struct's `bstr` members (`BstrAt`) |
 | function pointer | a `*Fn` enum of the port | `FieldIs` of the C function the variant stands for: the C function paired with the Rust function the port's dispatcher calls for it, NULL for `Null` |
 

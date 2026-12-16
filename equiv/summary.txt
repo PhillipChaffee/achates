@@ -1,9 +1,9 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 81
-theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
+theorems generated: 84
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 5 (bstr_sanitize_utf8_latin1, node_map_get, node_map_bget, bstr_equals0, bstr_equals)
 theorems with callees given their emitted definitions: 1
-theorems that assume contracts about callees: 20
+theorems that assume contracts about callees: 21
     1  generated: C string and bstr and bstr output arguments, bstr view result, bstr given back
     1  generated: C string and bstr and bstr output arguments, scalar result, bstr given back
     8  generated: C string and bstr arguments, scalar result
@@ -24,6 +24,7 @@ theorems that assume contracts about callees: 20
     2  generated: bstr and scalar arguments, scalar result
     1  generated: bstr and talloc buffer and talloc parent arguments, no result, talloc buffer given back
     2  generated: bstr and talloc parent arguments, C string result
+    1  generated: bstr and talloc parent arguments, allocated bstr or none result
     1  generated: bstr arguments, bstr view or `(bstr){0}` result
     6  generated: bstr arguments, bstr view result
     1  generated: bstr arguments, optional C string result
@@ -36,8 +37,9 @@ theorems that assume contracts about callees: 20
    10  generated: scalar arguments, scalar result
     6  generated: scalar arguments, truth value result
     1  generated: scalar pointer arguments, scalar result, integer given back
+    2  generated: tagged tree and key arguments, a node of the tree or NULL as the result
     2  generated: tagged tree arguments, truth value result
-   14  no template yet: a tagged tree argument
+   12  no template yet: a tagged tree argument
     1  no template yet: argument `ptr<const void>` ↔ `Std.Usize`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
@@ -52,7 +54,6 @@ theorems that assume contracts about callees: 20
     1  no template yet: parameter lists differ: C has 3, Rust has 1
     1  no template yet: result `_Bool:u8` ↔ `Bool ×`
     2  no template yet: result `_Bool:u8` ↔ `Option`
-    1  no template yet: result `struct bstr` ↔ `Option`
    10  not generated: callees with neither a definition nor a contract
     1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
    53  not matched: no `..` in the Aeneas output
@@ -61,16 +62,16 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 31
+proved at loop: 33
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 2
 proved at alloc: 3
 proved at chain: 0
-outcomes from the cache, not run again: 81
-tries this run: 0 (0 theorems with one, 0 with two)
-open:   2  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+outcomes from the cache, not run again: 79
+tries this run: 5 (5 theorems with one, 0 with two)
+open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`; over tables: a loop over static tables takes only `bstr` arguments
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
@@ -104,7 +105,7 @@ bstr_decode_partial_utf8 -> rmpv_misc.bstr.bstr_decode_partial_utf8: generated, 
 bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: generated, proved at loop, 1 try (loop), cached
 bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths, and returns before the store on others
 bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
-bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: no template yet: result `struct bstr` ↔ `Option (alloc.vec.Vec Std.U8)`
+bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
 bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
 bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: no template yet: parameter lists differ: C has 2, Rust has 3
@@ -198,10 +199,10 @@ node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: a tagged
 node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 node_map_add_double -> rmpv_misc.node.node_map_add_double: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 node_map_add_flag -> rmpv_misc.node.node_map_add_flag: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_get -> rmpv_misc.node.node_map_get: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_bget -> rmpv_misc.node.node_map_bget: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop), cached
-equal_mpv_node -> rmpv_misc.node.equal_mpv_node: generated, proved at loop, 1 try (loop), cached
+node_map_get -> rmpv_misc.node.node_map_get: generated, proved at loop, 1 try (loop)
+node_map_bget -> rmpv_misc.node.node_map_bget: generated, proved at loop, 1 try (loop)
+equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop)
+equal_mpv_node -> rmpv_misc.node.equal_mpv_node: generated, proved at loop, 1 try (loop)
 bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2), cached
 bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached

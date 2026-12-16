@@ -54,7 +54,7 @@
     "c": "load_cookies_from",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.load_cookies_from",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `bstr_xappend`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_21`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -76,7 +76,7 @@
     "c": "cookies_lavf",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.cookies_lavf",
-    "status": "not generated: callees with neither a definition nor a contract (ta_talloc_asprintf_append_buffer)",
+    "status": "not generated: `bstr_xappend`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_21`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -177,7 +177,7 @@
     "c": "mp_icy_add_header",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_add_header",
-    "status": "not generated: callees with neither a definition nor a contract (bstr_xappend_asprintf)",
+    "status": "not generated: `bstr_xappend_asprintf`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_21`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -223,7 +223,7 @@
     "c": "mp_icy_process",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_process",
-    "status": "not generated: callees with neither a definition nor a contract (bstr_xappend_asprintf)",
+    "status": "not generated: `bstr_xappend_asprintf`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_21`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [],
@@ -241,7 +241,7 @@
     "c": "mp_icy_get_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_get_metadata",
-    "status": "not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)",
+    "status": "not generated: `bstr_strip_linebreaks`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_19`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -262,7 +262,7 @@
     "c": "mp_parse_icy_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_parse_icy_metadata",
-    "status": "not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)",
+    "status": "not generated: `bstr_strip_linebreaks`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_19`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -283,7 +283,7 @@
     "c": "header_to_utf8",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.header_to_utf8",
-    "status": "no template yet: parameter lists differ: C has 4, Rust has 3",
+    "status": "not generated: `mp_charset_guess`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.g_Misc_Charset_conv_c_utf_bom`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -652,7 +652,7 @@
     "c": "match_proto",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.match_proto",
-    "status": "no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -720,7 +720,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 143.4,
+        "seconds": 137.3,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -770,7 +770,7 @@
     "c": "stream_create_instance",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_instance",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -792,7 +792,7 @@
     "c": "stream_create_with_args",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_with_args",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -814,7 +814,7 @@
     "c": "stream_create",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -836,7 +836,7 @@
     "c": "open_output_stream",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.open_output_stream",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1860,7 +1860,7 @@
     "c": "stream_read_complete",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_complete",
-    "status": "no template yet: result `struct bstr` ↔ `Option (alloc.vec.Vec Std.U8)`",
+    "status": "no template yet: allocation: the C side also writes through a pointer or uses the outside world, which no frame states with what it allocates",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1881,7 +1881,7 @@
     "c": "stream_read_file",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1903,7 +1903,7 @@
     "c": "stream_read_file2",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file2",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2514,7 +2514,7 @@
     "c": "open_cb",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.open_cb",
-    "status": "not generated: callees with neither a definition nor a contract (mp_cancel_new)",
+    "status": "not generated: `mp_cancel_new`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_148`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2601,8 +2601,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1880738,
-        "seconds": 298.8,
+        "heartbeats": 1880736,
+        "seconds": 337.4,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -2802,7 +2802,7 @@
     "c": "stream_concat_open",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.stream_concat_open",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3022,79 +3022,43 @@
     "c": "mp_file_url_to_filename",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.mp_file_url_to_filename",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, optional C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`url` (`struct bstr`) is a view of `s_url`: its start is an object pointer to live memory holding those bytes",
-      "`s_url` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "not generated: `mp_split_proto`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [
-      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
-    ],
-    "linked": [
-      "Misc.Misc.Bstr_c.bstrcasecmp",
-      "Misc.Misc.Path_utils_c.mp_split_proto"
-    ],
+    "contracts": [],
+    "linked": [],
     "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 52496,
-        "seconds": 8.5,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
-      }
-    ],
-    "cached": true
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
   },
   {
     "c": "mp_file_get_path",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.mp_file_get_path",
-    "status": "generated",
-    "shape": "bstr and talloc parent arguments, optional C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`url` (`struct bstr`) is a view of `s_url`: its start is an object pointer to live memory holding those bytes",
-      "`s_url` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "not generated: `mp_split_proto`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [
-      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
-    ],
-    "linked": [
-      "Misc.Misc.Bstr_c.bstrcasecmp",
-      "Misc.Misc.Path_utils_c.mp_split_proto"
-    ],
+    "contracts": [],
+    "linked": [],
     "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 52799,
-        "seconds": 8.5,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
-      }
-    ],
-    "cached": true
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
   },
   {
     "c": "check_stream_network",
@@ -3403,14 +3367,9 @@
     "c": "normalize_url",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.normalize_url",
-    "status": "generated",
-    "shape": "C string and talloc parent arguments, C string result",
-    "preconditions": [
-      "the memory holds the static objects as `Stream.Statics.init` leaves them",
-      "`ta_parent` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "`filename` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_filename` and then a NUL",
-      "`s_filename` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-    ],
+    "status": "not generated: `mp_split_proto`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "shape": null,
+    "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3418,23 +3377,12 @@
     "adjacency": true,
     "rust_axioms": [],
     "contracts": [],
-    "linked": [
-      "Misc.Misc.Bstr_c.bstrcmp",
-      "Misc.Misc.Path_utils_c.mp_split_proto"
-    ],
+    "linked": [],
     "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` failed: maximum number of steps exceeded\n",
-    "tries": [
-      {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 52797,
-        "seconds": 8.5,
-        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
-      }
-    ],
-    "cached": true
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
   },
   {
     "c": "open_f",
@@ -3564,7 +3512,7 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.open2",
-    "status": "no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back",
+    "status": "not generated: `bstr_decode_hex`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_25`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3585,7 +3533,7 @@
     "c": "stream_memory_open",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.stream_memory_open",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
     "shape": null,
     "preconditions": [],
     "assumptions": [

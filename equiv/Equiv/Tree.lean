@@ -320,6 +320,85 @@ theorem i32_bv_ne_zero {y : Aeneas.Std.I32} (h : ¬ y = 0#i32) : ¬ y.bv = 0#32 
   have : bv = 0#32 := hb
   subst this; rfl
 
+/-! ## A memory that keeps the blocks
+
+A tree's relation holds in a memory that keeps every block of the one it
+held in (`CStr.Kept`), as after a call that only made blocks: the stack
+slot `node_map_bget` copies its key to. Each fact of the relation has its
+lemma here; `Rel_<tag>.kept` (`Trees.lean`) puts them together by
+induction over the depth. -/
+
+theorem kept_some {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks) {b : Nat} {blk : Block}
+    (hb : m.blocks[b]? = some blk) : m'.blocks[b]? = some blk :=
+  (hk b (Array.getElem?_eq_some_iff.mp hb).1).trans hb
+
+theorem kept_add {m m' m0 : Mem} (hk : CStr.Kept m.blocks m'.blocks) {p q : Ptr} {es : Nat}
+    {i : Int} (h : (Ptr.add p es i).run m = .ok (q, m0)) : (Ptr.add p es i).run m' = .ok (q, m') := by
+  obtain ⟨b, off, rfl, rfl, hok⟩ := run_add_ok_obj h
+  refine s_add ?_
+  unfold AddOk at hok ⊢
+  split at hok
+  · rename_i blk hb; rw [kept_some hk hb]; exact hok
+  · exact hok.elim
+
+theorem kept_accessOk {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks) {b : Nat} {off : Int}
+    {n al : Nat} {w : Bool} (h : AccessOk m b off n al w) : AccessOk m' b off n al w := by
+  unfold AccessOk at h ⊢
+  split at h
+  · rename_i blk hb; rw [kept_some hk hb]; exact h
+  · exact h.elim
+
+theorem kept_load {α : Type} [CVal α] {m m' m0 : Mem} (hk : CStr.Kept m.blocks m'.blocks)
+    {b : Nat} {off : Int} {x : α} (h : (Mem.load α (.obj b off)).run m = .ok (x, m0)) :
+    (Mem.load α (.obj b off)).run m' = .ok (x, m') := by
+  have hok : AccessOk m b off (CVal.size α) (CVal.align α) false := by
+    by_contra hn
+    unfold Mem.load at h
+    simp only [StateT.run, bind, StateT.bind] at h
+    have := run_loadBytes_if m b off (CVal.size α) (CVal.align α)
+    simp only [StateT.run, hn, ite_false] at this
+    rw [this] at h
+    cases h
+  have hblk : blockOf m' b = blockOf m b := by
+    unfold AccessOk at hok
+    split at hok
+    · rename_i blk hb; rw [blockOf_eq hb, blockOf_eq (kept_some hk hb)]
+    · exact hok.elim
+  rw [s_load hok] at h
+  rw [s_load (kept_accessOk hk hok), hblk]
+  revert h
+  cases CVal.decode (α := α) ((blockOf m b).data.extract off.toNat (off.toNat + CVal.size α)) <;>
+    simp (config := { contextual := true })
+
+theorem kept_fieldIs {α : Type} [CVal α] {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks)
+    {p : Ptr} {o : Int} {x : α} (h : FieldIs m p o α x) : FieldIs m' p o α x := by
+  obtain ⟨q, hq, hl⟩ := h
+  obtain ⟨b, off, rfl, rfl, -⟩ := run_add_ok_obj hq
+  exact ⟨_, kept_add hk hq, kept_load hk hl⟩
+
+theorem kept_cStrField {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks) {p : Ptr} {o : Int}
+    {s : List Aeneas.Std.U8} (h : CStrField m p o s) : CStrField m' p o s := by
+  obtain ⟨q, hq, hr⟩ := h
+  exact ⟨q, kept_fieldIs hk hq, region_frame hr hk⟩
+
+theorem kept_bstrField {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks) {p : Ptr} {o : Int}
+    {s : List Aeneas.Std.U8} (h : BstrField m p o s) : BstrField m' p o s := by
+  obtain ⟨q, hq, hl, ha⟩ := h
+  refine ⟨q, kept_fieldIs hk hq, kept_fieldIs hk hl, ?_⟩
+  rcases ha with ha | ha
+  · exact .inl ha
+  · exact .inr (region_frame ha hk)
+
+theorem kept_arrayAt {α : Type} {R R' : Mem → Ptr → α → Prop} {m m' : Mem}
+    (hk : CStr.Kept m.blocks m'.blocks) {base : Ptr} {stride n : Nat} {xs : List α}
+    (hR : ∀ e x, R m e x → R' m' e x) (h : ArrayAt R m base stride n xs) :
+    ArrayAt R' m' base stride n xs := by
+  rcases h with h | ⟨hl, he⟩
+  · exact Or.inl h
+  · refine Or.inr ⟨hl, fun i hi => ?_⟩
+    obtain ⟨e, h1, h2⟩ := he i hi
+    exact ⟨e, kept_add hk h1, hR _ _ h2⟩
+
 end Equiv.Tree
 
 /-- Evaluates the C side of a tree comparison, with the facts `xs`. -/

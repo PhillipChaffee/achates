@@ -528,6 +528,72 @@ impl Tree {
         }
         s.push_str("  | _ => True\n");
         s.push_str(&self.facts_text());
+        s.push_str(&self.kept_text());
+        s
+    }
+
+    /// The relation holds in a memory that keeps every block of the one it
+    /// held in (`Equiv.Tree.kept_*` for each fact): one case for each
+    /// constructor, by its payload, and the elements of a list by
+    /// induction over the depth.
+    fn kept_text(&self) -> String {
+        let (t, rel) = (&self.rust, self.rel());
+        let unfold = self
+            .list
+            .as_ref()
+            .map_or_else(String::new, |l| format!(", Rel_{}", l.tag));
+        let keys = self.list.as_ref().is_some_and(|l| l.keys.is_some());
+        let (pattern, built) = if keys {
+            (
+                "⟨h1, h2, q, h3, h4, h5, ⟨q1, h6, h7⟩, ⟨q2, h8, h9⟩⟩",
+                "⟨h1, kept_fieldIs hk h2, q, kept_fieldIs hk h3, kept_fieldIs hk h4, h5,\n        \
+                 ⟨q1, kept_fieldIs hk h6, kept_arrayAt hk (fun e x hx => ih e x hx) h7⟩,\n        \
+                 ⟨q2, kept_fieldIs hk h8, kept_arrayAt hk (fun e x hx => kept_cStrField hk hx) h9⟩⟩",
+            )
+        } else {
+            (
+                "⟨h1, h2, q, h3, h4, h5, ⟨q1, h6, h7⟩⟩",
+                "⟨h1, kept_fieldIs hk h2, q, kept_fieldIs hk h3, kept_fieldIs hk h4, h5,\n        \
+                 ⟨q1, kept_fieldIs hk h6, kept_arrayAt hk (fun e x hx => ih e x hx) h7⟩⟩",
+            )
+        };
+        let mut s = format!(
+            "\n/-- The relation holds in a memory that keeps every block of the one it held in. -/\n\
+             theorem {rel}.kept (P : {t} → Prop) {{m m' : Mem}} (hk : CStr.Kept m.blocks m'.blocks) :\n    \
+             ∀ d p v, {rel} P d m p v → {rel} P d m' p v := by\n  \
+             intro d\n  \
+             induction d with\n  \
+             | zero => intro p v h; simp [{rel}] at h\n  \
+             | succ d ih =>\n    \
+             intro p v h\n    \
+             cases v with\n"
+        );
+        for v in &self.variants {
+            let arg = if v.payload == Payload::Unit { "" } else { " x" };
+            let payload = match v.payload {
+                Payload::Unit => Some("h.2.2"),
+                Payload::CStr => Some("kept_cStrField hk h.2.2"),
+                Payload::Scalar(_) | Payload::Bits(_) => Some("kept_fieldIs hk h.2.2"),
+                Payload::List | Payload::Bytes => None,
+            };
+            let case = match (payload, &v.payload) {
+                (Some(p), _) => format!(
+                    "simp only [{rel}] at h ⊢\n      \
+                     exact ⟨h.1, kept_fieldIs hk h.2.1, {p}⟩"
+                ),
+                (None, Payload::List) => format!(
+                    "simp only [{rel}{unfold}] at h ⊢\n      \
+                     obtain {pattern} := h\n      \
+                     exact {built}"
+                ),
+                (None, _) => format!(
+                    "simp only [{rel}] at h ⊢\n      \
+                     obtain ⟨h1, h2, q, h3, h4⟩ := h\n      \
+                     exact ⟨h1, kept_fieldIs hk h2, q, kept_fieldIs hk h3, kept_bstrField hk h4⟩"
+                ),
+            };
+            let _ = writeln!(s, "    | {}{arg} =>\n      {case}", v.name);
+        }
         s
     }
 
