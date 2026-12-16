@@ -12,12 +12,19 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
   (`TallocParent`) pushes a block (`run_ta_alloc_size`). Under any other
   parent it is undefined (`run_ta_alloc_size_ub`), which agrees with
   anything. An allocation of 64 MiB or more, which the C model refuses
-  (`unsupported`), is left as a goal: the arithmetic must refute it.
+  (`unsupported`), is refuted by the arithmetic on the facts near it
+  (`clear_far`, `bv_close` with the size's `UInt.toNat` unfolded), or
+  left as a goal. The check for a failed allocation that follows is
+  refuted by `simp_all` (`obj_bne_null`).
 * `ta_dbg_step`: `ta_dbg_set_loc` of the block just pushed returns it
   (`run_ta_dbg_set_loc`).
 * `ta_free_step`: `ta_free` of a ring (`RingAt`, carried to the memory of
   the call by `ring_frame`) kills that block alone and runs no destructor
   (`run_ta_free_ring`, from `TaLeaf`).
+* `map_call`: before a call of the outside world (`MP_DBG`'s `mp_msg`) in
+  a function whose caller drops its result, the drop's map moves inside
+  the C side's binds and the port's binds are reassociated, so that
+  `host_call` finds the call at the head of both sides.
 
 These theorems also refute a split's branch on the facts near its
 condition alone (`split_refute`, `clear_lets`, `clear_far`).
@@ -167,9 +174,22 @@ theorem run_ta_free_ring {m : Mem} {b : Nat} {s : List Aeneas.Std.U8} {n k : Nat
     exact hl
   exact run_ta_free_leaf h.2.2.2.2 hb hl
 
+/-- The pointer `ta_alloc_size` returns, an object, is not NULL: the
+branch of `stream_resize_buffer`'s check for a failed allocation is
+refuted by `simp_all`. -/
+@[simp] theorem obj_bne_null (b : Nat) (o : Int) : (Ptr.obj b o != Ptr.null) = true := rfl
+
+/-- A map of what a computation returns (`f <$> x`, as a caller drops
+the result of a call it makes: `stream_drop_buffers` drops
+`stream_resize_buffer`'s) moves inside the computation's first bind. -/
+theorem except_map_bind {α β γ : Type} (f : β → γ) (x : Except Err α)
+    (K : α → Except Err β) : f <$> (x >>= K) = x >>= fun a => f <$> K a := by
+  cases x <;> rfl
+
 end Equiv
 
 /-! ## The steps -/
+
 
 namespace Equiv.RingSteps
 open Lean Elab Tactic Meta
@@ -327,12 +347,33 @@ elab "ta_alloc_step" : tactic => withMainContext do
     rw [hrun]
     clear hrun
     first
-      | (exfalso; clear_layout; clear_reads; clear_lets; clear_far; hb_guard 150000 bv_close; done)
+      | (exfalso; clear_layout; clear_reads; clear_lets; clear_far;
+          (try simp only [Achates.UInt.toNat] at *); hb_guard 150000 bv_close; done)
       | skip)))
   let restSmall ← on gSmall (← `(tactic|
     rw [Equiv.run_ta_alloc_size ‹Equiv.TallocParent $m $ctx› $size
       (Nat.lt_of_not_le ‹¬ 67108864 ≤ Achates.UInt.toNat $size›)]))
   setGoals (restSmall ++ restBig ++ restNot)
+
+/-- A call of the outside world at the goal's C side, where the C side
+maps what it returns (`f <$> x`, `except_map_bind`) or the port reaches
+its call through a nested bind (`Aeneas.Std.bind_assoc`): both moved so that the
+call heads each side, as `host_call` takes it. -/
+elab "map_call" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  unless t.isAppOfArity ``Equiv.Agree 5 do throwError "map_call: not an `Agree` goal"
+  let some x := Equiv.cStep? t | throwError "map_call: no step"
+  let isCall := match x.consumeMData.getAppFn with
+    | .const n _ => (n matches .str (.str (.str _ "Ext") _) "call")
+    | _ => false
+  unless isCall do throwError "map_call: not a call of the outside world"
+  let r := (t.getArg! 4).consumeMData
+  unless (t.getArg! 3).consumeMData.isAppOfArity ``Functor.map 6 ||
+      (r.isAppOfArity ``Aeneas.Std.bind 4 &&
+        (r.getArg! 2).consumeMData.isAppOfArity ``Aeneas.Std.bind 4) do
+    throwError "map_call: the call heads both sides"
+  evalTactic (← `(tactic| simp only [Equiv.except_map_bind, Aeneas.Std.bind_assoc]))
 
 /-- `ta_dbg_set_loc` at the goal's C side, of the block just pushed: a
 talloc allocation (`Array.getElem?_push_size`), which it returns. -/
@@ -390,6 +431,7 @@ macro_rules | `(tactic| split_refute) => `(tactic| first
 macro_rules | `(tactic| struct_case) => `(tactic| ta_alloc_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_dbg_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_free_step)
+macro_rules | `(tactic| struct_case) => `(tactic| map_call)
 
 /-! ## Each step on a small goal
 
@@ -407,6 +449,19 @@ example (m : Mem) (ctx : Ptr) (size : U64) (hp : TallocParent m ctx)
   ta_alloc_step
   · exact hP _
   · exact absurd hp ‹¬ TallocParent m ctx›
+
+/-- The size as `stream_resize_buffer` passes it, a 32-bit length sign
+extended: the case of 64 MiB or more refuted from a bound on the length. -/
+example (m : Mem) (ctx : Ptr) (x : BitVec 32) (hx : x.toNat ≤ 2 ^ 24) (hp : TallocParent m ctx)
+    (P : Except Err (Ptr × Mem) → Prop) (hP : ∀ m', P (.ok (.obj m.blocks.size 0, m'))) :
+    P ((Talloc.ta_alloc_size ctx { bv := BitVec.signExtend 64 x }).run m) := by
+  ta_alloc_step
+  · exact hP _
+  · exact absurd hp ‹¬ TallocParent m ctx›
+
+/-- The branch of a failed allocation, where the pointer is an object. -/
+example (b : Nat) (h : (Ptr.obj b 0 != Ptr.null) = false) : False := by
+  simp_all
 
 /-- Under any other parent: undefined, which agrees with anything. -/
 example (m : Mem) (ctx : Ptr) (size : U64) (hp : ¬ TallocParent m ctx) (r : Nat) :

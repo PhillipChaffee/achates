@@ -667,10 +667,24 @@ def hypOf? (ty : Expr) : MetaM (Option Expr) := do
 end Equiv.Host
 
 /-- The variadic arguments of a call, each the port's (`ArgIs`): equal
-integers. -/
+integers, one goal for each argument. The port's list may be an array's
+(`Array.make`, `to_slice`), as where the port builds it for `MP_DBG`. The
+arithmetic, the last resort, runs under the struct tier's budget for it,
+150,000 heartbeats (`hb_guard`): it reads every fact of the context. -/
 macro "args_are" : tactic => `(tactic| (
-  simp only [Equiv.Host.ArgsAre, Equiv.Host.ArgIs, true_and, and_true]
-  all_goals first | rfl | (simp only [Achates.SInt.toInt, Equiv.i32]; done) | bv_close))
+  simp only [Equiv.Host.ArgsAre, Equiv.Host.ArgIs, Aeneas.Std.Array.val_to_slice,
+    Aeneas.Std.Array.make_val, true_and, and_true]
+  all_goals repeat' apply And.intro
+  all_goals first | rfl | (simp only [Achates.SInt.toInt, Equiv.i32]; done) |
+    hb_guard 150000 bv_close))
+
+/-- The arguments as the port builds them for `MP_DBG`, an array's. -/
+example (m : Achates.Mem) (x : BitVec 32) :
+    Equiv.Host.ArgsAre m [.sint "int" { bv := x }, .sint "int" { bv := 0#32 }]
+      (↑(Aeneas.Std.Array.make (2#usize)
+        [rmpv_stream.rmpv_misc.cprintf.CArg.Int (x#iscalar),
+          rmpv_stream.rmpv_misc.cprintf.CArg.Int (0#32#iscalar)] (by simp)).to_slice) := by
+  args_are
 
 namespace Equiv.Host
 open Achates
