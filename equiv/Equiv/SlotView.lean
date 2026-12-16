@@ -196,11 +196,9 @@ theorem StaticsReady.frame {init : M Unit} {m m' : Mem} (h : StaticsReady init m
   · rcases Nat.eq_zero_or_pos m0.blocks.size with h0 | h0
     · omega
     · have hlt : m0.blocks.size - 1 < m.blocks.size := by omega
-      have := hf _ hlt
-      have hsome : (m'.blocks[m0.blocks.size - 1]?).isSome := by
-        rw [this, Array.getElem?_eq_getElem hlt]
-        rfl
-      have := (Array.isSome_getElem? _ _).mp hsome
+      have h1 := hf _ hlt
+      rw [Array.getElem?_eq_getElem hlt] at h1
+      have := (Array.getElem?_eq_some_iff.mp h1).1
       omega
   · rw [hf i (by omega)]
     exact he i hi
