@@ -72,14 +72,14 @@
       "axioms": "'Equiv.StreamGen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_eatstart0": {
-      "key": "6f5c8ac89dcb9c9493db112e4d8f1ce90713f263b3034997b7fe59d2b3ba3562",
+      "key": "461c8218cde0783602abec779dda667242a5215823ce149dae3309e10eb5ebae",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 103,
-          "seconds": 2.4,
+          "seconds": 2.8,
           "result": "proved"
         }
       ],
@@ -114,19 +114,18 @@
       "axioms": "'Equiv.StreamGen.bstr_equals0' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_getline": {
-      "key": "0fb97db9fc24ceff19fb887bc27144f7abf5aca038537aa7d3ce2b99a8bb3f36",
-      "proved": null,
-      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "key": "a717db82e9a5e8d8f9e64c7de2ef473ade3b927953502ca1462bc7954f22c589",
+      "proved": 5,
       "tries": [
         {
-          "tier": 2,
-          "budget": 4000000,
-          "heartbeats": 391643,
-          "seconds": 24.3,
-          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Libc.memchr` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  rest : Achates.Ptr\n  h_rest : BstrSlot m rest\n  h_rest_str : OtherView rest str\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr str 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\n  right✝ : Region m w✝ ↑s_str\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1067310,
+          "seconds": 98.5,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.StreamGen.bstr_getline' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_startswith": {
       "key": "277595aed92251dc0ae9c9bd52b106ad52f61fbe28f909ed76d90e1e4d21a65f",
@@ -420,7 +419,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 137.3,
+          "seconds": 133.5,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -551,7 +550,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 1880736,
-          "seconds": 337.4,
+          "seconds": 307.7,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]

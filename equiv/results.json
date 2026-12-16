@@ -741,7 +741,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "resize_append",
@@ -2973,7 +2973,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_bget",
@@ -3004,7 +3004,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "equal_mpv_value",
@@ -3035,7 +3035,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "equal_mpv_node",
@@ -3065,7 +3065,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_equals0",
@@ -3326,7 +3326,8 @@
     "shape": "bstr arguments, bstr view result",
     "preconditions": [
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
-      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes"
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
+      "`s_path` is shorter than 2^31 bytes, as the theorem of `split_ext`, which it is passed to, needs of it"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -3337,17 +3338,17 @@
     "linked": [],
     "proved": null,
     "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n  right✝ : Region m w✝ ↑s_path\n",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  h_path_short : (↑s_path).length < 2147483648\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 289832,
-        "seconds": 24.2,
+        "heartbeats": 295492,
+        "seconds": 24.3,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_get_ext",
@@ -3357,7 +3358,8 @@
     "shape": "bstr arguments, bstr view or `(bstr){0}` result",
     "preconditions": [
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
-      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes"
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
+      "`s_path` is shorter than 2^31 bytes, as the theorem of `split_ext`, which it is passed to, needs of it"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -3366,19 +3368,19 @@
       "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n  right✝ : Region m w✝ ↑s_path\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 564054,
-        "seconds": 47.1,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.memrchr.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1183168,
+        "seconds": 126.5,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_path_is_absolute",
@@ -3595,7 +3597,8 @@
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
       "`out_url` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_out_url` in another block",
-      "the bytes of `out_url` and of `path` are apart, as Rust's borrow rules make them"
+      "the bytes of `out_url` and of `path` are apart, as Rust's borrow rules make them",
+      "`s_path` is shorter than 2^31 bytes, as the theorem of `bstr_split_tok`, which it is passed to, needs of it"
     ],
     "assumptions": [
       "cmp-byte-difference"
@@ -3606,17 +3609,17 @@
     "linked": [],
     "proved": null,
     "open_reason": "memory: static tables against Aeneas constants",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  out_url : Achates.Ptr\n  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_out_url : BstrIn m out_url s_out_url\n  h_out_url_path : OtherView out_url path\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  out_url : Achates.Ptr\n  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_out_url : BstrIn m out_url s_out_url\n  h_out_url_path : OtherView out_url path\n  h_path_short : (↑s_path).length < 2147483648\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 549773,
-        "seconds": 51.4,
+        "heartbeats": 559434,
+        "seconds": 51.0,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_mkdirp",

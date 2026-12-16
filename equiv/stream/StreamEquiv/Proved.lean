@@ -5,6 +5,7 @@ import StreamEquiv.Proved.mp_icy_active
 import StreamEquiv.Proved.bstr0
 import StreamEquiv.Proved.bstr_cut
 import StreamEquiv.Proved.bstr_eatstart0
+import StreamEquiv.Proved.bstr_getline
 import StreamEquiv.Proved.bstrcasecmp0
 import StreamEquiv.Proved.bstrto0
 import StreamEquiv.Proved.bstrdup0
