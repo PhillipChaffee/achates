@@ -587,7 +587,6 @@ mod tests {
         let r = defs(
             "namespace rmpv_stream\n\n\
              def rmpv_misc.bstr.bstr0 (s : Slice Std.U8) : Result Std.U8 := do\n  ok 0#u8\n\n\
-             def rmpv_misc.common.mp_log2 (v : Std.U32) : Result Std.I32 := do\n  ok 0#i32\n\n\
              def stream.hex2dec (c : Std.U8) : Result Std.I32 := do\n  ok 0#i32\n\n\
              end rmpv_stream\n",
         );
@@ -608,16 +607,6 @@ mod tests {
         assert_eq!(
             p.rust("../m/misc/bstr.h", "bstr0"),
             "rmpv_stream.rmpv_misc.bstr.bstr0"
-        );
-        // `common/` has no crate: its module is in `rmpv_misc` alone.
-        assert_eq!(
-            p.rust("../m/common/common.c", "mp_log2"),
-            "rmpv_stream.rmpv_misc.common.mp_log2"
-        );
-        // A module in neither crate keeps the selection's.
-        assert_eq!(
-            p.rust("../m/ta/ta.h", "ta_oom_p"),
-            "rmpv_stream.ta.ta_oom_p"
         );
         assert_eq!(p.misc_crate(), "rmpv_stream.rmpv_misc");
         assert_eq!(p.statics_init(), "Stream.Statics.init");
@@ -679,6 +668,46 @@ mod tests {
         assert!(Project::derive(&none, &r, rust_lean, &dir, &out).is_err());
         assert!(Project::derive(&status, &BTreeMap::new(), rust_lean, &dir, &out).is_err());
         assert!(Project::derive(&status, &r, rust_lean, &dir, &dir.join("absent")).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+        Ok(())
+    }
+
+    #[test]
+    fn a_file_whose_directory_has_no_crate_is_ported_where_its_module_is() -> Result<()> {
+        let dir = scratch("no-crate");
+        std::fs::create_dir_all(dir.join("stream"))?;
+        let status: Vec<Value> = serde_json::from_str(
+            r#"[{"lean":"Stream.Stream.Stream_c.hex2dec","file":"../m/stream/stream.c"}]"#,
+        )?;
+        let r = defs(
+            "namespace rmpv_stream\n\n\
+             def rmpv_misc.common.mp_log2 (v : Std.U32) : Result Std.I32 := do\n  ok 0#i32\n\n\
+             def rmpv_misc.ta.f (v : Std.U32) : Result Std.I32 := do\n  ok 0#i32\n\n\
+             def ta.g (v : Std.U32) : Result Std.I32 := do\n  ok 0#i32\n\n\
+             def stream.hex2dec (c : Std.U8) : Result Std.I32 := do\n  ok 0#i32\n\n\
+             end rmpv_stream\n",
+        );
+        std::fs::write(
+            dir.join("lakefile.toml"),
+            "[[lean_lib]]\nname = \"StreamEquiv\"\nsrcDir = \"stream\"\n",
+        )?;
+        let rust_lean = Path::new("x/StreamRec/RmpvStream.lean");
+        let p = Project::derive(&status, &r, rust_lean, &dir, &dir.join("stream"))?;
+        // `common/` has no crate: its module is in `rmpv_misc` alone.
+        assert_eq!(
+            p.rust("../m/common/common.c", "mp_log2"),
+            "rmpv_stream.rmpv_misc.common.mp_log2"
+        );
+        // The selection's own crate has the module too: it keeps it.
+        assert_eq!(
+            p.rust("../m/ta/ta.h", "ta_oom_p"),
+            "rmpv_stream.ta.ta_oom_p"
+        );
+        // A module in neither crate keeps the selection's.
+        assert_eq!(
+            p.rust("../m/osdep/io.c", "mp_mkostemps"),
+            "rmpv_stream.io.mp_mkostemps"
+        );
         let _ = std::fs::remove_dir_all(dir);
         Ok(())
     }

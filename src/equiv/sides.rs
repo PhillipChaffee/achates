@@ -495,8 +495,16 @@ impl Sides {
         let Reached { c, r, .. } = self.reached(lean_name, &rust);
         if let Some(t) = goal.transport {
             // The other selection's proof, not this one's search.
+            let restated = self
+                .project
+                .counterpart(&self.proofs, lean_name, &rust)
+                .and_then(|p| linked::restated(&t, p));
             let mut s = calls::Summary::of(&goal.name, &goal.text, t, self.unfold(&c, &r), &rust)?;
             s.imports = goal.imports;
+            if let Some((tactic, merged)) = restated {
+                s.restated = Some(tactic);
+                s.merged = merged;
+            }
             return Some(s);
         }
         let tiers = search::tiers();
