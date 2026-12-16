@@ -106,6 +106,17 @@ impl Sides {
         if st.text.contains("Equiv.OrNull ") {
             self.add_module(OR_NULL_MODULE, imports, sources);
         }
+        self.add_imported_modules(imports, sources);
+        if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {
+            self.add_module(views::MODULE, imports, sources);
+            self.add_module(cstr_views::MODULE, imports, sources);
+        }
+    }
+
+    /// The text of the modules of this kind that a script imports, its own
+    /// or a callee's, in the theorem's sources, with the modules they
+    /// build on.
+    fn add_imported_modules(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
         // `NullView` builds on `SlotView` and `Measure`, whose text enters
         // the key with its own.
         if imports.contains(blocks::NULL_MODULE.0) {
@@ -129,10 +140,6 @@ impl Sides {
         }
         if imports.contains(cursor_loop::MODULE.0) {
             self.add_module(cursor_loop::MODULE, imports, sources);
-        }
-        if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {
-            self.add_module(views::MODULE, imports, sources);
-            self.add_module(cstr_views::MODULE, imports, sources);
         }
     }
 
