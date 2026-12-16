@@ -88,7 +88,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def read_icy [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.bstrcmp] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) : M Ptr := do
+def read_icy [Adjacency] [Ext.av_free] [Ext.av_log2] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.bstrcmp] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) : M Ptr := do
   let icy_header_2 ← Mem.alloca 8 8
   let icy_packet_3 ← Mem.alloca 8 8
   let packet_5 ← Mem.alloca 16 8
@@ -142,7 +142,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def control [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.avio_seek_time] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.bstrcmp] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (cmd : I32) (arg : Ptr) : M I32 := do
+def control [Adjacency] [Ext.av_free] [Ext.av_log2] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.avio_seek_time] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.bstrcmp] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (cmd : I32) (arg : Ptr) : M I32 := do
   let mut s_v : Ptr := s
   let mut cmd_v : I32 := cmd
   let mut arg_v : Ptr := arg

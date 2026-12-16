@@ -216,6 +216,10 @@ class Ext.av_dict_set where
 class Ext.av_free where
   call : Ptr → M Unit
 
+/-- C function `av_log2`. -/
+class Ext.av_log2 where
+  call : U32 → M I32
+
 /-- C function `av_opt_get`. -/
 class Ext.av_opt_get where
   call : Ptr → Ptr → I32 → Ptr → M I32
@@ -368,9 +372,9 @@ class Ext.mp_get_lavf_protocols where
 class Ext.mp_get_user_path where
   call : Ptr → Ptr → Ptr → M Ptr
 
-/-- C function `mp_iconv_to_utf8`. -/
-class Ext.mp_iconv_to_utf8 where
-  call : Ptr → Agg → Ptr → I32 → M Agg
+/-- C function `mp_log2`. -/
+class Ext.mp_log2 where
+  call : U32 → M U32
 
 /-- C function `mp_log_new`. -/
 class Ext.mp_log_new where

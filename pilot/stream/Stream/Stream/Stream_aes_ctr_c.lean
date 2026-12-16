@@ -1,7 +1,7 @@
 import Achates
 import Stream.Statics
 import Stream.Externals
-import Stream.Misc.Bstr_c
+import Stream.Misc.Bstr_c.Part2
 import Stream.Misc.Bstr_h
 import Stream.Stream.Stream_c
 import Stream.Stream.Stream_h

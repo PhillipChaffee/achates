@@ -1,6 +1,9 @@
 import Stream.Statics
 import Stream.Externals
+import Stream.Common.Common_c
 import Stream.Misc.Bstr_c
+import Stream.Misc.Bstr_c.Part2
+import Stream.Misc.Bstr_c.Part3
 import Stream.Misc.Bstr_h
 import Stream.Misc.Charset_conv_c
 import Stream.Misc.Ctype_h

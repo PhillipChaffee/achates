@@ -1,6 +1,7 @@
 import Achates
 import Stream.Statics
 import Stream.Externals
+import Stream.Misc.Bstr_c.Part3
 import Stream.Misc.Bstr_h
 
 /-! Emitted by Achates from C; do not edit. -/
@@ -102,6 +103,28 @@ def mp_charset_guess [Ext.bstr_validate_utf8] [Ext.mp_msg] [Ext.strcasecmp] (fue
     Ext.mp_msg.call log_v (5 : I32) Statics.str_332 [(VArg.ptr "const char" res_3)]
     return res_3
     : M Ptr)
+  Mem.popFrame [buf_p]
+  pure result
+
+/-- C function `mp_iconv_to_utf8`, ../.mpv/misc/charset_conv.c:150.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
+-/
+def mp_iconv_to_utf8 [Adjacency] [Ext.av_log2] [Ext.mp_log2] (fuel : Nat) (log : Ptr) (buf : Agg) (cp : Ptr) (flags : I32) : M Agg := do
+  let buf_p ← Mem.alloca 16 8
+  let result : Agg ← (do
+    let mut log_v : Ptr := log
+    Mem.storeAgg buf_p buf 8
+    let mut cp_v : Ptr := cp
+    let mut flags_v : I32 := flags
+    if ((SInt.band flags_v (8 : I32)) != 0) then
+      let t1 : Agg ← Mem.loadAgg buf_p 16 8
+      return t1
+    else
+      let t2 : Agg ← Mem.loadAgg buf_p 16 8
+      let t3 : Agg ← Misc.Bstr_c.bstr_sanitize_utf8_latin1 fuel Ptr.null t2
+      return t3
+    : M Agg)
   Mem.popFrame [buf_p]
   pure result
 

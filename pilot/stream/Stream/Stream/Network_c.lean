@@ -2,6 +2,7 @@ import Achates
 import Stream.Statics
 import Stream.Externals
 import Stream.Misc.Bstr_c
+import Stream.Misc.Bstr_c.Part2
 import Stream.Misc.Bstr_h
 import Stream.Misc.Charset_conv_c
 import Stream.Ta.Ta_h
@@ -259,7 +260,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
+def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
   let headers_p ← Mem.alloca 16 8
   let packet_p ← Mem.alloca 16 8
   let line_2 ← Mem.alloca 16 8
@@ -340,7 +341,7 @@ def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.
         let t42 : Ptr ← Ptr.add s_v 1 152
         let t43 : Ptr ← Mem.load Ptr t42
         let t44 : Agg ← Mem.loadAgg packet_p 16 8
-        let t45 : Agg ← Ext.mp_iconv_to_utf8.call t43 t44 charset_10 (0 : I32)
+        let t45 : Agg ← Misc.Charset_conv_c.mp_iconv_to_utf8 fuel t43 t44 charset_10 (0 : I32)
         Mem.storeAgg conv_11 t45 8
         let t46 : Ptr ← Mem.load Ptr conv_11
         let mut t50 : Bool := false
@@ -371,7 +372,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_icy_get_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
+def mp_icy_get_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
   let mut i_v : Ptr := i
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add i_v 1 4160
@@ -389,10 +390,11 @@ def mp_icy_get_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bs
   return t9
 
 /-- C function `header_to_utf8`, ../.mpv/stream/network.c:221.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def header_to_utf8 [Adjacency] [Ext.bstr_validate_utf8] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (tmp : Ptr) (s : Ptr) (text : Agg) (cp : Ptr) : M Agg := do
+def header_to_utf8 [Adjacency] [Ext.av_log2] [Ext.bstr_validate_utf8] [Ext.mp_log2] [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (tmp : Ptr) (s : Ptr) (text : Agg) (cp : Ptr) : M Agg := do
   let text_p ← Mem.alloca 16 8
   let conv_2 ← Mem.alloca 16 8
   let result : Agg ← (do
@@ -408,7 +410,7 @@ def header_to_utf8 [Adjacency] [Ext.bstr_validate_utf8] [Ext.mp_iconv_to_utf8] [
     let t5 : Ptr ← Ptr.add s_v 1 152
     let t6 : Ptr ← Mem.load Ptr t5
     let t7 : Agg ← Mem.loadAgg text_p 16 8
-    let t8 : Agg ← Ext.mp_iconv_to_utf8.call t6 t7 charset_1 (0 : I32)
+    let t8 : Agg ← Misc.Charset_conv_c.mp_iconv_to_utf8 fuel t6 t7 charset_1 (0 : I32)
     Mem.storeAgg conv_2 t8 8
     let t9 : Ptr ← Mem.load Ptr conv_2
     let t10 : Ptr ← Mem.load Ptr text_p
