@@ -132,6 +132,7 @@
 ../.mpv/misc/ctype.h:12 mp_isdigit: emitted
 ../.mpv/misc/ctype.h:11 mp_islower: emitted
 ../.mpv/misc/ctype.h:10 mp_isupper: emitted
+../.mpv/misc/bstr.c:105 bstr_find: emitted
 ../.mpv/misc/bstr.c:158 bstr_splice: emitted
 ../.mpv/misc/bstr.c:213 bstr_strip_linebreaks: emitted
 ../.mpv/misc/bstr.c:256 bstr_parse_utf8_code_length: emitted
@@ -154,7 +155,7 @@
 
 Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/common/common.c
-    12 / 12   ../.mpv/misc/bstr.c
+    13 / 13   ../.mpv/misc/bstr.c
      4 / 4    ../.mpv/misc/charset_conv.c
      2 / 2    ../.mpv/misc/path_utils.c
      4 / 4    ../.mpv/stream/cookies.c
@@ -174,7 +175,7 @@ Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/stream/stream_mpv.c
      1 / 1    ../.mpv/stream/stream_null.c
      6 / 6    ../.mpv/stream/stream_slice.c
-   127 / 128  total
+   128 / 129  total
 
 Header functions, emitted of total, per file:
     15 / 15   ../.mpv/misc/bstr.h
@@ -184,7 +185,7 @@ Header functions, emitted of total, per file:
      2 / 2    /usr/include/x86_64-linux-gnu/libavutil/bswap.h
     25 / 25   total
 
-Emitted without taking any selection function as a parameter: 106
+Emitted without taking any selection function as a parameter: 107
 
 Reasons a function was not emitted, by number of functions:
      1  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
@@ -192,7 +193,7 @@ Reasons a function was not emitted, by number of functions:
 Assumptions, by number of emitted functions that rest on them:
     77  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
     72  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
-    33  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
+    41  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
      2  signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero
      1  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
 
@@ -204,11 +205,11 @@ Modelled functions, by number of emitted functions that depend on them:
     43  ta_alloc_size
     42  abort
     40  memcpy
+    38  memcmp
     26  ta_xrealloc_size
     26  ta_xstrdup
     23  ta_get_size
     23  ta_zalloc_size
-    16  memcmp
     16  strncmp
     16  ta_xstrndup
     13  memmove
@@ -227,7 +228,6 @@ Functions taken as parameters, by number of emitted functions that depend on the
     50  mp_msg
     36  mp_round_next_power_of_2
     33  mp_cancel_test
-    28  bstr_find
     26  Stream.Stream_aes_ctr_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
     26  Stream.Stream_bstr_c.bs_fill_buffer (in the selection: not emitted, or in a call cycle across files)
     26  Stream.Stream_cb_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)

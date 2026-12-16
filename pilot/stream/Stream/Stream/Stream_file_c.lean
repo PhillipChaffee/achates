@@ -185,9 +185,10 @@ def s_close [Ext.close] (fuel : Nat) (s : Ptr) : M Unit := do
 
 /-- C function `mp_file_url_to_filename`, ../.mpv/stream/stream_file.c:175.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_file_url_to_filename [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstrcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (url : Agg) : M Ptr := do
+def mp_file_url_to_filename [Ext.bstr_split_tok] [Ext.bstrcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (url : Agg) : M Ptr := do
   let url_p ← Mem.alloca 16 8
   let proto_1 ← Mem.alloca 16 8
   let result : Ptr ← (do
@@ -211,9 +212,10 @@ def mp_file_url_to_filename [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstrcasecm
 
 /-- C function `mp_file_get_path`, ../.mpv/stream/stream_file.c:192.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_file_get_path [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstrcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (url : Agg) : M Ptr := do
+def mp_file_get_path [Ext.bstr_split_tok] [Ext.bstrcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (url : Agg) : M Ptr := do
   let url_p ← Mem.alloca 16 8
   let cl2 ← Mem.alloca 16 8
   let result : Ptr ← (do
@@ -274,7 +276,7 @@ Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of
 Assumes external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstrcasecmp] [Ext.fcntl] [Ext.fstat] [Ext.fstatfs] [Ext.lseek] [Ext.mp_cancel_new] [Ext.mp_cancel_set_parent] [Ext.mp_msg] [Ext.mp_strerror_buf] [Ext.«open»] [Ext.strstr] [Ext.strtol] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
+def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstr_split_tok] [Ext.bstrcasecmp] [Ext.fcntl] [Ext.fstat] [Ext.fstatfs] [Ext.lseek] [Ext.mp_cancel_new] [Ext.mp_cancel_set_parent] [Ext.mp_msg] [Ext.mp_strerror_buf] [Ext.«open»] [Ext.strstr] [Ext.strtol] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
   let v_end_10 ← Mem.alloca 8 8
   let st_12 ← Mem.alloca 144 8
   let cl4 ← Mem.alloca 24 8

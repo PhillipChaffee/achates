@@ -1,7 +1,7 @@
 import Achates
 import Stream.Statics
 import Stream.Externals
-import Stream.Misc.Bstr_h
+import Stream.Misc.Bstr_h.Part2
 import Stream.Misc.Ctype_h
 
 /-! Emitted by Achates from C; do not edit. -/
@@ -15,8 +15,9 @@ open Achates
 namespace Stream.Misc.Path_utils_c
 
 /-- C function `mp_is_url`, ../.mpv/misc/path_utils.c:289.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/
-def mp_is_url [Ext.bstr_find] (fuel : Nat) (path : Agg) : M Bool := do
+def mp_is_url (fuel : Nat) (path : Agg) : M Bool := do
   let path_p ← Mem.alloca 16 8
   let result : Bool ← (do
     Mem.storeAgg path_p path 8
@@ -52,8 +53,9 @@ def mp_is_url [Ext.bstr_find] (fuel : Nat) (path : Agg) : M Bool := do
   pure result
 
 /-- C function `mp_split_proto`, ../.mpv/misc/path_utils.c:309.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/
-def mp_split_proto [Ext.bstr_find] [Ext.bstr_split_tok] (fuel : Nat) (path : Agg) (out_url : Ptr) : M Agg := do
+def mp_split_proto [Ext.bstr_split_tok] (fuel : Nat) (path : Agg) (out_url : Ptr) : M Agg := do
   let path_p ← Mem.alloca 16 8
   let r_1 ← Mem.alloca 16 8
   let cl3 ← Mem.alloca 16 8

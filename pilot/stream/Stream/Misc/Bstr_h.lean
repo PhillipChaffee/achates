@@ -263,21 +263,6 @@ def bstrdup (fuel : Nat) (talloc_ctx : Ptr) (str : Agg) : M Agg := do
   Mem.popFrame [str_p, r_1]
   pure result
 
-/-- C function `bstr_find0`, ../.mpv/misc/bstr.h:285.
--/
-def bstr_find0 [Ext.bstr_find] (fuel : Nat) (haystack : Agg) (needle : Ptr) : M I32 := do
-  let haystack_p ← Mem.alloca 16 8
-  let result : I32 ← (do
-    Mem.storeAgg haystack_p haystack 8
-    let mut needle_v : Ptr := needle
-    let t1 : Agg ← Mem.loadAgg haystack_p 16 8
-    let t2 : Agg ← Misc.Bstr_h.bstr0 fuel needle_v
-    let t3 : I32 ← Ext.bstr_find.call t1 t2
-    return t3
-    : M I32)
-  Mem.popFrame [haystack_p]
-  pure result
-
 /-- C function `bstr_endswith`, ../.mpv/misc/bstr.h:250.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/

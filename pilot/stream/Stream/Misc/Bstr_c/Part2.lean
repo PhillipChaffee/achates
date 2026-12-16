@@ -15,6 +15,37 @@ open Achates
 
 namespace Stream.Misc.Bstr_c
 
+/-- C function `bstr_find`, ../.mpv/misc/bstr.c:105.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
+-/
+def bstr_find (fuel : Nat) (haystack : Agg) (needle : Agg) : M I32 := do
+  let haystack_p ← Mem.alloca 16 8
+  let needle_p ← Mem.alloca 16 8
+  let result : I32 ← (do
+    Mem.storeAgg haystack_p haystack 8
+    Mem.storeAgg needle_p needle 8
+    let mut i_1 : I32 := (0 : I32)
+    for _ in Fuel.mk fuel do
+      let t1 : Ptr ← Ptr.add haystack_p 1 8
+      let t2 : U64 ← Mem.load U64 t1
+      if !(decide ((SInt.toU 64 i_1) < t2)) then break
+      for _ in Once.mk do
+        let t3 : Agg ← Mem.loadAgg haystack_p 16 8
+        let t4 : Ptr ← Ptr.add haystack_p 1 8
+        let t5 : U64 ← Mem.load U64 t4
+        let t6 : Agg ← Misc.Bstr_c.bstr_splice fuel t3 i_1 (UInt.toS 32 t5)
+        let t7 : Agg ← Mem.loadAgg needle_p 16 8
+        let t8 : Bool ← Misc.Bstr_h.bstr_startswith fuel t6 t7
+        if t8 then
+          return i_1
+      let t9 : I32 := i_1
+      let t10 : I32 ← SInt.add t9 1
+      i_1 := t10
+    return (SInt.ofInt 32 (-1))
+    : M I32)
+  Mem.popFrame [haystack_p, needle_p]
+  pure result
+
 /-- C function `bstr_strip_linebreaks`, ../.mpv/misc/bstr.c:213.
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 -/

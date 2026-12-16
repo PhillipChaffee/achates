@@ -268,10 +268,6 @@ class Ext.bstr_case_startswith where
 class Ext.bstr_eatstart where
   call : Ptr → Agg → M Bool
 
-/-- C function `bstr_find`. -/
-class Ext.bstr_find where
-  call : Agg → Agg → M I32
-
 /-- C function `bstr_split_tok`. -/
 class Ext.bstr_split_tok where
   call : Agg → Ptr → Ptr → Ptr → M Bool

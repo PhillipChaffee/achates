@@ -81,7 +81,6 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -93,6 +92,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "memmove",
       "memset",
@@ -160,7 +160,6 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -173,6 +172,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "memmove",
       "memset",
@@ -321,7 +321,6 @@
     ],
     "externals": [
       "av_log2",
-      "bstr_find",
       "bstr_split_tok",
       "bstr_splitchar",
       "bstr_validate_utf8",
@@ -361,7 +360,6 @@
     ],
     "externals": [
       "av_log2",
-      "bstr_find",
       "bstr_split_tok",
       "bstr_splitchar",
       "bstr_validate_utf8",
@@ -663,10 +661,10 @@
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
     ],
     "externals": [
-      "bstr_find",
       "strncasecmp"
     ],
     "models": [
+      "memcmp",
       "strlen",
       "strncmp"
     ],
@@ -761,7 +759,6 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
@@ -772,6 +769,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "strlen",
       "strncmp",
@@ -818,7 +816,6 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -830,6 +827,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "strlen",
       "strncmp",
@@ -876,7 +874,6 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -888,6 +885,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "strlen",
       "strncmp",
@@ -934,7 +932,6 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -946,6 +943,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "strlen",
       "strncmp",
@@ -1647,7 +1645,6 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -1659,6 +1656,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "memset",
       "strlen",
@@ -1723,7 +1721,6 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -1735,6 +1732,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "memset",
       "strlen",
@@ -2101,7 +2099,6 @@
       "Stream.Stream_slice_c.s_close",
       "av_aes_alloc",
       "av_aes_init",
-      "bstr_find",
       "bstr_split_tok",
       "mp_cancel_test",
       "mp_get_config_group",
@@ -2114,6 +2111,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "strlen",
       "strncmp",
@@ -2231,10 +2229,10 @@
     "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstr_find",
       "bstr_split_tok",
       "mp_cancel_new",
       "mp_cancel_set_cb",
@@ -2244,6 +2242,7 @@
     ],
     "models": [
       "abort",
+      "memcmp",
       "strlen",
       "ta_alloc_size",
       "ta_dbg_set_loc",
@@ -2468,7 +2467,6 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -2480,6 +2478,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "strlen",
       "strncmp",
@@ -2594,14 +2593,15 @@
     "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstr_find",
       "bstr_split_tok",
       "bstrcasecmp"
     ],
     "models": [
+      "memcmp",
       "strlen",
       "ta_xstrdup",
       "ta_xstrndup"
@@ -2618,14 +2618,15 @@
     "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstr_find",
       "bstr_split_tok",
       "bstrcasecmp"
     ],
     "models": [
+      "memcmp",
       "strlen",
       "ta_xstrdup",
       "ta_xstrndup"
@@ -2663,7 +2664,6 @@
     ],
     "externals": [
       "__errno_location",
-      "bstr_find",
       "bstr_split_tok",
       "bstrcasecmp",
       "fcntl",
@@ -2786,7 +2786,6 @@
       "av_opt_get",
       "av_opt_set",
       "avio_seek_time",
-      "bstr_find",
       "bstr_split_tok",
       "bstr_splitchar",
       "bstr_validate_utf8",
@@ -2883,7 +2882,6 @@
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
       "av_dict_set",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_get_user_path",
@@ -2900,6 +2898,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "memmove",
       "memset",
@@ -2986,15 +2985,16 @@
     "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstr_find",
       "bstr_split_tok",
       "bstrcmp"
     ],
     "models": [
       "abort",
+      "memcmp",
       "strchr",
       "strlen",
       "ta_alloc_size",
@@ -3060,7 +3060,6 @@
       "av_opt_get",
       "avio_open2",
       "bstr_eatstart",
-      "bstr_find",
       "bstr_split_tok",
       "bstrcmp",
       "mp_avdict_print_unset",
@@ -3081,6 +3080,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "memmove",
       "memset",
@@ -3118,7 +3118,6 @@
       "av_log2",
       "av_opt_get",
       "av_opt_set",
-      "bstr_find",
       "bstr_split_tok",
       "bstr_splitchar",
       "bstr_validate_utf8",
@@ -3255,7 +3254,6 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -3267,6 +3265,7 @@
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "strlen",
       "strncmp",
@@ -3479,7 +3478,6 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstr_find",
       "bstr_split_tok",
       "m_option_parse",
       "mp_msg"
@@ -3550,7 +3548,6 @@
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
       "Stream.Stream_slice_c.seek",
-      "bstr_find",
       "bstr_split_tok",
       "m_option_parse",
       "mp_cancel_test",
@@ -3676,11 +3673,12 @@
     "lean": "Stream.Misc.Path_utils_c.mp_is_url",
     "status": "emitted",
     "reasons": [],
-    "assumptions": [],
-    "externals": [
-      "bstr_find"
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
     ],
+    "externals": [],
     "models": [
+      "memcmp",
       "strlen"
     ],
     "adjacency": false
@@ -3693,12 +3691,14 @@
     "lean": "Stream.Misc.Path_utils_c.mp_split_proto",
     "status": "emitted",
     "reasons": [],
-    "assumptions": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
     "externals": [
-      "bstr_find",
       "bstr_split_tok"
     ],
     "models": [
+      "memcmp",
       "strlen"
     ],
     "adjacency": false
@@ -3711,11 +3711,12 @@
     "lean": "Stream.Misc.Bstr_h.bstr_find0",
     "status": "emitted",
     "reasons": [],
-    "assumptions": [],
-    "externals": [
-      "bstr_find"
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
     ],
+    "externals": [],
     "models": [
+      "memcmp",
       "strlen"
     ],
     "adjacency": false
@@ -3783,6 +3784,23 @@
     "assumptions": [],
     "externals": [],
     "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "bstr_find",
+    "line": 105,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.bstr_find",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [],
+    "models": [
+      "memcmp"
+    ],
     "adjacency": false
   },
   {

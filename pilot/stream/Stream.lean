@@ -5,6 +5,7 @@ import Stream.Misc.Bstr_c
 import Stream.Misc.Bstr_c.Part2
 import Stream.Misc.Bstr_c.Part3
 import Stream.Misc.Bstr_h
+import Stream.Misc.Bstr_h.Part2
 import Stream.Misc.Charset_conv_c
 import Stream.Misc.Ctype_h
 import Stream.Misc.Path_utils_c

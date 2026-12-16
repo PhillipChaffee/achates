@@ -260,7 +260,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
+def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
   let headers_p ← Mem.alloca 16 8
   let packet_p ← Mem.alloca 16 8
   let line_2 ← Mem.alloca 16 8
@@ -305,7 +305,7 @@ def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_find] [Ext.bstr_sp
     Mem.storeAgg head_5 t18 8
     let t19 : Agg ← Mem.loadAgg packet_p 16 8
     let t20 : Agg ← Mem.loadAgg head_5 16 8
-    let t21 : I32 ← Ext.bstr_find.call t19 t20
+    let t21 : I32 ← Misc.Bstr_c.bstr_find fuel t19 t20
     let mut i_6 : I32 := t21
     if (decide (i_6 ≥ (0 : I32))) then
       let t22 : Agg ← Mem.loadAgg packet_p 16 8
@@ -315,7 +315,7 @@ def mp_parse_icy_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_find] [Ext.bstr_sp
       Mem.storeAgg packet_p t25 8
       let t26 : Agg ← Mem.loadAgg packet_p 16 8
       let t27 : Agg ← Misc.Bstr_h.bstr0 fuel Statics.str_148
-      let t28 : I32 ← Ext.bstr_find.call t26 t27
+      let t28 : I32 ← Misc.Bstr_c.bstr_find fuel t26 t27
       let mut v_end_7 : I32 := t28
       if (decide (v_end_7 ≥ (0 : I32))) then
         let t29 : Agg ← Mem.loadAgg packet_p 16 8
@@ -372,7 +372,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_icy_get_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
+def mp_icy_get_metadata [Adjacency] [Ext.av_log2] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
   let mut i_v : Ptr := i
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add i_v 1 4160

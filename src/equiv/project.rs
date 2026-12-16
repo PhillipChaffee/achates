@@ -61,6 +61,9 @@ pub(crate) struct Project {
     /// The crates the Aeneas file holds under their own names inside
     /// `r_root` (`rmpv_misc` in the file of `rmpv_stream`).
     inner_crates: BTreeSet<String>,
+    /// The modules of the Aeneas file: `<module>` for the selection's own
+    /// crate, `<crate>.<module>` for a crate it holds.
+    modules: BTreeSet<String>,
     pub(crate) lake_dir: PathBuf,
     /// Where the outputs go: `tiers.json`, `results.json`, `open/`,
     /// `attempts/` and the library of the proofs.
@@ -121,6 +124,18 @@ impl Project {
             .filter(|c| c.starts_with("rmpv_"))
             .map(str::to_owned)
             .collect();
+        let modules = r_defs
+            .keys()
+            .filter_map(|k| {
+                let rest = k.strip_prefix(&format!("{r_root}."))?;
+                let (head, tail) = rest.split_once('.')?;
+                if head.starts_with("rmpv_") {
+                    Some(format!("{head}.{}", tail.split_once('.')?.0))
+                } else {
+                    Some(head.to_owned())
+                }
+            })
+            .collect();
         let r_lib = rust_lean
             .parent()
             .and_then(Path::file_name)
@@ -135,6 +150,7 @@ impl Project {
             r_root,
             r_lib,
             inner_crates,
+            modules,
             lake_dir: lake_dir.to_owned(),
             out: out.to_owned(),
             first,
@@ -281,14 +297,27 @@ impl Project {
     }
 
     /// The namespace of the crate that ports the directory of `file`; the
-    /// selection's own where the Aeneas file has no other for it.
+    /// selection's own where the Aeneas file has no other for it. A
+    /// directory with no crate of its own is ported where the file's
+    /// module is: in the one crate the Aeneas file holds that has it, if
+    /// the selection's own has not (`rmpv_misc` ports `common/common.c`'s
+    /// functions, which `rmpv_stream` calls).
     fn crate_of(&self, file: &str) -> String {
         let dir = file.rsplit('/').nth(1).unwrap_or("");
         let inner = format!("rmpv_{}", dir.replace('-', "_"));
         if self.inner_crates.contains(&inner) {
-            format!("{}.{inner}", self.r_root)
-        } else {
-            self.r_root.clone()
+            return format!("{}.{inner}", self.r_root);
+        }
+        let module = stem(file);
+        let mut holders = self
+            .inner_crates
+            .iter()
+            .filter(|c| self.modules.contains(&format!("{c}.{module}")));
+        match (holders.next(), holders.next()) {
+            (Some(c), None) if !self.modules.contains(&module) => {
+                format!("{}.{c}", self.r_root)
+            }
+            _ => self.r_root.clone(),
         }
     }
 
@@ -558,6 +587,7 @@ mod tests {
         let r = defs(
             "namespace rmpv_stream\n\n\
              def rmpv_misc.bstr.bstr0 (s : Slice Std.U8) : Result Std.U8 := do\n  ok 0#u8\n\n\
+             def rmpv_misc.common.mp_log2 (v : Std.U32) : Result Std.I32 := do\n  ok 0#i32\n\n\
              def stream.hex2dec (c : Std.U8) : Result Std.I32 := do\n  ok 0#i32\n\n\
              end rmpv_stream\n",
         );
@@ -578,6 +608,16 @@ mod tests {
         assert_eq!(
             p.rust("../m/misc/bstr.h", "bstr0"),
             "rmpv_stream.rmpv_misc.bstr.bstr0"
+        );
+        // `common/` has no crate: its module is in `rmpv_misc` alone.
+        assert_eq!(
+            p.rust("../m/common/common.c", "mp_log2"),
+            "rmpv_stream.rmpv_misc.common.mp_log2"
+        );
+        // A module in neither crate keeps the selection's.
+        assert_eq!(
+            p.rust("../m/ta/ta.h", "ta_oom_p"),
+            "rmpv_stream.ta.ta_oom_p"
         );
         assert_eq!(p.misc_crate(), "rmpv_stream.rmpv_misc");
         assert_eq!(p.statics_init(), "Stream.Statics.init");
