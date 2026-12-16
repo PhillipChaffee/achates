@@ -272,13 +272,17 @@ fn replace_word(s: &str, p: &str, by: &str) -> String {
 }
 
 /// Whether `script` states a callee's theorem with a view of the kinds
-/// the module's steps take: it then imports it.
+/// the module's steps take, or a callee function's theorem that assumes
+/// the static objects (not a static object's fact, which the script
+/// states at its own memory): it then imports it.
 pub(crate) fn uses(script: &str) -> bool {
     script.contains("Equiv.SlotView m' ")
         || script.contains(&format!("{PAIR_VIEW} ∧ Equiv.SameBlock"))
-        || script
-            .lines()
-            .any(|l| l.trim_start().starts_with("have h_") && l.contains(STATICS))
+        || script.lines().any(|l| {
+            l.trim_start().starts_with("have h_")
+                && l.contains(STATICS)
+                && l.contains(" : Equiv.Equal ")
+        })
 }
 
 /// The module, where `script` [`uses`] it, and the module of a result that
@@ -470,9 +474,13 @@ mod tests {
             &mut imports,
         );
         assert!(imports.contains(MODULE.0));
-        // A callee that assumes the static objects, not the caller.
+        // A callee that assumes the static objects, not the caller, nor a
+        // static object's fact.
         assert!(uses(
-            "have h_f (m : M) (h_statics : Equiv.StaticsReady I m) : P := by"
+            "have h_f (m : M) (h_statics : Equiv.StaticsReady I m) : Equiv.Equal P C m R := by"
+        ));
+        assert!(!uses(
+            "have h_g (m : M) (h_statics : Equiv.StaticsReady I m) : Equiv.StrTable m G 3 r := by"
         ));
         assert!(!uses(
             "static_strings [S, r]\nh_statics : Equiv.StaticsReady I m"
