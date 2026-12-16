@@ -60,6 +60,7 @@ import Equiv.Proved.mp_basename_bstr
 import Equiv.Proved.mp_basename
 import Equiv.Proved.mp_path_strip_trailing_separator
 import Equiv.Proved.split_ext
+import Equiv.Proved.mp_get_ext
 import Equiv.Proved.mp_path_is_absolute
 import Equiv.Proved.mp_is_url
 import Equiv.Proved.bstr_find0

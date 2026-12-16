@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 69 of 84 generated theorems proved, three of them at the
+State: `misc/` 70 of 84 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -20,21 +20,25 @@ copy back ("Status after the loops round"), `bstr_xappend`, a
 `struct bstr` whose talloc buffer grows ("Status after the appends
 round"), `split_ext`, which measures a view from the start of its
 argument, with `bstr_split_tok`, which stores into two `bstr`s through
-pointers ("Status after the splits round"), and `node_map_get` and
+pointers ("Status after the splits round"), `node_map_get` and
 `node_map_bget`, lookups in a tree's keyed list that give a node or
-NULL against the port's `Option` ("Status now"). Each open one has its
+NULL against the port's `Option` ("Status after the results that are
+NULL or related round"), and `mp_get_ext`, which takes `split_ext`'s
+theorem as a step at NULL ("Status now"). Each open one has its
 blocker in the report: in the tables "Open, and why" of "Status now",
-"Status after the read and seek round", "Status after the splits
-round", "Status after the appends round",
-"Status after the loops round", "Status after the C strings round",
-"Status after the views round", "Status after the tables round",
-"Status after the trees round", "Status after the pointers round" and
-"Status after the chain round", for the 7 the bstr-pointer round added,
+"Status after the results that are NULL or related round", "Status
+after the read and seek round", "Status after the splits round",
+"Status after the appends round", "Status after the loops round",
+"Status after the C strings round", "Status after the views round",
+"Status after the tables round", "Status after the trees round",
+"Status after the pointers round" and "Status after the chain round",
+for the 7 the bstr-pointer round added,
 in the text of the last, and for the 3 left with a talloc buffer that
 grows, in "Status after the appends round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 38 of 72, among them
+`equiv/stream/`) 39 of 72, among them `bstr_getline`, which takes
+`misc/`'s theorem of `bstr_splitchar` as a step ("Status now"),
 `mp_icy_new`, a struct allocated under a parent and returned by value,
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
 and the `get_size` of the two backends that wrap another stream
@@ -123,8 +127,14 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   tried first; the tiers are the fallback.
 - A `do` block that assigns under `if` doubles the paths each time. Tier 2m
   merges them; it is predicted at 4 or more such merges (`MERGES`).
-- Bump `SEARCH_VERSION` in `src/equiv/cache.rs` when a script changes, or
-  the cache hides the change.
+- A theorem's cache key holds its statement, its script, its imports and
+  the text of the modules added for it, so a change to any of them
+  makes the search try it again. Bump `SEARCH_VERSION` in
+  `src/equiv/cache.rs` only for a change of the search that those do
+  not show (a tactic's library file that every attempt imports is in the
+  global key already). To see which theorems a change will search
+  again, compute each key (`cache::key`, after `Sides::load` as the
+  pilot tests do) and compare it with the committed `tiers.json`.
 - A tactic declared with `macro` or `syntax` takes more alternatives with
   `macro_rules` in a later file (`leaf_any`, `bstr_arg` in
   `Equiv/CallSteps.lean`). Lean tries the newest first and goes on to the
@@ -405,6 +415,29 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `"Icy-MetaInt"`. The linker refuses a definition of another selection
   that reads that selection's static objects (`foreign_statics`,
   `src/equiv/links.rs`).
+- `call_step` takes no callee with a loop. Its `equal_any_fuel (by
+  intros; rfl)` needs the callee's C side to be the same at every fuel,
+  and the `rfl` unfolds the callee's loops until the try passes 3 GB
+  (`mp_strip_ext` at `split_ext`, 303 s), where it should fail. `ev_run`
+  takes such a call, but only the first one, and only where a fact fits
+  each argument. So `blocks::at_calls` offers no step where a call passes
+  a local of the caller for a `bstr` the callee may write. A check for a
+  loop in `call_step` (`Equiv.Loop.hasLoop`, as `ev_call` has) would make
+  it fail at once. `Equiv/LoopTactic.lean` is in every key, so make that
+  change in a round that searches everything again anyway.
+- In a scratch file, `refine' .. ?hk ..` can fill the hole with a case
+  of the same name that an earlier tactic made (`hk.isFalse` from a
+  split): give a scratch hole a name no tactic uses (`?zhk`).
+- A theorem of another selection, stated again over this selection's
+  copy of the Rust function, is proved by `rw [show @<ours> = @<theirs>
+  by with_unfolding_all rfl]` and the other selection's script. That
+  script names its hoisted callee theorems `@<name>.callee_<f>`, which
+  are in the other selection's namespace: `transported_tactic`
+  (`src/equiv/sides/linked.rs`) writes them in full.
+- The port's `&s[..0]` before a call (`core.slice.index.Slice.index ..
+  { «end» := 0#usize }`) is a step of its own, and `ev_call` needs the
+  call to be the port's next step: `ev_run`'s rule in
+  `Equiv/NullView.lean` takes it first (`index_to_zero`).
 
 ## Open
 
@@ -417,24 +450,39 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   stores under the fuel bound (`ev_run_store`), the facts and tests of
   a measured view, the port's casts of an `int` position, and two
   `bstr`s stored through pointers (report, "Status after the splits
-  round"). Next, in the order it pays:
-  - First, for the three callers below: a callee's theorem that reads
-    a static object is not offered as a step (`summary` in
-    `src/equiv/sides.rs` takes only theorems that need no more than
-    their arguments). `split_ext` reads the `"."` it passes `bstrspn`,
-    and `mp_is_url` reads `"://"`. The step needs `StaticsReady` of the
-    caller's memory at the call, kept through its pushes and stores.
-    And a callee's short hypothesis (`h_path_short`, `h_str_short`)
-    must become the caller's: `src/equiv/short.rs` reads only the
-    function's own code.
-  - `mp_split_proto`: then `bstr_split_tok` as a step, through a call
-    step for a callee whose `BstrSlot` arguments point to the caller's
-    locals (`&r`; `&(bstr){0}` only where `out_url` is NULL, which the
-    statement leaves out), with the static `"://"` as `tok`.
-  - `mp_get_ext`, `mp_strip_ext`: a second statement of `split_ext`,
-    for a `root` that is NULL or holds `(bstr){0}` against an empty
-    slice, then the same kind of call step, and `mp_strip_ext`'s leaf
-    `root.len ? root : path`.
+  round"). The callers round (report, "Status now") made a callee
+  that reads the static objects a step (`StaticsReady.frame`), gave a
+  callee's 2^31 bound to its caller (`src/equiv/carry.rs`), stated a
+  callee given NULL for the `bstr` it may write (`blocks::at_null`,
+  `Equiv/NullView.lean`) and where a callee's views lie (`SameBlock`,
+  `SlotView`: `src/equiv/blocks.rs`, `Equiv/SlotView.lean`), and took a
+  `misc/` callee's theorem into `stream/` (`src/equiv/sides/linked.rs`).
+  `mp_get_ext` and `stream/`'s `bstr_getline` are proved. Next, in the
+  order it pays:
+  - A call step at a local of the caller, for both below:
+    `BstrSlot` of a new stack block (`Loop.unchanged_access` gives its
+    `AccessOk` through the `Unchanged` since the push), `OtherView` of
+    it against a view in the memory before the push, and `OtherBlock`
+    of a written slot against a static object, whose block
+    `Statics.init` makes read-only (`eff_run` shows the block). Then
+    drop the refusal in `blocks::at_calls`.
+  - `mp_strip_ext`: a third statement of `split_ext`, for a `root` whose
+    16 bytes hold `(bstr){0}` against the port's empty `&path[..0]`:
+    after the call they hold a view into `path`'s block, or still
+    `(bstr){0}` with the port's root that empty slice. Then that call
+    step, and the leaf `root.len ? root : path`. `split_ext` is its only
+    callee with a loop, so `ev_run` takes the call.
+  - `mp_split_proto`: it calls two functions with a loop (`mp_is_url`,
+    then `bstr_split_tok`), and `ev_run` fixes the fuel bound at the
+    first. One way to keep the bound open across a call: the C side's
+    runs are monotone in the fuel, so that a run that returns at one
+    fuel returns the same at every larger one. A tactic could prove
+    that of each emitted function from its term (binds, branches,
+    `forIn` over `Fuel.mk`, and each callee by its own), as `hasLoop`
+    reads the term. With it, a variant of `ev_bind_fuel` takes the
+    callee's result at its own bound for every larger fuel. Then the call step above at `&r` and
+    `out_url`, with the static `"://"` as `tok`, and the leaf for the
+    `(bstr){0}` of a path that is no URL.
   - `bstr_split`: its statement has a slot, so only callee steps and
     the slot loop template are tried. It needs a template for its own
     counting loop (`bstrspn`'s, `loop_rule`) followed by the steps
@@ -520,8 +568,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     v[4]`) and struct-tier steps for `Array.index_usize` and
     `Array.update`. It has no loop.
   - A pointer or NULL against an `Option` (`Equiv/OrNull.lean`; report,
-    "Status now"). `node_map_get` and `node_map_bget` are proved, by the
-    template of a lookup in a tree's keyed list (`src/equiv/tree_get.rs`).
+    "Status after the results that are NULL or related round").
+    `node_map_get` and `node_map_bget` are proved, by the template of a
+    lookup in a tree's keyed list (`src/equiv/tree_get.rs`).
     What is left:
     - `match_proto`: `mp_is_url`, as `misc/` emits it, reads misc's
       `"://"` at block 142, which holds another string in `stream/`'s
