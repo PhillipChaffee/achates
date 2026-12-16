@@ -513,13 +513,17 @@ macro "ta_room" : tactic => do
     omega))
 
 /-- `TaApart` of a `bstr` on a string literal (`PtrBlock` of a hypothesis
-of the context) and the chain's buffer. -/
+of the context) and the chain's buffer. The literal's block is followed
+through the static initialiser in a context of its own: in a caller's
+whole context, `eff_run`'s hundreds of steps took more than 3 GB, and
+alone they take seconds. -/
 macro "ta_apart" : tactic => do
   let hc := Lean.mkIdent `h_chain
   `(tactic| (
     refine Equiv.taApart_static (by assumption) (Equiv.TaChain.statics $hc)
       (Equiv.TaChain.bstr $hc) ?_
     intro m0 h0
+    clear * - h0
     exact ⟨_, _, _, _, _, Equiv.Eff.init (by eff_run) h0⟩))
 
 open Lean Elab Tactic Meta in
@@ -829,7 +833,7 @@ macro_rules
     let z := Lean.mkIdent `z
     let m := Lean.mkIdent `m
     `(tactic| (
-      refine Equiv.agree_rust_eq $hz ?_
+      refine Equiv.agree_rust_eq ($hz).symm ?_
       loop_apply (rf := $rf)
         (inv := fun c M s => c = $cst s ∧ (∃ q', Equiv.TaChain $init $m M $p $q q' s.1.val) ∧
           $rf s = .ok $z)
