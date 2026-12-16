@@ -22,7 +22,145 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 69 of 84 proved
+## Status now: 70 of 84 proved
+
+This round, callers, lets more callers take their callees' theorems as
+steps. `misc/` is at 70 of 84 (69 of 84 after the results that are
+NULL or related round): `mp_get_ext` is proved at the loop tier.
+`stream/` is at 39 of 72 (38 of 72 before): `bstr_getline` is proved at
+the loop tier, with the theorem of `misc/`'s `bstr_splitchar` as its
+step. The port is unchanged, and no contract is added. Three statements
+have a new hypothesis (below).
+
+**A callee that reads the static objects** (`Sides::summary`,
+`src/equiv/sides.rs`). A callee's theorem that assumes `StaticsReady` is
+now a step of a caller that assumes it too. At the call, the caller's
+memory has its locals on top of the memory it started with.
+`StaticsReady.frame` (`equiv/Equiv/SlotView.lean`) carries the fact
+there: it holds in every memory that has each block of the memory at
+the start as it was, and the caller's pushes and its stores into its
+own locals leave those blocks so. A rule of `contract_arg` applies it
+at the call. `split_ext` reads the `"."` it passes `bstrspn`, and
+`mp_is_url` reads `"://"`.
+
+**A callee's bound, given to its caller** (`src/equiv/carry.rs`).
+`split_ext` and `bstr_split_tok` hold for a `struct bstr` argument
+shorter than 2^31 bytes (`src/equiv/short.rs` says why). A caller that
+passes its own `struct bstr` parameter to such a callee, itself or a
+load of the local copy it makes, now has the same bound on that
+parameter. That is the new hypothesis, `h_path_short : s_path.length <
+2 ^ 31`, in `mp_get_ext`, `mp_strip_ext` and `mp_split_proto`. In words:
+`path` is shorter than 2^31 bytes, as the theorem of `split_ext` (in
+`mp_split_proto`, `bstr_split_tok`), which it is passed to, needs. It is
+a hypothesis about the argument, not a contract, so no program checks
+it. Without it `mp_strip_ext` would be false: for a path of 2^31 + 5
+bytes, `docs/research/views-check` shows C's `split_ext` give `*root` a
+length of 1 where the port's root has 2147483644 bytes, and both sides
+of `mp_strip_ext` return that root (read from the two sources, and not
+run as compiled C).
+
+**Where a callee's views lie** (`src/equiv/blocks.rs`,
+`equiv/Equiv/SlotView.lean`). A caller that pops its locals after a call
+must know that the callee's views are not in them. A callee's theorem,
+stated again as a step, now says where its views lie: `Equiv.SameBlock
+[str] r` (the result points into the block that `str` points into),
+and, for a `bstr` it writes into 16 bytes it was given, `Equiv.SlotView
+m' rest [str]` (the 16 bytes hold a view into that block). The callee's
+own script proves the theorem stated again, so the main statements do
+not change. The caller's leaves pop its
+locals (`view_pop_leaf`, `view_store_leaf`), and the views survive by
+`IsBstr.keep` and `BstrIn.keep`.
+
+**A callee given NULL for the `bstr` it may write** (`blocks::at_null`,
+`equiv/Equiv/NullView.lean`). `mp_get_ext` is `return split_ext(path,
+NULL);`, and `split_ext` writes `*root` only where `root` is not NULL.
+Where every call passes NULL, the step is `split_ext`'s theorem without
+`root`: its binders and facts go, the memory is `Unchanged`, and the
+proof is `split_ext`'s script without the step that takes `root`'s fact
+apart. Its result may be `(bstr){0}` (`IsBstrOrNull`), and
+`Equiv.SameBlockOrNull [path] r` says that it is, or that it is a view
+into `path`'s block. The caller's leaf pops its local by
+`IsBstrOrNull.move`. The port takes `&path[..0]` before the call:
+`ev_run` steps it first (`index_to_zero`), so that the call is the
+port's next step.
+
+**A `misc/` callee in a `stream/` theorem** (`src/equiv/sides/linked.rs`).
+`stream/`'s `bstr_getline` is `bstr_splitchar(str, rest, '\n')`, and
+`bstr_splitchar` is a `misc/` function that the linker gives `stream/`
+as a definition. The step is `misc/`'s theorem, stated again over
+`stream/`'s copy of the Rust function
+(`rmpv_stream.rmpv_misc.bstr.bstr_splitchar`) and with where its views
+lie. Its proof rewrites to `misc/`'s copy (`with_unfolding_all rfl`:
+both are Aeneas's translations of the same Rust function) and runs
+`misc/`'s script. The linker does not link a definition that reads
+`misc/`'s static objects (the round before), so no such step reads
+them.
+
+**No step for a call that passes a caller's own local**
+(`blocks::at_calls`). A callee's theorem whose parameter holds a `bstr`
+the callee may write (`BstrIn`, `BstrSlot`) is no step of a caller that
+passes there a local of its own, other than its copy of a parameter:
+`mp_strip_ext`'s `&root`, which holds `(bstr){0}`, and
+`mp_split_proto`'s `&r`, left undefined. No step takes such a call yet.
+With the step offered, `mp_strip_ext`'s try at the loop tier passed
+3 GB after 303 s, and the watchdog stopped it. `ev_run` takes a call of
+a callee with a loop, but not this one, as no fact of `&root` fits
+`split_ext`'s theorem. `call_step` took the call, and the `rfl` in its
+`equal_any_fuel (by intros; rfl)` unfolded `split_ext`'s loops. A
+stopped try's entry is never taken from the cache, so every search
+would have run it again. Without the step, both theorems go back to
+tier 2, as before the round.
+
+**Costs.** Alone (`--only`, `--jobs 1`), `mp_get_ext` took 1,183,170 of
+its 3M heartbeats, in 127 s, and `bstr_getline` 1,067,310, in 92 s. In
+the run that wrote the outputs: 1,183,168 in 127 s, and GETLINE_RUN. A
+theorem's count is the sum over its file: `mp_get_ext`'s file proves
+`split_ext` and its four callees again as steps, and `bstr_getline`'s
+proves `bstr_splitchar` and its three.
+
+**`SEARCH_VERSION`** is unchanged. Every change of this round shows in
+the keys of the theorems it touches: their statements, scripts and
+imports, and the text of the modules they import. A probe that computed
+each theorem's key with this round's generator and compared it with the
+committed caches found 7 that differ: `misc/`'s `mp_get_ext`,
+`mp_strip_ext` and `mp_split_proto` (the new hypothesis, and the step),
+and `stream/`'s `bstr_getline`, `bstr_eatstart0` (its file now proves
+its callees' theorems as steps and imports their modules), and
+`ring_copy` and `stream_concat.c`'s `fill_buffer`, whose entries are
+stopped tries and so are searched again every time. A bump would have
+searched all 156 again. The cache's own rule (`src/equiv/cache.rs`) is
+to bump it for a change of the search that the hashed files do not
+show.
+
+**Open, and why.**
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `misc/` `mp_strip_ext` | Tier 2, the only tier tried, as before the round. It stops at `Mem.zero`, which clears the length of its local `root = {0}` on the C side (295,492 of 4M heartbeats, 24 s) | First, a statement of `split_ext` for a `root` whose 16 bytes hold `(bstr){0}` against the port's empty `&path[..0]`: after the call they hold a view into `path`'s block, or still `(bstr){0}` where the path has no extension, and then the port's root is the empty slice it was given. Then the call step at `&root`, a local of the caller: its 16 bytes, which the caller sets to NULL and 0 (`Mem.store`, `Mem.zero`), may be written (`AccessOk` of a new stack block), and they lie apart from the view `path` (`OtherView`: a new block against a view in the old memory). `ev_run` then takes the call, as `split_ext` is the only callee with a loop. Then the leaf, `root.len ? root : path` against `if root.is_empty() { path } else { root }`: both sides test the root's length, and the view either side returns outlives the pop of the two locals |
+| `misc/` `mp_split_proto` | Tier 2, the only tier tried, as before the round. It stops at an `alloca` of the C side (559,434 of 4M heartbeats, 51 s), and the search names the static object it reads as the reason ("memory: static tables against Aeneas constants") | It calls two functions with a loop, `mp_is_url` and `bstr_split_tok` (through `bstr_find`). `ev_run` fixes the fuel bound at the first such call, and `call_step` takes no callee with a loop: `equal_any_fuel` needs the callee's C side to be the same at every fuel, and its `rfl` unfolds the callee. A try with the other steps written by hand timed out there, at `isDefEq` (800K heartbeats). One way to keep the bound open across the first call: the C side's runs are monotone in the fuel, so that a run that returns at one fuel returns the same at every larger one. The library has no such lemma. Past that, the call step at `&r` (a new stack block, left undefined: `BstrSlot`) and `out_url`, with the two apart (`ApartAt`), each apart from `path` (`OtherView`) and each in another block than the static `"://"` (`OtherBlock`; `Statics.init` makes that block read-only, and the slots are written). Then `r`'s view must outlive the pop of four locals, and where `path` is no URL, C's `(bstr){0}`, built in a compound literal, stands against the port's `&path[..0]` (`IsBstrOrNull`) |
+| `misc/` `mp_dirname` | As in "Status after the splits round": its key did not change, and the search took its outcome from the cache | As there: a step for the call the port makes alone (`bstr0(path)` before `mp_basename`), then `mp_basename`'s theorem on the port's slice, the pointer difference from `CTail`, and a `TailFrom` that bounds `k` by the content's length. Not worked on this round |
+| `misc/` `bstr_split` | As in "Status after the splits round" (cached) | A template for its own counting loop (`bstrspn`'s), then the steps `bstr_split_tok` has. Not worked on this round |
+| `misc/` `add_indent`, `write_json_str`, `mp_append_utf8_bstr` | Not worked on this round: their keys did not change, and the search took their outcomes from the cache | As in "Status after the appends round" |
+
+**Checked** by the search (`achates equiv --prove`, both selections,
+which elaborates each proof module and checks its axioms), by `#print
+axioms` at the end of the two new proof modules (`propext`,
+`Classical.choice`, `Quot.sound`), by `lake build` of every module of
+both selections, one at a time, `Equiv.SlotView` and `Equiv.NullView`
+among them, by searches of `mp_get_ext` and `bstr_getline` alone, and
+of `mp_strip_ext` alone with the step still offered (the try the
+watchdog stopped), by unit tests of the generator
+(`src/equiv/blocks.rs`: where views lie, the step at NULL only where
+every call passes NULL, no step where a call passes a local of the
+caller, and which scripts import the modules; `src/equiv/carry.rs`: the
+bound carried only where the parameter is passed unchanged to a
+bounded argument; `src/equiv/sides/linked.rs`: the proof of the theorem
+stated again, `misc/`'s script after the rewrite to its copy), by the
+pilot tests, which write every statement again from the committed
+caches and compare it with the committed outputs, and by the gates. In
+the run that wrote the outputs, RUN_SUMMARY.
+
+## Status after the results that are NULL or related round: 69 of 84 proved
 
 This round, results that are NULL or related, adds a relation for a C
 result that is NULL, or a value related to the port's, against the
@@ -2049,8 +2187,9 @@ not fit. A relation of its own (`src/equiv/tree.rs`) now follows the tag
 and recurses through the lists, and the two comparisons, which call
 each other, have a template and are proved ("Status after the trees
 round"). So do the two lookups, `node_map_get` and `node_map_bget`
-("Status now"). The builders are not generated; the table of the trees
-round says what each needs. A port change would not have removed the work: the members
+("Status after the results that are NULL or related round"). The
+builders are not generated; the table of the trees round says what each
+needs. A port change would not have removed the work: the members
 of a C union share one offset, so they cannot be related member by
 member, and the lists would still hold nodes.
 
@@ -2107,8 +2246,9 @@ loops (`do ... while`) around `mp_rand_next`.
   `stream_read_complete` grows a buffer with `talloc_realloc_size` in a
   loop around `stream_read`, and returns `(bstr){NULL, 0}` on failure,
   where the port returns `None`. That result has a relation now
-  (`IsNullBstr`, "Status now"), but no frame states an allocation
-  together with the outside world. `mp_icy_add_header` and
+  (`IsNullBstr`, "Status after the results that are NULL or related
+  round"), but no frame states an allocation together with the outside
+  world. `mp_icy_add_header` and
   `mp_icy_process` reach `bstr_xappend_asprintf`, which has no theorem
   or contract (above).
 
@@ -2126,7 +2266,8 @@ loops (`do ... while`) around `mp_rand_next`.
 * `stream/`'s `match_proto` returns a pointer into `url`, or NULL. The
   port returns `Option<usize>`, the offset. `Equiv.OrNull` with
   `MovedBy` states that result, but no result kind uses it yet, and the
-  linker refuses the `mp_is_url` it calls ("Status now").
+  linker refuses the `mp_is_url` it calls ("Status after the results
+  that are NULL or related round").
 * `stream/`'s `free_stream` takes a stream that may be NULL, which the
   port has as `Option<Stream>`. It calls `s->close` through a pointer and
   `talloc_free`. It frees the stream and every block under it
@@ -2322,24 +2463,28 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | C functions (selection and header helpers) | 126 |
 | paired with a Rust function | 121 |
 | theorems generated | 72 |
-| proved | 38 |
+| proved | 39 |
 | open: the struct tier does not close it (below) | 1 |
 | open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status after the read and seek round"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 27 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`) | 1 |
-| open: tier 2 stops at a libc call (`bstr_getline`, at `memchr`) | 1 |
 | no template yet: another shape (`interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c` and `stream_env.c`, `free_stream`, `mp_url_escape`, `stream_read_complete`) | 8 |
 | not generated: the C side is not emitted | 1 |
 | not generated: a callee has neither a definition nor a contract | 15 |
 | not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 4 |
-| not generated: a definition of `misc/` it would link reads misc's static objects, which are other objects in this memory ("Status now") | 21 |
+| not generated: a definition of `misc/` it would link reads misc's static objects, which are other objects in this memory ("Status after the results that are NULL or related round") | 21 |
 | not matched: no function of that name in the Aeneas output | 5 |
+
+The callers round proved 1 more (38 before): `bstr_getline`, at the
+loop tier, with `misc/`'s theorem of `bstr_splitchar` as its step
+("Status now").
 
 The round of results that are NULL or related made 3 fewer theorems
 (75 before), and proved none more: `normalize_url`, `mp_file_get_path`
 and `mp_file_url_to_filename` are no longer generated, as the `misc/`
-definition they would link reads misc's static objects ("Status now").
+definition they would link reads misc's static objects ("Status after
+the results that are NULL or related round").
 
 The buffers round made one more theorem and proved it (37 of 74
 before): `mp_icy_new`, at the allocation tier ("A struct allocated
@@ -2424,7 +2569,7 @@ another, through the theorems of the `get_size` the other backends run
 (chain tier, "Calls through a function pointer", "A stream that wraps
 another"). Every proof has only Lean's three axioms.
 
-**Why each open theorem is open.** Each of the 34 open theorems is in
+**Why each open theorem is open.** Each of the 33 open theorems is in
 one row below. 18 of them are false as stated. Before the ring round
 ("Status after the ring round") 22 were: the C call can make a block
 or free one, and every struct template
@@ -2457,8 +2602,7 @@ shrinks it into a new block.
 | `stream_file.c`'s `fill_buffer` | A retry loop around `read`, which writes into the caller's buffer: the struct tier has no loop rule, and the call needs the same carry as `stream_lavf.c`'s |
 | `check_stream_network` | After `fstatfs`, a loop over a table of file system types; the loop templates take no callee with a contract |
 | `mp_url_unescape_inplace` | A C loop that writes the string in place, which no loop template takes |
-| `mp_url_unescape` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above). `normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path` were in this row; they are no longer generated, as `misc/`'s `mp_split_proto` reads misc's static objects ("Status now") |
-| `bstr_getline` | Tier 2 stops at the C side's `memchr` (`Achates.Libc.memchr`): no rule of tier 2 applies to it, or its rule's side condition could not be shown |
+| `mp_url_unescape` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above). `normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path` were in this row; they are no longer generated, as `misc/`'s `mp_split_proto` reads misc's static objects ("Status after the results that are NULL or related round") |
 
 The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
 proved with four additions. The members' strings and buffers lie outside
