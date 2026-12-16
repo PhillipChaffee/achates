@@ -19,6 +19,7 @@ import Equiv.CStrViews
 import Equiv.Host
 import Equiv.Locals
 import Equiv.NullBstr
+import Equiv.OrNull
 import Equiv.TaBuf
 import Equiv.TaGrow
 import Equiv.Views
@@ -128,6 +129,30 @@ theorem bstr_validate_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.St
       (fun fuel => Misc.Misc.Bstr_c.bstr_validate_utf8 fuel s) m
       (rmpv_misc.bstr.bstr_validate_utf8 s_s) := by
   equiv_tier2 [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_c.bstr_validate_utf8, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_validate_utf8, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.bstr.validate_cutoff, rmpv_misc.common.mp_log2]
+
+/- First error of alloc:
+tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  inst✝¹ : Achates.Adjacency
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  talloc_ctx : Achates.Ptr
+  h_talloc_ctx : TallocParent m talloc_ctx
+  s : Achates.Agg
+  s_s : Aeneas.Std.Slice Aeneas.Std.U8
+  h_s_small : (↑s_s).length < allocBound
+  inst✝ : Misc.Ext.av_log2
+  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2
+  left✝² : s.bytes.size = 16
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1` and `rmpv_misc.bstr.bstr_sanitize_utf8_latin1`. Shape: bstr and talloc parent arguments, allocated bstr or none result.
+Assumed, each a hypothesis `contract_..`:
+* `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing -/
+theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (h_s_small : s_s.length < Equiv.allocBound) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1 fuel talloc_ctx s) m
+      (rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
+  equiv_alloc [Misc.Common.Common_c.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.bstr.resize_append, rmpv_misc.common.mp_append_utf8_bstr]
 
 /- First error of alloc:
 `simp` made no progress

@@ -73,4 +73,45 @@ theorem Rel_mpv_node.mono (P : rmpv_misc.node.MpvNode → Prop) {d d' : Nat} (hd
 theorem Tag_mpv_node.bound (v : rmpv_misc.node.MpvNode) : 0 ≤ Tag_mpv_node v ∧ Tag_mpv_node v < 2 ^ 31 := by
   cases v <;> simp [Tag_mpv_node]
 
+/-- The relation holds in a memory that keeps every block of the one it held in. -/
+theorem Rel_mpv_node.kept (P : rmpv_misc.node.MpvNode → Prop) {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks) :
+    ∀ d p v, Rel_mpv_node P d m p v → Rel_mpv_node P d m' p v := by
+  intro d
+  induction d with
+  | zero => intro p v h; simp [Rel_mpv_node] at h
+  | succ d ih =>
+    intro p v h
+    cases v with
+    | None =>
+      simp only [Rel_mpv_node] at h ⊢
+      exact ⟨h.1, kept_fieldIs hk h.2.1, h.2.2⟩
+    | String x =>
+      simp only [Rel_mpv_node] at h ⊢
+      exact ⟨h.1, kept_fieldIs hk h.2.1, kept_cStrField hk h.2.2⟩
+    | Flag x =>
+      simp only [Rel_mpv_node] at h ⊢
+      exact ⟨h.1, kept_fieldIs hk h.2.1, kept_fieldIs hk h.2.2⟩
+    | Int64 x =>
+      simp only [Rel_mpv_node] at h ⊢
+      exact ⟨h.1, kept_fieldIs hk h.2.1, kept_fieldIs hk h.2.2⟩
+    | Double x =>
+      simp only [Rel_mpv_node] at h ⊢
+      exact ⟨h.1, kept_fieldIs hk h.2.1, kept_fieldIs hk h.2.2⟩
+    | NodeArray x =>
+      simp only [Rel_mpv_node, Rel_mpv_node_list] at h ⊢
+      obtain ⟨h1, h2, q, h3, h4, h5, ⟨q1, h6, h7⟩, ⟨q2, h8, h9⟩⟩ := h
+      exact ⟨h1, kept_fieldIs hk h2, q, kept_fieldIs hk h3, kept_fieldIs hk h4, h5,
+        ⟨q1, kept_fieldIs hk h6, kept_arrayAt hk (fun e x hx => ih e x hx) h7⟩,
+        ⟨q2, kept_fieldIs hk h8, kept_arrayAt hk (fun e x hx => kept_cStrField hk hx) h9⟩⟩
+    | NodeMap x =>
+      simp only [Rel_mpv_node, Rel_mpv_node_list] at h ⊢
+      obtain ⟨h1, h2, q, h3, h4, h5, ⟨q1, h6, h7⟩, ⟨q2, h8, h9⟩⟩ := h
+      exact ⟨h1, kept_fieldIs hk h2, q, kept_fieldIs hk h3, kept_fieldIs hk h4, h5,
+        ⟨q1, kept_fieldIs hk h6, kept_arrayAt hk (fun e x hx => ih e x hx) h7⟩,
+        ⟨q2, kept_fieldIs hk h8, kept_arrayAt hk (fun e x hx => kept_cStrField hk hx) h9⟩⟩
+    | ByteArray x =>
+      simp only [Rel_mpv_node] at h ⊢
+      obtain ⟨h1, h2, q, h3, h4⟩ := h
+      exact ⟨h1, kept_fieldIs hk h2, q, kept_fieldIs hk h3, kept_bstrField hk h4⟩
+
 end Equiv.Gen
