@@ -277,6 +277,24 @@ example (n : BitVec 32) (h : n.toNat ≤ 2 ^ 24) :
     n.toNat ≤ (BitVec.ofNat 32 (round n.toNat)).toNat := by
   bv_close
 
+/-! ## The sign of a member of the port's `I32`
+
+`bv_close` writes a signed comparison as the bound `2 ^ (w - 1) ≤ x` on
+the bits' natural number, where `w` is the width of the bit vector. For a
+member of the port's `I32`, `w` is `IScalarTy.I32.numBits`, which `omega`
+takes for an unknown, so the bound tells it nothing. In the theorems that
+unfold the rounding (those that may replace a ring, whose ask of a length
+`requested_buffer_size` is an `I32`), `bv_close` rewrites the width to
+32. -/
+
+attribute [bitvec_to_nat] Aeneas.Std.IScalarTy.I32_numBits_eq
+
+/-- A member of at most `2 ^ 24` is not negative. -/
+example (v : Aeneas.Std.I32) (h : (Aeneas.Std.IScalar.bv v).toNat ≤ 2 ^ 24) :
+    ¬ (Aeneas.Std.IScalar.bv v).slt 0#32 = true := by
+  intro hc
+  bv_close
+
 /-- The port's call on the literal 0 is the literal 1 after the struct
 tier's `simp only` with the equations. -/
 example : rmpv_stream.rmpv_misc.common.mp_round_next_power_of_2 (0#32#uscalar) =
