@@ -551,7 +551,10 @@ impl Sides {
     fn summaries(&self, c_def: &Def) -> Vec<calls::Summary> {
         calls::callees(c_def, &self.c_defs)
             .iter()
-            .filter_map(|n| self.summary(n, false))
+            .filter_map(|n| {
+                let h = self.summary(n, false)?;
+                Some(blocks::at_calls(h, c_def, n, &self.c_defs))
+            })
             .collect()
     }
 

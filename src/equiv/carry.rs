@@ -89,11 +89,9 @@ fn passed_on<'a>(
         let Some(callee) = calls::called(l, c, c_defs).into_iter().next() else {
             continue;
         };
-        let short = callee.rsplit('.').next().unwrap_or(callee);
-        let Some((_, after)) = l.split_once(&format!("{short} fuel")) else {
+        let Some(args) = call_args(l, callee) else {
             continue;
         };
-        let args: Vec<&str> = after.split_whitespace().collect();
         for (i, a) in args.iter().enumerate() {
             let Some(n) = bstrs.iter().find(|n| copy_of(&lines, a, n)) else {
                 continue;
@@ -103,6 +101,35 @@ fn passed_on<'a>(
         }
     }
     out
+}
+
+/// The arguments after `fuel` of the call of `callee` (a Lean name) on the
+/// line `l`, each a word or a parenthesized term.
+pub(crate) fn call_args(l: &str, callee: &str) -> Option<Vec<String>> {
+    let short = callee.rsplit('.').next().unwrap_or(callee);
+    let (_, after) = l.split_once(&format!("{short} fuel"))?;
+    let mut args = Vec::new();
+    let mut depth = 0usize;
+    let mut cur = String::new();
+    for ch in after.chars() {
+        match ch {
+            ' ' if depth == 0 => {
+                if !cur.is_empty() {
+                    args.push(std::mem::take(&mut cur));
+                }
+                continue;
+            }
+            '(' | '[' => depth += 1,
+            ')' | ']' if depth == 0 => break,
+            ')' | ']' => depth -= 1,
+            _ => {}
+        }
+        cur.push(ch);
+    }
+    if !cur.is_empty() {
+        args.push(cur);
+    }
+    Some(args)
 }
 
 /// Whether the argument `a` of a call is the parameter `n`, or a load of
@@ -202,6 +229,16 @@ mod tests {
             vec!["path".to_owned()]
         });
         assert_eq!(again.text, st.text);
+    }
+
+    #[test]
+    fn a_call_s_arguments_are_its_words_and_parenthesized_terms() {
+        let l = "let t8 : Agg ← M.B.bstr_splice fuel t3 (UInt.toS 32 t7) path)";
+        assert_eq!(
+            call_args(l, "M.B.bstr_splice").unwrap_or_default(),
+            ["t3", "(UInt.toS 32 t7)", "path"]
+        );
+        assert!(call_args(l, "M.B.other").is_none());
     }
 
     #[test]

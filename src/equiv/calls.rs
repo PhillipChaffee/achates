@@ -340,15 +340,17 @@ pub(crate) fn run(
         };
         let _ = writeln!(s, "{cases} h_{n}");
     }
-    if passed
+    let slots = passed
         .iter()
-        .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut))
-    {
-        // A `bstr` through a pointer (`Equiv/BstrRef.lean`): its run and
-        // its leaves.
-        s.push_str(
-            "other_facts\nev_run [UNFOLD] 0\nslot_run\nall_goals first | slot_leaf | loop_leaf",
-        );
+        .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut));
+    if slots {
+        s.push_str("other_facts\n");
+    }
+    // A `bstr` through a pointer (`Equiv/BstrRef.lean`), or a callee's
+    // result that may be `(bstr){0}` (`Equiv/NullView.lean`): their run and
+    // their leaves.
+    if slots || s.contains("Equiv.SameBlockOrNull") {
+        s.push_str("ev_run [UNFOLD] 0\nslot_run\nall_goals first | slot_leaf | loop_leaf");
     } else {
         s.push_str("ev_run [UNFOLD] 0\ncalls_run");
     }
