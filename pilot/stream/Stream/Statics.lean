@@ -394,6 +394,28 @@ def str_309 : Ptr := .obj 309 0
 def str_310 : Ptr := .obj 310 0
 def str_311 : Ptr := .obj 311 0
 def str_312 : Ptr := .obj 312 0
+/-- C object `Misc.Charset_conv_c.utf_bom`. -/
+def g_Misc_Charset_conv_c_utf_bom : Ptr := .obj 313 0
+/-- C object `Misc.Charset_conv_c.utf_enc`. -/
+def g_Misc_Charset_conv_c_utf_enc : Ptr := .obj 314 0
+def str_315 : Ptr := .obj 315 0
+def str_316 : Ptr := .obj 316 0
+def str_317 : Ptr := .obj 317 0
+def str_318 : Ptr := .obj 318 0
+def str_319 : Ptr := .obj 319 0
+def str_320 : Ptr := .obj 320 0
+def str_321 : Ptr := .obj 321 0
+def str_322 : Ptr := .obj 322 0
+def str_323 : Ptr := .obj 323 0
+def str_324 : Ptr := .obj 324 0
+def str_325 : Ptr := .obj 325 0
+def str_326 : Ptr := .obj 326 0
+def str_327 : Ptr := .obj 327 0
+def str_328 : Ptr := .obj 328 0
+def str_329 : Ptr := .obj 329 0
+def str_330 : Ptr := .obj 330 0
+def str_331 : Ptr := .obj 331 0
+def str_332 : Ptr := .obj 332 0
 
 def alloc_0 : M Unit := do
   Mem.allocStatic 0 48 8
@@ -721,6 +743,26 @@ def alloc_6 : M Unit := do
   Mem.allocString 310 [46, 46, 47, 46, 109, 112, 118, 47, 115, 116, 114, 101, 97, 109, 47, 115, 116, 114, 101, 97, 109, 95, 98, 115, 116, 114, 46, 99, 58, 53, 52] 32
   Mem.allocString 311 [101, 110, 118, 58, 47, 47] 7
   Mem.allocString 312 [67, 111, 117, 108, 100, 32, 110, 111, 116, 32, 114, 101, 97, 100, 32, 102, 114, 111, 109, 32, 101, 110, 118, 105, 114, 111, 110, 109, 101, 110, 116, 32, 118, 97, 114, 105, 97, 98, 108, 101, 32, 39, 37, 46, 42, 115, 39, 10] 49
+  Mem.allocStatic 313 24 8
+  Mem.allocStatic 314 24 8
+  Mem.allocString 315 [117, 116, 102, 45, 56] 6
+  Mem.allocString 316 [117, 116, 102, 45, 49, 54, 108, 101] 9
+  Mem.allocString 317 [117, 116, 102, 45, 49, 54, 98, 101] 9
+  Mem.allocString 318 [13, 10] 3
+  Mem.allocString 319 [10] 2
+  Mem.allocString 320 [115, 45, 62, 108, 101, 110, 32, 60, 61, 32, 115, 105, 122, 101] 15
+  Mem.allocString 321 [46, 46, 47, 46, 109, 112, 118, 47, 109, 105, 115, 99, 47, 98, 115, 116, 114, 46, 99] 20
+  Mem.allocString 322 [118, 111, 105, 100, 32, 114, 101, 115, 105, 122, 101, 95, 97, 112, 112, 101, 110, 100, 40, 118, 111, 105, 100, 32, 42, 44, 32, 98, 115, 116, 114, 32, 42, 44, 32, 115, 105, 122, 101, 95, 116, 41] 43
+  Mem.allocString 323 [46, 46, 47, 46, 109, 112, 118, 47, 109, 105, 115, 99, 47, 98, 115, 116, 114, 46, 99, 58, 51, 55, 48] 24
+  Mem.allocString 324 [46, 46, 47, 46, 109, 112, 118, 47, 109, 105, 115, 99, 47, 98, 115, 116, 114, 46, 99, 58, 52, 52, 52] 24
+  Mem.allocString 325 [117, 116, 102, 56] 5
+  Mem.allocString 326 [70, 111, 114, 99, 105, 110, 103, 32, 99, 104, 97, 114, 115, 101, 116, 32, 39, 37, 115, 39, 46, 10] 23
+  Mem.allocString 327 [68, 97, 116, 97, 32, 104, 97, 115, 32, 97, 32, 66, 79, 77, 44, 32, 97, 115, 115, 117, 109, 105, 110, 103, 32, 37, 115, 32, 97, 115, 32, 99, 104, 97, 114, 115, 101, 116, 46, 10] 41
+  Mem.allocString 328 [97, 117, 116, 111] 5
+  Mem.allocString 329 [68, 97, 116, 97, 32, 108, 111, 111, 107, 115, 32, 108, 105, 107, 101, 32, 85, 84, 70, 45, 56, 44, 32, 105, 103, 110, 111, 114, 105, 110, 103, 32, 117, 115, 101, 114, 45, 112, 114, 111, 118, 105, 100, 101, 100, 32, 99, 104, 97, 114, 115, 101, 116, 46, 10] 56
+  Mem.allocString 330 [67, 104, 97, 114, 115, 101, 116, 32, 97, 117, 116, 111, 45, 100, 101, 116, 101, 99, 116, 105, 111, 110, 32, 102, 97, 105, 108, 101, 100, 46, 10] 32
+  Mem.allocString 331 [85, 84, 70, 45, 56, 45, 66, 82, 79, 75, 69, 78] 13
+  Mem.allocString 332 [85, 115, 105, 110, 103, 32, 99, 104, 97, 114, 115, 101, 116, 32, 39, 37, 115, 39, 46, 10] 21
 
 def init_0_0 : M Unit := do
   Mem.zero Statics.g_mp_network_conf 8
@@ -1611,6 +1653,12 @@ def init_44_0 : M Unit := do
 def init_242_0 : M Unit := do
   Mem.storeList Statics.s_Stream_Stream_lavf_c_control_has_read_seek [Statics.str_99, Statics.str_105, Statics.str_101, Statics.str_107, Statics.str_103, Statics.str_109, Statics.str_67, Ptr.null]
 
+def init_313_0 : M Unit := do
+  Mem.storeList Statics.g_Misc_Charset_conv_c_utf_bom [Statics.str_20, Statics.str_21, Statics.str_22]
+
+def init_314_0 : M Unit := do
+  Mem.storeList Statics.g_Misc_Charset_conv_c_utf_enc [Statics.str_315, Statics.str_316, Statics.str_317]
+
 /-- Allocates and initialises every static object; run it before any emitted function. -/
 def init : M Unit := do
   alloc_0
@@ -1653,6 +1701,8 @@ def init : M Unit := do
   init_38_0
   init_44_0
   init_242_0
+  init_313_0
+  init_314_0
   Mem.setReadonly 0
   Mem.setReadonly 1
   Mem.setReadonly 3
@@ -1703,6 +1753,8 @@ def init : M Unit := do
   Mem.setReadonly 149
   Mem.setReadonly 169
   Mem.setReadonly 242
+  Mem.setReadonly 313
+  Mem.setReadonly 314
   pure ()
 
 end Stream.Statics

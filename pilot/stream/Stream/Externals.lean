@@ -260,10 +260,6 @@ class Ext.avio_write where
 class Ext.bstr_case_startswith where
   call : Agg → Agg → M Bool
 
-/-- C function `bstr_decode_hex`. -/
-class Ext.bstr_decode_hex where
-  call : Ptr → Agg → Ptr → M Bool
-
 /-- C function `bstr_eatstart`. -/
 class Ext.bstr_eatstart where
   call : Ptr → Agg → M Bool
@@ -271,10 +267,6 @@ class Ext.bstr_eatstart where
 /-- C function `bstr_find`. -/
 class Ext.bstr_find where
   call : Agg → Agg → M I32
-
-/-- C function `bstr_splice`. -/
-class Ext.bstr_splice where
-  call : Agg → I32 → I32 → M Agg
 
 /-- C function `bstr_split_tok`. -/
 class Ext.bstr_split_tok where
@@ -288,17 +280,9 @@ class Ext.bstr_splitchar where
 class Ext.bstr_strip where
   call : Agg → M Agg
 
-/-- C function `bstr_strip_linebreaks`. -/
-class Ext.bstr_strip_linebreaks where
-  call : Agg → M Agg
-
-/-- C function `bstr_xappend`. -/
-class Ext.bstr_xappend where
-  call : Ptr → Ptr → Agg → M Unit
-
-/-- C function `bstr_xappend_asprintf`. -/
-class Ext.bstr_xappend_asprintf where
-  call : Ptr → Ptr → Ptr → List VArg → M I32
+/-- C function `bstr_validate_utf8`. -/
+class Ext.bstr_validate_utf8 where
+  call : Agg → M I32
 
 /-- C function `bstrcasecmp`. -/
 class Ext.bstrcasecmp where
@@ -368,14 +352,6 @@ class Ext.mp_cancel_test where
 class Ext.mp_cancel_wait where
   call : Ptr → F64 → M Bool
 
-/-- C function `mp_charset_guess`. -/
-class Ext.mp_charset_guess where
-  call : Ptr → Ptr → Agg → Ptr → I32 → M Ptr
-
-/-- C function `mp_charset_is_utf8`. -/
-class Ext.mp_charset_is_utf8 where
-  call : Ptr → M Bool
-
 /-- C function `mp_get_config_group`. -/
 class Ext.mp_get_config_group where
   call : Ptr → Ptr → Ptr → M Ptr
@@ -396,10 +372,6 @@ class Ext.mp_get_user_path where
 class Ext.mp_iconv_to_utf8 where
   call : Ptr → Agg → Ptr → I32 → M Agg
 
-/-- C function `mp_is_url`. -/
-class Ext.mp_is_url where
-  call : Agg → M Bool
-
 /-- C function `mp_log_new`. -/
 class Ext.mp_log_new where
   call : Ptr → Ptr → Ptr → M Ptr
@@ -419,10 +391,6 @@ class Ext.mp_round_next_power_of_2 where
 /-- C function `mp_set_avdict`. -/
 class Ext.mp_set_avdict where
   call : Ptr → Ptr → M Unit
-
-/-- C function `mp_split_proto`. -/
-class Ext.mp_split_proto where
-  call : Agg → Ptr → M Agg
 
 /-- C function `mp_streamcb_lookup`. -/
 class Ext.mp_streamcb_lookup where
@@ -452,6 +420,10 @@ class Ext.read where
 class Ext.snprintf where
   call : Ptr → U64 → Ptr → List VArg → M I32
 
+/-- C function `strcasecmp`. -/
+class Ext.strcasecmp where
+  call : Ptr → Ptr → M I32
+
 /-- C function `strncasecmp`. -/
 class Ext.strncasecmp where
   call : Ptr → Ptr → U64 → M I32
@@ -475,6 +447,10 @@ class Ext.ta_talloc_asprintf_append where
 /-- C function `ta_talloc_asprintf_append_buffer`. -/
 class Ext.ta_talloc_asprintf_append_buffer where
   call : Ptr → Ptr → List VArg → M Ptr
+
+/-- C function `vsnprintf`. -/
+class Ext.vsnprintf where
+  call : Ptr → U64 → Ptr → Ptr → M I32
 
 /-- C function `write`. -/
 class Ext.write where

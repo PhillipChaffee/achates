@@ -1,6 +1,7 @@
 import Achates
 import Stream.Statics
 import Stream.Externals
+import Stream.Misc.Bstr_c
 import Stream.Misc.Bstr_h
 import Stream.Stream.Stream_c
 import Stream.Stream.Stream_h
@@ -174,7 +175,7 @@ def s_close [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_cb_c_s_clos
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bstr_split_tok] [Ext.mp_msg] (fuel : Nat) (stream : Ptr) : M I32 := do
+def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_split_tok] [Ext.mp_msg] (fuel : Nat) (stream : Ptr) : M I32 := do
   let params_2 ← Mem.alloca 16 8
   let inner_url_3 ← Mem.alloca 16 8
   let key_4 ← Mem.alloca 16 8
@@ -221,7 +222,7 @@ def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bs
     let mut t26 : Bool := true
     if !t23 then
       let t24 : Agg ← Mem.loadAgg key_4 16 8
-      let t25 : Bool ← Ext.bstr_decode_hex.call stream_v t24 key_4
+      let t25 : Bool ← Misc.Bstr_c.bstr_decode_hex fuel stream_v t24 key_4
       t26 := (!t25)
     if t26 then
       let t27 : Ptr ← Ptr.add stream_v 1 152
@@ -236,7 +237,7 @@ def parse_url [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bs
     let mut t36 : Bool := true
     if !(t32 != (SInt.toU 64 t33)) then
       let t34 : Agg ← Mem.loadAgg iv_5 16 8
-      let t35 : Bool ← Ext.bstr_decode_hex.call stream_v t34 iv_5
+      let t35 : Bool ← Misc.Bstr_c.bstr_decode_hex fuel stream_v t34 iv_5
       t36 := (!t35)
     if t36 then
       let t37 : Ptr ← Ptr.add stream_v 1 152
@@ -278,7 +279,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_decode_hex] [Ext.bstr_split_tok] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.strncasecmp] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
+def open2 [Adjacency] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_aes_alloc] [Ext.av_aes_init] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.strncasecmp] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
   let args2_3 ← Mem.alloca 48 8
   let result : I32 ← (do
     let mut stream_v : Ptr := stream

@@ -2,6 +2,7 @@ import Achates
 import Stream.Statics
 import Stream.Externals
 import Stream.Misc.Bstr_h
+import Stream.Misc.Path_utils_c
 import Stream.Stream.Stream_c
 import Stream.Ta.Ta_h
 
@@ -186,14 +187,14 @@ def s_close [Ext.close] (fuel : Nat) (s : Ptr) : M Unit := do
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_file_url_to_filename [Ext.bstrcasecmp] [Ext.mp_split_proto] (fuel : Nat) (talloc_ctx : Ptr) (url : Agg) : M Ptr := do
+def mp_file_url_to_filename [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstrcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (url : Agg) : M Ptr := do
   let url_p ← Mem.alloca 16 8
   let proto_1 ← Mem.alloca 16 8
   let result : Ptr ← (do
     let mut talloc_ctx_v : Ptr := talloc_ctx
     Mem.storeAgg url_p url 8
     let t1 : Agg ← Mem.loadAgg url_p 16 8
-    let t2 : Agg ← Ext.mp_split_proto.call t1 url_p
+    let t2 : Agg ← Misc.Path_utils_c.mp_split_proto fuel t1 url_p
     Mem.storeAgg proto_1 t2 8
     let t3 : Agg ← Mem.loadAgg proto_1 16 8
     let t4 : I32 ← Misc.Bstr_h.bstrcasecmp0 fuel t3 Statics.str_60
@@ -212,7 +213,7 @@ def mp_file_url_to_filename [Ext.bstrcasecmp] [Ext.mp_split_proto] (fuel : Nat) 
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_file_get_path [Ext.bstrcasecmp] [Ext.mp_split_proto] (fuel : Nat) (talloc_ctx : Ptr) (url : Agg) : M Ptr := do
+def mp_file_get_path [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstrcasecmp] (fuel : Nat) (talloc_ctx : Ptr) (url : Agg) : M Ptr := do
   let url_p ← Mem.alloca 16 8
   let cl2 ← Mem.alloca 16 8
   let result : Ptr ← (do
@@ -223,7 +224,7 @@ def mp_file_get_path [Ext.bstrcasecmp] [Ext.mp_split_proto] (fuel : Nat) (talloc
     Mem.store cl2 Ptr.null
     let t3 : Ptr ← Ptr.add cl2 1 8
     Mem.zero t3 8
-    let t4 : Agg ← Ext.mp_split_proto.call t1 cl2
+    let t4 : Agg ← Misc.Path_utils_c.mp_split_proto fuel t1 cl2
     let t5 : U64 ← Agg.get U64 t4 8
     if (t5 != 0) then
       let t6 : Agg ← Mem.loadAgg url_p 16 8
@@ -273,7 +274,7 @@ Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of
 Assumes external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstrcasecmp] [Ext.fcntl] [Ext.fstat] [Ext.fstatfs] [Ext.lseek] [Ext.mp_cancel_new] [Ext.mp_cancel_set_parent] [Ext.mp_msg] [Ext.mp_split_proto] [Ext.mp_strerror_buf] [Ext.«open»] [Ext.strstr] [Ext.strtol] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
+def open_f [Adjacency] [Ext.«__errno_location»] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstrcasecmp] [Ext.fcntl] [Ext.fstat] [Ext.fstatfs] [Ext.lseek] [Ext.mp_cancel_new] [Ext.mp_cancel_set_parent] [Ext.mp_msg] [Ext.mp_strerror_buf] [Ext.«open»] [Ext.strstr] [Ext.strtol] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
   let v_end_10 ← Mem.alloca 8 8
   let st_12 ← Mem.alloca 144 8
   let cl4 ← Mem.alloca 24 8

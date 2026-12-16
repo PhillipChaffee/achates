@@ -14,6 +14,14 @@ MPV_BUILD = $(dir $(MPV_COMPILE_COMMANDS))
 # definition and assumes nothing about it.
 MISC_SELECT = --select misc/ --select common/common.c:mp_round_next_power_of_2 \
 	--select common/common.c:mp_append_utf8_bstr --select common/common.c:mp_append_escaped_string
+# The functions of misc/ that stream/ calls and that read misc/'s static
+# objects: emitted again beside stream/, their objects numbered after
+# stream/'s own, so that a stream/ theorem links them over stream/'s memory.
+# Each selection numbers its own static objects' blocks, and misc/'s "://"
+# is the block that holds stream/'s "Icy-MetaInt".
+STREAM_WITH = --with misc/path_utils.c:mp_is_url,mp_split_proto \
+	--with misc/bstr.c:bstr_xappend,bstr_xappend_asprintf,bstr_strip_linebreaks,bstr_decode_hex \
+	--with misc/charset_conv.c:mp_charset_guess
 CHECK_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" $(MISC_SELECT) --name Misc \
 	--cflags-file "$(MPV_BUILD)harness.rsp" --link-file "$(MPV_BUILD)harness-link.rsp"
 CHECK_STREAM_ARGS = check --compile-commands "$(MPV_COMPILE_COMMANDS)" --select stream/ \
@@ -46,7 +54,7 @@ pilot-emit:
 		cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
 			$(MISC_SELECT) --out pilot/misc --name Misc > pilot/misc/summary.txt \
 		&& cargo run --locked --quiet -- emit --compile-commands "$(MPV_COMPILE_COMMANDS)" \
-			--select stream/ --out pilot/stream --name Stream > pilot/stream/summary.txt \
+			--select stream/ $(STREAM_WITH) --out pilot/stream --name Stream > pilot/stream/summary.txt \
 		&& git status --short -- pilot/misc pilot/stream \
 		&& test -z "$$(git status --porcelain -- pilot/misc pilot/stream)"; \
 	else \
@@ -160,7 +168,7 @@ equiv:
 equiv-stream:
 	@if [ -f "$(MPV_COMPILE_COMMANDS)" ] && [ -f "$(RMPV_STREAM_LEAN)" ]; then \
 		cargo run --locked --quiet -- equiv --compile-commands "$(MPV_COMPILE_COMMANDS)" \
-			--select stream/ --c-project pilot/stream --rust-lean "$(RMPV_STREAM_LEAN)" \
+			--select stream/ $(STREAM_WITH) --c-project pilot/stream --rust-lean "$(RMPV_STREAM_LEAN)" \
 			--lake-dir equiv --out equiv/stream --prove > equiv/stream/summary.txt \
 		&& $(MAKE) equiv-build; \
 	else \

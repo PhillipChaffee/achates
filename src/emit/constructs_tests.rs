@@ -201,7 +201,7 @@ fn constructs_are_emitted_or_refused_with_their_reason() {
         name: "Fix".into(),
         runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
     };
-    let summary = emit::run(&picked, &opts).unwrap();
+    let summary = emit::run(&picked, &[], &opts).unwrap();
     let got = outcomes(&summary);
     assert_eq!(got.len(), 117, "{summary}");
     for (name, what) in &got {

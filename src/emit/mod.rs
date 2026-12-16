@@ -150,6 +150,10 @@ struct Selection {
     globals: Vec<BTreeMap<String, String>>,
     /// Per unit: module of its main file.
     main_module: Vec<String>,
+    /// Per unit: whether it is a file given beside the selection, whose
+    /// functions are emitted after the selection's own and whose static
+    /// objects are numbered after the selection's.
+    beside: Vec<bool>,
 }
 
 fn fn_key(f: &Function, module: &str) -> String {
@@ -160,7 +164,7 @@ fn fn_key(f: &Function, module: &str) -> String {
     }
 }
 
-fn select(units: Vec<Loaded>, entries: &[&Entry]) -> Selection {
+fn select(units: Vec<Loaded>, entries: &[&Entry], beside: &[PathBuf]) -> Selection {
     let mut files: Vec<PathBuf> = entries.iter().map(|e| e.path.clone()).collect();
     for u in &units {
         files.extend(
@@ -236,6 +240,7 @@ fn select(units: Vec<Loaded>, entries: &[&Entry]) -> Selection {
         local_fns,
         globals,
         main_module,
+        beside: entries.iter().map(|e| beside.contains(&e.path)).collect(),
     }
 }
 
@@ -572,11 +577,18 @@ pub(crate) struct Row {
     pub(crate) res: Emitted,
 }
 
-fn static_objects(sel: &Selection, w: &mut World) {
+/// The file-scope objects of the units given beside the selection, or of
+/// the selection's own (`beside` false).
+fn static_objects(sel: &Selection, w: &mut World, beside: bool) {
     for ti in 0..sel.units.len() {
-        let (Some(unit), Some(module)) = (sel.unit(ti), sel.main_module.get(ti)) else {
+        let (Some(unit), Some(module), Some(&b)) =
+            (sel.unit(ti), sel.main_module.get(ti), sel.beside.get(ti))
+        else {
             continue;
         };
+        if b != beside {
+            continue;
+        }
         let mut em = FnEmitter::new(&unit, w, module, "", "");
         for g in unit
             .tu
@@ -603,39 +615,51 @@ fn static_objects(sel: &Selection, w: &mut World) {
 fn round(sel: &Selection, w: &mut World) -> Vec<Row> {
     w.statics = world::Statics::default();
     w.exts.clear();
-    static_objects(sel, w);
     let mut rows = Vec::new();
-    for o in &sel.owned {
-        let (Some(f), Some(unit)) = (sel.function(o), sel.unit(o.tu)) else {
-            continue;
-        };
-        let em = FnEmitter::new(&unit, w, &o.module, &o.key, &f.name);
-        let (mut res, params, sig) = em.function(f);
-        if let Some(c) = &o.conflict {
-            res.reasons.push(c.clone());
+    // The files given beside the selection come after its own, objects
+    // and functions both, so that adding them leaves the numbers of the
+    // selection's static objects as they were.
+    for beside in [false, true] {
+        static_objects(sel, w, beside);
+        for o in &sel.owned {
+            if sel.beside.get(o.tu) == Some(&beside) {
+                rows.extend(emit_row(sel, w, o));
+            }
         }
-        rows.push(Row {
-            key: o.key.clone(),
-            module: o.module.clone(),
-            lean_file: w
-                .place
-                .get(&o.key)
-                .and_then(|i| w.files.get(*i))
-                .cloned()
-                .unwrap_or_else(|| o.module.clone()),
-            name: f.name.clone(),
-            file: f
-                .loc
-                .as_ref()
-                .map_or_else(|| f.def_file.clone(), |l| l.file.clone()),
-            line: f.loc.as_ref().map_or(0, |l| l.line),
-            origin: f.origin,
-            params,
-            sig,
-            res,
-        });
     }
     rows
+}
+
+/// The row of the function `o`, emitted.
+fn emit_row(sel: &Selection, w: &mut World, o: &Owned) -> Option<Row> {
+    let (Some(f), Some(unit)) = (sel.function(o), sel.unit(o.tu)) else {
+        return None;
+    };
+    let em = FnEmitter::new(&unit, w, &o.module, &o.key, &f.name);
+    let (mut res, params, sig) = em.function(f);
+    if let Some(c) = &o.conflict {
+        res.reasons.push(c.clone());
+    }
+    Some(Row {
+        key: o.key.clone(),
+        module: o.module.clone(),
+        lean_file: w
+            .place
+            .get(&o.key)
+            .and_then(|i| w.files.get(*i))
+            .cloned()
+            .unwrap_or_else(|| o.module.clone()),
+        name: f.name.clone(),
+        file: f
+            .loc
+            .as_ref()
+            .map_or_else(|| f.def_file.clone(), |l| l.file.clone()),
+        line: f.loc.as_ref().map_or(0, |l| l.line),
+        origin: f.origin,
+        params,
+        sig,
+        res,
+    })
 }
 
 /// External functions, models and assumptions of one function, and
@@ -727,12 +751,15 @@ impl Analysis {
     }
 }
 
-pub(crate) fn analyse(entries: &[&Entry]) -> Result<Analysis> {
+/// The selection `entries`, of which the files `beside` are given beside
+/// it (emitted after the others, their static objects numbered after
+/// theirs).
+pub(crate) fn analyse(entries: &[&Entry], beside: &[PathBuf]) -> Result<Analysis> {
     let units = entries
         .iter()
         .map(|e| load(e))
         .collect::<Result<Vec<_>>>()?;
-    let sel = select(units, entries);
+    let sel = select(units, entries, beside);
     let mut w = prepare(&sel);
     for o in &sel.owned {
         if let (Some(f), Some(unit)) = (sel.function(o), sel.unit(o.tu)) {
@@ -765,8 +792,8 @@ pub(crate) fn analyse(entries: &[&Entry]) -> Result<Analysis> {
     })
 }
 
-pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
-    let a = analyse(entries)?;
+pub(crate) fn run(entries: &[&Entry], beside: &[PathBuf], opts: &Options) -> Result<String> {
+    let a = analyse(entries, beside)?;
     project::write(opts, &a.world, &a.rows)?;
     Ok(project::summary(&a.world, &a.rows))
 }

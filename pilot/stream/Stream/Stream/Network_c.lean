@@ -1,7 +1,9 @@
 import Achates
 import Stream.Statics
 import Stream.Externals
+import Stream.Misc.Bstr_c
 import Stream.Misc.Bstr_h
+import Stream.Misc.Charset_conv_c
 import Stream.Ta.Ta_h
 
 /-! Emitted by Achates from C; do not edit. -/
@@ -55,8 +57,10 @@ def mp_icy_reset (fuel : Nat) (i : Ptr) : M Unit := do
   pure ()
 
 /-- C function `mp_icy_add_header`, ../.mpv/stream/network.c:93.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_icy_add_header [Ext.bstr_case_startswith] [Ext.bstr_split_tok] [Ext.bstr_strip] [Ext.bstr_xappend_asprintf] [Ext.bstrcasecmp] [Ext.bstrtoll] (fuel : Nat) (i : Ptr) (line : Agg) : M Unit := do
+def mp_icy_add_header [Ext.bstr_case_startswith] [Ext.bstr_split_tok] [Ext.bstr_strip] [Ext.bstrcasecmp] [Ext.bstrtoll] [Ext.vsnprintf] (fuel : Nat) (i : Ptr) (line : Agg) : M Unit := do
   let line_p ← Mem.alloca 16 8
   let name_1 ← Mem.alloca 16 8
   let val_2 ← Mem.alloca 16 8
@@ -106,7 +110,7 @@ def mp_icy_add_header [Ext.bstr_case_startswith] [Ext.bstr_split_tok] [Ext.bstr_
       t23 := t22
     else
       t23 := Statics.str_62
-    let t24 : I32 ← Ext.bstr_xappend_asprintf.call i_v t13 Statics.str_143 [(VArg.sint "int" (UInt.toS 32 t15)), (VArg.ptr "char" t18), (VArg.sint "int" (UInt.toS 32 t20)), (VArg.ptr "char" t23)]
+    let t24 : I32 ← Misc.Bstr_c.bstr_xappend_asprintf fuel i_v t13 Statics.str_143 [(VArg.sint "int" (UInt.toS 32 t15)), (VArg.ptr "char" t18), (VArg.sint "int" (UInt.toS 32 t20)), (VArg.ptr "char" t23)]
     let t25 : Ptr ← Ptr.add i_v 1 4160
     let t26 : Bool := ((1 : I32) != 0)
     Mem.store t25 t26
@@ -123,8 +127,10 @@ def mp_icy_active (fuel : Nat) (i : Ptr) : M Bool := do
   return ((SInt.ofBool 32 (decide (t1 > (SInt.toU 64 (0 : I32))))) != 0)
 
 /-- C function `mp_icy_process`, ../.mpv/stream/network.c:119.
+Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_icy_process [Ext.bstr_xappend_asprintf] (fuel : Nat) (i : Ptr) (buf : Ptr) (len : U64) (write_cb : Ptr) (ctx : Ptr) : M Unit := do
+def mp_icy_process [Ext.vsnprintf] (fuel : Nat) (i : Ptr) (buf : Ptr) (len : U64) (write_cb : Ptr) (ctx : Ptr) : M Unit := do
   let mut i_v : Ptr := i
   let mut buf_v : Ptr := buf
   let mut len_v : U64 := len
@@ -235,7 +241,7 @@ def mp_icy_process [Ext.bstr_xappend_asprintf] (fuel : Nat) (i : Ptr) (buf : Ptr
           Mem.store t58 t59
           let t60 : Ptr ← Ptr.add i_v 1 4144
           let t61 : Ptr ← Ptr.add i_v 1 40
-          let t62 : I32 ← Ext.bstr_xappend_asprintf.call i_v t60 Statics.str_144 [(VArg.ptr "char" t61)]
+          let t62 : I32 ← Misc.Bstr_c.bstr_xappend_asprintf fuel i_v t60 Statics.str_144 [(VArg.ptr "char" t61)]
           let t63 : Ptr ← Ptr.add i_v 1 4160
           let t64 : Bool := ((1 : I32) != 0)
           Mem.store t63 t64
@@ -250,9 +256,10 @@ def mp_icy_process [Ext.bstr_xappend_asprintf] (fuel : Nat) (i : Ptr) (buf : Ptr
 
 /-- C function `mp_parse_icy_metadata`, ../.mpv/stream/network.c:180.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_strip_linebreaks] [Ext.mp_charset_guess] [Ext.mp_charset_is_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_tags_set_bstr] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
+def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (headers : Agg) (packet : Agg) : M Ptr := do
   let headers_p ← Mem.alloca 16 8
   let packet_p ← Mem.alloca 16 8
   let line_2 ← Mem.alloca 16 8
@@ -283,7 +290,7 @@ def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bst
       if !(t10 != 0) then break
       let t11 : Agg ← Mem.loadAgg headers_p 16 8
       let t12 : Agg ← Misc.Bstr_h.bstr_getline fuel t11 headers_p
-      let t13 : Agg ← Ext.bstr_strip_linebreaks.call t12
+      let t13 : Agg ← Misc.Bstr_c.bstr_strip_linebreaks fuel t12
       Mem.storeAgg line_2 t13 8
       Mem.undefine name_3 16
       Mem.undefine val_4 16
@@ -311,7 +318,7 @@ def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bst
       let mut v_end_7 : I32 := t28
       if (decide (v_end_7 ≥ (0 : I32))) then
         let t29 : Agg ← Mem.loadAgg packet_p 16 8
-        let t30 : Agg ← Ext.bstr_splice.call t29 (0 : I32) v_end_7
+        let t30 : Agg ← Misc.Bstr_c.bstr_splice fuel t29 (0 : I32) v_end_7
         Mem.storeAgg packet_p t30 8
       let mut allocated_8 : Bool := ((0 : I32) != 0)
       let t31 : Ptr ← Ptr.add s_v 1 160
@@ -323,11 +330,11 @@ def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bst
       let t36 : Agg ← Mem.loadAgg packet_p 16 8
       let t37 : Ptr ← Ptr.add opts_9 1 152
       let t38 : Ptr ← Mem.load Ptr t37
-      let t39 : Ptr ← Ext.mp_charset_guess.call s_v t35 t36 t38 (0 : I32)
+      let t39 : Ptr ← Misc.Charset_conv_c.mp_charset_guess fuel s_v t35 t36 t38 (0 : I32)
       let mut charset_10 : Ptr := t39
       let mut t41 : Bool := false
       if (charset_10 != Ptr.null) then
-        let t40 : Bool ← Ext.mp_charset_is_utf8.call charset_10
+        let t40 : Bool ← Misc.Charset_conv_c.mp_charset_is_utf8 fuel charset_10
         t41 := (!t40)
       if t41 then
         let t42 : Ptr ← Ptr.add s_v 1 152
@@ -361,9 +368,10 @@ def mp_parse_icy_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bst
 
 /-- C function `mp_icy_get_metadata`, ../.mpv/stream/network.c:172.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_icy_get_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_strip_linebreaks] [Ext.mp_charset_guess] [Ext.mp_charset_is_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_tags_set_bstr] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
+def mp_icy_get_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (i : Ptr) (s : Ptr) : M Ptr := do
   let mut i_v : Ptr := i
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add i_v 1 4160
@@ -381,9 +389,10 @@ def mp_icy_get_metadata [Adjacency] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_
   return t9
 
 /-- C function `header_to_utf8`, ../.mpv/stream/network.c:221.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def header_to_utf8 [Adjacency] [Ext.mp_charset_guess] [Ext.mp_iconv_to_utf8] (fuel : Nat) (tmp : Ptr) (s : Ptr) (text : Agg) (cp : Ptr) : M Agg := do
+def header_to_utf8 [Adjacency] [Ext.bstr_validate_utf8] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.strcasecmp] (fuel : Nat) (tmp : Ptr) (s : Ptr) (text : Agg) (cp : Ptr) : M Agg := do
   let text_p ← Mem.alloca 16 8
   let conv_2 ← Mem.alloca 16 8
   let result : Agg ← (do
@@ -394,7 +403,7 @@ def header_to_utf8 [Adjacency] [Ext.mp_charset_guess] [Ext.mp_iconv_to_utf8] (fu
     let t1 : Ptr ← Ptr.add s_v 1 152
     let t2 : Ptr ← Mem.load Ptr t1
     let t3 : Agg ← Mem.loadAgg text_p 16 8
-    let t4 : Ptr ← Ext.mp_charset_guess.call tmp_v t2 t3 cp_v (0 : I32)
+    let t4 : Ptr ← Misc.Charset_conv_c.mp_charset_guess fuel tmp_v t2 t3 cp_v (0 : I32)
     let mut charset_1 : Ptr := t4
     let t5 : Ptr ← Ptr.add s_v 1 152
     let t6 : Ptr ← Mem.load Ptr t5

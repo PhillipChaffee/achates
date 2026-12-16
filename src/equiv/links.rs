@@ -786,16 +786,19 @@ impl<'a> Linker<'a> {
                 format!("callees with neither a definition nor a contract ({c_name})")
             });
         };
-        if let Some(object) = self.foreign_statics(callee, clib) {
-            return Err(format!(
-                "`{c_name}`, as the {} selection emits it, reads that selection's static object \
-                 `{object}`, which is not in this selection's memory",
-                clib.root
-            ));
-        }
+        // A definition of another selection that reads that selection's
+        // static objects is refused only where it is otherwise usable: a
+        // callee whose own callees get no value says that instead.
         if !self.recursive(callee, clib)
             && let Ok(v) = self.instance(callee, clib)
         {
+            if let Some(object) = self.foreign_statics(callee, clib) {
+                return Err(format!(
+                    "`{c_name}`, as the {} selection emits it, reads that selection's static \
+                     object `{object}`, which is not in this selection's memory",
+                    clib.root
+                ));
+            }
             return Ok(v);
         }
         if clib.root != self.own.root {

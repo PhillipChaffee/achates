@@ -263,4 +263,66 @@ def bstrdup (fuel : Nat) (talloc_ctx : Ptr) (str : Agg) : M Agg := do
   Mem.popFrame [str_p, r_1]
   pure result
 
+/-- C function `bstr_find0`, ../.mpv/misc/bstr.h:285.
+-/
+def bstr_find0 [Ext.bstr_find] (fuel : Nat) (haystack : Agg) (needle : Ptr) : M I32 := do
+  let haystack_p ← Mem.alloca 16 8
+  let result : I32 ← (do
+    Mem.storeAgg haystack_p haystack 8
+    let mut needle_v : Ptr := needle
+    let t1 : Agg ← Mem.loadAgg haystack_p 16 8
+    let t2 : Agg ← Misc.Bstr_h.bstr0 fuel needle_v
+    let t3 : I32 ← Ext.bstr_find.call t1 t2
+    return t3
+    : M I32)
+  Mem.popFrame [haystack_p]
+  pure result
+
+/-- C function `bstr_endswith`, ../.mpv/misc/bstr.h:250.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
+-/
+def bstr_endswith (fuel : Nat) (str : Agg) (suffix : Agg) : M Bool := do
+  let str_p ← Mem.alloca 16 8
+  let suffix_p ← Mem.alloca 16 8
+  let result : Bool ← (do
+    Mem.storeAgg str_p str 8
+    Mem.storeAgg suffix_p suffix 8
+    let t1 : Ptr ← Ptr.add str_p 1 8
+    let t2 : U64 ← Mem.load U64 t1
+    let t3 : Ptr ← Ptr.add suffix_p 1 8
+    let t4 : U64 ← Mem.load U64 t3
+    if (decide (t2 < t4)) then
+      return ((0 : I32) != 0)
+    let t5 : Ptr ← Mem.load Ptr str_p
+    let t6 : Ptr ← Ptr.add str_p 1 8
+    let t7 : U64 ← Mem.load U64 t6
+    let t8 : Ptr ← Ptr.add t5 1 (UInt.toInt t7)
+    let t9 : Ptr ← Ptr.add suffix_p 1 8
+    let t10 : U64 ← Mem.load U64 t9
+    let t11 : Ptr ← Ptr.sub t8 1 (UInt.toInt t10)
+    let t12 : Ptr ← Mem.load Ptr suffix_p
+    let t13 : Ptr ← Ptr.add suffix_p 1 8
+    let t14 : U64 ← Mem.load U64 t13
+    let t15 : I32 ← Libc.memcmp t11 t12 t14
+    return ((SInt.ofBool 32 (!(t15 != 0))) != 0)
+    : M Bool)
+  Mem.popFrame [str_p, suffix_p]
+  pure result
+
+/-- C function `bstr_endswith0`, ../.mpv/misc/bstr.h:257.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
+-/
+def bstr_endswith0 (fuel : Nat) (str : Agg) (suffix : Ptr) : M Bool := do
+  let str_p ← Mem.alloca 16 8
+  let result : Bool ← (do
+    Mem.storeAgg str_p str 8
+    let mut suffix_v : Ptr := suffix
+    let t1 : Agg ← Mem.loadAgg str_p 16 8
+    let t2 : Agg ← Misc.Bstr_h.bstr0 fuel suffix_v
+    let t3 : Bool ← Misc.Bstr_h.bstr_endswith fuel t1 t2
+    return t3
+    : M Bool)
+  Mem.popFrame [str_p]
+  pure result
+
 end Stream.Misc.Bstr_h

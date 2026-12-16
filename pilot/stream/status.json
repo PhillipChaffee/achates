@@ -81,10 +81,9 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_xappend",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -95,12 +94,14 @@
       "__assert_fail",
       "abort",
       "memcpy",
+      "memmove",
       "memset",
       "strlen",
       "strncmp",
       "ta_alloc_size",
       "ta_dbg_set_loc",
       "ta_free",
+      "ta_get_size",
       "ta_xrealloc_size",
       "ta_xstrdup",
       "ta_xstrndup",
@@ -159,10 +160,9 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
-      "bstr_xappend",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -174,12 +174,14 @@
       "__assert_fail",
       "abort",
       "memcpy",
+      "memmove",
       "memset",
       "strlen",
       "strncmp",
       "ta_alloc_size",
       "ta_dbg_set_loc",
       "ta_free",
+      "ta_get_size",
       "ta_new_context",
       "ta_xrealloc_size",
       "ta_xstrdup",
@@ -244,17 +246,25 @@
     "lean": "Stream.Stream.Network_c.mp_icy_add_header",
     "status": "emitted",
     "reasons": [],
-    "assumptions": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
     "externals": [
       "bstr_case_startswith",
       "bstr_split_tok",
       "bstr_strip",
-      "bstr_xappend_asprintf",
       "bstrcasecmp",
-      "bstrtoll"
+      "bstrtoll",
+      "vsnprintf"
     ],
     "models": [
-      "strlen"
+      "__assert_fail",
+      "abort",
+      "strlen",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
     ],
     "adjacency": false
   },
@@ -279,12 +289,20 @@
     "lean": "Stream.Stream.Network_c.mp_icy_process",
     "status": "emitted",
     "reasons": [],
-    "assumptions": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
     "externals": [
-      "bstr_xappend_asprintf"
+      "vsnprintf"
     ],
     "models": [
-      "memcpy"
+      "__assert_fail",
+      "abort",
+      "memcpy",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
     ],
     "adjacency": false
   },
@@ -298,22 +316,24 @@
     "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "bstr_find",
-      "bstr_splice",
       "bstr_split_tok",
       "bstr_splitchar",
-      "bstr_strip_linebreaks",
-      "mp_charset_guess",
-      "mp_charset_is_utf8",
+      "bstr_validate_utf8",
       "mp_get_config_group",
       "mp_iconv_to_utf8",
-      "mp_tags_set_bstr"
+      "mp_msg",
+      "mp_tags_set_bstr",
+      "strcasecmp"
     ],
     "models": [
       "abort",
+      "memcmp",
+      "strcmp",
       "strlen",
       "ta_dbg_set_loc",
       "ta_free",
@@ -331,22 +351,24 @@
     "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "bstr_find",
-      "bstr_splice",
       "bstr_split_tok",
       "bstr_splitchar",
-      "bstr_strip_linebreaks",
-      "mp_charset_guess",
-      "mp_charset_is_utf8",
+      "bstr_validate_utf8",
       "mp_get_config_group",
       "mp_iconv_to_utf8",
-      "mp_tags_set_bstr"
+      "mp_msg",
+      "mp_tags_set_bstr",
+      "strcasecmp"
     ],
     "models": [
       "abort",
+      "memcmp",
+      "strcmp",
       "strlen",
       "ta_dbg_set_loc",
       "ta_free",
@@ -363,13 +385,19 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "mp_charset_guess",
-      "mp_iconv_to_utf8"
+      "bstr_validate_utf8",
+      "mp_iconv_to_utf8",
+      "mp_msg",
+      "strcasecmp"
     ],
     "models": [
+      "memcmp",
+      "strcmp",
+      "strlen",
       "ta_steal_"
     ],
     "adjacency": true
@@ -386,23 +414,27 @@
     ],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "bstr_eatstart",
       "bstr_lstrip",
-      "bstr_splice",
       "bstr_split_tok",
       "bstr_strip",
+      "bstr_validate_utf8",
       "bstrcasecmp",
       "bstrchr",
       "bstrrchr",
-      "mp_charset_guess",
       "mp_get_config_group",
-      "mp_iconv_to_utf8"
+      "mp_iconv_to_utf8",
+      "mp_msg",
+      "strcasecmp"
     ],
     "models": [
       "abort",
+      "memcmp",
+      "strcmp",
       "strlen",
       "ta_free",
       "ta_new_context",
@@ -607,7 +639,7 @@
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
     ],
     "externals": [
-      "mp_is_url",
+      "bstr_find",
       "strncasecmp"
     ],
     "models": [
@@ -705,8 +737,8 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "bstr_find",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -762,9 +794,9 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -820,9 +852,9 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -878,9 +910,9 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -1591,9 +1623,9 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -1667,9 +1699,9 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -1992,13 +2024,17 @@
     "externals": [
       "av_aes_alloc",
       "av_aes_init",
-      "bstr_decode_hex",
       "bstr_split_tok",
       "mp_msg"
     ],
     "models": [
+      "abort",
       "memcpy",
       "strlen",
+      "ta_alloc_size",
+      "ta_calc_array_size",
+      "ta_dbg_set_loc",
+      "ta_free",
       "ta_xstrdup",
       "ta_xstrndup"
     ],
@@ -2041,11 +2077,10 @@
       "Stream.Stream_slice_c.s_close",
       "av_aes_alloc",
       "av_aes_init",
-      "bstr_decode_hex",
+      "bstr_find",
       "bstr_split_tok",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -2059,6 +2094,7 @@
       "strlen",
       "strncmp",
       "ta_alloc_size",
+      "ta_calc_array_size",
       "ta_dbg_set_loc",
       "ta_free",
       "ta_set_destructor",
@@ -2174,11 +2210,12 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
+      "bstr_find",
+      "bstr_split_tok",
       "mp_cancel_new",
       "mp_cancel_set_cb",
       "mp_cancel_set_parent",
       "mp_msg",
-      "mp_split_proto",
       "mp_streamcb_lookup"
     ],
     "models": [
@@ -2407,9 +2444,9 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -2536,8 +2573,9 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstrcasecmp",
-      "mp_split_proto"
+      "bstr_find",
+      "bstr_split_tok",
+      "bstrcasecmp"
     ],
     "models": [
       "strlen",
@@ -2559,8 +2597,9 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstrcasecmp",
-      "mp_split_proto"
+      "bstr_find",
+      "bstr_split_tok",
+      "bstrcasecmp"
     ],
     "models": [
       "strlen",
@@ -2600,6 +2639,8 @@
     ],
     "externals": [
       "__errno_location",
+      "bstr_find",
+      "bstr_split_tok",
       "bstrcasecmp",
       "fcntl",
       "fstat",
@@ -2608,7 +2649,6 @@
       "mp_cancel_new",
       "mp_cancel_set_parent",
       "mp_msg",
-      "mp_split_proto",
       "mp_strerror_buf",
       "open",
       "strstr",
@@ -2722,22 +2762,21 @@
       "av_opt_set",
       "avio_seek_time",
       "bstr_find",
-      "bstr_splice",
       "bstr_split_tok",
       "bstr_splitchar",
-      "bstr_strip_linebreaks",
+      "bstr_validate_utf8",
       "bstrcmp",
-      "mp_charset_guess",
-      "mp_charset_is_utf8",
       "mp_get_config_group",
       "mp_iconv_to_utf8",
       "mp_msg",
       "mp_round_next_power_of_2",
-      "mp_tags_set_bstr"
+      "mp_tags_set_bstr",
+      "strcasecmp"
     ],
     "models": [
       "__assert_fail",
       "abort",
+      "memcmp",
       "memcpy",
       "strcmp",
       "strlen",
@@ -2816,11 +2855,10 @@
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
       "av_dict_set",
-      "bstr_xappend",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_get_user_path",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -2835,6 +2873,7 @@
       "__assert_fail",
       "abort",
       "memcpy",
+      "memmove",
       "memset",
       "strcmp",
       "strlen",
@@ -2842,6 +2881,7 @@
       "ta_alloc_size",
       "ta_dbg_set_loc",
       "ta_free",
+      "ta_get_size",
       "ta_new_context",
       "ta_xrealloc_size",
       "ta_xstrdup",
@@ -2921,8 +2961,9 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstrcmp",
-      "mp_split_proto"
+      "bstr_find",
+      "bstr_split_tok",
+      "bstrcmp"
     ],
     "models": [
       "abort",
@@ -2991,19 +3032,18 @@
       "av_opt_get",
       "avio_open2",
       "bstr_eatstart",
-      "bstr_xappend",
+      "bstr_find",
+      "bstr_split_tok",
       "bstrcmp",
       "mp_avdict_print_unset",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_get_user_path",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
       "mp_set_avdict",
-      "mp_split_proto",
       "snprintf",
       "strncasecmp",
       "ta_asprintf",
@@ -3014,6 +3054,7 @@
       "__assert_fail",
       "abort",
       "memcpy",
+      "memmove",
       "memset",
       "strchr",
       "strcmp",
@@ -3022,6 +3063,7 @@
       "ta_alloc_size",
       "ta_dbg_set_loc",
       "ta_free",
+      "ta_get_size",
       "ta_new_context",
       "ta_xrealloc_size",
       "ta_xstrdup",
@@ -3040,6 +3082,7 @@
     "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
@@ -3047,19 +3090,20 @@
       "av_opt_get",
       "av_opt_set",
       "bstr_find",
-      "bstr_splice",
       "bstr_split_tok",
       "bstr_splitchar",
-      "bstr_strip_linebreaks",
+      "bstr_validate_utf8",
       "bstrcmp",
-      "mp_charset_guess",
-      "mp_charset_is_utf8",
       "mp_get_config_group",
       "mp_iconv_to_utf8",
-      "mp_tags_set_bstr"
+      "mp_msg",
+      "mp_tags_set_bstr",
+      "strcasecmp"
     ],
     "models": [
       "abort",
+      "memcmp",
+      "strcmp",
       "strlen",
       "ta_dbg_set_loc",
       "ta_free",
@@ -3127,14 +3171,16 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
-      "bstr_decode_hex",
       "bstr_eatstart",
       "mp_msg"
     ],
     "models": [
       "abort",
       "strlen",
+      "ta_alloc_size",
+      "ta_calc_array_size",
       "ta_dbg_set_loc",
+      "ta_free",
       "ta_set_parent",
       "ta_xmemdup",
       "ta_zalloc_size"
@@ -3176,9 +3222,9 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "bstr_find",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
@@ -3400,10 +3446,10 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
+      "bstr_find",
       "bstr_split_tok",
       "m_option_parse",
-      "mp_msg",
-      "mp_split_proto"
+      "mp_msg"
     ],
     "models": [
       "memcmp",
@@ -3471,16 +3517,15 @@
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
       "Stream.Stream_slice_c.seek",
+      "bstr_find",
       "bstr_split_tok",
       "m_option_parse",
       "mp_cancel_test",
       "mp_get_config_group",
-      "mp_is_url",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "mp_split_proto",
       "strncasecmp"
     ],
     "models": [
@@ -3587,6 +3632,373 @@
       "ta_xmemdup",
       "ta_xstrndup",
       "ta_zalloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/path_utils.c",
+    "function": "mp_is_url",
+    "line": 289,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Path_utils_c.mp_is_url",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstr_find"
+    ],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/path_utils.c",
+    "function": "mp_split_proto",
+    "line": 309,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Path_utils_c.mp_split_proto",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstr_find",
+      "bstr_split_tok"
+    ],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_find0",
+    "line": 285,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_find0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "bstr_find"
+    ],
+    "models": [
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/ctype.h",
+    "function": "mp_isalnum",
+    "line": 14,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Ctype_h.mp_isalnum",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/ctype.h",
+    "function": "mp_isalpha",
+    "line": 13,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Ctype_h.mp_isalpha",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/ctype.h",
+    "function": "mp_isdigit",
+    "line": 12,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Ctype_h.mp_isdigit",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/ctype.h",
+    "function": "mp_islower",
+    "line": 11,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Ctype_h.mp_islower",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/ctype.h",
+    "function": "mp_isupper",
+    "line": 10,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Ctype_h.mp_isupper",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "bstr_splice",
+    "line": 158,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.bstr_splice",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "bstr_strip_linebreaks",
+    "line": 213,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.bstr_strip_linebreaks",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [],
+    "models": [
+      "memcmp",
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "resize_append",
+    "line": 361,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.resize_append",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "bstr_xappend",
+    "line": 374,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.bstr_xappend",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "memmove",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "bstr_xappend_asprintf",
+    "line": 384,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.bstr_xappend_asprintf",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "vsnprintf"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "bstr_xappend_vasprintf",
+    "line": 393,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.bstr_xappend_vasprintf",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [
+      "vsnprintf"
+    ],
+    "models": [
+      "__assert_fail",
+      "abort",
+      "ta_dbg_set_loc",
+      "ta_get_size",
+      "ta_xrealloc_size"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "h_to_i",
+    "line": 427,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.h_to_i",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.c",
+    "function": "bstr_decode_hex",
+    "line": 439,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Bstr_c.bstr_decode_hex",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+    ],
+    "externals": [],
+    "models": [
+      "abort",
+      "ta_alloc_size",
+      "ta_calc_array_size",
+      "ta_dbg_set_loc",
+      "ta_free"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_endswith0",
+    "line": 257,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_endswith0",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [],
+    "models": [
+      "memcmp",
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/bstr.h",
+    "function": "bstr_endswith",
+    "line": 250,
+    "origin": "ProjectHeader",
+    "lean": "Stream.Misc.Bstr_h.bstr_endswith",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [],
+    "models": [
+      "memcmp"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/charset_conv.c",
+    "function": "mp_charset_is_utf8",
+    "line": 41,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Charset_conv_c.mp_charset_is_utf8",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [],
+    "externals": [
+      "strcasecmp"
+    ],
+    "models": [],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/charset_conv.c",
+    "function": "ms_bom_guess",
+    "line": 57,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Charset_conv_c.ms_bom_guess",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [],
+    "models": [
+      "memcmp",
+      "strlen"
+    ],
+    "adjacency": false
+  },
+  {
+    "file": "../.mpv/misc/charset_conv.c",
+    "function": "mp_charset_guess",
+    "line": 101,
+    "origin": "MainFile",
+    "lean": "Stream.Misc.Charset_conv_c.mp_charset_guess",
+    "status": "emitted",
+    "reasons": [],
+    "assumptions": [
+      "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign"
+    ],
+    "externals": [
+      "bstr_validate_utf8",
+      "mp_msg",
+      "strcasecmp"
+    ],
+    "models": [
+      "memcmp",
+      "strcmp",
+      "strlen"
     ],
     "adjacency": false
   }
