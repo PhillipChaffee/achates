@@ -24,6 +24,7 @@ mod project;
 mod prove;
 mod rebuffer;
 mod ring;
+mod round;
 mod search;
 mod sha256;
 mod shape;

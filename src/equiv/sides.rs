@@ -946,6 +946,9 @@ impl Sides {
         self.add_shape_modules(st, &mut unfold, &mut imports, &mut sources);
         self.add_global_module(&mut imports, &mut sources);
         self.add_linked(linked, &mut unfold, &mut sources);
+        if super::round::replace(&mut unfold) {
+            self.add_module(super::round::MODULE, &mut imports, &mut sources);
+        }
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);
         }
