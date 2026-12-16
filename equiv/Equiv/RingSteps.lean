@@ -20,7 +20,7 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
   (`run_ta_free_ring`, from `TaLeaf`).
 
 These theorems also refute a split's branch on the facts near its
-condition alone (`split_refute`, `clear_far`).
+condition alone (`split_refute`, `clear_lets`, `clear_far`).
 -/
 
 namespace Equiv
@@ -174,6 +174,20 @@ end Equiv
 namespace Equiv.RingSteps
 open Lean Elab Tactic Meta
 
+/-- The number of fields of `n` where it is a record Aeneas writes as an
+inductive type of one constructor, with a function for each field
+(`T.f x`), as it writes the port's recursive structs (`stream_h.Stream`):
+Lean does not take such a type for a structure. -/
+def recordFields? (env : Environment) (n : Name) : Option Nat :=
+  match env.find? n with
+  | some (.inductInfo i) =>
+    match i.ctors, i.numIndices with
+    | [c], 0 => match env.find? c with
+      | some (.ctorInfo ci) => some ci.numFields
+      | _ => none
+    | _, _ => none
+  | _ => none
+
 /-- Whether `t` is a record of more than four fields (the port's `Stream`),
 or a memory: a local of such a type is in nearly every fact, so sharing it
 says nothing about whether two facts bear on each other. -/
@@ -182,20 +196,27 @@ def isWide (t : Expr) : MetaM Bool := do
   if t.isConstOf ``Achates.Mem then return true
   let some n := t.getAppFn.constName? | return false
   let env ← getEnv
-  unless isStructure env n do return false
-  return (getStructureFields env n).size > 4
+  if isStructure env n then return (getStructureFields env n).size > 4
+  return (recordFields? env n).any (· > 4)
 
 /-- The local `e` reads a field of, a field of one of its fields, and so
-on (`x` of `x`, `x.f`, `x.f.g`), as projections or a projection
-function's applications: none where `e` is no such path. -/
+on (`x` of `x`, `x.f`, `x.f.g`), as projections, a projection function's
+applications, or a field function of a record Aeneas writes as an
+inductive type (`recordFields?`): none where `e` is no such path. -/
 partial def pathRoot? (env : Environment) (e : Expr) : Option Expr :=
   if e.isFVar then some e else
     match e with
     | .proj _ _ b => pathRoot? env b
     | _ =>
-      match e.getAppFn.constName?.bind env.getProjectionFnInfo? with
-      | some info =>
-        if e.getAppNumArgs == info.numParams + 1 then pathRoot? env e.appArg! else none
+      match e.getAppFn.constName? with
+      | some f =>
+        match env.getProjectionFnInfo? f with
+        | some info =>
+          if e.getAppNumArgs == info.numParams + 1 then pathRoot? env e.appArg! else none
+        | none =>
+          if e.getAppNumArgs == 1 && (recordFields? env f.getPrefix).isSome then
+            pathRoot? env e.appArg!
+          else none
       | none => none
 
 /-- `e` is a field of a local, at any depth, and that local is not a
@@ -230,6 +251,17 @@ partial def valueAtoms (e : Expr) : MetaM (Std.HashSet Expr) := do
     | .mdata _ b => todo := todo.push b
     | _ => pure ()
   return out
+
+/-- Clears every local definition (the join points `c_jp_hide` names)
+where the goal is `False`: a contradiction does not need the code after
+the split, and a fact only a join point's code names (a condition the C
+side tests on its way, `intro_cond`) can then be cleared too. -/
+elab "clear_lets" : tactic => withMainContext do
+  let g ← getMainGoal
+  unless (← instantiateMVars (← g.getType)).isConstOf ``False do return
+  let lets := (← getLCtx).decls.toArray.filterMap id |>.filter fun d =>
+    d.isLet && !d.isImplementationDetail
+  replaceMainGoal [← g.tryClearMany (lets.map (·.fvarId))]
 
 /-- Clears the facts that share no value (`valueAtoms`) with the last
 fact, the condition a split has just added, or with the facts that share
@@ -294,7 +326,9 @@ elab "ta_alloc_step" : tactic => withMainContext do
       ‹67108864 ≤ Achates.UInt.toNat $size›
     rw [hrun]
     clear hrun
-    first | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done) | skip)))
+    first
+      | (exfalso; clear_layout; clear_reads; clear_lets; clear_far; hb_guard 150000 bv_close; done)
+      | skip)))
   let restSmall ← on gSmall (← `(tactic|
     rw [Equiv.run_ta_alloc_size ‹Equiv.TallocParent $m $ctx› $size
       (Nat.lt_of_not_le ‹¬ 67108864 ≤ Achates.UInt.toNat $size›)]))
@@ -341,7 +375,7 @@ end Equiv.RingSteps
 
 /-- The split closer of a theorem that may replace a ring: `simp_all`,
 then the bit-vector arithmetic (`bv_close`), each on only the facts that
-bear on the split's condition (`clear_far`). Where both fail it closes
+bear on the split's condition (`clear_lets`, `clear_far`). Where both fail it closes
 nothing, and a branch that survives is refuted at its end, by the
 closers' `bvk` on every fact. The struct tier's own closer, `bv_close` on
 every fact, is not tried: on `stream_drop_buffers` a split with it cost
@@ -349,8 +383,8 @@ up to 1.6M heartbeats. `bv_close` on the near facts alone cost up to
 543,000 there on a branch it did not refute, so it runs under the struct
 tier's budget for it, 150,000 heartbeats (`hb_guard`). -/
 macro_rules | `(tactic| split_refute) => `(tactic| first
-  | (exfalso; clear_layout; clear_reads; clear_far; (rec_guard simp_all; done))
-  | (exfalso; clear_layout; clear_reads; clear_far; hb_guard 150000 bv_close; done)
+  | (exfalso; clear_layout; clear_reads; clear_lets; clear_far; (rec_guard simp_all; done))
+  | (exfalso; clear_layout; clear_reads; clear_lets; clear_far; hb_guard 150000 bv_close; done)
   | skip)
 
 macro_rules | `(tactic| struct_case) => `(tactic| ta_alloc_step)
