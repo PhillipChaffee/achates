@@ -21,7 +21,7 @@ use std::collections::BTreeSet;
 
 use super::{Scripted, Sides, cursor_loop, sha256, shape, slotloop};
 use crate::equiv::lean::Def;
-use crate::equiv::{calls, cstr_views, nullbstr, rebuffer, ring, views};
+use crate::equiv::{blocks, calls, cstr_views, nullbstr, rebuffer, ring, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -46,8 +46,9 @@ const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean")
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 7] = [
+pub(super) const SHAPE_MODULES: [&str; 8] = [
     SLOT_MODULE.0,
+    blocks::MODULE.0,
     shape::cursor::MODULE.0,
     nullbstr::MODULE.0,
     views::MODULE.0,
@@ -101,7 +102,7 @@ impl Sides {
         }
         // A script that uses their steps, or a callee's that does, imports
         // them already: their text enters the key.
-        for module in [views::MODULE, slotloop::MODULE] {
+        for module in [views::MODULE, slotloop::MODULE, blocks::MODULE] {
             if imports.contains(module.0) {
                 self.add_module(module, imports, sources);
             }

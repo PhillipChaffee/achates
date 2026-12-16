@@ -9,6 +9,7 @@
 //! there, as the port's conventions say. A function the rule does not find
 //! is reported, never guessed.
 
+mod blocks;
 mod cache;
 mod calls;
 mod chain;

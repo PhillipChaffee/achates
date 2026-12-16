@@ -1,0 +1,189 @@
+//! A function of the first selection that this selection's C calls through
+//! an instance binder given its emitted definition (`bstr_getline` calls
+//! `bstr_splitchar` that way), as a step of the caller: the first
+//! selection's theorem, stated again over this selection's copy of the
+//! Rust function and proved by the first selection's own script after a
+//! rewrite to its copy (the two are Aeneas's translations of the same
+//! Rust function, equal by unfolding). Stated again, rather than applied,
+//! it says where its views lie (`blocks::with_block`), which the first
+//! selection's theorem does not.
+
+use std::collections::BTreeSet;
+
+use super::{Reach, Scripted, Sides, modules, short_name};
+use crate::equiv::calls::{self, Summary};
+use crate::equiv::lean;
+use crate::equiv::links::Linked;
+use crate::equiv::project::Proof;
+use crate::equiv::search::CLoop;
+use crate::equiv::shape::Passed;
+
+/// The script of the first selection's theorem `name` in its module's
+/// `text`: the lines of its proof, without their indent.
+fn proof_script(text: &str, name: &str) -> Option<String> {
+    let (_, after) = text.split_once(&format!("\ntheorem {name} "))?;
+    let (_, proof) = after.split_once(" := by\n")?;
+    let lines: Vec<&str> = proof
+        .lines()
+        .take_while(|l| l.starts_with("  "))
+        .map(|l| l.get(2..).unwrap_or(l))
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
+/// The tactic that proves the first selection's theorem `p` stated over
+/// `ours`, this selection's copy of its Rust function: the rewrite to the
+/// first selection's copy, then its script, with the theorems it hoisted
+/// named in full (they are in its module, under its namespace).
+fn transported_tactic(p: &Proof, ours: &str) -> Option<String> {
+    let name = short_name(&p.theorem);
+    let ns = p.theorem.strip_suffix(&format!(".{name}"))?;
+    let script = proof_script(&p.text, name)?.replace(
+        &format!("@{name}.callee_"),
+        &format!("@{ns}.{name}.callee_"),
+    );
+    Some(format!(
+        "rw [show @{ours} = @{} by with_unfolding_all rfl]\n{script}",
+        p.rust
+    ))
+}
+
+impl Sides {
+    /// The step of the first selection's function `c`, its emitted C as
+    /// a value of an instance binder: its proved theorem, stated over this
+    /// selection's copy of the Rust function (see the module). None where
+    /// it has no such theorem, or one that assumes the static objects,
+    /// which are the first selection's.
+    pub(super) fn linked_summary(&self, c: &str) -> Option<Summary> {
+        let p = self
+            .proofs
+            .iter()
+            .find(|p| p.c == c && !p.text.contains("StaticsReady"))?;
+        let ours = format!("{}.{}", self.project.r_root, p.rust);
+        if !self.r_defs.contains_key(&ours) {
+            return None;
+        }
+        let tactic = transported_tactic(p, &ours)?;
+        let text = p
+            .text
+            .replace(&format!("({} ", p.rust), &format!("({ours} "));
+        // What it reaches stays folded in the caller: the first
+        // selection's C, and this selection's copy of the Rust side.
+        let other = self.other.as_ref()?;
+        let mut unfold: BTreeSet<String> = lean::reach(&other.defs, c, &[]);
+        unfold.extend(lean::reach(
+            &self.r_defs,
+            &ours,
+            &[self.project.r_root.as_str()],
+        ));
+        let mut s = Summary::of(
+            short_name(&p.theorem),
+            &text,
+            tactic,
+            unfold.into_iter().collect(),
+            &ours,
+        )?;
+        // Its module, for the theorems it hoisted, and the modules of
+        // steps its script uses.
+        s.imports.push(p.module.clone());
+        s.imports.extend(
+            p.text
+                .lines()
+                .filter_map(|l| l.strip_prefix("import "))
+                .filter(|m| modules::SHAPE_MODULES.contains(m))
+                .map(str::to_owned),
+        );
+        Some(s)
+    }
+
+    /// The script of a theorem whose C side calls functions of the first
+    /// selection through instance binders given their emitted definitions,
+    /// and no libc callee or callee left a variable: each such callee's
+    /// theorem ([`Sides::linked_summary`]) and each of this selection's
+    /// callees' are steps ([`calls::run`]).
+    pub(super) fn linked_script(
+        &self,
+        c_def: &lean::Def,
+        rust: &str,
+        passed: &[(String, Passed)],
+        linked: &Linked,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        let only_emitted = linked.binders.is_empty()
+            && linked.libc.is_empty()
+            && linked.host.is_empty()
+            && !linked.stated
+            && !linked.adjacency
+            && !linked.emitted.is_empty();
+        if !only_emitted || !reach.axioms.is_empty() || reach.c_loop != CLoop::None {
+            return None;
+        }
+        let mut summaries = self.summaries(c_def);
+        calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
+        for name in &linked.emitted {
+            summaries.push(self.linked_summary(name)?);
+        }
+        let statics = self.statics(c_def);
+        let script = calls::run(&summaries, passed, &statics, rust);
+        let mut s = self.adjusted(script, c_def, passed, &summaries);
+        s.folded.extend(statics);
+        reach.c_loop = CLoop::Template;
+        Some(s)
+    }
+
+    /// The first selection's proof modules among `imports`: their text
+    /// enters the theorem's key, as a transported theorem's does.
+    pub(super) fn add_proofs(&self, imports: &BTreeSet<String>, sources: &mut String) {
+        for p in self.proofs.iter().filter(|p| imports.contains(&p.module)) {
+            *sources = crate::equiv::sha256::hex(format!("{sources}\n{}", p.text).as_bytes());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TEXT: &str = "namespace Equiv.Gen\n\n\
+        theorem f.callee_g (m : M) : Equiv.Equal (fun r m' y => Q) (fun fuel => C.g fuel) m \
+        (r.g) := by\n  tier_g\n\n\
+        /-- `C.f` and `rmpv_misc.m.f`. Shape: x. -/\n\
+        theorem f (m : M) (s : S) :\n    Equiv.Equal (fun r m' y => P)\n      \
+        (fun fuel => C.f fuel s) m\n      (rmpv_misc.m.f s) := by\n  \
+        have h_g := @f.callee_g\n  step_one\n  all_goals step_two\n\n\
+        /-- info: axioms -/\n#print axioms Equiv.Gen.f\n";
+
+    fn proof() -> Proof {
+        Proof {
+            theorem: "Equiv.Gen.f".to_owned(),
+            c: "C.f".to_owned(),
+            rust: "rmpv_misc.m.f".to_owned(),
+            module: "Equiv.Proved.f".to_owned(),
+            text: TEXT.to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_script_is_the_main_theorems_and_stops_at_its_end() {
+        assert_eq!(
+            proof_script(TEXT, "f").as_deref(),
+            Some("have h_g := @f.callee_g\nstep_one\nall_goals step_two")
+        );
+        assert_eq!(proof_script(TEXT, "f.callee_g").as_deref(), Some("tier_g"));
+        assert!(proof_script(TEXT, "h").is_none());
+    }
+
+    #[test]
+    fn the_tactic_rewrites_to_the_first_selections_copy_and_names_its_hoisted_theorems() {
+        let t = transported_tactic(&proof(), "rmpv_stream.rmpv_misc.m.f").unwrap_or_default();
+        assert_eq!(
+            t,
+            "rw [show @rmpv_stream.rmpv_misc.m.f = @rmpv_misc.m.f by with_unfolding_all rfl]\n\
+             have h_g := @Equiv.Gen.f.callee_g\nstep_one\nall_goals step_two"
+        );
+        // Restated over the copy, the statement names it.
+        let text = TEXT.replace("(rmpv_misc.m.f ", "(rmpv_stream.rmpv_misc.m.f ");
+        let s = Summary::of("f", &text, t, Vec::new(), "rmpv_stream.rmpv_misc.m.f");
+        assert!(s.is_some_and(|s| s.statement.contains("(rmpv_stream.rmpv_misc.m.f s)")));
+    }
+}

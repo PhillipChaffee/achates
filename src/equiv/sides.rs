@@ -18,14 +18,15 @@ use super::shape::{self, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
-    Options, Row, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops, sha256,
-    views, walks,
+    Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops,
+    sha256, views, walks,
 };
 
 mod chains;
 mod cursor_loop;
 pub(super) mod globals;
 mod handles;
+mod linked;
 mod modules;
 mod pointers;
 mod slotloop;
@@ -798,6 +799,9 @@ impl Sides {
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);
         }
+        if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
+            return Some(s);
+        }
         let s = self.contract_script(c_def, rust, &st.passed, linked, reach);
         if s.is_none() && reach.c_loop == CLoop::Untried {
             reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
@@ -931,6 +935,10 @@ impl Sides {
             self.script_of(c_def, rust, st, linked, row, &mut reach)
         };
         let mut unfold = self.unfold(&c_reach, &r_reach);
+        let folded = scripted
+            .as_ref()
+            .map(|s| s.folded.clone())
+            .unwrap_or_default();
         let (script, mut imports, mut sources) = match scripted {
             Some(s) => {
                 unfold.retain(|n| !s.folded.contains(n));
@@ -946,6 +954,9 @@ impl Sides {
         self.add_shape_modules(st, &mut unfold, &mut imports, &mut sources);
         self.add_global_module(&mut imports, &mut sources);
         self.add_linked(linked, &mut unfold, &mut sources);
+        // A callee given its emitted definition that is a step stays folded.
+        unfold.retain(|n| !folded.contains(n));
+        self.add_proofs(&imports, &mut sources);
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);
         }
@@ -1111,7 +1122,8 @@ impl Scripted {
     /// `script`, which uses the theorems `summaries`: what they reach
     /// stays folded, and their modules are imported.
     fn of(script: String, summaries: &[calls::Summary]) -> Self {
-        let imports = views::imports(&script, summaries);
+        let mut imports = views::imports(&script, summaries);
+        blocks::imports(&script, &mut imports);
         Self {
             script,
             folded: summaries.iter().flat_map(|h| h.unfold.clone()).collect(),
