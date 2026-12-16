@@ -15,7 +15,7 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
   (`unsupported`), is refuted by the arithmetic on the facts near it
   (`clear_far`, `bv_close` with the size's `UInt.toNat` unfolded), or
   left as a goal. The check for a failed allocation that follows is
-  refuted by `simp_all` (`obj_bne_null`).
+  refuted by `simp` on its condition alone (`obj_bne_null`).
 * `ta_dbg_step`: `ta_dbg_set_loc` of the block just pushed returns it
   (`run_ta_dbg_set_loc`).
 * `ta_free_step`: `ta_free` of a ring (`RingAt`, carried to the memory of
@@ -26,8 +26,9 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
   the C side's binds and the port's binds are reassociated, so that
   `host_call` finds the call at the head of both sides.
 
-These theorems also refute a split's branch on the facts near its
-condition alone (`split_refute`, `clear_lets`, `clear_far`).
+These theorems also refute a split's branch by `simp` on its condition
+alone (`revert_last`), or on the facts near it (`split_refute`,
+`clear_lets`, `clear_far`): `simp_all` on those can fail on another fact.
 -/
 
 namespace Equiv
@@ -412,11 +413,21 @@ elab "ta_free_step" : tactic => withMainContext do
     catch _ => s.restore
   throwError "ta_free_step: no ring at the block freed"
 
+/-- Reverts the last fact, the condition a split has just added, so that
+`simp` reads it alone. -/
+elab "revert_last" : tactic => withMainContext do
+  let some d := (← getLCtx).lastDecl | throwError "revert_last: no fact"
+  let (_, g) ← (← getMainGoal).revert #[d.fvarId]
+  replaceMainGoal [g]
+
 end Equiv.RingSteps
 
-/-- The split closer of a theorem that may replace a ring: `simp_all`,
-then the bit-vector arithmetic (`bv_close`), each on only the facts that
-bear on the split's condition (`clear_lets`, `clear_far`). Where both fail it closes
+/-- The split closer of a theorem that may replace a ring: `simp` on the
+split's condition alone (`revert_last`, under 20,000 heartbeats), then
+`simp_all`, then the bit-vector arithmetic (`bv_close`), each on only the
+facts that bear on the split's condition (`clear_lets`, `clear_far`).
+`simp_all` fails where it fails on any of those facts, as on
+`stream_drop_buffers`'s check for a failed allocation. Where all fail it closes
 nothing, and a branch that survives is refuted at its end, by the
 closers' `bvk` on every fact. The struct tier's own closer, `bv_close` on
 every fact, is not tried: on `stream_drop_buffers` a split with it cost
@@ -424,6 +435,7 @@ up to 1.6M heartbeats. `bv_close` on the near facts alone cost up to
 543,000 there on a branch it did not refute, so it runs under the struct
 tier's budget for it, 150,000 heartbeats (`hb_guard`). -/
 macro_rules | `(tactic| split_refute) => `(tactic| first
+  | (exfalso; revert_last; hb_guard 20000 simp; done)
   | (exfalso; clear_layout; clear_reads; clear_lets; clear_far; (rec_guard simp_all; done))
   | (exfalso; clear_layout; clear_reads; clear_lets; clear_far; hb_guard 150000 bv_close; done)
   | skip)
@@ -459,9 +471,11 @@ example (m : Mem) (ctx : Ptr) (x : BitVec 32) (hx : x.toNat ≤ 2 ^ 24) (hp : Ta
   · exact hP _
   · exact absurd hp ‹¬ TallocParent m ctx›
 
-/-- The branch of a failed allocation, where the pointer is an object. -/
-example (b : Nat) (h : (Ptr.obj b 0 != Ptr.null) = false) : False := by
-  simp_all
+/-- The branch of a failed allocation, where the pointer is an object:
+refuted on its condition alone, whatever the other facts. -/
+example (m : Mem) (P : Prop) (hp : P) (h : (Ptr.obj m.blocks.size 0 != Ptr.null) = false) :
+    m.blocks.size = 7 := by
+  split_refute
 
 /-- Under any other parent: undefined, which agrees with anything. -/
 example (m : Mem) (ctx : Ptr) (size : U64) (hp : ¬ TallocParent m ctx) (r : Nat) :
