@@ -415,7 +415,6 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `"Icy-MetaInt"`. The linker refuses a definition of another selection
   that reads that selection's static objects (`foreign_statics`,
   `src/equiv/links.rs`).
-
 - `call_step` takes no callee with a loop. Its `equal_any_fuel (by
   intros; rfl)` needs the callee's C side to be the same at every fuel,
   and the `rfl` unfolds the callee's loops until the try passes 3 GB
@@ -477,11 +476,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     then `bstr_split_tok`), and `ev_run` fixes the fuel bound at the
     first. One way to keep the bound open across a call: the C side's
     runs are monotone in the fuel, so that a run that returns at one
-    fuel returns the same at every larger one. A tactic could prove that of each emitted
-    function from its term (binds, branches, `forIn` over `Fuel.mk`,
-    and each callee by its own), as `hasLoop` reads the term. With it, a
-    variant of `ev_bind_fuel` takes the callee's result at its own bound
-    for every larger fuel. Then the call step above at `&r` and
+    fuel returns the same at every larger one. A tactic could prove
+    that of each emitted function from its term (binds, branches,
+    `forIn` over `Fuel.mk`, and each callee by its own), as `hasLoop`
+    reads the term. With it, a variant of `ev_bind_fuel` takes the
+    callee's result at its own bound for every larger fuel. Then the call step above at `&r` and
     `out_url`, with the static `"://"` as `tok`, and the leaf for the
     `(bstr){0}` of a path that is no URL.
   - `bstr_split`: its statement has a slot, so only callee steps and

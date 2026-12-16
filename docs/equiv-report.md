@@ -113,10 +113,10 @@ tier 2, as before the round.
 
 **Costs.** Alone (`--only`, `--jobs 1`), `mp_get_ext` took 1,183,170 of
 its 3M heartbeats, in 127 s, and `bstr_getline` 1,067,310, in 92 s. In
-the run that wrote the outputs: 1,183,168 in 127 s, and GETLINE_RUN. A
-theorem's count is the sum over its file: `mp_get_ext`'s file proves
-`split_ext` and its four callees again as steps, and `bstr_getline`'s
-proves `bstr_splitchar` and its three.
+the run that wrote the outputs: 1,183,168 in 127 s, and 1,067,310 in
+99 s. A theorem's count is the sum over its file: `mp_get_ext`'s file
+proves `split_ext` and its four callees again as steps, and
+`bstr_getline`'s proves `bstr_splitchar` and its three.
 
 **`SEARCH_VERSION`** is unchanged. Every change of this round shows in
 the keys of the theorems it touches: their statements, scripts and
@@ -158,7 +158,16 @@ bounded argument; `src/equiv/sides/linked.rs`: the proof of the theorem
 stated again, `misc/`'s script after the rewrite to its copy), by the
 pilot tests, which write every statement again from the committed
 caches and compare it with the committed outputs, and by the gates. In
-the run that wrote the outputs, RUN_SUMMARY.
+the run that wrote the outputs, the `misc/` search tried the three
+theorems whose keys changed and took the 81 others from the cache. The
+`stream/` search took 68 from the cache and tried four: `bstr_getline`;
+`bstr_eatstart0`, proved again by transport (103 heartbeats, 3 s),
+whose module now also imports `misc/`'s proofs of `bstr0` and
+`bstr_eatstart`; and the two tries that pass 3 GB, as on main: the
+watchdog stopped `ring_copy` after 134 s, and `stream_concat.c`'s
+`fill_buffer` after 308 s, at 1,880,736 heartbeats. The other proof
+modules of both selections did not change; each selection has one new
+one.
 
 ## Status after the results that are NULL or related round: 69 of 84 proved
 
