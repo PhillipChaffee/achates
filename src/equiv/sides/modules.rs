@@ -12,18 +12,21 @@
 //! (`Equiv/CStrViews.lean`), a loop that moves a `struct bstr` through a
 //! pointer (`Equiv/SlotLoop.lean`), a run that stores under the fuel
 //! bound, with the steps of its two functions (`Equiv/Measure.lean`:
-//! `split_ext` and `bstr_split_tok`), and a result that is NULL or related
-//! against an `Option` (`Equiv/OrNull.lean`). Only the theorems of that
-//! shape, or whose callees' scripts use the first three, `Views`,
-//! `CStrViews`, `SlotLoop` or `Measure`, or whose own script is one of the
-//! two loops, import them, and their text enters only those theorems'
-//! cache keys.
+//! `split_ext` and `bstr_split_tok`), a result that is NULL or related
+//! against an `Option` (`Equiv/OrNull.lean`), where a callee leaves its
+//! views for a caller that pops its locals (`Equiv/SlotView.lean`), and a
+//! result that may be `(bstr){0}` there, or a callee given NULL for 16 bytes
+//! it may write (`Equiv/NullView.lean`). Only the theorems of that shape,
+//! or whose callees' scripts use the first three, `Views`, `CStrViews`,
+//! `SlotLoop`, `Measure`, `SlotView` or `NullView`, or whose own script is
+//! one of the two loops, import them, and their text enters only those
+//! theorems' cache keys.
 
 use std::collections::BTreeSet;
 
 use super::{Scripted, Sides, cursor_loop, sha256, shape, slotloop};
 use crate::equiv::lean::Def;
-use crate::equiv::{calls, cstr_views, nullbstr, rebuffer, ring, views};
+use crate::equiv::{blocks, calls, cstr_views, nullbstr, rebuffer, ring, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -52,8 +55,10 @@ pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.l
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 7] = [
+pub(super) const SHAPE_MODULES: [&str; 9] = [
     SLOT_MODULE.0,
+    blocks::MODULE.0,
+    blocks::NULL_MODULE.0,
     shape::cursor::MODULE.0,
     nullbstr::MODULE.0,
     views::MODULE.0,
@@ -101,6 +106,24 @@ impl Sides {
         if st.text.contains("Equiv.OrNull ") {
             self.add_module(OR_NULL_MODULE, imports, sources);
         }
+        self.add_imported_modules(imports, sources);
+        if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {
+            self.add_module(views::MODULE, imports, sources);
+            self.add_module(cstr_views::MODULE, imports, sources);
+        }
+    }
+
+    /// The text of the modules of this kind that a script imports, its own
+    /// or a callee's, in the theorem's sources, with the modules they
+    /// build on.
+    fn add_imported_modules(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
+        // `NullView` builds on `SlotView` and `Measure`, whose text enters
+        // the key with its own.
+        if imports.contains(blocks::NULL_MODULE.0) {
+            imports.insert(blocks::MODULE.0.to_owned());
+            imports.insert(views::MEASURE.0.to_owned());
+            self.add_module(blocks::NULL_MODULE, imports, sources);
+        }
         // `Measure` builds on `Views` and `NullBstr`, whose text enters the
         // key with its own.
         if imports.contains(views::MEASURE.0) {
@@ -110,17 +133,13 @@ impl Sides {
         }
         // A script that uses their steps, or a callee's that does, imports
         // them already: their text enters the key.
-        for module in [views::MODULE, slotloop::MODULE] {
+        for module in [views::MODULE, slotloop::MODULE, blocks::MODULE] {
             if imports.contains(module.0) {
                 self.add_module(module, imports, sources);
             }
         }
         if imports.contains(cursor_loop::MODULE.0) {
             self.add_module(cursor_loop::MODULE, imports, sources);
-        }
-        if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {
-            self.add_module(views::MODULE, imports, sources);
-            self.add_module(cstr_views::MODULE, imports, sources);
         }
     }
 

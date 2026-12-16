@@ -18,14 +18,15 @@ use super::shape::{self, Proto, StructArg, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
-    Options, Row, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops, sha256,
-    views, walks,
+    Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops,
+    sha256, views, walks,
 };
 
 mod chains;
 mod cursor_loop;
 pub(super) mod globals;
 mod handles;
+mod linked;
 mod modules;
 mod pointers;
 mod slotloop;
@@ -480,8 +481,10 @@ impl Sides {
     fn summary(&self, lean_name: &str, adjacency: bool) -> Option<calls::Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;
-        let plain = !reach.reads_statics
-            && reach.axioms.is_empty()
+        // A callee that reads the static objects is a step too: its
+        // caller reads them through it, so its theorem assumes them, and
+        // `Equiv/SlotView.lean` frames them to the call.
+        let plain = reach.axioms.is_empty()
             && (adjacency || !row.adjacency)
             && !row.stated
             && row.linked.is_empty();
@@ -548,7 +551,10 @@ impl Sides {
     fn summaries(&self, c_def: &Def) -> Vec<calls::Summary> {
         calls::callees(c_def, &self.c_defs)
             .iter()
-            .filter_map(|n| self.summary(n, false))
+            .filter_map(|n| {
+                let h = self.summary(n, false)?;
+                blocks::at_calls(h, c_def, n, &self.c_defs)
+            })
             .collect()
     }
 
@@ -800,6 +806,9 @@ impl Sides {
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);
         }
+        if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
+            return Some(s);
+        }
         let s = self.contract_script(c_def, rust, &st.passed, linked, reach);
         if s.is_none() && reach.c_loop == CLoop::Untried {
             reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
@@ -888,6 +897,7 @@ impl Sides {
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
+        super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
@@ -933,6 +943,10 @@ impl Sides {
             self.script_of(c_def, rust, st, linked, row, &mut reach)
         };
         let mut unfold = self.unfold(&c_reach, &r_reach);
+        let folded = scripted
+            .as_ref()
+            .map(|s| s.folded.clone())
+            .unwrap_or_default();
         let (script, mut imports, mut sources) = match scripted {
             Some(s) => {
                 unfold.retain(|n| !s.folded.contains(n));
@@ -948,9 +962,12 @@ impl Sides {
         self.add_shape_modules(st, &mut unfold, &mut imports, &mut sources);
         self.add_global_module(&mut imports, &mut sources);
         self.add_linked(linked, &mut unfold, &mut sources);
+        // A callee given its emitted definition that is a step stays folded.
+        unfold.retain(|n| !folded.contains(n));
         if super::round::replace(&mut unfold) {
             self.add_module(super::round::MODULE, &mut imports, &mut sources);
         }
+        self.add_proofs(&imports, &mut sources);
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);
         }
@@ -1054,6 +1071,7 @@ impl Sides {
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
+        super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
@@ -1065,6 +1083,14 @@ impl Sides {
             label: format!("`{c_name}` ({base})"),
             relations: st.relations,
         })
+    }
+
+    /// The parameters of the selection's C function `lean_name` whose
+    /// length its theorem bounds ([`super::carry`]).
+    fn bounds_of(&self, lean_name: &str) -> Vec<String> {
+        self.stated(lean_name)
+            .map(|s| super::carry::bounded(&s.binders))
+            .unwrap_or_default()
     }
 
     /// What the emitted definitions `linked` gives as values add to a
@@ -1116,7 +1142,8 @@ impl Scripted {
     /// `script`, which uses the theorems `summaries`: what they reach
     /// stays folded, and their modules are imported.
     fn of(script: String, summaries: &[calls::Summary]) -> Self {
-        let imports = views::imports(&script, summaries);
+        let mut imports = views::imports(&script, summaries);
+        blocks::imports(&script, &mut imports);
         Self {
             script,
             folded: summaries.iter().flat_map(|h| h.unfold.clone()).collect(),
