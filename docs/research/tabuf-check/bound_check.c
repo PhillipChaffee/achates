@@ -49,9 +49,10 @@
      2 len: assumption held 8989, kept 8986, broken 3
    The largest allocation is of a buffer that already held more than 2^21
    bytes, which `TaRoom` leaves out.
-   Built with -DPLANT, a planted bug: `talloc_realloc_size` asks for half
-   as much again as `resize_append` computes. Then 356 of the 9018 cases
-   differ, each with a buffer of 2^19 - 1 bytes or more. */
+   It exits with 0. Built with -DPLANT, a planted bug:
+   `talloc_realloc_size` asks for half as much again as `resize_append`
+   computes. Then 356 of the 9018 cases differ, each with a buffer of
+   2^19 - 1 bytes or more, and it exits with 1. */
 /* ta.c first: it includes ta.h without the wrappers that name each
    allocation's source line, which bstr.c's calls then do without. */
 #include "ta/ta.c"
@@ -156,7 +157,7 @@ int main(void)
     const long ds[] = {-2, -1, 0, 1, 2};
     for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++) {
         size_t size = sizes[i];
-        size_t helds[16];
+        size_t held_sizes[16];
         int nh = 0;
         const size_t hbase[] = {0, size / 2, size};
         for (int b = 0; b < 3; b++) {
@@ -165,14 +166,14 @@ int main(void)
                 if (near(hbase[b], ds[d], size, &h)) {
                     bool dup = false;
                     for (int k = 0; k < nh; k++)
-                        dup |= helds[k] == h;
+                        dup |= held_sizes[k] == h;
                     if (!dup && nh < 16)
-                        helds[nh++] = h;
+                        held_sizes[nh++] = h;
                 }
             }
         }
         for (int k = 0; k < nh; k++) {
-            size_t held = helds[k];
+            size_t held = held_sizes[k];
             const size_t nbase[] = {0, size - held, size, MIB / 2};
             size_t prev[32];
             int np = 0;
@@ -197,5 +198,5 @@ int main(void)
     printf("largest allocation after a call: %zu bytes\n", largest);
     printf("2 len: assumption held %lu, kept %lu, broken %lu\n", n_2len_held, n_2len_kept,
            n_2len_broken);
-    return 0;
+    return n_differ != 0;
 }

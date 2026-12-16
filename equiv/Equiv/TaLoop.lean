@@ -15,6 +15,17 @@ allocation or has a parent: what `Statics.init` makes.
   static object with no parent, found by following the initialiser rule
   by rule, as `eff_run` follows it on one block (`Equiv/Tables.lean`).
 * `staticsReady_taGrown`: `StaticsReady` after a growth.
+* `SameOld`: a call that leaves the caller's blocks as they were
+  (`bstr0`), and the buffer's facts that hold after it.
+* `TaChain`: what the caller knows of its buffer between two calls,
+  from the start (`taChain_start`) past each call (`taChain_unchanged`,
+  `taChain_step`) to the statement's result (`taChain_end`).
+* `taApart_static`: a `bstr` on a string literal lies apart from the
+  buffer, as a callee that grows it needs (`TaApart`).
+* The tactics of the loop tier's template for a caller that grows its
+  buffer by calls (`src/equiv/taloop.rs`): `ta_replay`, `ta_run`,
+  `known_call_step`, `ta_arg`, `ta_after`, `ta_strings`, `ta_grows_fn`,
+  `ta_grows_loop`, `ta_count` and `ta_leaf`.
 -/
 open Achates
 namespace Equiv
