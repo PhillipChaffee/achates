@@ -9,7 +9,7 @@
    `bstr_xappend(ctx, s, a)` the allocation at `s->start` holds at most
    max(2^20, 2 * s->len + 1) bytes, with the new `s->len`. So a loop of
    appends keeps it, and with the vector the port gives back below 2^21
-   bytes (`TaRoom`) every allocation stays below 2^22 + 2 bytes, under the
+   bytes (`TaRoom`) every allocation stays below 2^22 bytes, under the
    C model's limit of 2^26.
 
    Why it holds: `resize_append` grows only when `a.len + 1` bytes do not

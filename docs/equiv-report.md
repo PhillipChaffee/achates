@@ -22,7 +22,139 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 70 of 84 proved
+## Status now: 71 of 84 proved
+
+This round, growth, makes the theorem of `bstr_xappend` chain, so that a
+caller may call it again on what the last call gave back, and adds a
+loop template whose pass is that theorem. `misc/` is at 71 of 84 (70 of
+84 after the callers round): `add_indent` is proved at the loop tier.
+`stream/` is at 39 of 72, as before. The port is unchanged, and no
+contract is added. The four theorems of a talloc buffer that grows have
+new hypotheses (below).
+
+**A bound a call gives back** (`equiv/Equiv/TaBuf.lean`,
+`equiv/Equiv/TaGrow.lean`, `src/equiv/tabuf.rs`). `bstr_xappend`'s
+theorem assumed `TaSmall`, an allocation under 2^20 bytes, and its
+result said nothing of the allocation after the call, so a second call
+had no hypothesis. It now assumes `TaFits`: the allocation holds at
+most 2^20 bytes or twice the bytes the buffer holds and one more,
+whichever is more. Its result says `TaFits` again of the buffer after
+the call, with the new length, and `TaFresh`: the buffer after the call
+is the one before, or a block the call made, as `taGrown_trans` needs
+to chain two calls' frames. The leaf of `Equiv/TaGrow.lean` proves
+both.
+
+`resize_append` keeps the bound: it grows only when the bytes do not
+fit, to `size + max(append.len + 1, size)`, which is at most twice the
+new length and one more (the one more where the buffer held nothing).
+`docs/research/tabuf-check/bound_check.c` runs mpv's own `misc/bstr.c`
+and `ta/` on 9,193 cases: NULL and every buffer of at most 24 bytes,
+with every count it can hold and up to 24 bytes appended, and buffers
+near 2^19, 2^20 and 2^21 bytes. The bound held before the call in
+9,018 of them, and after the call in all 9,018. The bound the appends
+round proposed, `max(2^20, 2 * len)`, is one byte short: in 3 cases, a
+buffer that holds nothing and gets as many bytes as it has grows to
+twice that and one more. With `-DPLANT`, where `talloc_realloc_size`
+asks for half as much again, 356 cases break the bound and the program
+exits with 1.
+
+The hypotheses of the four theorems (`bstr_xappend`, `add_indent`,
+`write_json_str`, `mp_append_utf8_bstr`), in words, for a buffer
+parameter `s`:
+
+* `h_s_fits : Equiv.TaFits m q_s v_s.val.length`, in place of
+  `TaSmall`: the allocation at `q_s` holds at most 1 MiB or twice the
+  length of `v_s` and one byte, whichever is more.
+* `h_s_short : Equiv.TaRoom v_s.val`, new: `v_s` holds fewer than
+  2 MiB. The next one gives it, as the port only appends, but a loop
+  needs it of each vector on the way.
+* `h_s_room : ∃ y, <the port's call> = .ok y ∧ Equiv.TaRoom y.val`, in
+  place of `∀ y, <the port's call> = .ok y → Equiv.TaRoom y.val`: the
+  port's call returns, and the vector it gives back holds fewer than
+  2 MiB. A loop's invariant takes the port's result from it. In the
+  two proved theorems it leaves out no input that the other hypotheses
+  allow. `bstr_xappend`'s port fails only where `append.len() + 1`
+  reaches `usize::MAX / 2` (the `assert` of `resize_append`;
+  `h_append_small` keeps it below 2^20) or where the vector's length
+  overflows a `usize` (`TaRoom`). `add_indent`'s port adds 1 only to a
+  count below `indent`, an `i32`, and calls `bstr_xappend` with one
+  byte at a time. In `mp_append_utf8_bstr`, open, it leaves out the
+  code points from 2^31 on: there the port shifts a `u32` by 36, which
+  fails in Aeneas's model (a shift by 32 or more), and C's `PUT_UTF8`
+  shifts a `uint32_t` by 36, which is undefined. All of this is read
+  from the sources, and not run. This round did not look at where
+  `write_json_str`'s port fails.
+* `h_s_heap : Equiv.NotStatic Statics.init s`, new, where the C side
+  reads static objects (@@which@@): `s` points to a local or an
+  allocation, not to a variable at file scope or a string literal. The
+  growth writes the 16 bytes of the `struct bstr`, and the caller's
+  later steps read the static objects as `Statics.init` left them.
+
+No program checks the last three: they are about the arguments and the
+port's result, not contracts.
+
+**A loop whose pass grows the buffer** (`src/equiv/taloop.rs`,
+`equiv/Equiv/TaLoop.lean`). The template takes a pair by its shape. The
+C function takes one talloc buffer and otherwise scalars. Its loop
+counts from 0 by 1 below an `int` argument, and the count is the only
+variable the loop sets. Every function it calls has a theorem, at least
+one of them grows the buffer, and none of them loops (a callee's
+theorem is a step at any fuel only then). The port calls
+`<name>_loop` from 0, and that loop takes the vector, the bound and the
+count, tests `n < x`, adds `1#i32`, and returns the vector at the end.
+The script:
+
+* takes the port's result `z` from `h_b_room` and follows the port's
+  body on `hz` (`ta_replay`), so that the port's side is `z` at every
+  step;
+* runs the C side alone, with each callee's theorem as the step at its
+  call (`known_call_step`, which finds the theorem in the context by
+  the callee's name and proves its hypotheses with `ta_arg`);
+* carries the buffer's facts from call to call in `Equiv.TaChain`: the
+  static objects as `Statics.init` left them, `TaGrown` from the memory
+  at the start, `TaBstr` of the vector so far, `TaFits` and `TaFresh`.
+  The static objects survive a growth (`staticsReady_taGrown`): the
+  initialiser makes only static blocks, none with a parent (`Keeps`,
+  shown by `keeps_run`), so none is the buffer or moves with it, and
+  `NotStatic` puts the struct in another block;
+* at the loop, takes the loop rule (`ta_count`), with the invariant
+  that the C count is the port's, the chain holds, and the port's loop
+  returns `z` from the state;
+* proves `TaApart` of a string literal and the buffer
+  (`taApart_static`): the static initialiser leaves the literal's block
+  read-only, and the struct and its buffer are blocks the C side may
+  write;
+* proves `TaRoom` of each vector on the way, as the port's functions
+  only append (`ta_grows_fn`, `ta_grows_loop`) and the last vector is
+  short.
+
+**Costs.** Alone (`--only`, `--jobs 1`), `add_indent` took 2,215,376 of
+its 3M heartbeats, in 195 s, at a peak of 1.9 GB. In the run that wrote
+the outputs: @@. `bstr_xappend` took @@ of its 4M in that run
+(1,775,030 in 136 s after the appends round). A theorem's count is the
+sum over its file: `add_indent`'s file proves `bstr0` and
+`bstr_xappend` again as steps.
+
+**`SEARCH_VERSION`** is unchanged. Every change of this round shows in
+the keys of the theorems it touches: their statements, scripts and
+imports, and the text of the modules they import. @@keys@@
+
+**Open, and why.**
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `misc/` `write_json_str` | @@ | @@ |
+| `misc/` `mp_append_utf8_bstr` | @@ | @@ |
+| `misc/` `bstr_decode_hex` | No statement: no result kind for a C truth value against `Option<Vec<u8>>`. Not worked on this round | As in "Status after the results that are NULL or related round": a result kind (`false` and `*out` as it was against `None`, `true` and `*out` holding the port's bytes against `Some`), then a frame for an allocation under a parent together with a write through `out`, which `check_alloc` (`src/equiv/shape.rs`) refuses |
+| `misc/` `mp_parse_escape`, `mp_append_escaped_string` | No statement: no result kind for a C truth value against `(bool, &[u8])` or `Option<&[u8]>`. Not worked on this round | As there: a result kind for a truth value and a `struct bstr` moved through a pointer (`code`, `src`), then the same frame, as both grow `dst`, a talloc buffer |
+| `stream/` `stream_read_complete` | No statement: the C side allocates under a talloc parent and also uses the outside world (`check_alloc`). Not worked on this round | As there: a frame for an allocation together with the outside world. It grows its buffer with `talloc_realloc_size` in a loop around `stream_read` |
+| `misc/` `bstr_sanitize_utf8_latin1` | As in "Status after the results that are NULL or related round" (its key did not change): its one try stops before the loop, at a `Mem.storeBytes` into one of its stack slots (110,260 of 4M heartbeats). Not worked on this round | As there: a step of the allocation tier for that store, then a loop template that takes `PUT_UTF8`'s loop with `av_log2` as a contract |
+| `misc/` `bstr_validate_utf8` | As before (cached): no loop template fits, as it has two loops; tier 2 stops at the C side's `forIn` (12,131 heartbeats). Not worked on this round | A template for two loops, where the inner one is `bstr_decode_utf8`'s step, which writes its local `s` |
+| `misc/` `json_write`, `json_write_pretty`, `json_append_str` | No statement: no template for `char **` against `Vec<u8>`. Not worked on this round | A relation of `char **dst`, a talloc C string that grows, with the port's vector, whose length the port finds with `strlen` ("Allocation and growth"). Then `json_append`'s theorem, over an `mpv_node` tree |
+
+**Checked** @@
+
+## Status after the callers round: 70 of 84 proved
 
 This round, callers, lets more callers take their callees' theorems as
 steps. `misc/` is at 70 of 84 (69 of 84 after the results that are
@@ -2216,15 +2348,15 @@ loops (`do ... while`) around `mp_rand_next`.
 
 * `bstr_xappend` is proved ("A talloc buffer that grows", below, and
   "Status after the appends round").
-* `add_indent`, `write_json_str` and `mp_append_utf8_bstr` have
-  theorems, open. The first two append in a loop with `bstr_xappend` as
-  the step; `mp_append_utf8_bstr` loops in `PUT_UTF8` and then appends
-  once. No loop template of the allocation tier takes a callee given its
-  definition or a contract, and `bstr_xappend`'s theorem does not chain
-  yet ("Status after the appends round"). Each assumes `TaRoom`:
-  without it, `add_indent`'s statement was false for an `indent` of
-  2^25 or more, as the C model refuses the allocation the loop then
-  needs.
+* `add_indent` is proved at the loop tier, with `bstr_xappend`'s
+  theorem as the step of each pass (`src/equiv/taloop.rs`, "Status
+  now"). `write_json_str` and `mp_append_utf8_bstr` have theorems,
+  open. `write_json_str` appends in a loop with a scan inside it, and
+  calls `bstr_xappend_asprintf`; `mp_append_utf8_bstr` loops in
+  `PUT_UTF8` and then appends once. No loop template takes a callee
+  given its definition or a contract. Each assumes `TaRoom`: without
+  it, `add_indent`'s statement was false for an `indent` of 2^25 or
+  more, as the C model refuses the allocation the loop then needs.
 * `resize_append` grows the buffer and is an `assert` in the port: it
   takes only the count. A theorem would relate the C's `bstr` to a
   vector the port does not take, which the generator, pairing the
@@ -2418,19 +2550,29 @@ for it, so the relation does not name it. After the call, `TaGrown m m'
 s q` holds. Every block but the buffer's is as it was, except for the
 struct's 16 bytes and, where the buffer was a block's parent, that
 parent: talloc moves the children with the allocation. What the call
-added and kept is talloc's. Three new hypotheses:
+added and kept is talloc's. The buffer after the call holds the port's
+vector, fits its length as below (`TaFits`), and is the buffer before
+or a block the call made (`TaFresh`): what a next call on the same
+struct assumes. The hypotheses:
 
-* `TaSmall`: the buffer's allocation holds fewer than 2^20 bytes. The C
-  model refuses 2^26 bytes or more, so it can then grow the buffer.
+* `TaFits`: the buffer's allocation holds at most 2^20 bytes or twice
+  the vector's length and one byte, whichever is more. `resize_append`
+  keeps that bound, so the result says it again of the buffer after
+  the call ("Status now": it replaced `TaSmall`, an allocation under
+  2^20 bytes, which no result gave back).
 * `TaApart`: the bytes appended are in another block than the struct
   and its buffer, as Rust's borrow rules make a `&mut Vec<u8>` and a
   `&[u8]`.
-* `TaRoom`: the vector the port gives back holds fewer than 2^21 bytes.
-  A C loop may append any number of times; with this and `TaSmall`,
-  every size the buffer grows to is below 2^22 bytes. Without it,
-  `add_indent`'s statement was false: with an `indent` of 2^25 or more
-  the C model must allocate 2^26 bytes, which it refuses, while the port
-  returns the vector. `bstr_xappend`'s own hypotheses already give it.
+* `TaRoom` of the vector given, and of the vector the port gives back,
+  with the port's call returning: each holds fewer than 2^21 bytes. A C
+  loop may append any number of times; with this and `TaFits`, every
+  size the buffer grows to is below 2^22 bytes, under the C model's
+  limit of 2^26. Without it, `add_indent`'s statement was false: with
+  an `indent` of 2^25 or more the C model must allocate 2^26 bytes,
+  which it refuses, while the port returns the vector.
+* `NotStatic`, where the C side reads static objects: the `struct bstr`
+  is not one of them. The growth writes its 16 bytes, and a caller's
+  later steps read the static objects as `Statics.init` left them.
 
 The runtime's models give `talloc_get_size` and `talloc_realloc_size`
 as lemmas (`run_ta_get_size_null`, `run_ta_get_size_obj`,
@@ -2453,9 +2595,10 @@ call may make talloc blocks and kill the one it replaces. For
 `stream_resize_buffer` the struct is the stream, not a 16-byte `bstr`,
 and the buffer is its member `buffer`.
 
-No contract was added. `TallocParent`, `allocBound`, `TaSmall` and
-`TaApart` are about the arguments, `TaRoom` about what the port returns
-for them, and the talloc functions are the runtime's own models.
+No contract was added. `TallocParent`, `allocBound`, `TaFits`,
+`TaApart` and `NotStatic` are about the arguments, `TaRoom` about the
+vector given and what the port returns for it, and the talloc functions
+are the runtime's own models.
 `bstr_xappend` is proved at the allocation tier, with the steps of
 `Equiv/TaGrow.lean` ("Status after the appends round").
 
@@ -2487,7 +2630,7 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 
 The callers round proved 1 more (38 before): `bstr_getline`, at the
 loop tier, with `misc/`'s theorem of `bstr_splitchar` as its step
-("Status now").
+("Status after the callers round").
 
 The round of results that are NULL or related made 3 fewer theorems
 (75 before), and proved none more: `normalize_url`, `mp_file_get_path`
