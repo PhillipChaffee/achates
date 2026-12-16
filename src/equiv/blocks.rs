@@ -114,15 +114,20 @@ fn after_fact(statement: &str, fact: &str, added: &str) -> String {
 
 /// `h`, the theorem of `callee`, as the C function `c` uses it:
 /// [`at_null`] for each pointer parameter that every call of `callee` in
-/// `c` passes NULL.
+/// `c` passes NULL. None where a call passes, for a `bstr` the callee may
+/// write, a local of `c` that is not a parameter's copy: no step takes
+/// such a call yet (`mp_strip_ext`'s `&root`, which holds `(bstr){0}`,
+/// and `mp_split_proto`'s `&r`, left undefined), and where the callee has
+/// a loop, the loop tier's `call_step` unfolds it until the try passes
+/// 3 GB.
 pub(crate) fn at_calls(
     h: Summary,
     c: &Def,
     callee: &str,
     c_defs: &BTreeMap<String, Def>,
-) -> Summary {
+) -> Option<Summary> {
     let Some(d) = c_defs.get(callee) else {
-        return h;
+        return Some(h);
     };
     let calls: Vec<Vec<String>> = c
         .body
@@ -131,20 +136,46 @@ pub(crate) fn at_calls(
         .filter(|l| calls::called(l, c, c_defs).iter().any(|n| *n == callee))
         .filter_map(|l| carry::call_args(l, callee))
         .collect();
-    if calls.is_empty() {
-        return h;
-    }
+    let locals = own_locals(c);
     let mut h = h;
     // The callee's parameters start with `fuel`.
     for (i, (p, _)) in d.params.iter().enumerate().skip(1) {
-        let null = calls
-            .iter()
-            .all(|args| args.get(i - 1).is_some_and(|a| a == "Ptr.null"));
+        let args = || calls.iter().map(move |args| args.get(i - 1));
+        if writes(&h, p) && args().any(|a| a.is_some_and(|a| locals.contains(a))) {
+            return None;
+        }
+        let null = !calls.is_empty() && args().all(|a| a.is_some_and(|a| a == "Ptr.null"));
         if let Some(at) = null.then(|| at_null(&h, p)).flatten() {
             h = at;
         }
     }
-    h
+    Some(h)
+}
+
+/// Whether the theorem `h` has its parameter `p` hold a `bstr` the callee
+/// may write (`Equiv.BstrIn`, `Equiv.BstrSlot`).
+fn writes(h: &Summary, p: &str) -> bool {
+    h.binders.contains(&format!("(h_{p} : Equiv.BstrIn m {p} "))
+        || h.binders
+            .contains(&format!("(h_{p} : Equiv.BstrSlot m {p})"))
+}
+
+/// The blocks the C function `c` makes for its locals (`let x ←
+/// Mem.alloca ..`), but not the copies of its parameters (`<param>_p`),
+/// which hold the parameters' views.
+fn own_locals(c: &Def) -> BTreeSet<String> {
+    c.body
+        .lines()
+        .filter_map(|l| {
+            let l = l.trim().strip_prefix("let ")?;
+            let (x, _) = l
+                .strip_prefix("mut ")
+                .unwrap_or(l)
+                .split_once(" ← Mem.alloca ")?;
+            x.split(" : ").next().map(str::to_owned)
+        })
+        .filter(|x| !c.params.iter().any(|(p, _)| *x == format!("{p}_p")))
+        .collect()
 }
 
 /// The callee's theorem `h` where its caller passes NULL for the pointer
@@ -436,29 +467,80 @@ mod tests {
             text: String::new(),
         };
         let null = "    let t2 : Agg ← M.P.split_ext fuel t1 Ptr.null\n";
-        let slot = "    let t3 : Agg ← M.P.split_ext fuel t2 root_1\n";
+        let slot = "    let t3 : Agg ← M.P.split_ext fuel t2 out\n";
         let defs: BTreeMap<String, Def> = [
             def("M.P.split_ext", &["fuel", "path", "root"], ""),
             def("M.P.get", &["fuel", "path"], null),
-            def("M.P.strip", &["fuel", "path"], slot),
-            def("M.P.both", &["fuel", "path"], &format!("{null}{slot}")),
+            def("M.P.strip", &["fuel", "path", "out"], slot),
+            def(
+                "M.P.both",
+                &["fuel", "path", "out"],
+                &format!("{null}{slot}"),
+            ),
         ]
         .into_iter()
         .map(|d| (d.name.clone(), d))
         .collect();
-        let at = |caller: &str| at_calls(split_ext(), &defs[caller], "M.P.split_ext", &defs);
-        assert!(
-            at("M.P.get")
+        let at = |caller: &str| {
+            at_calls(split_ext(), &defs[caller], "M.P.split_ext", &defs)
+                .unwrap()
                 .statement
-                .contains("split_ext fuel path Achates.Ptr.null")
-        );
-        assert_eq!(at("M.P.strip").statement, split_ext().statement);
-        assert_eq!(at("M.P.both").statement, split_ext().statement);
+        };
+        assert!(at("M.P.get").contains("split_ext fuel path Achates.Ptr.null"));
+        assert_eq!(at("M.P.strip"), split_ext().statement);
+        assert_eq!(at("M.P.both"), split_ext().statement);
         // A caller that does not call it.
         assert_eq!(
-            at_calls(split_ext(), &defs["M.P.get"], "M.P.other", &defs).statement,
+            at_calls(split_ext(), &defs["M.P.get"], "M.P.other", &defs)
+                .unwrap()
+                .statement,
             split_ext().statement
         );
+    }
+
+    #[test]
+    fn a_callee_is_no_step_where_a_call_passes_a_local_for_the_bstr_it_may_write() {
+        let def = |name: &str, params: &[&str], body: &str| Def {
+            name: name.to_owned(),
+            params: params
+                .iter()
+                .map(|p| ((*p).to_owned(), "T".to_owned()))
+                .collect(),
+            ret: "M Agg".to_owned(),
+            body: body.to_owned(),
+            axiom: false,
+            text: String::new(),
+        };
+        let strip = "  let path_p ← Mem.alloca 16 8\n  let root_1 ← Mem.alloca 16 8\n  \
+                     let t3 : Agg ← M.P.split_ext fuel t2 root_1\n";
+        let copy = "  let mut path_p : Ptr ← Mem.alloca 16 8\n  \
+                    let t3 : Agg ← M.P.split_ext fuel t2 path_p\n";
+        let defs: BTreeMap<String, Def> = [
+            def("M.P.split_ext", &["fuel", "path", "root"], ""),
+            def("M.P.strip", &["fuel", "path"], strip),
+            def("M.P.copy", &["fuel", "path"], copy),
+        ]
+        .into_iter()
+        .map(|d| (d.name.clone(), d))
+        .collect();
+        assert_eq!(
+            own_locals(&defs["M.P.strip"]),
+            BTreeSet::from(["root_1".to_owned()])
+        );
+        assert!(own_locals(&defs["M.P.copy"]).is_empty());
+        // `root_1` is the caller's own local: no step takes the call.
+        assert!(at_calls(split_ext(), &defs["M.P.strip"], "M.P.split_ext", &defs).is_none());
+        // A parameter's copy holds the parameter's view.
+        assert!(at_calls(split_ext(), &defs["M.P.copy"], "M.P.split_ext", &defs).is_some());
+        // A parameter the callee only reads may be a local.
+        let read = Summary {
+            binders: split_ext().binders.replace(
+                "(h_root : Equiv.BstrIn m root s_root)",
+                "(h_root : Equiv.IsCStr m root s_root)",
+            ),
+            ..split_ext()
+        };
+        assert!(at_calls(read, &defs["M.P.strip"], "M.P.split_ext", &defs).is_some());
     }
 
     #[test]

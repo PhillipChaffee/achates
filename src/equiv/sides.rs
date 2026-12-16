@@ -553,7 +553,7 @@ impl Sides {
             .iter()
             .filter_map(|n| {
                 let h = self.summary(n, false)?;
-                Some(blocks::at_calls(h, c_def, n, &self.c_defs))
+                blocks::at_calls(h, c_def, n, &self.c_defs)
             })
             .collect()
     }
