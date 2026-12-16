@@ -116,6 +116,21 @@ pub(super) fn room(p: &Param<'_>, call: &str, yk: &str) -> (String, String) {
     )
 }
 
+/// That such a parameter is not a static object, where the C side reads
+/// them (`init` builds them): the buffer's growth writes the `struct
+/// bstr`, which would change a static object a caller's later steps read
+/// as `init` left it (`Equiv.taChain_step`).
+pub(super) fn heap(p: &Param<'_>, init: &str) -> (String, String) {
+    let n = p.name;
+    (
+        format!("(h_{n}_heap : Equiv.NotStatic {init} {n})"),
+        format!(
+            "`{n}` points to a local or an allocation, not to a variable at file scope or a string \
+             literal"
+        ),
+    )
+}
+
 /// The apartness of a parameter given back, `g`, that points to a `bstr`
 /// with a talloc buffer, and another pointer parameter `o`: the bytes of a
 /// `bstr` or a C string are in another block than the `struct bstr` and

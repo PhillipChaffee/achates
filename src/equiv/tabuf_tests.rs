@@ -84,6 +84,10 @@ fn a_bstr_appended_to_under_a_parent() {
             ("append".to_owned(), Passed::Bstr),
         ]
     );
+}
+
+#[test]
+fn a_bstr_appended_to_without_a_parent() {
     // Without a parent, and with a C string: the buffer still bounds.
     let c = def(
         "C.f",
@@ -107,6 +111,18 @@ fn a_bstr_appended_to_under_a_parent() {
             .contains("(h_b_fits : Equiv.TaFits m q_b v_b.val.length)")
     );
     assert!(st.text.contains("Equiv.TaGrown m m' b q_b ∧"));
+    // Where the C side reads the static objects, the `struct bstr` is
+    // not one of them.
+    assert!(!st.text.contains("NotStatic"));
+    let st = statement("t", &c, &p, &r, Some("S.init"), false, &StructArgs::new()).unwrap();
+    assert!(
+        st.text
+            .contains("(h_b_heap : Equiv.NotStatic S.init b) :\n")
+    );
+}
+
+#[test]
+fn a_bstr_appended_to_after_a_result() {
     // With a result before it, the vector is the second part.
     let c = def("C.g", &[("fuel", "Nat"), ("b", "Ptr")], "M I32");
     let r = def(

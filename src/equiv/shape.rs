@@ -698,6 +698,7 @@ pub(crate) fn statement(
         .chain(apartness(params, &sig.back)?)
         .chain(short::sizes(c, params))
         .chain(rooms(&sig, &call))
+        .chain(heaps(params, statics))
     {
         let _ = write!(binders, " {binder}");
         pre.push(why);
@@ -887,6 +888,19 @@ fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
                 ),
             )
         })
+        .collect()
+}
+
+/// For each talloc buffer, where the C side reads static objects, that
+/// the buffer's `struct bstr` is not one of them (`tabuf::heap`).
+fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {
+    let Some(init) = statics else {
+        return Vec::new();
+    };
+    params
+        .iter()
+        .filter(|p| p.arg == Arg::TaBstr)
+        .map(|p| tabuf::heap(p, init))
         .collect()
 }
 
