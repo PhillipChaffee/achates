@@ -1140,11 +1140,16 @@ macro_rules
 
 /-- A branch of a split whose condition contradicts the context, closed
 by `simp_all` or by bit-vector arithmetic (`bv_close`), with the layout
-and the member reads cleared. A later module may give it an alternative
+and the member reads cleared. `bv_close` runs under a budget of its own,
+150,000 heartbeats (`hb_guard`), so that on a branch it cannot refute it
+fails there: without it, such a branch of `stream_resize_buffer` ran for
+911,000. On `stream_drop_buffers` the branches it did refute under the
+budget took at most 142,343. A later module may give it an alternative
 (with `macro_rules`), which Lean tries first; one that ends in `skip`
 where it closes nothing keeps this one from being tried. -/
 macro "split_refute" : tactic => `(tactic|
-  (exfalso; clear_layout; clear_reads; first | (rec_guard simp_all; done) | bv_close))
+  (exfalso; clear_layout; clear_reads;
+   first | (rec_guard simp_all; done) | hb_guard 150000 bv_close))
 
 /-- A step a later module gives the struct tier (with `macro_rules`), tried
 after the others: none here. -/

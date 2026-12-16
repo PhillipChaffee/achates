@@ -345,11 +345,12 @@ bear on the split's condition (`clear_far`). Where both fail it closes
 nothing, and a branch that survives is refuted at its end, by the
 closers' `bvk` on every fact. The struct tier's own closer, `bv_close` on
 every fact, is not tried: on `stream_drop_buffers` a split with it cost
-up to 1.6M heartbeats. `bv_close` on the near facts alone still costs up
-to 550,000 on a branch it does not refute. -/
+up to 1.6M heartbeats. `bv_close` on the near facts alone cost up to
+543,000 there on a branch it did not refute, so it runs under the struct
+tier's budget for it, 150,000 heartbeats (`hb_guard`). -/
 macro_rules | `(tactic| split_refute) => `(tactic| first
   | (exfalso; clear_layout; clear_reads; clear_far; (rec_guard simp_all; done))
-  | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done)
+  | (exfalso; clear_layout; clear_reads; clear_far; hb_guard 150000 bv_close; done)
   | skip)
 
 macro_rules | `(tactic| struct_case) => `(tactic| ta_alloc_step)
