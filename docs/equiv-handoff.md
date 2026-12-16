@@ -54,7 +54,7 @@ the stream's `log` holds a pointer (`Handle_stream_log`; report,
 "Status now"); without it the statements of `stream_resize_buffer`,
 `stream_drop_buffers` and `stream_rebase_position` were false. The
 struct tier does not close them yet (where each stops, "Status now").
-18 of the 34 open ones are still false as stated: the backends'
+18 of the 33 open ones are still false as stated: the backends'
 `fill_buffer` take a buffer of defined bytes (the world's `read` and
 `avio_read_partial` no longer do), the port takes the ring out of
 the stream while a backend fills it, the wrapping backends' inner

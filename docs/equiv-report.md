@@ -29,10 +29,10 @@ reach `stream_resize_buffer`: the three the ring round made true
 (`stream_drop_buffers`, `stream_rebase_position`,
 `stream_resize_buffer`), `ring_copy`, the read and seek family,
 `stream_seek_unbuffered` and `stream_read_unbuffered`. No new theorem
-is proved. `misc/` is at 69 of 84 and `stream/` at 38 of 72, as after
-the round of results that are NULL or related, which this round merged
-(main 7d6277f). No theorem proved before is lost. The port is
-unchanged.
+is proved. `misc/` is at 70 of 84 and `stream/` at 39 of 72, as after
+the callers round. This round merged that round (main f06344a) and the
+results that are NULL or related round before it (main 7d6277f). No
+theorem proved before is lost. The port is unchanged.
 
 The three were false as stated, for a reason no round had seen: the C
 side reads the stream's `log`, which the relation leaves out (below).
