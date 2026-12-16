@@ -479,11 +479,11 @@ impl Sides {
     fn summary(&self, lean_name: &str) -> Option<calls::Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;
-        let plain = !reach.reads_statics
-            && reach.axioms.is_empty()
-            && !row.adjacency
-            && !row.stated
-            && row.linked.is_empty();
+        // A callee that reads the static objects is a step too: its
+        // caller reads them through it, so its theorem assumes them, and
+        // `Equiv/SlotView.lean` frames them to the call.
+        let plain =
+            reach.axioms.is_empty() && !row.adjacency && !row.stated && row.linked.is_empty();
         if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_) | CLoop::Untried) {
             return None;
         }
@@ -890,6 +890,7 @@ impl Sides {
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
+        super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
@@ -1060,6 +1061,7 @@ impl Sides {
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
+        super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
@@ -1071,6 +1073,14 @@ impl Sides {
             label: format!("`{c_name}` ({base})"),
             relations: st.relations,
         })
+    }
+
+    /// The parameters of the selection's C function `lean_name` whose
+    /// length its theorem bounds ([`super::carry`]).
+    fn bounds_of(&self, lean_name: &str) -> Vec<String> {
+        self.stated(lean_name)
+            .map(|s| super::carry::bounded(&s.binders))
+            .unwrap_or_default()
     }
 
     /// What the emitted definitions `linked` gives as values add to a

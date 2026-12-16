@@ -1,0 +1,217 @@
+//! A callee's bound on the length of a `struct bstr` argument, carried to
+//! its caller. A callee whose theorem holds for an argument shorter than
+//! 2^31 bytes (`short.rs`: `split_ext`, `bstr_split_tok`) is a step of a
+//! caller that passes it its own `struct bstr` parameter only where the
+//! caller's theorem has the same bound on that parameter: `mp_get_ext`
+//! and `mp_strip_ext` hand their `path` to `split_ext`, `mp_split_proto`
+//! hands its `path` to `bstr_split_tok`. The caller then gets the bound,
+//! with the callee named in the words of its precondition.
+
+use std::collections::BTreeMap;
+
+use crate::equiv::calls;
+use crate::equiv::lean::Def;
+use crate::equiv::shape::{Passed, Statement};
+
+/// Where a statement's binders end.
+const BINDERS_END: &str = " :\n    Equiv.Equal (fun r m' y =>";
+
+/// The bound of the `struct bstr` parameter `n`, as a binder.
+pub(crate) fn binder(n: &str) -> String {
+    format!("(h_{n}_short : s_{n}.length < 2 ^ 31)")
+}
+
+/// The names of the parameters whose bound the binders `binders` state.
+pub(crate) fn bounded(binders: &str) -> Vec<String> {
+    binders
+        .split("(h_")
+        .skip(1)
+        .filter_map(|b| {
+            let (name, rest) = b.split_once("_short : s_")?;
+            rest.starts_with(&format!("{name}.length < 2 ^ 31)"))
+                .then(|| name.to_owned())
+        })
+        .collect()
+}
+
+/// `st`, the statement of `c`, with the bound of each `struct bstr`
+/// parameter that `c` passes, unchanged, to a callee whose theorem bounds
+/// that argument. `bounds_of` gives a callee's bounded parameters by its
+/// Lean name.
+pub(crate) fn carry_short(
+    st: &mut Statement,
+    c: &Def,
+    c_defs: &BTreeMap<String, Def>,
+    bounds_of: &dyn Fn(&str) -> Vec<String>,
+) {
+    let bstrs: Vec<&str> = st
+        .passed
+        .iter()
+        .filter(|(_, k)| *k == Passed::Bstr)
+        .map(|(n, _)| n.as_str())
+        .collect();
+    for (callee, n, param) in passed_on(c, c_defs, &bstrs) {
+        let Some(d) = c_defs.get(&callee) else {
+            continue;
+        };
+        let at = d.params.get(param).map(|(p, _)| p.as_str());
+        if !at.is_some_and(|p| bounds_of(&callee).iter().any(|b| b == p)) {
+            continue;
+        }
+        let b = binder(n);
+        if st.text.contains(&b) || !st.text.contains(BINDERS_END) {
+            continue;
+        }
+        st.text = st
+            .text
+            .replacen(BINDERS_END, &format!(" {b}{BINDERS_END}"), 1);
+        let short = callee.rsplit('.').next().unwrap_or(&callee);
+        st.preconditions.push(format!(
+            "`s_{n}` is shorter than 2^31 bytes, as the theorem of `{short}`, which it is \
+             passed to, needs of it"
+        ));
+    }
+}
+
+/// The parameter of `c` among `bstrs` and the index of the callee's
+/// parameter it is passed as, for each call of a function of `c_defs` by
+/// name that passes one: the parameter itself, or its copy in its local
+/// (`Mem.loadAgg path_p 16 8` where `path_p` holds `path` and nothing
+/// else).
+fn passed_on<'a>(
+    c: &Def,
+    c_defs: &BTreeMap<String, Def>,
+    bstrs: &[&'a str],
+) -> Vec<(String, &'a str, usize)> {
+    let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
+    let mut out = Vec::new();
+    for l in &lines {
+        let Some(callee) = calls::called(l, c, c_defs).into_iter().next() else {
+            continue;
+        };
+        let short = callee.rsplit('.').next().unwrap_or(callee);
+        let Some((_, after)) = l.split_once(&format!("{short} fuel")) else {
+            continue;
+        };
+        let args: Vec<&str> = after.split_whitespace().collect();
+        for (i, a) in args.iter().enumerate() {
+            let Some(n) = bstrs.iter().find(|n| copy_of(&lines, a, n)) else {
+                continue;
+            };
+            // The callee's parameters start with `fuel`.
+            out.push((callee.clone(), *n, i + 1));
+        }
+    }
+    out
+}
+
+/// Whether the argument `a` of a call is the parameter `n`, or a load of
+/// the local `n_p` that holds `n` and is stored nothing else.
+fn copy_of(lines: &[&str], a: &str, n: &str) -> bool {
+    if a == n {
+        return true;
+    }
+    let local = format!("{n}_p");
+    let loads = lines
+        .iter()
+        .any(|l| *l == format!("let {a} : Agg ← Mem.loadAgg {local} 16 8"));
+    let stores: Vec<&&str> = lines
+        .iter()
+        .filter(|l| l.starts_with(&format!("Mem.storeAgg {local} ")))
+        .collect();
+    loads && matches!(stores.as_slice(), [s] if **s == format!("Mem.storeAgg {local} {n} 8"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn def(name: &str, params: &[&str], body: &str) -> Def {
+        Def {
+            name: name.to_owned(),
+            params: std::iter::once("fuel")
+                .chain(params.iter().copied())
+                .map(|p| (p.to_owned(), "T".to_owned()))
+                .collect(),
+            ret: "M Agg".to_owned(),
+            body: body.to_owned(),
+            axiom: false,
+            text: String::new(),
+        }
+    }
+
+    fn statement() -> Statement {
+        Statement {
+            shape: String::new(),
+            text: format!(
+                "theorem mp_get_ext (m : Achates.Mem) (path : Achates.Agg) (s_path : S) \
+                 (h_path : Equiv.IsBstr m path s_path){BINDERS_END} R)\n"
+            ),
+            preconditions: Vec::new(),
+            bstr_arg: true,
+            cstr_arg: false,
+            byte_arg: false,
+            relations: Vec::new(),
+            passed: vec![("path".to_owned(), Passed::Bstr)],
+            result_struct: None,
+            back: Vec::new(),
+        }
+    }
+
+    const GET_EXT: &str = "    let path_p ← Mem.alloca 16 8\n    \
+        Mem.storeAgg path_p path 8\n    let t1 : Agg ← Mem.loadAgg path_p 16 8\n    \
+        let t2 : Agg ← M.P.split_ext fuel t1 Ptr.null\n    return t2\n";
+
+    fn defs(body: &str) -> BTreeMap<String, Def> {
+        [
+            def("M.P.mp_get_ext", &["path"], body),
+            def("M.P.split_ext", &["path", "root"], ""),
+        ]
+        .into_iter()
+        .map(|d| (d.name.clone(), d))
+        .collect()
+    }
+
+    fn carried(body: &str, bounds: &[&str]) -> Statement {
+        let defs = defs(body);
+        let mut st = statement();
+        let bounds: Vec<String> = bounds.iter().map(|b| (*b).to_owned()).collect();
+        carry_short(&mut st, &defs["M.P.mp_get_ext"], &defs, &|n: &str| {
+            if n == "M.P.split_ext" {
+                bounds.clone()
+            } else {
+                Vec::new()
+            }
+        });
+        st
+    }
+
+    #[test]
+    fn a_bstr_passed_to_a_callee_that_bounds_it_is_bounded() {
+        let st = carried(GET_EXT, &["path"]);
+        assert!(st.text.contains(&format!(
+            "(h_path : Equiv.IsBstr m path s_path) (h_path_short : s_path.length < 2 ^ 31){BINDERS_END}"
+        )));
+        assert_eq!(st.preconditions.len(), 1);
+        assert!(st.preconditions.iter().all(|p| p.contains("`split_ext`")));
+        assert_eq!(bounded(&st.text), ["path"]);
+        // Once only.
+        let defs = defs(GET_EXT);
+        let mut again = st.clone();
+        carry_short(&mut again, &defs["M.P.mp_get_ext"], &defs, &|_| {
+            vec!["path".to_owned()]
+        });
+        assert_eq!(again.text, st.text);
+    }
+
+    #[test]
+    fn no_bound_where_the_callee_bounds_another_argument_or_gets_another_value() {
+        // The callee bounds its `root`, which is given NULL.
+        assert!(bounded(&carried(GET_EXT, &["root"]).text).is_empty());
+        // The local holds another value too before the call.
+        let changed = GET_EXT.replace("let t1 :", "Mem.storeAgg path_p t0 8\n    let t1 :");
+        assert!(bounded(&carried(&changed, &["path"]).text).is_empty());
+        // The callee bounds nothing.
+        assert!(bounded(&carried(GET_EXT, &[]).text).is_empty());
+    }
+}

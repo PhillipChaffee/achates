@@ -7,7 +7,8 @@
 //! its C string arguments (`Equiv.PtrBlock`, `bstr0`). A view in a pair
 //! the callee returns says the same, and so does a `bstr` the callee
 //! leaves in 16 bytes it was given to write (`Equiv.SlotView`); the steps
-//! for those are in `Equiv/SlotView.lean`.
+//! for those are in `Equiv/SlotView.lean`, with the rule that gives a
+//! callee that reads the static objects their facts at the call.
 
 use std::collections::BTreeSet;
 
@@ -23,6 +24,10 @@ const VIEW: &str = "Equiv.IsBstr m' r y)";
 
 /// A view in a pair result.
 const PAIR_VIEW: &str = "Equiv.IsBstr m' r y.1";
+
+/// A callee's theorem that assumes the static objects, whose caller frames
+/// them to the call with the module's rule.
+const STATICS: &str = "(h_statics : Equiv.StaticsReady ";
 
 /// The callee's theorem `h` with where its views lie added; see the
 /// module's documentation.
@@ -93,6 +98,9 @@ fn after_fact(statement: &str, fact: &str, added: &str) -> String {
 pub(crate) fn uses(script: &str) -> bool {
     script.contains("Equiv.SlotView m' ")
         || script.contains(&format!("{PAIR_VIEW} ∧ Equiv.SameBlock"))
+        || script
+            .lines()
+            .any(|l| l.trim_start().starts_with("have h_") && l.contains(STATICS))
 }
 
 /// The module, where `script` [`uses`] it.
@@ -186,5 +194,12 @@ mod tests {
             &mut imports,
         );
         assert!(imports.contains(MODULE.0));
+        // A callee that assumes the static objects, not the caller.
+        assert!(uses(
+            "have h_f (m : M) (h_statics : Equiv.StaticsReady I m) : P := by"
+        ));
+        assert!(!uses(
+            "static_strings [S, r]\nh_statics : Equiv.StaticsReady I m"
+        ));
     }
 }

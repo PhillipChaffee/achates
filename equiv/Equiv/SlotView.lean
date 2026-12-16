@@ -20,6 +20,11 @@ takes the callee's frame past the kills of the caller's locals
 (`UnchangedInBut`) and its views into the memory after them
 (`IsBstr.keep`, `BstrIn.keep`). Both are alternatives of `slot_leaf` that
 fail at once where the goal has none of these facts.
+
+A callee that reads the static objects (`split_ext` reads `"."`) assumes
+`StaticsReady` of the memory at the call, which holds the caller's locals
+too; `StaticsReady.frame` gives it from the caller's own, as an
+alternative of `contract_arg`.
 -/
 open Achates
 namespace Equiv
@@ -179,6 +184,27 @@ theorem butIn_trans {m m₀ m' : Mem} {L : List Nat} {rs : List (Ptr × Nat)}
       exact a3 i hi0 hk hL
     · exact b3 i hi (by omega)
 
+/-! ## A callee that reads the static objects -/
+
+/-- The static objects are as `init` leaves them in a memory that keeps the
+caller's blocks: the caller's, with its locals pushed and stored, at a call
+of a callee whose theorem assumes them. -/
+theorem StaticsReady.frame {init : M Unit} {m m' : Mem} (h : StaticsReady init m)
+    (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) : StaticsReady init m' := by
+  obtain ⟨m0, hrun, hs, he⟩ := h
+  refine ⟨m0, hrun, ?_, fun i hi => ?_⟩
+  · rcases Nat.eq_zero_or_pos m0.blocks.size with h0 | h0
+    · omega
+    · have hlt : m0.blocks.size - 1 < m.blocks.size := by omega
+      have := hf _ hlt
+      have hsome : (m'.blocks[m0.blocks.size - 1]?).isSome := by
+        rw [this, Array.getElem?_eq_getElem hlt]
+        rfl
+      have := (Array.isSome_getElem? _ _).mp hsome
+      omega
+  · rw [hf i (by omega)]
+    exact he i hi
+
 end Equiv
 
 /-- The pushes and stores of the caller's normal form, before a callee's
@@ -306,6 +332,14 @@ elab "view_store_leaf" : tactic => do
           | (target_is And; refine And.intro ?_ ?_)
           | rfl
           | decide))))
+
+/-- A callee's `StaticsReady` at a call made after the caller pushed or
+stored its locals: the caller's own, framed. -/
+macro_rules
+  | `(tactic| contract_arg) => `(tactic| (
+      target_is Equiv.StaticsReady
+      refine Equiv.StaticsReady.frame (m := $(Lean.mkIdent `m)) (by assumption) ?_
+      loop_frame))
 
 macro_rules | `(tactic| slot_leaf) => `(tactic| view_store_leaf)
 macro_rules | `(tactic| slot_leaf) => `(tactic| view_pop_leaf)

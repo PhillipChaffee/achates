@@ -12,6 +12,7 @@
 mod blocks;
 mod cache;
 mod calls;
+mod carry;
 mod chain;
 mod cstr_views;
 mod dispatch;
