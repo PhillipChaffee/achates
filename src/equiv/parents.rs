@@ -69,7 +69,10 @@ mod tests {
             out.first().map(|(b, _)| b.as_str()),
             Some("(h_parents : Equiv.ParentsIn m)")
         );
-        assert!(out.iter().all(|(_, w)| w.contains("frees an allocation's children")));
+        assert!(
+            out.iter()
+                .all(|(_, w)| w.contains("frees an allocation's children"))
+        );
         // No `ta_free`, or no parent: nothing to assume.
         assert!(held(&def("  pure true\n"), &params).is_empty());
         assert!(held(&def(FREES), &params[1..]).is_empty());

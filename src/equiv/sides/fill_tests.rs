@@ -66,10 +66,7 @@ fn script_with(
     hs: &[Summary],
 ) -> Result<String, String> {
     let (c_defs, r_defs) = (defs(c_text), defs(r_text));
-    let passed: Vec<(String, Passed)> = passed
-        .iter()
-        .map(|(n, k)| ((*n).to_owned(), *k))
-        .collect();
+    let passed: Vec<(String, Passed)> = passed.iter().map(|(n, k)| ((*n).to_owned(), *k)).collect();
     let c = c_defs
         .get("Misc.Misc.Bstr_c.bstr_decode_hex")
         .ok_or("no C definition")?;
@@ -106,7 +103,10 @@ fn the_callee_that_moves_the_bstr_says_where_its_view_lies() {
     assert!(s.contains(
         "Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end)"
     ));
-    assert_eq!(with_tail("have h_x := @f.callee_x\n"), "have h_x := @f.callee_x\n");
+    assert_eq!(
+        with_tail("have h_x := @f.callee_x\n"),
+        "have h_x := @f.callee_x\n"
+    );
 }
 
 #[test]
@@ -120,19 +120,25 @@ fn other_parameters_are_not_this_template() {
 fn a_c_side_of_another_shape_is_not_this_template() {
     let cases = [
         (
-            ("Talloc.ta_alloc_size talloc_ctx_v t4", "Talloc.ta_alloc_size Ptr.null t4"),
+            (
+                "Talloc.ta_alloc_size talloc_ctx_v t4",
+                "Talloc.ta_alloc_size Ptr.null t4",
+            ),
             "does not allocate an array",
         ),
         (
-            ("if !(decide (t9 ≥ (SInt.toU 64 (2 : I32)))) then break", "if !(decide (t9 ≥ (SInt.toU 64 (3 : I32)))) then break"),
+            (
+                "if !(decide (t9 ≥ (SInt.toU 64 (2 : I32)))) then break",
+                "if !(decide (t9 ≥ (SInt.toU 64 (3 : I32)))) then break",
+            ),
             "fewer than two bytes",
         ),
+        (("        Talloc.ta_free arr_1\n", ""), "only way out"),
         (
-            ("        Talloc.ta_free arr_1\n", ""),
-            "only way out",
-        ),
-        (
-            ("let t25 : I32 ← SInt.shl a_3 (SInt.toInt (4 : I32))", "let t25 : I32 ← SInt.shl a_3 (SInt.toInt (3 : I32))"),
+            (
+                "let t25 : I32 ← SInt.shl a_3 (SInt.toInt (4 : I32))",
+                "let t25 : I32 ← SInt.shl a_3 (SInt.toInt (3 : I32))",
+            ),
             "store `(a << 4) | b`",
         ),
         (
@@ -140,7 +146,10 @@ fn a_c_side_of_another_shape_is_not_this_template() {
             "after the loop",
         ),
         (
-            ("let mut len_2 : I32 := (0 : I32)", "let mut len_2 : I32 := (1 : I32)"),
+            (
+                "let mut len_2 : I32 := (0 : I32)",
+                "let mut len_2 : I32 := (1 : I32)",
+            ),
             "no `int` count from 0",
         ),
     ];
@@ -154,17 +163,29 @@ fn a_c_side_of_another_shape_is_not_this_template() {
 fn a_callee_without_a_theorem_leaves_the_loop_without_a_script() {
     let hs = summaries().into_iter().take(1).collect::<Vec<_>>();
     let e = script_with(C, RUST, &PASSED, &hs).unwrap_err();
-    assert!(e.contains("no theorem to use as a step for `Misc.Misc.Bstr_c.bstr_splice`"), "{e}");
+    assert!(
+        e.contains("no theorem to use as a step for `Misc.Misc.Bstr_c.bstr_splice`"),
+        "{e}"
+    );
 }
 
 #[test]
 fn a_port_of_another_shape_is_not_this_template() {
     for (from, to) in [
         ("if i >= 2#usize", "if i >= 3#usize"),
-        ("let arr1 ← alloc.vec.Vec.push arr i7", "let arr1 ← alloc.vec.Vec.extend arr i7"),
-        ("alloc.vec.Vec.with_capacity Std.U8 i1", "alloc.vec.Vec.new Std.U8"),
+        (
+            "let arr1 ← alloc.vec.Vec.push arr i7",
+            "let arr1 ← alloc.vec.Vec.extend arr i7",
+        ),
+        (
+            "alloc.vec.Vec.with_capacity Std.U8 i1",
+            "alloc.vec.Vec.new Std.U8",
+        ),
     ] {
         let e = rust_edited(from, to).unwrap_err();
-        assert!(e.contains("is not a loop that pushes a byte"), "{from}: {e}");
+        assert!(
+            e.contains("is not a loop that pushes a byte"),
+            "{from}: {e}"
+        );
     }
 }

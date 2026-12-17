@@ -59,7 +59,14 @@ impl Sides {
             return None;
         }
         let summaries = self.summaries(c_def);
-        let script = script(c_def, rust, passed, &summaries, (&self.c_defs, &self.r_defs)).ok()?;
+        let script = script(
+            c_def,
+            rust,
+            passed,
+            &summaries,
+            (&self.c_defs, &self.r_defs),
+        )
+        .ok()?;
         let mut s = Scripted::of(script, &summaries);
         s.imports.insert(MODULE.0.to_owned());
         reach.c_loop = CLoop::Template;
@@ -244,7 +251,9 @@ fn pass(body: &[&str], n: &Names<'_>) -> Result<(), String> {
         _ => false,
     };
     if !test {
-        return Err("the loop does not stop where fewer than two bytes of the `bstr` are left".to_owned());
+        return Err(
+            "the loop does not stop where fewer than two bytes of the `bstr` are left".to_owned(),
+        );
     }
     let freed = lines
         .windows(2)
@@ -252,7 +261,10 @@ fn pass(body: &[&str], n: &Names<'_>) -> Result<(), String> {
     let one_return = lines.iter().filter(|l| l.starts_with("return ")).count() == 1
         && lines.iter().filter(|l| l.contains("break")).count() == 1;
     if !freed || !one_return {
-        return Err("the loop's only way out but its test is not `talloc_free` of the array and false".to_owned());
+        return Err(
+            "the loop's only way out but its test is not `talloc_free` of the array and false"
+                .to_owned(),
+        );
     }
     let (old, _) = value(&lines, "let ", &format!(" : I32 := {len}")).unwrap_or_default();
     let (new, _) = value(&lines, "let ", &format!(" : I32 ← SInt.add {old} 1")).unwrap_or_default();
@@ -309,7 +321,8 @@ fn built(lines: &[&str], n: &Names<'_>) -> Result<(), String> {
         out,
         ..
     } = *n;
-    let (member, _) = value(lines, "let ", &format!(" : Ptr ← Ptr.add {local} 1 8")).unwrap_or_default();
+    let (member, _) =
+        value(lines, "let ", &format!(" : Ptr ← Ptr.add {local} 1 8")).unwrap_or_default();
     let (whole, _) =
         value(lines, "let ", &format!(" : Agg ← Mem.loadAgg {local} 16 8")).unwrap_or_default();
     let want = [
@@ -321,7 +334,10 @@ fn built(lines: &[&str], n: &Names<'_>) -> Result<(), String> {
         format!("Mem.storeAgg {out}_v {whole} 8"),
         "return ((1 : I32) != 0)".to_owned(),
     ];
-    if member.is_empty() || whole.is_empty() || lines != want.iter().map(String::as_str).collect::<Vec<_>>() {
+    if member.is_empty()
+        || whole.is_empty()
+        || lines != want.iter().map(String::as_str).collect::<Vec<_>>()
+    {
         return Err("after the loop the C side does not write `(struct bstr){arr, len}` through the pointer and return true".to_owned());
     }
     Ok(())
@@ -342,12 +358,19 @@ fn steps(
             .cloned()
             .collect()
     };
-    if called(&cut.before).iter().any(|n| !n.ends_with(".ta_oom_p")) {
+    if called(&cut.before)
+        .iter()
+        .any(|n| !n.ends_with(".ta_oom_p"))
+    {
         return Err("before the loop the C side calls a function other than `ta_oom_p`".to_owned());
     }
     let missing: Vec<String> = called(&cut.body)
         .into_iter()
-        .filter(|n| !summaries.iter().any(|s| n.ends_with(&format!(".{}", s.name))))
+        .filter(|n| {
+            !summaries
+                .iter()
+                .any(|s| n.ends_with(&format!(".{}", s.name)))
+        })
         .collect();
     if missing.is_empty() {
         Ok(())
