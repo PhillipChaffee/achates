@@ -865,8 +865,10 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         ),
         Arg::Bstr => (
             format!(
-                "({n} : Achates.Agg) (s_{n} : {}) (h_{n} : Equiv.IsBstr m {n} s_{n})",
-                rust_bytes(p.rust)
+                "({n} : Achates.Agg) (s_{n} : {}) (h_{n} : Equiv.IsBstr m {n} s_{n}{})",
+                rust_bytes(p.rust),
+                // A `Vec` wraps the slice `IsBstr` takes.
+                if p.rust.starts_with("alloc.vec.Vec") { ".slice" } else { "" }
             ),
             format!("s_{n}"),
             "bstr",
