@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 71 of 84 generated theorems proved, three of them at the
+State: `misc/` 71 of 87 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -26,10 +26,15 @@ NULL against the port's `Option` ("Status after the results that are
 NULL or related round"), `mp_get_ext`, which takes `split_ext`'s
 theorem as a step at NULL ("Status after the callers round"), and
 `add_indent`, a loop that grows a talloc buffer with `bstr_xappend`'s
-theorem as the step of each pass ("Status now"). Each open one has its
+theorem as the step of each pass ("Status after the growth round").
+The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
+`mp_append_escaped_string`, a truth value with a `struct bstr` given
+back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
+`stream_read_complete`, an allocation beside the outside world; all
+four are open ("Status now"). Each open one has its
 blocker in the report: in the tables "Open, and why" of "Status now",
-"Status after the callers round", "Status after the results that are
-NULL or related round", "Status after the read and seek round",
+"Status after the growth round", "Status after the callers round",
+"Status after the results that are NULL or related round", "Status after the read and seek round",
 "Status after the splits round",
 "Status after the appends round", "Status after the loops round",
 "Status after the C strings round", "Status after the views round",
@@ -40,7 +45,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status now" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 39 of 72, among them `bstr_getline`, which takes
+`equiv/stream/`) 39 of 73, among them `bstr_getline`, which takes
 `misc/`'s theorem of `bstr_splitchar` as a step ("Status after the
 callers round"),
 `mp_icy_new`, a struct allocated under a parent and returned by value,
@@ -476,6 +481,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - `rw [← hloop]`, to put the port's call back on the Rust side, also
   rewrites it inside the invariant. `Equiv.agree_rust_eq` and
   `Equiv.pass_rust_eq` change the Rust side alone.
+- A search runs `achates` as it was last built, and `cargo test --bin
+  achates` and `cargo clippy` do not build it. A binary older than the
+  sources states the old theorems, and `--only` then says "no theorem
+  of that name is generated" of a new one. Run `cargo build` after each
+  change of the generator, before a search.
 
 ## Open
 
@@ -627,12 +637,15 @@ world's methods its Rust side reaches ("The outside world" there). Branch
       slot (`Mem.storeBytes`), and no loop template of that tier takes
       its callees (`bstr_decode_utf8`, `bstr_xappend`,
       `mp_append_utf8_bstr`).
-    - `stream_read_complete`: its result has a relation now
-      (`IsNullBstr` against `None`), but no frame states an allocation
-      together with the outside world (`check_alloc`).
-    - `bstr_decode_hex`, `mp_parse_escape`, `mp_append_escaped_string`:
-      a result kind for a truth value with a value written through a
-      pointer, and then the same frame.
+    - `stream_read_complete` is stated (report, "Status now"): its
+      result is `IsNullBstr` against `None`, and its frame `Rebuffered`,
+      which allows what it allocates. Open: a loop that grows the
+      buffer around `stream_read`, which is open too.
+    - `bstr_decode_hex`, `mp_parse_escape`, `mp_append_escaped_string`
+      are stated, with a result kind for a truth value and a `struct
+      bstr` given back through a pointer (`src/equiv/truthout.rs`) and
+      the frames `GrownIn` and `TaGrownIn` (`Equiv/Outs.lean`). Open:
+      where each stops is in the report, "Status now".
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
   - A parent and an output through a pointer. `bstr_xappend` is proved
@@ -653,24 +666,24 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `2 * len` the appends round proposed is one byte short). `add_indent`
     is proved with it as the step of each pass, by the loop template of
     `src/equiv/taloop.rs` and the chain and tactics of
-    `Equiv/TaLoop.lean` (report, "Status now"). `write_json_str` and
-    `mp_append_utf8_bstr` have theorems, open: the first scans inside
-    its loop and calls `bstr_xappend_asprintf`, which has no theorem;
+    `Equiv/TaLoop.lean` (report, "Status after the growth round").
+    `write_json_str` and `mp_append_utf8_bstr` have theorems, open:
+    the first scans inside its loop and calls `bstr_xappend_asprintf`, which has no theorem;
     the second loops in `PUT_UTF8` into a local array and takes a
     contract (`av_log2`), then appends a view of that local, which needs
     `TaApart` for a block of the caller's frame (`taApart_static` takes
     a string literal's). `mp_append_escaped_string` returns a `bool`
     against the port's `Option<&[u8]>`. `mp_parse_escape`, which it
     calls, returns a `bool` and moves `*code`, where the port returns
-    the two as a pair. A call that reaches `stream_resize_buffer` has a
+    the two as a pair. Both have theorems since the outputs round
+    (`src/equiv/truthout.rs`; report, "Status now"), open, as does
+    `bstr_decode_hex`. A call that reaches `stream_resize_buffer` has a
     frame of `TaGrown`'s shape now, `Rebuffered` (the ring, below): the
     call may make talloc blocks and kill the ring it replaces.
     `free_stream` needs one in which the stream's block and the blocks
-    under it die. `bstr_decode_hex` and `read_id` write a `bstr`, a
-    node or a cursor through a pointer, which the port takes as `&mut`
-    or returns, so they stop at a difference of shape (the parameter
-    counts, and `bstr_decode_hex`'s `bool` against the port's
-    `Option<Vec<u8>>`).
+    under it die. `read_id` writes a node or a cursor through a
+    pointer, which the port takes as `&mut` or returns, so it stops at
+    a difference of shape (the parameter counts).
     `resize_append` is an `assert` in the port: it takes only the count,
     so a theorem would need the C's `bstr` related to a vector the port
     does not take, which the generator does not make.
@@ -696,9 +709,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - A struct allocated under the parent and returned by value
     (`Equiv/AllocStruct.lean`): `mp_icy_new` is proved.
   - Other shapes (`stream/`): `mp_url_escape` (`ok` may be NULL:
-    `Option<&[u8]>`), `stream_read_complete` (`struct bstr` against
-    `Option<Vec<u8>>`, and a loop that grows the buffer and calls
-    `stream_read`).
+    `Option<&[u8]>`). `stream_read_complete` is stated since the outputs
+    round, and open: a loop that grows the buffer and calls
+    `stream_read`.
 - Writes through a pointer: the struct tier has steps for stores
   (`mp_icy_reset` is proved) and for copies (`Equiv/Copy.lean`,
   `bs_fill_buffer` is proved); the two in-place C string functions need

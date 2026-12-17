@@ -22,7 +22,219 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 71 of 84 proved
+## Status now: 71 of 87 proved
+
+This round, outputs, adds a template for a C function that returns a
+truth value and gives back a `struct bstr` through a pointer, against
+the port's `Option` or pair. It adds frames for an allocation beside
+other writes. `misc/` now states three more theorems,
+`bstr_decode_hex`, `mp_parse_escape` and `mp_append_escaped_string`,
+and proves none of them: it is at 71 of 87 (71 of 84 after the growth
+round). `stream/` now states `stream_read_complete`, open: it is at 39
+of 73 (39 of 72). No theorem of this round's targets closes. Where each
+one stops is in the table at the end of this section. The port is
+unchanged, and no contract is added. One theorem has a new hypothesis,
+`h_dst_held` (below).
+
+**A truth value and a `struct bstr` through a pointer**
+(`src/equiv/truthout.rs`). The C function returns `bool`, and one of
+its parameters is a `struct bstr *`. The port does not take that
+`bstr` as `&mut`. It gives the `bstr` back together with the truth
+value. The template takes three cases:
+
+* The port returns a pair `(bool, &[u8])`, and the C side reads the
+  `struct bstr` and moves it (`mp_parse_escape`'s `code`). The relation
+  says that C's result is the port's truth value, and that the 16 bytes
+  hold the port's slice after the call (`BstrIn`), on both paths.
+  mpv's comment says that `code` is unchanged where the function
+  returns false. That is not true for the first half of a UTF-16
+  surrogate pair with a bad second half: mpv moves `code` past the
+  first half and then returns false. The port does the same.
+* The port returns `Option<&[u8]>`, and the C side reads and moves the
+  `struct bstr` (`mp_append_escaped_string`'s `src`). Where the port
+  returns `None`, C returns false and the 16 bytes hold the slice they
+  held before. Where the port returns `Some(rest)`, C returns true and
+  the 16 bytes hold `rest`.
+* The port returns `Option<Vec<u8>>`, and the C side only writes the
+  `struct bstr` (`bstr_decode_hex`'s `out`). Where the port returns
+  `None`, C returns false and changes nothing but what it allocated
+  (`Grown`). Where the port returns `Some(v)`, C returns true. It then
+  changes only the 16 bytes at `out` besides what it allocated
+  (`GrownIn`), and those bytes hold a view of the bytes of `v`. The
+  generator states this case only where each store to the output comes
+  right before a `return true`, and each `return true` comes right
+  after such a store (`check_on_true`). Otherwise the function gets no
+  statement, as before.
+
+**Frames for an allocation beside other writes**
+(`equiv/Equiv/Outs.lean`). Before this round, `check_alloc`
+(`src/equiv/shape.rs`) refused a C function that allocates under a
+talloc parent and also writes through a pointer or uses the outside
+world. No frame said both. Two frames now do:
+
+* `GrownIn m m' ctx rs` is `Grown`, except that the bytes of the
+  regions `rs` may change.
+* `TaGrownIn m m' p q rs` is `TaGrown`, except that the bytes of the
+  regions `rs` may change too.
+
+`grownIn_of_grown` and `taGrownIn_of_taGrown` prove each one from the
+frame without the regions. A theorem with a talloc buffer and a
+`struct bstr` that it moves also assumes `TaApartRef m dst q_dst code`.
+This says three things: the 16 bytes at `code` are apart from the 16
+bytes at `dst`; they are in another block than the buffer `q_dst`; and
+the bytes that `code` views are in another block than both. So when the
+buffer grows, the `struct bstr` at `code` and the bytes it views do not
+change. Rust's borrow rules give the port the same: a `&mut Vec<u8>`
+and a `&[u8]` do not overlap. A function that allocates and may also
+give the stream a new buffer has `Rebuffered` in place of `GrownIn`
+(`src/equiv/rebuffer.rs`). `Rebuffered` already allows new live talloc
+blocks with no destructor, so it also covers what the function
+allocates.
+
+The theorem of `mp_parse_escape`, with the two contracts shortened:
+
+```lean
+theorem mp_parse_escape (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m)
+    (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx)
+    (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+    (h_dst : Equiv.TaBstr m dst q_dst v_dst.val)
+    (code : Achates.Ptr) (s_code : Aeneas.Std.Slice Aeneas.Std.U8)
+    (h_code : Equiv.BstrIn m code s_code) (h_dst_code : Equiv.TaApartRef m dst q_dst code)
+    (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val)
+    (h_dst_room : ∃ y, (rmpv_misc.common.mp_parse_escape v_dst s_code) = .ok y ∧
+      Equiv.TaRoom y.2.val)
+    (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst)
+    [Misc.Ext.av_log2] (contract_av_log2 : ..) [Misc.Ext.strtoll] (contract_strtoll : ..) :
+    Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(code, 16)] ∧ y.1.1 = r ∧
+        Equiv.BstrIn m' code y.1.2 ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val ∧
+        Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_dst q')
+      (fun fuel => Misc.Common.Common_c.mp_parse_escape fuel talloc_ctx dst code) m
+      (rmpv_misc.common.mp_parse_escape v_dst s_code)
+```
+
+In words: `dst` points to a `struct bstr` whose talloc buffer holds the
+bytes of `v_dst`. `code` points to a `struct bstr` that views the bytes
+of `s_code`. The two are apart as `TaApartRef` says. The buffer has the
+hypotheses of a talloc buffer that grows ("Status after the growth
+round"). Then the C side returns where the port does. C's result is the
+port's truth value. `code` views the port's slice. `dst` holds the
+port's vector, in a buffer that fits its length and that is the old
+buffer or a block the call made. Nothing else changed but the buffer,
+the 16 bytes at `dst` and at `code`, and new talloc blocks.
+
+`mp_append_escaped_string` has the same shape, with the `Option` case
+for `src`. It also takes `[Achates.Adjacency]`: its "guarantee copy"
+compares `dst->start` with `src->start`, two pointers that the layout
+may make equal.
+
+**The new hypothesis**, of `mp_append_escaped_string` only:
+`h_dst_held : q_dst ≠ Achates.Ptr.null`. In words: `dst` holds a
+talloc allocation already. Where `dst` holds none, and `src` has no
+escape before its end or its first `"`, mpv leaves `dst` a view into
+the bytes of `src`, not a copy, while the port returns a vector. mpv's
+comment says the function guarantees a copy, but the test compares
+`dst->start` with `src->start` after `src` has moved past the bytes it
+copied. So the two pointers are equal only where no bytes were copied.
+The hypothesis has a cost: json's `read_str` calls the function with
+`unescaped = {0}`, so the theorem of `read_str` could not take this
+theorem as a step as it is stated now. `read_str` calls it only for a
+string with an escape, and there C allocates. A statement for a `dst`
+that holds none, on that path, is a next step.
+
+**Checked against mpv's code.** `docs/research/outs-check/outs_check.c`
+compiles mpv's own `ta/`, `misc/bstr.c` and `common/common.c` and runs
+27 cases: 9 of `bstr_decode_hex`, 10 of `mp_parse_escape` and 8 of
+`mp_append_escaped_string`. For each case it checks each claim of the
+theorem's relation against the port's result for the same arguments.
+The port's result is written into each case from the port's code. With
+gcc 13.3 and glibc 2.39 on x86-64, it prints "27 cases, 3 outside the
+hypothesis, 0 differ" and exits with 0. The 3 are the cases where
+`dst` holds no allocation and `src` has no escape: there mpv leaves a
+view (above). With `-DPLANT`, the program makes three claims wrong on
+purpose: `bstr_decode_hex` writes its output when it returns false too;
+`code` is unchanged wherever `mp_parse_escape` returns false (mpv's
+comment); and there is no `h_dst_held`. Then 8 cases differ, and it
+exits with 1.
+
+**Where each new theorem stops.** Alone (`--only`, `--jobs 1`):
+
+* `bstr_decode_hex`: the allocation tier's script stops at
+  `UInt.div` on the C side, `hex.len / 2`, the size of the array it
+  allocates before its loop (95,101 of 4M heartbeats, 7.4 s, a peak of
+  0.18 GB). No loop script is tried (the table below).
+* `mp_parse_escape`: the allocation tier's script stops at its first C
+  step, the `alloca` of its seven locals (2,075,806 of 4M heartbeats,
+  94 s, 0.25 GB).
+* `mp_append_escaped_string`: the allocation tier's script stops where
+  a `simp` makes no progress, near the end of its budget (3,971,840 of
+  4M heartbeats, 150 s, 0.54 GB).
+* `stream_read_complete`: the struct tier's script stops where a `simp`
+  passes its cap of steps (3,614,415 of 4M heartbeats, 247 s,
+  1.93 GB). The search gives the reason "struct: what the members'
+  reads leave is not closed by tier 1's steps".
+
+A peak is the largest anonymous memory of one process of the search,
+which the 3 GB watchdog samples each second. The statements of these
+searches are the ones in the outputs.
+
+**`SEARCH_VERSION`** is unchanged. Every change of this round shows in
+the keys of the theorems it touches: their statements, and the text of
+`Equiv/Outs.lean`, which only they import. In the run that wrote the
+outputs, the `misc/` search took 84 theorems from the cache and
+searched the 3 new ones, which stopped as above: `bstr_decode_hex` at
+95,101 heartbeats in 8.0 s, `mp_parse_escape` at 2,075,798 in 98 s,
+and `mp_append_escaped_string` at 3,971,836 in 147 s. The `stream/`
+search took 70 from the cache and tried 3: `stream_read_complete`, new,
+which stopped as above (3,614,412 heartbeats in 259 s), and the two
+whose entries are stopped tries, which every search runs again, as on
+main. The watchdog stopped `stream_concat.c`'s `fill_buffer` after
+246 s, at 1,880,737 heartbeats (3.12 GB), and `ring_copy` after 116 s
+(3.06 GB). A bump would have searched all 160 again.
+
+**Open, and why.** The targets of this round, each with the place it
+stops:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `misc/` `bstr_decode_hex` | The allocation tier, at `UInt.div` (`hex.len / 2`), before the loop: 95,101 of 4M heartbeats, 7 s | A loop template of the allocation tier for a loop that stores into an allocation made before the loop: `arr[len++] = (a << 4) \| b`, into `talloc_array(talloc_ctx, char, hex.len / 2)`, against the port's vector that it pushes to. Its invariant: the bytes stored so far are the port's vector, the cursor `hex` is the port's slice, and the array is a live talloc block under the parent. Where C returns false, it frees the array, which `Grown` allows. A theorem with a `struct bstr *` parameter tries only the slot loop template (`Equiv/SlotLoop.lean`), which allocates nothing, and the allocation tier's one loop template (`loops::alloc_count`) counts the bytes of a C string before an allocation. So the search's reason ends at "no loop template of the allocation tier fits", with no reason of a template |
+| `misc/` `mp_parse_escape` | The allocation tier, at its first C step, the `alloca` of its seven locals: 2,075,806 of 4M heartbeats, 94 s | It has no loop of its own: the loops are in its callees `bstr_xappend`, `bstrtoll` and `mp_append_utf8_bstr`. It takes two contracts (`av_log2`, `strtoll`), and for a theorem with contracts the generator tries only the contract steps, which take libc contracts alone; the allocation tier's script unfolds every callee. What it needs is each callee's theorem as the step at its call, as the growth round's template does with `bstr_xappend`'s (`known_call_step`), and each call passes the address of a local. `bstr_xappend` gets a view of `replace` or `c`, one stack byte, which needs `TaApart` of a block of the frame and the buffer (`taApart_static` takes only a string literal's block). `bstrtoll` gets `&num` for the rest it gives back, a call step at a caller's own local, as `mp_strip_ext` needs. And two of the callees' theorems are open: `bstrtoll`'s (the loop tier's invariant does not close it, "Status after the chain round") and `mp_append_utf8_bstr`'s |
+| `misc/` `mp_append_escaped_string` | The allocation tier, where a `simp` makes no progress: 3,971,840 of 4M heartbeats, 150 s | `mp_parse_escape`'s theorem as a step, inside the loop of `mp_append_escaped_string_noalloc`, which has no Rust counterpart: the port has one function, whose loop only finds where to stop, as Aeneas does not translate a loop that returns a borrowed value. So a loop template must relate C's loop and its returns from inside to the port's loop and the code after it. It must also take callees that grow the buffer and have loops of their own; the template of `src/equiv/taloop.rs` takes none |
+| `stream/` `stream_read_complete` | The struct tier, where a `simp` passes its cap of steps: 3,614,415 of 4M heartbeats, 247 s, 1.93 GB at the peak | A loop template at the struct tier that also allocates: the loop grows `buf` with `talloc_realloc_size` and calls `stream_read` on the rest of it. Its invariant would carry `Rel_stream` of the stream with `Rebuffered` from the start, the bytes read so far against the port's vector, and the size of the buffer against the port's `bufsize`. And `stream_read`'s theorem as the step of each pass; it is open (the read and seek family). The statement does not say that the result's bytes are in a block under `talloc_ctx`; it says what they hold (`IsBstrOrNull`) |
+| `misc/` `mp_strip_ext` | As in "Status after the callers round" (cached): tier 2 stops at `Mem.zero` of its local `root = {0}` | As there, and in this order. (1) A statement of `split_ext` for a `root` whose 16 bytes hold `(bstr){0}` against the port's empty slice; `split_ext`'s theorem takes `BstrIn` of a view. (2) A call step at `&root`, a local of the caller: its 16 bytes may be written (`AccessOk` of a new stack block) and lie apart from what `path` views (`OtherView`). (3) Then `ev_run` takes the call, as `split_ext` is the only callee with a loop. (4) The leaf, `root.len ? root : path`. Why the callers round's try passed 3 GB: no fact of `&root` fits `split_ext`'s theorem, so `ev_run` did not take the call, and `call_step` took it. `call_step` proves the callee the same at every fuel with `equal_any_fuel (by intros; rfl)`. For a callee with a loop (`Fuel.mk fuel`), that equation is false, and `rfl` unfolds the loops of `split_ext` and its callees while it tries. A check in `call_step` that refuses a callee whose C side has a loop would make the try fail at once; it is a change of `Equiv/LoopTactic.lean`, a library module, which every theorem's key holds, so every theorem would be searched again. This round did not make it |
+| `misc/` `mp_split_proto` | As in "Status after the callers round" (cached): tier 2 stops at an `alloca` of the C side | As there. It calls two callees with a loop, `mp_is_url` and `bstr_split_tok` (through `bstr_find`). `ev_run` fixes the fuel bound at the first such call. To keep the bound open across the first call, the library needs a lemma that a C run that returns at one fuel returns the same at every larger fuel. That lemma depends on each function's definition: it needs a proof for each fuelled definition, which a tactic could generate, and the library has neither. Then the call steps at `&r` and `out_url`, and `r`'s view must outlive the pop of four locals |
+| `misc/` `mp_dirname` | As in "Status after the splits round" (cached) | As there: a step for the call that only the port makes (`bstr0(path)` before `mp_basename`), then `mp_basename`'s theorem on the port's slice. Not worked on this round |
+| `misc/` `bstr_split` | As in "Status after the splits round" (cached) | As there: a template for its own counting loop (`bstrspn`'s). Not worked on this round |
+| `misc/` `write_json_str` | As in "Status after the growth round" (cached) | As there. It calls `bstr_xappend_asprintf`, which has no theorem (below), so no loop template could take it before that one has. Then two loops, and a lemma that keeps `str` apart from the buffer after each growth, from `TaApartPtr` at the start and `TaFresh` of each call; this round did not write that lemma, as the theorem would still stop at `bstr_xappend_asprintf` |
+| `misc/` `mp_append_utf8_bstr` | As in "Status after the growth round" (cached) | As there: a loop of the allocation tier for `PUT_UTF8`, which stores into the local `data[8]`, with `av_log2`'s contract; then `bstr_xappend`'s theorem on a view of that local, which needs `TaApart` of a block of the frame and the buffer, the step `mp_parse_escape` needs too. Not worked on this round |
+| `misc/` `json_write`, `json_write_pretty`, `json_append_str` | No statement, as before | A template for `char **dst`, a talloc C string that grows, against the port's `Vec<u8>`, whose length the port finds with `strlen`. `json_write` and `json_write_pretty` also need `json_append`'s theorem, and `json_append` takes an `mpv_node` tree, which only the comparison template takes. Not worked on this round |
+| `misc/` `bstr_sanitize_utf8_latin1`, `bstr_validate_utf8` | As in "Status after the growth round" (cached) | As there. Not worked on this round |
+| `misc/` `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` | No statement, as before: "parameter lists differ" and a `va_list` argument against a slice | The relation exists: `Equiv.Contract.ArgsAre` relates the C model's variadic arguments (`List VArg`) to the port's `&[CArg]` one by one, and `VaHolds` says what a `va_list` holds. `vsnprintf`'s contract uses both, and `docs/research/contract-check/vsnprintf_check.rs` checks it. What is missing: (1) an argument template that binds `ArgsAre` for C's `...` and `VaHolds` with `ArgsAre` for a `va_list`; (2) a result template for the port's `Result<i32, PrintfError>` against C's `int`: the length where the port gives the text, -1 and the length of `s` unchanged where it gives `Failed`, and no claim for the port's other errors, which are what it does not model; (3) steps for the model's `VaList.enter`, `call`, `start`, `copy`, `passing`, `end`, `checkEnded` and `leave`, which no tier has; (4) the two calls of `vsnprintf` in `bstr_xappend_vasprintf`, once into the free space and once after `resize_append`, each through the contract, which gives the same text both times. Not worked on this round |
+
+The other open theorems of `misc/`, `canonicalize`, `mp_path_exists`,
+`mp_path_isdir` and `mp_mkdirp`, were not targets of this round. Their
+reasons are as in "Status after the chain round" and "Status after the
+tables round".
+
+**Checked** by the searches of the four new theorems alone, by the run that
+wrote the outputs, by `outs_check.c` with and without its planted
+bugs, by unit tests of the generator (`src/equiv/truthout_tests.rs`:
+the statement of each case, the hypothesis `h_dst_held` for an
+`Option` beside a talloc buffer and not for a pair, no statement for
+an output the C side writes other than right before it returns true,
+and what the template does not take; `src/equiv/rebuffer_tests.rs`:
+`Rebuffered` in place of `GrownIn` for a function that also allocates;
+`src/equiv/shape_tests.rs`: an allocation beside a C string given
+back), by `lake build` of `Equiv.Outs` and of every module of both
+selections, one at a time, by the pilot tests, which write every
+statement again from the committed caches and compare it with the
+committed outputs, and by the gates. No proof module changed, so there
+is no new `#print axioms` to read. A first set of the single searches
+ran with a binary built before the last change of the generator (the
+trap in `docs/equiv-handoff.md`): it said that `stream_read_complete`
+had no theorem. The searches above are from the rebuilt binary; the
+three `misc/` statements are the same from both.
+
+## Status after the growth round: 71 of 84 proved
 
 This round, growth, makes the theorem of `bstr_xappend` chain, so that a
 caller may call it again on what the last call gave back, and adds a
@@ -2405,10 +2617,10 @@ loops (`do ... while`) around `mp_rand_next`.
   "Status after the appends round").
 * `add_indent` is proved at the loop tier, with `bstr_xappend`'s
   theorem as the step of each pass (`src/equiv/taloop.rs`, "Status
-  now"). `write_json_str` and `mp_append_utf8_bstr` have theorems,
-  open. `write_json_str` appends in a loop with a scan inside it, and
-  calls `bstr_xappend_asprintf`; `mp_append_utf8_bstr` loops in
-  `PUT_UTF8` and then appends once. No loop template takes a callee
+  after the growth round"). `write_json_str` and `mp_append_utf8_bstr`
+  have theorems, open. `write_json_str` appends in a loop with a scan
+  inside it, and calls `bstr_xappend_asprintf`; `mp_append_utf8_bstr`
+  loops in `PUT_UTF8` and then appends once. No loop template takes a callee
   given its definition or a contract. Each assumes `TaRoom`: without
   it, `add_indent`'s statement was false for an `indent` of 2^25 or
   more, as the C model refuses the allocation the loop then needs.
@@ -2424,27 +2636,29 @@ loops (`do ... while`) around `mp_rand_next`.
   to the slice. `bstr_xappend_vasprintf` takes a `va_list` against the
   same slice, and formats twice through `vsnprintf`.
 * `mp_append_escaped_string` returns a `bool` where the port returns
-  `Option<&[u8]>`: no result template relates them. `mp_parse_escape`,
-  which it calls, now gets past its `bstr *dst`. It returns a `bool` and
-  moves `*code` past the escape, where the port returns the two as a
-  pair (`(bool, &[u8])`): no result template splits a pair between the
-  C result and a pointer argument.
+  `Option<&[u8]>`. `mp_parse_escape`, which it calls, returns a `bool`
+  and moves `*code` past the escape, where the port returns the two as a
+  pair (`(bool, &[u8])`). The outputs round gives both a statement
+  (`src/equiv/truthout.rs`, "Status now"); both are open.
 * `json_append` takes an `mpv_node` (above). `json_append_str`,
   `json_write` and `json_write_pretty` take `char **dst`, a talloc C
   string that grows, which the port has as a `Vec<u8>` whose length it
   finds with `strlen`. No template relates such a string.
 * `bstr_decode_hex` allocates its output, writes it through
   `struct bstr *out` only on success, and loops. The port returns
-  `Option<Vec<u8>>`.
+  `Option<Vec<u8>>`. The outputs round gives it a statement ("Status
+  now"); it is open, as no loop template of the allocation tier takes
+  its loop.
 * `stream/`'s `mp_icy_new` is proved ("A struct allocated under the
   parent", below). `mp_url_escape` allocates its result, loops, and
   takes `ok`, which may be NULL (`Option<&[u8]>`).
   `stream_read_complete` grows a buffer with `talloc_realloc_size` in a
   loop around `stream_read`, and returns `(bstr){NULL, 0}` on failure,
-  where the port returns `None`. That result has a relation now
+  where the port returns `None`. That result has a relation
   (`IsNullBstr`, "Status after the results that are NULL or related
-  round"), but no frame states an allocation together with the outside
-  world. `mp_icy_add_header` and
+  round"), and since the outputs round a frame states the allocation
+  together with the outside world (`Rebuffered`, "Status now"): the
+  theorem is stated, and open. `mp_icy_add_header` and
   `mp_icy_process` reach `bstr_xappend_asprintf`, which has no theorem
   or contract (above).
 
@@ -2613,8 +2827,8 @@ struct assumes. The hypotheses:
 * `TaFits`: the buffer's allocation holds at most 2^20 bytes or twice
   the vector's length and one byte, whichever is more. `resize_append`
   keeps that bound, so the result says it again of the buffer after
-  the call ("Status now": it replaced `TaSmall`, an allocation under
-  2^20 bytes, which no result gave back).
+  the call ("Status after the growth round": it replaced `TaSmall`, an
+  allocation under 2^20 bytes, which no result gave back).
 * `TaApart`: the bytes appended are in another block than the struct
   and its buffer, as Rust's borrow rules make a `&mut Vec<u8>` and a
   `&[u8]`.
