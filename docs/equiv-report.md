@@ -24,6 +24,248 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 
 ## Status now: 73 of 87 proved
 
+This round, args, states the arguments of a stream's open (`struct
+stream_open_args`) and what its `special_arg` points to, the values
+`parse_slice_range` writes into its backend's record, and the memory an
+open leaves when a callee allocates for it. It checks on mpv's sources
+which backend sees which `special_arg` and which blocks under a stream
+can have a destructor, and checks against the compiled FFmpeg the
+contracts of `av_aes_alloc`, `av_aes_init` and `av_aes_crypt`. It
+starts from the indirect round and merges main at 38c595a (the integ
+round). `misc/` is at 73 of 87, as in main. `stream/` is at
+(counted when the final search ends) of 106. Three theorems are new, and none of them is
+proved: `stream_memory_open2`, `stream_env_open2` and
+`parse_slice_range`. The port is unchanged.
+
+| Selection | Indirect round | Integ round (main 38c595a) | Now |
+| --- | ---: | ---: | ---: |
+| `misc/` | 71 of 87 | 73 of 87 | 73 of 87 |
+| `stream/` | 64 of 103 | 63 of 102 | (final search running) |
+
+**The merge.** The conflicts were in `equiv/Equiv/Host.lean` (both
+sides kept: main's contracts of the world's reads, and the indirect
+round's client callbacks, `optionParseByteSize`, `foreign_fn` and
+`run_ub`), in the docs, and in the generated outputs, which this round
+generates again. In this report, the indirect round's section is now
+"Status after the indirect round". In the table of open `stream/`
+theorems in "stream/, and theorems about a struct in memory", the row
+of `stream_cb.c`'s `fill_buffer` is the indirect round's, and the rows
+of `ring_copy`, `stream_lavf.c`, `stream_file.c` and
+`stream_read_complete` are main's.
+
+**The arguments of an open** (`src/equiv/shape.rs`, `read_only`). C's
+`open2(stream_t *stream, const struct stream_open_args *args)` only
+reads the record; the port takes `args: &mut StreamOpenArgs` and so
+gives the value back. A struct argument that the C side takes through a
+`const` pointer, and that the port gives back with the type it took, is
+now "given back read-only": the claim relates the port's value given
+back to the C record after the call (`Rel_stream_open_args m' args
+y...`), and the frame keeps the record's bytes. The record's relation
+leaves out `special_arg`, so the port may change that field
+(`stream_concat.c`'s `open2` moves the list out) while the C side only
+reads it.
+
+**What `special_arg` points to** (`src/equiv/special.rs`,
+`Equiv/PtrArray.lean`). `special_arg` is a `void *` whose record
+depends on the backend: `stream_memory_open` points it to a `struct
+bstr`, `stream_concat_open` to `stream_concat.c`'s own `struct priv`
+(a `struct stream **` at byte 0 and an `int` count at byte 8). The port
+has the enum `SpecialArg`: `Null`, `Bstr(Vec<u8>)`, `Concat(Vec<Stream>)`.
+The generator writes one predicate with the relations:
+
+```lean
+def Special_stream_open_args (m : Achates.Mem) (p : Achates.Ptr) (v : rmpv_stream.backend.SpecialArg) : Prop :=
+  match v with
+  | .Null => Equiv.FieldIs m p 40 Achates.Ptr .null
+  | .Bstr b => ∃ q, Equiv.FieldIs m p 40 Achates.Ptr q ∧ Equiv.BstrField m q 0 b.val
+  | .Concat l => ∃ q, Equiv.FieldIs m p 40 Achates.Ptr q ∧ Equiv.PtrArray Equiv.StreamGen.Rel_stream m q 0 8 l.val
+```
+
+`Equiv.PtrArray R m p oa on l` is a record at `p` with a count at byte
+`on` (the length of `l`, below 2^31) and, at byte `oa`, a pointer to an
+array whose `i`-th pointer points to a struct that `R` relates to
+`l[i]`. A theorem whose C side reads `special_arg` takes the predicate
+(`h_args_special`). Where the port's own body panics on a variant
+(`| backend.SpecialArg.Concat _ => fail panic`), the theorem also
+takes that the field is not that variant (`h_args_not_concat`).
+
+**No statement where `special_arg` holds streams the C side calls
+through.** `stream_concat.c`'s `open2` calls `stream_get_size` on each
+stream of the list, and so calls through each stream's `get_size`
+pointer. `Rel_stream` relates a stream's members, not the backends its
+function pointers run (that is `Backend_<file>`, one for each backend),
+so a statement that took `PtrArray Rel_stream` would let the C side
+call any function there. The generator does not state it, and the row
+says why: "`args`'s member `special_arg` may hold `Concat`'s structs,
+and the C side calls functions through pointers: the relation of that
+record relates the structs' members, not the backends their function
+pointers run". A relation for the list needs, for each stream, the
+backend its pointers name and that backend's record (`Backend_*`),
+which is the relation of a stream of any backend that `free_stream`
+and the dispatchers also need.
+
+**The memory an open leaves through its callees**
+(`src/equiv/opened.rs`). The frame `Opened` (an open: the stream's
+blocks keep their bytes but the stream's own, and each new block is a
+talloc block without a destructor under the stream or under another
+new block) applied only where the function's own body allocates under
+the stream. `stream_env.c`'s and `stream_memory.c`'s `open2` allocate
+in callees: `bstrdup0(stream, data)`, `bstrdup(stream, ...)`,
+`bstr_decode_hex(stream, ...)`, `stream_bstr_open2(stream, ...)`. The
+generator now follows a call that passes the struct where the callee's
+parameter is a talloc parent (`talloc_ctx`, `ta_parent`), or where the
+callee in turn allocates under it, four calls deep. Without it, their
+statements claimed `UnchangedIn` and were false.
+
+**Values the port returns that C writes into its backend's record**
+(`src/equiv/privout.rs`). `parse_slice_range` stores the two ends it
+parses into the `struct priv` that `stream->priv` points to
+(`p->slice_start`, `p->slice_max_end`, bytes 0 and 8) and returns a
+status; the port returns `(status, start, max_end)`. Where the port's
+result leads with such a tuple, and each extra value has the type of a
+scalar member of the backend's record (`Rel_priv_stream_slice`), the
+template states the theorem of the status alone, takes the record as
+a binder with three hypotheses, lets the call write its bytes, and
+claims the members on success:
+
+```lean
+(stream_priv : Achates.Ptr) (h_stream_priv : Equiv.FieldIs m stream 80 Achates.Ptr stream_priv)
+(h_stream_priv_zero : Equiv.FieldIs m stream_priv 0 Achates.I64 ⟨0⟩ ∧ Equiv.FieldIs m stream_priv 8 Achates.I64 ⟨0⟩)
+(h_stream_priv_apart : Equiv.StreamGen.Apart_stream m stream v_stream stream_priv 24)
+...
+Equiv.Opened m m' stream [(stream, 224), (stream_priv, 24)] ∧ y.1.1 = (Equiv.i32 r) ∧
+  (y.1.1 = rmpv_stream.stream_h.STREAM_OK →
+    Equiv.FieldIs m' stream_priv 0 Achates.I64 ⟨y.1.2.1.bv⟩ ∧ Equiv.FieldIs m' stream_priv 8 Achates.I64 ⟨y.1.2.2.bv⟩) ∧
+  Equiv.StreamGen.Rel_stream m' stream y.2.2
+```
+
+On an error the claim says nothing of the two members: C may have
+written `slice_start` before it fails, where the port returns 0.
+
+**New hypotheses, in plain words.**
+
+* `h_args_special` (`stream_memory_open2`): `special_arg` holds what
+  the port's `SpecialArg` holds: NULL for `Null`; a pointer to a
+  `struct bstr` of the same bytes for `Bstr`; for `Concat`, a pointer
+  to a record with the related streams and their count.
+* `h_args_not_concat` (`stream_memory_open2`): the port's
+  `special_arg` is not `Concat`. The port's `open2` panics there
+  (`unreachable!`), where C would read a list of streams as a `struct
+  bstr`. In mpv, a backend's `open2` sees NULL in `special_arg` or a
+  pointer to the record its own file reads it as.
+  `docs/research/special-check/special_check.py` checks that on every C
+  file of mpv's tree: each initializer that sets `.special_arg` also
+  sets `.sinfo` to a backend, nothing sets either alone, a copy of the
+  args changes only `url`, `stream_create_with_args` opens only the
+  backend `sinfo` names when it is set, `stream_create_instance` gives
+  the args only to `open2` (an old-style `open` runs only where
+  `special_arg` is NULL), and the backend each initializer names reads
+  `special_arg` as the type the initializer points it to. On mpv's tree
+  it finds three pairings (`stream_memory_open`: `bstr` for
+  `stream_info_memory`; `stream_concat_open`: `struct priv` for
+  `stream_info_concat`; `stream_curl.c`: `struct curl_open_args` for
+  `stream_info_curl`) and exits 0. It catches both planted bugs
+  (`--plant swap`: `stream_memory_open` names `stream_info_concat`;
+  `--plant drop`: it names no backend).
+* `h_stream_priv`, `h_stream_priv_zero`, `h_stream_priv_apart`
+  (`parse_slice_range`): `stream->priv` points to a record of 24 bytes
+  whose two `int64_t` at bytes 0 and 8 hold 0, and which shares no byte
+  with the stream's memory. Its one caller, `stream_slice.c`'s `open2`,
+  allocates the record with `talloc_zero` under the stream, stores it in
+  `stream->priv`, and calls `parse_slice_range` before anything else
+  writes it.
+
+**Contracts checked, not yet taken by a theorem: `av_aes_alloc`,
+`av_aes_init`, `av_aes_crypt`** (`docs/research/contract-check/aes_check.rs`).
+For encryption, as `stream_aes_ctr.c` calls them:
+
+* `av_aes_alloc()` returns NULL, or a new block of `av_aes_size` (288)
+  bytes that no other pointer reaches.
+* `av_aes_init(a, key, key_bits, 0)`, with `a` such a block and
+  `key_bits / 8` bytes at `key`, returns a negative value where the
+  port's `av_aes_init(key, key_bits)` is `None`. Where it is `Some(s)`,
+  it returns 0, and the block holds the port's round keys from the last
+  to the first (FFmpeg keeps them in that order for encryption): its 16
+  bytes at `16 * i` are those of the port's round key `s.rounds - i`;
+  the `int` at byte 272 holds `s.rounds`. It writes no byte outside the
+  block.
+* `av_aes_crypt(a, dst, src, count, NULL, 0)`, with `a` as
+  `av_aes_init` left it for `s`, writes into the `16 * count` bytes at
+  `dst` what the port's `av_aes_crypt(s, buf, count)` leaves in `buf`
+  from the bytes at `src`, and writes no other byte but the 32 of the
+  block's state (bytes 240 to 271).
+
+The check links the system's FFmpeg (6.1.1, `libavutil.so.58`) and the
+port's `aes.rs` into one program: 3000 random keys (1000 of each
+length), 5 lengths FFmpeg refuses, and 30000 calls of `av_aes_crypt`
+with guard bytes around `dst` and a copy of the block before each call.
+None differs, and it exits 0. With the planted bug (`--cfg plant`: the
+round keys in the port's order, first to last) every key differs, 3000
+of 3000, and it exits 1. So the port's key schedule can be related to
+FFmpeg's: the relation is the order of the round keys.
+
+**Destructors under a stream**
+(`docs/research/destructor-check/destructor_check.py`). The model's
+`ta_free` fails as unsupported on a block with a destructor
+(`lean/Achates/Talloc.lean`), so a theorem that frees a stream can hold
+only where the stream's blocks in the model's memory have none. The
+checker lists each destructor a stream's talloc tree can get in mpv,
+from the C files the build compiles under `stream/` and each function
+of the build they call, four calls deep. It finds exactly:
+
+* `stream_aes_ctr.c`'s `open2`: `priv_destructor` on its `priv`,
+  allocated under the stream. This block is in the model's memory.
+* `mp_log_new` (`destroy_log`): `stream_create_instance` makes the
+  stream's log under the stream, and `stream_create_with_args` a log
+  under NULL. Its contract (`Host.logNew`) says the log is the world's,
+  not a block of the model's memory.
+* `mp_get_config_group` (`cache_destroy` and the option data's
+  destructor, through `m_config_cache_alloc`): the options of
+  `stream_create_instance` (under the stream), `stream_lavf.c` and
+  `network.c`. Its contracts (`Host.configStream` and the others, with
+  `NewCopy`) give the copy without a destructor, and say that what
+  talloc frees with it is the world's.
+* `mp_cancel_new` (`cancel_destroy`): `stream_file.c`'s `open_f`
+  always, and `stream_cb.c`'s `open_cb` when the client gave a cancel
+  function, each under its `priv`. It has no contract yet; one that
+  keeps the cancel object the world's, as the two above, keeps it out
+  of the model's memory too.
+
+It exits 0 when it finds exactly these, and fails on anything more or
+less. It catches both planted bugs (`--plant direct`:
+`stream_memory.c`'s `open2` sets a destructor; `--plant callee`: it
+calls `mp_dispatch_create`, which sets one). So, in the model, only an
+`aes_ctr` stream has a block with a destructor; a theorem that frees a
+stream can take, in plain words, "no block under the stream has a
+destructor", and claims nothing of an `aes_ctr` stream.
+
+**Where each target stops.** A "cannot" below is a fact about C or the
+port; the rest is what Achates would need, and was not built this
+round.
+
+| Target | Where it stops, and why |
+| --- | --- |
+| 1. The template for `StreamOpenArgs`, a relation for `special_arg`, a relation for an array of struct pointers | Built (above). |
+| `stream_memory.c`'s `open2` (`stream_memory_open2`) | Stated (takes `h_args_special`, `h_args_not_concat` and `mp_msg`'s contract). The struct tier makes no step: "unsolved goals" (995,353 of 4,000,000 heartbeats, 67.5 s) with the whole run of the C side left, from its start. The C side keeps `data`, a `struct bstr` set to a view of the URL, in a stack block, and hands its address to `bstr_eatstart0` (`bstr_eatstart0(&data, "hex://")`), which reads it before it writes it. No step takes such a call yet: `at_calls` (`src/equiv/blocks.rs`) takes a local set to `(bstr){0}`, or 16 bytes the callee fills whatever they hold, and the struct tier unfolds `bstr_eatstart0` and goes no further. Past it: `bstr_decode_hex`, whose `stream/` copy has no theorem (the misc3 round's target), then `stream_bstr_open2`'s theorem as a step. |
+| `stream_env.c`'s `open2` (`stream_env_open2`) | Stated (takes the contracts of `getenv` and `mp_msg`). The struct tier makes no step, for the same local (`bstr_eatstart0(&data, "env://")`): "unsolved goals" (481,772 heartbeats, 33.0 s). Past it, the claim cannot be proved as stated: `Host.getenv` lets the world's string lie in a new block of any kind (the environment is not one of the program's objects), and `Opened` allows a new live block only if it is a talloc block without a destructor. `Opened` must allow the world's new blocks that are not talloc blocks, or `getenv`'s contract must say which kind its block is. Then the struct tier needs, in a row, steps for `bstrdup0` (an allocation under the stream), `getenv`, `talloc_free` of that copy, `bstrdup` and `stream_bstr_open2`. |
+| `stream_concat.c`'s `open2` | Not stated: its list of streams in `special_arg` (above). |
+| 2. `parse_slice_range` | Stated, with the template for values written into the backend's record (above). The struct tier's `simp` passes its cap of steps (294,290 heartbeats, 30.3 s): it unfolds the emitted definitions of the callees, `bstr_split_tok` (`misc/`'s, linked) and `mp_split_proto` (the `stream/` copy, with its loop), where it needs their theorems as steps. The `stream/` copy of `mp_split_proto` is open (the misc3 round's target). |
+| `stream_slice.c`'s `open2` | "a callee left a parameter has no contract (`stream_lavf.c`'s `get_safe_protocols`: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)". It opens its inner stream with `stream_create_with_args`, the dispatcher, which reaches every backend: `get_safe_protocols` (a NULL-terminated list of C strings against a vector of byte vectors; it also calls `mp_get_lavf_demuxers`, which has no contract) and every backend's `open2`, its own among them, so its theorem and the dispatcher's need each other (an induction over the depth of nesting, as the `chain` tier does for `get_size`). It also calls `free_stream` (below). |
+| 3. `stream_aes_ctr.c`'s `open2` | "callees with neither a definition nor a contract (`av_aes_alloc`)". The contracts are written and checked (above), and the port's key schedule can be related to FFmpeg's. They are not taken by a theorem: the linker pairs a C callee with a model of libc of the `misc` crate, with a method of `Host`, or with a port function that takes the world. `av_aes_alloc` has no port counterpart at all (the port computes the key schedule as a value, `Priv.aes: Option<AvAes>`), so its contract is of a fourth kind, with no port function; `av_aes_init` and `av_aes_crypt` pair with `aes.rs` of the `stream` crate, which takes no world, a fifth. Each kind needs its place in the linker and the struct tier's step. Past them: the frame, as `Opened` says each new block has no destructor and `open2` sets `priv_destructor` on its `priv`; then `stream_create_with_args`, as for `stream_slice.c`. `parse_url` stops at `av_aes_alloc` too and calls `bstr_decode_hex`; `apply_keystream` and `fill_buffer` stop at `av_aes_crypt`, in a loop over the blocks. |
+| 4. `free_stream` | "argument `ptr<struct stream>` ↔ `Option stream_h.Stream`", as before. The destructors are settled (above): in the model's memory only an `aes_ctr` stream's `priv` has one, so the theorem can take that no block under the stream has a destructor. Not built: a stream or NULL as the argument (NULL against `None`); a frame in which the stream's block and its talloc descendants die (every frame so far keeps each block); and the call through `s->close`, which reaches each backend's `s_close` (`stream_aes_ctr.c`'s and `stream_slice.c`'s free their inner stream with `free_stream` again), so a relation of a stream of any backend (each backend's `Backend_*` for the pointers it names). |
+| The 9 dispatchers (`stream_create`, `stream_create_instance`, `stream_create_with_args`, `open_output_stream`, `stream_read_file`, `stream_read_file2`, `stream_concat_open`, `stream_memory_open`, `load_cookies_from`) | "a callee left a parameter has no contract (`stream_lavf.c`'s `get_safe_protocols`: ...)". Before this round the first callee named was `stream_aes_ctr.c`'s `open2`, which now has a template (the arguments) and stops at `av_aes_alloc`. They reach every backend through `sinfo`: `get_safe_protocols`, each `open2` (of which only `stream_bstr_open2` is proved, and two more are stated) and `free_stream`. |
+| 5. `open_cb` | "callees with neither a definition nor a contract (`mp_cancel_new`)", as in "Status after the indirect round". Not worked on this round. The destructor check adds one fact: `mp_cancel_new` sets `cancel_destroy` on the block it makes under `priv`, so its contract, of whatever form, must keep that block the world's (as `mp_log_new`'s and `mp_get_config_group`'s do), or a stream with a cancel handle has a block with a destructor. `mp_streamcb_lookup` is as before. |
+| 6. `parse_line`, `mp_url_escape`, `mp_tags_set_bstr` | As in "Status after the open2 round"; not worked on this round. `mp_tags_set_bstr` and `get_safe_protocols` need the same relation: a list of pointers to C strings against a vector of byte vectors. |
+
+**Checked.**
+
+* The three new statements, each searched alone (`--only stream_env_open2` and so on) before the final search, and the first error of each read from its try with `lake env lean`: the numbers and goals in the table above.
+* `special_check.py`, `aes_check.rs` and `destructor_check.py`, each on the real sources and with each of its planted bugs, as above.
+* The tests of `src/equiv/`, among them those of the arguments given back read-only (`shape.rs`), of `special_arg` (`special_tests.rs`), of the values written into the backend's record (`privout_tests.rs`) and of the callees that allocate under the stream (`opened_tests.rs`); `cargo clippy --all-targets -D warnings`; the cognitive complexity of every function (at most 15).
+* The final searches of both selections, and the build of every proof module with its axioms: running when this was written.
+
+## Status after the integ round: 73 of 87 proved
+
 This round, integ, merges three rounds that ran side by side and
 searches both selections once with all their changes: the locals round
 ("Status after the locals round"), main at the open2 round (4590c38,

@@ -54,8 +54,8 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 63 of 102 (report, "Status now", the one search after
-the merge of the locals, open2 and second ring rounds), among them
+`equiv/stream/`) 106 theorems (the count proved: report, "Status now",
+the args round's search after the merge of main 38c595a), among them
 `stream_cb.c`'s `seek`, `get_size` and `s_close`, which call a libmpv
 client's callbacks through pointers the client set (report, "Status
 after the indirect round"), `stream_bstr_open2`, which opens a stream
@@ -1182,7 +1182,47 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - A frozen world: a contract holds for every state of the world, as the
     C model keeps none. A function that calls the world twice with the
     same arguments (a `read` loop) needs a C model with a world state.
-- `stream/`'s rows with no theorem (report, "Status after the indirect
+- The arguments of an open (report, "Status now"). A struct the C side
+  takes through a `const` pointer and the port gives back is "given
+  back read-only" (`read_only` in `src/equiv/shape.rs`). The `void *`
+  `special_arg` has a predicate of its own, `Special_stream_open_args`
+  (`src/equiv/special.rs`; the list of streams of `stream_concat.c` is
+  an `Equiv.PtrArray`, `Equiv/PtrArray.lean`): a theorem whose C side
+  reads the member takes it and, where the port panics on a variant,
+  that the field is not that variant
+  (`docs/research/special-check/special_check.py`). `Opened` now also
+  follows a callee that allocates under the stream (`allocates_under`
+  in `src/equiv/opened.rs`). Values the port returns with its status
+  that C writes into its backend's record are claimed where the status
+  is `STREAM_OK` (`src/equiv/privout.rs`, `parse_slice_range`). Next,
+  in the order it pays:
+  - `stream_memory_open2` and `parse_slice_range` wait for the
+    `stream/` copies of `bstr_decode_hex` and `mp_split_proto` (the
+    misc3 round's targets); with them, the struct tier needs their
+    theorems as steps.
+  - `stream_env_open2`: `Opened` must allow the world's new blocks
+    that are not talloc blocks (the string `getenv` returns), or the
+    contract `Host.getenv` must say which kind its block is; the
+    struct tier then needs steps for `bstrdup0`, `getenv`, `talloc_free`
+    and `bstrdup` in a row.
+  - `stream_concat.c`'s `open2` and `free_stream` need a relation of a
+    stream of any backend (each backend's `Backend_*` under the
+    pointers it names), so that a call through a stream's pointer has
+    a theorem; the dispatchers also need `stream_lavf.c`'s
+    `get_safe_protocols`, a `char **` list of C strings against
+    `Vec<Vec<u8>>` (the relation `mp_tags_set_bstr` needs too).
+  - The contracts of `av_aes_alloc`, `av_aes_init` and `av_aes_crypt`
+    are written and checked (`docs/research/contract-check/aes_check.rs`)
+    but not taken: the linker needs a contract with no port function
+    (`av_aes_alloc`) and one with a function of the `stream` crate
+    that takes no world (`aes.rs`). `stream_aes_ctr.c`'s `open2` then
+    needs a frame that allows the destructor it sets on its `priv`.
+  - `free_stream`: in the model, only an `aes_ctr` stream has a block
+    with a destructor (`docs/research/destructor-check/destructor_check.py`),
+    so its theorem can take that no block under the stream has one.
+- `stream/`'s rows with no theorem (report, "Status now": where the
+  `open2` family, `parse_slice_range`, `free_stream`, `open_cb` and the
+  dispatchers stop after the args round; "Status after the indirect
   round": where `stream_cb.c`'s `fill_buffer`, `open_cb`, `free_stream`,
   `parse_slice_range` and the `open2` rows stop; "Status after the open2
   round" and "Status after the opens round": the open2 family, the
@@ -1200,8 +1240,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   not hold and the port has as values, so a contract would have no
   pointer to relate. Most such rows have other callees with neither
   after the one they name. `m_option_parse` has its contract now (the
-  third kind, above); `parse_slice_range` then stops at its result: C
-  writes the start and the end into its `priv`, the port returns them.
+  third kind, above), and `parse_slice_range` its statement (the args
+  round, above).
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.
