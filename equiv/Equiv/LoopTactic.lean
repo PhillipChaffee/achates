@@ -339,6 +339,35 @@ syntax "contract_arg" : tactic
 is `Unchanged` from the memory after the pop (`Equiv/CallSteps.lean`). -/
 syntax "pop_frame" : tactic
 
+open Lean Meta in
+/-- Whether the C function `n`, or one it calls, has a loop: a definition
+of the same generated library that it reaches mentions `Fuel.mk`. -/
+partial def Equiv.Loop.hasLoop (n : Name) : MetaM Bool := do
+  let root := n.getRoot
+  let env ← getEnv
+  let mut seen : NameSet := {}
+  let mut todo : Array Name := #[n]
+  while !todo.isEmpty do
+    let c := todo.back!
+    todo := todo.pop
+    if seen.contains c then continue
+    seen := seen.insert c
+    let some v := (env.find? c).bind (·.value?) | continue
+    for u in v.getUsedConstants do
+      if u == ``Achates.Fuel.mk then return true
+      if u.getRoot == root && !seen.contains u then todo := todo.push u
+  return false
+
+open Lean Meta in
+/-- Fails where the C function `cf` has a loop. A theorem about such a
+function holds above a fuel bound only, so `equal_any_fuel`'s
+`∀ f g, c f = c g` is false, and `rfl` unfolds the loops before it fails:
+`call_step` at `split_ext` passed 3 GB (`mp_strip_ext`). `ev_call` takes
+such a call under the fuel bound. -/
+def Equiv.Loop.fuelFree (tac : String) (cf : Name) : MetaM Unit := do
+  if ← Equiv.Loop.hasLoop cf then
+    throwError "{tac}: {cf} has a loop: its C side is not the same at every fuel"
+
 open Lean Elab Tactic Meta in
 /-- A step at a call of a function that has a theorem in the context (a
 hypothesis `∀ .., Equal ..`), which stays folded on both sides. Where the
@@ -369,6 +398,7 @@ elab "call_step" : tactic => withMainContext do
       tail := false
   unless c.isAppOfArity ``StateT.run 5 do throwError "call_step: no call"
   let some cf := (c.getArg! 3).getAppFn.constName? | throwError "call_step: no call"
+  Equiv.Loop.fuelFree "call_step" cf
   let rf := r.getAppFn.constName?
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
@@ -722,25 +752,6 @@ macro "ev_steps" : tactic => `(tactic| (
     -- The Rust side's steps that cannot fail.
     try simp only [bind_assoc, Aeneas.Std.lift, Equiv.result_bind_ok, Aeneas.Std.bind_ok,
       Aeneas.Std.bind_tc_ok]))
-
-open Lean Meta in
-/-- Whether the C function `n`, or one it calls, has a loop: a definition
-of the same generated library that it reaches mentions `Fuel.mk`. -/
-partial def Equiv.Loop.hasLoop (n : Name) : MetaM Bool := do
-  let root := n.getRoot
-  let env ← getEnv
-  let mut seen : NameSet := {}
-  let mut todo : Array Name := #[n]
-  while !todo.isEmpty do
-    let c := todo.back!
-    todo := todo.pop
-    if seen.contains c then continue
-    seen := seen.insert c
-    let some v := (env.find? c).bind (·.value?) | continue
-    for u in v.getUsedConstants do
-      if u == ``Achates.Fuel.mk then return true
-      if u.getRoot == root && !seen.contains u then todo := todo.push u
-  return false
 
 open Lean Elab Tactic Meta in
 /-- `call_step` under the fuel bound: at a call of a function that has a
