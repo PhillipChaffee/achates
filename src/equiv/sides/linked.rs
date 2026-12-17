@@ -17,6 +17,7 @@ use crate::equiv::links::Linked;
 use crate::equiv::project::Proof;
 use crate::equiv::search::CLoop;
 use crate::equiv::shape::Passed;
+use crate::equiv::views;
 
 /// The script of the first selection's theorem `name` in its module's
 /// `text`: the lines of its proof, without their indent.
@@ -132,7 +133,11 @@ impl Sides {
             && !linked.stated
             && !linked.adjacency
             && !linked.emitted.is_empty();
-        if !only_emitted || !reach.axioms.is_empty() || reach.c_loop != CLoop::None {
+        // A loop in a callee is behind the callee's theorem, a step here
+        // as in the first selection (`mp_split_proto` calls `mp_is_url`
+        // and `bstr_split_tok`); the C function's own loop is not.
+        let own_loop = c_def.recursive() || c_def.body.contains("Fuel.mk");
+        if !only_emitted || !reach.axioms.is_empty() || own_loop {
             return None;
         }
         let mut summaries = self.summaries(c_def);
@@ -142,10 +147,30 @@ impl Sides {
         }
         let statics = self.statics(c_def);
         let script = calls::run(&summaries, passed, &statics, rust);
-        let mut s = self.adjusted(script, c_def, passed, &summaries);
+        let loops = self.linked_loops(&linked.emitted);
+        let script = views::adjust_linked(script, c_def, passed, &self.c_defs, &loops);
+        let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         reach.c_loop = CLoop::Template;
         Some(s)
+    }
+
+    /// The short names of the first selection's functions `emitted` that
+    /// reach a loop there: the C side calls them as `Ext.<name>.call`.
+    fn linked_loops<'a>(&self, emitted: &'a [String]) -> Vec<&'a str> {
+        let Some(other) = self.other.as_ref() else {
+            return Vec::new();
+        };
+        emitted
+            .iter()
+            .filter(|n| {
+                lean::reach(&other.defs, n, &[])
+                    .iter()
+                    .filter_map(|r| other.defs.get(r))
+                    .any(|d| d.recursive() || d.body.contains("Fuel.mk"))
+            })
+            .map(|n| short_name(n))
+            .collect()
     }
 
     /// The first selection's proof modules among `imports`: their text
