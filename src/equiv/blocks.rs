@@ -226,14 +226,19 @@ fn zeroed(c: &Def, x: &str) -> bool {
 /// After the call the local holds a view into the block of one of the
 /// callee's `bstr` arguments, or still `(bstr){0}` (`Equiv.SlotOrNull`),
 /// and the callee's proof takes the local apart as one that holds
-/// `(bstr){0}` (`null_in_cases`). None for another parameter, and for a
-/// theorem without the fact or the step, or without a `bstr` argument.
+/// `(bstr){0}` (`null_in_cases`); for another selection's theorem, its
+/// own script does. None for another parameter, and for a theorem
+/// without the fact or the step, or without a `bstr` argument.
 fn at_local(h: &Summary, p: &str) -> Option<Summary> {
     let binder = format!("(h_{p} : Equiv.BstrIn m {p} ");
     let fact = format!("Equiv.BstrIn m' {p} ");
     let cases = format!("bstr_in_cases h_{p}");
+    let takes = |t: &String| t.lines().any(|l| l.trim() == cases);
     let args = named(&h.binders, " : Equiv.IsBstr m ").join(", ");
-    if !h.binders.contains(&binder) || args.is_empty() || !h.tactic.lines().any(|l| l.trim() == cases) {
+    let script = Some(&h.tactic)
+        .filter(|t| takes(t))
+        .or(h.restated.as_ref().filter(|t| takes(t)))?;
+    if !h.binders.contains(&binder) || args.is_empty() {
         return None;
     }
     let at = h.statement.find(&fact)?;
@@ -246,8 +251,7 @@ fn at_local(h: &Summary, p: &str) -> Option<Summary> {
         &h.statement[..at],
         &rest[slice.len()..]
     );
-    out.tactic = h
-        .tactic
+    out.tactic = script
         .lines()
         .map(|l| {
             if l.trim() == cases {
@@ -258,6 +262,7 @@ fn at_local(h: &Summary, p: &str) -> Option<Summary> {
         })
         .collect::<Vec<_>>()
         .join("\n");
+    out.restated = None;
     Some(out)
 }
 
@@ -715,7 +720,16 @@ mod tests {
         // A proof that does not take the local apart.
         let mut other = split_ext();
         other.tactic = "ev_run [C, R] 0".to_owned();
-        assert!(at_calls(other, &defs["M.P.strip"], "M.P.split_ext", &defs).is_none());
+        assert!(at_calls(other.clone(), &defs["M.P.strip"], "M.P.split_ext", &defs).is_none());
+        // Another selection's theorem: its own script does.
+        other.tactic = "apply G.split_ext <;> assumption".to_owned();
+        other.restated = Some(format!("rw [e]\n{}", split_ext().tactic));
+        let h = at_calls(other, &defs["M.P.strip"], "M.P.split_ext", &defs).unwrap();
+        assert_eq!(
+            h.tactic,
+            "rw [e]\nbstr_cases h_path\nnull_in_cases h_root\nev_run [C, R] 0"
+        );
+        assert!(h.restated.is_none());
     }
 
     #[test]
