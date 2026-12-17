@@ -71,6 +71,21 @@
       ],
       "axioms": "'Equiv.Gen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "bstr_decode_hex": {
+      "key": "92bf56420ffe3489b10403a6e6da019b43624d862034f89ddb7a636cd482d3a8",
+      "proved": null,
+      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits",
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 95101,
+          "seconds": 8.0,
+          "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  hex : Achates.Agg\n  s_hex : Aeneas.Std.Slice Aeneas.Std.U8\n  out : Achates.Ptr\n  h_out : BstrSlot m out\n  h_out_hex : OtherView out hex\n  h_hex_small : (↑s_hex).length < allocBound\n  left✝² : hex.bytes.size = 16\n"
+        }
+      ]
+    },
     "bstr_decode_partial_utf8": {
       "key": "adff1a1954eda007db240ee41ef1a616cd6e8f79ece202e9af6a039d188b7bea",
       "proved": 5,
@@ -678,6 +693,21 @@
       ],
       "axioms": "'Equiv.Gen.json_skip_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_append_escaped_string": {
+      "key": "fbe2d6b9256e09810d6e920b1c9084d7126115261db5c8fdec9e0f2aaef0683b",
+      "proved": null,
+      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 3971836,
+          "seconds": 147.4,
+          "result": "script step failed: `simp` made no progress",
+          "first_error": "`simp` made no progress\n"
+        }
+      ]
+    },
     "mp_append_utf8_bstr": {
       "key": "b3611c1b861f37943d9c8aa6ee5c1f9c112725b31c9365572f14c74039b8025f",
       "proved": null,
@@ -918,6 +948,21 @@
         }
       ],
       "axioms": "'Equiv.Gen.mp_natural_sort_cmp' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_parse_escape": {
+      "key": "160e7d68ce8fdcebebf1d1d3aff0ce574b23a2f063d380af156abdfb8e304660",
+      "proved": null,
+      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 2075798,
+          "seconds": 97.6,
+          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case inl\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  code : Achates.Ptr\n  s_code : Aeneas.Std.Slice Aeneas.Std.U8\n  h_code : BstrIn m code s_code\n  h_dst_short : (↑v_dst).length < 2 * 1048576\n  inst✝¹ : Misc.Ext.av_log2\n"
+        }
+      ]
     },
     "mp_path_exists": {
       "key": "9d9ea328064fe9f4efcc1e9d0d021947e2586e619b8fb24aebb023a69a5f266f",

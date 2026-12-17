@@ -227,7 +227,7 @@ fn the_committed_proofs_are_what_the_generator_writes() {
         trees: include_str!("testdata/misc_trees.json"),
         objects: include_str!("testdata/misc_objects.json"),
         out: ".",
-        generated: 84,
+        generated: 87,
     });
 }
 
@@ -242,6 +242,6 @@ fn the_committed_stream_proofs_are_what_the_generator_writes() {
         trees: "[]",
         objects: include_str!("testdata/stream_objects.json"),
         out: "stream",
-        generated: 72,
+        generated: 73,
     });
 }

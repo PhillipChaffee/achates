@@ -1,9 +1,9 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 84
-theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 5 (bstr_sanitize_utf8_latin1, node_map_get, node_map_bget, bstr_equals0, bstr_equals)
+theorems generated: 87
+theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 6 (bstr_sanitize_utf8_latin1, node_map_get, node_map_bget, bstr_equals0, bstr_equals, mp_append_escaped_string)
 theorems with callees given their emitted definitions: 1
-theorems that assume contracts about callees: 21
+theorems that assume contracts about callees: 23
     1  generated: C string and bstr and bstr output arguments, bstr view result, bstr given back
     1  generated: C string and bstr and bstr output arguments, scalar result, bstr given back
     8  generated: C string and bstr arguments, scalar result
@@ -17,6 +17,7 @@ theorems that assume contracts about callees: 21
     3  generated: C string arguments, scalar result
     1  generated: bstr and bstr output and scalar arguments, bstr view result, bstr given back
     1  generated: bstr and bstr output and scalar arguments, scalar result, bstr given back
+    1  generated: bstr and bstr output and talloc parent arguments, truth value result, bstr written where true
     1  generated: bstr and bstr output arguments, scalar result, bstr given back
     2  generated: bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back
     2  generated: bstr and bstr pointer arguments, scalar result, bstr given back
@@ -29,6 +30,8 @@ theorems that assume contracts about callees: 21
     6  generated: bstr arguments, bstr view result
     1  generated: bstr arguments, optional C string result
    12  generated: bstr arguments, scalar result
+    1  generated: bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr given back, talloc buffer given back
+    1  generated: bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr written where true, talloc buffer given back
     1  generated: bstr pointer arguments, scalar result, bstr given back
     1  generated: cursor and scalar arguments, scalar result, cursor given back
     2  generated: cursor arguments, no result, cursor given back
@@ -52,8 +55,6 @@ theorems that assume contracts about callees: 21
     1  no template yet: output through a pointer: the C side writes `out_next`
     1  no template yet: parameter lists differ: C has 2, Rust has 3
     1  no template yet: parameter lists differ: C has 3, Rust has 1
-    1  no template yet: result `_Bool:u8` ↔ `Bool ×`
-    2  no template yet: result `_Bool:u8` ↔ `Option`
    10  not generated: callees with neither a definition nor a contract
     1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
    53  not matched: no `..` in the Aeneas output
@@ -69,9 +70,10 @@ proved at transport: 0
 proved at struct: 2
 proved at alloc: 3
 proved at chain: 0
-outcomes from the cache, not run again: 80
-tries this run: 4 (4 theorems with one, 0 with two)
-open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+outcomes from the cache, not run again: 84
+tries this run: 3 (3 theorems with one, 0 with two)
+open:   1  allocation: the C side loops, and no loop template of the allocation tier fits
+open:   5  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   3  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 open:   2  loop: the script with the template's invariant does not close the theorem
@@ -106,13 +108,13 @@ bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: output throu
 bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
-bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc)
+bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
 bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: no template yet: parameter lists differ: C has 2, Rust has 3
 bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`
 bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 bstr_case_endswith -> rmpv_misc.bstr.bstr_case_endswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 h_to_i -> rmpv_misc.bstr.h_to_i: generated, proved at enum, 1 try (enum), cached
-bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: no template yet: result `_Bool:u8` ↔ `Option (alloc.vec.Vec Std.U8)`
+bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits
 bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
 bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
 bstr0 -> rmpv_misc.bstr.bstr0: generated, proved at tier 2, 1 try (tier 2), cached
@@ -173,8 +175,8 @@ read_id -> rmpv_misc.json.read_id: no template yet: a tagged tree argument (`Rel
 read_str -> rmpv_misc.json.read_str: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
 json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
-write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf
-add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop)
+write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf
+add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop), cached
 json_append -> rmpv_misc.json.json_append: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 json_append_str -> rmpv_misc.json.json_append_str: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
 json_write -> rmpv_misc.json.json_write: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
@@ -253,10 +255,10 @@ retrigger_locked -> -: not matched: no `rmpv_misc.thread_tools.retrigger_locked`
 mp_cancel_set_cb -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_cb` in the Aeneas output
 mp_cancel_set_parent -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_parent` in the Aeneas output
 mp_cancel_get_fd -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_get_fd` in the Aeneas output
-mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
-mp_parse_escape -> rmpv_misc.common.mp_parse_escape: no template yet: result `_Bool:u8` ↔ `Bool × (Slice Std.U8)`
+mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
+mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2, contract_strtoll
 mp_append_escaped_string_noalloc -> -: not matched: no `rmpv_misc.common.mp_append_escaped_string_noalloc` in the Aeneas output
-mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: no template yet: result `_Bool:u8` ↔ `Option (Slice Std.U8)`
+mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2, contract_strtoll
 mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1), cached
 mp_round_next_power_of_2 -> rmpv_misc.common.mp_round_next_power_of_2: generated, proved at tier 1, 1 try (tier 1), cached
 

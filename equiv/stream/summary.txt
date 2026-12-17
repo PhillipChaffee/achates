@@ -1,9 +1,9 @@
 C functions (selection and header helpers): 126
 paired with a Rust function: 121
-theorems generated: 72
+theorems generated: 73
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 2 (bstr_equals0, bstr_equals)
-theorems with callees given their emitted definitions: 32
-theorems that assume contracts about callees: 38
+theorems with callees given their emitted definitions: 33
+theorems that assume contracts about callees: 39
     3  generated: C string and bstr arguments, scalar result
     1  generated: C string and bstr pointer arguments, scalar result, bstr given back
     2  generated: C string and talloc parent arguments, C string result
@@ -18,6 +18,7 @@ theorems that assume contracts about callees: 38
     9  generated: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back
     1  generated: buffer and scalar and struct pointer arguments, scalar result, buffer given back
     1  generated: buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back
+    1  generated: scalar and struct pointer and talloc parent arguments and the outside world, allocated bstr or none result, struct given back
    13  generated: scalar and struct pointer arguments and the outside world, scalar result, struct given back
     1  generated: scalar and struct pointer arguments, scalar result, struct given back
     1  generated: scalar arguments and the outside world, scalar result
@@ -28,7 +29,6 @@ theorems that assume contracts about callees: 38
     2  generated: struct pointer arguments, scalar result
     7  generated: struct pointer arguments, scalar result, struct given back
     1  generated: talloc parent arguments, allocated struct result
-    1  no template yet: allocation: the C side also writes through a pointer or uses the outside world, which no frame states with what it allocates
     1  no template yet: argument `ptr<const char:i8>` ↔ `Option`
     1  no template yet: argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`
     1  no template yet: argument `ptr<struct stream>` ↔ `Option stream_h.Stream`
@@ -60,13 +60,13 @@ proved at struct: 19
 proved at alloc: 3
 proved at chain: 3
 outcomes from the cache, not run again: 70
-tries this run: 2 (2 theorems with one, 0 with two)
+tries this run: 3 (3 theorems with one, 0 with two)
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the loop is in a function the C function calls, not its own
 open:  10  budget: out of heartbeats at the top tier for its shape
 open:   2  lean exited with exit status: 137 and no report: 
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
-open:  18  struct: what the members' reads leave is not closed by tier 1's steps
+open:  19  struct: what the members' reads leave is not closed by tier 1's steps
 
 col_dup -> rmpv_stream.cookies.col_dup: generated, proved at loop, 1 try (loop), cached
 parse_line -> rmpv_stream.cookies.parse_line: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`
@@ -119,7 +119,7 @@ stream_control -> rmpv_stream.stream.stream_control: not generated: a callee lef
 stream_get_size -> rmpv_stream.stream.stream_get_size: generated, proved at chain, 1 try (chain), cached; assumes contract_fstat, contract_avio_size
 free_stream -> rmpv_stream.stream.free_stream: no template yet: argument `ptr<struct stream>` ↔ `Option stream_h.Stream`
 stream_skip_bom -> rmpv_stream.stream.stream_skip_bom: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_lseek_lseek_set, contract_write, contract_avio_read_partial, contract_avio_size, contract_avio_seek, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test
-stream_read_complete -> rmpv_stream.stream.stream_read_complete: no template yet: allocation: the C side also writes through a pointer or uses the outside world, which no frame states with what it allocates
+stream_read_complete -> rmpv_stream.stream.stream_read_complete: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_concat_c_fill_buffer, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_write, contract_avio_read_partial, contract_avio_size, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_mp_cancel_test
 stream_read_file -> rmpv_stream.stream.stream_read_file: not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory
 stream_read_file2 -> rmpv_stream.stream.stream_read_file2: not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory
 stream_get_proto_list -> rmpv_stream.stream.stream_get_proto_list: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)
