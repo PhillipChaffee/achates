@@ -66,10 +66,12 @@ agree (exit 0). With `plant`, the port adds 2 instead of 3, and the
 program reports the difference at 100 bytes (exit 1).
 
 **Steps** (`equiv/Equiv/CStrMoved.lean`). Only theorems of this kind
-import the module (`src/equiv/sides/modules.rs`). Its steps and its
-overrides of `ev_run`, `sym_step_loop`, `loop_leaf` and `contract_arg`
-apply only where the goal mentions `Equiv.MovedBy`, so every other
-theorem runs what it ran before. The loop tier's script for
+import the module (`src/equiv/sides/modules.rs`). Its alternatives of
+`ev_run`, `sym_step_loop` and `loop_leaf` apply only where the goal
+mentions `Equiv.MovedBy`, and its alternative of `contract_arg` only to
+the count it states (`hcast_toU64`). Where they do not apply, Lean
+falls back to the older alternatives, so every other theorem runs what
+it ran before. The loop tier's script for
 `match_proto` is the usual `ev_run [..] 0; calls_run; contract_fuel`:
 
 * `strlen(proto)` against the port's `cstr_len`, as the length of the
