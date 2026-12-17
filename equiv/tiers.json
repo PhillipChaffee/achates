@@ -581,17 +581,17 @@
       ]
     },
     "canonicalize": {
-      "key": "1de091ac4e9cbe0c5f03c48f3669d2f1a06a6e71f66b77379a14d6080bdc32ae",
+      "key": "4c31c2f299b3d6bbe11bcce6a79b3642f2a5ccb461ff74c0ed553d105a45adce",
       "proved": null,
       "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
         {
           "tier": 2,
           "budget": 4000000,
-          "heartbeats": 75945,
-          "seconds": 9.0,
+          "heartbeats": 76899,
+          "seconds": 6.4,
           "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  lang : Achates.Agg\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  left✝² : lang.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)\n  right✝ : Region m w✝ ↑s_lang\n"
+          "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  lang : Achates.Agg\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝¹ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»\n  left✝² : lang.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)\n"
         }
       ]
     },
@@ -921,7 +921,7 @@
       "axioms": "'Equiv.Gen.mp_log2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_mkdirp": {
-      "key": "943dd7ee18a405aa5037f171fb1d34eab530030b55c7e42799ad992b86b4c561",
+      "key": "340a7ccfd483a0af52177d746bb6e1e20a0ba44d6f41274f04337f857662bbe4",
       "proved": null,
       "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
@@ -929,7 +929,7 @@
           "tier": 2,
           "budget": 4000000,
           "heartbeats": 5571,
-          "seconds": 3.3,
+          "seconds": 2.8,
           "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
           "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isTrue\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_dir : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝¹ : Misc.Ext.mkdir\n  contract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n"
         }
@@ -965,7 +965,7 @@
       ]
     },
     "mp_path_exists": {
-      "key": "9d9ea328064fe9f4efcc1e9d0d021947e2586e619b8fb24aebb023a69a5f266f",
+      "key": "d00af7abccd091b69589d178d30d6c0320d6607645493d8262a821d28a245103",
       "proved": null,
       "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
       "tries": [
@@ -973,7 +973,7 @@
           "tier": 2,
           "budget": 4000000,
           "heartbeats": 2039,
-          "seconds": 3.3,
+          "seconds": 2.4,
           "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
           "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n"
         }
@@ -994,7 +994,7 @@
       "axioms": "'Equiv.Gen.mp_path_is_absolute' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_path_isdir": {
-      "key": "e85674ac3369db202ad59c19fce299ed5b30800b8691159642ee03078078b21d",
+      "key": "b02ab660a7d4fc52924423fd97ddbac45a26a9439ecf2b7e02cfa12afdaa8fad",
       "proved": null,
       "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
       "tries": [
@@ -1002,7 +1002,7 @@
           "tier": 2,
           "budget": 4000000,
           "heartbeats": 2837,
-          "seconds": 3.1,
+          "seconds": 2.8,
           "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
           "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n"
         }

@@ -196,22 +196,23 @@ tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule
   h_statics : StaticsReady Misc.Statics.init m
   lang : Achates.Agg
   s_lang : Aeneas.Std.Slice Aeneas.Std.U8
-  inst✝ : Misc.Ext.strncasecmp
+  inst✝¹ : Misc.Ext.strncasecmp
   contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp
+  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»
   left✝² : lang.bytes.size = 16
   w✝ : Achates.Ptr
   left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝
   left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)
-  right✝ : Region m w✝ ↑s_lang
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Language_c.canonicalize` and `rmpv_misc.language.canonicalize`. Shape: bstr arguments, bstr view result.
 Callees given their emitted definitions: `Misc.Misc.Language_c.lang_compare`.
+For every function the selection does not define, called through a pointer of: `int(*)(const_void*,const_void*)` (`Misc.Ext.«int(*)(const_void*,const_void*)»`).
 Assumed, each a hypothesis `contract_..`:
 * `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
-theorem canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (lang : Achates.Agg) (s_lang : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_lang : Equiv.IsBstr m lang s_lang) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
+theorem canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (lang : Achates.Agg) (s_lang : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_lang : Equiv.IsBstr m lang s_lang) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) [Misc.Ext.«int(*)(const_void*,const_void*)»] :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
-      (fun fuel => @Misc.Misc.Language_c.canonicalize ⟨Misc.Misc.Language_c.lang_compare fuel⟩ fuel lang) m
+      (fun fuel => @Misc.Misc.Language_c.canonicalize ⟨Misc.Misc.Language_c.lang_compare fuel⟩ _ fuel lang) m
       (rmpv_misc.language.canonicalize s_lang) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Language_c.canonicalize, Misc.Misc.Language_c.lang_compare, Misc.Statics.g_Misc_Language_c_langmap, Misc.Sys.Stdlib_bsearch_h.bsearch, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower, rmpv_misc.language.canonicalize, rmpv_misc.language.lang_compare, rmpv_misc.language.tables.LANGMAP]
 

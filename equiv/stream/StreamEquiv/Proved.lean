@@ -18,6 +18,9 @@ import StreamEquiv.Proved.bstr_startswith
 import StreamEquiv.Proved.stream_tell
 import StreamEquiv.Proved.stream_aes_ctr_get_size
 import StreamEquiv.Proved.stream_avdevice_open_f
+import StreamEquiv.Proved.stream_cb_seek
+import StreamEquiv.Proved.stream_cb_get_size
+import StreamEquiv.Proved.stream_cb_s_close
 import StreamEquiv.Proved.stream_concat_get_size
 import StreamEquiv.Proved.combine_origin
 import StreamEquiv.Proved.s_open

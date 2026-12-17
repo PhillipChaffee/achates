@@ -138,11 +138,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 3465,
-        "seconds": 2.8,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_reset",
@@ -167,11 +167,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 48701,
-        "seconds": 6.5,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_add_header",
@@ -216,11 +216,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 5735,
-        "seconds": 3.1,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_process",
@@ -512,11 +512,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14773,
-        "seconds": 3.6,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -687,12 +687,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1366010,
-        "seconds": 122.8,
+        "heartbeats": 1366008,
+        "seconds": 125.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "check_origin",
@@ -746,7 +746,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 409.1,
+        "seconds": 113.4,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -785,12 +785,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4010373,
-        "seconds": 258.1,
+        "heartbeats": 4010287,
+        "seconds": 283.4,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_create_instance",
@@ -933,12 +933,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7562012,
-        "seconds": 550.4,
+        "heartbeats": 7562011,
+        "seconds": 478.2,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_more",
@@ -994,12 +994,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6400234,
-        "seconds": 355.5,
+        "heartbeats": 6420226,
+        "seconds": 403.1,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_partial",
@@ -1058,12 +1058,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7560625,
-        "seconds": 407.0,
+        "heartbeats": 7560627,
+        "seconds": 467.5,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_char_fallback",
@@ -1113,17 +1113,17 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isTrue.isTrue.isTrue.isFalse.isTrue.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n",
+    "first_error": "unsolved goals\ncase isTrue.isTrue.isTrue.isFalse.isTrue.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝¹⁴ : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹³ : Stream.Ext.«long(*)(void*,char*,unsigned_long)»\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6743840,
-        "seconds": 497.0,
+        "heartbeats": 6778830,
+        "seconds": 474.5,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read",
@@ -1182,12 +1182,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4893372,
-        "seconds": 289.7,
+        "heartbeats": 4913075,
+        "seconds": 374.3,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_peek",
@@ -1243,12 +1243,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 5118344,
-        "seconds": 302.4,
+        "heartbeats": 5131380,
+        "seconds": 369.6,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_peek",
@@ -1307,12 +1307,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4684632,
-        "seconds": 457.6,
+        "heartbeats": 4697637,
+        "seconds": 333.1,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_write_buffer",
@@ -1366,12 +1366,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4687309,
-        "seconds": 285.9,
+        "heartbeats": 4693209,
+        "seconds": 350.0,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_skip_read",
@@ -1426,12 +1426,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7559611,
-        "seconds": 536.2,
+        "heartbeats": 7559614,
+        "seconds": 467.6,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_drop_buffers",
@@ -1464,12 +1464,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4013944,
-        "seconds": 259.4,
+        "heartbeats": 4013955,
+        "seconds": 268.9,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_rebase_position",
@@ -1502,12 +1502,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4011892,
-        "seconds": 266.7,
+        "heartbeats": 4011889,
+        "seconds": 291.5,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek_unbuffered",
@@ -1564,12 +1564,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7561599,
-        "seconds": 497.0,
+        "heartbeats": 7561589,
+        "seconds": 450.6,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek",
@@ -1641,12 +1641,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7860410,
-        "seconds": 311.9,
+        "heartbeats": 7862263,
+        "seconds": 328.1,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek_skip",
@@ -1718,12 +1718,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3707684,
-        "seconds": 246.6,
+        "heartbeats": 3708384,
+        "seconds": 243.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_control",
@@ -1777,12 +1777,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3137895,
-        "seconds": 294.3,
+        "heartbeats": 3140380,
+        "seconds": 265.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "free_stream",
@@ -1875,12 +1875,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3704285,
-        "seconds": 261.0,
+        "heartbeats": 3704662,
+        "seconds": 268.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_complete",
@@ -1945,12 +1945,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3614414,
-        "seconds": 229.1,
+        "heartbeats": 3615052,
+        "seconds": 234.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_file",
@@ -2143,11 +2143,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18557,
-        "seconds": 4.2,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "priv_destructor",
@@ -2276,12 +2276,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3745016,
-        "seconds": 266.0,
+        "heartbeats": 3745522,
+        "seconds": 319.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2319,12 +2319,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3297672,
-        "seconds": 319.6,
+        "heartbeats": 3300345,
+        "seconds": 305.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2356,17 +2356,17 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\n",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁶ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁵ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝³ : Stream.Ext.close\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 750971,
-        "seconds": 81.0,
+        "heartbeats": 754013,
+        "seconds": 61.3,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_url",
@@ -2475,7 +2475,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2484,7 +2484,7 @@
     "status": "generated",
     "shape": "buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_cb` says",
       "`buffer` (`ptr<void>`) points to live memory holding the bytes of `s_buffer`, each of them written",
       "`max_len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
       "what the members of `s` point to lies outside its bytes",
@@ -2493,21 +2493,23 @@
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "the call through a pointer of C type `long(*)(void*,char*,unsigned_long)` (a client's callback, `contract_read_fn`, `Equiv.Host.readFn`) called with the `read_fn` and the cookie of a client's registration (`cbs`), a buffer that holds the bytes of the port's slice and its length, returns what the world's `read_fn` returns for that registration, writes no byte of the model's memory but the buffer's, and leaves there the bytes of the slice the world gives back"
+    ],
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nmax_len : Achates.I32\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nleft✝⁴³ : 0 ≤ Achates.SInt.toInt max_len\n",
+    "first_error": "unsolved goals\ncase h_2.isTrue\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\ncbs : Aeneas.Std.U64 → Host.Callbacks\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nmax_len : Achates.I32\ninst✝ : Stream.Ext.«long(*)(void*,char*,unsigned_long)»\ncontract_read_fn : Host.readFn cbs Stream.Ext.«long(*)(void*,char*,unsigned_long)».call inst.read_fn\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 310638,
-        "seconds": 33.8,
+        "heartbeats": 128295,
+        "seconds": 11.8,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -2516,27 +2518,29 @@
     "status": "generated",
     "shape": "scalar and struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_cb` says",
       "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "the call through a pointer of C type `long(*)(void*,long)` (a client's callback, `contract_seek_fn`, `Equiv.Host.seekFn`) called with the `seek_fn` and the cookie of a client's registration (`cbs`) and an offset, returns what the world's `seek_fn` returns for that registration and offset, and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nnewpos : Achates.I64\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_s.effective_url)\n",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 314165,
-        "seconds": 32.4,
-        "result": "unsolved goals"
+        "heartbeats": 85211,
+        "seconds": 9.3,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2545,44 +2549,59 @@
     "status": "generated",
     "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
     "preconditions": [
-      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_cb` says",
       "what the members of `s` point to lies outside its bytes"
     ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "the call through a pointer of C type `long(*)(void*)` (a client's callback, `contract_size_fn`, `Equiv.Host.sizeFn`) called with the `size_fn` and the cookie of a client's registration (`cbs`), returns what the world's `size_fn` returns for that registration, and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\nx✝² : ℕ\nx✝¹ : 0 ≤ x✝²\nw✝⁵ : Achates.Ptr\nright✝⁴² : OptRegion m w✝⁵ (Option.map (fun x => ↑x) v_s.effective_url)\nw✝⁴ : Achates.Ptr\n",
+    "proved": "struct",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 435436,
-        "seconds": 40.2,
-        "result": "unsolved goals"
+        "heartbeats": 96037,
+        "seconds": 10.5,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.s_close",
-    "status": "not generated: callees with neither a definition nor a contract (av_free)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, no result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_cb` says",
+      "what the members of `s` point to lies outside its bytes"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "the call through a pointer of C type `void(*)(void*)` (a client's callback, `contract_close_fn`, `Equiv.Host.closeFn`) called with the `close_fn` and the cookie of a client's registration (`cbs`), returns where the world's `close_fn` returns for that registration, and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 62208,
+        "seconds": 8.1,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -2677,8 +2696,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1880743,
-        "seconds": 270.8,
+        "heartbeats": 1880739,
+        "seconds": 261.8,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -2750,12 +2769,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3736039,
-        "seconds": 268.3,
+        "heartbeats": 3736529,
+        "seconds": 269.0,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2780,11 +2799,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 36843,
-        "seconds": 5.9,
+        "seconds": 4.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2815,17 +2834,17 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\n",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁶ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁵ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝³ : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1196936,
-        "seconds": 110.5,
+        "heartbeats": 1199387,
+        "seconds": 83.5,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "combine_origin",
@@ -2920,11 +2939,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249428,
-        "seconds": 20.8,
+        "seconds": 20.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2950,12 +2969,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1370876,
-        "seconds": 104.4,
+        "heartbeats": 1370879,
+        "seconds": 81.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2992,11 +3011,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4005386,
-        "seconds": 193.6,
+        "seconds": 195.1,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_buffer",
@@ -3026,11 +3045,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 42115,
-        "seconds": 6.6,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -3057,11 +3076,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 57349,
-        "seconds": 8.1,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -3088,11 +3107,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 56742,
-        "seconds": 8.6,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_url_to_filename",
@@ -3128,11 +3147,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52805,
-        "seconds": 12.0,
+        "seconds": 7.3,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_get_path",
@@ -3168,11 +3187,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 53114,
-        "seconds": 8.2,
+        "seconds": 6.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "check_stream_network",
@@ -3196,11 +3215,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 42394,
-        "seconds": 6.2,
+        "seconds": 5.3,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
@@ -3253,11 +3272,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4023179,
-        "seconds": 337.3,
+        "seconds": 290.5,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_buffer",
@@ -3302,11 +3321,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 58949,
-        "seconds": 8.1,
+        "seconds": 6.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3333,11 +3352,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 39113,
-        "seconds": 6.9,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "close_f",
@@ -3364,11 +3383,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 41108,
-        "seconds": 7.5,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "control",
@@ -3417,11 +3436,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 19451,
-        "seconds": 3.5,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_setup_av_network_options",
@@ -3522,11 +3541,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 53006,
-        "seconds": 8.0,
+        "seconds": 7.0,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
@@ -3724,11 +3743,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52104,
-        "seconds": 6.8,
+        "seconds": 6.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mf_stream_open",
@@ -3754,11 +3773,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249170,
-        "seconds": 21.1,
+        "seconds": 20.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_mpv",
@@ -3784,11 +3803,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249431,
-        "seconds": 21.3,
+        "seconds": 20.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_s",
@@ -3813,11 +3832,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30671,
-        "seconds": 5.3,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -3872,12 +3891,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3621538,
-        "seconds": 240.2,
+        "heartbeats": 3621903,
+        "seconds": 223.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -3945,12 +3964,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3729688,
-        "seconds": 255.5,
+        "heartbeats": 3730467,
+        "seconds": 277.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3987,12 +4006,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3649209,
-        "seconds": 372.6,
+        "heartbeats": 3652444,
+        "seconds": 320.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -4023,23 +4042,23 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁵ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝³ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝² : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\n",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ninst✝⁶ : Stream.Ext.Stream_Stream_aes_ctr_c_s_close\ninst✝⁵ : Stream.Ext.Stream_Stream_cb_c_s_close\ninst✝⁴ : Stream.Ext.Stream_Stream_concat_c_s_close\ninst✝³ : Stream.Ext.close\ncontract_close : Host.close Stream.Ext.close.call inst.close\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 767420,
-        "seconds": 81.6,
+        "heartbeats": 769825,
+        "seconds": 62.1,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_slice_range",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.parse_slice_range",
-    "status": "not generated: callees with neither a definition nor a contract (m_option_parse)",
+    "status": "no template yet: result `int:i32` ↔ `Std.I32 × Std.I64 × Std.I64`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -4061,7 +4080,7 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.open2",
-    "status": "not generated: callees with neither a definition nor a contract (m_option_parse)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -4104,12 +4123,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1701878,
-        "seconds": 192.4,
+        "heartbeats": 1701880,
+        "seconds": 120.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_seek",
@@ -4134,11 +4153,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30697,
-        "seconds": 5.3,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_get_size",
@@ -4163,11 +4182,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 37306,
-        "seconds": 5.9,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_bstr_open2",
@@ -4200,7 +4219,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 687739,
-        "seconds": 53.7,
+        "seconds": 52.7,
         "result": "proved"
       }
     ],
@@ -4251,12 +4270,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1153068,
-        "seconds": 114.1,
+        "heartbeats": 1153069,
+        "seconds": 96.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_split_proto",
@@ -4287,11 +4306,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 551072,
-        "seconds": 44.9,
+        "seconds": 59.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find0",
@@ -4538,11 +4557,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 573692,
-        "seconds": 64.8,
+        "seconds": 52.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_parse_utf8_code_length",
@@ -4666,11 +4685,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 110360,
-        "seconds": 10.4,
+        "seconds": 10.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "resize_append",
@@ -4725,12 +4744,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1899669,
-        "seconds": 120.2,
+        "heartbeats": 1899668,
+        "seconds": 110.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -4830,11 +4849,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 95220,
-        "seconds": 6.2,
+        "seconds": 7.3,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
@@ -4923,11 +4942,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 87620,
-        "seconds": 15.7,
+        "seconds": 15.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ms_bom_guess",
@@ -4954,11 +4973,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 199758,
-        "seconds": 24.7,
+        "seconds": 24.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_charset_guess",
@@ -5037,6 +5056,6 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": true
+    "cached": false
   }
 ]
