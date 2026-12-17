@@ -96,7 +96,7 @@ stores between the two calls (`mp_split_proto`'s `Mem.undefine r 16`;
 
 **The caller's leaf after a callee that wrote its local and its pointer**
 (`local_view_pop_leaf`). `bstr_split_tok`'s facts about the two
-`bstr`s it wrote are taken out of their conjunction (`slot_facts`, a
+`bstr`s it wrote are taken out of their conjunction (`written_slot_facts`, a
 `call_facts`), so that `local_slot_step` reads `r` after the call. At
 the leaf, the callee's frame `UnchangedIn` reaches the caller's memory
 past the pop without the region in `r` (`butIn_weaken`), and past the
@@ -135,8 +135,8 @@ tier's budget:
 
 | Theorem | Tier | Heartbeats | Time |
 | --- | --- | ---: | ---: |
-| `mp_strip_ext` | loop | 1,521,342 of 3M | 153.3 s |
-| `mp_split_proto` | loop | 4,014,669, its file's sum (3M each) | 329.3 s |
+| `mp_strip_ext` | loop | 1,521,339 of 3M | 149.2 s |
+| `mp_split_proto` | loop | 4,014,678, its file's sum (3M each) | 335.1 s |
 
 
 

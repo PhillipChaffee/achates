@@ -529,6 +529,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   3 GB when it built, while its try stayed at 2.81 GB; now it builds at
   2.91 GB. Build a new proved module under the watchdog before the
   outputs commit, not only its try.
+- A name that two library modules define builds in every proof module,
+  as each imports one of them, and fails in `Equiv.Proved`, which
+  imports them all ("environment already contains ..."). `LocalSlot`'s
+  tactic `slot_facts` clashed with `SlotLoop`'s until it became
+  `written_slot_facts`. Check a new library module with a scratch file
+  that imports every module of the library.
 - In a scratch file, `refine' .. ?hk ..` can fill the hole with a case
   of the same name that an earlier tactic made (`hk.isFalse` from a
   split): give a scratch hole a name no tactic uses (`?zhk`).
