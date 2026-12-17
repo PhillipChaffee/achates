@@ -272,6 +272,30 @@ fn is_char_ptr(ir: &str) -> bool {
     ir.starts_with("ptr<") && (ir.contains("char:i8") || ir.contains("char:u8"))
 }
 
+/// A `void *` that the port types as a struct of the selection: the C
+/// side's pointer to the one C struct related to that type, as
+/// `interrupt_cb(void *ctx)` takes the `struct stream *` FFmpeg hands back,
+/// against the port's `&Stream`. None where no struct, or more than one,
+/// is related to it.
+fn void_struct<'a>(
+    ir: &str,
+    c_lean: &str,
+    rust: &str,
+    structs: &'a StructArgs,
+) -> Option<&'a StructArg> {
+    if c_lean != "Ptr" || !matches!(ir, "ptr<void>" | "ptr<const void>") {
+        return None;
+    }
+    let mut found = structs
+        .iter()
+        .filter(|((_, r), _)| r == rust)
+        .map(|(_, a)| a.as_ref().ok());
+    match (found.next(), found.next()) {
+        (Some(Some(a)), None) => Some(a),
+        _ => None,
+    }
+}
+
 fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Result<Arg<'a>, String> {
     if let Some(conv) = int_conv(c_lean, rust) {
         return Ok(Arg::Scalar(conv));
@@ -289,6 +313,9 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
             .as_ref()
             .map(Arg::Struct)
             .map_err(|why| format!("argument `{ir}` ↔ `{rust}`: {why}"));
+    }
+    if let Some(found) = void_struct(ir, c_lean, rust, structs) {
+        return Ok(Arg::Struct(found));
     }
     match (c_lean, rust) {
         ("Agg", "Slice Std.U8" | "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Arg::Bstr),

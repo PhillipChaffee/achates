@@ -81,6 +81,31 @@ fn structs() -> StructArgs {
 }
 
 #[test]
+fn a_void_pointer_the_port_types_as_a_struct() {
+    let c = def("C.f", &[("fuel", "Nat"), ("ctx", "Ptr")], "M I32");
+    let proto = Proto {
+        params: vec!["ptr<void>".into()],
+        ret: "int:i32".into(),
+    };
+    let r = def("R.f", &[("ctx", "m.S")], "Result Std.I32");
+    let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
+    assert!(
+        st.text
+            .contains("(ctx : Achates.Ptr) (v_ctx : k.m.S) (h_ctx : Equiv.KGen.Rel_s m ctx v_ctx)"),
+        "{}",
+        st.text
+    );
+    assert_eq!(st.passed[0].1, Passed::Struct);
+    // A type with no struct, or whose struct has no relation, is refused.
+    let r = def("R.f", &[("ctx", "m.T")], "Result Std.I32");
+    let why = statement("t", &c, &proto, &r, None, false, &structs()).unwrap_err();
+    assert!(why.contains("argument `ptr<void>` ↔ `m.T`"), "{why}");
+    let r = def("R.f", &[("ctx", "m.U")], "Result Std.I32");
+    let why = statement("t", &c, &proto, &r, None, false, &structs()).unwrap_err();
+    assert!(why.contains("argument `ptr<void>` ↔ `m.U`"), "{why}");
+}
+
+#[test]
 fn a_struct_pointer_read_and_given_back() {
     let c = def(
         "C.f",
