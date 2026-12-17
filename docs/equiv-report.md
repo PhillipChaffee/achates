@@ -28,9 +28,80 @@ This round, integ, merges three rounds that ran side by side and
 searches both selections once with all their changes: the locals round
 ("Status after the locals round"), main at the open2 round (4590c38,
 "Status after the open2 round") and the second ring round
-(`equiv-ring2`, 1ee868b, "Status after the second ring round"). Each
-round's library changes give every theorem a new key, so each selection
-is searched in full.
+(`equiv-ring2`, 1ee868b, "Status after the second ring round").
+`misc/` is at 73 of 87, as after the locals round. `stream/` is at 63
+of 102: the locals round's 60, `stream_bstr_open2` from the open2
+round, and `stream_drop_buffers` and `stream_rebase_position` from the
+second ring round. No theorem that any of the three proved is lost. The
+port is unchanged, and this round adds no hypothesis, contract or
+checker.
+
+| Selection | Locals round | Open2 round | Second ring round | Now |
+| --- | ---: | ---: | ---: | ---: |
+| `misc/` | 73 of 87 | 71 of 87 | 71 of 87 | 73 of 87 |
+| `stream/` | 60 of 101 | 61 of 102 | 41 of 73 | 63 of 102 |
+
+The second ring round started before the statics and opens rounds, so
+it stated fewer `stream/` theorems.
+
+| Theorem | Tier | Heartbeats | Seconds | Peak of its module's build |
+| --- | --- | ---: | ---: | ---: |
+| `stream_bstr_open2` | struct | 691,491 | 50.5 | 1.00 GB |
+| `stream_drop_buffers` | struct | 2,556,749 | 222.0 | 2.80 GB |
+| `stream_rebase_position` | struct | 2,620,907 | 198.2 | 2.86 GB |
+
+The second ring round measured 2.54M and 2.61M heartbeats for the last
+two, with scratch runs of 2.8 to 2.9 GB. With the locals round's and the
+open2 round's library beside its steps they stay under the watchdog's
+3 GB.
+
+**The merges.** Each conflict was in the docs, in the generated outputs
+(regenerated here), or in one doc comment
+(`src/equiv/sides/modules.rs`, which now names both `LocalSlot` and
+`Open2`). `SHAPE_MODULES` keeps the locals round's `LocalSlot`; the
+open2 round adds its modules through `opened::opens`, not through that
+list. `Equiv.lean` keeps the second ring round's rule: the root imports
+`Equiv.RingSteps`, and only a theorem that takes `Rebuffered` imports
+`Equiv.Rebuffer`.
+
+**A name two rounds declared.** The open2 round's `Equiv/Open2.lean`
+and the second ring round's `Equiv/RingSteps.lean` both declare
+`Equiv.obj_bne_null`, with the same statement. `Open2` imports
+`RingSteps`, so after the merge `Open2` did not build ("has already
+been declared"). No textual conflict showed it. `Open2` now takes the
+lemma from `RingSteps`, where it is `@[simp]`. `stream_bstr_open2`'s
+script names it, and its proof still closes.
+
+**The searches.** `misc/` took all 87 outcomes from the cache: its keys
+hash the closure of the library's main modules (`LIBRARY` in
+`src/equiv/project.rs`), and neither the open2 round nor the second
+ring round changed a module in it. Each of its 73 proof modules was
+built again against the merged library, one at a time, before the
+search. `stream/` was searched in full, all 102 theorems at `--jobs 1`
+(171 minutes, with two other searches running on the machine). Four
+tries passed 3 GB and were stopped, the same four as in the locals
+round: `ring_copy`, `stream_concat_fill_buffer`,
+`stream_read_unbuffered` and `stream_seek_unbuffered`. Every open
+theorem stops where it stopped in the locals round, except
+`stream_read_partial`, which runs out of heartbeats at `whnf`, as in the
+open2 and second ring rounds, where the locals round's `simp` passed its
+cap of steps.
+
+**Open, and why.** The 14 open `misc/` theorems are as in "Status
+after the locals round". The 39 open `stream/` theorems are in the
+first `stream/` table ("stream/, and theorems about a struct in
+memory"), and where each stops in "Status after the second ring round"
+(`stream_resize_buffer`), "Status after the locals round", "Status
+after the opens round", "Status after the statics round" and "Status
+after the reads round".
+
+**Checks.** `lake build` of the whole package. A scratch file that
+imports every module of `Equiv/`, `Equiv.Proved`,
+`StreamEquiv.Structs` and `StreamEquiv.Proved` elaborates, so no two
+modules declare one name. `#print axioms` of each of the 136 proved
+theorems gives `propext`, `Classical.choice` and `Quot.sound` only.
+`./gates code` and `./gates hygiene` pass, but for the link check,
+which the sandbox's proxy answers with 403 for github.com.
 
 ## Status after the second ring round: 71 of 87 proved
 
@@ -4199,7 +4270,7 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, and the copy of `bstr_decode_hex`, stated since the outputs round, as `misc/`'s own; "Status after the statics round") | 2 |
 | open: allocation, and the C side loops, and the loop templates take no callee given its emitted definition or a contract (`normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`, which call `mp_split_proto`; the copies of `bstr_sanitize_utf8_latin1` and `mp_append_utf8_bstr`, which take `av_log2`'s contract; "Status after the statics round") | 5 |
 | open: tier 2 stops at an `alloca`, and no loop template is tried, as its callees `mp_is_url` and `bstr_split_tok` loop (the copy of `mp_split_proto`; "Status after the statics round") | 1 |
-| no template yet: another shape (`stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_url_escape`, `header_to_utf8`, and the copies of `resize_append` and `mp_iconv_to_utf8`; "Status after the opens round") | 10 |
+| no template yet: another shape (`cookies.c`'s `parse_line`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_url_escape`, `header_to_utf8`, and the copies of `resize_append` and `mp_iconv_to_utf8`; "Status after the opens round"; `stream_bstr_open2` has a template since the open2 round) | 9 |
 | not generated: the C side is not emitted | 1 |
 | not generated: a callee has neither a definition nor a contract | 19 |
 | not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 13 |

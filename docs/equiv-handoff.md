@@ -53,12 +53,13 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 61 of 102, among them `stream_bstr_open2`, which opens
-a stream on a `bstr`: its frame `Opened` keeps the `priv` it allocates
-under the stream and the data's allocation it moves under `priv`, and
-its claim says the stream then runs on that backend
-(`src/equiv/opened.rs`, `Equiv/Open2.lean`, report "Status after the open2 round"),
-`match_proto`, a pointer moved
+`equiv/stream/`) 63 of 102 (report, "Status now", the one search after
+the merge of the locals, open2 and second ring rounds), among them
+`stream_bstr_open2`, which opens a stream on a `bstr`: its frame
+`Opened` keeps the `priv` it allocates under the stream and the data's
+allocation it moves under `priv`, and its claim says the stream then
+runs on that backend (`src/equiv/opened.rs`, `Equiv/Open2.lean`, report
+"Status after the open2 round"), `match_proto`, a pointer moved
 from one of its two C string arguments, or NULL, against the port's
 `Option<usize>` (`Equiv/CStrMoved.lean`), and `interrupt_cb`, a
 `void *` the port types as `&Stream` ("Status after the opens round"),
@@ -85,7 +86,7 @@ the stream's `log` holds a pointer (`Handle_stream_log`; report,
 struct tier, which reads after a call of the world and steps a ring's
 replacement (report, "Status after the second ring round");
 `stream_resize_buffer` is not (where it stops, the same section).
-18 of the 32 open ones are still false as stated: the backends'
+18 of the 39 open ones are still false as stated: the backends'
 `fill_buffer` take a buffer of defined bytes (the world's `read` and
 `avio_read_partial` no longer do), the port takes the ring out of
 the stream while a backend fills it, the wrapping backends' inner
@@ -620,7 +621,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   aggregators (`Equiv.Proved`, `StreamEquiv.Proved`, built by `make
   equiv-build`) import them all. `Equiv.reparent` was in both
   `Equiv/TaBuf.lean` and `Equiv/Open2.lean` (now `reparentMem`). Build
-  the aggregators before the last commit of a round.
+  the aggregators before the last commit of a round. A merge can bring
+  such a pair with no textual conflict: the open2 round's `Open2` and the
+  second ring round's `RingSteps` both declared `Equiv.obj_bne_null`, and
+  `Open2`, which imports `RingSteps`, did not build until it took
+  `RingSteps`' lemma. After a merge, build every library module.
 - With `CARGO_TARGET_DIR` outside the checkout, the coverage gate of
   `./gates code` runs every test and then fails to write
   `target/lcov.info`, as there is no `target/`. Make the directory
