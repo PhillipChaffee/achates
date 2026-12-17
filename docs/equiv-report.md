@@ -29,7 +29,7 @@ pointer to a function the program does not define, the contracts of a
 libmpv client's callbacks, and a third kind of contract: a C function
 outside both selections paired with a function of the port that takes
 the world. `misc/` is unchanged, at 71 of 87. `stream/` is at
-@STREAM_COUNT@ (61 of 102 before): `stream_cb.c`'s `seek`, `get_size`
+64 of 103 (61 of 102 before): `stream_cb.c`'s `seek`, `get_size`
 and `s_close` are proved. `s_close` is a new theorem: before, its call
 through the client's pointer asked the linker for `av_free`. The port is
 unchanged.
@@ -55,12 +55,13 @@ def seek [Ext.«long(*)(void*,long)»] (fuel : Nat) (s : Ptr) (newpos : I64) : M
 A theorem takes the class as it takes an external function
 (`[Ext.av_free]`, "Callees taken as parameters"). `Externals.lean`
 documents each: "Calls through a pointer of C type `T` to a function the
-selection does not define: the pointer, then the call's arguments". 18
-emitted functions of `stream/` and 10 of `misc/` have such an arm.
+selection does not define: the pointer, then the call's arguments". 17
+emitted functions of `stream/` and 6 of `misc/` have such an arm; 53
+and 18 take a class, for their own arm or a callee's.
 `achates check` has no model of these classes, so it stubs them as it
 stubs any callee it has no model of (`unsupported "the check has no
-model of .."`): what it runs is what it ran before. The check of the 18
-functions of `stream/` against the compiled C is below.
+model of .."`): what it runs is what it ran before. Its runs against
+the compiled C are below ("Checked").
 
 **A client's callbacks** (`src/equiv/callbacks.rs`;
 `equiv/Equiv/Host.lean`, "A client's callbacks"). A libmpv client adds
@@ -191,9 +192,9 @@ messages the two log.
 
 | Theorem | Tier | Heartbeats | Time |
 | --- | --- | --- | --- |
-| `stream/` `stream_cb_seek` | struct | @SEEK@ |
-| `stream/` `stream_cb_get_size` | struct | @GET_SIZE@ |
-| `stream/` `stream_cb_s_close` | struct | @S_CLOSE@ |
+| `stream/` `stream_cb_seek` | struct | 85,211 of 4,000,000 | 9.3 s |
+| `stream/` `stream_cb_get_size` | struct | 96,037 of 4,000,000 | 10.5 s |
+| `stream/` `stream_cb_s_close` | struct | 62,208 of 4,000,000 | 8.1 s |
 
 **Where each other row stops.** A "cannot" below is a fact about C or
 the port; the rest is what Achates would need, and was not built this
@@ -211,7 +212,37 @@ round.
 | The 9 dispatchers | As before: each reaches every backend's `open2` through `sinfo->open2`, and those stop as above |
 | `parse_line`, `mp_url_escape`, `mp_tags_set_bstr` | As in "Status after the open2 round"; not worked on this round |
 
-**Checked** @CHECKED@
+**Checked.**
+
+* The final searches, one Lean process at a time (`--jobs 1`): `misc/`
+  87 theorems, 83 from the cache and 4 searched again (`canonicalize`,
+  `mp_path_exists`, `mp_mkdirp`, `mp_path_isdir`, whose emitted C
+  changed), each open as before; `stream/` 103 theorems, 30 from the cache and 73
+  searched (10317 s): 64 proved, the 61 before and the three of
+  `stream_cb.c`, and no theorem proved before is open now. Two tries
+  passed the 3 GB that the round's memory watchdog allows and were
+  stopped (`ring_copy`, `stream_concat_fill_buffer`), as in the round
+  before; their entries read "lean exited with exit status: 137".
+* Every module of `Equiv/Proved/` (71) and `StreamEquiv/Proved/` (64)
+  built after the searches, one at a time. Each ends with `#print
+  axioms` under `#guard_msgs`, which fails the build unless the theorem
+  depends on exactly `propext`, `Classical.choice` and `Quot.sound`.
+* @STREAM_CHECK@
+* `achates check` of the 18 functions of `misc/` whose emitted text
+  changed (the 6 with an arm, and 12 that take a class for a callee's
+  arm), once with the base commit's Achates and once with this
+  branch's: the same line for each function and the same totals. 16 are
+  not checkable, for reasons the classes do not touch (a member that is
+  a union, a parameter that is a function pointer, inputs that stop
+  first at a callee the check has no model of); `canonicalize` and
+  `mp_match_lang` are checked, 4000 inputs compared with the compiled C,
+  no disagreement.
+* `client_cb_check.c` and `option_parse_check.rs`, each with its planted
+  bug, as above.
+* The tests of `src/emit/` and `src/equiv/`, among them the arm's
+  emission (`src/emit/tests.rs`), the classes the linker takes as
+  parameters with and without `cbs` (`callbacks.rs`), and the third
+  kind (`worldfn.rs`); `./gates code` and `./gates hygiene`.
 
 ## Status after the open2 round: 71 of 87 proved
 
