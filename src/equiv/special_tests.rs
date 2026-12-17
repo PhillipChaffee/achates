@@ -146,7 +146,13 @@ fn a_theorem_whose_c_side_reads_the_member_takes_it_and_what_the_port_panics_on(
     let (_, sp) = made(&[stream_relation()]);
     let mut st = statement();
     let c = def("C.open2", C_READS);
-    admit(&mut st, &c, &def("r.open2", R_PANICS), &[sp]).expect("admitted");
+    admit(
+        &mut st,
+        (&c, &BTreeMap::new()),
+        &def("r.open2", R_PANICS),
+        &[sp],
+    )
+    .expect("admitted");
     assert!(
         st.text.contains(
             "(h_args : N.Rel_stream_open_args m args v_args) \
@@ -169,7 +175,13 @@ fn a_theorem_whose_c_side_does_not_read_the_member_is_unchanged() {
     let mut st = statement();
     let before = st.text.clone();
     let c = def("C.open2", "    let t9 : Ptr ← Ptr.add args_v 1 16\n");
-    admit(&mut st, &c, &def("r.open2", R_PANICS), &[sp]).expect("admitted");
+    admit(
+        &mut st,
+        (&c, &BTreeMap::new()),
+        &def("r.open2", R_PANICS),
+        &[sp],
+    )
+    .expect("admitted");
     assert_eq!(st.text, before);
 }
 
@@ -177,9 +189,10 @@ fn a_theorem_whose_c_side_does_not_read_the_member_is_unchanged() {
 fn a_member_with_no_predicate_leaves_a_theorem_that_reads_it_without_a_template() {
     let (_, sp) = made(&[]);
     let mut st = statement();
+    let c = def("C.open2", C_READS);
     let why = admit(
         &mut st,
-        &def("C.open2", C_READS),
+        (&c, &BTreeMap::new()),
         &def("r.open2", R_PANICS),
         &[sp],
     )
@@ -191,11 +204,20 @@ fn a_member_with_no_predicate_leaves_a_theorem_that_reads_it_without_a_template(
 fn a_theorem_that_may_take_a_list_and_calls_through_pointers_has_no_template() {
     let (_, sp) = made(&[stream_relation()]);
     let mut st = statement();
-    st.text = st.text.replace(
-        " :\n    Equiv.Equal",
-        " [C.Ext.«long(*)(struct_stream*)»] :\n    Equiv.Equal",
-    );
     let r = def("r.open2", &R_PANICS.replace("Concat _", "Bstr _"));
-    let why = admit(&mut st, &def("C.open2", C_READS), &r, &[sp]).unwrap_err();
+    let c = def(
+        "C.open2",
+        &format!("{C_READS}    let t11 : I64 ← C.stream_get_size fuel t10\n"),
+    );
+    let mut callee = def(
+        "C.stream_get_size",
+        "    let t5 : I64 ← Ext.«long(*)(struct_stream*)».call t4 s_v\n",
+    );
+    callee.text = callee.body.clone();
+    let defs = BTreeMap::from([("C.stream_get_size".to_owned(), callee)]);
+    let why = admit(&mut st, (&c, &defs), &r, std::slice::from_ref(&sp)).unwrap_err();
     assert!(why.contains("may hold `Concat`'s structs"), "{why}");
+    let mut st = statement();
+    admit(&mut st, (&c, &BTreeMap::new()), &r, &[sp]).expect("no call through a pointer");
+    assert!(st.text.contains("h_args_not_bstr"), "{}", st.text);
 }

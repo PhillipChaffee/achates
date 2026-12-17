@@ -960,7 +960,9 @@ impl Sides {
         };
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
-        if let Err(why) = super::special::admit(&mut st, c_def, r_def, &self.specials) {
+        if let Err(why) =
+            super::special::admit(&mut st, (c_def, &self.c_defs), r_def, &self.specials)
+        {
             row.status = format!("no template yet: {why}");
             return (row, None);
         }
@@ -1150,7 +1152,7 @@ impl Sides {
         .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
-        super::special::admit(&mut st, c_def, r_def, &self.specials)
+        super::special::admit(&mut st, (c_def, &self.c_defs), r_def, &self.specials)
             .map_err(|why| format!("no template yet: {why}"))?;
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));

@@ -17,7 +17,9 @@
 
 use std::fmt::Write as _;
 
-use super::lean::Def;
+use std::collections::BTreeMap;
+
+use super::lean::{self, Def};
 use super::shape::{Passed, Statement};
 use super::structs::{Port, Record, Relation};
 
@@ -178,7 +180,7 @@ fn made(
         apart: String::new(),
         own: None,
         text,
-        maps: std::collections::BTreeMap::new(),
+        maps: BTreeMap::new(),
         size: 0,
     };
     let lists = sp
@@ -256,7 +258,7 @@ fn variants(text: &str, en: &str) -> Option<Vec<(String, Option<String>)>> {
 /// it cannot have that.
 pub(crate) fn admit(
     st: &mut Statement,
-    c: &Def,
+    (c, c_defs): (&Def, &BTreeMap<String, Def>),
     rust: &Def,
     specials: &[SpecialArg],
 ) -> Result<(), String> {
@@ -281,7 +283,7 @@ pub(crate) fn admit(
             let field = &pred.field;
             let panics = panics_on(&rust.body, &pred.en);
             let called = pred.lists.iter().find(|v| !panics.contains(v));
-            if let Some(v) = called.filter(|_| st.text.contains(THROUGH)) {
+            if let Some(v) = called.filter(|_| through(c, c_defs)) {
                 return Err(format!(
                     "`{p}`'s member `{field}` may hold `{v}`'s structs, and the C side \
                      calls functions through pointers: the relation of that record \
@@ -320,10 +322,21 @@ pub(crate) fn admit(
     Ok(())
 }
 
-/// What the binders of a statement whose C side calls through a function
-/// pointer of a type no backend's predicate names hold
-/// (`[Stream.Ext.«long(*)(struct_stream*)»]`).
+/// What a C definition that calls through a function pointer names: the
+/// class of the pointer's type, for the functions the selection does not
+/// define (`[Ext.«long(*)(struct_stream*)»]`).
 const THROUGH: &str = "Ext.«";
+
+/// Whether `c`, or a definition of `defs` it reaches, calls through a
+/// function pointer.
+fn through(c: &Def, defs: &BTreeMap<String, Def>) -> bool {
+    c.text.contains(THROUGH)
+        || lean::named_in(defs, &c.name, &c.body)
+            .iter()
+            .flat_map(|n| lean::reach(defs, n, &[]))
+            .filter_map(|n| defs.get(&n))
+            .any(|d| d.text.contains(THROUGH))
+}
 
 /// Where the statement's binders end.
 const BINDERS_END: &str = " :\n    Equiv.Equal";
