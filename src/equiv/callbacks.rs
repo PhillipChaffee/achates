@@ -263,8 +263,8 @@ mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
     use super::*;
-    use crate::equiv::structs::Member;
     use crate::equiv::links::{Linker, Stated, apply};
+    use crate::equiv::structs::Member;
 
     const EXTERNALS: &str = "namespace S\n\n\
         /-- C function `av_free`. -/\nclass Ext.av_free where\n  call : Ptr → M Unit\n\n\

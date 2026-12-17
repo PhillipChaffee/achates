@@ -311,7 +311,7 @@ fn a_libc_contract_needs_the_ports_model_in_the_translation() {
     let d = own.defs.get("S.S_x_c.libc").expect("libc");
     let none = |_: &str| false;
     let err = linker(&own, &other)
-        .with_rust(&none)
+        .with_rust(&none, "r")
         .link(d)
         .expect_err("no model");
     assert!(
@@ -319,7 +319,7 @@ fn a_libc_contract_needs_the_ports_model_in_the_translation() {
         "{err}"
     );
     let all = |_: &str| true;
-    assert!(linker(&own, &other).with_rust(&all).link(d).is_ok());
+    assert!(linker(&own, &other).with_rust(&all, "r").link(d).is_ok());
 }
 
 #[test]

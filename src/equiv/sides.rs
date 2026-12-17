@@ -1072,7 +1072,7 @@ impl Sides {
             &stated,
         )
         .in_world(world)
-        .with_rust(&rust)
+        .with_rust(&rust, &self.project.r_root)
         .link(c_def)
     }
 

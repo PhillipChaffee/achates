@@ -41,6 +41,7 @@ mod tree_get;
 mod views;
 mod walks;
 mod world;
+mod worldfn;
 
 #[cfg(test)]
 mod pilot_tests;

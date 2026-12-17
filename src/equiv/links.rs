@@ -29,6 +29,7 @@ use anyhow::Result;
 
 use super::callbacks::{self, Callback};
 use super::lean::Def;
+use super::worldfn;
 use crate::emit::project::{POINTER_DOC, is_pointer_class};
 
 /// A selection's emitted C as theorems link it.
@@ -628,6 +629,14 @@ enum Leaf {
         root: String,
         callee: String,
     },
+    /// A function the port makes as one of its own that takes the world
+    /// (an index into [`worldfn::WORLD_FNS`]).
+    WorldFn {
+        class: String,
+        binder: String,
+        root: String,
+        idx: usize,
+    },
     /// The class of calls through a pointer of the C type `key`.
     Pointer { class: String, key: String },
     /// A callee only the arms of a call through a pointer for functions of
@@ -692,6 +701,9 @@ pub(crate) struct Linker<'a> {
     /// a libc function's contract is offered only where the port's model
     /// of it is in the translation. None: every model is.
     rust: Option<&'a dyn Fn(&str) -> bool>,
+    /// The port's root namespace, where its functions that take the world
+    /// are: none where the theorem offers no such contract.
+    port: Option<String>,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -711,6 +723,7 @@ impl<'a> Linker<'a> {
             stated,
             world: None,
             rust: None,
+            port: None,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -722,9 +735,11 @@ impl<'a> Linker<'a> {
         self
     }
 
-    /// The linker whose Rust side has the definitions `rust` names.
-    pub(crate) fn with_rust(mut self, rust: &'a dyn Fn(&str) -> bool) -> Self {
+    /// The linker whose Rust side has the definitions `rust` names, under
+    /// the port's root `port`.
+    pub(crate) fn with_rust(mut self, rust: &'a dyn Fn(&str) -> bool, port: &str) -> Self {
         self.rust = Some(rust);
+        self.port = Some(port.to_owned());
         self
     }
 
@@ -809,6 +824,14 @@ impl<'a> Linker<'a> {
                 binder: binder.to_owned(),
                 root: lib.root.clone(),
                 libc,
+            }));
+        }
+        if let Some(idx) = self.world_fn(c_name) {
+            return Ok(leaf(Leaf::WorldFn {
+                class,
+                binder: binder.to_owned(),
+                root: lib.root.clone(),
+                idx,
             }));
         }
         // The world's contract comes before an emitted definition: the
@@ -962,6 +985,18 @@ impl<'a> Linker<'a> {
 
     /// The hypothesis name of the contract of `binder` of the library
     /// `root`.
+    /// The entry of [`worldfn::WORLD_FNS`] for the C callee `c`, where the
+    /// Rust side takes the world and the port's translation has the
+    /// entry's function.
+    fn world_fn(&self, c: &str) -> Option<usize> {
+        let idx = worldfn::find(c)?;
+        let (w, port) = (worldfn::WORLD_FNS.get(idx)?, self.port.as_deref()?);
+        let has = self
+            .rust
+            .is_none_or(|has| has(&worldfn::rust_name(w, port)));
+        (self.world.is_some() && has).then_some(idx)
+    }
+
     fn name(&self, binder: &str, root: &str) -> String {
         let ident = binder
             .trim_start_matches("Ext.")
@@ -1013,6 +1048,17 @@ impl<'a> Linker<'a> {
                 if let Some(hc) = HOST.get(*host) {
                     let h = self.name(binder, root);
                     assume_host(hc, class, root, &h, self.world.as_ref(), out);
+                }
+            }
+            Leaf::WorldFn {
+                class,
+                binder,
+                root,
+                idx,
+            } => {
+                if let (Some(w), Some(port)) = (worldfn::WORLD_FNS.get(*idx), &self.port) {
+                    let h = self.name(binder, root);
+                    worldfn::assume(w, class, root, port, &h, out);
                 }
             }
             Leaf::Pointer { class, key } => {
