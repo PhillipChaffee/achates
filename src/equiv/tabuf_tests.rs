@@ -53,19 +53,22 @@ fn a_bstr_appended_to_under_a_parent() {
         st.text
             .contains("(h_s_append : Equiv.TaApart s q_s append)")
     );
-    assert!(st.text.contains("(h_s_small : Equiv.TaSmall m q_s)"));
+    assert!(st.text.contains(
+        "(h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val)"
+    ));
     assert!(
         st.text
             .contains("(h_append_small : s_append.length < Equiv.allocBound)")
     );
+    // The result gives a next call its hypotheses: the bound, and a
+    // buffer the caller's frame of two calls can follow.
+    assert!(st.text.contains(
+        "(fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ \
+         Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q')"
+    ));
     assert!(
         st.text.contains(
-            "(fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val)"
-        )
-    );
-    assert!(
-        st.text.contains(
-            "(h_s_room : ∀ y, (R.bstr_xappend v_s s_append) = .ok y → Equiv.TaRoom y.val)"
+            "(h_s_room : ∃ y, (R.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val)"
         )
     );
     assert!(st.text.contains("(R.bstr_xappend v_s s_append) := by"));
@@ -81,6 +84,10 @@ fn a_bstr_appended_to_under_a_parent() {
             ("append".to_owned(), Passed::Bstr),
         ]
     );
+}
+
+#[test]
+fn a_bstr_appended_to_without_a_parent() {
     // Without a parent, and with a C string: the buffer still bounds.
     let c = def(
         "C.f",
@@ -99,8 +106,23 @@ fn a_bstr_appended_to_under_a_parent() {
     let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
     assert!(st.alloc());
     assert!(st.text.contains("(h_b_str : Equiv.TaApartPtr b q_b str)"));
-    assert!(st.text.contains("(h_b_small : Equiv.TaSmall m q_b)"));
+    assert!(
+        st.text
+            .contains("(h_b_fits : Equiv.TaFits m q_b v_b.val.length)")
+    );
     assert!(st.text.contains("Equiv.TaGrown m m' b q_b ∧"));
+    // Where the C side reads the static objects, the `struct bstr` is
+    // not one of them.
+    assert!(!st.text.contains("NotStatic"));
+    let st = statement("t", &c, &p, &r, Some("S.init"), false, &StructArgs::new()).unwrap();
+    assert!(
+        st.text
+            .contains("(h_b_heap : Equiv.NotStatic S.init b) :\n")
+    );
+}
+
+#[test]
+fn a_bstr_appended_to_after_a_result() {
     // With a result before it, the vector is the second part.
     let c = def("C.g", &[("fuel", "Nat"), ("b", "Ptr")], "M I32");
     let r = def(
@@ -115,9 +137,12 @@ fn a_bstr_appended_to_under_a_parent() {
     let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
     assert!(
         st.text
-            .contains("(h_b_room : ∀ y, (R.g v_b) = .ok y → Equiv.TaRoom y.2.val)")
+            .contains("(h_b_room : ∃ y, (R.g v_b) = .ok y ∧ Equiv.TaRoom y.2.val)")
     );
-    assert!(st.text.contains("∃ q', Equiv.TaBstr m' b q' y.2.val"));
+    assert!(st.text.contains(
+        "∃ q', Equiv.TaBstr m' b q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ \
+         Equiv.TaFresh m q_b q'"
+    ));
 }
 
 #[test]

@@ -19,7 +19,7 @@ use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
     Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops,
-    sha256, views, walks,
+    sha256, taloop, views, walks,
 };
 
 mod chains;
@@ -725,6 +725,13 @@ impl Sides {
         // The functions it calls stay folded and their theorems are steps.
         let summaries = self.summaries(c_def);
         if reach.reads_statics {
+            let why = match self.grow_loop(c_def, rust, passed, &summaries) {
+                Ok(s) => {
+                    reach.c_loop = CLoop::Template;
+                    return Some(s);
+                }
+                Err(grows) => format!("{why}; growing a talloc buffer by calls: {grows}"),
+            };
             return self.statics_loop(c_def, rust, passed, &summaries, &why, reach);
         }
         if let Ok(s) = calls::chain(c_def, passed, &summaries, &self.c_defs) {
@@ -753,6 +760,33 @@ impl Sides {
                 None
             }
         }
+    }
+
+    /// The script of a loop that grows a talloc buffer by calls
+    /// ([`taloop::script`]): it imports the tactics' module and keeps the
+    /// static objects the C side names folded, for the callees' steps.
+    fn grow_loop(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        passed: &[(String, shape::Passed)],
+        summaries: &[calls::Summary],
+    ) -> Result<Scripted, String> {
+        let init = self.project.statics_init();
+        let statics = self.statics(c_def);
+        let script = taloop::script(
+            c_def,
+            rust,
+            passed,
+            summaries,
+            (&init, &statics),
+            &self.c_defs,
+            &self.r_defs,
+        )?;
+        let mut s = Scripted::of(script, summaries);
+        s.folded.extend(statics);
+        s.imports.insert(taloop::MODULE.0.to_owned());
+        Ok(s)
     }
 
     /// What a theorem with struct arguments needs: their `relations`, and

@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 70 of 84 generated theorems proved, three of them at the
+State: `misc/` 71 of 84 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -23,19 +23,22 @@ argument, with `bstr_split_tok`, which stores into two `bstr`s through
 pointers ("Status after the splits round"), `node_map_get` and
 `node_map_bget`, lookups in a tree's keyed list that give a node or
 NULL against the port's `Option` ("Status after the results that are
-NULL or related round"), and `mp_get_ext`, which takes `split_ext`'s
-theorem as a step at NULL ("Status after the callers round"). Each
-open one has its blocker in the report: in the tables "Open, and why"
-of "Status now", "Status after the callers round", "Status after the
-results that are NULL or related round", "Status after the read and
-seek round", "Status after the splits round",
+NULL or related round"), `mp_get_ext`, which takes `split_ext`'s
+theorem as a step at NULL ("Status after the callers round"), and
+`add_indent`, a loop that grows a talloc buffer with `bstr_xappend`'s
+theorem as the step of each pass ("Status after the growth round").
+Each open one has its blocker in the report: in the tables "Open, and
+why" of "Status now", "Status after the growth round", "Status after
+the callers round", "Status after the results that are NULL or related
+round", "Status after the read and seek round", "Status after the
+splits round",
 "Status after the appends round", "Status after the loops round",
 "Status after the C strings round", "Status after the views round",
 "Status after the tables round", "Status after the trees round",
 "Status after the pointers round" and "Status after the chain round",
 for the 7 the bstr-pointer round added,
-in the text of the last, and for the 3 left with a talloc buffer that
-grows, in "Status after the appends round" and "Allocation and growth".
+in the text of the last, and for the 2 left with a talloc buffer that
+grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
 `equiv/stream/`) 39 of 72, among them `bstr_getline`, which takes
@@ -441,6 +444,40 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   { «end» := 0#usize }`) is a step of its own, and `ev_call` needs the
   call to be the port's next step: `ev_run`'s rule in
   `Equiv/NullView.lean` takes it first (`index_to_zero`).
+- `eff_run`, which runs the static initialiser, passed 3 GB in a
+  caller's whole context (`ta_apart` in `add_indent`'s script) and
+  takes seconds alone. Clear the context first (`clear * - h0`), as
+  `ta_apart` and `ta_strings` do.
+- `sym_step_loop` steps into a C loop and unrolls it under the fuel.
+  A script that runs the C side up to its loop stops there: `ta_run`
+  steps only where `at_loop` fails.
+- `rename_i` in a tactic's syntax quotation also names the caller's
+  hypotheses that are not accessible. `Equiv.nameSplit` renames by the
+  hypothesis itself.
+- `split at h` gives the `if`'s equation back last, without the name
+  `h`, and the test with a name of its own making (macro scopes).
+  `Equiv.nameSplit` names them `h` and `hsplit`, as `split_contra`
+  needs.
+- The goals `refine'` makes for `?x` holes are synthetic opaque: a
+  tactic run on them through `case x => ..` must run under
+  `withAssignableSyntheticOpaque`, as `known_call_step` does.
+- `evalTactic` of a tactic that fails can recover: it logs the error
+  and closes the goal with `sorry`, so `try`, `first` and a `catch` see
+  no failure. Run such a tactic under `withoutRecover`, and a `have ..
+  := by` under `Term.withoutErrToSorry` too.
+- A named hole (`?hy`) in a quotation takes the goal of that name if
+  one is left from an earlier step. Give each hole a fresh name
+  (`mkFreshUserName`).
+- Lean holds what a tactic prints while it runs (`IO.eprintln`,
+  `dbg_trace`) and prints it later, so it is lost when the watchdog
+  stops the process. To find where a try passes 3 GB, append marks to
+  a file (`IO.FS.Handle.mk path .append`, then `flush`).
+- `exact Equiv.pass_yield s ⟨..⟩` cannot infer the next state from the
+  anonymous constructor. `refine Equiv.pass_yield_of s hloop ?_ ?_`
+  names it and the port's equation.
+- `rw [← hloop]`, to put the port's call back on the Rust side, also
+  rewrites it inside the invariant. `Equiv.agree_rust_eq` and
+  `Equiv.pass_rust_eq` change the Rust side alone.
 - A heartbeat counts allocations, not memory: `ring_copy` passes 3 GB
   inside one `bv_close` that `hb_guard` gives 150,000 heartbeats. Only
   the watchdog bounds the memory.
@@ -452,11 +489,6 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the split's condition false alone (`stream_drop_buffers`'s check for
   a failed allocation). `revert_last` puts the condition back in the
   goal for `simp` on it alone.
-- Lean holds a command's `IO.eprintln` output until the command ends, so
-  a try that the watchdog stops shows none of it. To see where a long
-  try spends its heartbeats, copy the theorem into a scratch file with
-  the tier's script inline and a line after each step, appended to a
-  file as it runs (`IO.FS.Handle` in append mode).
 - `achates equiv` without `--prove` writes `open/Open.lean` with each
   theorem's first-tier script (`equiv_tier0 [..]`), not the struct
   tier's. A script that takes a theorem's unfold list from the first
@@ -486,12 +518,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   a measured view, the port's casts of an `int` position, and two
   `bstr`s stored through pointers (report, "Status after the splits
   round"). The callers round (report, "Status after the callers
-  round") made a callee that reads the static objects a step (`StaticsReady.frame`), gave a
-  callee's 2^31 bound to its caller (`src/equiv/carry.rs`), stated a
-  callee given NULL for the `bstr` it may write (`blocks::at_null`,
-  `Equiv/NullView.lean`) and where a callee's views lie (`SameBlock`,
-  `SlotView`: `src/equiv/blocks.rs`, `Equiv/SlotView.lean`), and took a
-  `misc/` callee's theorem into `stream/` (`src/equiv/sides/linked.rs`).
+  round") made a callee that reads the static objects a step
+  (`StaticsReady.frame`), gave a callee's 2^31 bound to its caller
+  (`src/equiv/carry.rs`), stated a callee given NULL for the `bstr` it
+  may write (`blocks::at_null`, `Equiv/NullView.lean`) and where a
+  callee's views lie (`SameBlock`, `SlotView`: `src/equiv/blocks.rs`,
+  `Equiv/SlotView.lean`), and took a `misc/` callee's theorem into
+  `stream/` (`src/equiv/sides/linked.rs`).
   `mp_get_ext` and `stream/`'s `bstr_getline` are proved. Next, in the
   order it pays:
   - A call step at a local of the caller, for both below:
@@ -643,16 +676,20 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `macro_rules` of `alloc_step` and `alloc_leaf`.
     `docs/research/tabuf-check/xappend_check.c` runs mpv's code against
     what the statement claims, a buffer that moves among the cases.
-    `add_indent`, `write_json_str` and `mp_append_utf8_bstr` have
-    theorems: the first two loop with it as the step, and the third
-    loops in `PUT_UTF8` before it (`TaRoom` bounds what a loop appends).
-    They need its theorem as a step of the allocation tier's loop rule
-    first, and that theorem cannot chain yet: it assumes `TaSmall` (an
-    allocation under 2^20 bytes), and its result says nothing of the new
-    allocation's size, so the next call has no `TaSmall`. Replace it with
-    a bound the growth keeps, the allocation at most `max(2^20, 2 * len)`
-    bytes, in the hypothesis and in the result (report, the same
-    section). `mp_append_escaped_string` returns a `bool`
+    Its theorem chains: it assumes and gives back `TaFits`, an
+    allocation of at most `max(2^20, 2 * len + 1)` bytes, which
+    `docs/research/tabuf-check/bound_check.c` checks on mpv's code (the
+    `2 * len` the appends round proposed is one byte short). `add_indent`
+    is proved with it as the step of each pass, by the loop template of
+    `src/equiv/taloop.rs` and the chain and tactics of
+    `Equiv/TaLoop.lean` (report, "Status after the growth round").
+    `write_json_str` and
+    `mp_append_utf8_bstr` have theorems, open: the first scans inside
+    its loop and calls `bstr_xappend_asprintf`, which has no theorem;
+    the second loops in `PUT_UTF8` into a local array and takes a
+    contract (`av_log2`), then appends a view of that local, which needs
+    `TaApart` for a block of the caller's frame (`taApart_static` takes
+    a string literal's). `mp_append_escaped_string` returns a `bool`
     against the port's `Option<&[u8]>`. `mp_parse_escape`, which it
     calls, returns a `bool` and moves `*code`, where the port returns
     the two as a pair. A call that reaches `stream_resize_buffer` has a

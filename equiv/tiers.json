@@ -2,19 +2,18 @@
   "about": "Written by `achates equiv --prove`: per theorem, the outcome of its last search and the key it holds for. See docs/equiv-report.md, \"The cache\".",
   "theorems": {
     "add_indent": {
-      "key": "ef6e986a9f9582ef8c7253d52ebee56ae90fc608f5f11b7a7198106eb03f20f9",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`; over tables: a loop over static tables takes only `bstr` arguments",
+      "key": "b7850d46798381888c708492ad0cb73d034c81f2b90fef1883f9bfc8e469da9c",
+      "proved": 5,
       "tries": [
         {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 77,
-          "seconds": 3.1,
-          "result": "script step failed: `simp` made no progress",
-          "first_error": "`simp` made no progress\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2215375,
+          "seconds": 196.7,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.add_indent' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr0": {
       "key": "e83ae6c9276611895376f8f2c4e8c80e773ff23b13145fc9b0cff345c9313576",
@@ -398,14 +397,14 @@
       ]
     },
     "bstr_xappend": {
-      "key": "52e2b613fa1e914b5fecfda969303f64f71c1da74ff09faf2545a714d60b617b",
+      "key": "d7374c4b56236f714272303a0717c16f73ae6acc4de13d886117fd4b4b5b60d6",
       "proved": 10,
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 1775030,
-          "seconds": 136.2,
+          "heartbeats": 1894137,
+          "seconds": 300.4,
           "result": "proved"
         }
       ],
@@ -680,15 +679,15 @@
       "axioms": "'Equiv.Gen.json_skip_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_utf8_bstr": {
-      "key": "1427f1417e88730e9dd21067be9e6f3519eeed1584d1f2b03cdbe564c45467ff",
+      "key": "b3611c1b861f37943d9c8aa6ee5c1f9c112725b31c9365572f14c74039b8025f",
       "proved": null,
       "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 85,
-          "seconds": 2.3,
+          "heartbeats": 112,
+          "seconds": 2.1,
           "result": "script step failed: `simp` made no progress",
           "first_error": "`simp` made no progress\n"
         }
@@ -1177,15 +1176,15 @@
       "axioms": "'Equiv.Gen.ucdToCharacterWidth' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "write_json_str": {
-      "key": "f69a204ab73391d042790c9368bcdf0c978569124e3dbd180f7071d0fde273d1",
+      "key": "f288c6bd6a5718985b86c7def70a9eefb726548e8ac07026e61fd6ec9336f30b",
       "proved": null,
       "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 1536872,
-          "seconds": 105.1,
+          "heartbeats": 1547660,
+          "seconds": 97.7,
           "result": "script step failed: `simp` made no progress",
           "first_error": "`simp` made no progress\n"
         }

@@ -776,9 +776,10 @@
       "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_s`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_s` first; its `len` is their number",
       "`append` (`struct bstr`) is a view of `s_append`: its start is an object pointer to live memory holding those bytes",
       "the bytes of `s` and of `append` are apart, as Rust's borrow rules make them",
-      "the allocation at `q_s` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the allocation at `q_s` holds at most 1 MiB or twice the length of `v_s` and one byte, whichever is more, and `v_s` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
       "`s_append` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "the vector the port gives back for `s` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+      "the port's call returns, and the vector it gives back for `s` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`s` points to a local or an allocation, not to a variable at file scope or a string literal"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -795,12 +796,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1775030,
-        "seconds": 136.2,
+        "heartbeats": 1894137,
+        "seconds": 300.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -2367,9 +2368,10 @@
       "`b` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_b`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_b` first; its `len` is their number",
       "`str` (`ptr<unsigned char:u8>`) points to live memory holding the bytes of `s_str` and then a NUL",
       "the bytes of `b` and of `str` are apart, as Rust's borrow rules make them",
-      "the allocation at `q_b` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the allocation at `q_b` holds at most 1 MiB or twice the length of `v_b` and one byte, whichever is more, and `v_b` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
       "`s_str` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "the vector the port gives back for `b` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+      "the port's call returns, and the vector it gives back for `b` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`b` points to a local or an allocation, not to a variable at file scope or a string literal"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -2388,12 +2390,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1536872,
-        "seconds": 105.1,
+        "heartbeats": 1547660,
+        "seconds": 97.7,
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "add_indent",
@@ -2404,8 +2406,9 @@
     "preconditions": [
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`b` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_b`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_b` first; its `len` is their number",
-      "the allocation at `q_b` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "the vector the port gives back for `b` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+      "the allocation at `q_b` holds at most 1 MiB or twice the length of `v_b` and one byte, whichever is more, and `v_b` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `b` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`b` points to a local or an allocation, not to a variable at file scope or a string literal"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -2415,19 +2418,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: the C side also reads static objects; below a search's result: a scan below a search's result takes one `bstr`; over tables: a loop over static tables takes only `bstr` arguments",
-    "first_error": "`simp` made no progress\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 77,
-        "seconds": 3.1,
-        "result": "script step failed: `simp` made no progress"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2215375,
+        "seconds": 196.7,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_append",
@@ -3348,7 +3351,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_get_ext",
@@ -3380,7 +3383,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_is_absolute",
@@ -3619,7 +3622,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_mkdirp",
@@ -4297,8 +4300,9 @@
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
       "`buf` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_buf`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_buf` first; its `len` is their number",
-      "the allocation at `q_buf` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "the vector the port gives back for `buf` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+      "the allocation at `q_buf` holds at most 1 MiB or twice the length of `v_buf` and one byte, whichever is more, and `v_buf` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `buf` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`buf` points to a local or an allocation, not to a variable at file scope or a string literal"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4317,12 +4321,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 85,
-        "seconds": 2.3,
+        "heartbeats": 112,
+        "seconds": 2.1,
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_parse_escape",
