@@ -752,5 +752,26 @@ theorem fill_init :
   simp only [fillMem, fillBytes_nil]
   exact unchanged_refl _
 
+
+/-- The 16 bytes of `(bstr){(b, o), x}` written over `d`: its start and its
+length. -/
+theorem fill_lit {d : Array MByte} (hd : d.size = 16) (b : Nat) (o : Int) (x : U64) :
+    (write (write d 0 (CVal.encode (Ptr.obj b o))) 8 (CVal.encode x)).size = 16 ∧
+      Agg.get Ptr ⟨write (write d 0 (CVal.encode (Ptr.obj b o))) 8 (CVal.encode x)⟩ 0 =
+        .ok (.obj b o) ∧
+      Agg.get U64 ⟨write (write d 0 (CVal.encode (Ptr.obj b o))) 8 (CVal.encode x)⟩ 8 = .ok x := by
+  refine ⟨by rw [Loop.size_write, Loop.size_write, hd], get_ptr_lit hd b o x, ?_⟩
+  show CVal.decode (Array.extract _ 8 (8 + 8)) = _
+  rw [Equiv.extract_write_same _ _ _ 8 (CStr.size_encode_uint _) (by rw [Loop.size_write]; omega),
+    CStr.decode_encode_u64]
+
+/-- C's `(size_t)len` of the count. -/
+theorem fill_toU_ofNat (k : Nat) (h : k < 2 ^ 31) :
+    SInt.toU 64 (SInt.ofInt 32 (k : Int)) = UInt.ofNat 64 k := by
+  show UInt.ofInt 64 (SInt.toInt (SInt.ofInt 32 (k : Int))) = _
+  rw [fill_toInt_ofNat k h]
+  show (⟨BitVec.ofInt 64 (k : Int)⟩ : U64) = ⟨BitVec.ofNat 64 k⟩
+  rw [BitVec.ofInt_natCast]
+
 end
 end Equiv
