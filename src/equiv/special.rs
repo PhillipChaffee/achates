@@ -12,8 +12,8 @@
 //! what the C member points to for each variant. Where the port's own body
 //! panics on a variant (`| backend.SpecialArg.Concat _ => fail panic`), the
 //! theorem also takes that the field is not that variant: mpv passes each
-//! value only to the backend that `sinfo` names
-//! (`docs/research/special-check/`).
+//! value only to the backend that `sinfo` names, which
+//! `docs/research/special-check/special_check.py` checks on mpv's sources.
 
 use std::fmt::Write as _;
 
@@ -308,7 +308,7 @@ pub(crate) fn admit(
                 st.preconditions.push(format!(
                     "`v_{p}.{field}` is not `{v}`: the port panics on it here, and mpv \
                      passes such a value only to the backend its `sinfo` names, never to \
-                     this one"
+                     this one (`{CHECK}`)"
                 ));
             }
             if !st.relations.contains(&pred.name) {
@@ -337,6 +337,10 @@ fn through(c: &Def, defs: &BTreeMap<String, Def>) -> bool {
             .filter_map(|n| defs.get(&n))
             .any(|d| d.text.contains(THROUGH))
 }
+
+/// The program that checks, on mpv's sources, that each backend sees only
+/// what it reads its member as.
+const CHECK: &str = "docs/research/special-check/special_check.py";
 
 /// Where the statement's binders end.
 const BINDERS_END: &str = " :\n    Equiv.Equal";
