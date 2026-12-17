@@ -202,13 +202,22 @@ theorem ringAt_push_new {M : Mem} {b0 : Nat} {s : List Aeneas.Std.U8} {k : Nat} 
       have := hq q hqi
       omega
 
+/-- The first `k` bytes of a region are a region. -/
+theorem region_prefix {m : Mem} {p : Ptr} {bs : List Aeneas.Std.U8}
+    (hr : Region m p bs) (k : Nat) : Region m p (bs.take k) := by
+  obtain ⟨b, o, blk, rfl, hb, hl, h0, hsz, hd⟩ := hr
+  refine ⟨b, o, blk, rfl, hb, hl, h0, by simp only [List.length_take]; omega, fun i hi => ?_⟩
+  simp only [List.length_take] at hi
+  rw [hd i (by omega)]
+  simp
+
 /-- A ring with fewer of its bytes defined, as `stream_drop_buffers`
 leaves the ring it keeps (`buf_end` 0). -/
 theorem ringAt_take {m : Mem} {b : Nat} {s : List Aeneas.Std.U8} {n n' k : Nat}
     (h : RingAt m b s n k) (hn : n' ≤ n) : RingAt m b s n' k := by
   obtain ⟨hr, hs, hl, hp, ht⟩ := h
   refine ⟨?_, hs, hl, hp, ht⟩
-  have := Loop.region_take hr n'
+  have := region_prefix hr n'
   rwa [List.take_take, Nat.min_eq_left hn] at this
 
 /-! ## The closers -/
@@ -285,15 +294,32 @@ macro "ring_new" : tactic => `(tactic| (
     omega_near
   · ring_pow2))
 
+section
+open Lean Elab Tactic Meta
+
 /-- `RingAt` of a ring the function kept, with fewer bytes defined than
-a hypothesis says (`stream_drop_buffers` sets `buf_end` to 0):
-`ring_frame` to that hypothesis, whose end is then at least the goal's
-(`ringAt_take`). -/
-macro "ring_shrink" : tactic => `(tactic| (
-  goal_is [Equiv.RingAt]
-  apply Equiv.ringAt_take
-  · ring_frame
-  · omega))
+a hypothesis of the same block says (`stream_drop_buffers` sets
+`buf_end` to 0): `ring_frame` to that hypothesis, with the goal's end
+put at most its end (`ringAt_take`). The hypothesis's end is named, as
+`apply` would leave it to be found. -/
+elab "ring_shrink" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  unless t.isAppOfArity ``Equiv.RingAt 5 do throwError "ring_shrink: not a ring"
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.RingAt 5 && ty.getArg! 1 == t.getArg! 1 do continue
+    let n := ty.getArg! 3
+    if n == t.getArg! 3 then continue
+    let s ← saveState
+    try
+      let ns ← Term.exprToSyntax n
+      evalTactic (← `(tactic| (refine Equiv.ringAt_take (n := $ns) ?_ (by omega); ring_frame)))
+      return
+    catch _ => s.restore
+  throwError "ring_shrink: no ring of the block with more bytes defined"
+
+end
 
 /-- `Rebuffered m m' ds rs` where the function wrote the regions `rs`
 and the blocks it pushed only, as `unchanged_wr` and `unchanged_frame`
@@ -309,3 +335,21 @@ macro_rules | `(tactic| struct_close) => `(tactic| ring_shrink)
 macro_rules | `(tactic| struct_close) => `(tactic| rebuffered_frame)
 macro_rules | `(tactic| struct_close) => `(tactic| rebuffered_replace)
 macro_rules | `(tactic| struct_close) => `(tactic| ring_new)
+
+/-! ## A closer on small goals -/
+
+section
+open Achates Equiv
+
+/- `ring_shrink`: the ring of a hypothesis with more bytes defined, under
+a write to another block, and with its mask written as the port's field
+(`u.bv.toNat`) where the hypothesis has `u.val`. -/
+example (m : Mem) (w : Nat) (s : List Aeneas.Std.U8) (n k : Nat) (h : RingAt m w s n k)
+    (x : Array MByte) : RingAt (wr m (w + 1) 0 x) w s 0 k := by
+  ring_shrink
+
+example (m : Mem) (w : Nat) (s : List Aeneas.Std.U8) (n : Nat) (u : Aeneas.Std.U32)
+    (h : RingAt m w s n u.val) (x : Array MByte) : RingAt (wr m (w + 1) 0 x) w s 0 u.bv.toNat := by
+  ring_shrink
+
+end

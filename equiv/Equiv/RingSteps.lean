@@ -34,9 +34,10 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
   the reads before it were made in.
 
 For these theorems the port's new ring, `vec![0; n]`, is its `n` zeros
-(`from_elem_u8`), and its `deref_mut` and `is_empty` are unfolded, so
-that the port's side of `stream_resize_buffer` comes to a value
-(`equiv_unfold`).
+(`from_elem_u8`, in `equiv_unfold`). The vector steps of the port's
+`ring_copy` (`is_empty`, `deref_mut`) are unfolded once the C side has
+come to its result (`port_vec`): unfolded by each `simp` of the loop,
+they made `simp` pass its recursion limit on `stream_drop_buffers`.
 
 These theorems also refute a split's branch by `simp` on its condition
 alone (`revert_last`), or on the facts near it (`split_refute`,
@@ -267,13 +268,6 @@ theorem replicate_length_le {α : Type} (n : Usize) (x : α) :
   unfold alloc.vec.from_elem
   rw [list_clone_self (fun _ => rfl)]
   simp
-
-/- `ring_copy` in the port takes the new ring's slice (`deref_mut`) only
-when the old ring is not empty (`is_empty`). `ite_self` is not among
-these: matching it compares the two branches of every `if` of the C
-side, and on `stream_drop_buffers` that passes `simp`'s recursion
-limit. -/
-attribute [equiv_unfold] alloc.vec.Vec.is_empty alloc.vec.Vec.deref_mut
 
 end
 
@@ -615,6 +609,22 @@ elab "unchanged_read" : tactic => withMainContext do
     catch _ => s.restore
   throwError "unchanged_read: no call's frame keeps the block read"
 
+/-- Where the C side has come to its result, the port's vector steps
+that `simp` does not take on its own (`is_empty`, `deref_mut`, as the
+port's `ring_copy` takes them). -/
+elab "port_vec" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let t := t.consumeMData
+  unless t.isAppOfArity ``Equiv.Agree 5 do throwError "port_vec: not an `Agree` goal"
+  let c := (t.getArg! 3).consumeMData
+  unless c.isAppOf ``Except.ok || c.isAppOf ``Except.error do
+    throwError "port_vec: the C side has steps left"
+  unless ((t.getArg! 4).find? fun e => e.isAppOf ``Aeneas.Std.alloc.vec.Vec.is_empty ||
+      e.isAppOf ``Aeneas.Std.alloc.vec.Vec.deref_mut).isSome do
+    throwError "port_vec: no vector step"
+  evalTactic (← `(tactic| simp only [Aeneas.Std.alloc.vec.Vec.is_empty,
+    Aeneas.Std.alloc.vec.Vec.deref_mut]))
+
 /-- Reverts the last fact, the condition a split has just added, so that
 `simp` reads it alone. -/
 elab "revert_last" : tactic => withMainContext do
@@ -647,6 +657,7 @@ macro_rules | `(tactic| struct_case) => `(tactic| ta_dbg_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_free_step)
 macro_rules | `(tactic| struct_case) => `(tactic| map_call)
 macro_rules | `(tactic| struct_case) => `(tactic| unchanged_read)
+macro_rules | `(tactic| struct_case) => `(tactic| port_vec)
 
 /-! ## Each step on a small goal
 
