@@ -27,7 +27,9 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 This round, open2, proves `stream/`'s `stream_bstr_open2`, the end of
 every `open2` that opens a stream on a `bstr`, and writes down where
 each other row of the round stops. `misc/` is unchanged, at 71 of 87.
-`stream/` is at 61 of 101 (60 before). The port is unchanged.
+`stream/` is at 61 of 102 (60 of 101 before): the theorem is new (no
+template stated it before, for want of the apartness of two structs),
+and it is proved. The port is unchanged.
 
 **A struct a call opens on a backend** (`src/equiv/opened.rs`,
 `equiv/Equiv/Open2.lean`). `stream_bstr_open2(s, args, data)` sets the
@@ -159,7 +161,7 @@ them, and their text enters only those keys,
 
 | Theorem | Tier | Heartbeats | Time |
 | --- | --- | --- | --- |
-| `stream/` `stream_bstr_open2` | struct | 687,740 of 4,000,000 | 45.5 s |
+| `stream/` `stream_bstr_open2` | struct | 687,739 of 4,000,000 | 49.9 s |
 
 **Where each other row of the round stops.** Each is a fact about the C
 side, the port, or what a statement would have to say.

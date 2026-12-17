@@ -49,7 +49,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 61 of 101, among them `stream_bstr_open2`, which opens
+`equiv/stream/`) 61 of 102, among them `stream_bstr_open2`, which opens
 a stream on a `bstr`: its frame `Opened` keeps the `priv` it allocates
 under the stream and the data's allocation it moves under `priv`, and
 its claim says the stream then runs on that backend
