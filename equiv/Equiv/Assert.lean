@@ -347,6 +347,10 @@ elab "assert_step" : tactic => withMainContext do
     clear h_af
     try simp only [Equiv.except_bind_error, Equiv.agree_assert_fail, Equiv.agree_assert_ok])))
 
+/-- The struct tier takes the step before it splits: a split of the code
+after the call would be made, and closed, once in each branch. -/
+macro_rules | `(tactic| struct_case) => `(tactic| assert_step)
+
 /-! ## Examples: the step on small goals -/
 
 namespace Equiv.AssertExample

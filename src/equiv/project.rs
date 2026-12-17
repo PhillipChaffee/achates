@@ -234,6 +234,17 @@ impl Project {
         self.out.join(self.proved_lib()).join("Structs.lean")
     }
 
+    /// The module of the bytes of the string literals the selection's
+    /// calls of `__assert_fail` pass ([`super::asserts`]).
+    pub(crate) fn strings_module(&self) -> String {
+        format!("{}.Strings", self.proved_lib())
+    }
+
+    /// The file of [`Self::strings_module`].
+    pub(crate) fn strings_file(&self) -> PathBuf {
+        self.out.join(self.proved_lib()).join("Strings.lean")
+    }
+
     /// The module of the relations between the C tagged trees and the Rust
     /// enums the theorems take ([`super::tree`]).
     pub(crate) fn trees_module(&self) -> String {
