@@ -26,12 +26,18 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
   a function whose caller drops its result, the drop's map moves inside
   the C side's binds and the port's binds are reassociated, so that
   `host_call` finds the call at the head of both sides.
-* `unchanged_read`: after a call of the outside world (`Unchanged m0 m1`,
-  from the call's contract), a read of a block `m0` had, in `m1` or in
-  `m1` with a block pushed (`ta_alloc_size`'s), is the same read in `m0`
-  (`unchanged_get`), whose facts the context has: the facts `host_call`
-  carries are those of the memory of the call, not those of the memory
-  the reads before it were made in.
+* `ta_free_step` also states that the ring is not the block of a struct
+  the function reads (`ring_ne_of_apart`, from the struct's `Own_`
+  facts), so that `simp` reads the struct's fields through the end of
+  the ring (`run_load_kill`).
+
+`unchangedRun`, a `simp` procedure in `equiv_unfold`, reads after a call
+of the outside world (`Unchanged m0 m1`, from the call's contract): a
+read of a block `m0` had, in `m1` or in `m1` with a block pushed
+(`ta_alloc_size`'s), is the same read in `m0` (`unchanged_get`), whose
+facts the context has. That `m0` had the block is a fact of the context
+(`AddOk` or `AccessOk` of a memory that `m0` is writes on). It reads the
+C side's steps and the relation's fields at the end alike.
 
 For these theorems the port's new ring, `vec![0; n]`, is its `n` zeros
 (`from_elem_u8`, in `equiv_unfold`). The vector steps of the port's
@@ -214,9 +220,16 @@ theorem unchanged_push_get {m0 m1 : Mem} (hu : Unchanged m0 m1) {b : Nat}
   rw [push_get_lt m1 x (Nat.lt_of_lt_of_le hb hu.1)]
   exact unchanged_get hu hb
 
+
+/-- A call that leaves the memory `Unchanged` keeps its blocks' number. -/
 theorem unchanged_size {m0 m1 : Mem} (hu : Unchanged m0 m1) :
     m0.blocks.size ≤ m1.blocks.size :=
   hu.1
+
+/-- A ring's length: one more than its mask. -/
+theorem ringAt_length {m : Mem} {b : Nat} {s : List Aeneas.Std.U8} {n k : Nat}
+    (h : RingAt m b s n k) : s.length = k + 1 :=
+  h.2.2.1
 
 /-! ## The ring and the struct's block -/
 
@@ -262,7 +275,7 @@ theorem replicate_length_le {α : Type} (n : Usize) (x : α) :
 
 /-- `vec![x; n]` of a byte, as the port makes a new ring: `n` copies of
 `x`. The bound is a lemma's, so that the goals stay small. -/
-@[equiv_unfold] theorem from_elem_u8 (x : U8) (n : Usize) :
+@[equiv_unfold] theorem from_elem_u8 (x : Aeneas.Std.U8) (n : Usize) :
     alloc.vec.from_elem core.clone.CloneU8 x n =
       .ok (alloc.vec.Vec.from (List.replicate n.val x) (replicate_length_le n x)) := by
   unfold alloc.vec.from_elem
@@ -275,17 +288,38 @@ end Equiv
 
 /-! ## The steps -/
 
+section
+open Lean Elab Tactic Meta
+
+/-- `m0.blocks.size ≤ m1.blocks.size` for each call of the outside world
+the context has (`Unchanged m0 m1`), with the writes in `m0` stepped over
+(`wr_size`). -/
+elab "unchanged_sizes" : tactic => withMainContext do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.Unchanged 2 do continue
+    let hs ← Term.exprToSyntax d.toExpr
+    evalTactic (← `(tactic| (
+      have hsz := Equiv.unchanged_size $hs
+      try simp only [Equiv.wr_size] at hsz)))
+
+end
+
 /-- The block `ta_alloc_size` pushed under the struct's block
 (`parentOf`), in the frame of the struct's ring: its parent is a block
-of the memory before the push, and not the ring's (`ring_ne_of_apart`). -/
+of the memory before the push (arithmetic, with what each call of the
+outside world kept, `unchanged_sizes`), and not the ring's
+(`ring_ne_of_apart`). No `·`: it runs inside a step's proof of a fact,
+where a `·` that fails would log its error and admit its goal. -/
 macro "ring_push_parent" : tactic => `(tactic| (
   intro _ _ q hq
   simp only [Equiv.parentOf, Option.some.injEq] at hq
   subst hq
   refine ⟨?_, ?_⟩
-  · first | omega_near | (mem_facts; omega_near) | (mem_facts; omega)
-  · exact Equiv.ring_ne_of_apart (by assumption) (by assumption) (by assumption) (by decide)
-      (by decide)))
+  focus ((first | omega_near | (mem_facts; omega_near) | (unchanged_sizes; mem_facts; omega)); done)
+  exact Equiv.ring_ne_of_apart (by assumption) (by assumption) (by assumption) (by decide)
+    (by decide)))
 
 /-- `ring_frame`, and through a block `ta_alloc_size` pushed under the
 struct (`ring_push_parent`), as `ta_free` of the old ring needs it after
@@ -502,8 +536,47 @@ elab "ta_dbg_step" : tactic => withMainContext do
     rw [Equiv.run_ta_dbg_set_loc (m := $m) (p := $p)
       (Or.inr ⟨_, _, rfl, Array.getElem?_push_size, rfl, rfl⟩) $loc]))
 
+/-- `ty` proved by `tac`, its errors thrown rather than logged
+(`withoutRecover`): a `·` in `tac` whose goal fails fails, where in a
+nested `by` it would log the error and admit the goal. -/
+def proveStrict (ty : Expr) (tac : Syntax) : TacticM Expr := do
+  let mv ← mkFreshExprMVar ty
+  let gs ← Tactic.run mv.mvarId! (withoutRecover (evalTactic tac))
+  unless gs.isEmpty do throwError "proveStrict: goals left"
+  instantiateMVars mv
+
+/-- The main goal with the fact `pf` as a hypothesis. -/
+def addFact (pf : Expr) : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let (_, g) ← (← g.assert `hfact (← inferType pf) pf).intro1P
+  replaceMainGoal [g]
+
+/-- `w ≠ b` for each block `b` other than the ring's (`hr : RingAt m w ..`)
+that a fact of the context in `m` reads (`AddOk m b off 1 o`), where the
+struct's `Own_` facts put the ring apart from it (`ring_ne_of_apart`). -/
+def ringApart (w hr : Expr) : TacticM Unit := withMainContext do
+  let m := (← instantiateMVars (← inferType hr)).getArg! 0
+  let mut seen : Array Expr := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.AddOk 5 && ty.getArg! 0 == m do continue
+    let b := ty.getArg! 1
+    if b == w || seen.contains b then continue
+    let s ← saveState
+    try
+      let hrs ← Term.exprToSyntax hr
+      let hos ← Term.exprToSyntax d.toExpr
+      addFact (← proveStrict (← mkAppM ``Ne #[w, b]) (← `(tactic| (
+        own_facts
+        exact (Equiv.ring_ne_of_apart $hrs (by assumption) $hos (by decide) (by decide)).symm))))
+      seen := seen.push b
+    catch _ => s.restore
+
 /-- `ta_free` at the goal's C side, of a ring the context has (`RingAt`
-of a memory before), carried to the memory of the call (`ring_frame`). -/
+of a memory before), carried to the memory of the call
+(`ring_frame_free`); then that the ring is not the block of a struct the
+context reads (`ringApart`). -/
 elab "ta_free_step" : tactic => withMainContext do
   let t ← instantiateMVars (← getMainTarget)
   let some (args, mem) := callAt? t ``Achates.Talloc.ta_free 1
@@ -518,100 +591,90 @@ elab "ta_free_step" : tactic => withMainContext do
     let s ← saveState
     try
       let ring ← mkAppM ``Equiv.RingAt #[mem, b, ty.getArg! 2, ty.getArg! 3, ty.getArg! 4]
-      let rs ← Term.exprToSyntax ring
-      evalTactic (← `(tactic| (
-        have hring : $rs := by (ring_frame_free; done)
-        rw [Equiv.run_ta_free_ring hring])))
+      let hring ← Term.exprToSyntax
+        (← proveStrict ring (← `(tactic| (ring_frame_free; done))))
+      evalTactic (← `(tactic| rw [Equiv.run_ta_free_ring $hring]))
+      ringApart b d.toExpr
       return
     catch _ => s.restore
   throwError "ta_free_step: no ring at the block freed"
 
-/-- The C side's first step where it is a run at a known memory
-(`StateT.run act M`), through the binds and maps before it and a
-`withMem` around it: `act` and `M`. -/
-def cRun? (t : Expr) : Option (Expr × Expr) := Id.run do
-  let t := t.consumeMData
-  unless t.isAppOfArity ``Equiv.Agree 5 do return none
-  let mut c := (t.getArg! 3).consumeMData
-  while c.isAppOfArity ``Bind.bind 6 || c.isAppOfArity ``Functor.map 6 ||
-      c.isAppOfArity ``Equiv.withMem 3 do
-    c := (if c.isAppOfArity ``Bind.bind 6 then c.getArg! 4
-      else if c.isAppOfArity ``Functor.map 6 then c.getArg! 5 else c.getArg! 1).consumeMData
-  if c.isAppOfArity ``StateT.run 5 && !c.hasLooseBVars then
-    return some ((c.getArg! 3).consumeMData, c.getArg! 4)
+/-- `m` under its writes (`wr`), and that `m` has as many blocks. -/
+partial def underWrites (m : Expr) : MetaM (Expr × Expr) := do
+  if m.isAppOfArity ``Equiv.wr 4 then
+    let (base, pf) ← underWrites (m.getArg! 0)
+    let step ← mkAppM ``Equiv.wr_size #[m.getArg! 0, m.getArg! 1, m.getArg! 2, m.getArg! 3]
+    return (base, ← mkEqTrans step pf)
+  else
+    return (m, ← mkEqRefl (← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[m]]))
+
+/-- `b < m.blocks.size` from a fact of the context that the block is in
+the memory `m` is writes on (`AddOk`, `AccessOk`). -/
+def blockLt? (m b : Expr) : MetaM (Option Expr) := do
+  let (base, pf) ← underWrites m
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    let lem := if ty.isAppOfArity ``Equiv.AddOk 5 then ``Equiv.addOk_lt
+      else if ty.isAppOfArity ``Equiv.AccessOk 6 then ``Equiv.accessOk_lt else .anonymous
+    if lem.isAnonymous then continue
+    unless ty.getArg! 0 == base && ty.getArg! 1 == b do continue
+    let lt ← mkAppM lem #[d.toExpr]
+    return some (← mkAppM ``Nat.lt_of_lt_of_eq #[lt, ← mkEqSymm pf])
   return none
 
-/-- A read the C side makes after a call of the outside world
-(`Unchanged m0 m1`), in `m1` or in `m1` with a block pushed, of a block
-`m0` had: the same read in `m0` (`run_load_local`, `run_add_local`,
-`run_loadBits_local`, by `unchanged_get`), whose facts the context has.
-That `m0` had the block is arithmetic on the facts (`mem_facts`). The
-first time, it also states that the call kept every block
-(`unchanged_size`), so that the memory lemmas that step over a push or a
-write can tell a block of `m0` from the one pushed. -/
-elab "unchanged_read" : tactic => withMainContext do
-  let t ← instantiateMVars (← getMainTarget)
-  let some (act, M) := cRun? t | throwError "unchanged_read: no step at a known memory"
+/-- The memory `M` is `m1`, or `m1` with a block pushed: the block's
+lookup in `M` as in `m0` (`unchanged_get`, `unchanged_push_get`). -/
+def unchangedBlock? (hu m1 M hb : Expr) : MetaM (Option Expr) := do
+  if M == m1 then return some (← mkAppM ``Equiv.unchanged_get #[hu, hb])
+  if M.isAppOfArity ``Achates.Mem.mk 4 then
+    let bs := M.getArg! 0
+    if bs.isAppOfArity ``Array.push 3 && bs.getArg! 1 == (← mkAppM ``Achates.Mem.blocks #[m1]) &&
+        M.getArg! 1 == (← mkAppM ``Achates.Mem.vaArgs #[m1]) then
+      return some (← mkAppM ``Equiv.unchanged_push_get #[hu, hb, bs.getArg! 2])
+  return none
+
+/-- A read (`Mem.load`, `Ptr.add`, `Mem.loadBits` of an object) after a
+call of the outside world (`Unchanged m0 m1`), in `m1` or in `m1` with a
+block pushed, of a block `m0` had: the same read in `m0`
+(`run_load_local` and the like). -/
+simproc_decl unchangedRun (StateT.run _ _) := fun e => do
+  unless e.isAppOfArity ``StateT.run 5 do return .continue
+  let act := e.getArg! 3
+  let M := e.getArg! 4
   let fn := act.getAppFn.constName?.getD .anonymous
   let p ← if fn == ``Achates.Mem.load && act.getAppNumArgs == 3 then pure (act.getArg! 2)
     else if (fn == ``Achates.Ptr.add || fn == ``Achates.Mem.loadBits) &&
         act.getAppNumArgs == 3 then pure (act.getArg! 0)
-    else throwError "unchanged_read: not a read"
-  let p := p.consumeMData
-  unless p.isAppOfArity ``Achates.Ptr.obj 2 do throwError "unchanged_read: not an object"
+    else return .continue
+  unless p.isAppOfArity ``Achates.Ptr.obj 2 do return .continue
   let b := p.getArg! 0
   let off := p.getArg! 1
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty ← instantiateMVars d.type
     unless ty.isAppOfArity ``Equiv.Unchanged 2 do continue
-    let m0 := ty.getArg! 0
     let m1 := ty.getArg! 1
     unless (M.find? (· == m1)).isSome do continue
-    let s ← saveState
-    try
-      let hu ← Term.exprToSyntax d.toExpr
-      let bs ← Term.exprToSyntax b
-      let m0s ← Term.exprToSyntax m0
-      let Ms ← Term.exprToSyntax M
-      let offs ← Term.exprToSyntax off
-      evalTactic (← `(tactic| (
-        have hb_unch : $bs < (Achates.Mem.blocks $m0s).size := by
-          try simp only [Equiv.wr_size, Array.size_push, Array.size_modify]
-          first | omega_near | (mem_facts; omega_near) | (mem_facts; omega)
-        have hblk_unch : (Achates.Mem.blocks $Ms)[$bs]? = (Achates.Mem.blocks $m0s)[$bs]? := by
-          first
-            | exact Equiv.unchanged_get $hu hb_unch
-            | exact Equiv.unchanged_push_get $hu hb_unch _)))
-      if fn == ``Achates.Mem.load then
-        let αs ← Term.exprToSyntax (act.getArg! 0)
-        evalTactic (← `(tactic| rw [Equiv.run_load_local (α := $αs) hblk_unch $offs]))
+    let some hb ← blockLt? (ty.getArg! 0) b | continue
+    let some hblk ← unchangedBlock? d.toExpr m1 M hb | continue
+    let pf ← if fn == ``Achates.Mem.load then
+        mkAppOptM ``Equiv.run_load_local
+          #[some (act.getArg! 0), some (act.getArg! 1), none, none, none, some hblk, some off]
       else if fn == ``Achates.Ptr.add then
-        let es ← Term.exprToSyntax (act.getArg! 1)
-        let is ← Term.exprToSyntax (act.getArg! 2)
-        evalTactic (← `(tactic| rw [Equiv.run_add_local hblk_unch $offs $es $is]))
-      else
-        let ss ← Term.exprToSyntax (act.getArg! 1)
-        let ws ← Term.exprToSyntax (act.getArg! 2)
-        evalTactic (← `(tactic| rw [Equiv.run_loadBits_local hblk_unch $offs $ss $ws]))
-      evalTactic (← `(tactic| clear hblk_unch hb_unch))
-      let szTy ← mkAppM ``LE.le #[← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[m0]],
-        ← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[m1]]]
-      let known ← withMainContext do
-        for d' in ← getLCtx do
-          if ← isDefEq d'.type szTy then return true
-        return false
-      unless known do
-        evalTactic (← `(tactic| (
-          have hsz_unch := Equiv.unchanged_size $hu
-          try simp only [Equiv.wr_size] at hsz_unch)))
-      return
-    catch _ => s.restore
-  throwError "unchanged_read: no call's frame keeps the block read"
+        mkAppM ``Equiv.run_add_local #[hblk, off, act.getArg! 1, act.getArg! 2]
+      else mkAppM ``Equiv.run_loadBits_local #[hblk, off, act.getArg! 1, act.getArg! 2]
+    let some (_, _, rhs) := (← instantiateMVars (← inferType pf)).eq? | continue
+    return .visit { expr := rhs, proof? := pf }
+  return .continue
+
+attribute [equiv_unfold] unchangedRun
 
 /-- Where the C side has come to its result, the port's vector steps
 that `simp` does not take on its own (`is_empty`, `deref_mut`, as the
-port's `ring_copy` takes them). -/
+port's `ring_copy` takes them), with the length of each ring the context
+has (`ringAt_length`): a ring is not empty, so the port's branch for an
+empty one is refuted. -/
 elab "port_vec" : tactic => withMainContext do
   let t ← instantiateMVars (← getMainTarget)
   let t := t.consumeMData
@@ -622,6 +685,15 @@ elab "port_vec" : tactic => withMainContext do
   unless ((t.getArg! 4).find? fun e => e.isAppOf ``Aeneas.Std.alloc.vec.Vec.is_empty ||
       e.isAppOf ``Aeneas.Std.alloc.vec.Vec.deref_mut).isSome do
     throwError "port_vec: no vector step"
+  let mut seen : Array Expr := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.RingAt 5 do continue
+    let l := ty.getArg! 2
+    unless l.isAppOf ``Aeneas.Std.alloc.vec.Vec.val && !seen.contains l do continue
+    seen := seen.push l
+    addFact (← mkAppM ``Equiv.ringAt_length #[d.toExpr])
   evalTactic (← `(tactic| simp only [Aeneas.Std.alloc.vec.Vec.is_empty,
     Aeneas.Std.alloc.vec.Vec.deref_mut]))
 
@@ -656,7 +728,6 @@ macro_rules | `(tactic| struct_case) => `(tactic| ta_alloc_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_dbg_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_free_step)
 macro_rules | `(tactic| struct_case) => `(tactic| map_call)
-macro_rules | `(tactic| struct_case) => `(tactic| unchanged_read)
 macro_rules | `(tactic| struct_case) => `(tactic| port_vec)
 
 /-! ## Each step on a small goal
@@ -729,7 +800,7 @@ example (m m1 : Mem) (b : Nat) (o : Int) (hu : Unchanged m m1) (hb : AddOk m b o
     (h : Agree R (withMem ((Mem.load U32 (.obj b o)).run m)
       { m1 with blocks := m1.blocks.push x }) r) :
     Agree R ((Mem.load U32 (.obj b o)).run { m1 with blocks := m1.blocks.push x }) r := by
-  unchanged_read
+  simp only [Equiv.RingSteps.unchangedRun]
   exact h
 
 /-- The same in the memory after the call itself, under a `withMem`, as
@@ -738,8 +809,7 @@ example (m m1 m2 : Mem) (b : Nat) (o : Int) (hu : Unchanged m m1) (hb : AddOk m 
     (R : Ptr → Mem → Nat → Prop) (r : Aeneas.Std.Result Nat)
     (h : Agree R (withMem ((Ptr.add (.obj b o) 1 8).run m) m2) r) :
     Agree R (withMem ((Ptr.add (.obj b o) 1 8).run m1) m2) r := by
-  unchanged_read
-  simp only [withMem_withMem]
+  simp only [Equiv.RingSteps.unchangedRun, withMem_withMem]
   exact h
 
 /-- The block pushed is not one the memory had: no step. -/
@@ -749,7 +819,7 @@ example (m m1 : Mem) (o : Int) (hu : Unchanged m m1) (x : Block)
       { m1 with blocks := m1.blocks.push x }) r) :
     Agree R ((Mem.load U32 (.obj m1.blocks.size o)).run
       { m1 with blocks := m1.blocks.push x }) r := by
-  fail_if_success unchanged_read
+  fail_if_success simp only [Equiv.RingSteps.unchangedRun]
   exact h
 
 /-- The facts near the last one are kept, the others cleared. -/
