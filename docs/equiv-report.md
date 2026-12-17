@@ -22,7 +22,129 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 71 of 87 proved
+## Status now: 73 of 87 proved
+
+This round, locals, lets a theorem hand one of the C side's own locals
+to a callee, and take a second callee with a loop in one run. `misc/`
+is at 73 of 87 (71 before): `mp_strip_ext` and `mp_split_proto`
+close. The full searches of both selections run now; this section gives their counts when they end, and until then the counts of the searches of these two theorems alone (`--only`). The port is unchanged. No contract and no kind of
+hypothesis is added. The round's other targets stay open; the table
+"Open, and why" below gives where each stops and what blocks it.
+
+**`call_step` fails at once at a callee with a loop**
+(`Equiv.Loop.fuelFree`, `equiv/Equiv/LoopTactic.lean`). A theorem of a
+function with a loop holds above a fuel bound only, so the step's
+`∀ f g, c f = c g` is false, and `rfl` unfolded the loops before it
+failed: at `split_ext`, `mp_strip_ext`'s try passed 3 GB. `call_step`,
+`lit_call_step` (`Equiv/CallSteps.lean`) and `known_call_step`
+(`Equiv/TaLoop.lean`) now refuse such a callee and say why. `ev_call`
+takes it under the fuel bound. In the same change, `tier2_intro`'s
+`simp` of the slices' lengths is a `try` (`Equiv/Lemmas.lean`), in place
+of the second `tier2_intro` that `Equiv/AllocStruct.lean` added for a
+function with no slice argument.
+
+**A callee given a local the caller set to `(bstr){0}`**
+(`equiv/Equiv/LocalSlot.lean`, `blocks::at_local`). `mp_strip_ext`
+declares `bstr root = (bstr){0}`, hands `&root` to `split_ext` and then
+reads `root`. For that call, `split_ext`'s theorem is stated again: it
+assumes `NullBstrIn m p s` (the 16 bytes at `p` hold `(bstr){0}`, which
+the port has as `&s[..0]`) and gives back `SlotOrNull m' p s args`:
+either a view into the block of one of `args` that the 16 bytes hold
+(`BstrIn`, `SlotView`), or the `(bstr){0}` still there. The callee's
+proof takes the local apart (`null_in_cases`). Where the callee's
+theorem is another selection's, the statement takes that selection's
+script (`restated`). `LocalSlot`'s steps prove the local's facts at the
+call from the caller's `Mem.zero` of it, read it after the call in each
+case (`slot_or_null_facts`), and end where the caller pops it
+(`local_pop_leaf`).
+
+**A local the callee only writes** (`blocks::at_calls`). `mp_split_proto`
+hands `&r`, a local it never set, to `bstr_split_tok`, whose theorem
+assumes `BstrSlot m out_left`. Such an argument may now be the caller's
+own local, and the attempt imports `LocalSlot`. At the call, `bstr_arg`
+proves the local's block 16 bytes, live, writable and aligned in the
+memory the caller pushed (`BstrSlot.of_unchanged`); a `BstrSlot` of a
+caller's `BstrIn` framed (`BstrIn.toSlot`); a new block another block
+than a C string's (`OtherBlock.fresh_cstr`); and a block the caller may
+write another block than a read-only static object's
+(`OtherBlock.static`, with the static block's fields as `eff_run`
+leaves them, as `static_region` reads them).
+
+**A second callee with a loop in one run** (`equiv/Equiv/FuelMono.lean`).
+`ev_run` fixed the fuel bound at the first call of a function with a
+loop, and the rest of the C side ran at one fuel `fuel ≥ N`, where a
+second such call has no bound of its own. `mp_split_proto` calls
+`mp_is_url`, then `bstr_split_tok`, and both loop. `FuelMono c` says
+that the C side's run at fuel `n + 1` is its run at `n`, unless that one
+ran out of fuel. `fuel_mono` proves it of a generated C function from
+its structure: binds, loops over `Fuel.mk` and `Once.mk`, tests and
+matches, each constant unfolded once. Where another call of a function
+with a loop follows, `ev_call` binds the callee with `ev_bind_mono`:
+its theorem holds from some bound on, its run is the same at every
+larger fuel, and the goal stays `∃ n, ∀ fuel ≥ n, ..`. A test on the
+callee's `Bool` before the next call splits both sides under the bound
+(`ev_split`). The generator emits `ev_run_store` where the C side
+stores between the two calls (`mp_split_proto`'s `Mem.undefine r 16`;
+`views::stores_before_loop`).
+
+**The caller's leaf after a callee that wrote its local and its pointer**
+(`local_view_pop_leaf`). `bstr_split_tok`'s facts about the two
+`bstr`s it wrote are taken out of their conjunction (`slot_facts`, a
+`call_facts`), so that `local_slot_step` reads `r` after the call. At
+the leaf, the callee's frame `UnchangedIn` reaches the caller's memory
+past the pop without the region in `r` (`butIn_weaken`), and past the
+store after the pushes (`but_unchanged`). The views in `r` and in
+`out_url` point into `path`'s block (`SlotView`), which the pop keeps
+(`IsBstr.keep`, `BstrIn.keep`).
+
+**`bstr_split_tok`'s statement with where its views lie closes.**
+`mp_split_proto`'s attempt states `bstr_split_tok` again with
+`SlotView` after each `BstrIn`, which its own theorem does not have,
+and proves it with its own script. That proof had not run before, and
+it did not close: `view_store_leaf` could not keep the view at
+`out_left` past the later store at `out_right`. It now does
+(`SlotView.store_beside`, with `accessOk_modify_write` for the access
+under the earlier store). `bytesAt_wr_beside` moved from
+`Equiv/Measure.lean` to `Equiv/Write.lean` for it.
+
+**What closed.** Each with the try that proved it, as the cache keeps
+it (`--jobs 1`). A theorem's count is the sum over its file, which
+proves its callees again as steps; each declaration in it has the
+tier's budget:
+
+| Theorem | Tier | Heartbeats | Time |
+| --- | --- | ---: | ---: |
+| `mp_strip_ext` | loop | 1,520,934 of 3M | 130.4 s |
+| `mp_split_proto` | loop | 4,014,671 in all | 321.8 s |
+
+
+
+**Open, and why.** The round's targets, in the brief's order:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `mp_parse_escape` | The allocation tier, its callees unfolded: tier 2's run stops at its first local (`Mem.alloca`); 2,075,798 of 4M heartbeats, 98 s | It calls `bstrtoll` three times and `mp_append_utf8_bstr` once. Both are open (below), so neither is a step, and unfolded both loop: no loop template of the allocation tier takes a callee given its definition or a contract |
+| `bstr_decode_hex` | The allocation tier: tier 2's run stops at `hex.len / 2` (`UInt.div`), before `talloc_array`; 95,101 of 4M, 8 s | No rule of the tier divides. After the division, its loop stores each decoded byte into the array it allocated before the loop, and frees the array at a byte that is no hex digit: no loop template of the allocation tier takes a loop that stores into an allocation |
+| `write_json_str` | The allocation tier: `simp` makes no progress; 1,547,660 of 4M, 98 s | Two loops, one inside the other; the outer one calls `bstr_xappend` and `bstr_xappend_asprintf`. `bstr_xappend_asprintf` has no theorem (no template: the parameter lists differ), so the escapes `\%c` and `\u%04x` have no step, and no loop template of the allocation tier takes a callee given its definition or a contract |
+| `mp_append_utf8_bstr` | The allocation tier: `simp` makes no progress at the first step; 112 heartbeats, 2 s | `PUT_UTF8` writes 1 to 4 bytes into the local `char data[8]` through a pointer it moves, in a loop whose count comes from `av_log2`'s contract: no loop template of the allocation tier takes a contract or writes a local array |
+| `bstrtoll` | The loop tier: the script with the template's invariant leaves a goal (`case rest`) unsolved; 706,893 of 3M, 82 s | After `bstr_lstrip`'s loop, a local `char buf[51]` that `memcpy` fills with at most 50 bytes and a NUL, `strtoll`'s contract on it, and `rest` cut at `endptr - buf`, a pointer difference inside the local |
+| `mp_append_escaped_string` | The allocation tier: `simp` makes no progress, near the end of its budget; 3,971,836 of 4M, 147 s | Its loop (in `mp_append_escaped_string_noalloc`, which the port has no function for) calls `mp_parse_escape`, open above |
+| `mp_dirname` | The loop tier: the template's script leaves the C side's call of `mp_basename`; 731,362 of 3M, 81 s | The port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only. Then `mp_basename`'s theorem on the port's slice of the content, the pointer difference from `CTail`, the fact that the length kept is at most the content's (`TailFrom`, `Equiv/Views.lean`), and the `bstr` the C side builds in its local |
+| `bstr_split` | Tier 2, at the C side's loop (`forIn`); 183,234 of 4M, 14 s | Its statement has a slot (`rest`), and for such a statement only callee steps and the slot loop template are tried. It needs a template for its own loop, which counts the leading bytes of `str` that the C string `sep` holds (`strchr`), then `bstrcspn`'s theorem as a step, and the steps `bstr_split_tok` has for its two outputs |
+| `bstr_sanitize_utf8_latin1` | The allocation tier: tier 2's run stops at the store of a `bstr` local (`Mem.storeBytes`), before the loop; 110,260 of 4M, 11 s | Its loop calls `bstr_decode_utf8`, `bstr_xappend` and `mp_append_utf8_bstr` (open) and keeps a `bstr` in a local: no loop template of the allocation tier takes a callee given its definition or a contract |
+| `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 4 s | Two loops of its own (the outer one calls `bstr_decode_utf8`, the inner one checks the bytes of a cut sequence), and each loop template takes one loop |
+
+**Checked** so far by the searches of `mp_strip_ext` and `mp_split_proto` alone (`--only`, `--jobs 1`) with this round's library, and by the unit tests of the generator. The full searches are running.
+
+**Costs.** Alone (`--only`, `--jobs 1`), `mp_strip_ext` took 1,520,934 of its 3M heartbeats, in 130 s, at a peak of 1.63 GB, and `mp_split_proto` 4,014,671 in all, in 322 s, at a peak of 2.81 GB, near the 3 GB the round's watchdog allows.
+
+**`SEARCH_VERSION`** is unchanged. The round changes library files that
+every attempt imports (`Equiv/LoopTactic.lean`, `Equiv/CallSteps.lean`,
+`Equiv/Lemmas.lean`, `Equiv/Write.lean`, and `Equiv/FuelMono.lean`,
+new), which are in the global key, so both searches tried every theorem
+again.
+
+## Status after the statics round: 71 of 87 proved
 
 This round, statics, gives `stream/` its own copies of the `misc/`
 functions it calls that read `misc/`'s static objects. `misc/` is

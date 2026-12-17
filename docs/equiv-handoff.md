@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 71 of 87 generated theorems proved, three of them at the
+State: `misc/` 73 of 87 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -24,17 +24,21 @@ pointers ("Status after the splits round"), `node_map_get` and
 `node_map_bget`, lookups in a tree's keyed list that give a node or
 NULL against the port's `Option` ("Status after the results that are
 NULL or related round"), `mp_get_ext`, which takes `split_ext`'s
-theorem as a step at NULL ("Status after the callers round"), and
+theorem as a step at NULL ("Status after the callers round"),
 `add_indent`, a loop that grows a talloc buffer with `bstr_xappend`'s
-theorem as the step of each pass ("Status after the growth round").
+theorem as the step of each pass ("Status after the growth round"), and
+`mp_strip_ext` and `mp_split_proto`, which hand a callee a local of
+their own, `mp_split_proto` between two callees with a loop ("Status
+now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 `stream_read_complete`, an allocation beside the outside world; all
 four are open ("Status after the outputs round"), as is `stream/`'s copy
-of `bstr_decode_hex`, which the template states too ("Status now").
-Each open one has its blocker in the report: in the tables "Open, and
-why" of "Status now", "Status after the outputs round", "Status after
+of `bstr_decode_hex`, which the template states too ("Status after the
+statics round"). Each open one has its blocker in the report: in the
+tables "Open, and why" of "Status now", "Status after the statics
+round", "Status after the outputs round", "Status after
 the growth round", "Status after the callers round", "Status after the
 results that are NULL or related round", "Status after the read and
 seek round", "Status after the splits round",
@@ -50,7 +54,8 @@ A `bstr` result the C side may build as `(bstr){0}` is stated with
 `equiv/stream/`) 58 of 99, among them its own copies of the `misc/`
 functions it calls that read `misc/`'s static objects, emitted beside it
 with their objects numbered after its own (`emit --with`, the
-Makefile's `STREAM_WITH`, "Status now"), `bstr_getline`, which takes
+Makefile's `STREAM_WITH`, "Status after the statics round"),
+`bstr_getline`, which takes
 `misc/`'s theorem of `bstr_splitchar` as a step ("Status after the
 callers round"),
 `mp_icy_new`, a struct allocated under a parent and returned by value,
@@ -462,16 +467,38 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   rewrites and runs `misc/`'s own script (`restated`,
   `src/equiv/sides/linked.rs`). A step's `merged` comes from the proof
   that proves it, `misc/`'s for a transported one.
-- `call_step` takes no callee with a loop. Its `equal_any_fuel (by
-  intros; rfl)` needs the callee's C side to be the same at every fuel,
-  and the `rfl` unfolds the callee's loops until the try passes 3 GB
-  (`mp_strip_ext` at `split_ext`, 303 s), where it should fail. `ev_run`
-  takes such a call, but only the first one, and only where a fact fits
-  each argument. So `blocks::at_calls` offers no step where a call passes
-  a local of the caller for a `bstr` the callee may write. A check for a
-  loop in `call_step` (`Equiv.Loop.hasLoop`, as `ev_call` has) would make
-  it fail at once. `Equiv/LoopTactic.lean` is in every key, so make that
-  change in a round that searches everything again anyway.
+- `call_step`, `lit_call_step` and `known_call_step` refuse a callee
+  with a loop at once, and say why (`Equiv.Loop.fuelFree`). Their
+  `equal_any_fuel (by intros; rfl)` needs the callee's C side to be the
+  same at every fuel, and the `rfl` unfolded the callee's loops until
+  the try passed 3 GB (`mp_strip_ext` at `split_ext`, 303 s). `ev_call`
+  takes such a callee under the fuel bound.
+- `ev_run` is `focus (ev_intro; repeat' (ev_steps; first | ev_call n |
+  ev_split); all_goals try refine ⟨n, ..⟩)`: after `ev_split` each
+  branch runs on by itself. A module that defines `ev_run` again
+  (`Equiv/NullView.lean`) or a run of its own (`ev_run_store`,
+  `Equiv/Measure.lean`) keeps that form.
+- A shape module that an attempt imports for the caller also runs in
+  the proofs of the callees that the attempt proves again: a
+  `call_facts` or `slot_leaf` rule added for the caller is tried in
+  them too. A callee stated again (`blocks::with_block`'s `SlotView`
+  after each `BstrIn`) is proved by the callee's own script, which the
+  callee's own module never ran on that statement. So test a caller's
+  attempt with its callees' real proofs, not with `sorry` for them:
+  `bstr_split_tok`'s statement with `SlotView` did not close until the
+  locals round, and `mp_split_proto` failed on it.
+- State a static block's fields as a pattern
+  (`m0.blocks[b']? = some ⟨d, al, lv, true, kd, par, dt⟩`) and prove it
+  by `eff_run` on a goal with nothing else in it (`clear * - h0`, as
+  `static_region` does). `rfl` on `blk.readonly = true`, with the block
+  a metavariable that `eff_run` was to fill, unfolded the static
+  objects until the try passed 3 GB (`OtherBlock.static`,
+  `Equiv/LocalSlot.lean`).
+- A `stream/` search imports `misc/`'s `Equiv.Proved.*` modules (the
+  transport tier), and `prove::build_imports` runs `lake build` on what
+  the attempts import before the first try. After a `misc/` search,
+  build those modules one at a time before a `stream/` search, `--only`
+  included, or `lake` builds the stale ones four at a time.
 - In a scratch file, `refine' .. ?hk ..` can fill the hole with a case
   of the same name that an earlier tactic made (`hk.isFalse` from a
   split): give a scratch hole a name no tactic uses (`?zhk`).
@@ -544,32 +571,14 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   callee's views lie (`SameBlock`, `SlotView`: `src/equiv/blocks.rs`,
   `Equiv/SlotView.lean`), and took a `misc/` callee's theorem into
   `stream/` (`src/equiv/sides/linked.rs`).
-  `mp_get_ext` and `stream/`'s `bstr_getline` are proved. Next, in the
-  order it pays:
-  - A call step at a local of the caller, for both below:
-    `BstrSlot` of a new stack block (`Loop.unchanged_access` gives its
-    `AccessOk` through the `Unchanged` since the push), `OtherView` of
-    it against a view in the memory before the push, and `OtherBlock`
-    of a written slot against a static object, whose block
-    `Statics.init` makes read-only (`eff_run` shows the block). Then
-    drop the refusal in `blocks::at_calls`.
-  - `mp_strip_ext`: a third statement of `split_ext`, for a `root` whose
-    16 bytes hold `(bstr){0}` against the port's empty `&path[..0]`:
-    after the call they hold a view into `path`'s block, or still
-    `(bstr){0}` with the port's root that empty slice. Then that call
-    step, and the leaf `root.len ? root : path`. `split_ext` is its only
-    callee with a loop, so `ev_run` takes the call.
-  - `mp_split_proto`: it calls two functions with a loop (`mp_is_url`,
-    then `bstr_split_tok`), and `ev_run` fixes the fuel bound at the
-    first. One way to keep the bound open across a call: the C side's
-    runs are monotone in the fuel, so that a run that returns at one
-    fuel returns the same at every larger one. A tactic could prove
-    that of each emitted function from its term (binds, branches,
-    `forIn` over `Fuel.mk`, and each callee by its own), as `hasLoop`
-    reads the term. With it, a variant of `ev_bind_fuel` takes the
-    callee's result at its own bound for every larger fuel. Then the call step above at `&r` and
-    `out_url`, with the static `"://"` as `tok`, and the leaf for the
-    `(bstr){0}` of a path that is no URL.
+  `mp_get_ext` and `stream/`'s `bstr_getline` are proved. The locals
+  round (report, "Status now") proved `mp_strip_ext`, which hands
+  `split_ext` a local set to `(bstr){0}` (`blocks::at_local`,
+  `Equiv/LocalSlot.lean`), and `mp_split_proto`, which hands
+  `bstr_split_tok` a local it never set (`blocks::at_calls`) after
+  `mp_is_url`'s loop: the C side's runs are monotone in the fuel
+  (`Equiv/FuelMono.lean`), so `ev_call` binds a callee with a loop at
+  its own bound when another follows (`ev_bind_mono`). Next:
   - `bstr_split`: its statement has a slot, so only callee steps and
     the slot loop template are tried. It needs a template for its own
     counting loop (`bstrspn`'s, `loop_rule`) followed by the steps
@@ -660,7 +669,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     lookup in a tree's keyed list (`src/equiv/tree_get.rs`).
     What is left:
     - `match_proto`: `stream/` has its own `mp_is_url` now, beside it,
-      proved at the loop tier (report, "Status now"). What is left: a
+      proved at the loop tier (report, "Status after the statics
+      round"). What is left: a
       result kind `OrNull IsNull (MovedBy url)` that names which of its
       two C string arguments the result points into, a hypothesis that
       `url` is shorter than 2^31 bytes, and a step for `strncmp` over 3
@@ -857,9 +867,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     "The contract of `memrchr`" and after). Their callers mostly stop at
     templates: the result shape of `bstr_sanitize_utf8_latin1` (that of
     `mp_basename` has one now), `struct bstr *` outputs (`split_ext`,
-    `bstrtoll`, `read_str`, `header_to_utf8`), and `mp_dirname`,
-    `mp_strip_ext` and `mp_get_ext`, whose loops take callees no loop
-    template takes. `strcasecmp` has one (`mp_charset_is_utf8` is proved);
+    `bstrtoll`, `read_str`, `header_to_utf8`), and `mp_dirname`, whose
+    loop takes callees no loop template takes (`mp_get_ext` and
+    `mp_strip_ext`, which take `split_ext`, are proved now).
+    `strcasecmp` has one (`mp_charset_is_utf8` is proved);
     `mp_charset_guess` still has no theorem: its C side calls `mp_msg`
     and takes a talloc parent and a log, which the port's function does
     not take.
@@ -987,9 +998,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - A frozen world: a contract holds for every state of the world, as the
     C model keeps none. A function that calls the world twice with the
     same arguments (a `read` loop) needs a C model with a world state.
-- `stream/`'s rows with no theorem (report, "Status now": the tables of
-  rows not matched, of callees with neither a definition nor a
-  contract, and of rows with no template). `av_bswap32` and
+- `stream/`'s rows with no theorem (report, "Status after the statics
+  round": the tables of rows not matched, of callees with neither a
+  definition nor a contract, and of rows with no template). `av_bswap32` and
   `av_bswap64` are FFmpeg's header functions, which the port writes as
   the byte loops `rb64` and `wb64`; `ta_oom_p` and `ta_oom_s` have no
   counterpart, as a Rust allocation that fails aborts in the allocator;
