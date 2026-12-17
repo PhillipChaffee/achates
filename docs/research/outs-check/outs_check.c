@@ -54,7 +54,8 @@
    (mpv's comment), and no `h_dst_held` hypothesis: a `dst` that holds
    none is claimed a talloc buffer after the call. Then 8 of the 27 cases
    differ: the 4 where `bstr_decode_hex` returns false, the surrogate
-   case of `mp_parse_escape`, and the 3 "view" cases. */
+   case of `mp_parse_escape`, and the 3 "view" cases. The program exits
+   with 1 where a case differs, and with 0 otherwise. */
 /* ta.c first: it includes ta.h without the wrappers that name each
    allocation's source line, which bstr.c's calls then do without. */
 #include "ta/ta.c"
@@ -261,5 +262,5 @@ int main(void)
     append_escaped("ab\\\"", false, true, "", "ab\"", 3);
 
     printf("%d cases, %d outside the hypothesis, %d differ\n", cases, outside, differ);
-    return 0;
+    return differ != 0;
 }
