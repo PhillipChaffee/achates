@@ -68,6 +68,7 @@ fn structs() -> StructArgs {
                         pred: "Equiv.KGen.Backend_bk".to_owned(),
                         rel: Some("Equiv.KGen.Rel_priv_bk".to_owned()),
                         field: "priv_".to_owned(),
+                        variant: "backend.Priv.Bk".to_owned(),
                         matchers: vec!["bk.priv_fd".to_owned()],
                     },
                 )]),
@@ -454,7 +455,7 @@ fn a_bstr_argument_the_port_takes_as_a_vector() {
     let r = def("R.f", &[("data", "alloc.vec.Vec Std.U8")], "Result Std.I32");
     let st = statement("t", &c, &proto, &r, None, false, &StructArgs::new()).unwrap();
     assert!(st.text.contains(
-        "(data : Achates.Agg) (s_data : (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_data : Equiv.IsBstr m data s_data)"
+        "(data : Achates.Agg) (s_data : (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_data : Equiv.IsBstr m data s_data.slice)"
     ), "{}", st.text);
 }
 

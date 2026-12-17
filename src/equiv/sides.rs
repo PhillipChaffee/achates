@@ -942,6 +942,7 @@ impl Sides {
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
+        super::opened::open(&mut st, c_def, r_def, &self.structs, &self.project.r_root);
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
         row.contracts.clone_from(&linked.contracts);
@@ -1116,6 +1117,7 @@ impl Sides {
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
+        super::opened::open(&mut st, c_def, r_def, &self.structs, &self.project.r_root);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {

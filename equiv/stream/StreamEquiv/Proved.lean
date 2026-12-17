@@ -39,6 +39,7 @@ import StreamEquiv.Proved.stream_slice_get_size
 import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.bs_get_size
+import StreamEquiv.Proved.stream_bstr_open2
 import StreamEquiv.Proved.mp_is_url
 import StreamEquiv.Proved.bstr_find0
 import StreamEquiv.Proved.mp_isalnum
