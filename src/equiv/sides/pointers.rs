@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use serde_json::Value;
 
 use super::{
-    Def, Linked, Port, Record, Relation, Sides, lean, search, sha256, shape, structs, world,
+    Def, Goal, Linked, Port, Record, Relation, Sides, lean, search, sha256, shape, structs, world,
 };
 use crate::equiv::callbacks;
 use crate::equiv::dispatch::{self, Member, Target};
@@ -153,7 +153,11 @@ impl Sides {
         folded.extend(used.iter().flat_map(|d| d.folded.iter().cloned()));
         let once = self.unfold_once(rust, &own_r, &stop);
         let path = self.project.lake_dir.join(dispatch::MODULE_FILE);
-        let text = crate::fsx::read_to_string(&path).unwrap_or_default();
+        let mut text = crate::fsx::read_to_string(&path).unwrap_or_default();
+        for name in imports.iter().filter_map(|m| self.proved_name(m)) {
+            let path = self.project.proved_dir().join(format!("{name}.lean"));
+            text.push_str(&crate::fsx::read_to_string(&path).unwrap_or_default());
+        }
         Some(Plan {
             prelude: dispatch::prelude(&haves, &once),
             folded,
@@ -171,6 +175,12 @@ impl Sides {
         let tier = search::tiers()
             .into_iter()
             .nth(*self.proved.get(&g.name)?)?;
+        // Proved as it is stated now: its module, not its proof again.
+        if let Some(module) = self.proved_module(&g) {
+            let ns = self.project.namespace();
+            let have = format!("have h_{} := @{ns}.{}\n", g.name, g.name);
+            return Some((have, vec![module], rust));
+        }
         let own_script = ["SCRIPT", "TRANSPORT"]
             .iter()
             .any(|s| tier.tactic.contains(s));
@@ -179,6 +189,21 @@ impl Sides {
         }
         let tactic = tier.tactic.replace("UNFOLD", &g.unfold.join(", "));
         Some((dispatch::have(&g.name, &g.text, &tactic)?, g.imports, rust))
+    }
+
+    /// The module the last search wrote of this selection's proof of
+    /// `g`, if that proof states `g` as `g` is stated now: a caller that
+    /// imports it uses the theorem without proving it again.
+    fn proved_module(&self, g: &Goal) -> Option<String> {
+        let path = self.project.proved_dir().join(format!("{}.lean", g.name));
+        let proved = std::fs::read_to_string(path).ok()?;
+        stated_alike(&g.name, &proved, &g.text).then(|| self.project.module(&g.name))
+    }
+
+    /// The theorem whose module `module` is, if it is one of this
+    /// selection's proved modules.
+    fn proved_name<'a>(&self, module: &'a str) -> Option<&'a str> {
+        module.strip_prefix(&format!("{}.Proved.", self.project.proved_lib()))
     }
 
     /// What the emitted C function `name` of either selection reaches.
@@ -351,4 +376,38 @@ fn matchers(port: &Port<'_>, stem: &str, rt: &str, field: &str) -> Vec<String> {
         })
         .filter_map(|d| d.name.strip_prefix(&root).map(str::to_owned))
         .collect()
+}
+
+/// Whether the module text `proved` states the theorem `name` as the
+/// generated text `text` does: the same binders and statement.
+fn stated_alike(name: &str, proved: &str, text: &str) -> bool {
+    fn header<'a>(name: &str, t: &'a str) -> Option<&'a str> {
+        let rest = t.get(t.find(&format!("theorem {name} "))?..)?;
+        rest.get(..rest.find(" := by\n")?)
+    }
+    header(name, proved).is_some_and(|h| header(name, text) == Some(h))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stated_alike;
+
+    const TEXT: &str = "theorem f (m : Achates.Mem) (h_s : R m s) :\n    Equiv.Equal P C m (r s) := by\n  TACTIC\n";
+
+    #[test]
+    fn a_proof_of_the_same_statement_is_alike() {
+        let proved = format!(
+            "import Equiv.Struct\n\nnamespace Equiv.StreamGen\n\nset_option maxHeartbeats 4000000 in\n/-- `f`. -/\n{}\nend Equiv.StreamGen\n",
+            TEXT.replace("TACTIC", "equiv_struct [f]")
+        );
+        assert!(stated_alike("f", &proved, TEXT));
+    }
+
+    #[test]
+    fn a_changed_hypothesis_or_another_theorem_is_not() {
+        let other = TEXT.replace("(h_s : R m s)", "(h_s : R m s) (h_t : T m)");
+        assert!(!stated_alike("f", &other.replace("TACTIC", "rfl"), TEXT));
+        assert!(!stated_alike("g", &TEXT.replace("TACTIC", "rfl"), TEXT));
+        assert!(!stated_alike("f", "", TEXT));
+    }
 }

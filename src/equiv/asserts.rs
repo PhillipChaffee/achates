@@ -48,9 +48,11 @@ pub(crate) fn strings(defs: &BTreeMap<String, Def>, c_root: &str) -> BTreeSet<u6
     out
 }
 
-/// The block a static pointer's definition names: `.obj b 0`.
+/// The block a static pointer's definition names: `.obj b 0`, written on
+/// the line of its name (`def str_7 : Ptr := .obj 7 0`).
 fn block_of(d: &Def) -> Option<u64> {
-    let rest = d.body.trim().strip_prefix(".obj ")?;
+    let value = d.text.split_once(":=")?.1;
+    let rest = value.trim().strip_prefix(".obj ")?;
     let (b, off) = rest.split_once(' ')?;
     (off.trim() == "0").then_some(())?;
     b.parse().ok()
@@ -85,36 +87,25 @@ pub(crate) fn module_text(c_root: &str, blocks: &BTreeSet<u64>) -> String {
 mod tests {
     use super::*;
 
-    fn def(name: &str, body: &str) -> (String, Def) {
-        (
-            name.to_owned(),
-            Def {
-                name: name.to_owned(),
-                params: Vec::new(),
-                ret: "M Unit".to_owned(),
-                body: body.to_owned(),
-                axiom: false,
-                text: String::new(),
-            },
-        )
+    /// The definitions of `text`, as the emitter writes them.
+    fn defs(text: &str) -> BTreeMap<String, Def> {
+        crate::equiv::lean::parse(text)
+            .into_iter()
+            .map(|d| (d.name.clone(), d))
+            .collect()
     }
 
     #[test]
     fn the_literals_an_assert_passes_by_block() {
-        let defs: BTreeMap<String, Def> = [
-            def("S.Statics.str_7", ".obj 7 0"),
-            def("S.Statics.str_8", ".obj 8 0"),
-            def("S.Statics.str_9", ".obj 9 0"),
-            def("S.Statics.str_10", ".obj 10 0"),
-            def(
-                "S.F_c.f",
-                "  if c then\n    t := ()\n  else\n    Libc.«__assert_fail» Statics.str_7 \
-                 Statics.str_8 (SInt.toU 32 (3 : I32)) Statics.str_9\n  \
-                 Ext.puts.call Statics.str_10",
-            ),
-        ]
-        .into_iter()
-        .collect();
+        let defs = defs(
+            "namespace S.Statics\n\n\
+             def str_7 : Ptr := .obj 7 0\n\ndef str_8 : Ptr := .obj 8 0\n\n\
+             def str_9 : Ptr := .obj 9 0\n\ndef str_10 : Ptr := .obj 10 0\n\n\
+             end S.Statics\n\nnamespace S.F_c\n\n\
+             def f (c : Bool) : M Unit := do\n  if c then\n    t := ()\n  else\n    \
+             Libc.«__assert_fail» Statics.str_7 Statics.str_8 (SInt.toU 32 (3 : I32)) \
+             Statics.str_9\n  Ext.puts.call Statics.str_10\n\nend S.F_c\n",
+        );
         assert!(calls(&defs["S.F_c.f"].body));
         assert!(!calls(&defs["S.Statics.str_7"].body));
         // The literal another call passes is not among them.
