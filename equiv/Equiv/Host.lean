@@ -354,6 +354,11 @@ structure Callbacks where
 /-- A pointer of the client's: none of the functions the model names. -/
 def Foreign (p : Ptr) : Prop := ∀ n, p ≠ Ptr.fn n
 
+/-- A function the model names is not the client's: the arm a call through
+a pointer has for it is not the client's call. -/
+@[simp, equiv_unfold] theorem foreign_fn (n : String) : Foreign (Ptr.fn n) ↔ False :=
+  ⟨fun h => h n rfl, False.elim⟩
+
 /-- The `mpv_stream_cb_info` at `q` holds the callbacks `cbs` gives the
 registration `info.id`: the cookie at byte 0, then `read_fn`, `seek_fn`,
 `size_fn`, `close_fn` and `cancel_fn` at bytes 8, 16, 24, 32 and 40; each
@@ -416,6 +421,13 @@ def closeFn {H : Type} (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr →
   ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo),
     Equal (fun _ m' _ => Unchanged m m')
       (fun _ => f (cbs info.id).close (cbs info.id).cookie) m (g h info)
+
+/-- `stream_cb.c` calls `read_fn`, `seek_fn` and `close_fn` without a test
+for NULL. Where the client set none, the call through the NULL pointer is
+undefined (the model's `ub`), and its run is that error, which agrees with
+whatever the port does. -/
+@[equiv_unfold] theorem run_ub {α : Type} (s : String) (m : Mem) :
+    (Achates.ub s : M α).run m = .error (.ub s) := rfl
 
 /-! ## Options and loggers
 

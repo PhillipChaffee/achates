@@ -983,8 +983,6 @@ impl<'a> Linker<'a> {
         })
     }
 
-    /// The hypothesis name of the contract of `binder` of the library
-    /// `root`.
     /// The entry of [`worldfn::WORLD_FNS`] for the C callee `c`, where the
     /// Rust side takes the world and the port's translation has the
     /// entry's function.
@@ -997,6 +995,8 @@ impl<'a> Linker<'a> {
         (self.world.is_some() && has).then_some(idx)
     }
 
+    /// The hypothesis name of the contract of `binder` of the library
+    /// `root`.
     fn name(&self, binder: &str, root: &str) -> String {
         let ident = binder
             .trim_start_matches("Ext.")
