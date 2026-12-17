@@ -147,7 +147,7 @@ them, and their text enters only those keys,
   local of 16 bytes and reads it back at offsets 0 and 8
   (`bytesAt_wr_push_new`, `run_load_wr_agg`); `agg_unify` makes the two
   reads of `data.start` one variable.
-* The memory after a parent changed: `reparent`, irreducible so that
+* The memory after a parent changed: `reparentMem`, irreducible so that
   `assumption` does not unfold it (it spent up to 17 s doing so), with
   the frame of each region, C string and ring of the stream across it
   (`opened_region`, `opened_ring`, `reparent_frame`). A block the call

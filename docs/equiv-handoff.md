@@ -557,13 +557,20 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - `assumption` unfolds definitions to match, and a memory built by a
   long chain of writes made it take up to 17 s per goal before
   failing. A new operation on memory that closers meet often should be
-  `@[irreducible]` with lemmas through it (`reparent` in
+  `@[irreducible]` with lemmas through it (`reparentMem` in
   `Equiv/Open2.lean`).
 - In a tactic run with error recovery (the struct tier's closers), a
   `first` alternative whose nested tactic fails after `all_goals` logs
   the error and admits the goal instead of failing over to the next
   alternative. Run such an alternative under `strict`
   (`Equiv/Open2.lean`), which turns recovery off.
+- Two library modules may declare the same name, and each still
+  builds, as does every proof that imports one of them. Only a module
+  that imports both fails ("environment already contains"), and the
+  aggregators (`Equiv.Proved`, `StreamEquiv.Proved`, built by `make
+  equiv-build`) import them all. `Equiv.reparent` was in both
+  `Equiv/TaBuf.lean` and `Equiv/Open2.lean` (now `reparentMem`). Build
+  the aggregators before the last commit of a round.
 - A search runs `achates` as it was last built, and `cargo test --bin
   achates` and `cargo clippy` do not build it. A binary older than the
   sources states the old theorems, and `--only` then says "no theorem

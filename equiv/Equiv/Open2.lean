@@ -53,24 +53,24 @@ def Opened (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
 
 /-- `m` with the talloc parent of block `d` set to `p`: what `ta_set_parent`
 does to the memory. -/
-@[irreducible] def reparent (m : Mem) (d : Nat) (p : Option Nat) : Mem :=
+@[irreducible] def reparentMem (m : Mem) (d : Nat) (p : Option Nat) : Mem :=
   { m with blocks := m.blocks.modify d fun blk => { blk with parent := p } }
 
 theorem reparent_getElem? (m : Mem) (d : Nat) (p : Option Nat) (i : Nat) :
-    (reparent m d p).blocks[i]? =
+    (reparentMem m d p).blocks[i]? =
       if d = i then (m.blocks[i]?).map (fun blk => { blk with parent := p }) else m.blocks[i]? := by
-  unfold reparent
+  unfold reparentMem
   simp only [Array.getElem?_modify]
 
 @[simp] theorem reparent_size (m : Mem) (d : Nat) (p : Option Nat) :
-    (reparent m d p).blocks.size = m.blocks.size := by
-  simp [reparent]
+    (reparentMem m d p).blocks.size = m.blocks.size := by
+  simp [reparentMem]
 
 theorem reparent_get_ne (m : Mem) {d b : Nat} (p : Option Nat) (h : d ≠ b) :
-    (reparent m d p).blocks[b]? = m.blocks[b]? := by
+    (reparentMem m d p).blocks[b]? = m.blocks[b]? := by
   simp only [reparent_getElem?, h, ite_false]
 
-theorem sameShape_reparent (m : Mem) (d : Nat) (p : Option Nat) : SameShape m (reparent m d p) := by
+theorem sameShape_reparent (m : Mem) (d : Nat) (p : Option Nat) : SameShape m (reparentMem m d p) := by
   intro i
   rw [reparent_getElem?]
   refine ⟨?_, ?_⟩
@@ -86,7 +86,7 @@ theorem sameShape_reparent (m : Mem) (d : Nat) (p : Option Nat) : SameShape m (r
       exact ⟨rfl, rfl, rfl, rfl⟩
 
 theorem sameBytes_reparent (m : Mem) (d : Nat) (p : Option Nat) (b lo hi : Nat) :
-    SameBytes m (reparent m d p) b lo hi := by
+    SameBytes m (reparentMem m d p) b lo hi := by
   intro blk blk' hb hb'
   rw [reparent_getElem?] at hb'
   split at hb'
@@ -99,19 +99,19 @@ theorem sameBytes_reparent (m : Mem) (d : Nat) (p : Option Nat) (b lo hi : Nat) 
     rfl
 
 theorem run_add_reparent (M : Mem) (d : Nat) (p : Option Nat) (q : Ptr) (es : Nat) (i : Int) :
-    (Ptr.add q es i).run (reparent M d p) = withMem ((Ptr.add q es i).run M) (reparent M d p) :=
+    (Ptr.add q es i).run (reparentMem M d p) = withMem ((Ptr.add q es i).run M) (reparentMem M d p) :=
   run_add_same (sameShape_reparent M d p) q es i
 
 theorem run_load_reparent {α : Type} [CVal α] (M : Mem) (d : Nat) (p : Option Nat) (b : Nat)
     (off : Int) :
-    (Mem.load α (.obj b off)).run (reparent M d p) =
-      withMem ((Mem.load α (.obj b off)).run M) (reparent M d p) :=
+    (Mem.load α (.obj b off)).run (reparentMem M d p) =
+      withMem ((Mem.load α (.obj b off)).run M) (reparentMem M d p) :=
   run_load_same (sameShape_reparent M d p) fun _ => sameBytes_reparent M d p b _ _
 
 theorem run_loadBits_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (off : Int)
     (s w : Nat) :
-    (Mem.loadBits (.obj b off) s w).run (reparent M d p) =
-      withMem ((Mem.loadBits (.obj b off) s w).run M) (reparent M d p) := by
+    (Mem.loadBits (.obj b off) s w).run (reparentMem M d p) =
+      withMem ((Mem.loadBits (.obj b off) s w).run M) (reparentMem M d p) := by
   unfold Mem.loadBits
   simp only [StateT.run_bind]
   rw [run_loadBytes_same (sameShape_reparent M d p) fun _ => sameBytes_reparent M d p b _ _]
@@ -120,14 +120,14 @@ theorem run_loadBits_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (of
   | ok r =>
     obtain ⟨bs', m1⟩ := r
     simp only [withMem_ok, except_bind_ok]
-    rw [← Array.foldrM_toList, foldrM_run_free _ ?hf _ _ m1 (reparent M d p)]
+    rw [← Array.foldrM_toList, foldrM_run_free _ ?hf _ _ m1 (reparentMem M d p)]
     · exact bind_withMem_pure _ _ (fun n => n >>> s % 2 ^ w)
     · intro x acc m m'
       simp only [StateT.run_bind]
       cases x <;> rfl
 
 theorem accessOk_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (off : Int)
-    (n al : Nat) (w : Bool) : AccessOk (reparent M d p) b off n al w ↔ AccessOk M b off n al w := by
+    (n al : Nat) (w : Bool) : AccessOk (reparentMem M d p) b off n al w ↔ AccessOk M b off n al w := by
   unfold AccessOk
   rw [reparent_getElem?]
   by_cases h : d = b
@@ -137,7 +137,7 @@ theorem accessOk_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (off : 
   · simp only [h, ite_false]
 
 theorem addOk_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (off : Int)
-    (es : Nat) (i : Int) : AddOk (reparent M d p) b off es i ↔ AddOk M b off es i := by
+    (es : Nat) (i : Int) : AddOk (reparentMem M d p) b off es i ↔ AddOk M b off es i := by
   unfold AddOk
   rw [reparent_getElem?]
   by_cases h : d = b
@@ -147,7 +147,7 @@ theorem addOk_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (off : Int
   · simp only [h, ite_false]
 
 theorem blockOf_reparent_data (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) :
-    (blockOf (reparent M d p) b).data = (blockOf M b).data := by
+    (blockOf (reparentMem M d p) b).data = (blockOf M b).data := by
   unfold blockOf
   rw [reparent_getElem?]
   split
@@ -155,12 +155,12 @@ theorem blockOf_reparent_data (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) :
   · rfl
 
 theorem bytesAt_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (o : Int) (n : Nat) :
-    bytesAt (reparent M d p) b o n = bytesAt M b o n := by
+    bytesAt (reparentMem M d p) b o n = bytesAt M b o n := by
   unfold bytesAt
   rw [blockOf_reparent_data]
 
 theorem region_reparent {M : Mem} {d : Nat} {p : Option Nat} {q : Ptr} {cs : List Aeneas.Std.U8}
-    (h : Region M q cs) : Region (reparent M d p) q cs := by
+    (h : Region M q cs) : Region (reparentMem M d p) q cs := by
   obtain ⟨b, off, blk, hq, hb, hl, h0, hn, hd⟩ := h
   by_cases hdb : d = b
   · subst hdb
@@ -170,15 +170,15 @@ theorem region_reparent {M : Mem} {d : Nat} {p : Option Nat} {q : Ptr} {cs : Lis
   · exact ⟨b, off, blk, hq, by rw [reparent_get_ne M p hdb, hb], hl, h0, hn, hd⟩
 
 theorem optRegion_reparent {M : Mem} {d : Nat} {p : Option Nat} {q : Ptr}
-    {s : Option (List Aeneas.Std.U8)} (h : OptRegion M q s) : OptRegion (reparent M d p) q s := by
+    {s : Option (List Aeneas.Std.U8)} (h : OptRegion M q s) : OptRegion (reparentMem M d p) q s := by
   cases s with
   | none => exact h
   | some s => exact region_reparent h
 
 /-- A write after a parent changed: the parent changed after the write. -/
 theorem wr_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (o : Int) (bs : Array MByte) :
-    wr (reparent M d p) b o bs = reparent (wr M b o bs) d p := by
-  unfold wr reparent
+    wr (reparentMem M d p) b o bs = reparentMem (wr M b o bs) d p := by
+  unfold wr reparentMem
   split
   · congr 1
     apply Array.ext_getElem?
@@ -189,10 +189,10 @@ theorem wr_reparent (M : Mem) (d : Nat) (p : Option Nat) (b : Nat) (o : Int) (bs
 
 /-- A block ended after a parent changed: the parent changed after it ended. -/
 theorem kill_reparent (M : Mem) (d : Nat) (p : Option Nat) (k : Nat) :
-    ({ reparent M d p with blocks := (reparent M d p).blocks.modify k kill } : Mem) =
-      reparent { M with blocks := M.blocks.modify k kill } d p := by
+    ({ reparentMem M d p with blocks := (reparentMem M d p).blocks.modify k kill } : Mem) =
+      reparentMem { M with blocks := M.blocks.modify k kill } d p := by
   cases M
-  simp only [reparent, Mem.mk.injEq, and_true]
+  simp only [reparentMem, Mem.mk.injEq, and_true]
   apply Array.ext_getElem?
   intro i
   simp only [Array.getElem?_modify]
@@ -204,10 +204,10 @@ theorem kill_reparent (M : Mem) (d : Nat) (p : Option Nat) (k : Nat) :
 talloc accepts: the allocation's parent is that one now. -/
 theorem run_ta_set_parent_obj {M : Mem} {d : Nat} {q : Ptr} (hd : TallocParent M (.obj d 0))
     (hq : TallocParent M q) :
-    (Talloc.ta_set_parent (.obj d 0) q).run M = .ok ((), reparent M d (parentOf q)) := by
+    (Talloc.ta_set_parent (.obj d 0) q).run M = .ok ((), reparentMem M d (parentOf q)) := by
   unfold Talloc.ta_set_parent
   simp only [StateT.run_bind, run_block hd, except_bind_ok, run_block hq, parentOf]
-  unfold reparent
+  unfold reparentMem
   rfl
 
 /-! ## Talloc calls, defined or undefined -/
@@ -249,7 +249,7 @@ block `p` starts is under `q`'s block. -/
 def reparentOf (M : Mem) (p q : Ptr) : Mem :=
   match parentOf p with
   | none => M
-  | some d => reparent M d (parentOf q)
+  | some d => reparentMem M d (parentOf q)
 
 theorem run_ta_set_parent {M : Mem} {p q : Ptr} (hp : TallocParent M p) (hq : TallocParent M q) :
     (Talloc.ta_set_parent p q).run M = .ok ((), reparentOf M p q) := by
@@ -460,7 +460,7 @@ theorem opened_kill {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Na
 /-- A block put under a block the call made (`ta_set_parent`). -/
 theorem opened_reparent {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {d : Nat}
     {p : Option Nat} (h : OpenedExcept m M s rs ks) (hp : ∃ j, p = some j ∧ m.blocks.size ≤ j) :
-    OpenedExcept m (reparent M d p) s rs ks := by
+    OpenedExcept m (reparentMem M d p) s rs ks := by
   obtain ⟨hs, hk, hd, hks⟩ := h
   refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
   · obtain ⟨blk', hb', he, hsz, hpar, hj⟩ := hk i hi
@@ -485,10 +485,10 @@ theorem opened_reparent {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : Lis
 /-! ## A ring through a parent changed -/
 
 theorem taLeaf_reparent {M : Mem} {b d : Nat} {p : Option Nat} (h : TaLeaf M b)
-    (hp : ∀ q, p = some q → q < M.blocks.size ∧ q ≠ b) : TaLeaf (reparent M d p) b := by
+    (hp : ∀ q, p = some q → q < M.blocks.size ∧ q ≠ b) : TaLeaf (reparentMem M d p) b := by
   obtain ⟨hkd, hdt, hc⟩ := h
-  have hmeta : (blockOf (reparent M d p) b).kind = (blockOf M b).kind ∧
-      (blockOf (reparent M d p) b).dtor = (blockOf M b).dtor := by
+  have hmeta : (blockOf (reparentMem M d p) b).kind = (blockOf M b).kind ∧
+      (blockOf (reparentMem M d p) b).dtor = (blockOf M b).dtor := by
     unfold blockOf
     rw [reparent_getElem?]
     split
@@ -508,7 +508,7 @@ theorem taLeaf_reparent {M : Mem} {b d : Nat} {p : Option Nat} (h : TaLeaf M b)
 
 theorem ringAt_reparent {M : Mem} {b d : Nat} {p : Option Nat} {s : List Aeneas.Std.U8}
     {n k : Nat} (h : RingAt M b s n k) (hp : ∀ q, p = some q → q < M.blocks.size ∧ q ≠ b) :
-    RingAt (reparent M d p) b s n k := by
+    RingAt (reparentMem M d p) b s n k := by
   obtain ⟨hr, hs, hl, hpw, ht⟩ := h
   refine ⟨region_reparent hr, ?_, hl, hpw, taLeaf_reparent ht hp⟩
   rw [← hs]
@@ -705,11 +705,11 @@ elab "ring_struct_ne" : tactic => withMainContext do
   throwError "ring_struct_ne: no ring, apartness and access that give it"
 
 /-- Fails unless the memory the goal is about is, at its top, a block put
-under another (`reparent`). -/
+under another (`reparentMem`). -/
 elab "mem_reparent" : tactic => withMainContext do
   let t := (← instantiateMVars (← getMainTarget)).consumeMData
   let some m ← Equiv.goalMem? t | throwError "mem_reparent: no memory in the goal"
-  unless m.consumeMData.isAppOfArity ``Equiv.reparent 3 do throwError "mem_reparent: not reparent"
+  unless m.consumeMData.isAppOfArity ``Equiv.reparentMem 3 do throwError "mem_reparent: not reparentMem"
 
 end Equiv.Open2Steps
 
