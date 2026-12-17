@@ -103,6 +103,9 @@ pub(crate) struct BackendArg {
     pub(crate) rel: Option<String>,
     /// The Rust struct's field the port matches on to reach the state.
     pub(crate) field: String,
+    /// The variant of that field's enum that holds the state, as the
+    /// port's text names it under its root (`backend.Priv.Bstr`).
+    pub(crate) variant: String,
     /// The functions of the backend's module that match on `field` of
     /// their first argument, as the port names them in a call: calling
     /// one with the struct reaches the state as a `match` of its own does.

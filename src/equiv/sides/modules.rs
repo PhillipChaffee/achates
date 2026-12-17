@@ -20,7 +20,9 @@
 //! buffer by calls (`Equiv/TaLoop.lean`), and a frame that also names a
 //! `struct bstr` written through a pointer (`Equiv/Outs.lean`), and a C
 //! string argument moved by an offset, or NULL, against an `Option` of the
-//! offset (`Equiv/CStrMoved.lean`). Only the theorems of that shape, or
+//! offset (`Equiv/CStrMoved.lean`), and a struct a call opens on a backend
+//! (`Equiv/Open2.lean`, with the bit-field stores of `Equiv/Bits.lean`).
+//! Only the theorems of that shape, or
 //! whose callees' scripts use the first three, `Views`, `CStrViews`,
 //! `SlotLoop`, `Measure`, `SlotView`, `NullView`, `TaLoop` or `CStrMoved`,
 //! or whose own script is one of the loops, import them, and their text
@@ -30,7 +32,7 @@ use std::collections::BTreeSet;
 
 use super::{Scripted, Sides, cursor_loop, sha256, shape, slotloop};
 use crate::equiv::lean::Def;
-use crate::equiv::{blocks, calls, cstr_views, nullbstr, rebuffer, ring, taloop, views};
+use crate::equiv::{blocks, calls, cstr_views, nullbstr, opened, rebuffer, ring, taloop, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -112,6 +114,13 @@ impl Sides {
         if rebuffer::rebuffers(st) {
             self.add_module(rebuffer::STEPS, imports, sources);
             self.add_module(rebuffer::MODULE, imports, sources);
+        }
+        if opened::opens(st) {
+            unfold.extend(opened::unfold(st, &self.structs, &self.project.r_root));
+            self.add_module(rebuffer::STEPS, imports, sources);
+            self.add_module(ALLOC_STRUCT_MODULE, imports, sources);
+            self.add_module(opened::BITS, imports, sources);
+            self.add_module(opened::MODULE, imports, sources);
         }
         if st.text.contains("Equiv.OrNull ") {
             self.add_module(OR_NULL_MODULE, imports, sources);

@@ -268,6 +268,7 @@ pub(super) fn backends(
                 pred,
                 rel: rel_name,
                 field,
+                variant: b.variant,
                 matchers,
             },
         );
@@ -287,6 +288,7 @@ pub(super) fn backends(
                 pred,
                 rel: None,
                 field,
+                variant: b.variant,
                 matchers,
             },
         );
