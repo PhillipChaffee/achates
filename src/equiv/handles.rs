@@ -105,8 +105,20 @@ pub(crate) fn relations(
             continue;
         }
         let name = format!("Handle_{}_{}", record.tag, h.member);
-        let text = match h.named {
-            Some(named) => format!(
+        let text = h.named.map_or_else(
+            || format!(
+                "/-- The member `{member}` of the `struct {tag}` at `p` holds one pointer's\n\
+                 bytes, whatever it points to: the world's contracts that take the member\n\
+                 take any pointer, and the port's `v.{member}` is not related to it. The\n\
+                 model refuses to read a pointer from the parts of different pointers. -/\n\
+                 def {name} (m : Achates.Mem)\n    \
+                 (p : Achates.Ptr) (_v : {root}.{ty}) : Prop :=\n  \
+                 ∃ c, Equiv.FieldIs m p {o} Achates.Ptr c\n",
+                member = h.member,
+                tag = record.tag,
+                o = member.byte,
+            ),
+            |named| format!(
                 "/-- The member `{member}` of the `struct {tag}` at `p` points to the object of\n\
                  the outside world that the port's handle `v.{member}` names, as `names`\n\
                  relates them: what a contract with the world that takes the member\n\
@@ -121,19 +133,7 @@ pub(crate) fn relations(
                     .replace("{c}", "c")
                     .replace("{v}", &format!("v.{}", h.member)),
             ),
-            None => format!(
-                "/-- The member `{member}` of the `struct {tag}` at `p` holds one pointer's\n\
-                 bytes, whatever it points to: the world's contracts that take the member\n\
-                 take any pointer, and the port's `v.{member}` is not related to it. The\n\
-                 model refuses to read a pointer from the parts of different pointers. -/\n\
-                 def {name} (m : Achates.Mem)\n    \
-                 (p : Achates.Ptr) (_v : {root}.{ty}) : Prop :=\n  \
-                 ∃ c, Equiv.FieldIs m p {o} Achates.Ptr c\n",
-                member = h.member,
-                tag = record.tag,
-                o = member.byte,
-            ),
-        };
+        );
         let rel = Relation {
             name: name.clone(),
             apart: String::new(),
