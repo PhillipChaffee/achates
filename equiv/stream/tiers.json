@@ -480,6 +480,34 @@
       ],
       "axioms": "'Equiv.StreamGen.hex2dec' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "interrupt_cb": {
+      "key": "0d1170f9e75e96a7bc639d3f5111b8f188de65829bccdc5df784031ffaeb3ff4",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 19451,
+          "seconds": 3.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.interrupt_cb' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "match_proto": {
+      "key": "6f905d731ddb150f1f859ab2c104bb09aa45c83cfa9475fa52abc7d9c423cdbf",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1366010,
+          "seconds": 122.8,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.match_proto' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "mf_stream_open": {
       "key": "ca238e3193b45369b911297999848703365490f9d7b6f65a9b00dcecf5d9cb9c",
       "proved": 9,
@@ -790,7 +818,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 106.4,
+          "seconds": 101.6,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -920,8 +948,8 @@
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 1880747,
-          "seconds": 230.5,
+          "heartbeats": 1880736,
+          "seconds": 221.3,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
