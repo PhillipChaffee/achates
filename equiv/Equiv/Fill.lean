@@ -2,6 +2,7 @@ import Equiv.AllocLoop
 import Equiv.Views
 import Equiv.RingSteps
 import Equiv.Outs
+import Equiv.Parents
 /-!
 A loop that fills a talloc array the C side allocated before it
 (`bstr_decode_hex`: `talloc_array(talloc_ctx, char, hex.len / 2)`, then a
@@ -20,7 +21,7 @@ theorem.
 * `fill_free`: on a byte that is not a hex digit the C side frees the
   array, and that frees it alone (`fillFreed`), where every live talloc
   allocation of the caller's memory has its parent in that memory
-  (`ParentsIn`, a hypothesis of the theorem).
+  (`ParentsIn`, a hypothesis of the theorem, in `Equiv/Parents.lean`).
 * `fill_splice`, `fill_byte`, `fill_sadd`, `fill_push`: what a pass needs
   of `bstr_splice`'s theorem, of the byte C computes, of the count and of
   the port's push.
@@ -289,20 +290,6 @@ theorem fill_store_arr' {b : Nat} {o : Int} {x : I8} {al : Nat}
 
 
 /-! ## The array freed on a byte that is not a hex digit -/
-
-/-- Every live talloc allocation's parent, if it has one, is a block the
-memory holds. -/
-def ParentsIn (m : Mem) : Prop :=
-  ∀ i (h : i < m.blocks.size), m.blocks[i].live = true → m.blocks[i].kind = .talloc →
-    ∀ q, m.blocks[i].parent = some q → q < m.blocks.size
-
-theorem parentOf_lt {ctx : Ptr} (h : TallocParent m ctx) :
-    ∀ q, parentOf ctx = some q → q < m.blocks.size := by
-  intro q hq
-  rcases h with rfl | ⟨b, blk, rfl, hb, -, -⟩
-  · cases hq
-  · cases hq
-    exact (Array.getElem?_eq_some_iff.mp hb).1
 
 /-- The array is a leaf of the talloc tree: no live allocation names it
 as its parent. -/
@@ -774,4 +761,99 @@ theorem fill_toU_ofNat (k : Nat) (h : k < 2 ^ 31) :
   rw [BitVec.ofInt_natCast]
 
 end
+
+/-- The bound on an argument of an allocating function, as a number. -/
+theorem fill_small {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : s.length < allocBound) :
+    s.val.length < 1048576 := h
+
+
+/-- The store of the array's start into the local. -/
+theorem fill_store_out_ptr {m m' : Mem} {a : Agg} {v : List Aeneas.Std.U8} {cap : Nat}
+    {par : Option Nat} {l : Array MByte} (hU : Unchanged (fillOut m a l v cap par) m')
+    (hl : l.size = 16) :
+    ∃ m'', (Mem.storeBytes (.obj (m.blocks.size + 1) 0)
+        (CVal.encode (Ptr.obj (m.blocks.size + 1 + 1) 0)) 8).run m' = .ok ((), m'') ∧
+      Unchanged (fillOut m a (write l 0 (CVal.encode (Ptr.obj (m.blocks.size + 1 + 1) 0)))
+        v cap par) m'' :=
+  fill_store_out hU hl (le_refl _) (by rw [Loop.size_encode_ptr]; omega)
+    (Or.inr ⟨by decide, by decide⟩)
+
+/-- The store of the count, as a `size_t`, into the local's `len`. -/
+theorem fill_store_out_len {m m' : Mem} {a : Agg} {v : List Aeneas.Std.U8} {cap : Nat}
+    {par : Option Nat} {l : Array MByte} (hU : Unchanged (fillOut m a l v cap par) m')
+    (hl : l.size = 16) (n : Nat) :
+    ∃ m'', (Mem.storeBytes (.obj (m.blocks.size + 1) 8) (CVal.encode (UInt.ofNat 64 n)) 8).run m' =
+        .ok ((), m'') ∧
+      Unchanged (fillOut m a (write l 8 (CVal.encode (UInt.ofNat 64 n))) v cap par) m'' :=
+  fill_store_out hU hl (by decide) (by rw [Loop.size_encode_uint]; omega)
+    (Or.inr ⟨by decide, by decide⟩)
+
+/-- The local as the C side leaves it, `(bstr){arr, len}`, copied through
+the out pointer. -/
+theorem fill_out_done {m M : Mem} {a : Agg} {cap : Nat} {vs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {ob : Nat} {oo : Int} {ctx : Ptr}
+    (hU : Unchanged (fillOut m a (write (write (write (Array.replicate 16 .undef) 0
+      (Array.replicate 16 .undef)) 0 (CVal.encode (Ptr.obj (m.blocks.size + 1 + 1) 0))) 8
+      (CVal.encode (UInt.ofNat 64 vs.val.length))) vs.val cap (parentOf ctx)) M)
+    (hout : BstrSlot m (.obj ob oo)) (hk : vs.val.length ≤ cap) :
+    ∃ M', (Mem.storeBytes (.obj ob oo) (write (write (write (Array.replicate 16 .undef) 0
+      (Array.replicate 16 .undef)) 0 (CVal.encode (Ptr.obj (m.blocks.size + 1 + 1) 0))) 8
+      (CVal.encode (UInt.ofNat 64 vs.val.length))) 8).run M = .ok ((), M') ∧
+      GrownIn m { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
+        (m.blocks.size + 1) kill) } ctx [(.obj ob oo, 16)] ∧
+      BstrIn { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
+        (m.blocks.size + 1) kill) } (.obj ob oo) vs.slice := by
+  have hd : (write (Array.replicate 16 MByte.undef) 0 (Array.replicate 16 MByte.undef)).size = 16 := by
+    rw [Loop.size_write, Array.size_replicate]
+  obtain ⟨hl16, hP, hL⟩ := fill_lit hd (m.blocks.size + 1 + 1) 0 (UInt.ofNat 64 vs.val.length)
+  exact fill_out_final hU hout hl16 hP hL hk
+
+
+/-- The loop's invariant, for an argument of `n` bytes in block `hb` of the
+caller's memory `m` and the parent `ctx`: the memory is the caller's with
+the C side's blocks (`fillMem`), its copy of the argument holds a view of
+the bytes left, which lie in `m`; the C side has not returned and its
+count is the length of the port's vector; two bytes went into each. -/
+def FillInv (m : Mem) (hb n : Nat) (ctx : Ptr) (cst : Option Bool × I32) (m' : Mem)
+    (st : Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) : Prop :=
+  ∃ (a : Agg) (o : Int), Unchanged (fillMem m a st.2.val (n / 2) (parentOf ctx)) m' ∧
+    a.bytes.size = 16 ∧ Agg.get Ptr a 0 = .ok (.obj hb o) ∧
+    Agg.get U64 a 8 = .ok (UInt.ofNat 64 st.1.val.length) ∧
+    Region m (.obj hb o) st.1.val ∧
+    cst = (none, SInt.ofInt 32 st.2.val.length) ∧
+    2 * st.2.val.length + st.1.val.length = n
+
+/-- What holds where the loop stops: with the port's vector, the C side's
+count is its length and the array holds it; with `none`, the C side
+returns false and freed the array. -/
+def FillPost (m : Mem) (n : Nat) (ctx : Ptr) (cst : Option Bool × I32) (m' : Mem)
+    (y : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) : Prop :=
+  (∃ (a : Agg) (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8), y = some v ∧
+    cst = (none, SInt.ofInt 32 v.val.length) ∧
+    Unchanged (fillMem m a v.val (n / 2) (parentOf ctx)) m' ∧ 2 * v.val.length ≤ n) ∨
+  (∃ (a : Agg) (v : List Aeneas.Std.U8), y = none ∧ cst.1 = some false ∧
+    Unchanged (fillFreed m a v (n / 2) (parentOf ctx)) m')
+
+
+/-- The port's unsigned division by a number that is not 0: `r_udiv` of
+`Equiv/TaGrow.lean`, whose steps must not come with it. -/
+theorem fill_rudiv {ty : Aeneas.Std.UScalarTy} (x y : Aeneas.Std.UScalar ty) (h : y.bv.toNat ≠ 0) :
+    x / y = Aeneas.Std.Result.ok ⟨x.bv / y.bv⟩ := by
+  have hy : (y.bv != 0) = true := by
+    simp only [bne_iff_ne, ne_eq]
+    intro h'; apply h; rw [h']; rfl
+  show Aeneas.Std.UScalar.div x y = _
+  unfold Aeneas.Std.UScalar.div
+  rw [if_pos hy]; rfl
+
+
+/-- The C side's `(struct bstr){...}`: its local undefined first. -/
+theorem fill_store_out_clear {m m' : Mem} {a : Agg} {v : List Aeneas.Std.U8} {cap : Nat}
+    {par : Option Nat} {l : Array MByte} (hU : Unchanged (fillOut m a l v cap par) m')
+    (hl : l.size = 16) :
+    ∃ m'', (Mem.storeBytes (.obj (m.blocks.size + 1) 0) (Array.replicate 16 .undef)).run m' =
+        .ok ((), m'') ∧
+      Unchanged (fillOut m a (write l 0 (Array.replicate 16 .undef)) v cap par) m'' :=
+  fill_store_out hU hl (le_refl _) (by rw [Array.size_replicate]; omega) (Or.inl (le_refl _))
+
 end Equiv
