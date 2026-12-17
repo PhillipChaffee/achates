@@ -31,10 +31,12 @@ main at the opens round (7f5fbdf) and the reads round (`equiv-reads`,
 the searches that wrote these outputs ran once, with the three rounds'
 changes. `misc/` is at 73 of 87 (71 before): `mp_strip_ext` and
 `mp_split_proto` close. The `stream/` search runs after `misc/`'s; this section gives its count
-when it ends. The port is unchanged. No
-contract and no kind of hypothesis is added. The round's other targets
-stay open; the table "Open, and why" below gives where each stops and
-what blocks it.
+when it ends. The port is unchanged. This
+round adds no contract and no kind of hypothesis. The reads round's
+hypothesis that a stream's `log` holds a pointer, and the contracts of
+the world's reads, come with its merge ("Status after the reads
+round"). The round's other targets stay open; the table "Open, and
+why" below gives where each stops and what blocks it.
 
 **`call_step` fails at once at a callee with a loop**
 (`Equiv.Loop.fuelFree`, `equiv/Equiv/LoopTactic.lean`). A theorem of a
