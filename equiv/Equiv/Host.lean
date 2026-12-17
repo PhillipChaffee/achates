@@ -332,12 +332,13 @@ calls the world's method of the same name with it.
 
 `cbs` relates the two: `cbs k` is what the client's open function put in
 the `mpv_stream_cb_info` of the registration the port numbers `k`, as the
-C side's pointers. A theorem takes it for every `cbs`. A client's function
-is outside the program the model emits: the model names the functions of
-that program `Ptr.fn` (the selection's, and the C library's whose address
-the program takes), so the pointer of a client's function is no `Ptr.fn`
-(`Foreign`), and no arm that a call through a pointer has for a function of
-the selection takes it. `docs/research/contract-check/client_cb_check.c`
+C side's pointers. A theorem takes it for every `cbs`, and takes that the
+client's functions are its own (`Foreign`): none is a function the model
+names `Ptr.fn`, the functions whose address the program takes (in
+`stream/`, each a `static` function of mpv's, which a client has no name
+for). So no arm that a call through a pointer has for a function of the
+selection takes a client's function.
+`docs/research/contract-check/client_cb_check.c`
 checks the layout and the calls against mpv's compiled C with a scripted
 client. -/
 
