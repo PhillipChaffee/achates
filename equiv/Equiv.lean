@@ -34,4 +34,5 @@ import Equiv.SlotLoop
 import Equiv.Outs
 import Equiv.Fill
 import Equiv.FillTactic
+import Equiv.Framed
 import Equiv.Parents
