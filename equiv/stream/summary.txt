@@ -1,15 +1,16 @@
 C functions (selection and header helpers): 154
 paired with a Rust function: 147
-theorems generated: 97
+theorems generated: 99
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 4 (normalize_url, bstr_equals0, bstr_equals, bstr_sanitize_utf8_latin1)
-theorems with callees given their emitted definitions: 40
-theorems that assume contracts about callees: 43
+theorems with callees given their emitted definitions: 41
+theorems that assume contracts about callees: 44
     5  generated: C string and bstr arguments, scalar result
     1  generated: C string and bstr pointer arguments, scalar result, bstr given back
     3  generated: C string and talloc parent arguments, C string result
     1  generated: C string arguments, bstr view result
     1  generated: C string arguments, no result, C string given back
     1  generated: C string arguments, scalar result
+    1  generated: bstr and bstr output and talloc parent arguments, truth value result, bstr written where true
     1  generated: bstr and bstr output arguments, bstr view result, bstr given back
     1  generated: bstr and bstr output arguments, scalar result, bstr given back
     1  generated: bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back
@@ -27,6 +28,7 @@ theorems that assume contracts about callees: 43
     9  generated: buffer and scalar and struct pointer arguments and the outside world, scalar result, struct given back, buffer given back
     1  generated: buffer and scalar and struct pointer arguments, scalar result, buffer given back
     1  generated: buffer and scalar and struct pointer arguments, scalar result, struct given back, buffer given back
+    1  generated: scalar and struct pointer and talloc parent arguments and the outside world, allocated bstr or none result, struct given back
    13  generated: scalar and struct pointer arguments and the outside world, scalar result, struct given back
     1  generated: scalar and struct pointer arguments, scalar result, struct given back
     1  generated: scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back
@@ -39,7 +41,6 @@ theorems that assume contracts about callees: 43
     2  generated: struct pointer arguments, scalar result
     7  generated: struct pointer arguments, scalar result, struct given back
     1  generated: talloc parent arguments, allocated struct result
-    1  no template yet: allocation: the C side also writes through a pointer or uses the outside world, which no frame states with what it allocates
     1  no template yet: argument `ptr<const char:i8>` ↔ `Option`
     1  no template yet: argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`
     1  no template yet: argument `ptr<struct stream>` ↔ `Option stream_h.Stream`
@@ -49,7 +50,6 @@ theorems that assume contracts about callees: 43
     1  no template yet: no apartness yet for `s`
     3  no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back
     1  no template yet: parameter lists differ: C has 4, Rust has 3
-    1  no template yet: result `_Bool:u8` ↔ `Option`
     1  no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`
     2  not generated: `vsnprintf`'s contract names the port's `..`, which this selection's translation does not have
    13  not generated: a callee left a parameter has no contract
@@ -69,15 +69,16 @@ proved at transport: 23
 proved at struct: 19
 proved at alloc: 4
 proved at chain: 3
-outcomes from the cache, not run again: 93
+outcomes from the cache, not run again: 95
 tries this run: 4 (4 theorems with one, 0 with two)
+open:   1  allocation: the C side loops, and no loop template of the allocation tier fits
 open:   5  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the loop is in a function the C function calls, not its own
 open:  10  budget: out of heartbeats at the top tier for its shape
 open:   2  lean exited with exit status: 137 and no report: 
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
 open:   2  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
-open:  18  struct: what the members' reads leave is not closed by tier 1's steps
+open:  19  struct: what the members' reads leave is not closed by tier 1's steps
 
 col_dup -> rmpv_stream.cookies.col_dup: generated, proved at loop, 1 try (loop), cached
 parse_line -> rmpv_stream.cookies.parse_line: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`
@@ -130,7 +131,7 @@ stream_control -> rmpv_stream.stream.stream_control: not generated: a callee lef
 stream_get_size -> rmpv_stream.stream.stream_get_size: generated, proved at chain, 1 try (chain), cached; assumes contract_fstat, contract_avio_size
 free_stream -> rmpv_stream.stream.free_stream: no template yet: argument `ptr<struct stream>` ↔ `Option stream_h.Stream`
 stream_skip_bom -> rmpv_stream.stream.stream_skip_bom: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_aes_ctr_c_seek, contract_Stream_Stream_concat_c_fill_buffer, contract_Stream_Stream_concat_c_seek, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_lseek_lseek_set, contract_write, contract_avio_read_partial, contract_avio_size, contract_avio_seek, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_Stream_Stream_slice_c_seek, contract_mp_cancel_test
-stream_read_complete -> rmpv_stream.stream.stream_read_complete: no template yet: allocation: the C side also writes through a pointer or uses the outside world, which no frame states with what it allocates
+stream_read_complete -> rmpv_stream.stream.stream_read_complete: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_Stream_Stream_aes_ctr_c_fill_buffer, contract_Stream_Stream_aes_ctr_c_get_size, contract_Stream_Stream_concat_c_fill_buffer, contract_fstat, contract_mp_cancel_get_fd, contract_mp_cancel_wait, contract_mp_msg, contract_poll, contract_read, contract_write, contract_avio_read_partial, contract_avio_size, contract_Stream_Stream_lavf_c_write_buffer, contract_Stream_Stream_slice_c_fill_buffer, contract_Stream_Stream_slice_c_get_size, contract_mp_cancel_test
 stream_read_file -> rmpv_stream.stream.stream_read_file: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)
 stream_read_file2 -> rmpv_stream.stream.stream_read_file2: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)
 stream_get_proto_list -> rmpv_stream.stream.stream_get_proto_list: not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)
@@ -221,18 +222,18 @@ bstr_decode_partial_utf8 -> rmpv_stream.rmpv_misc.bstr.bstr_decode_partial_utf8:
 bstr_decode_utf8 -> rmpv_stream.rmpv_misc.bstr.bstr_decode_utf8: generated, proved at transport, 1 try (transport), cached
 bstr_sanitize_utf8_latin1 -> rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
 resize_append -> rmpv_stream.rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
-bstr_xappend -> rmpv_stream.rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc)
+bstr_xappend -> rmpv_stream.rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
 bstr_xappend_asprintf -> -: not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_xappend_asprintf` in the Aeneas output
 bstr_xappend_vasprintf -> -: not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_xappend_vasprintf` in the Aeneas output
 h_to_i -> rmpv_stream.rmpv_misc.bstr.h_to_i: generated, proved at transport, 1 try (transport), cached
-bstr_decode_hex -> rmpv_stream.rmpv_misc.bstr.bstr_decode_hex: no template yet: result `_Bool:u8` ↔ `Option (alloc.vec.Vec Std.U8)`
+bstr_decode_hex -> rmpv_stream.rmpv_misc.bstr.bstr_decode_hex: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits
 bstr_endswith0 -> rmpv_stream.rmpv_misc.bstr.bstr_endswith0: generated, proved at transport, 1 try (transport), cached
 bstr_endswith -> rmpv_stream.rmpv_misc.bstr.bstr_endswith: generated, proved at transport, 1 try (transport), cached
 mp_charset_is_utf8 -> rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8: generated, proved at loop, 1 try (loop), cached; assumes contract_strcasecmp
 ms_bom_guess -> rmpv_stream.rmpv_misc.charset_conv.ms_bom_guess: generated, proved at loop, 1 try (loop), cached
 mp_charset_guess -> rmpv_stream.rmpv_misc.charset_conv.mp_charset_guess: not generated: the port calls mp_msg through its outside world, which the Rust side does not take
 mp_iconv_to_utf8 -> rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8: no template yet: logger: the C side takes a `struct mp_log`, which the port drops
-mp_append_utf8_bstr -> rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
+mp_append_utf8_bstr -> rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
 
 The contracts the theorems assume, in words:
 contract_Stream_Stream_aes_ctr_c_fill_buffer: `fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state

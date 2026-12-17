@@ -23,6 +23,7 @@ import Equiv.Host
 import Equiv.Locals
 import Equiv.NullBstr
 import Equiv.OrNull
+import Equiv.Outs
 import Equiv.Rebuffer
 import Equiv.Ring
 import Equiv.RingSteps
@@ -2331,6 +2332,28 @@ theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_stati
       (fun fuel => @Stream.Misc.Bstr_c.bstr_sanitize_utf8_latin1 _ _ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ fuel talloc_ctx s) m
       (rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
   equiv_alloc [Stream.Common.Common_c.mp_append_utf8_bstr, Stream.Misc.Bstr_c.bstr_decode_partial_utf8, Stream.Misc.Bstr_c.bstr_decode_utf8, Stream.Misc.Bstr_c.bstr_parse_utf8_code_length, Stream.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_stream.rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_stream.rmpv_misc.bstr.bstr_decode_utf8, rmpv_stream.rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.check_decoded_utf8, rmpv_stream.rmpv_misc.bstr.decode_utf8_sequence, rmpv_stream.rmpv_misc.bstr.resize_append, rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2]
+
+/- First error of alloc:
+tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Stream.Statics.init m
+  talloc_ctx : Achates.Ptr
+  h_talloc_ctx : TallocParent m talloc_ctx
+  hex : Achates.Agg
+  s_hex : Aeneas.Std.Slice Aeneas.Std.U8
+  out : Achates.Ptr
+  h_out : BstrSlot m out
+  h_out_hex : OtherView out hex
+  h_hex_small : (↑s_hex).length < allocBound
+  left✝² : hex.bytes.size = 16
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Misc.Bstr_c.bstr_decode_hex` and `rmpv_stream.rmpv_misc.bstr.bstr_decode_hex`. Shape: bstr and bstr output and talloc parent arguments, truth value result, bstr written where true. -/
+theorem bstr_decode_hex (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (hex : Achates.Agg) (s_hex : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_hex : Equiv.IsBstr m hex s_hex) (out : Achates.Ptr) (h_out : Equiv.BstrSlot m out) (h_out_hex : Equiv.OtherView out hex) (h_hex_small : s_hex.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ Equiv.BstrIn m' out v.slice) r y)
+      (fun fuel => Stream.Misc.Bstr_c.bstr_decode_hex fuel talloc_ctx hex out) m
+      (rmpv_stream.rmpv_misc.bstr.bstr_decode_hex s_hex) := by
+  equiv_alloc [Stream.Misc.Bstr_c.bstr_decode_hex, Stream.Misc.Bstr_c.bstr_splice, Stream.Misc.Bstr_c.h_to_i, Stream.Statics.str_324, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.rmpv_misc.bstr.bstr_decode_hex, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.h_to_i]
 
 /- First error of alloc:
 `simp` made no progress

@@ -71,6 +71,21 @@
       ],
       "axioms": "'Equiv.StreamGen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "bstr_decode_hex": {
+      "key": "0790b0be2791426c0e614c18b908f54dc5420f42f9c93895cd65e7cd260f10b7",
+      "proved": null,
+      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits",
+      "tries": [
+        {
+          "tier": 10,
+          "budget": 4000000,
+          "heartbeats": 95220,
+          "seconds": 6.2,
+          "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+          "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  hex : Achates.Agg\n  s_hex : Aeneas.Std.Slice Aeneas.Std.U8\n  out : Achates.Ptr\n  h_out : BstrSlot m out\n  h_out_hex : OtherView out hex\n  h_hex_small : (↑s_hex).length < allocBound\n  left✝² : hex.bytes.size = 16\n"
+        }
+      ]
+    },
     "bstr_decode_partial_utf8": {
       "key": "d0cd5243dd0bd75c2e71fc357e5e538ec08b19135f7cf775fe14e4c862ede180",
       "proved": 8,
@@ -775,7 +790,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 114.1,
+          "seconds": 106.4,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -905,8 +920,8 @@
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 1880742,
-          "seconds": 250.0,
+          "heartbeats": 1880747,
+          "seconds": 230.5,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -1144,15 +1159,15 @@
       ]
     },
     "stream_read_complete": {
-      "key": "9a631cc59902c76aba371fcdc74d83b56c56ee840f3ff7b3a4668d2c130858e1",
+      "key": "23138af9372583856ad967275fd48cdbf93375156389490ddb2e3c456569264d",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 3614412,
-          "seconds": 259.1,
+          "heartbeats": 3614414,
+          "seconds": 229.1,
           "result": "script step failed: `simp` failed: maximum number of steps exceeded",
           "first_error": "`simp` failed: maximum number of steps exceeded\n"
         }

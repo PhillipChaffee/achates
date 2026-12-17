@@ -731,7 +731,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 114.1,
+        "seconds": 106.4,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -1871,21 +1871,70 @@
     "c": "stream_read_complete",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_complete",
-    "status": "no template yet: allocation: the C side also writes through a pointer or uses the outside world, which no frame states with what it allocates",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and struct pointer and talloc parent arguments and the outside world, allocated bstr or none result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "what the members of `s` point to lies outside its bytes",
+      "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
+      "`max_size` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state",
+      "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
+      "`fill_buffer` (stream_concat.c) (`contract_Stream_Stream_concat_c_fill_buffer`) agrees with `rmpv_stream.stream_concat.fill_buffer` as its own theorem would state",
+      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
+      "`mp_cancel_get_fd` (the outside world, `contract_mp_cancel_get_fd`, `Equiv.Host.cancelGetFd`) returns the descriptor the world's `mp_cancel_get_fd` returns for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
+      "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
+      "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
+      "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state",
+      "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
+    ],
+    "linked": [
+      "Stream.Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream.Stream_cb_c.get_size",
+      "Stream.Stream.Stream_concat_c.get_size",
+      "Stream.Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream.Stream_file_c.get_size",
+      "Stream.Stream.Stream_file_c.write_buffer",
+      "Stream.Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream.Stream_lavf_c.get_size",
+      "Misc.Common.Common_c.mp_round_next_power_of_2"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 3614414,
+        "seconds": 229.1,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+      }
+    ],
     "cached": false
   },
   {
@@ -2613,8 +2662,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1880742,
-        "seconds": 250.0,
+        "heartbeats": 1880747,
+        "seconds": 230.5,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -4637,7 +4686,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -4711,9 +4760,16 @@
     "c": "bstr_decode_hex",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_stream.rmpv_misc.bstr.bstr_decode_hex",
-    "status": "no template yet: result `_Bool:u8` ↔ `Option (alloc.vec.Vec Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr output and talloc parent arguments, truth value result, bstr written where true",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`hex` (`struct bstr`) is a view of `s_hex`: its start is an object pointer to live memory holding those bytes",
+      "`out` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `out` and of `hex` are apart, as Rust's borrow rules make them",
+      "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -4723,9 +4779,17 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  hex : Achates.Agg\n  s_hex : Aeneas.Std.Slice Aeneas.Std.U8\n  out : Achates.Ptr\n  h_out : BstrSlot m out\n  h_out_hex : OtherView out hex\n  h_hex_small : (↑s_hex).length < allocBound\n  left✝² : hex.bytes.size = 16\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 95220,
+        "seconds": 6.2,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -4929,6 +4993,6 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   }
 ]
