@@ -102,12 +102,12 @@ the parent in the first child only.
 model side by side: 2000 random runs of 200 steps (allocations under a
 parent or none, `ta_set_parent` with NULL on either side, frees), with
 no step that makes an allocation its own ancestor (`ta.c` cannot free
-such a cycle, and its own comment says such links are not allowed). After each step every
-allocation's bytes are unchanged, and each `ta_free` releases exactly
-the allocations the model's `descendants` gives, as destructors on the
-`ta.c` side report. It prints `0 differ` and exits with 0. Built with
-`-DPLANT`, the model keeps the old parent where the new one is NULL: it
-prints `4861 differ` and exits with 1.
+such a cycle, and its own comment says such links are not allowed).
+After each step every allocation's bytes are unchanged, and each
+`ta_free` releases exactly the allocations the model's `descendants`
+gives, as destructors on the `ta.c` side report. It prints `0 differ`
+and exits with 0. Built with `-DPLANT`, the model keeps the old parent
+where the new one is NULL: it prints `4861 differ` and exits with 1.
 
 **Checked against the compiled C.**
 `docs/research/struct-check/open2_check.c` includes mpv's
@@ -161,7 +161,7 @@ them, and their text enters only those keys,
 
 | Theorem | Tier | Heartbeats | Time |
 | --- | --- | --- | --- |
-| `stream/` `stream_bstr_open2` | struct | 687,739 of 4,000,000 | 49.9 s |
+| `stream/` `stream_bstr_open2` | struct | 687,739 of 4,000,000 | 53.7 s |
 
 **Where each other row of the round stops.** Each is a fact about the C
 side, the port, or what a statement would have to say.
