@@ -21,9 +21,6 @@ struct given back, says the call keeps no block, which is false of that.
 * `ViewApart`: the bytes a `struct bstr` argument views are apart from a
   struct and what its members point to (Rust's borrow rules give an owned
   `Vec` next to a `&mut` struct that).
-* `TaView`: the `start` of a `struct bstr` argument is the start of a live
-  talloc allocation, as `bstrdup` makes it: `ta_set_parent` takes no other
-  pointer.
 
 Only the theorems whose statement names `Opened` import this module.
 -/
@@ -34,11 +31,6 @@ namespace Equiv
 an apartness a struct's predicate states of a region. -/
 def ViewApart (P : Ptr → Nat → Prop) (v : Agg) (n : Nat) : Prop :=
   ∃ p, Agg.get Ptr v 0 = .ok p ∧ P p n
-
-/-- The `start` of the `struct bstr` value `v` is NULL or the start of a
-live talloc allocation, as `bstrdup` makes it. -/
-def TaView (m : Mem) (v : Agg) : Prop :=
-  ∃ p, Agg.get Ptr v 0 = .ok p ∧ TallocParent m p
 
 /-- `m'` is `m` after a call that wrote the bytes `rs` and kept what it
 allocated under the talloc block `s`: every block of `m` is in `m'`, the
@@ -206,45 +198,7 @@ theorem kill_reparent (M : Mem) (d : Nat) (p : Option Nat) (k : Nat) :
   simp only [Array.getElem?_modify]
   split <;> split <;> (try subst_vars) <;> (cases ‹Array Block›[i]? <;> rfl)
 
-/-! ## Talloc parents through what a function does -/
-
-theorem tallocParent_wr {M : Mem} {q : Ptr} (h : TallocParent M q) (b : Nat) (o : Int)
-    (bs : Array MByte) : TallocParent (wr M b o bs) q := by
-  rcases h with h | ⟨c, blk, rfl, hb, hl, hk⟩
-  · exact .inl h
-  · have hb' := wr_getElem? M b o bs c
-    rw [hb] at hb'
-    split at hb'
-    · simp only [Option.map_some] at hb'
-      exact .inr ⟨c, _, rfl, hb', hl, hk⟩
-    · exact .inr ⟨c, blk, rfl, hb', hl, hk⟩
-
-theorem tallocParent_push {M : Mem} {q : Ptr} (h : TallocParent M q) (x : Block) :
-    TallocParent { M with blocks := M.blocks.push x } q :=
-  tallocParent_frame h fun i hi => by simp [Array.getElem?_push_lt hi]
-
-theorem tallocParent_kill {M : Mem} {c k : Nat} (h : TallocParent M (.obj c 0)) (hk : k ≠ c) :
-    TallocParent { M with blocks := M.blocks.modify k kill } (.obj c 0) := by
-  rcases h with h | ⟨c', blk, he, hb, hl, hkd⟩
-  · cases h
-  · cases he
-    exact .inr ⟨c, blk, rfl, by rw [kill_get_ne M hk, hb], hl, hkd⟩
-
-theorem tallocParent_reparent {M : Mem} {q : Ptr} (h : TallocParent M q) (d : Nat)
-    (p : Option Nat) : TallocParent (reparent M d p) q := by
-  rcases h with h | ⟨c, blk, rfl, hb, hl, hk⟩
-  · exact .inl h
-  · by_cases hdc : d = c
-    · subst hdc
-      exact .inr ⟨d, { blk with parent := p }, rfl, by rw [reparent_getElem?, if_pos rfl, hb]; rfl,
-        hl, hk⟩
-    · exact .inr ⟨c, blk, rfl, by rw [reparent_get_ne M p hdc, hb], hl, hk⟩
-
-/-- The block just pushed, a live talloc allocation, is a parent talloc
-accepts. -/
-theorem tallocParent_new (M : Mem) (x : Block) (hl : x.live = true) (hk : x.kind = .talloc) :
-    TallocParent { M with blocks := M.blocks.push x } (.obj M.blocks.size 0) :=
-  .inr ⟨M.blocks.size, x, rfl, by simp, hl, hk⟩
+/-! ## `ta_set_parent` of an allocation -/
 
 /-- `ta_set_parent` of the start of a talloc allocation under a parent
 talloc accepts: the allocation's parent is that one now. -/
@@ -255,9 +209,6 @@ theorem run_ta_set_parent_obj {M : Mem} {d : Nat} {q : Ptr} (hd : TallocParent M
   simp only [StateT.run_bind, run_block hd, except_bind_ok, run_block hq, parentOf]
   unfold reparent
   rfl
-
-theorem run_ta_set_parent_null (M : Mem) (q : Ptr) :
-    (Talloc.ta_set_parent .null q).run M = .ok ((), M) := rfl
 
 /-! ## Talloc calls, defined or undefined -/
 
