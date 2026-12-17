@@ -112,6 +112,30 @@ count, the C side's `shift` holds the port's, and the memory is the
 frame with the port's first `n` bytes in `data` (`fillBytes`). The
 measure is `shift / 6`.
 
+**A C string handed to the outside world**
+(`src/equiv/sides/cstr_world.rs`, `equiv/Equiv/CStrWorld.lean`).
+`mp_path_exists` and `mp_path_isdir` hand their C string argument to
+the world's `stat`, with a local `struct stat` (144 bytes) for the
+answer, and `mp_path_isdir` then reads `st_mode` at byte 24. The port
+calls the world's `stat` on `cstr` of its slice. Their shape started at
+tier 2, which has no step for a call of the world. A statement that
+takes a C string, no `bstr`, the world and no allocation now starts at
+the struct tier, whose `host_call` takes the call through the contract
+(`Equiv.Host.stat`). The struct tier gets five steps for it. The
+generator puts `isCStr_world` in the theorem's list: `IsCStr` is the
+bytes with their NUL, a pointer that is not NULL, and the port's `cstr`
+of the bytes, which is their content before the first NUL, held as a C
+string, with no NUL byte in it. The port's `cstr` stays folded, so that
+this fact rewrites the port's call. `local_cstr` gives `IsCStr` of the
+content at the memory of the call, past the local the function pushed,
+as the contract takes it. `local_unwrap` and `local_map` bring the C
+side's `return stat (..) == 0`, a call whose answer is mapped before the
+rest, to the form `host_call` takes. `local_iff` puts the contract's
+`y.1.1 = true ↔ r = 0` as the test of the answer's bits, where the goal
+compares it with what the C side returns. `local_unchanged` shows that
+the memory at the end is the caller's: only the local changed, and it
+ended.
+
 **`stream/`'s `mp_split_proto` runs to its last call, and stops there**
 (`src/equiv/sides/linked.rs`, `src/equiv/views.rs`). The linked path took
 no C side that reaches a loop. It now takes one whose loops are all in
@@ -151,8 +175,7 @@ steps:
 | `json_write`, `json_write_pretty`, `json_append_str` | Not generated: no template for `char **dst` against `Vec<u8>` | A relation of `char **dst`, a talloc C string that grows, to the port's `Vec<u8>`, whose length the port finds with `strlen`. `json_write` and `json_write_pretty` also need `json_append`'s theorem, and `json_append` takes an `mpv_node` tree, which only the comparison template takes. Not worked on this round |
 | `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` | Not generated: "parameter lists differ", and a `va_list` against a slice | The relations exist (`Equiv.Contract.ArgsAre`, `VaHolds`, used by `vsnprintf`'s checked contract). Missing, as in "Status after the growth round": an argument template that binds `ArgsAre` for C's `...` and `VaHolds` with `ArgsAre` for a `va_list`; a result template for the port's `Result<i32, PrintfError>` against C's `int`; steps for the model's `VaList` operations, which no tier has; and the two calls of `vsnprintf` in `bstr_xappend_vasprintf`, each through the contract. Not worked on this round |
 | `canonicalize` | Tier 2, at `UInt.div` in the C side's `bsearch`; 75,945 of 4M, 7 s | `bsearch` over the static table `langmap`, with `lang_compare` as its callback: no loop template takes a bisection, and no relation covers a static table of structs |
-| `mp_path_exists`, `mp_path_isdir` | Tier 2, at the call of `stat`; 2,040 and 2,837 of 4M, 2 s each | `stat` has a contract with the world (`Equiv.Host.stat`), and the struct tier's step `host_call` takes such a call, but tier 2, the tier these shapes get, has no step for it. Then the C side's local `struct stat` (144 bytes), which the frame steps of this round now give, and, for `mp_path_isdir`, the load of `st_mode` at byte 24 |
-| `mp_mkdirp` | Tier 2, at the call of `stat` in `mp_path_exists`, which it calls first; 5,571 of 4M, 3 s | After `mp_path_exists` (above), its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn: no loop template writes, allocates or calls the world |
+| `mp_mkdirp` | The struct tier, which it now starts at as `mp_path_exists` does: unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 3.8 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, the port's `mp_path_exists` takes `cstr` of the content again, which needs `cstr` of a slice with no NUL byte. Then its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn: the struct tier has no loop rule, and no loop template writes, allocates or calls the world |
 
 **Checked**
 by the search of each closed theorem alone (`--only`, `--prove`,
@@ -174,8 +197,8 @@ the library's new modules build in under 10 s each.
 **`SEARCH_VERSION`** is unchanged. The round adds library files that only
 the new templates' attempts import (`Equiv/Fill.lean`,
 `Equiv/FillTactic.lean`, `Equiv/Parents.lean`, `Equiv/Framed.lean`,
-`Equiv/FrameSteps.lean`, `Equiv/FrameTactic.lean`, `Equiv/Utf8.lean`),
-whose text enters those theorems' keys.
+`Equiv/FrameSteps.lean`, `Equiv/FrameTactic.lean`, `Equiv/Utf8.lean`,
+`Equiv/CStrWorld.lean`), whose text enters those theorems' keys.
 
 ## Status after the integ round: 73 of 87 proved
 

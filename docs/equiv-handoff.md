@@ -32,7 +32,9 @@ their own, `mp_split_proto` between two callees with a loop ("Status
 after the locals round"), and `bstr_decode_hex`, a loop that fills a
 talloc array it allocated before, and `mp_append_utf8_bstr`, libavutil's
 `PUT_UTF8` into a local array that a callee appends to a talloc `bstr`,
-with their copies in `stream/` ("Status now").
+with their copies in `stream/`, and `mp_path_exists` and
+`mp_path_isdir`, which hand a C string to the world's `stat` with a
+local `struct stat`, at the struct tier ("Status now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -734,9 +736,16 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     uses them so far. `bstrtoll` needs, on top of them, a step for
     `memcpy` into a local and a contract for `strtoll`;
     `bstr_sanitize_utf8_latin1`, a loop template that grows a local
-    talloc `bstr` through callees; `mp_path_exists` and
-    `mp_path_isdir`, the struct tier's `host_call` (the `stat`
-    contract) in tier 2, or these steps with it.
+    talloc `bstr` through callees. `mp_path_exists` and
+    `mp_path_isdir` are proved at the struct tier, which a statement
+    with a C string handed to the world now starts at
+    (`src/equiv/sides/cstr_world.rs`), with the steps of
+    `Equiv/CStrWorld.lean` (`local_cstr`, `local_map`, `local_iff`,
+    `local_unchanged`). `mp_mkdirp` starts there too and stops at its
+    inlined call of `mp_path_exists`: the call of `stat` sits under a
+    `map` inside a `bind`, and the port's `mp_path_exists` takes
+    `cstr` of the content again; then its loop calls the world's
+    `mkdir`, which no loop template takes.
 - A pointer into the C string argument, and a loop that moves a cursor
   (report, "Status after the C strings round"):
   `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,
