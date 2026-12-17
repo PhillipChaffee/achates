@@ -927,7 +927,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - The outside world (report, "The outside world"). What is left:
   - `stream_file.c`'s `get_size` is proved with the steps of
     `Equiv/Locals.lean` (report, "Locals handed to the world").
-    `stream_lavf.c`'s `fill_buffer` needs another carry: `avio_read_partial`
+    `stream_lavf.c`'s `fill_buffer` stops at its call of
+    `avio_read_partial` since the reads round: the contract takes the
+    bytes at the pointer writable, and the statement gives them only as
+    a `Region`, which does not say so (report, "Status now", reason 3).
+    Past the call it needs another carry: `avio_read_partial`
     writes into the caller's buffer, a region of the caller's own memory,
     so a fact about the stream crosses the call only where its bytes are
     apart from the buffer (`Apart_stream`). `local_carry` takes only a call
