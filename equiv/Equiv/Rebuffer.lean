@@ -24,6 +24,9 @@ The struct tier's closers here (each a `struct_close`):
 * `ring_new` takes the new ring: `RingAt` of the block pushed, its bytes
   up to the stream's `buf_end` the port's, through the writes after the
   push (`ringAt_push_new`).
+* `ring_shrink` takes a ring the function kept with fewer bytes defined
+  than before (`stream_drop_buffers` sets `buf_end` to 0): `ring_frame`
+  to the ring before, at its own end (`ringAt_take`).
 
 The steps of a path through `ta_alloc_size` and `ta_free` are in
 `Equiv.RingSteps`.
@@ -199,6 +202,15 @@ theorem ringAt_push_new {M : Mem} {b0 : Nat} {s : List Aeneas.Std.U8} {k : Nat} 
       have := hq q hqi
       omega
 
+/-- A ring with fewer of its bytes defined, as `stream_drop_buffers`
+leaves the ring it keeps (`buf_end` 0). -/
+theorem ringAt_take {m : Mem} {b : Nat} {s : List Aeneas.Std.U8} {n n' k : Nat}
+    (h : RingAt m b s n k) (hn : n' ≤ n) : RingAt m b s n' k := by
+  obtain ⟨hr, hs, hl, hp, ht⟩ := h
+  refine ⟨?_, hs, hl, hp, ht⟩
+  have := Loop.region_take hr n'
+  rwa [List.take_take, Nat.min_eq_left hn] at this
+
 /-! ## The closers -/
 
 section
@@ -273,6 +285,16 @@ macro "ring_new" : tactic => `(tactic| (
     omega_near
   · ring_pow2))
 
+/-- `RingAt` of a ring the function kept, with fewer bytes defined than
+a hypothesis says (`stream_drop_buffers` sets `buf_end` to 0):
+`ring_frame` to that hypothesis, whose end is then at least the goal's
+(`ringAt_take`). -/
+macro "ring_shrink" : tactic => `(tactic| (
+  goal_is [Equiv.RingAt]
+  apply Equiv.ringAt_take
+  · ring_frame
+  · omega))
+
 /-- `Rebuffered m m' ds rs` where the function wrote the regions `rs`
 and the blocks it pushed only, as `unchanged_wr` and `unchanged_frame`
 show `UnchangedIn m m' rs`. -/
@@ -283,6 +305,7 @@ macro "rebuffered_frame" : tactic => `(tactic| (
 
 end Equiv
 
+macro_rules | `(tactic| struct_close) => `(tactic| ring_shrink)
 macro_rules | `(tactic| struct_close) => `(tactic| rebuffered_frame)
 macro_rules | `(tactic| struct_close) => `(tactic| rebuffered_replace)
 macro_rules | `(tactic| struct_close) => `(tactic| ring_new)

@@ -19,12 +19,24 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
 * `ta_dbg_step`: `ta_dbg_set_loc` of the block just pushed returns it
   (`run_ta_dbg_set_loc`).
 * `ta_free_step`: `ta_free` of a ring (`RingAt`, carried to the memory of
-  the call by `ring_frame`) kills that block alone and runs no destructor
-  (`run_ta_free_ring`, from `TaLeaf`).
+  the call by `ring_frame`, or through the new ring's push under the
+  struct by `ring_frame_free`) kills that block alone and runs no
+  destructor (`run_ta_free_ring`, from `TaLeaf`).
 * `map_call`: before a call of the outside world (`MP_DBG`'s `mp_msg`) in
   a function whose caller drops its result, the drop's map moves inside
   the C side's binds and the port's binds are reassociated, so that
   `host_call` finds the call at the head of both sides.
+* `unchanged_read`: after a call of the outside world (`Unchanged m0 m1`,
+  from the call's contract), a read of a block `m0` had, in `m1` or in
+  `m1` with a block pushed (`ta_alloc_size`'s), is the same read in `m0`
+  (`unchanged_get`), whose facts the context has: the facts `host_call`
+  carries are those of the memory of the call, not those of the memory
+  the reads before it were made in.
+
+For these theorems the port's new ring, `vec![0; n]`, is its `n` zeros
+(`from_elem_u8`), and its `deref_mut` and `is_empty` are unfolded, so
+that the port's side of `stream_resize_buffer` comes to a value
+(`equiv_unfold`).
 
 These theorems also refute a split's branch by `simp` on its condition
 alone (`revert_last`), or on the facts near it (`split_refute`,
@@ -187,9 +199,116 @@ theorem except_map_bind {α β γ : Type} (f : β → γ) (x : Except Err α)
     (K : α → Except Err β) : f <$> (x >>= K) = x >>= fun a => f <$> K a := by
   cases x <;> rfl
 
+/-! ## A read after a call of the outside world -/
+
+/-- A call that leaves the memory `Unchanged` keeps each block it had. -/
+theorem unchanged_get {m0 m1 : Mem} (hu : Unchanged m0 m1) {b : Nat} (hb : b < m0.blocks.size) :
+    m1.blocks[b]? = m0.blocks[b]? := by
+  rw [hu.2.1 b hb, Array.getElem?_eq_getElem hb]
+
+/-- And so does that memory with a block pushed. -/
+theorem unchanged_push_get {m0 m1 : Mem} (hu : Unchanged m0 m1) {b : Nat}
+    (hb : b < m0.blocks.size) (x : Block) :
+    ({ m1 with blocks := m1.blocks.push x } : Mem).blocks[b]? = m0.blocks[b]? := by
+  rw [push_get_lt m1 x (Nat.lt_of_lt_of_le hb hu.1)]
+  exact unchanged_get hu hb
+
+theorem unchanged_size {m0 m1 : Mem} (hu : Unchanged m0 m1) :
+    m0.blocks.size ≤ m1.blocks.size :=
+  hu.1
+
+/-! ## The ring and the struct's block -/
+
+/-- A ring a member of a struct points to is not in the struct's block:
+the ring takes its whole block (`RingAt`), and the struct's bytes, which
+hold a byte `o` past their start (`AddOk`), are apart from it (the
+`FieldApart` of `Own_<tag>`, at the member's pointer). The block
+`ta_alloc_size` pushes under the struct is then not under the ring, as
+`TaLeaf` of the ring asks. -/
+theorem ring_ne_of_apart {m : Mem} {w b : Nat} {off o : Int} {s : List Aeneas.Std.U8}
+    {n k K : Nat} (hr : RingAt m w s n k) (ha : ApartAt (.obj w 0) s.length (.obj b off) K)
+    (hok : AddOk m b off 1 o) (ho : 0 < o) (hoK : o < K) : b ≠ w := by
+  intro h
+  subst h
+  have hs := hr.2.1
+  unfold AddOk at hok
+  split at hok
+  · rename_i blk hb
+    rw [blockOf_eq hb] at hs
+    simp only [ApartAt, ne_eq, not_true_eq_false, false_or, Int.mul_one] at ha hok
+    omega
+  · exact hok.elim
+
+/-! ## The port's new ring -/
+
+section
+open Aeneas.Std
+
+/-- A list cloned an element at a time, where each element's clone is
+itself (a scalar's): the list. -/
+theorem list_clone_self {α : Type} {clone : α → Result α} (h : ∀ x, clone x = .ok x)
+    (l : List α) : List.clone clone l = .ok ⟨l, rfl⟩ := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    simp only [List.clone] at ih ⊢
+    simp only [List.mapM_with_length, ih, h, bind_tc_ok]
+    rfl
+
+theorem replicate_length_le {α : Type} (n : Usize) (x : α) :
+    (List.replicate n.val x).length ≤ Usize.max := by
+  simp only [List.length_replicate]; scalar_tac
+
+/-- `vec![x; n]` of a byte, as the port makes a new ring: `n` copies of
+`x`. The bound is a lemma's, so that the goals stay small. -/
+@[equiv_unfold] theorem from_elem_u8 (x : U8) (n : Usize) :
+    alloc.vec.from_elem core.clone.CloneU8 x n =
+      .ok (alloc.vec.Vec.from (List.replicate n.val x) (replicate_length_le n x)) := by
+  unfold alloc.vec.from_elem
+  rw [list_clone_self (fun _ => rfl)]
+  simp
+
+/- `ring_copy` in the port takes the new ring's slice (`deref_mut`) only
+when the old ring is not empty (`is_empty`). `ite_self` is not among
+these: matching it compares the two branches of every `if` of the C
+side, and on `stream_drop_buffers` that passes `simp`'s recursion
+limit. -/
+attribute [equiv_unfold] alloc.vec.Vec.is_empty alloc.vec.Vec.deref_mut
+
+end
+
 end Equiv
 
 /-! ## The steps -/
+
+/-- The block `ta_alloc_size` pushed under the struct's block
+(`parentOf`), in the frame of the struct's ring: its parent is a block
+of the memory before the push, and not the ring's (`ring_ne_of_apart`). -/
+macro "ring_push_parent" : tactic => `(tactic| (
+  intro _ _ q hq
+  simp only [Equiv.parentOf, Option.some.injEq] at hq
+  subst hq
+  refine ⟨?_, ?_⟩
+  · first | omega_near | (mem_facts; omega_near) | (mem_facts; omega)
+  · exact Equiv.ring_ne_of_apart (by assumption) (by assumption) (by assumption) (by decide)
+      (by decide)))
+
+/-- `ring_frame`, and through a block `ta_alloc_size` pushed under the
+struct (`ring_push_parent`), as `ta_free` of the old ring needs it after
+the new one is allocated. -/
+macro "ring_frame_free" : tactic => `(tactic| (
+  goal_is [Equiv.RingAt]
+  ring_lts
+  first
+    | (ring_frame; done)
+    | (own_facts
+       repeat (first
+        | (mem_form kill; refine Equiv.ringAt_kill ?_ (by wr_arith))
+        | (mem_form wr; refine Equiv.ringAt_wr ?_ ?_; rotate_left; apart_within)
+        | (mem_form push; refine Equiv.ringAt_push _ ?_ (by ring_push_ok))
+        | (mem_form push; refine Equiv.ringAt_push _ ?_ (by ring_push_parent))
+        | ring_through)
+       assumption)))
 
 
 namespace Equiv.RingSteps
@@ -407,11 +526,94 @@ elab "ta_free_step" : tactic => withMainContext do
       let ring ← mkAppM ``Equiv.RingAt #[mem, b, ty.getArg! 2, ty.getArg! 3, ty.getArg! 4]
       let rs ← Term.exprToSyntax ring
       evalTactic (← `(tactic| (
-        have hring : $rs := by (ring_frame; done)
+        have hring : $rs := by (ring_frame_free; done)
         rw [Equiv.run_ta_free_ring hring])))
       return
     catch _ => s.restore
   throwError "ta_free_step: no ring at the block freed"
+
+/-- The C side's first step where it is a run at a known memory
+(`StateT.run act M`), through the binds and maps before it and a
+`withMem` around it: `act` and `M`. -/
+def cRun? (t : Expr) : Option (Expr × Expr) := Id.run do
+  let t := t.consumeMData
+  unless t.isAppOfArity ``Equiv.Agree 5 do return none
+  let mut c := (t.getArg! 3).consumeMData
+  while c.isAppOfArity ``Bind.bind 6 || c.isAppOfArity ``Functor.map 6 ||
+      c.isAppOfArity ``Equiv.withMem 3 do
+    c := (if c.isAppOfArity ``Bind.bind 6 then c.getArg! 4
+      else if c.isAppOfArity ``Functor.map 6 then c.getArg! 5 else c.getArg! 1).consumeMData
+  if c.isAppOfArity ``StateT.run 5 && !c.hasLooseBVars then
+    return some ((c.getArg! 3).consumeMData, c.getArg! 4)
+  return none
+
+/-- A read the C side makes after a call of the outside world
+(`Unchanged m0 m1`), in `m1` or in `m1` with a block pushed, of a block
+`m0` had: the same read in `m0` (`run_load_local`, `run_add_local`,
+`run_loadBits_local`, by `unchanged_get`), whose facts the context has.
+That `m0` had the block is arithmetic on the facts (`mem_facts`). The
+first time, it also states that the call kept every block
+(`unchanged_size`), so that the memory lemmas that step over a push or a
+write can tell a block of `m0` from the one pushed. -/
+elab "unchanged_read" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some (act, M) := cRun? t | throwError "unchanged_read: no step at a known memory"
+  let fn := act.getAppFn.constName?.getD .anonymous
+  let p ← if fn == ``Achates.Mem.load && act.getAppNumArgs == 3 then pure (act.getArg! 2)
+    else if (fn == ``Achates.Ptr.add || fn == ``Achates.Mem.loadBits) &&
+        act.getAppNumArgs == 3 then pure (act.getArg! 0)
+    else throwError "unchanged_read: not a read"
+  let p := p.consumeMData
+  unless p.isAppOfArity ``Achates.Ptr.obj 2 do throwError "unchanged_read: not an object"
+  let b := p.getArg! 0
+  let off := p.getArg! 1
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.Unchanged 2 do continue
+    let m0 := ty.getArg! 0
+    let m1 := ty.getArg! 1
+    unless (M.find? (· == m1)).isSome do continue
+    let s ← saveState
+    try
+      let hu ← Term.exprToSyntax d.toExpr
+      let bs ← Term.exprToSyntax b
+      let m0s ← Term.exprToSyntax m0
+      let Ms ← Term.exprToSyntax M
+      let offs ← Term.exprToSyntax off
+      evalTactic (← `(tactic| (
+        have hb_unch : $bs < (Achates.Mem.blocks $m0s).size := by
+          try simp only [Equiv.wr_size, Array.size_push, Array.size_modify]
+          first | omega_near | (mem_facts; omega_near) | (mem_facts; omega)
+        have hblk_unch : (Achates.Mem.blocks $Ms)[$bs]? = (Achates.Mem.blocks $m0s)[$bs]? := by
+          first
+            | exact Equiv.unchanged_get $hu hb_unch
+            | exact Equiv.unchanged_push_get $hu hb_unch _)))
+      if fn == ``Achates.Mem.load then
+        let αs ← Term.exprToSyntax (act.getArg! 0)
+        evalTactic (← `(tactic| rw [Equiv.run_load_local (α := $αs) hblk_unch $offs]))
+      else if fn == ``Achates.Ptr.add then
+        let es ← Term.exprToSyntax (act.getArg! 1)
+        let is ← Term.exprToSyntax (act.getArg! 2)
+        evalTactic (← `(tactic| rw [Equiv.run_add_local hblk_unch $offs $es $is]))
+      else
+        let ss ← Term.exprToSyntax (act.getArg! 1)
+        let ws ← Term.exprToSyntax (act.getArg! 2)
+        evalTactic (← `(tactic| rw [Equiv.run_loadBits_local hblk_unch $offs $ss $ws]))
+      evalTactic (← `(tactic| clear hblk_unch hb_unch))
+      let szTy ← mkAppM ``LE.le #[← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[m0]],
+        ← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[m1]]]
+      let known ← withMainContext do
+        for d' in ← getLCtx do
+          if ← isDefEq d'.type szTy then return true
+        return false
+      unless known do
+        evalTactic (← `(tactic| (
+          have hsz_unch := Equiv.unchanged_size $hu
+          try simp only [Equiv.wr_size] at hsz_unch)))
+      return
+    catch _ => s.restore
+  throwError "unchanged_read: no call's frame keeps the block read"
 
 /-- Reverts the last fact, the condition a split has just added, so that
 `simp` reads it alone. -/
@@ -444,6 +646,7 @@ macro_rules | `(tactic| struct_case) => `(tactic| ta_alloc_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_dbg_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_free_step)
 macro_rules | `(tactic| struct_case) => `(tactic| map_call)
+macro_rules | `(tactic| struct_case) => `(tactic| unchanged_read)
 
 /-! ## Each step on a small goal
 
@@ -507,6 +710,36 @@ example (m : Mem) (b : Nat) (s : List Aeneas.Std.U8) (n k : Nat) (h : RingAt m b
     P ((Talloc.ta_free (.obj b 0)).run m) := by
   ta_free_step
   exact hP
+
+/-- After a call of the outside world and a push, a read of a block the
+memory had before the call: the read before the call. -/
+example (m m1 : Mem) (b : Nat) (o : Int) (hu : Unchanged m m1) (hb : AddOk m b o 1 0)
+    (x : Block) (R : U32 → Mem → Nat → Prop) (r : Aeneas.Std.Result Nat)
+    (h : Agree R (withMem ((Mem.load U32 (.obj b o)).run m)
+      { m1 with blocks := m1.blocks.push x }) r) :
+    Agree R ((Mem.load U32 (.obj b o)).run { m1 with blocks := m1.blocks.push x }) r := by
+  unchanged_read
+  exact h
+
+/-- The same in the memory after the call itself, under a `withMem`, as
+`run_load_push` leaves it; and pointer arithmetic. -/
+example (m m1 m2 : Mem) (b : Nat) (o : Int) (hu : Unchanged m m1) (hb : AddOk m b o 1 0)
+    (R : Ptr → Mem → Nat → Prop) (r : Aeneas.Std.Result Nat)
+    (h : Agree R (withMem ((Ptr.add (.obj b o) 1 8).run m) m2) r) :
+    Agree R (withMem ((Ptr.add (.obj b o) 1 8).run m1) m2) r := by
+  unchanged_read
+  simp only [withMem_withMem]
+  exact h
+
+/-- The block pushed is not one the memory had: no step. -/
+example (m m1 : Mem) (o : Int) (hu : Unchanged m m1) (x : Block)
+    (R : U32 → Mem → Nat → Prop) (r : Aeneas.Std.Result Nat)
+    (h : Agree R ((Mem.load U32 (.obj m1.blocks.size o)).run
+      { m1 with blocks := m1.blocks.push x }) r) :
+    Agree R ((Mem.load U32 (.obj m1.blocks.size o)).run
+      { m1 with blocks := m1.blocks.push x }) r := by
+  fail_if_success unchanged_read
+  exact h
 
 /-- The facts near the last one are kept, the others cleared. -/
 example (x y z : Nat) (h1 : x < 5) (_h2 : z = 7) (h3 : y = x) (h4 : 10 ≤ y) : False := by
