@@ -280,46 +280,53 @@ pub(crate) fn admit(
                 .pred
                 .as_ref()
                 .map_err(|why| format!("`{p}`'s member at byte {}: {why}", sp.byte))?;
-            let field = &pred.field;
             let panics = panics_on(&rust.body, &pred.en);
             let called = pred.lists.iter().find(|v| !panics.contains(v));
             if let Some(v) = called.filter(|_| through(c, c_defs)) {
                 return Err(format!(
-                    "`{p}`'s member `{field}` may hold `{v}`'s structs, and the C side \
+                    "`{p}`'s member `{}` may hold `{v}`'s structs, and the C side \
                      calls functions through pointers: the relation of that record \
                      relates the structs' members, not the backends their function \
-                     pointers run"
+                     pointers run",
+                    pred.field
                 ));
             }
-            let mut binders = format!(" (h_{p}_special : {} m {p} v_{p}.{field})", pred.name);
-            st.preconditions.push(format!(
-                "`{p}`'s member `{field}` (byte {}) holds what `v_{p}.{field}` stands for: \
-                 NULL for `Null`, a `struct bstr` of the same bytes for `Bstr`, and for \
-                 `Concat` a record of streams related to the vector's, and their count",
-                sp.byte
-            ));
-            for v in &panics {
-                let _ = write!(
-                    binders,
-                    " (h_{p}_not_{} : ∀ x, v_{p}.{field} ≠ {}.{v} x)",
-                    v.to_lowercase(),
-                    pred.en
-                );
-                st.preconditions.push(format!(
-                    "`v_{p}.{field}` is not `{v}`: the port panics on it here, and mpv \
-                     passes such a value only to the backend its `sinfo` names, never to \
-                     this one (`{CHECK}`)"
-                ));
-            }
-            if !st.relations.contains(&pred.name) {
-                st.relations.push(pred.name.clone());
-            }
-            st.text = st
-                .text
-                .replacen(BINDERS_END, &format!("{binders}{BINDERS_END}"), 1);
+            take(st, &p, sp.byte, pred, &panics);
         }
     }
     Ok(())
+}
+
+/// Adds to `st` the hypotheses of the member at `byte` of its struct
+/// argument `p`: the member's predicate `pred`, and for each variant of
+/// `panics`, that the port's field is not that variant.
+fn take(st: &mut Statement, p: &str, byte: u64, pred: &Pred, panics: &[String]) {
+    let field = &pred.field;
+    let mut binders = format!(" (h_{p}_special : {} m {p} v_{p}.{field})", pred.name);
+    st.preconditions.push(format!(
+        "`{p}`'s member `{field}` (byte {byte}) holds what `v_{p}.{field}` stands for: \
+         NULL for `Null`, a `struct bstr` of the same bytes for `Bstr`, and for \
+         `Concat` a record of streams related to the vector's, and their count"
+    ));
+    for v in panics {
+        let _ = write!(
+            binders,
+            " (h_{p}_not_{} : ∀ x, v_{p}.{field} ≠ {}.{v} x)",
+            v.to_lowercase(),
+            pred.en
+        );
+        st.preconditions.push(format!(
+            "`v_{p}.{field}` is not `{v}`: the port panics on it here, and mpv \
+             passes such a value only to the backend its `sinfo` names, never to \
+             this one (`{CHECK}`)"
+        ));
+    }
+    if !st.relations.contains(&pred.name) {
+        st.relations.push(pred.name.clone());
+    }
+    st.text = st
+        .text
+        .replacen(BINDERS_END, &format!("{binders}{BINDERS_END}"), 1);
 }
 
 /// What a C definition that calls through a function pointer names: the
