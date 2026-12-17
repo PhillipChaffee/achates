@@ -41,7 +41,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) @SP@ of 97, among them its own copies of the `misc/`
+`equiv/stream/`) 58 of 97, among them its own copies of the `misc/`
 functions it calls that read `misc/`'s static objects, emitted beside it
 with their objects numbered after its own (`emit --with`, the
 Makefile's `STREAM_WITH`, "Status now"), `bstr_getline`, which takes
@@ -59,7 +59,7 @@ round"). With that, the statements of `stream_resize_buffer`,
 `stream_drop_buffers` and
 `stream_rebase_position` hold on every case `ring_frame_check.c` runs,
 but the struct tier does not close them yet (where each stops,
-"Status after the read and seek round"). 18 of the @SO@ open ones are
+"Status after the read and seek round"). 18 of the 39 open ones are
 still false as stated: the backends' `fill_buffer` and the world's
 `read` take a buffer of defined bytes, the port takes the ring out of
 the stream while a backend fills it, the wrapping backends' inner
@@ -109,13 +109,16 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - 4 cores, 15 GB. The container restarted three times under load. Run one
   Lean process per agent, under a watchdog on RssAnon (3 GB), not
   `ulimit -v` (it breaks Mathlib's mmaps). Commit after every step.
-- It restarted again an hour into a search of `stream/`, which then
-  wrote its cache only at the end, and the hour was lost. The search now
-  writes `tiers.json` as each theorem's last try ends: run the same
-  command again, and it goes on from there. The `stream/` theorems that
-  read the static objects take about 150 minutes at `--jobs 1`, most of
-  it in the struct tier's failures, and every change to
-  `Stream.Statics.init` (`STREAM_WITH`) searches them all again.
+- It restarted twice more during the statics round's searches of
+  `stream/`. The first time, an hour into the search, which then wrote
+  its cache only at the end, and the hour was lost. The search now
+  writes `tiers.json` as each theorem's last try ends (`cache::Running`,
+  through a file renamed over it): the second restart cost only the try
+  it stopped, and the same command, run again, went on from there. The
+  30 `stream/` theorems that read the static objects took 125 minutes
+  of tries at `--jobs 1`, most of it in the struct tier's failures, and
+  every change to `Stream.Statics.init` (`STREAM_WITH`) searches them
+  all again.
 - Only the designated branch can be pushed. Agents work in sibling
   worktrees on local branches and are merged here.
 
@@ -965,6 +968,22 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - A frozen world: a contract holds for every state of the world, as the
     C model keeps none. A function that calls the world twice with the
     same arguments (a `read` loop) needs a C model with a world state.
+- `stream/`'s rows with no theorem (report, "Status now": the tables of
+  rows not matched, of callees with neither a definition nor a
+  contract, and of rows with no template). `av_bswap32` and
+  `av_bswap64` are FFmpeg's header functions, which the port writes as
+  the byte loops `rb64` and `wb64`; `ta_oom_p` and `ta_oom_s` have no
+  counterpart, as a Rust allocation that fails aborts in the allocator;
+  `stream_aes_ctr.c`'s `priv_destructor` is a talloc destructor, which
+  the model never runs. Most callees with neither take or return
+  FFmpeg's objects (`AVAES`, `AVDictionary`, `AVIOContext`'s `error`,
+  the strings `av_opt_get` allocates), which the model's memory does
+  not hold and the port has as values, so a contract would have no
+  pointer to relate. Most such rows have other callees with neither
+  after the one they name. `m_option_parse` is the only one of
+  `stream_slice.c`'s `parse_slice_range` and `open2`: a contract of it
+  would name the port's `parse_byte_size`, which takes the world, and
+  the linker has no kind of contract for that yet.
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.
