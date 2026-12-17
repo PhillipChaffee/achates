@@ -1,6 +1,7 @@
 import Equiv.AllocLoop
 import Equiv.Views
 import Equiv.RingSteps
+import Equiv.Outs
 /-!
 A loop that fills a talloc array the C side allocated before it
 (`bstr_decode_hex`: `talloc_array(talloc_ctx, char, hex.len / 2)`, then a
@@ -508,6 +509,248 @@ theorem fill_splice {M : Mem} {t : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} {
       Agg.get U64 t 8 = .ok (UInt.ofNat 64 y.length) ∧ Region m (.obj b (o + j)) y.val ∧
       (y.val.length : Int) + j = s.val.length :=
   fill_next hU hb hP hs hj0 hj h.1 (h.2.2 rfl)
+
+
+/-! ## After the loop
+
+On `some v` the C side builds `(bstr){arr, len}` in its second local,
+copies it to `*out` and pops both locals; on a byte that is not a hex
+digit it has freed the array and pops them. -/
+
+/-- `fillMem` with the second local holding `l`. -/
+def fillOut (m : Mem) (a : Agg) (l : Array MByte) (v : List Aeneas.Std.U8) (cap : Nat)
+    (par : Option Nat) : Mem :=
+  { m with blocks := (((m.blocks.push { data := a.bytes, align := 8, kind := .stack }).push
+      { data := l, align := 8, kind := .stack }).push
+      { data := fillBytes v cap, align := 16, kind := .talloc, parent := par }) }
+
+theorem fillMem_out : fillMem m a v cap par = fillOut m a (Array.replicate 16 .undef) v cap par :=
+  rfl
+
+theorem fillOut_size {l : Array MByte} :
+    (fillOut m a l v cap par).blocks.size = m.blocks.size + 3 := by
+  simp [fillOut]
+
+theorem fillOut_old {l : Array MByte} {i : Nat} (hi : i < m.blocks.size) :
+    (fillOut m a l v cap par).blocks[i]? = m.blocks[i]? := by
+  simp only [fillOut]
+  rw [Array.getElem?_push, if_neg (by simp only [Array.size_push]; omega), Array.getElem?_push,
+    if_neg (by simp only [Array.size_push]; omega), Array.getElem?_push, if_neg (by omega)]
+
+theorem fillOut_loc {l : Array MByte} : (fillOut m a l v cap par).blocks[m.blocks.size + 1]? =
+    some { data := l, align := 8, kind := .stack } := by
+  simp only [fillOut]
+  rw [Array.getElem?_push, if_neg (by simp only [Array.size_push]; omega), Array.getElem?_push,
+    if_pos (by simp only [Array.size_push])]
+
+theorem fillOut_arr {l : Array MByte} : (fillOut m a l v cap par).blocks[m.blocks.size + 1 + 1]? =
+    some { data := fillBytes v cap, align := 16, kind := .talloc, parent := par } := by
+  simp only [fillOut]
+  rw [Array.getElem?_push, if_pos (by simp only [Array.size_push])]
+
+/-- A store into the second local. -/
+theorem fill_store_out {l bs : Array MByte} {o : Int} {al : Nat}
+    (hU : Unchanged (fillOut m a l v cap par) m') (hl : l.size = 16) (ho : 0 ≤ o)
+    (hn : o + bs.size ≤ 16) (hal : al ≤ 1 ∨ (o.toNat % al = 0 ∧ 8 % al = 0)) :
+    ∃ m'', (Mem.storeBytes (.obj (m.blocks.size + 1) o) bs al).run m' = .ok ((), m'') ∧
+      Unchanged (fillOut m a (write l o.toNat bs) v cap par) m'' := by
+  have ha : AccessOk (fillOut m a l v cap par) (m.blocks.size + 1) o bs.size al true := by
+    unfold AccessOk
+    rw [fillOut_loc]
+    exact ⟨rfl, ho, by simp only [hl]; omega, fun _ => rfl, hal⟩
+  refine ⟨_, s_storeBytes (Loop.unchanged_access hU ha), ?_⟩
+  have := unchanged_modify hU (b := m.blocks.size + 1) (by rw [fillOut_size]; omega)
+    (fun blk => { blk with data := write blk.data o.toNat bs })
+  convert this using 1
+  simp only [fillOut, Mem.mk.injEq, and_true]
+  apply Array.ext
+  · simp
+  · intro i h1 h2
+    simp only [Array.size_push] at h1
+    simp only [Array.getElem_modify, Array.getElem_push, Array.size_push]
+    split_ifs <;> first | rfl | omega | (exfalso; omega)
+
+/-- The load of the second local, whole. -/
+theorem fill_load_out {l : Array MByte} (hU : Unchanged (fillOut m a l v cap par) m')
+    (hl : l.size = 16) :
+    (Mem.loadAgg (.obj (m.blocks.size + 1) 0) 16 8).run m' = .ok (⟨l⟩, m') := by
+  have ha : AccessOk (fillOut m a l v cap par) (m.blocks.size + 1) 0 16 8 false := by
+    unfold AccessOk
+    rw [fillOut_loc]
+    exact ⟨rfl, le_refl _, by simp only [hl]; omega, fun h => absurd h (by decide),
+      .inr ⟨by decide, Nat.mod_self 8⟩⟩
+  rw [Loop.u_loadAgg hU ha, blockOf_eq fillOut_loc]
+  simp only [Int.toNat_zero, Nat.zero_add]
+  rw [show l.extract 0 16 = l by rw [← hl]; exact Array.extract_size]
+
+/-- The pointer to the second local's length. -/
+theorem fill_add_out {l : Array MByte} (hU : Unchanged (fillOut m a l v cap par) m')
+    (hl : l.size = 16) :
+    (Ptr.add (.obj (m.blocks.size + 1) 0) 1 8).run m' = .ok (.obj (m.blocks.size + 1) 8, m') := by
+  have ha : AddOk (fillOut m a l v cap par) (m.blocks.size + 1) 0 1 8 := by
+    unfold AddOk
+    rw [fillOut_loc]
+    exact ⟨rfl, by decide, by simp only [hl]; omega⟩
+  rw [Loop.u_add hU ha]
+  rfl
+
+/-- The array as the port's bytes: a region of the memory. -/
+theorem fill_region_arr {M : Mem} {blk : Block} (hb : M.blocks[m.blocks.size + 1 + 1]? = some blk)
+    (hd : blk.data = fillBytes v cap) (hl : blk.live = true) (hk : v.length ≤ cap) :
+    Region M (.obj (m.blocks.size + 1 + 1) 0) v := by
+  refine ⟨_, 0, blk, rfl, hb, hl, le_refl _, ?_, ?_⟩
+  · rw [hd, fillBytes_size hk]; omega
+  · intro i hi
+    rw [hd]
+    simp only [fillBytes, Int.toNat_zero, Nat.zero_add]
+    rw [Array.getElem?_append_left (by simpa using hi)]
+    simp only [List.getElem?_toArray, List.getElem?_map, List.getElem?_eq_getElem hi, Option.map_some]
+
+/-- What the theorem says after the loop on `some v`: `*out` holds
+`(bstr){arr, len}`, the caller's memory changed in those 16 bytes alone, and
+the array is the one block left live after the caller's. -/
+theorem fill_out_final {M : Mem} {l : Array MByte} {vs : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {ob : Nat} {oo : Int} {ctx : Ptr}
+    (hU : Unchanged (fillOut m a l vs.val cap (parentOf ctx)) M) (hout : BstrSlot m (.obj ob oo))
+    (hl : l.size = 16) (hP : Agg.get Ptr ⟨l⟩ 0 = .ok (.obj (m.blocks.size + 1 + 1) 0))
+    (hL : Agg.get U64 ⟨l⟩ 8 = .ok (UInt.ofNat 64 vs.val.length)) (hk : vs.val.length ≤ cap) :
+    ∃ M', (Mem.storeBytes (.obj ob oo) l 8).run M = .ok ((), M') ∧
+      GrownIn m { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
+        (m.blocks.size + 1) kill) } ctx [(.obj ob oo, 16)] ∧
+      BstrIn { M' with blocks := ((M'.blocks.modify m.blocks.size kill).modify
+        (m.blocks.size + 1) kill) } (.obj ob oo) vs.slice := by
+  obtain ⟨b', o', blk, hpo, hb, hlt, hlive, ho0, hosz, hro, hoal, hbal⟩ := hout.elim
+  cases hpo
+  have hsz := hU.1
+  rw [fillOut_size] at hsz
+  have hMb : M.blocks[ob]? = some blk := Loop.unchanged_get hU (by rw [fillOut_old hlt, hb])
+  have hMlt : ob < M.blocks.size := by omega
+  have ha : AccessOk M ob oo l.size 8 true := by
+    unfold AccessOk
+    rw [hMb]
+    exact ⟨hlive, ho0, by rw [hl]; exact hosz, fun _ => hro, .inr ⟨hoal, hbal⟩⟩
+  refine ⟨_, s_storeBytes ha, ?_, ?_⟩
+  · refine ⟨by simp only [Array.size_modify]; omega, ?_, ?_⟩
+    · intro i hi
+      have hne1 : i ≠ m.blocks.size := by omega
+      have hne2 : i ≠ m.blocks.size + 1 := by omega
+      have hmi : m.blocks[i]? = some m.blocks[i] := Array.getElem?_eq_getElem hi
+      have hMi : M.blocks[i]? = some m.blocks[i] := Loop.unchanged_get hU (by rw [fillOut_old hi, hmi])
+      by_cases hio : i = ob
+      · subst hio
+        have hbe : blk = m.blocks[i] := by rw [hb] at hmi; exact Option.some.inj hmi
+        subst hbe
+        refine ⟨{ m.blocks[i] with data := write m.blocks[i].data oo.toNat l }, ?_, rfl, ?_, ?_⟩
+        · simp only [Array.getElem?_modify, hMb, Option.map_some]
+          rw [if_neg (Ne.symm hne2), if_neg (Ne.symm hne1), if_pos trivial]
+        · exact Loop.size_write _ _ _
+        · intro j hj
+          have hap := hj _ (List.mem_singleton_self _)
+          simp only [ApartAt] at hap
+          rw [Loop.write_get, if_neg]
+          rintro ⟨h1, h2, -⟩
+          rw [hl] at h2
+          rcases hap with h | h | h
+          · exact h rfl
+          · omega
+          · omega
+      · refine ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩
+        simp only [Array.getElem?_modify, hMi, Option.map_some]
+        rw [if_neg (Ne.symm hne2), if_neg (Ne.symm hne1), if_neg (Ne.symm hio)]
+    · intro i hi hge hlv
+      simp only [Array.size_modify] at hi
+      simp only [Array.getElem_modify] at hlv ⊢
+      by_cases h1 : m.blocks.size + 1 = i
+      · rw [if_pos h1] at hlv; exact absurd hlv (by simp [kill])
+      · rw [if_neg h1] at hlv ⊢
+        by_cases h2 : m.blocks.size = i
+        · rw [if_pos h2] at hlv; exact absurd hlv (by simp [kill])
+        · rw [if_neg h2] at hlv ⊢
+          have hio : ob ≠ i := by omega
+          rw [if_neg hio] at hlv ⊢
+          by_cases h3 : i = m.blocks.size + 1 + 1
+          · subst h3
+            have harr := Loop.unchanged_get hU fillOut_arr
+            rw [Array.getElem?_eq_getElem hi] at harr
+            rw [Option.some.inj harr]
+            exact ⟨rfl, rfl⟩
+          · have := hU.2.2 i hi (by rw [fillOut_size]; omega)
+            rw [this] at hlv
+            exact absurd hlv (by decide)
+  · have harr := Loop.unchanged_get hU fillOut_arr
+    dsimp only
+    have hM6ob : (((M.blocks.modify ob fun blk => { blk with data := write blk.data oo.toNat l }).modify
+        m.blocks.size kill).modify (m.blocks.size + 1) kill)[ob]? =
+        some { blk with data := write blk.data oo.toNat l } := by
+      simp only [Array.getElem?_modify, hMb, Option.map_some]
+      rw [if_neg (by omega), if_neg (by omega), if_pos trivial]
+    have hM6arr : (((M.blocks.modify ob fun blk => { blk with data := write blk.data oo.toNat l }).modify
+        m.blocks.size kill).modify (m.blocks.size + 1) kill)[m.blocks.size + 1 + 1]? =
+        some { data := fillBytes vs.val cap, align := 16, kind := .talloc, parent := parentOf ctx } := by
+      simp only [Array.getElem?_modify, harr, Option.map_some]
+      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    refine ⟨ob, oo, ⟨l⟩, rfl, ?_, ?_, ⟨hl, _, hP, hL, fill_region_arr hM6arr rfl rfl hk⟩, ?_⟩
+    · unfold AccessOk
+      rw [hM6ob]
+      exact ⟨hlive, ho0, by rw [Loop.size_write]; exact hosz, fun _ => hro, .inr ⟨hoal, hbal⟩⟩
+    · unfold bytesAt
+      rw [blockOf_eq hM6ob]
+      exact Loop.extract_write_same _ _ _ _ (by rw [hl]) (by omega)
+    · intro b o b2 o2 hpo hq
+      cases hpo
+      rw [hP] at hq
+      cases hq
+      omega
+
+/-- What the theorem says after the loop on a byte that is not a hex
+digit: the caller's memory as it was, with no new live block. -/
+theorem fill_freed_final {M : Mem} {ctx : Ptr} (hU : Unchanged (fillFreed m a v cap par) M) :
+    Grown m { M with blocks := ((M.blocks.modify m.blocks.size kill).modify
+      (m.blocks.size + 1) kill) } ctx := by
+  have hsz := hU.1
+  simp only [fillFreed, Array.size_modify, fillMem_size] at hsz
+  refine ⟨by simp only [Array.size_modify]; omega, ?_, ?_⟩
+  · intro i hi
+    have hmi : m.blocks[i]? = some m.blocks[i] := Array.getElem?_eq_getElem hi
+    have hF : (fillFreed m a v cap par).blocks[i]? = some m.blocks[i] := by
+      simp only [fillFreed, Array.getElem?_modify]
+      rw [fillMem_old hi, hmi, Option.map_some, if_neg (by omega)]
+    have hMi := Loop.unchanged_get hU hF
+    simp only [Array.getElem?_modify, hMi, Option.map_some]
+    rw [if_neg (by omega), if_neg (by omega)]
+  · intro i hi hge hlv
+    simp only [Array.size_modify] at hi
+    simp only [Array.getElem_modify] at hlv
+    exfalso
+    by_cases h1 : m.blocks.size + 1 = i
+    · rw [if_pos h1] at hlv; simp [kill] at hlv
+    · rw [if_neg h1] at hlv
+      by_cases h2 : m.blocks.size = i
+      · rw [if_pos h2] at hlv; simp [kill] at hlv
+      · rw [if_neg h2] at hlv
+        by_cases h3 : i = m.blocks.size + 1 + 1
+        · subst h3
+          have hF : (fillFreed m a v cap par).blocks[m.blocks.size + 1 + 1]? =
+              some (kill { data := fillBytes v cap, align := 16, kind := .talloc, parent := par }) := by
+            simp only [fillFreed, Array.getElem?_modify]
+            rw [fillMem_arr', Option.map_some]
+            simp
+          have := Loop.unchanged_get hU hF
+          rw [Array.getElem?_eq_getElem hi] at this
+          rw [Option.some.inj this] at hlv
+          simp [kill] at hlv
+        · have := hU.2.2 i hi (by simp only [fillFreed, Array.size_modify, fillMem_size]; omega)
+          rw [this] at hlv
+          exact absurd hlv (by decide)
+
+/-- The memory at the loop's start. -/
+theorem fill_init :
+    Unchanged (fillMem m a [] cap par)
+      { m with blocks := (((m.blocks.push { data := a.bytes, align := 8, kind := .stack }).push
+          { data := Array.replicate 16 .undef, align := 8, kind := .stack }).push
+          { data := Array.replicate cap .undef, align := 16, kind := .talloc, parent := par }) } := by
+  simp only [fillMem, fillBytes_nil]
+  exact unchanged_refl _
 
 end
 end Equiv
