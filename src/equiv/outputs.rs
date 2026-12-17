@@ -11,21 +11,24 @@ use super::project::Project;
 use super::prove::{self, Goal, Tier};
 use super::{Options, Outcome, Row};
 
-/// The budget line and the statement with `tier`'s script. A goal with
-/// declarations of its own (a chain's steps) elaborates each theorem of
-/// its file before the next, as its try did (`equiv_budget`): elaborated
-/// side by side, those of `stream_slice.c`'s `get_size` pass 3 GB when
-/// its module builds, and one at a time the build stays under 2.4 GB.
+/// The budget line and the statement with `tier`'s script. A file with
+/// more than one theorem (a chain's steps, or the theorems of the callees
+/// that the proof hoists beside its own) elaborates each before the next,
+/// as its try did (`equiv_budget`). Elaborated side by side, those of
+/// `stream_slice.c`'s `get_size` pass 3 GB when its module builds, and
+/// one at a time the build stays under 2.4 GB; those of `mp_split_proto`
+/// pass 3 GB too, and one at a time the build stays under 2.91 GB.
 fn with_budget(goal: &Goal, tier: &Tier) -> String {
-    let serial = if goal.aux.is_some() {
-        "set_option Elab.async false in\n"
-    } else {
-        ""
-    };
+    let budget = format!("set_option maxHeartbeats {} in", tier.budget);
+    let text = prove::proof(goal, tier, &format!("{budget}\n"));
+    // Each theorem of the file has the budget line above it.
+    if text.lines().filter(|l| *l == budget).count() < 2 {
+        return text;
+    }
     prove::proof(
         goal,
         tier,
-        &format!("{serial}set_option maxHeartbeats {} in\n", tier.budget),
+        &format!("set_option Elab.async false in\n{budget}\n"),
     )
 }
 
@@ -359,7 +362,7 @@ mod tests {
     use super::{contracts_text, reason, with_budget};
 
     #[test]
-    fn a_chains_file_elaborates_its_theorems_one_at_a_time() {
+    fn a_file_with_more_than_one_theorem_elaborates_them_one_at_a_time() {
         let mut goal = Goal {
             name: "f".into(),
             text: "theorem f : True := by\n  TACTIC\n".into(),
@@ -387,6 +390,29 @@ mod tests {
              theorem f.step : True := trivial\n\n\
              set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
              theorem f : True := by\n  trivial\n"
+        );
+        // A callee's theorem the proof hoists beside its own.
+        goal.aux = None;
+        goal.script = Some("have h_g (m : M) : Equiv.Equal (R) (g) := by\n  run [g]\nrun [f]".into());
+        let own = Tier {
+            label: "loop".into(),
+            tactic: "SCRIPT".into(),
+            budget: 8,
+        };
+        assert_eq!(
+            with_budget(&goal, &own),
+            "set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
+             /-- The theorem of `g`, for the proof of `f`. -/\n\
+             theorem f.callee_g (m : M) : Equiv.Equal (R) (g) := by\n  run [g]\n\n\
+             set_option Elab.async false in\nset_option maxHeartbeats 8 in\n\
+             theorem f : True := by\n  have h_g := @f.callee_g\n  run [f]\n"
+        );
+        // A tactic's own `set_option` line is not a theorem's.
+        goal.script = Some("set_option maxHeartbeats 8 in\nrun [f]".into());
+        assert_eq!(
+            with_budget(&goal, &own),
+            "set_option maxHeartbeats 8 in\ntheorem f : True := by\n  \
+             set_option maxHeartbeats 8 in\n  run [f]\n"
         );
     }
 
