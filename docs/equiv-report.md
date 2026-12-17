@@ -127,13 +127,15 @@ a program, and reason 8 has no change.
   buffer filled with a mark, and checks the count and the mark past it.
   A planted bug, a call that writes one byte past its count
   (`-DPLANTED_BUG`), makes it fail.
-* **A search that stops keeps what it found** (`src/equiv/cache.rs`,
-  `Running`). The search wrote `tiers.json` only at its end, and the
-  machine restarted twice during this round's `stream/` search, each time
-  losing every try made so far. Each theorem's entry is now saved as its
-  search ends, so the next run takes the finished ones from the cache.
-  The entries are the ones the run would write at its end, so a run that
-  is not stopped writes the same outputs as before.
+* **A search that stops keeps what it found** (`src/equiv/mod.rs`,
+  `src/equiv/cache.rs`). The search wrote `tiers.json` only at its end,
+  and the machine restarted twice during this round's `stream/` search,
+  each time losing every try made so far. This round takes the statics
+  round's change unchanged (ca11dab on `equiv-statics`): each theorem's
+  entry goes into the cache file as its search ends, written beside it
+  and renamed over it, so the next run takes the finished theorems from
+  the cache. A run that is not stopped writes the same outputs as
+  before.
 * **Closers of a path that replaced the ring** (`Equiv/Rebuffer.lean`).
   `rebuffered_replace` closes `Rebuffered` through the push of the new
   ring, the stores after it, the call's `Unchanged` and the kill of the
@@ -4407,11 +4409,7 @@ found: the key, the tier that proved it or the reason it is open, every
 try (tier, budget, heartbeats used, seconds, result, first error) and, for
 a proof, its `#print axioms` message. The run reads it at the start and
 writes it at the end; `--no-cache` skips the reading, so every theorem is
-searched, and the file is still written. While the run goes on, it also
-writes each theorem's entry as soon as that theorem's search ends, over
-the file it read (`Running`, `src/equiv/cache.rs`): a run stopped part
-way, as when the machine restarts, leaves the theorems it finished for
-the next run to take from the cache.
+searched, and the file is still written.
 
 **The key** is a SHA-256 (`src/equiv/sha256.rs`; no crate in the lock file
 has one, and the function is short and fixed, checked against the FIPS
