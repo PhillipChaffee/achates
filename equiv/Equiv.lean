@@ -35,4 +35,7 @@ import Equiv.Outs
 import Equiv.Fill
 import Equiv.FillTactic
 import Equiv.Framed
+import Equiv.FrameSteps
+import Equiv.FrameTactic
+import Equiv.Utf8
 import Equiv.Parents
