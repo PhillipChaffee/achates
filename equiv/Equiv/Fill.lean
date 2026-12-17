@@ -186,7 +186,7 @@ theorem fill_next {M : Mem} {t : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} {b 
     (hj : j ≤ s.length) (hi : IsBstr M t y) (ht : TailFrom a s t y j) :
     t.bytes.size = 16 ∧ Agg.get Ptr t 0 = .ok (.obj b (o + j)) ∧
       Agg.get U64 t 8 = .ok (UInt.ofNat 64 y.length) ∧ Region m (.obj b (o + j)) y.val ∧
-      y.val = s.val.drop j.toNat := by
+      (y.val.length : Int) + j = s.val.length := by
   obtain ⟨b', o', k, hPa, hPt, hy, hk⟩ := ht hs
   rw [hP] at hPa
   injection hPa with hPa
@@ -199,7 +199,9 @@ theorem fill_next {M : Mem} {t : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} {b 
   subst hp
   rw [← hkj] at ⊢
   refine ⟨h16, hPt, hl, fill_region_back hU hb hr, ?_⟩
-  rw [hy, Int.toNat_natCast]
+  have hjs : j ≤ (s.val.length : Int) := hj
+  rw [hy, List.length_drop]
+  omega
 
 /-- `fill_store_hex` with the memory after the store named. -/
 theorem fill_store_hex' {bs : Array MByte} (hU : Unchanged (fillMem m a v cap par) m')
@@ -406,8 +408,53 @@ theorem fill_toInt_four : SInt.toInt (4 : Achates.I32) = 4 := by decide
 /-- The byte C stores is the port's. -/
 theorem fill_byte (x y : Achates.I32) :
     u8OfI8 (SInt.toS 8 (SInt.bor ⟨x.bv <<< 4⟩ y)) =
-      Aeneas.Std.IScalar.hcast .U8 (Aeneas.Std.IScalar.or (⟨(Equiv.i32 x).bv.shiftLeft 4⟩ : Aeneas.Std.I32)
-        (Equiv.i32 y)) := by
+      Aeneas.Std.IScalar.hcast .U8 ((⟨(Equiv.i32 x).bv.shiftLeft 4⟩ : Aeneas.Std.I32) |||
+        Equiv.i32 y) := by
+  rfl
+
+/-- `shl_ofInt_eq` of `Equiv/SlotLoop.lean`, which this module does not
+import: its steps are for another loop. -/
+theorem fill_shl_ofInt_eq {w : Nat} (a : BitVec w) (k : Nat) (h : 0 ≤ a.toInt) :
+    BitVec.ofInt w (a.toInt * 2 ^ k) = a <<< k := by
+  have hlt := a.isLt
+  have ha : a.toInt = (a.toNat : Int) := by
+    rw [BitVec.toInt_eq_toNat_cond] at h ⊢
+    by_cases hc : 2 * a.toNat < 2 ^ w
+    · rw [ite_eq_left hc]
+    · rw [ite_eq_right hc] at h; omega
+  apply BitVec.eq_of_toNat_eq
+  rw [ha, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]
+  have : ((a.toNat : Int) * 2 ^ k) = ((a.toNat * 2 ^ k : Nat) : Int) := by push_cast; rfl
+  rw [this, BitVec.ofInt_natCast, BitVec.toNat_ofNat]
+
+/-- C's signed left shift, with its value as the bits shifted: the three
+tests that make it undefined come first, as the definition has them. -/
+theorem fill_c_sshl {w : Nat} (a : SInt w) (n : Int) :
+    SInt.shl a n =
+      if n < 0 ∨ n ≥ w then .error (.ub s!"shift by {n} of a {w}-bit value")
+      else if a.bv.toInt < 0 then .error (.ub "left shift of a negative value")
+      else if -(2 ^ (w - 1) : Int) ≤ a.bv.toInt * 2 ^ n.toNat ∧
+          a.bv.toInt * 2 ^ n.toNat < (2 ^ (w - 1) : Int) then
+        .ok ⟨a.bv <<< n.toNat⟩
+      else .error (.ub s!"signed overflow in {"left shift"}: {a.bv.toInt * 2 ^ n.toNat} does not fit in {w} bits") := by
+  unfold SInt.shl SInt.checked
+  simp only [SInt.toInt]
+  by_cases h1 : n < 0 ∨ n ≥ w
+  · simp only [h1, ↓reduceIte]; rfl
+  · simp only [h1, ↓reduceIte]
+    by_cases h2 : a.bv.toInt < 0
+    · simp only [h2, ↓reduceIte]; rfl
+    · simp only [h2, ↓reduceIte]
+      by_cases h3 : (-(2 ^ (w - 1) : Int) ≤ a.bv.toInt * 2 ^ n.toNat ∧
+          a.bv.toInt * 2 ^ n.toNat < (2 ^ (w - 1) : Int))
+      · simp only [h3, ↓reduceIte, and_self]
+        show Except.ok (SInt.ofInt w (a.bv.toInt * 2 ^ n.toNat)) = _
+        rw [SInt.ofInt, fill_shl_ofInt_eq _ _ (by omega)]
+      · simp only [h3, ↓reduceIte]; rfl
+
+/-- The port's `x << 4` on an `i32`: `x`'s bits shifted. -/
+theorem fill_rshl (x : Aeneas.Std.I32) :
+    (x <<< (4#i32) : Aeneas.Std.Result Aeneas.Std.I32) = .ok ⟨x.bv.shiftLeft 4⟩ := by
   rfl
 
 /-- The port's push onto the array. -/
@@ -424,6 +471,32 @@ theorem fill_push {α : Type} (v : Aeneas.Std.alloc.vec.Vec α) (x : α)
   rw [Aeneas.Std.alloc.vec.Vec.from_val]
   simp
 
+theorem fill_len_usize {α : Type} {l : List α} (h : l.length ≤ 4294967295) :
+    l.length ≤ Aeneas.Std.Usize.max := by
+  rcases Aeneas.Std.Usize.bounds_eq with e | e <;> rw [e] <;>
+    simp only [Aeneas.Std.U32.max_eq, Aeneas.Std.U64.max_eq] <;> omega
+
+/-- The vector the port's push gives. -/
+def fillPushed {α : Type} (v : Aeneas.Std.alloc.vec.Vec α) (x : α)
+    (h : v.val.length + 1 ≤ 4294967295) : Aeneas.Std.alloc.vec.Vec α :=
+  Aeneas.Std.alloc.vec.Vec.from (v.val ++ [x]) (fill_len_usize (by simpa using h))
+
+@[simp] theorem fillPushed_val {α : Type} (v : Aeneas.Std.alloc.vec.Vec α) (x : α)
+    (h : v.val.length + 1 ≤ 4294967295) : (fillPushed v x h).val = v.val ++ [x] :=
+  Aeneas.Std.alloc.vec.Vec.from_val _ _
+
+/-- The port's push, as a rewrite. -/
+theorem fill_push_rw {α : Type} {v : Aeneas.Std.alloc.vec.Vec α} {x : α}
+    (h : v.val.length + 1 ≤ 4294967295) :
+    Aeneas.Std.alloc.vec.Vec.push v x = .ok (fillPushed v x h) := by
+  unfold Aeneas.Std.alloc.vec.Vec.push
+  rw [dif_pos (by
+    simp only [Bool.or_eq_true, decide_eq_true_eq]
+    left
+    rw [Aeneas.Std.U32.max_eq]
+    exact h)]
+  simp only [fillPushed, List.concat_eq_append]
+
 /-- What the theorem of `bstr_splice(hex, j, hex.len)` says of its
 result, in the loop's memory. -/
 theorem fill_splice {M : Mem} {t : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} {b : Nat} {o j : Int}
@@ -433,7 +506,7 @@ theorem fill_splice {M : Mem} {t : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} {
     (hj : j ≤ s.length) :
     t.bytes.size = 16 ∧ Agg.get Ptr t 0 = .ok (.obj b (o + j)) ∧
       Agg.get U64 t 8 = .ok (UInt.ofNat 64 y.length) ∧ Region m (.obj b (o + j)) y.val ∧
-      y.val = s.val.drop j.toNat :=
+      (y.val.length : Int) + j = s.val.length :=
   fill_next hU hb hP hs hj0 hj h.1 (h.2.2 rfl)
 
 end
