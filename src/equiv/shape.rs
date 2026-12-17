@@ -1080,6 +1080,14 @@ fn apartness(
             let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
                 _ if let Some(f) = bstrref::apart(gp, o) => f,
                 _ if let Some(f) = tabuf::apart(gp, o) => f,
+                // The struct the C side reads lies, with what its members
+                // point to, apart from the one it writes.
+                (Arg::Struct(s), Arg::Struct(t), _, _) => {
+                    format!("{} m {b} v_{b} {a} {}", t.apart, s.size)
+                }
+                (Arg::Struct(s), Arg::Bstr, _, _) => {
+                    format!("Equiv.ViewApart ({} m {a} v_{a}) {b} s_{b}.length", s.apart)
+                }
                 (Arg::Struct(s), _, _, Some(len)) => format!("{} m {a} v_{a} {b} {len}", s.apart),
                 (_, Arg::Struct(s), Some(len), _) => format!("{} m {b} v_{b} {a} {len}", s.apart),
                 (_, _, Some(la), Some(lb)) => format!("Equiv.ApartAt {a} {la} {b} {lb}"),
