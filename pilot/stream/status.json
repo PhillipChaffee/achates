@@ -81,13 +81,19 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -160,6 +166,11 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
@@ -167,7 +178,8 @@
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
       "strncasecmp",
-      "ta_talloc_asprintf_append_buffer"
+      "ta_talloc_asprintf_append_buffer",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -294,6 +306,7 @@
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
+      "void(*)(void*,const_char*,unsigned_long)",
       "vsnprintf"
     ],
     "models": [
@@ -759,12 +772,16 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -816,13 +833,17 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -874,13 +895,17 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -932,13 +957,17 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -974,6 +1003,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test"
     ],
     "models": [
@@ -1003,6 +1033,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1038,6 +1069,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1073,6 +1105,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1108,6 +1141,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1143,6 +1177,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1178,6 +1213,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1209,7 +1245,8 @@
       "Stream.Stream_file_c.write_buffer",
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
-      "Stream.Stream_slice_c.fill_buffer"
+      "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)"
     ],
     "models": [],
     "adjacency": false
@@ -1236,6 +1273,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1326,6 +1364,8 @@
       "Stream.Stream_lavf_c.seek",
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.seek",
+      "int(*)(struct_stream*,long)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1375,6 +1415,9 @@
       "Stream.Stream_slice_c.fill_buffer",
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.seek",
+      "int(*)(struct_stream*,long)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1424,6 +1467,9 @@
       "Stream.Stream_slice_c.fill_buffer",
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.seek",
+      "int(*)(struct_stream*,long)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1447,7 +1493,8 @@
     "reasons": [],
     "assumptions": [],
     "externals": [
-      "Stream.Stream_lavf_c.control"
+      "Stream.Stream_lavf_c.control",
+      "int(*)(struct_stream*,int,void*)"
     ],
     "models": [],
     "adjacency": true
@@ -1468,7 +1515,8 @@
       "Stream.Stream_concat_c.get_size",
       "Stream.Stream_file_c.get_size",
       "Stream.Stream_lavf_c.get_size",
-      "Stream.Stream_slice_c.get_size"
+      "Stream.Stream_slice_c.get_size",
+      "long(*)(struct_stream*)"
     ],
     "models": [],
     "adjacency": false
@@ -1490,7 +1538,8 @@
       "Stream.Stream_concat_c.s_close",
       "Stream.Stream_file_c.s_close",
       "Stream.Stream_lavf_c.close_f",
-      "Stream.Stream_slice_c.s_close"
+      "Stream.Stream_slice_c.s_close",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "ta_free"
@@ -1534,6 +1583,9 @@
       "Stream.Stream_slice_c.fill_buffer",
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.seek",
+      "int(*)(struct_stream*,long)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1578,6 +1630,8 @@
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
       "Stream.Stream_slice_c.get_size",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1645,13 +1699,19 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -1721,13 +1781,19 @@
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -1760,7 +1826,8 @@
     ],
     "externals": [
       "Stream.Stream_lavf_c.get_safe_protocols",
-      "Stream.Stream_lavf_c.get_unsafe_protocols"
+      "Stream.Stream_lavf_c.get_unsafe_protocols",
+      "char**(*)(void)"
     ],
     "models": [
       "ta_calc_array_size",
@@ -1788,6 +1855,7 @@
     "externals": [
       "Stream.Stream_lavf_c.get_safe_protocols",
       "Stream.Stream_lavf_c.get_unsafe_protocols",
+      "char**(*)(void)",
       "mp_msg"
     ],
     "models": [
@@ -1815,7 +1883,8 @@
     ],
     "externals": [
       "Stream.Stream_lavf_c.get_safe_protocols",
-      "Stream.Stream_lavf_c.get_unsafe_protocols"
+      "Stream.Stream_lavf_c.get_unsafe_protocols",
+      "char**(*)(void)"
     ],
     "models": [
       "strcmp",
@@ -1924,6 +1993,7 @@
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
       "av_aes_crypt",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -1973,6 +2043,9 @@
       "Stream.Stream_slice_c.fill_buffer",
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.seek",
+      "int(*)(struct_stream*,long)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -2002,7 +2075,8 @@
       "Stream.Stream_concat_c.get_size",
       "Stream.Stream_file_c.get_size",
       "Stream.Stream_lavf_c.get_size",
-      "Stream.Stream_slice_c.get_size"
+      "Stream.Stream_slice_c.get_size",
+      "long(*)(struct_stream*)"
     ],
     "models": [],
     "adjacency": false
@@ -2024,7 +2098,8 @@
       "Stream.Stream_concat_c.s_close",
       "Stream.Stream_file_c.s_close",
       "Stream.Stream_lavf_c.close_f",
-      "Stream.Stream_slice_c.s_close"
+      "Stream.Stream_slice_c.s_close",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "ta_free"
@@ -2100,13 +2175,17 @@
       "av_aes_alloc",
       "av_aes_init",
       "bstr_split_tok",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -2174,7 +2253,9 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [],
+    "externals": [
+      "long(*)(void*,char*,unsigned_long)"
+    ],
     "models": [],
     "adjacency": false
   },
@@ -2187,7 +2268,9 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [],
+    "externals": [
+      "long(*)(void*,long)"
+    ],
     "models": [],
     "adjacency": false
   },
@@ -2200,7 +2283,9 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [],
-    "externals": [],
+    "externals": [
+      "long(*)(void*)"
+    ],
     "models": [],
     "adjacency": false
   },
@@ -2214,7 +2299,8 @@
     "reasons": [],
     "assumptions": [],
     "externals": [
-      "av_free"
+      "av_free",
+      "void(*)(void*)"
     ],
     "models": [],
     "adjacency": false
@@ -2234,6 +2320,8 @@
     ],
     "externals": [
       "bstr_split_tok",
+      "int(*)(void*,char*,struct_mpv_stream_cb_info*)",
+      "long(*)(void*,long)",
       "mp_cancel_new",
       "mp_cancel_set_cb",
       "mp_cancel_set_parent",
@@ -2287,6 +2375,9 @@
       "Stream.Stream_slice_c.fill_buffer",
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.seek",
+      "int(*)(struct_stream*,long)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -2336,6 +2427,9 @@
       "Stream.Stream_slice_c.fill_buffer",
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.seek",
+      "int(*)(struct_stream*,long)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -2379,7 +2473,8 @@
       "Stream.Stream_concat_c.s_close",
       "Stream.Stream_file_c.s_close",
       "Stream.Stream_lavf_c.close_f",
-      "Stream.Stream_slice_c.s_close"
+      "Stream.Stream_slice_c.s_close",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "ta_free"
@@ -2419,6 +2514,7 @@
       "Stream.Stream_file_c.get_size",
       "Stream.Stream_lavf_c.get_size",
       "Stream.Stream_slice_c.get_size",
+      "long(*)(struct_stream*)",
       "mp_msg"
     ],
     "models": [
@@ -2467,13 +2563,17 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -2790,12 +2890,14 @@
       "bstr_splitchar",
       "bstr_validate_utf8",
       "bstrcmp",
+      "const_char*(*)(void*)",
       "mp_get_config_group",
       "mp_log2",
       "mp_msg",
       "mp_round_next_power_of_2",
       "mp_tags_set_bstr",
-      "strcasecmp"
+      "strcasecmp",
+      "void*(*)(void*,void*)"
     ],
     "models": [
       "__assert_fail",
@@ -2882,6 +2984,11 @@
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
       "av_dict_set",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_get_user_path",
@@ -2893,7 +3000,8 @@
       "snprintf",
       "strncasecmp",
       "ta_talloc_asprintf_append",
-      "ta_talloc_asprintf_append_buffer"
+      "ta_talloc_asprintf_append_buffer",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -3062,6 +3170,11 @@
       "bstr_eatstart",
       "bstr_split_tok",
       "bstrcmp",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_avdict_print_unset",
       "mp_cancel_test",
       "mp_get_config_group",
@@ -3075,7 +3188,8 @@
       "strncasecmp",
       "ta_asprintf",
       "ta_talloc_asprintf_append",
-      "ta_talloc_asprintf_append_buffer"
+      "ta_talloc_asprintf_append_buffer",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -3254,13 +3368,17 @@
       "Stream.Stream_null_c.open_s",
       "Stream.Stream_slice_c.open2",
       "Stream.Stream_slice_c.s_close",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
       "mp_cancel_test",
       "mp_get_config_group",
       "mp_log_new",
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",
@@ -3357,6 +3475,7 @@
       "Stream.Stream_lavf_c.fill_buffer",
       "Stream.Stream_lavf_c.write_buffer",
       "Stream.Stream_slice_c.fill_buffer",
+      "int(*)(struct_stream*,void*,int)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -3406,6 +3525,9 @@
       "Stream.Stream_slice_c.fill_buffer",
       "Stream.Stream_slice_c.get_size",
       "Stream.Stream_slice_c.seek",
+      "int(*)(struct_stream*,long)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "mp_cancel_test",
       "mp_msg",
       "mp_round_next_power_of_2"
@@ -3435,7 +3557,8 @@
       "Stream.Stream_concat_c.get_size",
       "Stream.Stream_file_c.get_size",
       "Stream.Stream_lavf_c.get_size",
-      "Stream.Stream_slice_c.get_size"
+      "Stream.Stream_slice_c.get_size",
+      "long(*)(struct_stream*)"
     ],
     "models": [],
     "adjacency": false
@@ -3457,7 +3580,8 @@
       "Stream.Stream_concat_c.s_close",
       "Stream.Stream_file_c.s_close",
       "Stream.Stream_lavf_c.close_f",
-      "Stream.Stream_slice_c.s_close"
+      "Stream.Stream_slice_c.s_close",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "ta_free"
@@ -3549,6 +3673,12 @@
       "Stream.Stream_slice_c.s_close",
       "Stream.Stream_slice_c.seek",
       "bstr_split_tok",
+      "char**(*)(void)",
+      "int(*)(struct_stream*)",
+      "int(*)(struct_stream*,const_struct_stream_open_args*)",
+      "int(*)(struct_stream*,long)",
+      "int(*)(struct_stream*,void*,int)",
+      "long(*)(struct_stream*)",
       "m_option_parse",
       "mp_cancel_test",
       "mp_get_config_group",
@@ -3556,7 +3686,8 @@
       "mp_msg",
       "mp_msg_set_max_level",
       "mp_round_next_power_of_2",
-      "strncasecmp"
+      "strncasecmp",
+      "void(*)(struct_stream*)"
     ],
     "models": [
       "__assert_fail",

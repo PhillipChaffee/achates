@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
-use crate::equiv::world::{calls_with, head_binders, host_params};
+use crate::equiv::world::{Takes, calls_with, head_binders, host_params};
 
 #[path = "bstrref.rs"]
 mod bstrref;
@@ -99,10 +99,12 @@ pub(crate) struct StructArg {
 pub(crate) struct BackendArg {
     /// The full name of the predicate that the struct runs on it.
     pub(crate) pred: String,
-    /// The full name of the relation of the backend's own record; none
-    /// where the state is an object of the outside world, whose `names`
-    /// the predicate then takes first.
+    /// The full name of the relation of the backend's own record (for a
+    /// client's registration, `Equiv.Host.CbInfoAt`); none where the
+    /// state is an object of the outside world.
     pub(crate) rel: Option<String>,
+    /// What the predicate takes before the memory, if anything.
+    pub(crate) takes: Option<Takes>,
     /// The Rust struct's field the port matches on to reach the state.
     pub(crate) field: String,
     /// The variant of that field's enum that holds the state, as the
@@ -740,9 +742,8 @@ pub(crate) fn statement(
 ) -> Result<Statement, String> {
     let sig = signature(c, proto, rust, structs)?;
     let params = &sig.params;
-    // A backend whose state is an object of the world takes its names.
-    let handle = |p: &Param<'_>| p.backend.is_some_and(|b| b.rel.is_none());
-    let mut binders = head_binders(sig.host.as_deref(), params.iter().any(handle));
+    let takes: Vec<Takes> = params.iter().filter_map(|p| p.backend?.takes).collect();
+    let mut binders = head_binders(sig.host.as_deref(), &takes);
     binders.push_str(if adjacency {
         "[Achates.Adjacency] (m : Achates.Mem)"
     } else {
@@ -915,8 +916,8 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
                 s.rel
             );
             if let Some(b) = p.backend {
-                let names = if b.rel.is_none() { " names" } else { "" };
-                let _ = write!(binder, " (h_{n}_backend : {}{names} m {n} v_{n})", b.pred);
+                let arg = b.takes.map(|t| format!(" {}", t.arg())).unwrap_or_default();
+                let _ = write!(binder, " (h_{n}_backend : {}{arg} m {n} v_{n})", b.pred);
                 let _ = write!(
                     why,
                     "{RUNS_ON}: its state is related to the port's as `{}` says",

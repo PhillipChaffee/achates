@@ -20,6 +20,7 @@ use std::fmt::Write as _;
 use super::links::NAMES_BINDER;
 use super::shape::BackendArg;
 use super::structs::Relation;
+use super::world::Takes;
 
 /// What the emitted C says where it calls through a pointer to a function
 /// the selection does not know.
@@ -27,18 +28,30 @@ pub(crate) const UNKNOWN_CALL: &str =
     "call through a pointer to a function the selection does not know";
 
 /// `body` calls through a pointer to a function the selection does not
-/// know at all: a `match` on the pointer with no arm for one it knows (a
-/// call through a member of [`Member`] has one for each variant, and stops
-/// only on a pointer the relation rules out).
+/// know at all: a `match` on the pointer with no arm for one it knows,
+/// whose last arm calls the class of calls through a pointer of its C type
+/// (`Ext.«long(*)(void*)».call`), or stops (a call through a member of
+/// [`Member`] has an arm for each variant, and reaches its last arm only on
+/// a pointer the relation rules out).
 pub(crate) fn calls_unknown(body: &str) -> bool {
-    body.match_indices(UNKNOWN_CALL).any(|(i, _)| {
-        let before = body.get(..i).unwrap_or_default();
-        let start = before.rfind("(match ").unwrap_or(0);
-        !before
-            .get(start..)
-            .unwrap_or_default()
-            .contains("| Ptr.fn \"")
-    })
+    let classes = body.match_indices("».call ").filter_map(|(i, _)| {
+        let before = body.get(..i)?;
+        let class = before.get(before.rfind('«')?..)?;
+        class.contains("(*)").then_some(i)
+    });
+    let stops = body.match_indices(UNKNOWN_CALL).map(|(i, _)| i);
+    stops
+        .chain(classes)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .any(|i| {
+            let before = body.get(..i).unwrap_or_default();
+            let start = before.rfind("(match ").unwrap_or(0);
+            !before
+                .get(start..)
+                .unwrap_or_default()
+                .contains("| Ptr.fn \"")
+        })
 }
 
 /// The module of the steps, which a proof through a function pointer
@@ -137,9 +150,13 @@ fn arms(
         a.keys.push(key);
         let Some(t) = t else { continue };
         let held = format!("v.{field} = .{v}");
-        if let Some(b) = backends.get(&t.stem) {
-            a.names |= b.rel.is_none();
-            let n = if b.rel.is_none() { " names" } else { "" };
+        // A client's registration is no state the dispatcher's statement
+        // relates: its functions call the client's callbacks.
+        let own = |b: &&BackendArg| b.takes != Some(Takes::Callbacks);
+        if let Some(b) = backends.get(&t.stem).filter(own) {
+            let named = b.takes == Some(Takes::Names);
+            a.names |= named;
+            let n = if named { " names" } else { "" };
             a.conj.push(format!("({held} → {}{n} m p v)", b.pred));
             a.callees.push(t.lean);
         } else if t.unknown {
@@ -326,6 +343,7 @@ mod tests {
         BackendArg {
             pred: pred.to_owned(),
             rel: rel.map(str::to_owned),
+            takes: rel.is_none().then_some(Takes::Names),
             field: "priv_".to_owned(),
             variant: "backend.Priv.A".to_owned(),
             matchers: Vec::new(),
@@ -400,6 +418,13 @@ mod tests {
         assert!(!calls_unknown(&known));
         assert!(calls_unknown(&format!("{known}\n{unknown}")));
         assert!(!calls_unknown("return 0"));
+        // The class of calls through a pointer of the C type, for a
+        // function the selection does not define.
+        let client = "(match t4 with\n  | Ptr.null => ub \"null\"\n  | _ => Ext.«long(*)(void*)».call t4 t5)";
+        let member = "(match t4 with\n  | Ptr.fn \"S.f\" => S.f fuel t5\n  | _ => Ext.«long(*)(void*)».call t4 t5)";
+        assert!(calls_unknown(client));
+        assert!(!calls_unknown(member));
+        assert!(!calls_unknown("Ext.«open».call t4 t5"));
     }
 
     #[test]

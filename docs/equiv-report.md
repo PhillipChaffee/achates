@@ -453,6 +453,241 @@ a block pushed, and its failure where no call is in the way. `./gates
 code` and `./gates hygiene` pass, but for the link check, which
 github.com refuses from this machine.
 
+## Status after the indirect round: 71 of 87 proved
+
+This round, indirect, gives Achates a way to state a call through a
+pointer to a function the program does not define, the contracts of a
+libmpv client's callbacks, and a third kind of contract: a C function
+outside both selections paired with a function of the port that takes
+the world. `misc/` is unchanged, at 71 of 87. `stream/` is at
+64 of 103 (61 of 102 before): `stream_cb.c`'s `seek`, `get_size`
+and `s_close` are proved. `s_close` is a new theorem: before, its call
+through the client's pointer asked the linker for `av_free`. The port is
+unchanged.
+
+**A call through a pointer the selection does not know**
+(`indirect` in `src/emit/expr/call.rs`). Achates emits a call through a
+pointer as a `match` on the pointer: one arm for each function of the
+selection with the pointer's C type, NULL undefined, and one arm for
+any other pointer. That last arm was `unsupported`, which agrees with no
+result of the port, so no theorem whose C side calls a client's
+function could hold. The arm now calls a parameter of the definition, a
+class named after the pointer's C type with its spaces taken out, with
+the pointer and then the call's arguments:
+
+```lean
+def seek [Ext.«long(*)(void*,long)»] (fuel : Nat) (s : Ptr) (newpos : I64) : M I32 := do
+  ...
+  let t6 : I64 ← (match t4 with
+    | Ptr.null => ub "call through a null pointer"
+    | _ => Ext.«long(*)(void*,long)».call t4 t5 newpos_v)
+```
+
+A theorem takes the class as it takes an external function
+(`[Ext.av_free]`, "Callees taken as parameters"). `Externals.lean`
+documents each: "Calls through a pointer of C type `T` to a function the
+selection does not define: the pointer, then the call's arguments". 17
+emitted functions of `stream/` and 6 of `misc/` have such an arm; 53
+and 18 take a class, for their own arm or a callee's.
+`achates check` has no model of these classes, so it stubs them as it
+stubs any callee it has no model of (`unsupported "the check has no
+model of .."`): what it runs is what it ran before. Its runs against
+the compiled C are below ("Checked").
+
+**A client's callbacks** (`src/equiv/callbacks.rs`;
+`equiv/Equiv/Host.lean`, "A client's callbacks"). A libmpv client adds
+a protocol with an open function, which fills an `mpv_stream_cb_info`:
+a cookie and five functions. `stream_cb.c` keeps the info at the start
+of its `priv` and calls the functions through it, the cookie first. The
+port keeps a `StreamCbInfo` instead: the number of the registration the
+world made for the open, and for each function whether it is set; it
+calls the world's method of the same name. A theorem whose C side calls
+through such a pointer takes `cbs : U64 → Equiv.Host.Callbacks`, and
+holds for every `cbs`: `cbs k` is what the client's open function put in
+the `mpv_stream_cb_info` of the registration the port numbers `k`. The
+stream's backend is related by `Backend_stream_cb`, generated into
+`StreamEquiv/Structs.lean` (`CLIENTS` in `callbacks.rs`):
+
+```lean
+def Backend_stream_cb (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem)
+    (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  ∃ q w, v.priv_ = rmpv_stream.backend.Priv.Cb w ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧
+    Equiv.Host.CbInfoAt cbs m q w.info
+```
+
+`CbInfoAt cbs m q info` says that the info at `q` holds the cookie and
+the five pointers `cbs` gives for the registration `info.id`, at bytes 0,
+8, 16, 24, 32 and 40; that each function's pointer is NULL exactly where
+the port's flag says the function is not set; and that none of them is a
+function the model names (`Foreign`). The last is a hypothesis about
+the client, in words: the client's functions are its own, none of the
+functions whose address the program takes, which the model names
+(`Ptr.fn`). In `stream/` those are 47 functions, each `static` in
+mpv's `stream/`, which a client has no name for. It refutes the arms a
+call through the pointer has for the selection's functions of the same
+type (`foreign_fn`): `s_close`'s `void(*)(void*)` has one, for
+`stream_aes_ctr.c`'s `priv_destructor`. The classes such an arm needs and
+no other step does (`priv_destructor` calls `av_free`) are taken with no
+contract (`arm_only` in `src/equiv/links.rs`): the client's call never
+reaches them. `stream_cb.c` calls `read_fn`, `seek_fn` and `close_fn`
+without a test for NULL. Where the client set none, the call through
+NULL is undefined, which agrees with whatever the port does
+(`run_ub`).
+
+**New contracts** (`POINTER` in `src/equiv/callbacks.rs`), each a
+hypothesis of a theorem whose C side calls through that member of the
+info:
+
+| Contract | The C call | The method | Premises | Claims |
+| --- | --- | --- | --- | --- |
+| `readFn` | `read_fn (cookie, buf, nbytes)`, the pointer at byte 8 | `read_fn` | `buf` holds the port's slice; `nbytes` is its length | the same result; writes no byte but the `nbytes` at `buf` (what `stream_cb.h` lets `read_fn` write); leaves there the slice the world gives back |
+| `seekFn` | `seek_fn (cookie, offset)`, byte 16 | `seek_fn` | none | the same result; writes no byte |
+| `sizeFn` | `size_fn (cookie)`, byte 24 | `size_fn` | none | the same result; writes no byte |
+| `closeFn` | `close_fn (cookie)`, byte 32 | `close_fn` | none | returns where the method returns; writes no byte |
+
+In each, the C call is the one through the pointer and with the cookie
+that `cbs` gives for the registration `info.id`, and the method is the
+world's for `info`. The client's memory is not the model's: the port
+keeps the client's state in the world, so a write there is no write of
+the model's memory, as for the kernel's ("The outside world").
+
+The dispatchers keep ruling `stream_cb.c`'s variant out
+(`Backends_<function>`, where the `Cb` variants imply `False`): a
+pointer contract joins only a theorem whose statement takes `cbs`, and
+none of theirs does. A dispatcher that also covers a client's stream
+would take `cbs` and `Backend_stream_cb` in that arm.
+
+**Checked against the compiled C.**
+`docs/research/contract-check/client_cb_check.c` links mpv's
+`libmpv.a` (the build the emitted C is checked against), registers a
+scripted client with `mpv_stream_cb_add_ro`, opens a stream of its
+protocol with `stream_info_cb`, and checks the layout the contracts name
+(an `mpv_stream_cb_info` of 48 bytes, the cookie at 0 and the functions
+at 8, 16, 24, 32 and 40; the info at byte 0 of `stream_cb.c`'s `struct
+priv`; `priv` at byte 80 of `struct stream`) and the calls: the stream's
+`fill_buffer`, `seek`, `get_size` and `close` call the client's
+functions with its cookie and their arguments and return their results,
+and no byte outside the buffer changes (a canary allocation under the
+stream, and the bytes around the buffer). 24 checks, none differs.
+Built with `-DPLANT`, the check claims `read_fn` at byte 16 and the
+cookie of `close_fn` at byte 8: 2 of the 24 differ, and it exits with 1.
+
+**A function of the port that takes the world: the third kind of
+contract** (`src/equiv/worldfn.rs`). A contract paired a C callee with a
+pure model in the port (a libc function's, `LIBC`) or with a method of
+the world (`HOST`). `stream_slice.c`'s `parse_slice_range` calls
+`m_option_parse`, mpv's option parser (`options/m_option.c`, outside
+both selections), where the port calls its own
+`m_option::parse_byte_size`, which takes the world because it logs
+through it. The new kind (`WORLD_FNS`) pairs the C callee with the
+port's function applied to the world's instance. A theorem whose Rust
+side takes the world, and whose port's translation has the function,
+takes:
+
+```lean
+[Stream.Ext.m_option_parse]
+(contract_m_option_parse : Equiv.Host.optionParseByteSize
+  Stream.Statics.x_m_option_type_byte_size Stream.Ext.m_option_parse.call
+  (rmpv_stream.m_option.parse_byte_size inst))
+```
+
+The proof leaves the port's function folded and takes the contract as
+the step of the call (`host_call`). In words: for an option whose `type`
+(byte 8 of `struct m_option`) is `&m_option_type_byte_size` and whose
+`flags` (byte 16), `validate` (byte 72) and `help` (byte 80) are 0 or
+NULL, `m_option_parse (log, opt, name, param, dst)`, from a memory where
+`name` and `param` are `struct bstr`s that hold the port's slices and
+`dst` points to an `int64_t` that holds the port's `dst`, returns what
+`parse_byte_size (h, log, name, param, dst)` returns, writes no byte but
+the 8 at `dst`, and leaves there the value the port returns (the one
+`dst` held, where the parse fails). The loggers are not related, as for
+`mp_msg`. `parse_slice_range` builds such an option: `.type =
+&m_option_type_byte_size` and every other member 0.
+
+**Checked against the compiled C.**
+`docs/research/contract-check/option_parse_check.rs` links mpv's
+`libmpv.a` and rmpv's `rmpv-stream`, and calls both functions on 200000
+generated texts: numbers of every form `bstrtoll` reads (signs, leading
+spaces, hexadecimal and octal, the limits of `int64_t` and past them),
+each suffix the port knows in either case and some it does not, empty
+texts and stray bytes, with a random value at `dst` before and guard
+bytes around the C side's `int64_t`. None differs (111136 texts parse,
+88864 fail on both sides). It prints the layout the contract names
+(`type` at 8, `flags` at 16, `validate` at 72, `help` at 80, 88 bytes).
+Built with `--cfg plant`, the check expects a failed parse to leave 0 at
+`dst`: the 88864 failures differ, and it exits with 1. rmpv's difftest
+`parse_byte_size_c` (`crates/stream-difftest`) also compares the
+messages the two log.
+
+**What closed.**
+
+| Theorem | Tier | Heartbeats | Time |
+| --- | --- | --- | --- |
+| `stream/` `stream_cb_seek` | struct | 85,211 of 4,000,000 | 9.3 s |
+| `stream/` `stream_cb_get_size` | struct | 96,037 of 4,000,000 | 10.5 s |
+| `stream/` `stream_cb_s_close` | struct | 62,208 of 4,000,000 | 8.1 s |
+
+**Where each other row stops.** A "cannot" below is a fact about C or
+the port; the rest is what Achates would need, and was not built this
+round.
+
+| Rows | Where they stop, and why |
+| --- | --- |
+| `stream_cb.c`'s `fill_buffer` | Generated; the struct tier stops at the call of `read_fn`. The port hands the world `&mut buffer[..max_len]`, the slice of the first `max_len` bytes, where C hands the pointer and `(size_t)max_len`. `host_call` finds a contract's premises among the hypotheses, and the theorem has `Region m buffer s_buffer` and `max_len` at most its length, not the region of the prefix (`List.slice 0 k s_buffer`) nor `nbytes = k`. Both follow (a region holds each of its prefixes), and the step needs a rule that proves them. After the call, the memory differs in the buffer's first `max_len` bytes: every fact about the stream must be carried across that write, from the stream's apartness from the buffer (`Apart_stream`), and the port's buffer is the old one with the world's slice set at 0 (`setSlice!`). That is the carry that `stream_file.c`'s and `stream_lavf.c`'s `fill_buffer` need across `read` and `avio_read_partial` ("stream/, and theorems about a struct in memory"), which the ring round builds for calls of the world that write the caller's buffer. `readFn` would then also say that the world gives back a slice as long as the one it took (a Rust `&mut [u8]` cannot change its length): without it, the bytes past a shorter slice are not known. Left for after the ring round reaches main, to build on its steps rather than beside them |
+| `open_cb` | "callees with neither a definition nor a contract (`mp_cancel_new`)". Three things stand before a statement. (1) C makes three calls, `mp_cancel_new(p)`, `mp_cancel_set_parent(p->cancel, stream->cancel)` and `mp_cancel_set_cb(p->cancel, p->info.cancel_fn, p->info.cookie)`, where the port makes one world call, `h.mp_cancel_new_child(&st.cancel, &p.info)`. The linker pairs each C callee with one function or method of the port, and the port has none for the first two: its one call does the work of the three. A contract of the three as one step needs the linker to pair a sequence of C calls with one call of the port, which it does not do yet. And `mp_cancel_new` (`misc/thread_tools.c`) makes a talloc block under `p` with a destructor (`cancel_destroy`) and initialises a mutex and a condition (`pthread_mutex_init`, `pthread_cond_init`): a block of the model's memory that the port does not have (its handle is the world's), and a destructor the model's `ta_free` does not run (as `free_stream`, below). (2) `mp_streamcb_lookup(global, proto, &user_data, &open_fn)` (`player/client.c`, outside both selections) writes the client's open function and user data into two locals and returns a `bool`, where the port gets `Option<OpenRo>` from `h.mp_streamcb_lookup(&st.global, &proto)`. A contract needs a relation of the client's registry (its open functions by protocol) to the world's `OpenRo`, as `cbs` relates the callbacks after an open. (3) `open_fn(user_data, url, &info)` through the pointer (class `int(*)(void*,char*,struct_mpv_stream_cb_info*)`) against `h.open_ro_fn(&open_fn, &st.url)`. Its contract is where `cbs` comes from: the 48 bytes it writes into the local `info` are what `cbs` gives for the registration the world numbers. With the three, the claim of `open_cb` is the frame of an open (`Opened`: `priv` allocated under the stream, `proto` too) and, on `STREAM_OK`, `Backend_stream_cb cbs m' s y`. None of this was built this round |
+| `free_stream` | "argument `ptr<struct stream>` ↔ `Option stream_h.Stream`", as before. The call through `s->close` now has its class (`void(*)(struct_stream*)`), so a client's stream no longer ends in `unsupported` there; its `close` is `stream_cb.c`'s `s_close`, now proved. Three things remain, none done this round: a stream or NULL as the argument (NULL against `None`, which `OrNull` states for results); a frame in which the stream's block and its talloc descendants die (every frame so far keeps each block of the memory before); and `stream_aes_ctr.c`'s `talloc_set_destructor(p, priv_destructor)`, for which the model's `ta_free` is `unsupported`. For the last, a model of destructors (`ta_free` runs the destructor before it frees) or a hypothesis that no block under the stream has a destructor: false for an `aes_ctr` stream (and for a client's stream with a cancel handle), so the theorem would claim nothing of those, and the hypothesis would need its words and a check against `ta.c` |
+| `parse_slice_range` | Past the linker now (the contract above), it stops at the shape: "no template yet: result `int:i32` ↔ `Std.I32 × Std.I64 × Std.I64`". C writes the start and the end into its `struct priv` (`p->slice_start`, `p->slice_max_end`, through `stream->priv`) and returns the code, where the port returns the code with the two values. A template needs the two `int64_t` behind `stream->priv` against the components of the port's result; the starting values (`open2` zeroes `priv` with `talloc_zero`, and C leaves `slice_max_end` as it was where the range has no end, where the port starts from 0), so a hypothesis that both are 0; and no claim about them where the code is an error (C may have written `slice_start`; the port returns 0). Not built this round |
+| `stream_slice.c`'s `open2` | "a callee left a parameter has no contract (`stream_aes_ctr.c`'s `open2`)": it opens its inner stream with `stream_create_with_args`, the dispatcher, which reaches every backend's `open2`, its own among them. It also needs `parse_slice_range`'s theorem and the template for `StreamOpenArgs` (below) |
+| `stream_aes_ctr.c`'s `open2` | "callees with neither a definition nor a contract (`av_aes_alloc`)", as before. `av_aes_alloc()` returns FFmpeg's `AVAES`, an object of FFmpeg's that the model's memory does not hold, and the port does nothing at that point: it computes the key schedule itself (`aes.rs`) and keeps it as a value (`Priv.aes: Option<AvAes>`). So there is no port function to pair it with, by any of the three kinds. A contract of `av_aes_alloc` alone could say only that it returns a pointer that is no block of the model's memory and writes no byte; `av_aes_init(p->aes, key, 128, 0)` fills FFmpeg's object from `key`, and its contract would relate that pointer to the port's `AvAes` value, the relation `av_aes_crypt` needs in `fill_buffer`. Each is buildable as a new contract with its words and a check against FFmpeg; not done. Past them: `talloc_set_destructor` (as `free_stream`) and the template for `StreamOpenArgs` |
+| The `open2` of `stream_memory.c`, `stream_env.c` and `stream_concat.c`; `special_arg` | As in "Status after the open2 round": the template for the arguments given back (`StreamOpenArgs`), and `special_arg` in `Rel_stream_open_args`, which needs a relation for an array of struct pointers (concat). Not done this round: adding the member re-keys every struct theorem of `stream/`, and no `open2` that reads it is provable yet |
+| The 9 dispatchers | As before: each reaches every backend's `open2` through `sinfo->open2`, and those stop as above |
+| `parse_line`, `mp_url_escape`, `mp_tags_set_bstr` | As in "Status after the open2 round"; not worked on this round |
+
+**Checked.**
+
+* The final searches, one Lean process at a time (`--jobs 1`): `misc/`
+  87 theorems, 83 from the cache and 4 searched again (`canonicalize`,
+  `mp_path_exists`, `mp_mkdirp`, `mp_path_isdir`, whose emitted C
+  changed), each open as before; `stream/` 103 theorems, 30 from the cache and 73
+  searched (10317 s): 64 proved, the 61 before and the three of
+  `stream_cb.c`, and no theorem proved before is open now. Two tries
+  passed the 3 GB that the round's memory watchdog allows and were
+  stopped (`ring_copy`, `stream_concat_fill_buffer`), as in the round
+  before; their entries read "lean exited with exit status: 137".
+* Every module of `Equiv/Proved/` (71) and `StreamEquiv/Proved/` (64)
+  built after the searches, one at a time. Each ends with `#print
+  axioms` under `#guard_msgs`, which fails the build unless the theorem
+  depends on exactly `propext`, `Classical.choice` and `Quot.sound`.
+* `achates check` of `stream/` against the compiled C, as `make
+  check-stream` runs it, for 89 of its 100 function names: first the 18
+  names of the functions with an arm (39 functions bear them, and the
+  check also calls 18 of them on a stream of another file), then the
+  rest in parts, as one `achates check` process holding all of them
+  passed 3 GB. No disagreement, and every line the runs printed for a
+  function (its result, what stopped its inputs, its surviving mutants)
+  is a line of the committed `pilot/stream/check.txt`. The other 11
+  (`stream_create`, `stream_create_with_args`, `stream_drop_buffers`,
+  `stream_memory_open`, `stream_peek`, `stream_print_proto_list`,
+  `stream_read`, `stream_read_char_fallback`, `stream_read_complete`,
+  `stream_read_file`, `stream_read_file2`) were not run again: one run
+  of them passed 3 GB, and the next filled the shared disk to the
+  limit its guard allows. Each takes a class only for a callee's arm.
+* `achates check` of the 18 functions of `misc/` whose emitted text
+  changed (the 6 with an arm, and 12 that take a class for a callee's
+  arm), once with the base commit's Achates and once with this
+  branch's: the same line for each function and the same totals. 16 are
+  not checkable, for reasons the classes do not touch (a member that is
+  a union, a parameter that is a function pointer, inputs that stop
+  first at a callee the check has no model of); `canonicalize` and
+  `mp_match_lang` are checked, 4000 inputs compared with the compiled C,
+  no disagreement.
+* `client_cb_check.c` and `option_parse_check.rs`, each with its planted
+  bug, as above.
+* The tests of `src/emit/` and `src/equiv/`, among them the arm's
+  emission (`src/emit/tests.rs`), the classes the linker takes as
+  parameters with and without `cbs` (`callbacks.rs`), and the third
+  kind (`worldfn.rs`); `./gates code` and `./gates hygiene`.
+
 ## Status after the open2 round: 71 of 87 proved
 
 This round, open2, proves `stream/`'s `stream_bstr_open2`, the end of
@@ -4579,7 +4814,7 @@ shrinks it into a new block.
 | `stream_concat.c`'s `fill_buffer` and `seek` | False as stated: the same, on its sub-streams, and its `streams` array (`struct stream **` against `Vec Stream`) has no relation. Since the read and seek round the try of its `fill_buffer` passes 3 GB (299 s) and is stopped ("Status after the read and seek round") |
 | `stream_read_unbuffered` | It takes the `fill_buffer` of the three wrapping backends as their own theorems state, and those are false (above). The `fill_buffer` of `stream_file.c` and `stream_lavf.c` are open, so it unfolds them. It ran out of heartbeats (583 s in the read and seek round's search, 507 s before). Since that round it takes `names` for `s->cancel` (`h_s_cancel`), and since the reads round `h_s_log`, as `stream_file.c`'s `fill_buffer` logs. In the reads round's search its try passes 3 GB and is stopped (428 s), as `stream_seek_unbuffered`'s does ("Status after the reads round") |
 | `stream_write_buffer` | It calls `s->write_buffer` in a loop until the backend has taken all of `len`, and the struct tier has no loop rule. It also takes `stream_lavf.c`'s `write_buffer` as that function's own theorem would state, and that theorem cannot be generated: `avio_write` and `avio_flush` have no contract |
-| the `fill_buffer`, `seek` and `get_size` of `stream_cb.c` | The C model cannot run them: they call the client's callbacks through pointers it does not know (`unsupported`, which agrees with nothing) |
+| `stream_cb.c`'s `fill_buffer` | The client's `read_fn` writes the caller's buffer: the carry `stream_lavf.c`'s needs, and premises for the prefix of the buffer the port hands the world ("Status after the indirect round"). Its `seek`, `get_size` and `s_close` are proved: a call through a pointer the selection does not know calls a class of its C type, and the theorem takes the client's callbacks' contracts |
 | `ring_copy` | True on the rings `ring_copy_check.c` runs. The tier's first `simp` passes `simp`'s cap of 100,000 steps on its goal, so the C side never reads a member (goals left at 3.95M heartbeats). With every join point kept, or the cap raised, the C side's steps reach both copies and bound them, but the port's side then passes 2.9 GB before the second copy: refuting the branches of the port's checks, and the port's terms after its first `copy_from_slice` (`docs/equiv-handoff.md`). In the read and seek round's search its try passed 3 GB after 143 s and was stopped. In the reads round it passes 3 GB inside one `bv_close`, on the false branch where the lengths of the second `copy_from_slice` differ, after 46 of its 58 refutations of a split's branch refuted nothing ("Status after the reads round") |
 | `stream_lavf.c`'s `fill_buffer` | `avio_read_partial` writes into the caller's buffer. Since the reads round its contract takes the `size` bytes at the pointer writable (`Writable`), and the statement gives the buffer only as a `Region`, which says that the bytes are live and hold the port's, not that they may be written. So the tier stops at the call (goals left at 69,446 heartbeats, 8 s; "Status after the reads round"). Past the call, the facts about the stream must be carried across it, from `Apart_stream`, one lemma for each form the tier keeps; without them the tier ran out of heartbeats before the reads round (4M, 290 s) |
 | `stream_file.c`'s `fill_buffer` | A retry loop around `read`, which writes into the caller's buffer: the struct tier has no loop rule, and the call needs the same carry as `stream_lavf.c`'s. Since the reads round `read`'s contract also takes the bytes writable, as `avio_read_partial`'s does |
@@ -4654,9 +4889,10 @@ installs them in the stream together with its own `priv`.
 `Rel_priv_stream_bstr` relates `data`; `Rel_priv_stream_concat` relates
 `size` and `cur`, and leaves out `streams` (an array of pointers to
 streams against `Vec Stream`) and `num_streams` (the port uses the
-vector's length). A backend whose record relates no member
-(`stream_cb.c`: an `mpv_stream_cb_info` and a cancel handle) gets no
-predicate.
+vector's length). `stream_cb.c`'s record holds an `mpv_stream_cb_info`
+and a cancel handle: `Backend_stream_cb cbs m s v` relates the info to
+the client's callbacks the theorem takes (`cbs`, "Status after the indirect round"), and
+leaves the cancel handle out.
 
 **Handles.** In the port, `log` is a structure and `global`, `cancel`
 (and, inside `priv`, `StreamCbInfo` and `AvioContext`) are handles, a
@@ -4698,10 +4934,10 @@ What they do not claim: anything about a member the relation leaves out
 buffer has bytes never written (`BytesField` needs every byte written, so
 the hypothesis is false there); anything for a C length argument longer
 than the slice (the hypothesis excludes it: C could then write past the
-slice inside the same block, where Rust panics); anything about the
-client's callbacks: the C model makes a call through a pointer it does not
-know `unsupported`, which agrees with nothing, so such a theorem stays
-open (`stream_cb.c`'s `fill_buffer` and `seek`). A function that takes
+slice inside the same block, where Rust panics); anything about a
+client's callbacks but what their contracts say (`readFn`, `seekFn`,
+`sizeFn`, `closeFn`, "Status after the indirect
+round"). A function that takes
 the outside world has the same shapes; its theorem holds for every world,
 and takes a contract for each callee of the world it reaches ("The
 outside world").
@@ -4795,6 +5031,16 @@ This happens for four reasons in `stream/`:
 | A function of a later file, or a recursion across files | the `get_size` of `stream_aes_ctr.c` and of `stream_slice.c` call `stream_get_size`, which calls them back through `s->get_size` |
 | A function of `misc/`, which `pilot/misc` emits | `bstr_equals` calls `bstrcmp` |
 | A function of libc or FFmpeg, or of mpv outside both selections | `fstat`, `avio_read_partial`, `mp_msg` |
+
+A fifth: a call through a pointer to a function the selection does not
+define, a client's callback, calls a class named after the pointer's C
+type (`[Ext.«long(*)(void*,long)»]`, "Status after the indirect round"). Its value is a
+variable: with the contract of the client's function where the theorem
+takes the client's callbacks (`cbs`), and with none where the theorem's
+hypotheses rule the call out (a dispatcher, whose backends' maps name
+only the selection's functions). A class that only the arm for one of
+the selection's functions needs (`av_free`, through `priv_destructor`)
+is a variable with no contract where the pointer is the client's.
 
 The generator (`src/equiv/links.rs`) gives each binder a value in the
 theorem:

@@ -9,8 +9,10 @@ use serde_json::Value;
 use super::{
     Def, Linked, Port, Record, Relation, Sides, lean, search, sha256, shape, structs, world,
 };
+use crate::equiv::callbacks;
 use crate::equiv::dispatch::{self, Member, Target};
 use crate::equiv::shape::BackendArg;
+use crate::equiv::world::Takes;
 
 /// The steps a proof through a function pointer starts with, and what
 /// goes with them.
@@ -231,8 +233,9 @@ impl Sides {
 
 /// The backends the struct `rt` at `host` can run on, by the port's
 /// module of each: each file's own record that a variant of the port holds
-/// (`records`), and each object of the world a backend keeps
-/// (`world::HANDLES`). The relations they need are added to `relations`,
+/// (`records`), each object of the world a backend keeps
+/// (`world::HANDLES`), and each client's registration a backend keeps
+/// (`callbacks::CLIENTS`). The relations they need are added to `relations`,
 /// once each; `ns` is the namespace they are written in.
 pub(super) fn backends(
     records: &BTreeMap<String, Record>,
@@ -267,6 +270,7 @@ pub(super) fn backends(
             BackendArg {
                 pred,
                 rel: rel_name,
+                takes: None,
                 field,
                 variant: b.variant,
                 matchers,
@@ -287,6 +291,34 @@ pub(super) fn backends(
             BackendArg {
                 pred,
                 rel: None,
+                takes: Some(Takes::Names),
+                field,
+                variant: b.variant,
+                matchers,
+            },
+        );
+        let (name, text, maps) = (b.name, b.text, BTreeMap::new());
+        add(Relation {
+            name,
+            apart: String::new(),
+            own: None,
+            text,
+            maps,
+            size: 0,
+        });
+    }
+    for c in callbacks::CLIENTS {
+        let Ok(b) = callbacks::client_backend(c, host, rt, port) else {
+            continue;
+        };
+        let matchers = matchers(port, c.stem, rt, &b.field);
+        let (pred, field) = (format!("{ns}.{}", b.name), b.field);
+        out.insert(
+            c.stem.to_owned(),
+            BackendArg {
+                pred,
+                rel: Some(callbacks::CB_INFO_AT.to_owned()),
+                takes: Some(Takes::Callbacks),
                 field,
                 variant: b.variant,
                 matchers,

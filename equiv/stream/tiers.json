@@ -939,6 +939,20 @@
         }
       ]
     },
+    "stream_cb_s_close": {
+      "key": "69cce0e209031fbd9c22636772371a865649b1df6d86cfa89e45184bf3b50b33",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 62208,
+          "seconds": 8.1,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_cb_s_close' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_cb_seek": {
       "key": "a29b0799e342a8ff2c9630a74bb925f3e916c5bb1c0e0dfeaea461240201656a",
       "proved": null,

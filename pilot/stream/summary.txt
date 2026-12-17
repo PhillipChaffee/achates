@@ -237,6 +237,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
     26  Stream.Stream_lavf_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
     26  Stream.Stream_lavf_c.write_buffer (in the selection: not emitted, or in a call cycle across files)
     26  Stream.Stream_slice_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
+    26  int(*)(struct_stream*,void*,int) (calls through a pointer of this type to a function the selection does not define)
     20  Stream.Stream_aes_ctr_c.get_size (in the selection: not emitted, or in a call cycle across files)
     20  Stream.Stream_bstr_c.bs_get_size (in the selection: not emitted, or in a call cycle across files)
     20  Stream.Stream_cb_c.get_size (in the selection: not emitted, or in a call cycle across files)
@@ -244,6 +245,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
     20  Stream.Stream_file_c.get_size (in the selection: not emitted, or in a call cycle across files)
     20  Stream.Stream_lavf_c.get_size (in the selection: not emitted, or in a call cycle across files)
     20  Stream.Stream_slice_c.get_size (in the selection: not emitted, or in a call cycle across files)
+    20  long(*)(struct_stream*) (calls through a pointer of this type to a function the selection does not define)
     18  Stream.Stream_aes_ctr_c.s_close (in the selection: not emitted, or in a call cycle across files)
     18  Stream.Stream_cb_c.s_close (in the selection: not emitted, or in a call cycle across files)
     18  Stream.Stream_concat_c.s_close (in the selection: not emitted, or in a call cycle across files)
@@ -251,8 +253,10 @@ Functions taken as parameters, by number of emitted functions that depend on the
     18  Stream.Stream_lavf_c.close_f (in the selection: not emitted, or in a call cycle across files)
     18  Stream.Stream_slice_c.s_close (in the selection: not emitted, or in a call cycle across files)
     18  mp_get_config_group
+    18  void(*)(struct_stream*) (calls through a pointer of this type to a function the selection does not define)
     17  Stream.Stream_lavf_c.get_safe_protocols (in the selection: not emitted, or in a call cycle across files)
     17  Stream.Stream_lavf_c.get_unsafe_protocols (in the selection: not emitted, or in a call cycle across files)
+    17  char**(*)(void) (calls through a pointer of this type to a function the selection does not define)
     16  bstr_split_tok
     15  strncasecmp
     14  Stream.Stream_aes_ctr_c.open2 (in the selection: not emitted, or in a call cycle across files)
@@ -268,6 +272,8 @@ Functions taken as parameters, by number of emitted functions that depend on the
     14  Stream.Stream_mpv_c.open_mpv (in the selection: not emitted, or in a call cycle across files)
     14  Stream.Stream_null_c.open_s (in the selection: not emitted, or in a call cycle across files)
     14  Stream.Stream_slice_c.open2 (in the selection: not emitted, or in a call cycle across files)
+    14  int(*)(struct_stream*) (calls through a pointer of this type to a function the selection does not define)
+    14  int(*)(struct_stream*,const_struct_stream_open_args*) (calls through a pointer of this type to a function the selection does not define)
     14  mp_log_new
     14  mp_msg_set_max_level
     10  mp_log2
@@ -278,6 +284,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
      9  Stream.Stream_file_c.seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_lavf_c.seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_slice_c.seek (in the selection: not emitted, or in a call cycle across files)
+     9  int(*)(struct_stream*,long) (calls through a pointer of this type to a function the selection does not define)
      8  av_log2
      7  strcasecmp
      6  bstr_validate_utf8
@@ -297,6 +304,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
      2  av_dict_set
      2  av_opt_set
      2  fstatfs
+     2  long(*)(void*,long) (calls through a pointer of this type to a function the selection does not define)
      2  lseek
      2  m_option_parse
      2  mp_cancel_new
@@ -322,8 +330,13 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  bstr_strip
      1  bstrtoll
      1  close
+     1  const_char*(*)(void*) (calls through a pointer of this type to a function the selection does not define)
      1  fcntl
      1  getenv
+     1  int(*)(struct_stream*,int,void*) (calls through a pointer of this type to a function the selection does not define)
+     1  int(*)(void*,char*,struct_mpv_stream_cb_info*) (calls through a pointer of this type to a function the selection does not define)
+     1  long(*)(void*) (calls through a pointer of this type to a function the selection does not define)
+     1  long(*)(void*,char*,unsigned_long) (calls through a pointer of this type to a function the selection does not define)
      1  mp_avdict_print_unset
      1  mp_cancel_get_fd
      1  mp_cancel_set_cb
@@ -336,6 +349,9 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  strstr
      1  strtol
      1  ta_asprintf
+     1  void(*)(void*) (calls through a pointer of this type to a function the selection does not define)
+     1  void(*)(void*,const_char*,unsigned_long) (calls through a pointer of this type to a function the selection does not define)
+     1  void*(*)(void*,void*) (calls through a pointer of this type to a function the selection does not define)
      1  write
 
 Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 26

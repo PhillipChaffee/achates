@@ -296,9 +296,17 @@ class Ext.bstrcmp where
 class Ext.bstrtoll where
   call : Agg → Ptr → I32 → M I64
 
+/-- Calls through a pointer of C type `char**(*)(void)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«char**(*)(void)» where
+  call : Ptr → M Ptr
+
 /-- C function `close`. -/
 class Ext.close where
   call : I32 → M I32
+
+/-- Calls through a pointer of C type `const_char*(*)(void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«const_char*(*)(void*)» where
+  call : Ptr → Ptr → M Ptr
 
 /-- C function `fcntl`. -/
 class Ext.fcntl where
@@ -315,6 +323,46 @@ class Ext.fstatfs where
 /-- C function `getenv`. -/
 class Ext.getenv where
   call : Ptr → M Ptr
+
+/-- Calls through a pointer of C type `int(*)(struct_stream*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«int(*)(struct_stream*)» where
+  call : Ptr → Ptr → M I32
+
+/-- Calls through a pointer of C type `int(*)(struct_stream*,const_struct_stream_open_args*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«int(*)(struct_stream*,const_struct_stream_open_args*)» where
+  call : Ptr → Ptr → Ptr → M I32
+
+/-- Calls through a pointer of C type `int(*)(struct_stream*,int,void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«int(*)(struct_stream*,int,void*)» where
+  call : Ptr → Ptr → I32 → Ptr → M I32
+
+/-- Calls through a pointer of C type `int(*)(struct_stream*,long)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«int(*)(struct_stream*,long)» where
+  call : Ptr → Ptr → I64 → M I32
+
+/-- Calls through a pointer of C type `int(*)(struct_stream*,void*,int)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«int(*)(struct_stream*,void*,int)» where
+  call : Ptr → Ptr → Ptr → I32 → M I32
+
+/-- Calls through a pointer of C type `int(*)(void*,char*,struct_mpv_stream_cb_info*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«int(*)(void*,char*,struct_mpv_stream_cb_info*)» where
+  call : Ptr → Ptr → Ptr → Ptr → M I32
+
+/-- Calls through a pointer of C type `long(*)(struct_stream*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«long(*)(struct_stream*)» where
+  call : Ptr → Ptr → M I64
+
+/-- Calls through a pointer of C type `long(*)(void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«long(*)(void*)» where
+  call : Ptr → Ptr → M I64
+
+/-- Calls through a pointer of C type `long(*)(void*,char*,unsigned_long)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«long(*)(void*,char*,unsigned_long)» where
+  call : Ptr → Ptr → Ptr → U64 → M I64
+
+/-- Calls through a pointer of C type `long(*)(void*,long)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«long(*)(void*,long)» where
+  call : Ptr → Ptr → I64 → M I64
 
 /-- C function `lseek`. -/
 class Ext.lseek where
@@ -447,6 +495,22 @@ class Ext.ta_talloc_asprintf_append where
 /-- C function `ta_talloc_asprintf_append_buffer`. -/
 class Ext.ta_talloc_asprintf_append_buffer where
   call : Ptr → Ptr → List VArg → M Ptr
+
+/-- Calls through a pointer of C type `void(*)(struct_stream*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«void(*)(struct_stream*)» where
+  call : Ptr → Ptr → M Unit
+
+/-- Calls through a pointer of C type `void(*)(void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«void(*)(void*)» where
+  call : Ptr → Ptr → M Unit
+
+/-- Calls through a pointer of C type `void(*)(void*,const_char*,unsigned_long)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«void(*)(void*,const_char*,unsigned_long)» where
+  call : Ptr → Ptr → Ptr → U64 → M Unit
+
+/-- Calls through a pointer of C type `void*(*)(void*,void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«void*(*)(void*,void*)» where
+  call : Ptr → Ptr → Ptr → M Ptr
 
 /-- C function `vsnprintf`. -/
 class Ext.vsnprintf where
