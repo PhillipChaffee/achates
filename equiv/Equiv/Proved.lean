@@ -44,6 +44,7 @@ import Equiv.Proved.bstr_eatstart0
 import Equiv.Proved.eat_c
 import Equiv.Proved.eat_ws
 import Equiv.Proved.json_skip_whitespace
+import Equiv.Proved.add_indent
 import Equiv.Proved.mp_isalnum
 import Equiv.Proved.mp_isalpha
 import Equiv.Proved.mp_isdigit
