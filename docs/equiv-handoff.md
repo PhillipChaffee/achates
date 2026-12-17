@@ -46,7 +46,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 39 of 73, among them `bstr_getline`, which takes
+`equiv/stream/`) 41 of 73, among them `bstr_getline`, which takes
 `misc/`'s theorem of `bstr_splitchar` as a step ("Status after the
 callers round"),
 `mp_icy_new`, a struct allocated under a parent and returned by value,
@@ -59,10 +59,13 @@ stream a new buffer is stated with `Rebuffered`, and the buffer is
 related as a ring (`RingField`; report, "Status after the ring
 round"). A statement whose C side logs through a stream takes that
 the stream's `log` holds a pointer (`Handle_stream_log`; report,
-"Status now"); without it the statements of `stream_resize_buffer`,
-`stream_drop_buffers` and `stream_rebase_position` were false. The
-struct tier does not close them yet (where each stops, "Status now").
-18 of the 34 open ones are still false as stated: the backends'
+"Status after the reads round"); without it the statements of
+`stream_resize_buffer`, `stream_drop_buffers` and
+`stream_rebase_position` were false. The last two are proved at the
+struct tier, which reads after a call of the world and steps a ring's
+replacement (report, "Status now"); `stream_resize_buffer` is not
+(where it stops, "Status now").
+18 of the 32 open ones are still false as stated: the backends'
 `fill_buffer` take a buffer of defined bytes (the world's `read` and
 `avio_read_partial` no longer do), the port takes the ring out of
 the stream while a backend fills it, the wrapping backends' inner
@@ -376,10 +379,15 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   fact, is not tried at a split.
 - `Equiv.lean` does not import the stream port's translation
   (`StreamRec`), so `Equiv.Host`, which does, is a root of its own
-  (`lakefile.toml`). `Equiv.lean` imports `Equiv.Rebuffer`, so no module
-  `Equiv.Rebuffer` imports may import `Equiv.Host`. That is why the
+  (`lakefile.toml`). `Equiv.lean` imports `Equiv.RingSteps`, so no module
+  `Equiv.RingSteps` imports may import `Equiv.Host`. That is why the
   literal premises of a world's call are proved in `Equiv.Host` itself
-  (`premiseAt?`), not in `Equiv/RingSteps.lean`.
+  (`premiseAt?`), not in `Equiv/RingSteps.lean`. Since the second ring
+  round `Equiv/Rebuffer.lean` imports `Equiv.Host` (`region_carry`) and
+  `Equiv.Round` (`Round.round`), so `Equiv.lean` no longer imports it:
+  the stream proofs and attempt files that import it build it. Making it
+  a root would change the Lake configuration, which every cache key
+  hashes, and so start every theorem's search again.
 - A `by` block inside a term (`(by omega)` as an argument of
   `refine` or `obtain .. := f ..`), and the last alternative of a
   `first`, run with error recovery on, as a discharger does: a failure
@@ -754,7 +762,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the writes.
 - `priv`: related per backend (`Backend_<file>`, `Rel_priv_<file>`);
   `bs_get_size` and `stream_concat.c`'s `get_size` are proved with it.
-- `ring_copy` is open, and its try passes 3 GB (report, "Status now").
+- `ring_copy` is open, and its try passes 3 GB (report, "Status after
+  the reads round").
   Its statement does not take `Rebuffered`, so it does not import
   `Equiv/RingSteps.lean`, and its closer at a split is the struct
   tier's, on every fact. A scratch run alone with 4M and the ring
@@ -801,42 +810,51 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `BitVec.signExtend` 2,424 times). The next refutation passed 2.9 GB
     at 2.97M heartbeats, before the second copy and before `region_copy`
     meets the two copies.
-- The ring (report, "Status after the ring round" and "Status after
-  the read and seek round"):
+- The ring (report, "Status after the ring round", "Status after the
+  read and seek round" and "Status now"):
   `RingField` and `RingAt` (`equiv/Equiv/Ring.lean`, written by
   `src/equiv/ring.rs`) relate `stream.buffer`, and `Rebuffered` (also in `Ring.lean`, written by
   `src/equiv/rebuffer.rs`, closed by `equiv/Equiv/Rebuffer.lean`) is
   the frame of a call that reaches `stream_resize_buffer`.
   `equiv/Equiv/RingSteps.lean` steps the talloc calls of a path that
   replaces the ring and the call of the world that `MP_DBG` makes
-  (`map_call`), and refutes a split's branch by `simp` on its condition
-  alone (`revert_last`) or on the facts near it, with `bv_close` under
-  a budget of its own (`hb_guard`, `Equiv/CachedSimp.lean`).
-  `equiv/Equiv/Round.lean` gives `mp_round_next_power_of_2` as one value
-  on both sides (`src/equiv/round.rs`). `docs/research/struct-check/ring_frame_check.c`
-  checks the relation and the frame against mpv's C. Next, in the order
-  it pays:
-  - `stream_drop_buffers`, then `stream_rebase_position` (report,
-    "Status now"). The struct tier now gets past `ta_alloc_size`,
-    `ta_dbg_set_loc` and the world's `mp_msg`. Alone with the search's
-    script, its loop ends at 1.92M heartbeats with two goals: the end of
-    the path that keeps the ring, which the closers do not close within
-    8M, and the path that replaces it, at the C side's read of
-    `s->buffer` after the call of `mp_msg`. There the memory is the one
-    after the call with the new block pushed, and the facts are about
-    the memory before the call, with `Unchanged` between. Next, in
-    order: a case of `struct_case` that reads a block of the older
-    memory through `Unchanged` and the push (`run_load_local` with the
-    block's equality from `Unchanged`, the block's place from
-    `addOk_lt` or `accessOk_lt`); `ring_copy`'s body, which the C side
-    runs inline with a keep of 0, and whose splits cost what they cost
-    in `ring_copy` (above); `ta_free_step`, with the old ring's `RingAt`
-    carried through the call and the push; the stores of the new
-    ring's members; and the closers `rebuffered_replace` and `ring_new`
-    (`Equiv/Rebuffer.lean`), made but never run on a theorem.
-  - `stream_resize_buffer`: the same, and the paths where an `mp_assert`
-    fails need a step for `__assert_fail` (its model reads three static
-    C strings: `Region.of_block` and `Equiv.Loop.run_cstr`).
+  (`map_call`), reads after that call through its `Unchanged`
+  (`unchangedRun`, `access_call`), and refutes a split's branch by
+  `simp` on its condition alone (`revert_last`) or on the facts near it,
+  with `bv_close` under a budget of its own (`hb_guard`,
+  `Equiv/CachedSimp.lean`). `Equiv/Rebuffer.lean` closes the new ring
+  (`ring_new`), the stream's regions through the call and the old ring's
+  end (`region_call_frame`), a ring kept with fewer bytes
+  (`ring_shrink`) and the frame (`rebuffered_replace`,
+  `rebuffered_frame`). `equiv/Equiv/Round.lean` gives
+  `mp_round_next_power_of_2` as one value on both sides
+  (`src/equiv/round.rs`). `docs/research/struct-check/ring_frame_check.c`
+  checks the relation and the frame against mpv's C.
+  `stream_drop_buffers` and `stream_rebase_position` are proved with
+  them, at 2.7M to 2.8M heartbeats and 2.8 to 2.9 GB, close to the
+  watchdog's 3 GB (report, "Status now"). Next, in the order it pays:
+  - The step for `__assert_fail` (report, "Status now"). Its model
+    reads three static C strings (`showCStr`), and a byte that is not a
+    byte is `unsupported`, so the step needs their bytes at the call.
+    `static_region` proves one string's bytes at about 600,000
+    heartbeats and 1.1 GB, too much for the 7 strings of
+    `stream_resize_buffer`'s six asserts in one theorem. Prove them once,
+    in a module the generator writes for the selection's static strings
+    (one `IsCStr` theorem from `StaticsReady` for each), and import it
+    where the C side calls `__assert_fail`. Then a lemma like
+    `run_strlen` (`Equiv/CStr.lean`) gives the C side's
+    `.error (.assertFail ..)`, which agrees with the port's `fail`
+    (`Stop`).
+  - `stream_resize_buffer`: the asserts, then `ring_copy`'s body inline
+    with any keep, whose splits pass 3 GB in `ring_copy`'s own theorem
+    (above). On `stream_drop_buffers`, with a keep of 0, they cost
+    little.
+  - `stream_seek_unbuffered` and `stream_read_unbuffered`: their files
+    prove 9 callee theorems again (1.6 GB before their own), and
+    `stream_seek_unbuffered` runs `stream_drop_buffers` inline (2.7M
+    heartbeats, 2.8 GB alone). Import a callee's proved module from the
+    same selection in place of proving it again, as `stream/` imports
+    `misc/`'s (`first_proofs`, `src/equiv/project.rs`).
   - The read family (`stream_read_more` and the 9 that reach it) is
     false for reasons 3 and 8 of the read and seek round. Reason 3: the
     world's `read` and `avio_read_partial` now take writable bytes and
@@ -847,7 +865,6 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `fill_buffer` statement still takes `Region m buf s`. Reason 8:
     each backend's `fill_buffer` needs a form for a stream whose ring
     the port has taken out (`core::mem::replace`).
-    `stream_seek_unbuffered` waits on `stream_drop_buffers`.
   - The wrapping backends' `seek`, `fill_buffer` and `s_close`: a
     relation of the inner streams beyond the chain's `get_size`, a frame
     that names an inner stream's ring as one the call may replace, and,
@@ -930,7 +947,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `stream_lavf.c`'s `fill_buffer` stops at its call of
     `avio_read_partial` since the reads round: the contract takes the
     bytes at the pointer writable, and the statement gives them only as
-    a `Region`, which does not say so (report, "Status now", reason 3).
+    a `Region`, which does not say so (report, "Status after the reads
+    round", reason 3).
     Past the call it needs another carry: `avio_read_partial`
     writes into the caller's buffer, a region of the caller's own memory,
     so a fact about the stream crosses the call only where its bytes are
@@ -960,7 +978,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     (`h_s_cancel`). Since the reads round its try passes 3 GB, as
     `stream_seek_unbuffered`'s does: the 9 callee theorems its file
     proves again leave 1.6 GB, and its own branches the rest (report,
-    "Status now"). The port holds `global` the same way, as a
+    "Status after the reads round"). The port holds `global` the same way, as a
     number (`MpvGlobal.id : U64`, against `Cancel.ptr : Option U64`), so
     one clause of `Rel_stream` that relates a member's pointer to such a
     number by `names` would cover both (not tried).
