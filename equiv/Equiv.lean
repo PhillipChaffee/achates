@@ -29,6 +29,6 @@ import Equiv.TaLoop
 import Equiv.Global
 import Equiv.CStrBack
 import Equiv.Ring
-import Equiv.Rebuffer
+import Equiv.RingSteps
 import Equiv.SlotLoop
 import Equiv.Outs

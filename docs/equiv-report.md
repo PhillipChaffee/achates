@@ -827,6 +827,201 @@ round wrote them. A bump would have searched all 186 again.
 
 ## Status after the reads round: 71 of 87 proved
 
+This round, the second ring round, went on with the `stream/` theorems
+that reach `stream_resize_buffer`, from where the reads round left them.
+`stream_drop_buffers` and `stream_rebase_position` are proved, at the
+struct tier (2,541,626 and 2,605,820 heartbeats). `misc/` is at 71 of
+87, as before, and `stream/` at 41 of 73 (39 after the reads round). The branch starts from the reads round (50afafa, on main
+6aa3337). It has not merged main 7f5fbdf, which does not have the reads
+round yet. No theorem proved before is lost. The port is unchanged, and
+no statement changed: there is no new hypothesis, contract or checker.
+
+The two close by the struct tier's script as it was, with new cases of
+its steps and closers. These are in `Equiv/RingSteps.lean` and
+`Equiv/Rebuffer.lean`, which only the theorems that take `Rebuffered`
+import. `stream_resize_buffer` waits on the step for `__assert_fail`,
+which is not made, and on `ring_copy`'s splits (below). The other
+targets were not tried this round; the reads round's notes on each
+stand.
+
+**What changed.**
+
+* **A read after a call of the world** (`Equiv/RingSteps.lean`). After
+  `MP_DBG`'s `mp_msg`, the C side reads the stream's members in the
+  memory after the call, in which `ta_alloc_size` has pushed the new
+  ring. The facts are about the memory before the call, and the call's
+  contract relates the two (`Unchanged m0 m1`). `unchangedRun`, a `simp`
+  procedure in `equiv_unfold`, takes a read (`Mem.load`, `Ptr.add` or
+  `Mem.loadBits` of an object) in `m1`, or in `m1` with a block pushed,
+  of a block that `m0` had: it is the same read in `m0`
+  (`run_load_local`, with the block from `unchanged_get` or
+  `unchanged_push_get`). That `m0` had the block comes from an `AddOk`
+  or `AccessOk` of the memory `m0` is writes on (`blockLt?`). This is the
+  reads round's design, as a `simp` procedure in place of a case of
+  `struct_case`, so that it also reads the relation's members at the
+  end. `access_call`, a case of the memory lemmas' discharger
+  (`wr_disch`), gives an access in a memory built on `m1` (stores, blocks
+  pushed and ended, then the call) from the same access in `m0`. `simp`
+  reads a member after a store to it in the memory with the new ring
+  pushed only with that access. `call_sizes` and `unchanged_sizes` give
+  the arithmetic that `m1` has at least the blocks of `m0`
+  (`unchanged_size`).
+* **The old ring's end** (`Equiv/RingSteps.lean`). `ta_free_step` also
+  states that the ring it frees is not the stream's block
+  (`ring_ne_of_apart`, from the stream's `Own_` facts), so that `simp`
+  reads the stream's members through the ring's end (`run_load_kill`).
+* **The port's new ring** (`Equiv/RingSteps.lean`). `vec![0; n]` is its
+  `n` zeros (`from_elem_u8`, in `equiv_unfold`). The vector steps of the
+  port's `ring_copy` (`is_empty`, `deref_mut`) are unfolded once the C
+  side has come to its result (`port_vec`), with the length of each
+  ring (`ringAt_length`): a ring is not empty, so the port's branch for
+  an empty one is refuted. When each `simp` of the loop unfolded them,
+  `simp` passed its recursion limit on `stream_drop_buffers`.
+* **A function inlined into its caller** (`map_call`).
+  `stream_rebase_position` runs `stream_drop_buffers` inline in its own
+  `do`, so its C side reaches `mp_msg` through nested binds. `map_call`
+  now reassociates the C side's binds too (`bind_assoc`), so that
+  `host_call` finds the call at the head of both sides.
+* **Closers of a path that replaced the ring** (`Equiv/Rebuffer.lean`),
+  each a case of `struct_close`:
+  * `ring_new` is new. The reads round's macro called `ring_pow2`, a
+    tactic with no rule, so it closed no goal. Now it carries the new
+    ring's `RingAt` back from the end, through the stores, the old ring's
+    end and the call, to the push (`ringAt_kill`, `ringAt_wr`,
+    `ring_through`), and proves the premises of `ringAt_push_new` there.
+    The talloc facts at the push are the old ring's, carried to it. The
+    length is the rounding of the ask, which is at most 16 MiB
+    (`h_s_ask`): a power of 2 at most `ringMax`, whose sign extension and
+    mask are exact (`ring_round`).
+  * `region_call_frame` takes a region or an optional C string of the
+    stream (`url`, `path` and the other members `Own_stream` keeps
+    apart) through the stores apart from it, the blocks pushed, the old
+    ring's end and the call. Apart from the old ring: the stream's
+    `RingApart` facts, which `own_facts` did not take, taken at the
+    members' pointers (`ring_aparts`), then `region_kill_ring` and
+    `optRegion_kill_ring` (`ring_kill_region`). Through the call: the
+    call's contract (`region_through`).
+  * `ring_shrink` takes the path that keeps the ring. There
+    `stream_drop_buffers` sets `buf_end` to 0, so the ring after has
+    fewer bytes defined than the ring before: `RingAt` at its own end
+    (`ringAt_take`).
+* **What `Equiv.lean` imports.** `Equiv/Rebuffer.lean` now imports
+  `Equiv.Host` (for `region_carry`) and `Equiv.Round`, which import the
+  stream port's translation. `Equiv.lean` imported `Equiv.Rebuffer`, so
+  `misc/`'s library would have imported that translation too. It now
+  imports `Equiv.RingSteps` in its place, and the stream proofs and
+  attempt files that take `Rebuffered` build `Equiv.Rebuffer`.
+
+**Open, and why.**
+
+Each try below is this round's, from the search that wrote the outputs,
+with the reads round's try of the same theorem in brackets. "Not tried"
+means that this round made nothing for it; the search still ran it.
+
+| Target | This round's try (the reads round's) | Where it stops, and what blocks it |
+| --- | --- | --- |
+| A step that reads an older block after a push | Made: `unchangedRun` and `access_call` | Done |
+| `stream_drop_buffers` | **Proved** at the struct tier: 2,541,626 heartbeats, 208 s (out of heartbeats: 4,040,163, 278 s) | Done |
+| `stream_rebase_position` | **Proved** at the struct tier: 2,605,820 heartbeats, 211 s (out of heartbeats: 4,052,565, 254 s) | Done |
+| The step for `__assert_fail` | Not made | The C model's `__assert_fail` reads its three static strings, and a static string's bytes cost about 600,000 heartbeats and 1.1 GB each to prove (below) |
+| `stream_resize_buffer` | Out of heartbeats: 4,008,725, 310 s (the same: 4,006,233, 246 s) | The step for `__assert_fail`, and `ring_copy`'s splits, which the C side runs inline with any keep (below) |
+| `ring_copy` | Not tried. Stopped at 3 GB after 227 s (the same, after 186 s) | Inside one `bv_close`, on a false branch where the lengths of the second `copy_from_slice` differ ("Status after the reads round") |
+| `stream_seek_unbuffered`, `stream_read_unbuffered` | Not tried. Stopped at 3 GB after 496 s and 548 s (the same, after 415 s and 428 s) | Their files prove 9 callee theorems again before their own (below) |
+| `stream_concat.c`'s `fill_buffer` | Not tried. Stopped at 3 GB after 289 s (the same, after 239 s) | False as stated: its sub-streams have no relation ("Why each open theorem is open") |
+| `stream_lavf.c`'s `fill_buffer` | Not tried, and not run again: its outcome comes from the cache (goals left at its call of `avio_read_partial`: 69,446 heartbeats, 8 s) | The statement gives the buffer as a `Region`, and the contract takes its bytes writable ("Status after the reads round", reason 3) |
+| The read and seek family (10) | Not tried. Each ends as in the reads round, with up to 70,000 more heartbeats, but `stream_read_partial`: out of heartbeats, 7,623,988, 537 s (`simp` passed its cap of steps: 5,246,545, 328 s) | False as stated for reasons 3 and 8 of the read and seek round ("Status after the reads round") |
+
+**`stream_drop_buffers` and `stream_rebase_position`, how they close.**
+A scratch run of each alone, with the struct tier's script and a line
+after each step, shows the path. The rounding, `map_call` and
+`host_call` for `mp_msg`, `ta_alloc_step` and `ta_dbg_step` apply as in
+the reads round. Then `unchangedRun` reads the stream's members in the
+memory after the call, the C side runs `ring_copy` inline with a keep of
+0, `ta_free_step` frees the old ring, and the C side stores the new
+ring's members. For `stream_drop_buffers` the tier's loop ends at
+2,500,789 heartbeats with two goals, the path that keeps the ring and
+the path that replaces it. `split_conj` makes 18 goals of them, and the
+closers close all 18 by 2,667,231 heartbeats (207 s, 2.82 GB at most).
+`stream_rebase_position` is the same with one more store: its loop ends
+at 2,556,124, and the closers end at 2,742,502 (208 s, 2.88 GB). With
+the search's script as the search runs it, under 4M, they used
+2,694,657 heartbeats (207 s, 2.81 GB) and 2,769,436 (232 s, 2.90 GB).
+The search proved them with 2,541,626 and 2,605,820 heartbeats (208 s
+and 211 s), and the watchdog stopped neither. Both are close to its 3
+GB: a theorem that adds a step to either path may pass it.
+
+**The step for `__assert_fail`, where it stops.** `stream_resize_buffer`
+has six `assert`s (`stream.c` lines 294, 295, 301, 319, 320 and 321):
+`keep >= s->buf_end - s->buf_cur`, `keep <= new` before and after the
+rounding, and three on what `ring_copy` kept. The port asserts the same
+six with `assert!`. On a path where one fails, the C side calls
+`__assert_fail` with three static C strings: the condition, the file
+and the function. The C model's `__assert_fail` reads all three
+(`showCStr`, through `cstr`) and then throws `assertFail`, and the
+port's side is a `fail`: the two agree (`Stop`). But `cstr` reads each
+byte with `loadByte`, which is `unsupported` on a byte that is not a
+byte, and `unsupported` agrees with nothing. So the step needs the bytes
+of the three strings at the call. They come from `h_statics`
+(`StaticsReady`): `static_region` proves one string's bytes by running
+`Statics.init` (`eff_run`), as `host_call` does for `mp_msg`'s format
+string, and on `stream_drop_buffers` that one proof costs about 600,000
+heartbeats and 1.1 GB. The six asserts name 7 strings, and each path
+that fails an assert needs 3, so proved in the theorem they would cost
+more than its budget. The design: the generator writes a module of the
+selection's static strings, with one theorem for each string that
+`StaticsReady` gives its bytes (`IsCStr`, by `static_region`, once, when
+the module is built), and the theorems that call `__assert_fail` import
+it. Then a step: at `__assert_fail e f l fn` at the head of the C side,
+with `IsCStr` of the three, the C side is `.error (.assertFail ..)`, by a
+lemma like `run_strlen` of `Equiv/CStr.lean`; and the closer `Stop`
+against the port's `fail`. `stream_read_unbuffered` and the read family
+have `assert`s too.
+
+**`stream_resize_buffer`, where it stops.** In the search it runs out of
+its 4M heartbeats, as before (4,008,725, 310 s); no scratch run looked
+further this round. Its paths that fail an `assert` need the step
+above. Past the asserts,
+it runs `ring_copy` inline with any keep, so the splits that pass 3 GB in
+`ring_copy`'s own theorem come back here. On `stream_drop_buffers`,
+whose keep is 0, the copy's branches cost little. So it waits on the
+step for `__assert_fail` and on a cheaper refutation of `ring_copy`'s
+slice lengths ("Status after the reads round").
+
+**`stream_seek_unbuffered` and `stream_read_unbuffered`.** In the
+search the watchdog stops both at 3 GB, as before. Their files prove the theorems of 9 backend functions again
+before their own, as steps, which left 1.6 GB in use in the reads
+round's scratch run. `stream_seek_unbuffered` also runs
+`stream_drop_buffers` inline on success, and that path alone takes 2.7M
+heartbeats and 2.8 GB in `stream_drop_buffers`'s own theorem.
+`stream_read_unbuffered` has two `assert`s, which need the step above.
+Next: the attempt file imports a callee's module from the same selection
+in place of proving its theorem again, as `stream/` imports `misc/`'s
+proved modules (`first_proofs`, `src/equiv/project.rs`). The module must
+be built before the search tries the caller.
+
+**Checked.** The outputs come from one search of each selection, as
+`make equiv` and `make equiv-stream` run it but with `--jobs 1`, on this
+branch, under the 3 GB watchdog. Before it, each proof module was
+rebuilt alone, with no failure. `misc/`: 87 theorems, all from the
+cache, as no file their attempts import changed; 71 proved, as in the
+reads round. `stream/`: 73 theorems, 50 from the cache and 23 tried:
+the 22 whose statements take `Rebuffered`, whose keys hold the text of
+`Equiv/RingSteps.lean` and `Equiv/Rebuffer.lean`, and `ring_copy`, whose
+stopped try the cache never takes. 41 proved: the 39 of the reads round
+at the same tiers, and `stream_drop_buffers` and
+`stream_rebase_position` at the struct tier, each on `propext`,
+`Classical.choice` and `Quot.sound` only. Every proved module then built
+again, with its check of axioms, and so did the whole project (`lake
+build`). Before the search, scratch runs of the two theorems with the
+search's script, on the built modules, closed with no error under the
+watchdog (above). `Equiv/RingSteps.lean` and `Equiv/Rebuffer.lean`
+build with their examples: `access_call` on an access after a call and
+a block pushed, and its failure where no call is in the way. `./gates
+code` and `./gates hygiene` pass, but for the link check, which
+github.com refuses from this machine.
+
+## Status after the reads round: 71 of 87 proved
+
 This round, the reads round, worked on the `stream/` theorems that
 reach `stream_resize_buffer`: the three the ring round made true
 (`stream_drop_buffers`, `stream_rebase_position`,
@@ -3984,10 +4179,10 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | --- | ---: |
 | C functions (selection, the functions beside it and header helpers) | 154 |
 | paired with a Rust function | 147 |
-| theorems generated | 101 |
-| proved | 60 |
+| theorems generated | 102 |
+| proved | 63 |
 | open: the struct tier does not close it (below) | 1 |
-| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status after the reads round"), `stream_lavf.c`'s `fill_buffer` stops at its call of the world since the reads round ("Status after the reads round"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 28 |
+| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_lavf.c`'s `fill_buffer` stops at its call of the world since the reads round ("Status after the reads round"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract. `stream_drop_buffers` and `stream_rebase_position`, which stopped at the struct tier since the ring round, are proved since the second ring round ("Status now") | 26 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`), or past 3 GB there since the reads round (`stream_read_unbuffered`) | 2 |
 | open: an allocation beside the outside world, and a `simp` of the struct tier passes its cap of steps (`stream_read_complete`, "Status after the outputs round") | 1 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
@@ -4140,7 +4335,7 @@ shrinks it into a new block.
 
 | Theorems | Why open |
 | --- | --- |
-| `stream_resize_buffer`, `stream_drop_buffers`, `stream_rebase_position` | They allocate the new buffer under the stream and free the old one. Since the ring round they are stated with `Rebuffered` and `RingField`, and they hold on every case `ring_frame_check.c` runs. Until the reads round they were false as stated: `MP_DBG` reads `s->log`, which nothing related; they take `h_s_log` now. The struct tier does not close them yet: `stream_drop_buffers` stops at the C side's first read after the world's `mp_msg` ("Status after the reads round") |
+| `stream_resize_buffer` | It allocates the new buffer under the stream and frees the old one. Since the ring round it is stated with `Rebuffered` and `RingField`, and it holds on every case `ring_frame_check.c` runs. Until the reads round it was false as stated: `MP_DBG` reads `s->log`, which nothing related; it takes `h_s_log` now. The struct tier does not close it yet: its paths that fail an `assert` need a step for `__assert_fail`, and past the asserts it runs `ring_copy` inline with any keep ("Status now"). `stream_drop_buffers` and `stream_rebase_position`, stated the same way, are proved since the second ring round |
 | `stream_read_more`, `stream_peek`, `stream_read_peek`, `stream_skip_read`, `stream_read_partial`, `stream_read`, `stream_read_char_fallback`, `stream_skip_bom`, `stream_seek`, `stream_seek_skip` | False as stated: each reaches `stream_read_more`, which hands the backend's `fill_buffer` ring bytes that are undefined in C after a resize, where each backend's contract takes defined bytes (the world's `read` and `avio_read_partial` no longer do, since the reads round), and a stream whose ring the port has taken out, where each backend's contract takes `Rel_stream`. Since the read and seek round they take `names` for `s->cancel` and `Backends_stream_fill_buffer`, and since the reads round `h_s_log` ("Status after the read and seek round", reasons 3 and 8; "Status after the reads round") |
 | `stream_seek_unbuffered` | Until the read and seek round false as stated: on a failed seek it calls `mp_cancel_test(s->cancel)`, and nothing gave `names` for `s->cancel`. It takes `h_s_cancel` now. Until the reads round also false for `MP_ERR`'s read of `s->log`; it takes `h_s_log` now. On success it calls `stream_drop_buffers`, so it waits on that theorem's steps. In the reads round's search its try passes 3 GB and is stopped (415 s): its file proves 9 callee theorems again before its own ("Status after the reads round") |
 | the `seek` of `stream_slice.c` and `stream_aes_ctr.c`, `stream_slice.c`'s `fill_buffer` | False as stated: they call `stream_seek` or `stream_read_partial` on the inner stream, and nothing in their statements relates the inner stream (only the chain does, for `get_size`, "A stream that wraps another") |
