@@ -68,6 +68,38 @@ theorem SlotView.store {X : Array Block} {va : Array VaArgs} {vl : Array VaState
   rw [hby]
   exact hs
 
+/-- A view stored in the 16 bytes at `(b, o)`, past a later store of 16
+bytes beside them (`bstr_split_tok` stores into `out_left`, then into
+`out_right`). -/
+theorem SlotView.store_beside {X : Array Block} {va : Array VaArgs} {vl : Array VaState}
+    {vc : Nat} {b b' : Nat} {o o' : Int} {v : Agg} {args : List Agg}
+    (h : SlotView ⟨X, va, vl, vc⟩ (.obj b o) args) (h0 : 0 ≤ o) (h0' : 0 ≤ o')
+    (hp : ApartAt (.obj b o) 16 (.obj b' o') 16) (hsz : v.bytes.size = 16) :
+    SlotView ⟨X.modify b' fun blk => { blk with data := write blk.data o'.toNat v.bytes }, va, vl,
+      vc⟩ (.obj b o) args := by
+  have hw : (⟨X.modify b' fun blk => { blk with data := write blk.data o'.toNat v.bytes }, va, vl,
+      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b' o' v.bytes := by
+    simp [wr, h0']
+  rw [hw]
+  obtain ⟨b1, o1, hp1, hlt, hs⟩ := h
+  cases hp1
+  refine ⟨b, o, rfl, by simpa [wr, h0'] using hlt, ?_⟩
+  rw [bytesAt_wr_beside _ _ _ _ _ _ _ h0 (by rw [hsz]; exact hp)]
+  exact hs
+
+/-- A block's access, past a store into the memory: the store keeps each
+block's size and flags. -/
+theorem accessOk_modify_write {X : Array Block} {va : Array VaArgs} {vl : Array VaState}
+    {vc : Nat} {b : Nat} {o : Int} {bs : Array MByte} {b' : Nat} {off : Int} {n al : Nat}
+    {w : Bool} (h0 : 0 ≤ o) (h : AccessOk ⟨X, va, vl, vc⟩ b' off n al w) :
+    AccessOk ⟨X.modify b fun blk => { blk with data := write blk.data o.toNat bs }, va, vl, vc⟩
+      b' off n al w := by
+  have hw : (⟨X.modify b fun blk => { blk with data := write blk.data o.toNat bs }, va, vl,
+      vc⟩ : Mem) = wr ⟨X, va, vl, vc⟩ b o bs := by
+    simp [wr, h0]
+  rw [hw]
+  exact (accessOk_wr _ _ _ _ _ _ _ _ _).mpr h
+
 /-- `SlotView` in a memory that keeps the caller's blocks. -/
 theorem SlotView.frame {m m' : Mem} {p : Ptr} {args : List Agg} (h : SlotView m p args)
     (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) : SlotView m' p args := by
@@ -319,9 +351,11 @@ elab "view_store_leaf" : tactic => do
           | (target_is Equiv.BstrIn; refine Equiv.BstrIn.frame ?_ hf; slot_bstr)
           | (target_is Equiv.SlotView
              refine Equiv.SlotView.frame ?_ hf
+             repeat (refine Equiv.SlotView.store_beside ?_ (by assumption) (by assumption) (by assumption) (by assumption))
              first
                | assumption
                | (refine Equiv.SlotView.store ?_ (by assumption) (by assumption)
+                  repeat (refine Equiv.accessOk_modify_write (by assumption) ?_)
                   first
                     | exact Equiv.BstrIn.access (by assumption)
                     | exact Equiv.BstrSlot.access (by assumption)))

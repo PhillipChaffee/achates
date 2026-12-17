@@ -114,12 +114,14 @@ theorem OtherBlock.fresh_cstr {m : Mem} {q : Ptr} {s : Aeneas.Std.Slice Aeneas.S
   have := region_lt hq
   omega
 
-/-- A writable block is another block than a read-only static object's,
-which the initial memory holds and every memory that extends it. -/
-theorem OtherBlock.static {m0 m : Mem} {b b' : Nat} {blk blk' : Block}
-    (h0 : m0.blocks[b']? = some blk') (hx : Extends m0 m) (hro' : blk'.readonly = true)
-    (hb : m.blocks[b]? = some blk) (hro : blk.readonly = false) (o o' : Int) :
-    OtherBlock (.obj b o) (.obj b' o') := by
+/-- A block written to is another block than a read-only static object's,
+which the initial memory holds and every memory that extends it. `h0` has
+the static block's fields as `eff_run` leaves them (`static_region`). -/
+theorem OtherBlock.static {m0 m : Mem} {b b' : Nat} {blk : Block}
+    (h0 : ∃ d al' lv kd par dt, m0.blocks[b']? = some ⟨d, al', lv, true, kd, par, dt⟩)
+    (hx : Extends m0 m) (hb : m.blocks[b]? = some blk) (hro : blk.readonly = false)
+    (o o' : Int) : OtherBlock (.obj b o) (.obj b' o') := by
+  obtain ⟨d, al', lv, kd, par, dt, h0⟩ := h0
   intro b1 o1 b2 o2 hp hq
   cases hp
   cases hq
@@ -127,10 +129,19 @@ theorem OtherBlock.static {m0 m : Mem} {b b' : Nat} {blk blk' : Block}
   subst he
   have hlt : b < m0.blocks.size := (Array.getElem?_eq_some_iff.mp h0).1
   have h1 := hx.2 b hlt
-  rw [hb, ← Array.getElem?_eq_getElem hlt, h0] at h1
+  rw [← Array.getElem?_eq_getElem hlt, h0, hb] at h1
   cases h1
-  rw [hro] at hro'
-  cases hro'
+  cases hro
+
+/-- The block of a `BstrIn` may be written. -/
+theorem BstrIn.writable {m : Mem} {b : Nat} {o : Int} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : BstrIn m (.obj b o) s) : ∃ blk, m.blocks[b]? = some blk ∧ blk.readonly = false := by
+  obtain ⟨b1, o1, v, hp, ha, -⟩ := h
+  cases hp
+  unfold AccessOk at ha
+  split at ha
+  · exact ⟨_, by assumption, ha.2.2.2.1 rfl⟩
+  · exact ha.elim
 
 /-! ## The local in the callee -/
 
@@ -339,6 +350,51 @@ theorem unchanged_of_butIn {m m' : Mem} {rs : List (Ptr × Nat)}
     exact ⟨b, o, h1, by omega⟩
   rw [this, Array.getElem?_eq_getElem hi]
 
+/-- The caller's normal form in a memory a call left as it was
+(`Unchanged`, as after `store_under`): the locals not in `L` are still
+dead. -/
+theorem but_unchanged {m M w : Mem} {L : List Nat} (h : Loop.UnchangedBut m M L)
+    (hU : Unchanged M w) : Loop.UnchangedBut m w L := by
+  obtain ⟨h1, h2, h3⟩ := h
+  obtain ⟨u1, u2, u3⟩ := hU
+  refine ⟨by omega, fun i hi => ?_, fun i hi hk hL => ?_⟩
+  · have hiM : i < M.blocks.size := by omega
+    have h4 := h2 i hi
+    rw [Array.getElem?_eq_getElem hiM] at h4
+    rw [u2 i hiM, h4]
+  · by_cases hiM : i < M.blocks.size
+    · have h4 := u2 i hiM
+      rw [Array.getElem?_eq_getElem hi] at h4
+      rw [Option.some.inj h4]
+      exact h3 i hiM hk hL
+    · exact u3 i hi (by omega)
+
+/-- A callee's frame for the caller: a region the callee may write in one
+of the caller's locals is no part of the caller's frame. -/
+theorem butIn_weaken {m m' : Mem} {rs rs' : List (Ptr × Nat)} {L : List Nat}
+    (h : UnchangedInBut m m' rs' L)
+    (hrs : ∀ r ∈ rs', r ∈ rs ∨ ∃ b o, r.1 = .obj b o ∧ m.blocks.size ≤ b) :
+    UnchangedInBut m m' rs L := by
+  obtain ⟨h1, h2, h3⟩ := h
+  refine ⟨h1, fun i hi => ?_, h3⟩
+  obtain ⟨blk', hb, he, hs, hd⟩ := h2 i hi
+  refine ⟨blk', hb, he, hs, fun j hj => hd j fun r hr => ?_⟩
+  rcases hrs r hr with hin | ⟨b, o, hp, hb'⟩
+  · exact hj r hin
+  · rw [hp]
+    exact Or.inl (by omega)
+
+theorem forall_mem_cons' {α : Type} {p : α → Prop} {a : α} {l : List α} (ha : p a)
+    (hl : ∀ x ∈ l, p x) : ∀ x ∈ a :: l, p x := by
+  intro x hx
+  rcases List.mem_cons.mp hx with rfl | hx
+  · exact ha
+  · exact hl x hx
+
+theorem forall_mem_nil' {α : Type} (p : α → Prop) : ∀ x ∈ ([] : List α), p x := by
+  intro x hx
+  cases hx
+
 end Equiv
 
 /-! ## Steps -/
@@ -347,8 +403,8 @@ end Equiv
 zeroed hold `(bstr){0}`, which the port has as `&s[..0]`; a block the
 caller made is another block than every view's, than a C string's and
 than a `BstrIn` of the caller's; and both are 16 bytes a callee may fill
-(`BstrSlot`). A `BstrIn` is another block than a read-only static
-object's. -/
+(`BstrSlot`). A block the caller may write is another block than a
+read-only static object's. -/
 macro_rules
   | `(tactic| bstr_arg) => `(tactic| first
       | (target_is Equiv.NullBstrIn
@@ -362,7 +418,7 @@ macro_rules
          refine Equiv.BstrSlot.of_unchanged (by assumption) ?_
          simp only [Array.getElem?_push, Array.size_push]
          simp
-         refine ⟨?_, ?_⟩ <;> rfl)
+         done)
       | (target_is Equiv.BstrSlot
          refine Equiv.BstrSlot.frame (m := $(Lean.mkIdent `m))
            (Equiv.BstrIn.toSlot (by assumption)) ?_
@@ -371,8 +427,12 @@ macro_rules
          exact Equiv.OtherBlock.fresh_cstr (by assumption) (by omega) _)
       | (target_is Equiv.OtherBlock
          obtain ⟨_m0, _h0, _hx⟩ := id $(Lean.mkIdent `h_statics)
-         exact Equiv.OtherBlock.static (Equiv.Eff.init (by eff_run) _h0) _hx rfl
-           (by assumption) (by assumption) _ _)
+         first
+           | refine Equiv.OtherBlock.static ?_ _hx (by assumption) (by assumption) _ _
+           | (obtain ⟨_blk, _hb, _hro⟩ := Equiv.BstrIn.writable (by assumption)
+              refine Equiv.OtherBlock.static ?_ _hx _hb _hro _ _)
+         clear * - _h0
+         exact ⟨_, _, _, _, _, _, Equiv.Eff.init (by eff_run) _h0⟩)
       | (target_is Equiv.ApartAt
          exact Or.inl (by omega)))
 
@@ -491,6 +551,55 @@ elab "slot_or_null_facts" : tactic => withMainContext do
   throwError "slot_or_null_facts: no `SlotOrNull` to take apart"
 
 macro_rules | `(tactic| call_facts) => `(tactic| slot_or_null_facts)
+
+/-- The conjuncts of `e`. -/
+partial def Equiv.Slot.conjuncts (e : Lean.Expr) : List Lean.Expr :=
+  if e.isAppOfArity ``And 2 then conjuncts (e.getArg! 0) ++ conjuncts (e.getArg! 1) else [e]
+
+open Lean Elab Tactic Meta in
+/-- A callee's facts about the 16 bytes it wrote (`BstrIn`, `SlotView`),
+taken out of the conjunction they are in: each, with the view it holds read
+whole (`BstrIn.isBstr_at`), the slice's length below `2 ^ 64` and the block
+the view points into (`SlotView.sameBlock`). Fails where there are none. -/
+elab "slot_facts" : tactic => do
+  let slot (e : Expr) : Bool :=
+    e.isAppOfArity ``Equiv.BstrIn 3 || e.isAppOfArity ``Equiv.SlotView 3
+  let before ← withMainContext do return (← getLCtx).getFVarIds
+  let mut split := false
+  repeat
+    let some h ← withMainContext do
+        for d in ← getLCtx do
+          if d.isImplementationDetail then continue
+          let ty := (← instantiateMVars d.type).consumeMData
+          unless ty.isAppOfArity ``And 2 do continue
+          let cs := Equiv.Slot.conjuncts ty
+          unless cs.any slot do continue
+          if cs.any (·.isAppOf ``Equiv.SlotOrNull) then continue
+          if (ty.getArg! 0).isAppOf ``Equiv.IsBstr then continue
+          return some d.fvarId
+        return none
+      | break
+    let g ← getMainGoal
+    let gs ← g.cases h
+    replaceMainGoal (gs.map (·.mvarId)).toList
+    split := true
+  unless split do throwError "slot_facts: no callee's facts about the 16 bytes it wrote"
+  withMainContext do
+    for d in ← getLCtx do
+      if d.isImplementationDetail || before.contains d.fvarId then continue
+      let ty := (← instantiateMVars d.type).consumeMData
+      let h ← Term.exprToSyntax d.toExpr
+      if ty.isAppOfArity ``Equiv.BstrIn 3 && (ty.getArg! 1).isAppOfArity ``Achates.Ptr.obj 2 then
+        let y ← Term.exprToSyntax (ty.getArg! 2)
+        evalTactic (← `(tactic| (
+          have := Equiv.BstrIn.isBstr_at $h
+          have hylen := Equiv.length_lt $y
+          simp only [Aeneas.Std.Slice.length, Nat.reducePow] at hylen)))
+      else if ty.isAppOfArity ``Equiv.SlotView 3 &&
+          (ty.getArg! 1).isAppOfArity ``Achates.Ptr.obj 2 then
+        evalTactic (← `(tactic| have := Equiv.SlotView.sameBlock $h))
+
+macro_rules | `(tactic| call_facts) => `(tactic| slot_facts)
 
 open Lean Elab Tactic Meta in
 /-- The pair the port's call returned, taken apart where the port's side
@@ -627,3 +736,85 @@ elab "local_pop_leaf" : tactic => do
         done)))
 
 macro_rules | `(tactic| slot_leaf) => `(tactic| local_pop_leaf)
+
+open Lean Elab Tactic Meta in
+/-- The caller's leaf after a callee that wrote one of the caller's locals
+and a `bstr` through the caller's own pointer, where the caller then pops
+its locals: the callee's frame past the kills, without the regions in the
+locals (`butIn_weaken`), from the caller's normal form, or from a memory a
+call left as it was after it (`but_unchanged`); the views the callee left,
+kept (`IsBstr.keep`, `BstrIn.keep`). Fails at once without a callee's
+`UnchangedIn` on a memory the kills leave. -/
+elab "local_view_pop_leaf" : tactic => do
+  withMainContext do
+    let goal ← instantiateMVars (← getMainTarget)
+    unless (goal.find? (·.isConstOf ``Equiv.UnchangedIn)).isSome do
+      throwError "local_view_pop_leaf: no `UnchangedIn` in the goal"
+  evalTactic (← `(tactic| simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure,
+    Equiv.except_bind_ok]))
+  withMainContext do
+    let goal ← instantiateMVars (← getMainTarget)
+    let some ui := goal.find? (·.isAppOfArity ``Equiv.UnchangedIn 3)
+      | throwError "local_view_pop_leaf: no `UnchangedIn` in the goal"
+    let mem := ui.getArg! 1
+    unless (mem.find? (·.isConstOf ``Equiv.kill)).isSome do
+      throwError "local_view_pop_leaf: no pop"
+    let mut found : Option (Expr × Expr × Expr × Expr) := none
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let ty := (← instantiateMVars d.type).consumeMData
+      unless ty.isAppOfArity ``Equiv.UnchangedIn 3 do continue
+      let m2 := ty.getArg! 1
+      unless m2.isFVar do continue
+      if (mem.find? (· == m2)).isSome then found := some (d.toExpr, ty.getArg! 0, m2, ty.getArg! 2)
+    let some (hU, m0, m2, rs) := found | throwError "local_view_pop_leaf: no callee frame"
+    let mut pre : Option Expr := none
+    if m0.isFVar then
+      for d in ← getLCtx do
+        if d.isImplementationDetail then continue
+        let ty := (← instantiateMVars d.type).consumeMData
+        if ty.isAppOfArity ``Equiv.Unchanged 2 && ty.getArg! 1 == m0 then pre := some d.toExpr
+      if pre.isNone then throwError "local_view_pop_leaf: no memory before the call"
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let ty := (← instantiateMVars d.type).consumeMData
+      if ty.isAppOfArity ``Equiv.Region 3 && (ty.getArg! 1).isAppOfArity ``Achates.Ptr.obj 2 then
+        let h ← Term.exprToSyntax d.toExpr
+        evalTactic (← `(tactic| have := Equiv.region_lt $h))
+    let hUs ← Term.exprToSyntax hU
+    let m2s ← Term.exprToSyntax m2
+    let rss ← Term.exprToSyntax rs
+    let peel ← match pre with
+      | some p => do
+        let ps ← Term.exprToSyntax p
+        `(tactic| (refine Equiv.but_unchanged ?_ $ps; locals_peel))
+      | none => `(tactic| locals_peel)
+    Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| (
+      refine And.intro ?hin ?hrest
+      case hin =>
+        refine Equiv.unchangedIn_of_butIn ?_
+        repeat (refine Equiv.butIn_kill ?_ (by first | omega | (simp only [Array.size_modify]; omega)))
+        refine Equiv.butIn_weaken (rs' := $rss) (Equiv.butIn_trans ?_ $hUs) ?_
+        · ($peel:tactic)
+        · repeat (refine Equiv.forall_mem_cons' ?_ ?_
+                  first
+                    | exact Or.inr ⟨_, _, rfl, by first | omega | (simp only [Array.size_push]; omega)⟩
+                    | exact Or.inl (by simp))
+          exact Equiv.forall_mem_nil' _
+      case hrest =>
+        try casesm* _ ∧ _
+        repeat' (first
+          | (target_is Equiv.IsBstrOrNull
+             refine Or.inl ?_)
+          | (target_is Equiv.IsBstr
+             refine Equiv.IsBstr.keep (m := $m2s) (by assumption) (by assumption) ?_
+             args_kept)
+          | (target_is Equiv.BstrIn
+             refine Equiv.BstrIn.keep (m := $m2s) (by assumption) (by assumption) (by block_simp) ?_
+             args_kept)
+          | (target_is And
+             refine And.intro ?_ ?_)
+          | rfl)
+        done)))
+
+macro_rules | `(tactic| slot_leaf) => `(tactic| local_view_pop_leaf)
