@@ -24,9 +24,10 @@ pointers ("Status after the splits round"), `node_map_get` and
 `node_map_bget`, lookups in a tree's keyed list that give a node or
 NULL against the port's `Option` ("Status after the results that are
 NULL or related round"), and `mp_get_ext`, which takes `split_ext`'s
-theorem as a step at NULL ("Status now"). Each open one has its
-blocker in the report: in the tables "Open, and why" of "Status now",
-"Status after the results that are NULL or related round", "Status
+theorem as a step at NULL ("Status after the callers round"). Each open
+one has its blocker in the report: in the tables "Open, and why" of
+"Status now", "Status after the callers round", "Status after the
+results that are NULL or related round", "Status
 after the read and seek round", "Status after the splits round",
 "Status after the appends round", "Status after the loops round",
 "Status after the C strings round", "Status after the views round",
@@ -37,8 +38,12 @@ in the text of the last, and for the 3 left with a talloc buffer that
 grows, in "Status after the appends round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 39 of 72, among them `bstr_getline`, which takes
-`misc/`'s theorem of `bstr_splitchar` as a step ("Status now"),
+`equiv/stream/`) @SP@ of 97, among them its own copies of the `misc/`
+functions it calls that read `misc/`'s static objects, emitted beside it
+with their objects numbered after its own (`emit --with`, the
+Makefile's `STREAM_WITH`, "Status now"), `bstr_getline`, which takes
+`misc/`'s theorem of `bstr_splitchar` as a step ("Status after the
+callers round"),
 `mp_icy_new`, a struct allocated under a parent and returned by value,
 `col_dup`, a loop before an allocation, the dispatcher `stream_get_size`
 and the `get_size` of the two backends that wrap another stream
@@ -51,7 +56,7 @@ round"). With that, the statements of `stream_resize_buffer`,
 `stream_drop_buffers` and
 `stream_rebase_position` hold on every case `ring_frame_check.c` runs,
 but the struct tier does not close them yet (where each stops,
-"Status after the read and seek round"). 18 of the 34 open ones are
+"Status after the read and seek round"). 18 of the @SO@ open ones are
 still false as stated: the backends' `fill_buffer` and the world's
 `read` take a buffer of defined bytes, the port takes the ring out of
 the stream while a backend fills it, the wrapping backends' inner
@@ -101,6 +106,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - 4 cores, 15 GB. The container restarted three times under load. Run one
   Lean process per agent, under a watchdog on RssAnon (3 GB), not
   `ulimit -v` (it breaks Mathlib's mmaps). Commit after every step.
+- It restarted again an hour into a search of `stream/`, which then
+  wrote its cache only at the end, and the hour was lost. The search now
+  writes `tiers.json` as each theorem's last try ends: run the same
+  command again, and it goes on from there. The `stream/` theorems that
+  read the static objects take about 150 minutes at `--jobs 1`, most of
+  it in the struct tier's failures, and every change to
+  `Stream.Statics.init` (`STREAM_WITH`) searches them all again.
 - Only the designated branch can be pushed. Agents work in sibling
   worktrees on local branches and are merged here.
 
@@ -414,7 +426,28 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   is block 142, and in `stream/`'s memory block 142 holds
   `"Icy-MetaInt"`. The linker refuses a definition of another selection
   that reads that selection's static objects (`foreign_statics`,
-  `src/equiv/links.rs`).
+  `src/equiv/links.rs`). Such a `misc/` function is emitted again beside
+  `stream/` instead (`emit --with`, the Makefile's `STREAM_WITH`): its
+  objects are numbered after `stream/`'s own (blocks 313 to 332), so no
+  block of `stream/` moves. After a change to `STREAM_WITH`, check that
+  `pilot/stream/Stream/Statics.lean` only gains blocks at its end, and
+  record the pilot test's C side again (`src/equiv/testdata/stream_protos.json`
+  and `stream_objects.json`, with `super::c_side` and the same
+  selectors) and its count of theorems.
+- A function beside the selection brings the functions of its file that
+  it calls. `mp_cancel_new` brought most of `misc/thread_tools.c`,
+  `mp_cancel_test` among them, which `stream/`'s theorems take as a
+  contract of the world: as a function of the selection, it would be
+  called directly. It is left out.
+- A callee that the loop templates need from the caller's own selection
+  must be beside too: `mp_is_url`'s loop takes `bstr_find` only so, and
+  `bstr_find` reads no static object.
+- A `stream/` theorem proved by `misc/`'s (transport) is restated as a
+  step with where its views lie (`blocks::with_block`). The `apply` of
+  `misc/`'s theorem cannot prove that, so the step keeps the transport's
+  rewrites and runs `misc/`'s own script (`restated`,
+  `src/equiv/sides/linked.rs`). A step's `merged` comes from the proof
+  that proves it, `misc/`'s for a transported one.
 - `call_step` takes no callee with a loop. Its `equal_any_fuel (by
   intros; rfl)` needs the callee's C side to be the same at every fuel,
   and the `rfl` unfolds the callee's loops until the try passes 3 GB
@@ -450,7 +483,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   stores under the fuel bound (`ev_run_store`), the facts and tests of
   a measured view, the port's casts of an `int` position, and two
   `bstr`s stored through pointers (report, "Status after the splits
-  round"). The callers round (report, "Status now") made a callee
+  round"). The callers round (report, "Status after the callers round") made a callee
   that reads the static objects a step (`StaticsReady.frame`), gave a
   callee's 2^31 bound to its caller (`src/equiv/carry.rs`), stated a
   callee given NULL for the `bstr` it may write (`blocks::at_null`,
@@ -572,15 +605,17 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `node_map_get` and `node_map_bget` are proved, by the template of a
     lookup in a tree's keyed list (`src/equiv/tree_get.rs`).
     What is left:
-    - `match_proto`: `mp_is_url`, as `misc/` emits it, reads misc's
-      `"://"` at block 142, which holds another string in `stream/`'s
-      memory, so the linker refuses it. Give `stream/` its own
-      `mp_is_url` (in the selection or the emitter), or give the binder
-      a contract that a program under `docs/research/` checks. Then a result kind
-      `OrNull IsNull (MovedBy url)`, a step for `strncmp` over `n` bytes,
-      and a hypothesis that `url` is shorter than 2^31 bytes.
-      `normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`
-      wait on the same first step, through `mp_split_proto`.
+    - `match_proto`: `stream/` has its own `mp_is_url` now, beside it,
+      proved at the loop tier (report, "Status now"). What is left: a
+      result kind `OrNull IsNull (MovedBy url)` that names which of its
+      two C string arguments the result points into, a hypothesis that
+      `url` is shorter than 2^31 bytes, and a step for `strncmp` over 3
+      bytes at `url + l`, which needs a lemma that the port's
+      `strncasecmp` returns 0 over `l` bytes only where `url` has no NUL
+      in them. `normalize_url`, `mp_file_get_path` and
+      `mp_file_url_to_filename` are generated again, and open at the
+      allocation tier: no loop template of that tier takes their callee
+      `mp_split_proto`, which loops through its own callees.
     - `bstr_sanitize_utf8_latin1` has a statement: the C side returns
       its input where the port returns `None`, and a new `struct bstr`
       of the port's bytes where it returns `Some`. Its one try, at the

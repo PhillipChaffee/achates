@@ -1,5 +1,125 @@
 [
   {
+    "file": "bstr.c",
+    "function": "bstr_decode_hex",
+    "params": [
+      "ptr<void>",
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_decode_partial_utf8",
+    "params": [
+      "ptr<struct bstr>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_decode_utf8",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_find",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_parse_utf8_code_length",
+    "params": [
+      "unsigned char:u8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_sanitize_utf8_latin1",
+    "params": [
+      "ptr<void>",
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_splice",
+    "params": [
+      "struct bstr",
+      "int:i32",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_strip_linebreaks",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_xappend",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "struct bstr"
+    ],
+    "ret": "void"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_xappend_asprintf",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "bstr_xappend_vasprintf",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "ptr<const char:i8>",
+      "ptr<struct __va_list_tag>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "h_to_i",
+    "params": [
+      "unsigned char:u8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "bstr.c",
+    "function": "resize_append",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "unsigned long:u64"
+    ],
+    "ret": "void"
+  },
+  {
     "file": "bstr.h",
     "function": "bstr0",
     "params": [
@@ -27,6 +147,24 @@
   },
   {
     "file": "bstr.h",
+    "function": "bstr_endswith",
+    "params": [
+      "struct bstr",
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_endswith0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
     "function": "bstr_equals",
     "params": [
       "struct bstr",
@@ -42,6 +180,15 @@
       "ptr<const char:i8>"
     ],
     "ret": "_Bool:u8"
+  },
+  {
+    "file": "bstr.h",
+    "function": "bstr_find0",
+    "params": [
+      "struct bstr",
+      "ptr<const char:i8>"
+    ],
+    "ret": "int:i32"
   },
   {
     "file": "bstr.h",
@@ -123,6 +270,55 @@
     "ret": "unsigned long:u64"
   },
   {
+    "file": "charset_conv.c",
+    "function": "mp_charset_guess",
+    "params": [
+      "ptr<void>",
+      "ptr<struct mp_log>",
+      "struct bstr",
+      "ptr<const char:i8>",
+      "int:i32"
+    ],
+    "ret": "ptr<const char:i8>"
+  },
+  {
+    "file": "charset_conv.c",
+    "function": "mp_charset_is_utf8",
+    "params": [
+      "ptr<const char:i8>"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "charset_conv.c",
+    "function": "mp_iconv_to_utf8",
+    "params": [
+      "ptr<struct mp_log>",
+      "struct bstr",
+      "ptr<const char:i8>",
+      "int:i32"
+    ],
+    "ret": "struct bstr"
+  },
+  {
+    "file": "charset_conv.c",
+    "function": "ms_bom_guess",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "ptr<const char:i8>"
+  },
+  {
+    "file": "common.c",
+    "function": "mp_append_utf8_bstr",
+    "params": [
+      "ptr<void>",
+      "ptr<struct bstr>",
+      "unsigned int:u32"
+    ],
+    "ret": "void"
+  },
+  {
     "file": "cookies.c",
     "function": "col_dup",
     "params": [
@@ -159,6 +355,46 @@
     "params": [
       "ptr<ptr<char:i8>>",
       "ptr<ptr<char:i8>>"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isalnum",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isalpha",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isdigit",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_islower",
+    "params": [
+      "char:i8"
+    ],
+    "ret": "int:i32"
+  },
+  {
+    "file": "ctype.h",
+    "function": "mp_isupper",
+    "params": [
+      "char:i8"
     ],
     "ret": "int:i32"
   },
@@ -246,6 +482,23 @@
       "struct bstr"
     ],
     "ret": "ptr<struct mp_tags>"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_is_url",
+    "params": [
+      "struct bstr"
+    ],
+    "ret": "_Bool:u8"
+  },
+  {
+    "file": "path_utils.c",
+    "function": "mp_split_proto",
+    "params": [
+      "struct bstr",
+      "ptr<struct bstr>"
+    ],
+    "ret": "struct bstr"
   },
   {
     "file": "stream.c",

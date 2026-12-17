@@ -22,7 +22,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 70 of 84 proved
+## Status after the callers round: 70 of 84 proved
 
 This round, callers, lets more callers take their callees' theorems as
 steps. `misc/` is at 70 of 84 (69 of 84 after the results that are
@@ -2487,7 +2487,7 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 
 The callers round proved 1 more (38 before): `bstr_getline`, at the
 loop tier, with `misc/`'s theorem of `bstr_splitchar` as its step
-("Status now").
+("Status after the callers round").
 
 The round of results that are NULL or related made 3 fewer theorems
 (75 before), and proved none more: `normalize_url`, `mp_file_get_path`
@@ -3342,8 +3342,11 @@ true. The chain would then close their cycles the same way: `seek`'s
 runs through `stream_seek` and `stream_seek_unbuffered`, `fill_buffer`'s
 through `stream_read_partial` and `stream_read_unbuffered`.
 
-**What blocks the rest.** The first callee each row names, for the 21
-with neither a definition nor a contract (30 before the contracts of
+**What blocks the rest.** The first callee each row names, for the 19
+with neither a definition nor a contract (21 before the statics round,
+whose copy of `bstr_xappend_asprintf` gives `mp_icy_add_header` and
+`mp_icy_process` a row of their own: `vsnprintf`'s contract names a
+function `stream/`'s translation does not have; 30 before the contracts of
 `mp_get_config_group`, `mp_log_new` and `mp_msg_set_max_level`, 26 before
 `stream_create_instance`, `mp_parse_icy_metadata`,
 `mp_setup_av_network_options` and `parse_slice_range` were emitted, 28
@@ -3358,7 +3361,7 @@ added, 30 before `ta_xmemdup` became a runtime model):
 | mpv's tags and talloc formatting, outside both selections: `mp_tags_set_bstr` (2: `mp_parse_icy_metadata`, `mp_icy_get_metadata`), `ta_talloc_asprintf_append_buffer` (`cookies_lavf`) | 3 |
 | FFmpeg: `av_free` (3), `av_aes_crypt` (2), `av_aes_alloc` (2), `avio_flush`, `av_dict_free`, `av_dict_set` | 10 |
 | libc: `errno` (`__errno_location`) | 1 |
-| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2), `mp_cancel_new`), or of `misc/` with a callee of their own that has no value here (`bstr_xappend_asprintf` (2): `vsnprintf`'s contract names the port's `cprintf::vsnprintf`, which `stream/`'s translation does not have) | 5 |
+| other mpv functions: outside both selections (`mp_get_lavf_demuxers` (2)), or of `misc/` with callees of their own that have no contract (`mp_cancel_new`: 8 `pthread_*` functions) | 3 |
 
 `fstatfs`, `poll`, `mp_cancel_get_fd` and `mp_cancel_wait` got contracts
 (`equiv/Equiv/Host.lean`); `host_check.c`
@@ -4155,7 +4158,12 @@ found: the key, the tier that proved it or the reason it is open, every
 try (tier, budget, heartbeats used, seconds, result, first error) and, for
 a proof, its `#print axioms` message. The run reads it at the start and
 writes it at the end; `--no-cache` skips the reading, so every theorem is
-searched, and the file is still written.
+searched, and the file is still written. The run also writes it each
+time a theorem's last try ends, with that theorem's new entry and every
+other entry as it was, so a run cut short (the machine restarted) keeps
+what it searched, and the next run takes those theorems from the cache.
+Each write goes to a file beside it, renamed over `tiers.json`, so a run
+stopped while it writes leaves the cache it wrote before.
 
 **The key** is a SHA-256 (`src/equiv/sha256.rs`; no crate in the lock file
 has one, and the function is short and fixed, checked against the FIPS
