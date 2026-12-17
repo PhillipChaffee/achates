@@ -24,6 +24,175 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 
 ## Status now: 71 of 87 proved
 
+This round, open2, proves `stream/`'s `stream_bstr_open2`, the end of
+every `open2` that opens a stream on a `bstr`, and writes down where
+each other row of the round stops. `misc/` is unchanged, at 71 of 87.
+`stream/` is at 61 of 101 (60 before). The port is unchanged.
+
+**A struct a call opens on a backend** (`src/equiv/opened.rs`,
+`equiv/Equiv/Open2.lean`). `stream_bstr_open2(s, args, data)` sets the
+stream's callbacks (`fill_buffer = bs_fill_buffer`, `seek`, `get_size`)
+and `seekable`, allocates `priv` under the stream with `talloc_zero`,
+points `s->priv` at it, moves the data's allocation under `priv` with
+`ta_set_parent(data.start, p)`, and copies `data` into `priv`. The port
+builds a new `Stream` with `FillBufferFn::BsFillBuffer` (and the other
+two) and `Priv::Bstr(Priv { data })`. The frame of a struct given back,
+`UnchangedIn m m' rs`, says that no block after the caller's is live
+and that every block keeps its parent: false of this. A theorem whose C
+function makes a talloc allocation with a struct argument it gives back
+as the parent, in its own body, now states its memory after by
+`Equiv.Opened m m' s rs`. In words: every block of the memory before is
+there after, with its bytes but for the regions `rs`, and with its
+talloc parent or a parent the call made; every block after them that
+is live is a talloc allocation with no destructor, whose parent is
+`s`'s block or another block the call made. Where the port's own body
+builds the variant of one of the struct's backends (here
+`Priv::Bstr`), the claim also says that once the call returns the code
+the port returns next to that state (`STREAM_OK`), the struct runs on
+that backend: its `priv` points to a `struct priv` that
+`Rel_priv_stream_bstr` relates to the port's state. That is what a
+caller needs before it calls `fill_buffer` through the stream. The
+claim, as generated:
+
+```lean
+Equiv.Opened m m' s [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Rel_stream m' s y.2 ∧
+  (y.1 = rmpv_stream.stream_h.STREAM_OK → Backend_stream_bstr m' s y.2)
+```
+
+The rule finds the code as the first value of the port's `ok (..)` that
+builds the variant, and only takes a constant's name there; with none,
+the theorem claims the frame alone. Of the stream functions, only
+`stream_bstr_open2` takes this frame now: the others that allocate under
+their stream in their own body stop before a statement. The `open2` of
+`stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c`, and
+`open_cb`, are in the table below; the `open_f` of `stream_file.c` and
+of `stream_lavf.c` call `__errno_location` and `av_dict_free`, which
+have neither a definition nor a contract.
+
+**New hypotheses** (`src/equiv/shape.rs`, `apartness`), two pairs no
+predicate stated before, of the kind every theorem of a struct given
+back takes ("the bytes of `s` and of `args` are apart, as Rust's borrow
+rules make them"):
+
+* `h_s_args : Apart_stream_open_args m args v_args s 224`: the 224 bytes
+  of the stream share no byte with the `struct stream_open_args` (48
+  bytes) nor with its `url` string. Rust takes `&mut Stream` and
+  `&StreamOpenArgs`.
+* `h_s_data : ViewApart (Apart_stream m s v_s) data s_data.length`: the
+  bytes `data` views share no byte with the stream nor with any region
+  its members point to. Rust takes the data as an owned `Vec<u8>` next
+  to the `&mut Stream`; mpv's two callers pass a `bstrdup` they just
+  made.
+
+A `bstr` argument the port takes as a `Vec<u8>` is now related by its
+slice (`IsBstr m data s_data.slice`).
+
+**`ta_set_parent` needs no contract.** The C model defines it
+(`lean/Achates/Talloc.lean`): for NULL it does nothing; otherwise the
+allocation's parent becomes the new parent's block, or none for NULL;
+a pointer that is not the start of a live talloc allocation is
+undefined, on either side. The proof uses that definition
+(`run_ta_set_parent` and its two undefined cases), so the theorem
+assumes nothing about it. What could be wrong is the model, against
+mpv's `ta.c`, which keeps a list of children per allocation and stores
+the parent in the first child only.
+`docs/research/struct-check/set_parent_check.c` runs `ta.c` and the
+model side by side: 2000 random runs of 200 steps (allocations under a
+parent or none, `ta_set_parent` with NULL on either side, frees), with
+no step that makes an allocation its own ancestor (`ta.c` cannot free
+such a cycle, and its own comment says such links are not allowed). After each step every
+allocation's bytes are unchanged, and each `ta_free` releases exactly
+the allocations the model's `descendants` gives, as destructors on the
+`ta.c` side report. It prints `0 differ` and exits with 0. Built with
+`-DPLANT`, the model keeps the old parent where the new one is NULL: it
+prints `4861 differ` and exits with 1.
+
+**Checked against the compiled C.**
+`docs/research/struct-check/open2_check.c` includes mpv's
+`stream_bstr.c` as it is and runs `stream_bstr_open2` with `ta.c` on a
+stream whose bytes are a pattern and data that a talloc allocation under
+the stream holds, as the callers' `bstrdup(stream, ..)` makes it. It
+returns 1; of the stream's 224 bytes only the four members and the
+bit-field's bit change; the data's bytes do not; `priv` is a 16-byte
+allocation holding the data's start and length; freeing `priv` frees
+the data, and freeing the stream frees both. The parents are seen
+through what each free releases, because `ta_get_parent` returns the
+parent's header, which lies below the parent (80 bytes in this build;
+`ta.c` returns `ch->parent`, a `struct ta_header *`); mpv never calls
+it. Built with `-DPLANT`, the
+check claims the data stays under the stream, and it fails.
+
+**Steps** (`equiv/Equiv/Open2.lean`, and `equiv/Equiv/Bits.lean` for
+the bit-field; only the theorems whose statement names `Opened` import
+them, and their text enters only those keys,
+`src/equiv/sides/modules.rs`):
+
+* `ta_zalloc_size` under the stream (`ta_zalloc_step`, which also
+  records the memory's size before the new block), `ta_dbg_set_loc`
+  (`ta_loc_step`), `ta_oom_p` of an object pointer (`obj_bne_null`), and
+  `ta_set_parent` (`ta_set_parent_step`). Each splits on whether talloc
+  accepts its pointers; the undefined cases close at once (C undefined
+  asks nothing of Rust).
+* The store of the one-bit field `seekable` (`Mem.storeBits`), stated
+  as a write of the byte's new value (`bitsByte`), so that later reads
+  of the other members are reads through an ordinary write
+  (`run_storeBits_val`, `run_loadBits_wr_val_same`,
+  `run_loadBits_wr_val_other`).
+* The function pointers stored and read back (`decode_encode_fn`),
+  against the port's enums through the relation's maps
+  (`fn_backend_*`).
+* `data`, a `struct bstr` passed by value: the C side copies it into a
+  local of 16 bytes and reads it back at offsets 0 and 8
+  (`bytesAt_wr_push_new`, `run_load_wr_agg`); `agg_unify` makes the two
+  reads of `data.start` one variable.
+* The memory after a parent changed: `reparent`, irreducible so that
+  `assumption` does not unfold it (it spent up to 17 s doing so), with
+  the frame of each region, C string and ring of the stream across it
+  (`opened_region`, `opened_ring`, `reparent_frame`). A block the call
+  allocates under the stream's block is not the ring's block, because
+  the ring's bytes are apart from the struct's (`ne_ring_of_apart`,
+  `ring_struct_ne`).
+* `Opened` itself (`opened_frame`), through `OpenedExcept`, which also
+  lists the locals that end before the return.
+
+**What closed.**
+
+| Theorem | Tier | Heartbeats | Time |
+| --- | --- | --- | --- |
+| `stream/` `stream_bstr_open2` | struct | 687,740 of 4,000,000 | 45.5 s |
+
+**Where each other row of the round stops.** Each is a fact about the C
+side, the port, or what a statement would have to say.
+
+| Rows | Where they stop, and why |
+| --- | --- |
+| The `open2` of `stream_memory.c`, `stream_env.c` and `stream_concat.c` | Still "output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back". The C side takes `const struct stream_open_args *` and never writes it; the port takes the struct by value and gives it back. A template for that is short (the claim `Rel_stream_open_args m' args y.4`, the C struct unchanged against the port's returned struct, which these three return as they took it). Past it, each still stops. `special_arg` is a `void *` that points to a `bstr` for memory, to a `struct priv` of `stream_concat.c` (`streams`, `num_streams`) for concat, and is NULL for the others; the port has `SpecialArg::{Null, Bstr(Vec<u8>), Concat(Vec<Stream>)}`. A relation can match on the port's variant, as `Backend_*` match on `priv_`: NULL against `Null`, a `struct bstr` that `IsBstr` relates against `Bstr(v)`, and against `Concat(list)` a `struct priv` whose `streams` hold pointers to streams related to the list. The last needs a relation of an array of struct pointers, which no relation has yet ("Cursors and lists of strings"). The member belongs in `Rel_stream_open_args`, which is generated into `StreamEquiv/Structs.lean`, whose whole text is in every struct theorem's key: adding it searches every struct theorem of `stream/` again. With no `open2` that reads `special_arg` provable yet, it was not added this round. Then memory calls `bstr_decode_hex` (open: the locals round's target), env calls `getenv` (the world's contract exists, `Equiv.Host.getenv`) and `talloc_free` of a C string it allocated, and all three log through the world and end in `stream_bstr_open2` (memory, env) or loop over the sub-streams (concat) |
+| `stream_aes_ctr.c`'s `open2` | "callees with neither a definition nor a contract (`av_aes_alloc`)". `av_aes_alloc` returns an FFmpeg `AVAES`, which the model's memory does not hold, against nothing in the port (`Priv.aes: Option<AvAes>` is a value made later by `av_aes_init`). A contract would have to relate an FFmpeg pointer to a port value that only `av_aes_init`'s call makes, and that has no contract either. Past it: `talloc_set_destructor` (the model fails on freeing an allocation with a destructor, so every later free of the stream is `unsupported`) and `stream_create_with_args` with a copy of the arguments (`args2 = *args`) against the port's swap of `url` |
+| `stream_slice.c`'s `open2` and `parse_slice_range` | "callees with neither a definition nor a contract (`m_option_parse`)". `m_option_parse` is mpv's option parser (`options/m_option.c`), outside both selections; the port calls its own `parse_byte_size`, which logs through the world. A contract pairs a C callee with a pure model (libc) or with one method of `Host` (the world). This one would pair `m_option_parse` with a port function that takes the world, a third kind. Writing it needs its plain words (for `m_option_type_byte_size` and the text `bstr`, the C call's result and the `int64_t` it writes against `parse_byte_size`'s result and value, with what each logs on a bad value), the linker's support for the kind, and a checker that runs mpv's `m_option_parse` against `parse_byte_size` with a planted bug. It would give `parse_slice_range` a statement, not `open2`: `open2` opens its inner stream with `stream_create_with_args`, the dispatcher, which reaches every backend's `open2` again, its own among them, so its theorem and the dispatcher's need each other (an induction over the depth of nesting, as the `chain` tier does for `get_size`), and it calls `free_stream` (below). `stream_aes_ctr.c`'s `open2` does both too. Not written this round |
+| `stream_cb.c`'s `s_close`, `open_cb`, `fill_buffer`, `seek`, `get_size` | Each calls a function of the libmpv client through a pointer the client set (`close_fn`, `open_fn`, `read_fn`, `seek_fn`, `size_fn`). Achates emits a call through a pointer as a `match` on the pointer over the selection's functions of that C type, NULL undefined, and any other pointer `unsupported`. For a client's function every real call is then `unsupported`, which agrees with no result of the port (`Agree` asks C to return, be undefined, or abort), so the theorem is false whatever the port does. The port calls the world (`h.close_fn(&p.info)`). Stating such a call needs a change to how Achates emits it (`indirect` in `src/emit/expr/call.rs`), not to the generator: the last arm would call an external class for the pointer's C type, as the emitter already does for an external function (`[Ext.av_free]`), so that the theorem can take, as it takes a world method's contract, a contract that this call agrees with the port's `Host` method (`close_fn`, `read_fn` ...) on the same arguments, with `names` relating the pointer to the client's registration. Every emitted function with a call through a pointer would change with it, among them the dispatchers that call `fill_buffer` and `seek` through the stream (whose theorems now rule the last arm out by the backends' maps), so every theorem through them would be searched again. Not done this round. Past it: `open_cb` calls `mp_cancel_new`, `mp_cancel_set_parent` and `mp_cancel_set_cb` (`misc/thread_tools.c`, 8 `pthread_*` calls with no contract) where the port makes one world call (`h.mp_cancel_new_child`), and `mp_streamcb_lookup` (`player/client.c`), outside both selections |
+| `free_stream` | "argument `ptr<struct stream>` ↔ `Option stream_h.Stream`": the stream may be NULL (NULL against `None`, a relation `OrNull` already states for results). It frees the stream and everything under it (`talloc_free(s)`), so its frame must let blocks die: every block of the memory before is there after, but the stream's block and its talloc descendants, which are dead. It calls `s->close` through a pointer, which for `stream_cb.c` is the client's (above), and for the other backends their own `s_close`. And `stream_aes_ctr.c` sets a destructor on its `priv` (`talloc_set_destructor(p, priv_destructor)`), for which the model's `ta_free` is `unsupported` (it does not call destructors), so for such a stream the C side agrees with no result: the theorem would need a hypothesis that the stream's blocks have no destructor, or a model of destructors. Not done this round |
+| The 9 dispatchers (`stream_create`, `stream_create_instance`, `stream_create_with_args`, `open_output_stream`, `stream_read_file`, `stream_read_file2`, `stream_concat_open`, `stream_memory_open`, `load_cookies_from`) | "a callee left a parameter has no contract (`stream_aes_ctr.c`'s `open2`)". They reach every backend's `open2` through `sinfo->open2`, which the dispatcher resolves to all six. Each of the six needs a theorem or a contract first; only `stream_bstr_open2`, which none of them calls directly, is proved |
+| `parse_line` (`cookies.c`) | "argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`": `char *cols[7]`, pointers into the line, against seven offsets. No relation takes an array of pointers, and it has nested loops ("Cursors and lists of strings") |
+| `mp_url_escape` | "argument `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`": `ok`, a C string that may be NULL, against an `Option` of a slice. It also allocates its result under a parent in a loop that grows it ("Allocation and growth") |
+| `mp_tags_set_bstr` (callee of `mp_icy_get_metadata`, `mp_parse_icy_metadata`) | It is `common/tags.c`'s, outside both selections, and writes `struct mp_tags`: `char **keys`, `char **values` and their count, talloc arrays of C strings, against `MpTags` with vectors of byte vectors. No relation takes an array of pointers to C strings, so a contract has nothing to state its effect with |
+| `mp_icy_add_header`, `mp_icy_process` (`vsnprintf`) | The contract of `vsnprintf` exists and is checked (`docs/research/contract-check/vsnprintf_check.rs`), but it pairs C's `vsnprintf` with `rmpv_misc`'s `cprintf::vsnprintf`, and `stream/`'s port never calls that: it formats by hand with `printf.rs`. Changing the port to call `cprintf::vsnprintf` would not give a theorem either: the C side does not call `vsnprintf` here but `bstr_xappend_asprintf`, which takes `...` and calls `bstr_xappend_vasprintf` with a `va_list`, and neither has a statement in `misc/` ("parameter lists differ", "argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`"). The port stays as it is; what is missing is a theorem of `bstr_xappend_asprintf` against the port's formatting, which needs a relation of a `va_list` to the port's argument list |
+
+**Checked** by the search of `stream_bstr_open2` alone (`achates equiv
+--only stream_bstr_open2 --prove --jobs 1`), by the final searches of
+both selections, by a trial of the struct tier's script copied out of
+`Equiv/Struct.lean` with timing marks between its closers (every goal
+closed, 48 s), by the check at the end of the proof module that its
+axioms are `propext`, `Classical.choice` and `Quot.sound`, by unit tests
+of the generator (`src/equiv/opened_tests.rs`: the frame and the claim,
+a port that keeps no state, an allocation under no argument, a struct
+not given back, and the code next to the state;
+`src/equiv/shape_tests.rs`: a `Vec` argument related by its slice), by
+`docs/research/struct-check/set_parent_check.c` and
+`docs/research/struct-check/open2_check.c` (above, built and run with
+and without `-DPLANT`), by the pilot tests, and by the gates.
+
+## Status after the opens round: 71 of 87 proved
+
 This round, opens, proves `stream/`'s `match_proto` and `interrupt_cb`, and
 writes down where each other row of the round stops. `misc/` is
 unchanged, at 71 of 87. `stream/` is at 60 of 101 (58 of 99 before): both theorems are new,

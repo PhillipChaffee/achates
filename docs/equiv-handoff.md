@@ -49,10 +49,15 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 60 of 101, among them `match_proto`, a pointer moved
+`equiv/stream/`) 61 of 101, among them `stream_bstr_open2`, which opens
+a stream on a `bstr`: its frame `Opened` keeps the `priv` it allocates
+under the stream and the data's allocation it moves under `priv`, and
+its claim says the stream then runs on that backend
+(`src/equiv/opened.rs`, `Equiv/Open2.lean`, report "Status now"),
+`match_proto`, a pointer moved
 from one of its two C string arguments, or NULL, against the port's
 `Option<usize>` (`Equiv/CStrMoved.lean`), and `interrupt_cb`, a
-`void *` the port types as `&Stream` ("Status now"), its own copies of the `misc/`
+`void *` the port types as `&Stream` ("Status after the opens round"), its own copies of the `misc/`
 functions it calls that read `misc/`'s static objects, emitted beside it
 with their objects numbered after its own (`emit --with`, the
 Makefile's `STREAM_WITH`, "Status after the statics round"),
@@ -540,6 +545,25 @@ world's methods its Rust side reaches ("The outside world" there). Branch
 - `rw [← hloop]`, to put the port's call back on the Rust side, also
   rewrites it inside the invariant. `Equiv.agree_rust_eq` and
   `Equiv.pass_rust_eq` change the Rust side alone.
+- A search first runs `lake build` of every module its attempt files
+  import, with Lake's own parallelism: in a new worktree that is several
+  Lean processes of up to 3 GB each, the proof modules of `misc/`
+  among them. Build them first, one `lake build <module>` at a time in
+  the order of their imports, before any search.
+- `simp only [..]` runs only the simprocs it names. A step that leaves
+  `(0 - 0).toNat` or `0 + 8` needs `Int.reduceSub`, `Int.reduceToNat`
+  and `Nat.reduceAdd` in the list, or the C side splits on a decode
+  that cannot fail (`src/equiv/opened.rs`, `UNFOLD`).
+- `assumption` unfolds definitions to match, and a memory built by a
+  long chain of writes made it take up to 17 s per goal before
+  failing. A new operation on memory that closers meet often should be
+  `@[irreducible]` with lemmas through it (`reparent` in
+  `Equiv/Open2.lean`).
+- In a tactic run with error recovery (the struct tier's closers), a
+  `first` alternative whose nested tactic fails after `all_goals` logs
+  the error and admits the goal instead of failing over to the next
+  alternative. Run such an alternative under `strict`
+  (`Equiv/Open2.lean`), which turns recovery off.
 - A search runs `achates` as it was last built, and `cargo test --bin
   achates` and `cargo clippy` do not build it. A binary older than the
   sources states the old theorems, and `--only` then says "no theorem

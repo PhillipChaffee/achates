@@ -7,8 +7,8 @@
    parent stored only in the first child of each list. The claim, in
    plain words: for any run of allocations under a parent or none,
    ta_set_parent calls and frees, where no ta_set_parent makes an
-   allocation its own ancestor (a cycle, which ta.c cannot free and mpv
-   never makes),
+   allocation its own ancestor (a cycle, which ta.c cannot free and its
+   own comment says is not allowed),
    - ta_set_parent (NULL, p) changes nothing;
    - ta_set_parent (x, p) makes p the parent of x, or none for p NULL,
      and changes no byte of any allocation and no other parent;
