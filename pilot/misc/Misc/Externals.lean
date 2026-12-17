@@ -84,6 +84,10 @@ class Ext.getcwd where
 class Ext.getenv where
   call : Ptr → M Ptr
 
+/-- Calls through a pointer of C type `int(*)(const_void*,const_void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«int(*)(const_void*,const_void*)» where
+  call : Ptr → Ptr → Ptr → M I32
+
 /-- C function `memrchr`. -/
 class Ext.memrchr where
   call : Ptr → I32 → U64 → M Ptr
@@ -255,6 +259,10 @@ class Ext.ta_talloc_strndup_append_buffer where
 /-- C function `unlink`. -/
 class Ext.unlink where
   call : Ptr → M I32
+
+/-- Calls through a pointer of C type `void(*)(void*)` to a function the selection does not define: the pointer, then the call's arguments. -/
+class Ext.«void(*)(void*)» where
+  call : Ptr → Ptr → M Unit
 
 /-- C function `vsnprintf`. -/
 class Ext.vsnprintf where

@@ -289,6 +289,16 @@ def Backend_stream_lavf (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : A
   ∃ q k, v.priv_ = rmpv_stream.backend.Priv.Lavf k ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧
     q ≠ Achates.Ptr.null ∧ names q k.id
 
+/-- The `struct stream` at `p` runs on `stream_cb.c`'s backend: its member `priv`
+points to a record whose first member, the client's `mpv_stream_cb_info`,
+holds the callbacks `cbs` gives the registration of the `info` of the
+record `w` the port keeps as `backend.Priv.Cb w` in `priv_`
+(`Equiv.Host.CbInfoAt`). -/
+def Backend_stream_cb (cbs : Aeneas.Std.U64 → Equiv.Host.Callbacks) (m : Achates.Mem)
+    (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
+  ∃ q w, v.priv_ = rmpv_stream.backend.Priv.Cb w ∧ Equiv.FieldIs m p 80 Achates.Ptr q ∧
+    Equiv.Host.CbInfoAt cbs m q w.info
+
 /-- The function `close` of the stream at `p` stands for one that runs on
 its own backend: for each variant of `v.close` whose C function runs on a
 backend with a predicate, that predicate holds; and the member holds no

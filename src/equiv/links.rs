@@ -27,7 +27,10 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use super::callbacks::{self, Callback};
 use super::lean::Def;
+use super::worldfn;
+use crate::emit::project::{POINTER_DOC, is_pointer_class};
 
 /// A selection's emitted C as theorems link it.
 #[derive(Debug, Clone, Default)]
@@ -70,12 +73,17 @@ impl Library {
 }
 
 /// The classes of an `Externals.lean`, each with the C function its
-/// documentation (`/-- C function `name`. -/`) names.
+/// documentation (`/-- C function `name`. -/`) names, or the C type of the
+/// pointer whose calls it stands for (`void(*)(void*)`).
 pub(crate) fn classes(text: &str) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     let mut named: Option<String> = None;
+    let pointer = format!("/-- {POINTER_DOC}`");
     for l in text.lines() {
-        if let Some(rest) = l.strip_prefix("/-- C function `") {
+        if let Some(rest) = l
+            .strip_prefix("/-- C function `")
+            .or_else(|| l.strip_prefix(pointer.as_str()))
+        {
             named = rest.split_once('`').map(|(n, _)| n.to_owned());
         } else if let Some(class) = l
             .strip_prefix("class ")
@@ -575,6 +583,17 @@ pub(crate) struct Linked {
     /// A contract takes the world's names for its objects: the theorem
     /// takes them, for every naming.
     pub(crate) names: bool,
+    /// The contracts of calls through a pointer a client set, until the
+    /// statement says whether they join the theorem's
+    /// ([`callbacks::settle`]).
+    pub(crate) callbacks: Vec<Callback>,
+    /// The classes of calls through a pointer the theorem takes for every
+    /// function, in words.
+    pub(crate) free: Vec<String>,
+    /// Why each callee that only the arms of a call through a pointer for
+    /// functions of the selection reach has no value: the theorem takes it
+    /// for every function where its statement rules those arms out.
+    pub(crate) unreached: Vec<String>,
 }
 
 /// A contract's hypothesis: the callee's statement with the callee's
@@ -614,6 +633,19 @@ enum Leaf {
         root: String,
         callee: String,
     },
+    /// A function the port makes as one of its own that takes the world
+    /// (an index into [`worldfn::WORLD_FNS`]).
+    WorldFn {
+        class: String,
+        binder: String,
+        root: String,
+        idx: usize,
+    },
+    /// The class of calls through a pointer of the C type `key`.
+    Pointer { class: String, key: String },
+    /// A callee only the arms of a call through a pointer for functions of
+    /// the selection reach, which has no value (`why`).
+    Unreached { class: String, why: String },
 }
 
 /// The value of one instance binder, with what it needs from the theorem.
@@ -673,6 +705,9 @@ pub(crate) struct Linker<'a> {
     /// a libc function's contract is offered only where the port's model
     /// of it is in the translation. None: every model is.
     rust: Option<&'a dyn Fn(&str) -> bool>,
+    /// The port's root namespace, where its functions that take the world
+    /// are: none where the theorem offers no such contract.
+    port: Option<String>,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -692,6 +727,7 @@ impl<'a> Linker<'a> {
             stated,
             world: None,
             rust: None,
+            port: None,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -703,9 +739,11 @@ impl<'a> Linker<'a> {
         self
     }
 
-    /// The linker whose Rust side has the definitions `rust` names.
-    pub(crate) fn with_rust(mut self, rust: &'a dyn Fn(&str) -> bool) -> Self {
+    /// The linker whose Rust side has the definitions `rust` names, under
+    /// the port's root `port`.
+    pub(crate) fn with_rust(mut self, rust: &'a dyn Fn(&str) -> bool, port: &str) -> Self {
         self.rust = Some(rust);
+        self.port = Some(port.to_owned());
         self
     }
 
@@ -714,8 +752,25 @@ impl<'a> Linker<'a> {
     pub(crate) fn link(&self, def: &Def) -> Result<Linked, String> {
         let mut all = Value::default();
         let mut args = Vec::new();
+        let mut arm_only = None;
         for b in binders(def) {
-            let v = self.value(&b, self.own)?;
+            let v = match self.value(&b, self.own) {
+                Ok(v) => v,
+                Err(why) => {
+                    let arm_only =
+                        arm_only.get_or_insert_with(|| callbacks::arm_only(def, self.own));
+                    if !arm_only.contains(&b) {
+                        return Err(why);
+                    }
+                    Value {
+                        leaves: vec![Leaf::Unreached {
+                            class: format!("{}.{b}", self.own.root),
+                            why,
+                        }],
+                        ..Value::hole()
+                    }
+                }
+            };
             all.add(&v);
             args.push(v.term);
         }
@@ -754,6 +809,12 @@ impl<'a> Linker<'a> {
             leaves: vec![v],
             ..Value::hole()
         };
+        if is_pointer_class(c_name) {
+            return Ok(leaf(Leaf::Pointer {
+                class,
+                key: c_name.clone(),
+            }));
+        }
         if let Some((libc, l)) = LIBC.iter().enumerate().find(|(_, l)| l.c == c_name) {
             let model = format!("{}.{}", self.misc_crate, l.rust);
             if self.rust.is_some_and(|has| !has(&model)) {
@@ -767,6 +828,14 @@ impl<'a> Linker<'a> {
                 binder: binder.to_owned(),
                 root: lib.root.clone(),
                 libc,
+            }));
+        }
+        if let Some(idx) = self.world_fn(c_name) {
+            return Ok(leaf(Leaf::WorldFn {
+                class,
+                binder: binder.to_owned(),
+                root: lib.root.clone(),
+                idx,
             }));
         }
         // The world's contract comes before an emitted definition: the
@@ -918,6 +987,18 @@ impl<'a> Linker<'a> {
         })
     }
 
+    /// The entry of [`worldfn::WORLD_FNS`] for the C callee `c`, where the
+    /// Rust side takes the world and the port's translation has the
+    /// entry's function.
+    fn world_fn(&self, c: &str) -> Option<usize> {
+        let idx = worldfn::find(c)?;
+        let (w, port) = (worldfn::WORLD_FNS.get(idx)?, self.port.as_deref()?);
+        let has = self
+            .rust
+            .is_none_or(|has| has(&worldfn::rust_name(w, port)));
+        (self.world.is_some() && has).then_some(idx)
+    }
+
     /// The hypothesis name of the contract of `binder` of the library
     /// `root`.
     fn name(&self, binder: &str, root: &str) -> String {
@@ -972,6 +1053,28 @@ impl<'a> Linker<'a> {
                     let h = self.name(binder, root);
                     assume_host(hc, class, root, &h, self.world.as_ref(), out);
                 }
+            }
+            Leaf::WorldFn {
+                class,
+                binder,
+                root,
+                idx,
+            } => {
+                if let (Some(w), Some(port)) = (worldfn::WORLD_FNS.get(*idx), &self.port) {
+                    let h = self.name(binder, root);
+                    worldfn::assume(w, class, root, port, &h, out);
+                }
+            }
+            Leaf::Pointer { class, key } => {
+                out.binders.push(format!("[{class}]"));
+                match callbacks::callback(class, key, self.world.as_ref()) {
+                    Some(c) => out.callbacks.push(c),
+                    None => out.free.push(callbacks::free_label(class, key)),
+                }
+            }
+            Leaf::Unreached { class, why } => {
+                out.binders.push(format!("[{class}]"));
+                out.unreached.push(why.clone());
             }
             Leaf::Stated {
                 class,
@@ -1068,14 +1171,16 @@ pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
         &format!("(fun fuel => {} fuel", l.head),
         1,
     );
-    // The world's names, where the statement takes them already (for a
-    // backend whose state is an object of the world), are bound once.
-    let bound = text.contains(NAMES_BINDER);
+    // The world's names and the client's callbacks, where the statement
+    // takes them already (for a backend whose state is an object of the
+    // world, or a client's registration), are bound once.
+    let bound =
+        |b: &str| (b == NAMES_BINDER || b == callbacks::CALLBACKS_BINDER) && text.contains(b);
     let binders: Vec<&str> = l
         .binders
         .iter()
         .map(String::as_str)
-        .filter(|b| !(bound && *b == NAMES_BINDER))
+        .filter(|b| !bound(b))
         .collect();
     if !binders.is_empty() {
         text = text.replacen(
@@ -1089,6 +1194,13 @@ pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
         doc.push_str("\nCallees given their emitted definitions: `");
         doc.push_str(&l.emitted.join("`, `"));
         doc.push_str("`.");
+    }
+    if !l.free.is_empty() {
+        doc.push_str(
+            "\nFor every function the selection does not define, called through a pointer of: ",
+        );
+        doc.push_str(&l.free.join(", "));
+        doc.push('.');
     }
     if !l.contracts.is_empty() {
         doc.push_str("\nAssumed, each a hypothesis `contract_..`:");

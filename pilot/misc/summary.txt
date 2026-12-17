@@ -252,6 +252,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
     20  pthread_cond_broadcast
     19  pthread_cond_destroy
     18  pthread_mutex_destroy
+    15  void(*)(void*) (calls through a pointer of this type to a function the selection does not define)
     10  pthread_cond_wait
     10  strncasecmp
      9  av_log2
@@ -282,6 +283,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
      4  ta_asprintf
      3  Misc.Language_c.lang_compare (in the selection: not emitted, or in a call cycle across files)
      3  av_random_bytes
+     3  int(*)(const_void*,const_void*) (calls through a pointer of this type to a function the selection does not define)
      3  mp_raw_time_ns
      3  strtod
      2  getcwd

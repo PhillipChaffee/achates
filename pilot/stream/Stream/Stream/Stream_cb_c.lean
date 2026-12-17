@@ -18,7 +18,7 @@ namespace Stream.Stream.Stream_cb_c
 
 /-- C function `fill_buffer`, ../.mpv/stream/stream_cb.c:23.
 -/
-def fill_buffer (fuel : Nat) (s : Ptr) (buffer : Ptr) (max_len : I32) : M I32 := do
+def fill_buffer [Ext.«long(*)(void*,char*,unsigned_long)»] (fuel : Nat) (s : Ptr) (buffer : Ptr) (max_len : I32) : M I32 := do
   let mut s_v : Ptr := s
   let mut buffer_v : Ptr := buffer
   let mut max_len_v : I32 := max_len
@@ -30,12 +30,12 @@ def fill_buffer (fuel : Nat) (s : Ptr) (buffer : Ptr) (max_len : I32) : M I32 :=
   let t5 : Ptr ← Mem.load Ptr p_1
   let t6 : I64 ← (match t4 with
     | Ptr.null => ub "call through a null pointer"
-    | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+    | _ => Ext.«long(*)(void*,char*,unsigned_long)».call t4 t5 buffer_v (SInt.toU 64 max_len_v))
   return (SInt.toS 32 t6)
 
 /-- C function `seek`, ../.mpv/stream/stream_cb.c:29.
 -/
-def seek (fuel : Nat) (s : Ptr) (newpos : I64) : M I32 := do
+def seek [Ext.«long(*)(void*,long)»] (fuel : Nat) (s : Ptr) (newpos : I64) : M I32 := do
   let mut s_v : Ptr := s
   let mut newpos_v : I64 := newpos
   let t1 : Ptr ← Ptr.add s_v 1 80
@@ -46,12 +46,12 @@ def seek (fuel : Nat) (s : Ptr) (newpos : I64) : M I32 := do
   let t5 : Ptr ← Mem.load Ptr p_1
   let t6 : I64 ← (match t4 with
     | Ptr.null => ub "call through a null pointer"
-    | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+    | _ => Ext.«long(*)(void*,long)».call t4 t5 newpos_v)
   return (SInt.ofBool 32 (decide (t6 ≥ (SInt.toS 64 (0 : I32)))))
 
 /-- C function `get_size`, ../.mpv/stream/stream_cb.c:35.
 -/
-def get_size (fuel : Nat) (s : Ptr) : M I64 := do
+def get_size [Ext.«long(*)(void*)»] (fuel : Nat) (s : Ptr) : M I64 := do
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add s_v 1 80
   let t2 : Ptr ← Mem.load Ptr t1
@@ -64,7 +64,7 @@ def get_size (fuel : Nat) (s : Ptr) : M I64 := do
     let t7 : Ptr ← Mem.load Ptr p_1
     let t8 : I64 ← (match t6 with
       | Ptr.null => ub "call through a null pointer"
-      | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+      | _ => Ext.«long(*)(void*)».call t6 t7)
     let mut size_2 : I64 := t8
     if (decide (size_2 ≥ (SInt.toS 64 (0 : I32)))) then
       return size_2
@@ -72,7 +72,7 @@ def get_size (fuel : Nat) (s : Ptr) : M I64 := do
 
 /-- C function `s_close`, ../.mpv/stream/stream_cb.c:48.
 -/
-def s_close [Ext.av_free] (fuel : Nat) (s : Ptr) : M Unit := do
+def s_close [Ext.av_free] [Ext.«void(*)(void*)»] (fuel : Nat) (s : Ptr) : M Unit := do
   let mut s_v : Ptr := s
   let t1 : Ptr ← Ptr.add s_v 1 80
   let t2 : Ptr ← Mem.load Ptr t1
@@ -83,7 +83,7 @@ def s_close [Ext.av_free] (fuel : Nat) (s : Ptr) : M Unit := do
   (match t4 with
     | Ptr.fn "Stream.Stream_aes_ctr_c.priv_destructor" => Stream.Stream_aes_ctr_c.priv_destructor fuel t5
     | Ptr.null => ub "call through a null pointer"
-    | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+    | _ => Ext.«void(*)(void*)».call t4 t5)
   pure ()
 
 /-- C function `open_cb`, ../.mpv/stream/stream_cb.c:54.
@@ -91,7 +91,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open_cb [Ext.bstr_split_tok] [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext.mp_cancel_set_parent] [Ext.mp_msg] [Ext.mp_streamcb_lookup] (fuel : Nat) (stream : Ptr) : M I32 := do
+def open_cb [Ext.bstr_split_tok] [Ext.«int(*)(void*,char*,struct_mpv_stream_cb_info*)»] [Ext.«long(*)(void*,long)»] [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext.mp_cancel_set_parent] [Ext.mp_msg] [Ext.mp_streamcb_lookup] (fuel : Nat) (stream : Ptr) : M I32 := do
   let bproto_2 ← Mem.alloca 16 8
   let user_data_4 ← Mem.alloca 8 8
   let open_fn_5 ← Mem.alloca 8 8
@@ -136,7 +136,7 @@ def open_cb [Ext.bstr_split_tok] [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext
     let t22 : Ptr ← Mem.load Ptr t21
     let t23 : I32 ← (match t19 with
       | Ptr.null => ub "call through a null pointer"
-      | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+      | _ => Ext.«int(*)(void*,char*,struct_mpv_stream_cb_info*)».call t19 t20 t22 info_6)
     let mut r_7 : I32 := t23
     if (decide (r_7 < (0 : I32))) then
       if (r_7 != (SInt.ofInt 32 (-13))) then
@@ -167,7 +167,7 @@ def open_cb [Ext.bstr_split_tok] [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext
       let t38 : Ptr ← Mem.load Ptr p_1
       let t39 : I64 ← (match t37 with
         | Ptr.null => ub "call through a null pointer"
-        | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+        | _ => Ext.«long(*)(void*,long)».call t37 t38 (SInt.toS 64 (0 : I32)))
       t40 := (decide (t39 ≥ (SInt.toS 64 (0 : I32))))
     if t40 then
       let t41 : Ptr ← Ptr.add stream_v 1 24

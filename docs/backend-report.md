@@ -505,8 +505,14 @@ its C body, and the check supplies its emitted definition.
 The address of a function is `Ptr.fn key`. A call through a pointer is a
 `match` over every function whose address is taken anywhere in the
 selection and whose Lean type equals the call's: an emitted function is
-called directly, any other goes to its `Ext` class. A null pointer is `ub`;
-any other pointer is `unsupported`.
+called directly, any other goes to its `Ext` class. A null pointer is `ub`.
+Any other pointer, a function outside the program (a libmpv client's
+callback), goes to the class of calls through a pointer of that C type,
+named by the type with its spaces taken out
+(`Ext.«long(*)(void*,char*,unsigned_long)»`), whose `call` takes the
+pointer and then the call's arguments. `Externals.lean` documents each
+such class ("Calls through a pointer of C type ..."). A C type whose
+class cannot be declared keeps the old `unsupported`.
 
 ### Named assumptions
 

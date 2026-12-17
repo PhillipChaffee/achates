@@ -67,6 +67,7 @@ fn structs() -> StructArgs {
                     BackendArg {
                         pred: "Equiv.KGen.Backend_bk".to_owned(),
                         rel: Some("Equiv.KGen.Rel_priv_bk".to_owned()),
+                        takes: None,
                         field: "priv_".to_owned(),
                         variant: "backend.Priv.Bk".to_owned(),
                         matchers: vec!["bk.priv_fd".to_owned()],

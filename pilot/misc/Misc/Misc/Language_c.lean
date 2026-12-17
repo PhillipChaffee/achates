@@ -44,7 +44,7 @@ def lang_compare [Ext.strncasecmp] (fuel : Nat) (key : Ptr) (lang : Ptr) : M I32
 
 /-- C function `canonicalize`, ../.mpv/misc/language.c:247.
 -/
-def canonicalize [Ext.Misc_Language_c_lang_compare] (fuel : Nat) (lang : Agg) : M Agg := do
+def canonicalize [Ext.Misc_Language_c_lang_compare] [Ext.«int(*)(const_void*,const_void*)»] (fuel : Nat) (lang : Agg) : M Agg := do
   let lang_p ← Mem.alloca 16 8
   let cl3 ← Mem.alloca 16 8
   let result : Agg ← (do
@@ -76,7 +76,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes external-reads: strncasecmp, strcasecmp and memrchr, taken as parameters, write no memory, as POSIX and glibc specify them; where C leaves the order of a call that reaches one of them and another operand open, the definition relies on this.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_match_lang [Ext.Misc_Language_c_lang_compare] [Ext.strncasecmp] (fuel : Nat) (langs : Ptr) (lang : Ptr) : M I32 := do
+def mp_match_lang [Ext.Misc_Language_c_lang_compare] [Ext.«int(*)(const_void*,const_void*)»] [Ext.strncasecmp] (fuel : Nat) (langs : Ptr) (lang : Ptr) : M I32 := do
   let ta_ctx_1 ← Mem.alloca 8 8
   let lang_parts_n_2 ← Mem.alloca 4 4
   let lang_parts_3 ← Mem.alloca 8 8

@@ -48,7 +48,7 @@ impl Record {
 
     /// The record in words: `struct stream`, or `struct priv` of
     /// `stream_bstr.c`.
-    fn named(&self) -> String {
+    pub(crate) fn named(&self) -> String {
         self.owner.as_ref().map_or_else(
             || format!("`struct {}`", self.tag),
             |o| format!("`struct {}` of `{o}.c`", self.tag),

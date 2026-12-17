@@ -139,7 +139,7 @@ def mp_dispatch_set_onlock_fn (fuel : Nat) (queue : Ptr) (onlock_fn : Ptr) (onlo
 /-- C function `mp_dispatch_append`, ../.mpv/misc/dispatch.c:126.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_dispatch_append [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (queue : Ptr) (item : Ptr) : M Unit := do
+def mp_dispatch_append [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.«void(*)(void*)»] (fuel : Nat) (queue : Ptr) (item : Ptr) : M Unit := do
   let mut queue_v : Ptr := queue
   let mut item_v : Ptr := item
   let t1 : Ptr ← Ptr.add queue_v 1 16
@@ -209,14 +209,14 @@ def mp_dispatch_append [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ex
       | Ptr.fn "Misc.Thread_pool_c.thread_pool_dtor" => Ext.Misc_Thread_pool_c_thread_pool_dtor.call t41
       | Ptr.fn "Misc.Thread_tools_c.cancel_destroy" => Ext.Misc_Thread_tools_c_cancel_destroy.call t41
       | Ptr.null => ub "call through a null pointer"
-      | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+      | _ => Ext.«void(*)(void*)».call t39 t41)
   pure ()
 
 /-- C function `mp_dispatch_enqueue`, ../.mpv/misc/dispatch.c:168.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_dispatch_enqueue [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (queue : Ptr) (fn : Ptr) (fn_data : Ptr) : M Unit := do
+def mp_dispatch_enqueue [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.«void(*)(void*)»] (fuel : Nat) (queue : Ptr) (fn : Ptr) (fn_data : Ptr) : M Unit := do
   let cl4 ← Mem.alloca 32 8
   let result : Unit ← (do
     let mut queue_v : Ptr := queue
@@ -250,7 +250,7 @@ def mp_dispatch_enqueue [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [E
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_dispatch_enqueue_autofree [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (queue : Ptr) (fn : Ptr) (fn_data : Ptr) : M Unit := do
+def mp_dispatch_enqueue_autofree [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.«void(*)(void*)»] (fuel : Nat) (queue : Ptr) (fn : Ptr) (fn_data : Ptr) : M Unit := do
   let cl4 ← Mem.alloca 32 8
   let result : Unit ← (do
     let mut queue_v : Ptr := queue
@@ -285,7 +285,7 @@ def mp_dispatch_enqueue_autofree [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_dispatch_enqueue_notify [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (queue : Ptr) (fn : Ptr) (fn_data : Ptr) : M Unit := do
+def mp_dispatch_enqueue_notify [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.«void(*)(void*)»] (fuel : Nat) (queue : Ptr) (fn : Ptr) (fn_data : Ptr) : M Unit := do
   let cl4 ← Mem.alloca 32 8
   let result : Unit ← (do
     let mut queue_v : Ptr := queue
@@ -358,7 +358,7 @@ def mp_dispatch_cancel_fn [Adjacency] [Ext.pthread_mutex_lock] [Ext.pthread_mute
 /-- C function `mp_dispatch_run`, ../.mpv/misc/dispatch.c:241.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_dispatch_run [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_wait] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] (fuel : Nat) (queue : Ptr) (fn : Ptr) (fn_data : Ptr) : M Unit := do
+def mp_dispatch_run [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_wait] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.«void(*)(void*)»] (fuel : Nat) (queue : Ptr) (fn : Ptr) (fn_data : Ptr) : M Unit := do
   let item_1 ← Mem.alloca 32 8
   let result : Unit ← (do
     let mut queue_v : Ptr := queue
@@ -396,7 +396,7 @@ def mp_dispatch_run [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.M
 /-- C function `mp_dispatch_queue_process`, ../.mpv/misc/dispatch.c:272.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_dispatch_queue_process [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.mp_time_ns_add] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_timedwait] [Ext.pthread_cond_wait] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] (fuel : Nat) (queue : Ptr) (timeout : F64) : M Unit := do
+def mp_dispatch_queue_process [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.mp_time_ns_add] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_timedwait] [Ext.pthread_cond_wait] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] [Ext.«void(*)(void*)»] (fuel : Nat) (queue : Ptr) (timeout : F64) : M Unit := do
   let mut queue_v : Ptr := queue
   let mut timeout_v : F64 := timeout
   let t1 : Ptr ← Ptr.add queue_v 1 16
@@ -477,7 +477,7 @@ def mp_dispatch_queue_process [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dt
           | Ptr.fn "Misc.Thread_pool_c.thread_pool_dtor" => Ext.Misc_Thread_pool_c_thread_pool_dtor.call t42
           | Ptr.fn "Misc.Thread_tools_c.cancel_destroy" => Ext.Misc_Thread_tools_c_cancel_destroy.call t42
           | Ptr.null => ub "call through a null pointer"
-          | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+          | _ => Ext.«void(*)(void*)».call t40 t42)
         let t43 : Ptr ← Ptr.add queue_v 1 16
         let t44 : I32 ← Ext.pthread_mutex_lock.call t43
         let t45 : Ptr ← Ptr.add queue_v 1 168
@@ -581,7 +581,7 @@ def mp_dispatch_adjust_timeout [Ext.pthread_cond_broadcast] [Ext.pthread_mutex_l
 /-- C function `mp_dispatch_lock`, ../.mpv/misc/dispatch.c:364.
 Assumes external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right.
 -/
-def mp_dispatch_lock [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_destroy] [Ext.pthread_cond_wait] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] (fuel : Nat) (queue : Ptr) : M Unit := do
+def mp_dispatch_lock [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.pthread_cond_destroy] [Ext.pthread_cond_wait] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] [Ext.«void(*)(void*)»] (fuel : Nat) (queue : Ptr) : M Unit := do
   let mut queue_v : Ptr := queue
   let t1 : Ptr ← Ptr.add queue_v 1 16
   let t2 : I32 ← Ext.pthread_mutex_lock.call t1
@@ -625,7 +625,7 @@ def mp_dispatch_lock [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.
       | Ptr.fn "Misc.Thread_pool_c.thread_pool_dtor" => Ext.Misc_Thread_pool_c_thread_pool_dtor.call t23
       | Ptr.fn "Misc.Thread_tools_c.cancel_destroy" => Ext.Misc_Thread_tools_c_cancel_destroy.call t23
       | Ptr.null => ub "call through a null pointer"
-      | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+      | _ => Ext.«void(*)(void*)».call t21 t23)
   for _ in Fuel.mk fuel do
     let t24 : Ptr ← Ptr.add queue_v 1 153
     let t25 : Bool ← Mem.load Bool t24
@@ -644,7 +644,7 @@ def mp_dispatch_lock [Adjacency] [Ext.Misc_Thread_pool_c_thread_pool_dtor] [Ext.
         | Ptr.fn "Misc.Thread_pool_c.thread_pool_dtor" => Ext.Misc_Thread_pool_c_thread_pool_dtor.call t33
         | Ptr.fn "Misc.Thread_tools_c.cancel_destroy" => Ext.Misc_Thread_tools_c_cancel_destroy.call t33
         | Ptr.null => ub "call through a null pointer"
-        | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+        | _ => Ext.«void(*)(void*)».call t31 t33)
     let t34 : Ptr ← Ptr.add queue_v 1 16
     let t35 : I32 ← Ext.pthread_mutex_lock.call t34
     let t36 : Ptr ← Ptr.add queue_v 1 153

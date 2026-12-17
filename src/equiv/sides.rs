@@ -911,7 +911,7 @@ impl Sides {
         let reached = self.reached(&lean_name, &rust);
         let world = world::takes_world(r_def)
             .then(|| world::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
-        let linked = match self.link(c_def, world) {
+        let mut linked = match self.link(c_def, world) {
             Ok(l) => l,
             Err(why) => {
                 row.status = format!("not generated: {why}");
@@ -943,6 +943,11 @@ impl Sides {
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         super::opened::open(&mut st, c_def, r_def, &self.structs, &self.project.r_root);
+        let takes_cbs = st.text.contains(super::callbacks::CALLBACKS_BINDER);
+        if let Err(why) = super::callbacks::settle(&mut linked, takes_cbs) {
+            row.status = format!("not generated: {why}");
+            return (row, None);
+        }
         "generated".clone_into(&mut row.status);
         row.theorem = Some(thm.clone());
         row.contracts.clone_from(&linked.contracts);
@@ -1070,7 +1075,7 @@ impl Sides {
             &stated,
         )
         .in_world(world)
-        .with_rust(&rust)
+        .with_rust(&rust, &self.project.r_root)
         .link(c_def)
     }
 

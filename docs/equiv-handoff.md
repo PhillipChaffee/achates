@@ -37,13 +37,14 @@ back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 four are open ("Status after the outputs round"), as is `stream/`'s copy
 of `bstr_decode_hex`, which the template states too ("Status after the
 statics round"). Each open one has its blocker in the report: in the
-tables "Open, and why" of "Status after the second ring round",
-"Status after the open2 round", "Status after the locals round",
-"Status after the opens round", "Status after the statics round",
-"Status after the reads round", "Status after the outputs round",
-"Status after the growth round", "Status after the callers round",
-"Status after the results that are NULL or related round", "Status
-after the read and seek round", "Status after the splits round",
+tables "Open, and why" of "Status after the indirect round", "Status
+after the second ring round", "Status after the open2 round", "Status
+after the locals round", "Status after the opens round", "Status after
+the statics round", "Status after the reads round", "Status after the
+outputs round", "Status after the growth round", "Status after the
+callers round", "Status after the results that are NULL or related
+round", "Status after the read and seek round", "Status after the
+splits round",
 "Status after the appends round", "Status after the loops round",
 "Status after the C strings round", "Status after the views round",
 "Status after the tables round", "Status after the trees round",
@@ -54,7 +55,10 @@ grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
 `equiv/stream/`) 63 of 102 (report, "Status now", the one search after
-the merge of the locals, open2 and second ring rounds), among them
+the merge of the locals, open2 and second ring rounds; the indirect
+round, merged since, adds `stream_cb.c`'s `seek`, `get_size` and
+`s_close`, which call a libmpv client's callbacks through pointers the
+client set, report "Status after the indirect round"), among them
 `stream_bstr_open2`, which opens a stream on a `bstr`: its frame
 `Opened` keeps the `priv` it allocates under the stream and the data's
 allocation it moves under `priv`, and its claim says the stream then
@@ -93,8 +97,8 @@ the stream while a backend fills it, the wrapping backends' inner
 streams have no relation, and their `s_close` frees a stream.
 Most of the others need a step no tier has yet: a loop at the
 struct or the allocation tier, or facts carried across a call of the
-outside world that writes the caller's memory; the C model cannot run
-`stream_cb.c`'s callbacks, and `ring_copy` passes the simplifier's step
+outside world that writes the caller's memory (`stream_cb.c`'s
+`fill_buffer`, across the client's `read_fn`), and `ring_copy` passes the simplifier's step
 cap (`docs/equiv-report.md`, "Why each open theorem is open"). Callees a C function
 takes as parameters get their emitted definitions or a contract
 ("Callees taken as parameters" there). The port reaches the world outside
@@ -122,9 +126,20 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   date in parallel, one Lean process per module. Where memory is short,
   build the imports one module at a time first (`lake build <module>` in
   turn), then search with `--jobs 1`.
+- `achates check` builds its driver with `lake build check`, which also
+  runs one Lean process per module at once. It runs the `lake` that
+  `ACHATES_LAKE` names: a wrapper that first builds the driver's modules
+  one at a time, in the order of their imports, keeps it to one. With
+  `--jobs 1` it checks one function at a time.
+- A whole `make check-stream` holds more than 3 GB in the one `achates
+  check` process, and its work directory grows by GBs (one run of 11
+  names, `stream_read`'s family, passed 3.5 GB). Where memory or disk is
+  shared, check in parts of some 30 names (`--function`), and delete
+  each part's work directory when it ends.
 - `./gates hygiene`'s markdown-lint follows `equiv/.lake/packages`, the
   link to the Mathlib checkout, into the vendored READMEs: move the link
-  aside while it runs, and back after.
+  out of the worktree while it runs (moved beside it, it is still
+  followed), and back after.
 - The new Rust Lean of a worktree of rmpv: `lakefile.toml` reads
   `../../rmpv/pilot/*-lean`. To build against another checkout without
   editing it, bind-mount that checkout's `pilot/stream-lean` and
@@ -1150,22 +1165,32 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - A search after adding a tier, or a root of the bridge's Lake package,
     starts from an empty cache: the global cache key holds the tiers and
     the `lean_lib` blocks. Plan a full search of both selections.
-  - `stream_cb.c` calls the client's callbacks through pointers the C
-    model does not know (`unsupported`; a call through a pointer reaches
-    only functions of a compatible C type, and no function of the
-    selection has the type of `size_fn` or `close_fn`).
-    The port has them as methods of the world; Achates would have to
-    make such a call an external callee.
+  - A call through a pointer to a function the selection does not
+    define calls a class named after the pointer's C type
+    (`[Ext.«long(*)(void*,long)»]`; `indirect` in
+    `src/emit/expr/call.rs`). A theorem whose C side calls a client's
+    callback takes `cbs`, the client's callbacks per registration, and
+    the contracts `readFn`, `seekFn`, `sizeFn`, `closeFn`
+    (`src/equiv/callbacks.rs`, `Equiv/Host.lean`; report, "Status
+    now"). `stream_cb.c`'s `seek`, `get_size` and `s_close` are proved.
+    A second client registry would go in `CLIENTS` and `POINTER`.
+  - The third kind of contract: a C function outside both selections
+    against a function of the port that takes the world (`WORLD_FNS`,
+    `src/equiv/worldfn.rs`). `m_option_parse` against
+    `parse_byte_size` is the first; its check is
+    `docs/research/contract-check/option_parse_check.rs`.
   - A frozen world: a contract holds for every state of the world, as the
     C model keeps none. A function that calls the world twice with the
     same arguments (a `read` loop) needs a C model with a world state.
-- `stream/`'s rows with no theorem (report, "Status after the opens
-  round": the open2 family, the callees with neither a definition nor a
-  contract, the rows with no template, and why `open_cb` and
-  `stream_cb.c` cannot be proved in this model; "Status after the
-  statics round": the tables of rows not matched, of callees with
-  neither a definition nor a contract, and of rows with no template).
-  `av_bswap32` and
+- `stream/`'s rows with no theorem (report, "Status after the
+  indirect round": where
+  `stream_cb.c`'s `fill_buffer`, `open_cb`, `free_stream`,
+  `parse_slice_range` and the `open2` rows stop; "Status after the open2
+  round" and "Status after the opens round": the open2 family, the
+  callees with neither a definition nor a contract, the rows with no
+  template; "Status after the statics round": the tables of
+  rows not matched, of callees with neither a definition nor a
+  contract, and of rows with no template). `av_bswap32` and
   `av_bswap64` are FFmpeg's header functions, which the port writes as
   the byte loops `rb64` and `wb64`; `ta_oom_p` and `ta_oom_s` have no
   counterpart, as a Rust allocation that fails aborts in the allocator;
@@ -1175,10 +1200,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the strings `av_opt_get` allocates), which the model's memory does
   not hold and the port has as values, so a contract would have no
   pointer to relate. Most such rows have other callees with neither
-  after the one they name. `m_option_parse` is the only one of
-  `stream_slice.c`'s `parse_slice_range` and `open2`: a contract of it
-  would name the port's `parse_byte_size`, which takes the world, and
-  the linker has no kind of contract for that yet.
+  after the one they name. `m_option_parse` has its contract now (the
+  third kind, above); `parse_slice_range` then stops at its result: C
+  writes the start and the end into its `priv`, the port returns them.
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.
