@@ -627,6 +627,9 @@ pub(crate) struct Backend {
     pub(crate) name: String,
     /// The host's Rust field that holds the variant (`priv_`).
     pub(crate) field: String,
+    /// The variant, as the port's text names it under its root
+    /// (`backend.Priv.Bstr`).
+    pub(crate) variant: String,
     /// The predicate's text.
     pub(crate) text: String,
 }
@@ -687,7 +690,13 @@ pub(crate) fn backend(
         rel = rel.name,
         root = port.root
     );
-    Ok(Backend { name, field, text })
+    let variant = format!("{en}.{var}");
+    Ok(Backend {
+        name,
+        field,
+        variant,
+        text,
+    })
 }
 
 /// Where the host struct `host` (the Rust `host_ty`) keeps a backend's
@@ -744,7 +753,13 @@ pub(crate) fn handle_backend(
         tag = h.member,
         root = port.root
     );
-    Ok(Backend { name, field, text })
+    let variant = format!("{en}.{var}");
+    Ok(Backend {
+        name,
+        field,
+        variant,
+        text,
+    })
 }
 
 /// The module of the relations: their maps of function pointers once

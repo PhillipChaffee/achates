@@ -327,6 +327,7 @@ mod tests {
             pred: pred.to_owned(),
             rel: rel.map(str::to_owned),
             field: "priv_".to_owned(),
+            variant: "backend.Priv.A".to_owned(),
             matchers: Vec::new(),
         }
     }

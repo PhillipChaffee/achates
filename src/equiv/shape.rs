@@ -105,6 +105,9 @@ pub(crate) struct BackendArg {
     pub(crate) rel: Option<String>,
     /// The Rust struct's field the port matches on to reach the state.
     pub(crate) field: String,
+    /// The variant of that field's enum that holds the state, as the
+    /// port's text names it under its root (`backend.Priv.Bstr`).
+    pub(crate) variant: String,
     /// The functions of the backend's module that match on `field` of
     /// their first argument, as the port names them in a call: calling
     /// one with the struct reaches the state as a `match` of its own does.
@@ -867,10 +870,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
             None,
         ),
         Arg::Bstr => (
-            format!(
-                "({n} : Achates.Agg) (s_{n} : {}) (h_{n} : Equiv.IsBstr m {n} s_{n})",
-                rust_bytes(p.rust)
-            ),
+            bstr_binders(n, p.rust),
             format!("s_{n}"),
             "bstr",
             Some(format!(
@@ -986,13 +986,15 @@ fn rooms(sig: &Signature<'_>, call: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The Lean type of the bytes a `bstr` argument is a view of.
-fn rust_bytes(rust: &str) -> &'static str {
-    if rust.starts_with("alloc.vec.Vec") {
-        "(Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)"
+/// The binders of a `bstr` argument `n`: the bytes it is a view of, as
+/// the port takes them, and `IsBstr` of their slice (a `Vec` wraps one).
+fn bstr_binders(n: &str, rust: &str) -> String {
+    let (ty, slice) = if rust.starts_with("alloc.vec.Vec") {
+        ("(Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)", ".slice")
     } else {
-        "(Aeneas.Std.Slice Aeneas.Std.U8)"
-    }
+        ("(Aeneas.Std.Slice Aeneas.Std.U8)", "")
+    };
+    format!("({n} : Achates.Agg) (s_{n} : {ty}) (h_{n} : Equiv.IsBstr m {n} s_{n}{slice})")
 }
 
 /// The number of bytes at a pointer parameter's address that its Rust
@@ -1083,6 +1085,14 @@ fn apartness(
             let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
                 _ if let Some(f) = bstrref::apart(gp, o) => f,
                 _ if let Some(f) = tabuf::apart(gp, o) => f,
+                // The struct the C side reads lies, with what its members
+                // point to, apart from the one it writes.
+                (Arg::Struct(s), Arg::Struct(t), _, _) => {
+                    format!("{} m {b} v_{b} {a} {}", t.apart, s.size)
+                }
+                (Arg::Struct(s), Arg::Bstr, _, _) => {
+                    format!("Equiv.ViewApart ({} m {a} v_{a}) {b} s_{b}.length", s.apart)
+                }
                 (Arg::Struct(s), _, _, Some(len)) => format!("{} m {a} v_{a} {b} {len}", s.apart),
                 (_, Arg::Struct(s), Some(len), _) => format!("{} m {b} v_{b} {a} {len}", s.apart),
                 (_, _, Some(la), Some(lb)) => format!("Equiv.ApartAt {a} {la} {b} {lb}"),
