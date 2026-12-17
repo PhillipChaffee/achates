@@ -46,6 +46,7 @@ mod pilot_tests;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use anyhow::{Context as _, Result};
 use serde::Serialize;
@@ -499,14 +500,22 @@ fn search_all(
     ));
     let work = project.out.join("attempts");
     clear_attempts(&work);
-    // Each theorem's entry is saved as its search ends, so that a run
-    // stopped part way leaves what it found to the next.
-    let running = cache::Running::new(&cache_path, &old);
-    let next = |g: usize, ts: &[Try]| {
+    // After a theorem's last try, its entry goes into the cache file at
+    // once: a run cut short (the machine restarted) keeps what it
+    // searched, and the next run takes those theorems from the cache.
+    let kept = Mutex::new(old);
+    let next = |g: usize, tries: &[Try]| {
         let r = reach.get(g)?;
-        let n = next_tier(ts, r);
+        let n = next_tier(tries, r);
         if let (None, Some(goal), Some(k)) = (n, goals.get(g), keys.get(g)) {
-            running.keep(&goal.name, searched(k, ts, r, tiers).entry);
+            let entry = searched(k, tries, r, tiers).entry;
+            let mut c = kept.lock().unwrap_or_else(PoisonError::into_inner);
+            c.theorems.insert(goal.name.clone(), entry);
+            let saved = cache::save(&cache_path, &c);
+            drop(c);
+            if let Err(e) = saved {
+                progress(format_args!("achates equiv: {e:#}"));
+            }
         }
         n
     };
