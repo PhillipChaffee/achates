@@ -30,7 +30,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Scripted, Sides, cursor_loop, sha256, shape, slotloop};
+use super::{Scripted, Sides, cursor_loop, fill, sha256, shape, slotloop};
 use crate::equiv::lean::Def;
 use crate::equiv::{blocks, calls, cstr_views, nullbstr, rebuffer, ring, taloop, views};
 
@@ -62,6 +62,10 @@ pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.l
 /// The module of a C string argument moved by an offset, or NULL,
 /// against an `Option` of the offset (`Equiv.CStrMoved`), and its file.
 const MOVED_MODULE: (&str, &str) = ("Equiv.CStrMoved", "Equiv/CStrMoved.lean");
+
+/// The module of the hypothesis that every live talloc allocation's
+/// parent is a block of the memory (`Equiv.ParentsIn`), and its file.
+const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
@@ -122,6 +126,9 @@ impl Sides {
         if st.text.contains("Equiv.MovedBy ") {
             self.add_module(MOVED_MODULE, imports, sources);
         }
+        if st.text.contains("Equiv.ParentsIn ") {
+            self.add_module(PARENTS_MODULE, imports, sources);
+        }
         if shape::truthout::uses(&st.text) {
             self.add_module(TABUF_MODULE, imports, sources);
             self.add_module(shape::truthout::MODULE, imports, sources);
@@ -172,6 +179,12 @@ impl Sides {
         }
         if imports.contains(cursor_loop::MODULE.0) {
             self.add_module(cursor_loop::MODULE, imports, sources);
+        }
+        // The fill loop's tactics build on its lemmas, whose text enters
+        // the key with theirs.
+        if imports.contains(fill::MODULE.0) {
+            self.add_module(fill::LEMMAS, imports, sources);
+            self.add_module(fill::MODULE, imports, sources);
         }
     }
 

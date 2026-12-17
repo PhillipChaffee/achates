@@ -24,6 +24,7 @@ use super::{
 
 mod chains;
 mod cursor_loop;
+mod fill;
 pub(super) mod globals;
 mod handles;
 mod linked;
@@ -844,7 +845,8 @@ impl Sides {
             return self
                 .steps_script(c_def, rust, &st.passed, row, reach)
                 .map(slotloop::restated)
-                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach));
+                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
+                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach));
         }
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);

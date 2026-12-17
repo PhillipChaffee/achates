@@ -1,0 +1,19 @@
+have h_h_to_i (m : Achates.Mem) (c : Achates.U8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.h_to_i fuel c) m (rmpv_misc.bstr.h_to_i (Equiv.u8 c)) := by
+  clear h_talloc_ctx h_hex h_out
+  equiv_enum [Misc.Misc.Bstr_c.h_to_i, rmpv_misc.bstr.h_to_i]
+have h_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
+  clear h_talloc_ctx h_hex h_out
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
+bstr_cases h_hex
+slot_cases h_out
+loop_intro [UNFOLD, Equiv.fill_obj_bne_null] (s_hex.val.length + 1)
+fill_start
+loop_apply (rf := fun (st : Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => rmpv_misc.bstr.bstr_decode_hex_loop st.1 st.2)
+  (inv := Equiv.FillInv m h_hex_b s_hex.val.length talloc_ctx)
+  (post := Equiv.FillPost m s_hex.val.length talloc_ctx)
+  (measure := fun st => st.1.val.length)
+  (start := (s_hex, Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8))
+case step => fill_pass rmpv_misc.bstr.bstr_decode_hex_loop.eq_1 h_hex_small
+case init => fill_begin
+case fuel => fill_fuel
+case rest => fill_after h_hex_small
