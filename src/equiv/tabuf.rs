@@ -7,6 +7,12 @@
 //! counterpart of. The memory after is `Equiv.TaGrown`: the C side may move
 //! the buffer to a new talloc allocation and write the 16 bytes of the
 //! `struct bstr`, and nothing else.
+//!
+//! A caller may call such a function again on what the last call gave
+//! back: what the statement assumes of the buffer (`Equiv.TaFits`, the
+//! allocation's size against the buffer's length) its result says again,
+//! and the buffer after is the one before or a block the call made
+//! (`Equiv.TaFresh`), as `Equiv.taGrown_trans` needs to chain two frames.
 
 use super::{Arg, Param};
 
@@ -70,32 +76,57 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
     )
 }
 
-/// The hypothesis that bounds the buffer of such a parameter: the C model
+/// The hypotheses that bound the buffer of such a parameter: the C model
 /// refuses an allocation of 2^26 bytes or more, and the buffer grows to
-/// at most twice its size and what is appended.
+/// at most twice its size and what is appended. The first bound is one
+/// `resize_append` keeps, so a call's result gives it to the next call
+/// (`docs/research/tabuf-check/bound_check.c` checks it against mpv's
+/// code); the second holds of every vector a loop builds on the way to a
+/// short one.
 pub(super) fn small(p: &Param<'_>) -> (String, String) {
     let n = p.name;
     (
-        format!("(h_{n}_small : Equiv.TaSmall m q_{n})"),
         format!(
-            "the allocation at `q_{n}` holds fewer than 1 MiB: the C model refuses to allocate 64 MiB or more"
+            "(h_{n}_fits : Equiv.TaFits m q_{n} v_{n}.val.length) (h_{n}_short : Equiv.TaRoom v_{n}.val)"
+        ),
+        format!(
+            "the allocation at `q_{n}` holds at most 1 MiB or twice the length of `v_{n}` and one byte, \
+             whichever is more, and `v_{n}` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB \
+             or more, and `resize_append` keeps the first bound"
         ),
     )
 }
 
 /// The hypothesis that bounds what the call appends to such a parameter,
-/// given back as `yk` of the result `y` of the Rust call `call`: the
-/// vector the port gives back holds fewer than 2 MiB (`Equiv.TaRoom`). A
-/// C loop may append any number of times, and the C model refuses an
-/// allocation of 64 MiB or more; with this and `small`, every size the
-/// buffer grows to stays below 4 MiB.
+/// given back as `yk` of the result `y` of the Rust call `call`: the port's
+/// call returns, and the vector it gives back holds fewer than 2 MiB
+/// (`Equiv.TaRoom`). A C loop may append any number of times, and the C
+/// model refuses an allocation of 64 MiB or more; with this and `small`,
+/// every size the buffer grows to stays below 16 MiB. That the port
+/// returns is what lets a loop's pass bound the vector so far: it is
+/// part of what the port returns (`TaRoom` of each pass's vector).
 pub(super) fn room(p: &Param<'_>, call: &str, yk: &str) -> (String, String) {
     let n = p.name;
     (
-        format!("(h_{n}_room : ∀ y, {call} = .ok y → Equiv.TaRoom {yk}.val)"),
+        format!("(h_{n}_room : ∃ y, {call} = .ok y ∧ Equiv.TaRoom {yk}.val)"),
         format!(
-            "the vector the port gives back for `{n}` holds fewer than 2 MiB: a C loop may append \
-             any number of times, and the C model refuses to allocate 64 MiB or more"
+            "the port's call returns, and the vector it gives back for `{n}` holds fewer than 2 MiB: \
+             a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more"
+        ),
+    )
+}
+
+/// That such a parameter is not a static object, where the C side reads
+/// them (`init` builds them): the buffer's growth writes the `struct
+/// bstr`, which would change a static object a caller's later steps read
+/// as `init` left it (`Equiv.taChain_step`).
+pub(super) fn heap(p: &Param<'_>, init: &str) -> (String, String) {
+    let n = p.name;
+    (
+        format!("(h_{n}_heap : Equiv.NotStatic {init} {n})"),
+        format!(
+            "`{n}` points to a local or an allocation, not to a variable at file scope or a string \
+             literal"
         ),
     )
 }
@@ -119,9 +150,15 @@ pub(super) fn frame(p: &Param<'_>) -> String {
     format!("Equiv.TaGrown m m' {} q_{}", p.name, p.name)
 }
 
-/// What such a parameter, given back as `yk`, holds after the call.
+/// What such a parameter, given back as `yk`, holds after the call: the
+/// port's vector, in a buffer that fits its length and is the one before
+/// or a block the call made.
 pub(super) fn back_text(p: &Param<'_>, yk: &str) -> String {
-    format!("∃ q', Equiv.TaBstr m' {} q' {yk}.val", p.name)
+    let n = p.name;
+    format!(
+        "∃ q', Equiv.TaBstr m' {n} q' {yk}.val ∧ Equiv.TaFits m' q' {yk}.val.length ∧ \
+         Equiv.TaFresh m q_{n} q'"
+    )
 }
 
 #[cfg(test)]

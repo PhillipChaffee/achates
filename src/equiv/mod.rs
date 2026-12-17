@@ -32,6 +32,7 @@ mod shape;
 mod sides;
 mod structs;
 mod tabloop;
+mod taloop;
 mod tree;
 mod tree_eq;
 mod tree_get;

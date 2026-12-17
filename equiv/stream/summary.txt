@@ -59,8 +59,8 @@ proved at transport: 9
 proved at struct: 19
 proved at alloc: 3
 proved at chain: 3
-outcomes from the cache, not run again: 68
-tries this run: 4 (4 theorems with one, 0 with two)
+outcomes from the cache, not run again: 70
+tries this run: 2 (2 theorems with one, 0 with two)
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits: the loop is in a function the C function calls, not its own
 open:  10  budget: out of heartbeats at the top tier for its shape
 open:   2  lean exited with exit status: 137 and no report: 
@@ -84,8 +84,8 @@ header_to_utf8 -> rmpv_stream.network.header_to_utf8: not generated: `mp_charset
 mp_parse_content_disposition -> rmpv_stream.network.mp_parse_content_disposition: not generated: the C side is not emitted
 bstr0 -> rmpv_stream.rmpv_misc.bstr.bstr0: generated, proved at transport, 1 try (transport), cached
 bstr_cut -> rmpv_stream.rmpv_misc.bstr.bstr_cut: generated, proved at transport, 1 try (transport), cached
-bstr_eatstart0 -> rmpv_stream.rmpv_misc.bstr.bstr_eatstart0: generated, proved at transport, 1 try (transport)
-bstr_getline -> rmpv_stream.rmpv_misc.bstr.bstr_getline: generated, proved at loop, 1 try (loop)
+bstr_eatstart0 -> rmpv_stream.rmpv_misc.bstr.bstr_eatstart0: generated, proved at transport, 1 try (transport), cached
+bstr_getline -> rmpv_stream.rmpv_misc.bstr.bstr_getline: generated, proved at loop, 1 try (loop), cached
 bstrcasecmp0 -> rmpv_stream.rmpv_misc.bstr.bstrcasecmp0: generated, proved at transport, 1 try (transport), cached; assumes contract_strncasecmp_misc
 bstrto0 -> rmpv_stream.rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached
 bstrdup0 -> rmpv_stream.rmpv_misc.bstr.bstrdup0: generated, proved at transport, 1 try (transport), cached

@@ -16,17 +16,18 @@
 //! against an `Option` (`Equiv/OrNull.lean`), where a callee leaves its
 //! views for a caller that pops its locals (`Equiv/SlotView.lean`), and a
 //! result that may be `(bstr){0}` there, or a callee given NULL for 16 bytes
-//! it may write (`Equiv/NullView.lean`). Only the theorems of that shape,
+//! it may write (`Equiv/NullView.lean`), and a loop that grows a talloc
+//! buffer by calls (`Equiv/TaLoop.lean`). Only the theorems of that shape,
 //! or whose callees' scripts use the first three, `Views`, `CStrViews`,
-//! `SlotLoop`, `Measure`, `SlotView` or `NullView`, or whose own script is
-//! one of the two loops, import them, and their text enters only those
-//! theorems' cache keys.
+//! `SlotLoop`, `Measure`, `SlotView`, `NullView` or `TaLoop`, or whose own
+//! script is one of the loops, import them, and their text enters only
+//! those theorems' cache keys.
 
 use std::collections::BTreeSet;
 
 use super::{Scripted, Sides, cursor_loop, sha256, shape, slotloop};
 use crate::equiv::lean::Def;
-use crate::equiv::{blocks, calls, cstr_views, nullbstr, rebuffer, ring, views};
+use crate::equiv::{blocks, calls, cstr_views, nullbstr, rebuffer, ring, taloop, views};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -55,7 +56,7 @@ pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.l
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 9] = [
+pub(super) const SHAPE_MODULES: [&str; 10] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -65,6 +66,7 @@ pub(super) const SHAPE_MODULES: [&str; 9] = [
     cstr_views::MODULE.0,
     slotloop::MODULE.0,
     views::MEASURE.0,
+    taloop::MODULE.0,
 ];
 
 impl Sides {
@@ -133,7 +135,12 @@ impl Sides {
         }
         // A script that uses their steps, or a callee's that does, imports
         // them already: their text enters the key.
-        for module in [views::MODULE, slotloop::MODULE, blocks::MODULE] {
+        for module in [
+            views::MODULE,
+            slotloop::MODULE,
+            blocks::MODULE,
+            taloop::MODULE,
+        ] {
             if imports.contains(module.0) {
                 self.add_module(module, imports, sources);
             }

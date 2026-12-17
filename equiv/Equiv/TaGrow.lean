@@ -18,7 +18,9 @@ leaf before `Grown`'s.
   addition of two `usize`s, its `extend_from_slice` and its `assert`.
 * `tabuf_leaf`: both sides returned. `TaGrown` in one pass over the final
   memory (`tabuf_grown`, `TaFr`), and the `struct bstr` of the final
-  memory holds the port's vector (`tabuf_bstr`).
+  memory holds the port's vector (`tabuf_bstr`), in a buffer that fits
+  its length (`TaFits`) and is the one before or a block the call made
+  (`TaFresh`): what a next call on the same `struct bstr` assumes.
 
 Each discharger here ends in `first | done | omega`, never in
 `all_goals omega` or `<;> omega`. A simplifier's discharger runs with
@@ -86,10 +88,6 @@ theorem Region.facts {m : Mem} {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
   cases he
   refine ⟨blk, hb, (Array.getElem?_eq_some_iff.mp hb).1, hl, h0, hsz, ?_⟩
   simpa only [bytesAt, blockOf_eq hb] using hx
-
-/-- `TaSmall` of an allocation: its block's size. -/
-theorem taSmall_obj {m : Mem} {b : Nat} {blk : Block} (h : TaSmall m (.obj b 0))
-    (hb : m.blocks[b]? = some blk) : blk.data.size < allocBound := h b blk rfl hb
 
 /-- C's unsigned division by a number that is not 0. -/
 theorem s_udiv {w : Nat} (a b : UInt w) (m : Mem) (h : b.bv.toNat ≠ 0) :
@@ -208,12 +206,12 @@ elab "tabstr_intro" : tactic => withMainContext do
         all_goals try (tabuf_fact h_ne' := Ne.symm h_ne)
         all_goals try (tabuf_fact h_qlt := (Array.getElem?_eq_some_iff.mp h_qget).1
                        obtain ⟨_, _, _, _, _, _, _, _⟩ := Equiv.old_block_facts h_qlt)
-        all_goals try (tabuf_fact h_qsmall := Equiv.taSmall_obj ‹Equiv.TaSmall _ _› h_qget)
+        all_goals try (tabuf_fact h_qfits := Equiv.taFits_obj ‹Equiv.TaFits _ _ _› h_qget)
         all_goals clear h_other)))
       break
   unless found do throwError "tabstr_intro: no TaBstr"
   evalTactic (← `(tactic| all_goals tabuf_fact h_usize := Equiv.usize_max_ge))
-  evalTactic (← `(tactic| all_goals try simp only [Equiv.allocBound, Nat.reducePow] at *))
+  evalTactic (← `(tactic| all_goals try simp only [Equiv.allocBound, Equiv.TaRoom, Nat.reducePow] at *))
   evalTactic (← `(tactic| all_goals try simp only [Equiv.TaApart, Equiv.TaApartPtr] at *))
   evalTactic (← `(tactic| all_goals try casesm* _ ∧ _))
   evalTactic (← `(tactic| all_goals try other_facts))
@@ -386,14 +384,31 @@ theorem taBstr_of {M : Mem} {sb : Nat} {o : Int} {w : List Aeneas.Std.U8} {q : P
   · exact hs.elim
 
 /-- `TaBstr` of the final memory, with the `start` member the C side
-stored as the buffer. -/
-theorem taBstr_ex {M : Mem} {sb : Nat} {o : Int} {w : List Aeneas.Std.U8} (q : Ptr)
+stored as the buffer, which fits the vector's length and is the buffer
+before the call or a block the call made. -/
+theorem taBstr_next {M m : Mem} {sb : Nat} {o : Int} {w : List Aeneas.Std.U8} {q0 : Ptr} (q : Ptr)
     (hd0 : CVal.decode (α := Ptr) ((blockOf M sb).data.extract o.toNat (o.toNat + 8)) = .ok q)
     (hslot : AccessOk M sb o 16 8 true)
     (hd8 : CVal.decode (α := U64) ((blockOf M sb).data.extract (o + 8).toNat ((o + 8).toNat + 8)) =
       .ok (UInt.ofNat 64 w.length))
-    (hbuf : TaBuf M q w) (hob : OtherBlock (.obj sb o) q) : ∃ q', TaBstr M (.obj sb o) q' w :=
-  ⟨q, taBstr_of hslot hd0 hd8 hbuf hob⟩
+    (hbuf : TaBuf M q w) (hob : OtherBlock (.obj sb o) q) (hfits : TaFits M q w.length)
+    (hfresh : TaFresh m q0 q) :
+    ∃ q', TaBstr M (.obj sb o) q' w ∧ TaFits M q' w.length ∧ TaFresh m q0 q' :=
+  ⟨q, taBstr_of hslot hd0 hd8 hbuf hob, hfits, hfresh⟩
+
+/-- The buffer of the caller's memory: NULL, or a talloc allocation where
+it is live. -/
+theorem taOwned_null (bs : Array Block) :
+    ∀ i, parentOf .null = some i → i < bs.size ∧ TaOwned bs i := fun _ h => by cases h
+
+theorem taOwned_obj {bs : Array Block} {b : Nat} {blk : Block} (hb : bs[b]? = some blk)
+    (hk : blk.kind = .talloc) : ∀ i, parentOf (.obj b 0) = some i → i < bs.size ∧ TaOwned bs i := by
+  intro i hi
+  cases hi
+  refine ⟨(Array.getElem?_eq_some_iff.mp hb).1, fun blk' hb' _ => ?_⟩
+  rw [hb] at hb'
+  cases hb'
+  exact hk
 
 /-- Two objects in different blocks. -/
 theorem otherBlock_obj {b b' : Nat} {o o' : Int} (h : b ≠ b') : OtherBlock (.obj b o) (.obj b' o') := by
@@ -449,17 +464,22 @@ macro "tabuf_grown" : tactic => `(tactic| (
          on_goal 2 => tabuf_arith)
       | ((with_reducible apply Equiv.tafr_buf)
          on_goal 2 => rfl
-         on_goal 2 => omega)
+         on_goal 2 => omega
+         on_goal 2 => (intro _; exact ⟨rfl, rfl⟩))
       | ((with_reducible apply Equiv.tafr_modify)
          on_goal 2 => omega
          on_goal 2 => (intro _; exact ⟨rfl, rfl⟩))
-      | (with_reducible exact Equiv.tafr_refl _ _ _))
+      | ((with_reducible apply Equiv.tafr_refl)
+         first
+           | exact Equiv.taOwned_null _
+           | exact Equiv.taOwned_obj (by assumption) (by assumption)))
   case hL => simp))
 
 /-- The `struct bstr` of the final memory holds the port's vector: its
-`start` as the C side stored it, its length, and the buffer. -/
+`start` as the C side stored it, its length, and the buffer, which fits
+the length and is the one before or a block the call made. -/
 macro "tabuf_bstr" : tactic => `(tactic| (
-  apply Equiv.taBstr_ex
+  apply Equiv.taBstr_next
   case hd0 => (tabuf_mem; try rfl)
   case hslot => tabuf_side
   case hd8 => (tabuf_mem
@@ -473,7 +493,15 @@ macro "tabuf_bstr" : tactic => `(tactic| (
        all_goals (tabuf_mem; try tabuf_arith))
   case hob => first
     | exact Equiv.otherBlock_null _
-    | (apply Equiv.otherBlock_obj; omega)))
+    | (apply Equiv.otherBlock_obj; omega)
+  case hfits => first
+    | exact Equiv.taFits_null _ _
+    | (apply Equiv.taFits_block
+       all_goals (tabuf_mem; try tabuf_arith))
+  case hfresh => first
+    | exact Equiv.taFresh_self _ _
+    | exact Equiv.taFresh_null _ _
+    | (apply Equiv.taFresh_new; tabuf_side)))
 
 /-- A leaf of a talloc buffer's growth: both sides returned. -/
 macro "tabuf_leaf" : tactic => `(tactic| (

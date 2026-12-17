@@ -419,7 +419,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 133.5,
+          "seconds": 107.1,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -549,8 +549,8 @@
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 1880736,
-          "seconds": 307.7,
+          "heartbeats": 1880743,
+          "seconds": 227.7,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
