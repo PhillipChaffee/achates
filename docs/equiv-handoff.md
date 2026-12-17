@@ -121,9 +121,15 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `ACHATES_LAKE` names: a wrapper that first builds the driver's modules
   one at a time, in the order of their imports, keeps it to one. With
   `--jobs 1` it checks one function at a time.
+- A whole `make check-stream` holds more than 3 GB in the one `achates
+  check` process, and its work directory grows by GBs (one run of 11
+  names, `stream_read`'s family, passed 3.5 GB). Where memory or disk is
+  shared, check in parts of some 30 names (`--function`), and delete
+  each part's work directory when it ends.
 - `./gates hygiene`'s markdown-lint follows `equiv/.lake/packages`, the
   link to the Mathlib checkout, into the vendored READMEs: move the link
-  aside while it runs, and back after.
+  out of the worktree while it runs (moved beside it, it is still
+  followed), and back after.
 - The new Rust Lean of a worktree of rmpv: `lakefile.toml` reads
   `../../rmpv/pilot/*-lean`. To build against another checkout without
   editing it, bind-mount that checkout's `pilot/stream-lean` and

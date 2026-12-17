@@ -227,7 +227,20 @@ round.
   built after the searches, one at a time. Each ends with `#print
   axioms` under `#guard_msgs`, which fails the build unless the theorem
   depends on exactly `propext`, `Classical.choice` and `Quot.sound`.
-* @STREAM_CHECK@
+* `achates check` of `stream/` against the compiled C, as `make
+  check-stream` runs it, for 89 of its 100 function names: first the 18
+  names of the functions with an arm (39 functions bear them, and the
+  check also calls 18 of them on a stream of another file), then the
+  rest in parts, as one `achates check` process holding all of them
+  passed 3 GB. No disagreement, and every line the runs printed for a
+  function (its result, what stopped its inputs, its surviving mutants)
+  is a line of the committed `pilot/stream/check.txt`. The other 11
+  (`stream_create`, `stream_create_with_args`, `stream_drop_buffers`,
+  `stream_memory_open`, `stream_peek`, `stream_print_proto_list`,
+  `stream_read`, `stream_read_char_fallback`, `stream_read_complete`,
+  `stream_read_file`, `stream_read_file2`) were not run again: one run
+  of them passed 3 GB, and the next filled the shared disk to the
+  limit its guard allows. Each takes a class only for a callee's arm.
 * `achates check` of the 18 functions of `misc/` whose emitted text
   changed (the 6 with an arm, and 12 that take a class for a callee's
   arm), once with the base commit's Achates and once with this
