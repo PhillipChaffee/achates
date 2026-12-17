@@ -25,12 +25,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 63103,
-        "seconds": 6.1,
+        "heartbeats": 63121,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_line",
@@ -54,7 +54,7 @@
     "c": "load_cookies_from",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.load_cookies_from",
-    "status": "not generated: `bstr_xappend`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_21`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -76,7 +76,7 @@
     "c": "cookies_lavf",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.cookies_lavf",
-    "status": "not generated: `bstr_xappend`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_21`, which is not in this selection's memory",
+    "status": "not generated: callees with neither a definition nor a contract (ta_talloc_asprintf_append_buffer)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -138,11 +138,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 3465,
-        "seconds": 2.6,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_reset",
@@ -167,20 +167,23 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 48701,
-        "seconds": 5.1,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_add_header",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_add_header",
-    "status": "not generated: `bstr_xappend_asprintf`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_21`, which is not in this selection's memory",
+    "status": "not generated: `vsnprintf`'s contract names the port's `rmpv_stream.rmpv_misc.cprintf.vsnprintf`, which this selection's translation does not have",
     "shape": null,
     "preconditions": [],
-    "assumptions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
@@ -213,20 +216,23 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 5739,
-        "seconds": 2.8,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_process",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_process",
-    "status": "not generated: `bstr_xappend_asprintf`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_21`, which is not in this selection's memory",
+    "status": "not generated: `vsnprintf`'s contract names the port's `rmpv_stream.rmpv_misc.cprintf.vsnprintf`, which this selection's translation does not have",
     "shape": null,
     "preconditions": [],
-    "assumptions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
@@ -241,11 +247,12 @@
     "c": "mp_icy_get_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_icy_get_metadata",
-    "status": "not generated: `bstr_strip_linebreaks`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_19`, which is not in this selection's memory",
+    "status": "not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -262,11 +269,12 @@
     "c": "mp_parse_icy_metadata",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.mp_parse_icy_metadata",
-    "status": "not generated: `bstr_strip_linebreaks`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_19`, which is not in this selection's memory",
+    "status": "not generated: callees with neither a definition nor a contract (mp_tags_set_bstr)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -283,10 +291,12 @@
     "c": "header_to_utf8",
     "file": "../.mpv/stream/network.c",
     "rust": "rmpv_stream.network.header_to_utf8",
-    "status": "not generated: `mp_charset_guess`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.g_Misc_Charset_conv_c_utf_bom`, which is not in this selection's memory",
+    "status": "no template yet: parameter lists differ: C has 4, Rust has 3",
     "shape": null,
     "preconditions": [],
     "assumptions": [
+      "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -308,6 +318,7 @@
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -342,11 +353,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.4,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -370,11 +381,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.0,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart0",
@@ -402,11 +413,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 103,
-        "seconds": 2.1,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_getline",
@@ -433,12 +444,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1067310,
-        "seconds": 66.6,
+        "heartbeats": 1074413,
+        "seconds": 76.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -467,11 +478,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.0,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
@@ -501,11 +512,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14773,
-        "seconds": 3.4,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -534,11 +545,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.1,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "hex2dec",
@@ -559,12 +570,12 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 37231,
-        "seconds": 5.3,
+        "heartbeats": 37232,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape_inplace",
@@ -587,12 +598,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 4975,
+        "heartbeats": 4976,
         "seconds": 2.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape",
@@ -621,11 +632,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 5660,
-        "seconds": 2.5,
+        "seconds": 2.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_escape",
@@ -652,20 +663,35 @@
     "c": "match_proto",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.match_proto",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string arguments, pointer into a C string argument or NULL result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`url` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_url` and then a NUL",
+      "`proto` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_proto` and then a NUL",
+      "`s_url` is shorter than 2^31 bytes, so that the port's `i32` sum of the `int`s C moves `url` by does not overflow"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1366117,
+        "seconds": 120.9,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -688,11 +714,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174423,
-        "seconds": 11.5,
+        "seconds": 13.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ring_copy",
@@ -720,7 +746,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 227.3,
+        "seconds": 232.8,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -760,8 +786,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4008725,
-        "seconds": 310.2,
+        "heartbeats": 4008508,
+        "seconds": 270.4,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -771,7 +797,7 @@
     "c": "stream_create_instance",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_instance",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -793,7 +819,7 @@
     "c": "stream_create_with_args",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_with_args",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -815,7 +841,7 @@
     "c": "stream_create",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -837,7 +863,7 @@
     "c": "open_output_stream",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.open_output_stream",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -909,8 +935,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1901770,
-        "seconds": 547.5,
+        "heartbeats": 1901776,
+        "seconds": 454.0,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -972,7 +998,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 6471349,
-        "seconds": 430.1,
+        "seconds": 392.8,
         "result": "unsolved goals"
       }
     ],
@@ -1036,8 +1062,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7623988,
-        "seconds": 537.4,
+        "heartbeats": 7623987,
+        "seconds": 460.6,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1097,8 +1123,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6841940,
-        "seconds": 550.5,
+        "heartbeats": 6841984,
+        "seconds": 462.0,
         "result": "unsolved goals"
       }
     ],
@@ -1162,8 +1188,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4937633,
-        "seconds": 378.1,
+        "heartbeats": 4937638,
+        "seconds": 340.4,
         "result": "unsolved goals"
       }
     ],
@@ -1224,8 +1250,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 5191756,
-        "seconds": 374.8,
+        "heartbeats": 5191754,
+        "seconds": 379.8,
         "result": "unsolved goals"
       }
     ],
@@ -1289,8 +1315,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4744859,
-        "seconds": 354.6,
+        "heartbeats": 4744857,
+        "seconds": 340.4,
         "result": "unsolved goals"
       }
     ],
@@ -1349,8 +1375,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4761407,
-        "seconds": 340.8,
+        "heartbeats": 4761406,
+        "seconds": 338.6,
         "result": "unsolved goals"
       }
     ],
@@ -1410,8 +1436,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7623382,
-        "seconds": 521.0,
+        "heartbeats": 7623383,
+        "seconds": 472.5,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1449,8 +1475,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2541626,
-        "seconds": 208.2,
+        "heartbeats": 2556749,
+        "seconds": 222.0,
         "result": "proved"
       }
     ],
@@ -1488,8 +1514,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2605820,
-        "seconds": 210.6,
+        "heartbeats": 2620907,
+        "seconds": 198.2,
         "result": "proved"
       }
     ],
@@ -1552,7 +1578,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1901630,
-        "seconds": 496.4,
+        "seconds": 433.7,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -1629,8 +1655,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7924267,
-        "seconds": 374.5,
+        "heartbeats": 7924278,
+        "seconds": 329.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1708,7 +1734,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 3773418,
-        "seconds": 283.1,
+        "seconds": 281.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1767,11 +1793,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 3138292,
-        "seconds": 221.3,
+        "seconds": 236.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "free_stream",
@@ -1866,7 +1892,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 3771705,
-        "seconds": 309.9,
+        "seconds": 274.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1936,8 +1962,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3677054,
-        "seconds": 248.3,
+        "heartbeats": 3677053,
+        "seconds": 266.9,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1947,7 +1973,7 @@
     "c": "stream_read_file",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1969,7 +1995,7 @@
     "c": "stream_read_file2",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file2",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2075,11 +2101,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.3,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -2106,11 +2132,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.0,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_tell",
@@ -2134,11 +2160,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18557,
-        "seconds": 3.5,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "priv_destructor",
@@ -2268,8 +2294,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3812463,
-        "seconds": 302.8,
+        "heartbeats": 3812466,
+        "seconds": 268.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2312,11 +2338,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 3297773,
-        "seconds": 254.0,
+        "seconds": 284.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2354,11 +2380,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 751052,
-        "seconds": 55.2,
+        "seconds": 71.9,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_url",
@@ -2462,12 +2488,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 245296,
-        "seconds": 18.5,
+        "heartbeats": 249534,
+        "seconds": 23.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2495,11 +2521,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 310782,
-        "seconds": 24.7,
+        "seconds": 27.2,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -2524,11 +2550,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 314192,
-        "seconds": 23.4,
+        "seconds": 27.2,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2553,11 +2579,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 435479,
-        "seconds": 29.7,
+        "seconds": 35.7,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2581,11 +2607,12 @@
     "c": "open_cb",
     "file": "../.mpv/stream/stream_cb.c",
     "rust": "rmpv_stream.stream_cb.open_cb",
-    "status": "not generated: `mp_cancel_new`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_148`, which is not in this selection's memory",
+    "status": "not generated: callees with neither a definition nor a contract (mp_cancel_new)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": false,
@@ -2669,8 +2696,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1901833,
-        "seconds": 288.9,
+        "heartbeats": 1901831,
+        "seconds": 298.0,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -2743,8 +2770,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3802673,
-        "seconds": 317.4,
+        "heartbeats": 3802670,
+        "seconds": 275.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2773,11 +2800,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 36843,
-        "seconds": 4.7,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2814,11 +2841,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1197018,
-        "seconds": 83.1,
+        "seconds": 88.5,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "combine_origin",
@@ -2840,11 +2867,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 107292,
-        "seconds": 7.7,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -2871,7 +2898,7 @@
     "c": "stream_concat_open",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.stream_concat_open",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2912,12 +2939,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 245174,
-        "seconds": 18.7,
+        "heartbeats": 249428,
+        "seconds": 24.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2944,11 +2971,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1371090,
-        "seconds": 79.6,
+        "seconds": 79.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2986,11 +3013,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4005605,
-        "seconds": 197.9,
+        "seconds": 216.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_buffer",
@@ -3020,11 +3047,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 42115,
-        "seconds": 5.0,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -3051,11 +3078,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 57360,
-        "seconds": 5.9,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -3082,52 +3109,90 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 56751,
-        "seconds": 6.0,
+        "seconds": 7.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_url_to_filename",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.mp_file_url_to_filename",
-    "status": "not generated: `mp_split_proto`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and talloc parent arguments, optional C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`url` (`struct bstr`) is a view of `s_url`: its start is an object pointer to live memory holding those bytes",
+      "`s_url` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstrcasecmp"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 52805,
+        "seconds": 7.8,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+      }
+    ],
     "cached": false
   },
   {
     "c": "mp_file_get_path",
     "file": "../.mpv/stream/stream_file.c",
     "rust": "rmpv_stream.stream_file.mp_file_get_path",
-    "status": "not generated: `mp_split_proto`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and talloc parent arguments, optional C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`url` (`struct bstr`) is a view of `s_url`: its start is an object pointer to live memory holding those bytes",
+      "`s_url` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp_misc`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstrcasecmp"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 53115,
+        "seconds": 7.7,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+      }
+    ],
     "cached": false
   },
   {
@@ -3152,11 +3217,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 42394,
-        "seconds": 5.0,
+        "seconds": 6.0,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
@@ -3209,11 +3274,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 69446,
-        "seconds": 8.1,
+        "seconds": 8.7,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_buffer",
@@ -3258,11 +3323,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 58959,
-        "seconds": 6.1,
+        "seconds": 6.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3289,11 +3354,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 39113,
-        "seconds": 5.5,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "close_f",
@@ -3320,11 +3385,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 41108,
-        "seconds": 5.2,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "control",
@@ -3352,18 +3417,31 @@
     "c": "interrupt_cb",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.interrupt_cb",
-    "status": "no template yet: argument `ptr<void>` ↔ `stream_h.Stream`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, scalar result",
+    "preconditions": [
+      "`ctx` (`ptr<void>`) points to a struct whose members hold the fields of `v_ctx`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 19461,
+        "seconds": 4.8,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -3437,21 +3515,38 @@
     "c": "normalize_url",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.normalize_url",
-    "status": "not generated: `mp_split_proto`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and talloc parent arguments, C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`ta_parent` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`filename` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_filename` and then a NUL",
+      "`s_filename` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
     "rust_axioms": [],
     "contracts": [],
-    "linked": [],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Misc.Bstr_c.bstrcmp"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 53006,
+        "seconds": 7.9,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+      }
+    ],
     "cached": false
   },
   {
@@ -3486,6 +3581,7 @@
     "preconditions": [],
     "assumptions": [
       "alloc-succeeds",
+      "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": true,
@@ -3523,11 +3619,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 2.4,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -3554,11 +3650,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.1,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_s",
@@ -3582,7 +3678,7 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.open2",
-    "status": "not generated: `bstr_decode_hex`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_25`, which is not in this selection's memory",
+    "status": "no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3603,7 +3699,7 @@
     "c": "stream_memory_open",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.stream_memory_open",
-    "status": "not generated: `mp_is_url`, as the Misc selection emits it, reads that selection's static object `Misc.Statics.str_142`, which is not in this selection's memory",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3649,11 +3745,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52104,
-        "seconds": 5.7,
+        "seconds": 6.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mf_stream_open",
@@ -3678,12 +3774,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 244916,
-        "seconds": 17.9,
+        "heartbeats": 249170,
+        "seconds": 21.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_mpv",
@@ -3708,12 +3804,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 245176,
-        "seconds": 18.2,
+        "heartbeats": 249431,
+        "seconds": 23.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_s",
@@ -3737,12 +3833,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 30671,
-        "seconds": 3.9,
+        "heartbeats": 30672,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -3798,8 +3894,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3684732,
-        "seconds": 292.2,
+        "heartbeats": 3684734,
+        "seconds": 288.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3872,8 +3968,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3796604,
-        "seconds": 295.0,
+        "heartbeats": 3796600,
+        "seconds": 273.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3914,12 +4010,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3649420,
-        "seconds": 310.5,
+        "heartbeats": 3649422,
+        "seconds": 311.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -3956,11 +4052,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 767500,
-        "seconds": 59.3,
+        "seconds": 68.6,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_slice_range",
@@ -4031,12 +4127,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1701653,
-        "seconds": 107.0,
+        "heartbeats": 1701657,
+        "seconds": 123.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_seek",
@@ -4061,11 +4157,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30697,
-        "seconds": 4.2,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_get_size",
@@ -4090,19 +4186,27 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 37306,
-        "seconds": 4.7,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_bstr_open2",
     "file": "../.mpv/stream/stream_bstr.c",
     "rust": "rmpv_stream.stream_bstr.stream_bstr_open2",
-    "status": "no template yet: no apartness yet for `s` (`ptr<struct stream>`), given back, and `args` (`ptr<const struct stream_open_args>`)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`args` (`ptr<const struct stream_open_args>`) points to a struct whose members hold the fields of `v_args`, as `Equiv.StreamGen.Rel_stream_open_args` relates them",
+      "`data` (`struct bstr`) is a view of `s_data`: its start is an object pointer to live memory holding those bytes",
+      "what the members of `s` point to lies outside its bytes",
+      "the bytes of `s` and of `args` are apart, as Rust's borrow rules make them",
+      "the bytes of `s` and of `data` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -4111,10 +4215,18 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 691491,
+        "seconds": 50.5,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -4136,6 +4248,818 @@
     "open_reason": null,
     "first_error": null,
     "tries": [],
+    "cached": false
+  },
+  {
+    "c": "mp_is_url",
+    "file": "../.mpv/misc/path_utils.c",
+    "rust": "rmpv_stream.rmpv_misc.path_utils.mp_is_url",
+    "status": "generated",
+    "shape": "bstr arguments, scalar result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes"
+    ],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1153187,
+        "seconds": 108.6,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_split_proto",
+    "file": "../.mpv/misc/path_utils.c",
+    "rust": "rmpv_stream.rmpv_misc.path_utils.mp_split_proto",
+    "status": "generated",
+    "shape": "bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`path` (`struct bstr`) is a view of `s_path`: its start is an object pointer to live memory holding those bytes",
+      "`out_url` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_out_url` in another block",
+      "the bytes of `out_url` and of `path` are apart, as Rust's borrow rules make them"
+    ],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok"
+    ],
+    "proved": null,
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  out_url : Achates.Ptr\n  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_out_url : BstrIn m out_url s_out_url\n  h_out_url_path : OtherView out_url path\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 551072,
+        "seconds": 39.0,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_find0",
+    "file": "../.mpv/misc/bstr.h",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_find0",
+    "status": "generated",
+    "shape": "C string and bstr arguments, scalar result",
+    "preconditions": [
+      "`haystack` (`struct bstr`) is a view of `s_haystack`: its start is an object pointer to live memory holding those bytes",
+      "`needle` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_needle` and then a NUL"
+    ],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 104,
+        "seconds": 2.5,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_isalnum",
+    "file": "../.mpv/misc/ctype.h",
+    "rust": "rmpv_stream.rmpv_misc.ctype.mp_isalnum",
+    "status": "generated",
+    "shape": "scalar arguments, truth value result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 62,
+        "seconds": 2.6,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_isalpha",
+    "file": "../.mpv/misc/ctype.h",
+    "rust": "rmpv_stream.rmpv_misc.ctype.mp_isalpha",
+    "status": "generated",
+    "shape": "scalar arguments, truth value result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 58,
+        "seconds": 2.3,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_isdigit",
+    "file": "../.mpv/misc/ctype.h",
+    "rust": "rmpv_stream.rmpv_misc.ctype.mp_isdigit",
+    "status": "generated",
+    "shape": "scalar arguments, truth value result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 51,
+        "seconds": 2.4,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_islower",
+    "file": "../.mpv/misc/ctype.h",
+    "rust": "rmpv_stream.rmpv_misc.ctype.mp_islower",
+    "status": "generated",
+    "shape": "scalar arguments, truth value result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 52,
+        "seconds": 2.5,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_isupper",
+    "file": "../.mpv/misc/ctype.h",
+    "rust": "rmpv_stream.rmpv_misc.ctype.mp_isupper",
+    "status": "generated",
+    "shape": "scalar arguments, truth value result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 52,
+        "seconds": 2.5,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_find",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_find",
+    "status": "generated",
+    "shape": "bstr arguments, scalar result",
+    "preconditions": [
+      "`haystack` (`struct bstr`) is a view of `s_haystack`: its start is an object pointer to live memory holding those bytes",
+      "`needle` (`struct bstr`) is a view of `s_needle`: its start is an object pointer to live memory holding those bytes"
+    ],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 97,
+        "seconds": 2.6,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_splice",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_splice",
+    "status": "generated",
+    "shape": "bstr and scalar arguments, bstr view result",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 64,
+        "seconds": 2.5,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_strip_linebreaks",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_strip_linebreaks",
+    "status": "generated",
+    "shape": "bstr arguments, bstr view result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes"
+    ],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 573749,
+        "seconds": 55.8,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_parse_utf8_code_length",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_parse_utf8_code_length",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [
+      "Misc.Common.Common_c.mp_log2"
+    ],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 67,
+        "seconds": 2.3,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_decode_partial_utf8",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_decode_partial_utf8",
+    "status": "generated",
+    "shape": "bstr pointer arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_s` in another block"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [
+      "Misc.Common.Common_c.mp_log2"
+    ],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 128,
+        "seconds": 2.4,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_decode_utf8",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_decode_utf8",
+    "status": "generated",
+    "shape": "bstr and bstr output arguments, scalar result, bstr given back",
+    "preconditions": [
+      "`s` (`struct bstr`) is a view of `s_s`: its start is an object pointer to live memory holding those bytes",
+      "`out_next` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `out_next` and of `s` are apart, as Rust's borrow rules make them"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [
+      "Misc.Common.Common_c.mp_log2"
+    ],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 163,
+        "seconds": 2.3,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_sanitize_utf8_latin1",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1",
+    "status": "generated",
+    "shape": "bstr and talloc parent arguments, allocated bstr or none result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`struct bstr`) is a view of `s_s`: its start is an object pointer to live memory holding those bytes",
+      "`s_s` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": true,
+    "rust_axioms": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
+    ],
+    "linked": [
+      "Misc.Common.Common_c.mp_log2"
+    ],
+    "proved": null,
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  h_s_small : (↑s_s).length < allocBound\n  inst✝ : Stream.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2\n  left✝² : s.bytes.size = 16\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 110360,
+        "seconds": 9.2,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "resize_append",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.resize_append",
+    "status": "no template yet: argument `unsigned long:u64` ↔ `Std.Usize`",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "bstr_xappend",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_xappend",
+    "status": "generated",
+    "shape": "bstr and talloc buffer and talloc parent arguments, no result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_s`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_s` first; its `len` is their number",
+      "`append` (`struct bstr`) is a view of `s_append`: its start is an object pointer to live memory holding those bytes",
+      "the bytes of `s` and of `append` are apart, as Rust's borrow rules make them",
+      "the allocation at `q_s` holds at most 1 MiB or twice the length of `v_s` and one byte, whichever is more, and `v_s` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "`s_append` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the port's call returns, and the vector it gives back for `s` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`s` points to a local or an allocation, not to a variable at file scope or a string literal"
+    ],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "alloc",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 1899412,
+        "seconds": 114.9,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_xappend_asprintf",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": null,
+    "status": "not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_xappend_asprintf` in the Aeneas output",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "bstr_xappend_vasprintf",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": null,
+    "status": "not matched: no `rmpv_stream.rmpv_misc.bstr.bstr_xappend_vasprintf` in the Aeneas output",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "h_to_i",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.h_to_i",
+    "status": "generated",
+    "shape": "scalar arguments, scalar result",
+    "preconditions": [],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 64,
+        "seconds": 2.7,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_decode_hex",
+    "file": "../.mpv/misc/bstr.c",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_decode_hex",
+    "status": "generated",
+    "shape": "bstr and bstr output and talloc parent arguments, truth value result, bstr written where true",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`hex` (`struct bstr`) is a view of `s_hex`: its start is an object pointer to live memory holding those bytes",
+      "`out` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `out` and of `hex` are apart, as Rust's borrow rules make them",
+      "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  hex : Achates.Agg\n  s_hex : Aeneas.Std.Slice Aeneas.Std.U8\n  out : Achates.Ptr\n  h_out : BstrSlot m out\n  h_out_hex : OtherView out hex\n  h_hex_small : (↑s_hex).length < allocBound\n  left✝² : hex.bytes.size = 16\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 95220,
+        "seconds": 7.8,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_endswith0",
+    "file": "../.mpv/misc/bstr.h",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_endswith0",
+    "status": "generated",
+    "shape": "C string and bstr arguments, scalar result",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`suffix` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_suffix` and then a NUL"
+    ],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 78,
+        "seconds": 2.3,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "bstr_endswith",
+    "file": "../.mpv/misc/bstr.h",
+    "rust": "rmpv_stream.rmpv_misc.bstr.bstr_endswith",
+    "status": "generated",
+    "shape": "bstr arguments, scalar result",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`suffix` (`struct bstr`) is a view of `s_suffix`: its start is an object pointer to live memory holding those bytes"
+    ],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "transport",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 8,
+        "budget": 1000000,
+        "heartbeats": 71,
+        "seconds": 2.7,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_charset_is_utf8",
+    "file": "../.mpv/misc/charset_conv.c",
+    "rust": "rmpv_stream.rmpv_misc.charset_conv.mp_charset_is_utf8",
+    "status": "generated",
+    "shape": "C string arguments, scalar result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`user_cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_user_cp` and then a NUL"
+    ],
+    "assumptions": [],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 87630,
+        "seconds": 15.2,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "ms_bom_guess",
+    "file": "../.mpv/misc/charset_conv.c",
+    "rust": "rmpv_stream.rmpv_misc.charset_conv.ms_bom_guess",
+    "status": "generated",
+    "shape": "bstr arguments, optional C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes"
+    ],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 199776,
+        "seconds": 23.0,
+        "result": "proved"
+      }
+    ],
+    "cached": false
+  },
+  {
+    "c": "mp_charset_guess",
+    "file": "../.mpv/misc/charset_conv.c",
+    "rust": "rmpv_stream.rmpv_misc.charset_conv.mp_charset_guess",
+    "status": "not generated: the port calls mp_msg through its outside world, which the Rust side does not take",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "cmp-byte-difference"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "mp_iconv_to_utf8",
+    "file": "../.mpv/misc/charset_conv.c",
+    "rust": "rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8",
+    "status": "no template yet: logger: the C side takes a `struct mp_log`, which the port drops",
+    "shape": null,
+    "preconditions": [],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": true,
+    "rust_axioms": [],
+    "contracts": [],
+    "linked": [],
+    "proved": null,
+    "open_reason": null,
+    "first_error": null,
+    "tries": [],
+    "cached": false
+  },
+  {
+    "c": "mp_append_utf8_bstr",
+    "file": "../.mpv/common/common.c",
+    "rust": "rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr",
+    "status": "generated",
+    "shape": "scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`buf` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_buf`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_buf` first; its `len` is their number",
+      "the allocation at `q_buf` holds at most 1 MiB or twice the length of `v_buf` and one byte, whichever is more, and `v_buf` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `buf` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`buf` points to a local or an allocation, not to a variable at file scope or a string literal"
+    ],
+    "assumptions": [
+      "alloc-succeeds",
+      "talloc-model"
+    ],
+    "adjacency": false,
+    "rust_axioms": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
+    ],
+    "linked": [],
+    "proved": null,
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case zero\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  q_buf : Achates.Ptr\n  v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  codepoint : Achates.U32\n  h_buf_fits : TaFits m q_buf (↑v_buf).length\n  h_buf_short : (↑v_buf).length < 2 * 1048576\n  inst✝ : Stream.Ext.av_log2\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 417179,
+        "seconds": 25.1,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   }
 ]
