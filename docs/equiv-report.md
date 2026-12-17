@@ -170,6 +170,31 @@ first, and `stream_resize_buffer` takes any keep and length, so it also
 needs the step for `__assert_fail` of the read and seek round, which is
 not made.
 
+**`stream_read_unbuffered` and `stream_seek_unbuffered`, why their tries
+pass 3 GB.** UNBUFFERED_SEARCH The file of each try first proves again,
+as steps, the theorems of the 9 backend functions their callees reach:
+`bs_fill_buffer`, `bs_get_size` and `bs_seek`, the `get_size` of
+`stream_concat.c`, `stream_file.c` and `stream_lavf.c`, the `seek` of
+`stream_file.c` and `stream_lavf.c`, and `stream_file.c`'s
+`write_buffer`. A scratch run of `stream_read_unbuffered`'s file, with a
+line before each declaration and at each split, shows the cost. Before
+the first of the 9, the run holds 0.18 GB. The 9 take 3.78M heartbeats
+and 273 s, and leave 1.6 GB in use; the first, `bs_fill_buffer`'s, takes
+1.89M of them and leaves 1.59 GB. The theorem's own script starts from
+there. Its splits tried 96 refutations: 16 refuted by `simp` on the
+condition alone, 1 by `bv_close`, and 79 refuted nothing, at up to
+8,833 heartbeats each (545,564 in all). Each branch a refutation leaves
+is a goal the script goes on with, and the memory grows with them: 2.11
+GB at 1.77M heartbeats into the theorem, 2.93 GB at 3.15M. The watchdog
+stopped the run at 3.0 GB after 592 s. Main's tries of the two ran out
+of their 4M heartbeats instead (`out of heartbeats at whnf`). This
+round's closers give up sooner on a branch they cannot refute, so the
+script likely reaches more branches, and more goals, within the same
+budget. The cache keeps a budget's failure but not a stopped run, so
+each search tries them again, about 7 minutes each. Where a callee's
+theorem is the one its own module proves, importing it in place of
+proving it again would save those heartbeats and most of that memory.
+
 **`ring_copy`, why its try passes 3 GB.** RINGCOPY_SEARCH Its statement
 does not take `Rebuffered`, so it does not import `Equiv/RingSteps.lean`,
 and its closer at a split is the struct tier's: `simp_all`, then

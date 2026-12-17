@@ -466,6 +466,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   as a Lean structure: `isStructure` is false of it, and `v_s.pos` is
   `Stream.pos v_s`, an application. `recordFields?`
   (`Equiv/RingSteps.lean`) reads such a type's fields.
+- The file of a `stream/` try whose callees reach the backends proves
+  the theorems of 9 backend functions again, as steps, before its own
+  (`stream_read_unbuffered`, `stream_seek_unbuffered`,
+  `stream_skip_read`). They take 3.78M heartbeats and leave 1.6 GB in
+  use, so the theorem's own proof starts there. A probe of such a
+  theorem logs a line before each declaration (`#eval` of an `IO`
+  action), to tell their cost from its own.
 
 ## Open
 
@@ -893,8 +900,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     an invariant over the stream's `pos` and the bytes left, with the
     callee's theorem as the step of each turn.
     `stream_read_unbuffered`'s `mp_cancel_test` call needs `names` for
-    `stream->cancel`, which no relation gives yet (`Named`); it runs out
-    of heartbeats first. The port holds `global` the same way, as a
+    `stream->cancel`, which it takes since the read and seek round
+    (`h_s_cancel`). Since the reads round its try passes 3 GB, as
+    `stream_seek_unbuffered`'s does: the 9 callee theorems its file
+    proves again leave 1.6 GB, and its own branches the rest (report,
+    "Status now"). The port holds `global` the same way, as a
     number (`MpvGlobal.id : U64`, against `Cancel.ptr : Option U64`), so
     one clause of `Rel_stream` that relates a member's pointer to such a
     number by `names` would cover both (not tried).
