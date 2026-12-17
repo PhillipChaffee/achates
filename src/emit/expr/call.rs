@@ -10,6 +10,10 @@ use super::{
     va_rank, va_spelling,
 };
 
+/// The last arm of a call through a pointer whose C type has no class: a
+/// function type the selection cannot declare.
+const UNKNOWN_POINTER: &str = "unsupported \"call through a pointer to a function the selection does not know with this type\"";
+
 impl FnEmitter<'_> {
     fn builtin(&mut self, e: &Expr, name: &str, args: &[Expr]) -> String {
         match (name, args) {
@@ -211,11 +215,29 @@ impl FnEmitter<'_> {
             }
         }
         let pad = "  ".repeat(self.ind);
+        let other = self.pointer_class(ft, sig).map_or_else(
+            || UNKNOWN_POINTER.to_owned(),
+            |class| format!("{class}.call {p} ARGS"),
+        );
         let _ = write!(
             text,
-            "\n{pad}  | Ptr.null => ub \"call through a null pointer\"\n{pad}  | _ => unsupported \"call through a pointer to a function the selection does not know with this type\")"
+            "\n{pad}  | Ptr.null => ub \"call through a null pointer\"\n{pad}  | _ => {other})"
         );
         text
+    }
+
+    /// The class of the calls through a pointer of type `ft` to a function
+    /// the selection does not define (a client's callback): a parameter of
+    /// the definition, as an external function is, that takes the pointer
+    /// and then the call's arguments. None where `ft` already names a class
+    /// of another Lean type.
+    fn pointer_class(&mut self, ft: &FnType, sig: &Sig) -> Option<String> {
+        let key = pointer_key(ft);
+        let mut with = sig.clone();
+        with.params.insert(0, "Ptr".to_owned());
+        let class = self.w.ext(&key, &with).ok()?;
+        self.res.exts.insert(key);
+        Some(class)
     }
 
     /// The terms of the arguments `args` as `sig` takes them, the variable
@@ -301,7 +323,41 @@ fn builtin_name<'a>(callee: &Expr, direct: Option<&'a str>) -> Option<&'a str> {
     })
 }
 
-/// The function type a callee of pointer type points to.
+/// The name of the class of calls through a pointer of type `ft` to a
+/// function the selection does not define: the pointer's C type without
+/// spaces (`void(*)(void*)`, `long(*)(void*,char*,unsigned_long)`), the
+/// qualifiers of the parameters and the result aside, as a call through
+/// either type is the same call. A type C cannot spell at file scope (an
+/// anonymous struct) is spelt as Achates prints it.
+pub(crate) fn pointer_key(ft: &FnType) -> String {
+    let bare = |q: &QualType| QualType::plain(q.ty.clone());
+    let canon = FnType {
+        ret: bare(&ft.ret),
+        params: ft.params.iter().map(bare).collect(),
+        variadic: ft.variadic,
+        prototyped: ft.prototyped,
+        noreturn: false,
+    };
+    let fun = QualType::plain(Type::Function(Box::new(canon.clone())));
+    let spelt = crate::types::to_c(&QualType::plain(Type::Pointer(Box::new(fun))))
+        .unwrap_or_else(|| canon.to_string());
+    let mut out = String::new();
+    let mut chars = spelt.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != ' ' {
+            out.push(c);
+            continue;
+        }
+        let before = out.chars().last().unwrap_or('(');
+        let after = chars.peek().copied().unwrap_or(')');
+        let word = |c: char| c.is_alphanumeric() || c == '_';
+        if word(before) && word(after) {
+            out.push('_');
+        }
+    }
+    out
+}
+
 /// Whether a function of type `a` may be called through a pointer to `b`:
 /// the same return type, the same parameter types (their own qualifiers
 /// aside) and both variadic or neither. Types the rule does not equate,
@@ -316,6 +372,7 @@ fn compatible(a: &FnType, b: &FnType) -> bool {
         && a.params.iter().zip(&b.params).all(|(p, q)| p.ty == q.ty)
 }
 
+/// The function type a callee of pointer type points to.
 fn pointee_fn(t: &QualType) -> Option<&FnType> {
     match &t.ty {
         Type::Pointer(p) => match &p.ty {

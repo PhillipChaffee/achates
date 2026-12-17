@@ -14,6 +14,16 @@ pub(crate) fn ext_class(name: &str) -> String {
     format!("Ext.{}", names::ident(&name.replace('.', "_")))
 }
 
+/// How `Externals.lean` starts the documentation of the class of calls
+/// through a pointer of one C type, before that type.
+pub(crate) const POINTER_DOC: &str = "Calls through a pointer of C type ";
+
+/// The external `name` is the class of calls through a pointer of one C
+/// type (`void(*)(void*)`), not a C function.
+pub(crate) fn is_pointer_class(name: &str) -> bool {
+    name.contains("(*)")
+}
+
 pub(crate) fn emitted(r: &Row) -> bool {
     r.res.reasons.is_empty()
 }
@@ -227,9 +237,16 @@ fn externals_text(root: &str, w: &World, used: &BTreeSet<String>) -> String {
     );
     for name in used {
         if let Some(Ok(arrow)) = w.exts.get(name) {
+            let doc = if is_pointer_class(name) {
+                format!(
+                    "{POINTER_DOC}`{name}` to a function the selection does not define: the pointer, then the call's arguments"
+                )
+            } else {
+                format!("C function `{name}`")
+            };
             let _ = writeln!(
                 s,
-                "/-- C function `{name}`. -/\nclass {} where\n  call : {arrow}\n",
+                "/-- {doc}. -/\nclass {} where\n  call : {arrow}\n",
                 ext_class(name)
             );
         }
@@ -434,6 +451,8 @@ pub(crate) fn summary(w: &World, rows: &[Row]) -> String {
     ) {
         let note = if w.fns.contains_key(r) {
             " (in the selection: not emitted, or in a call cycle across files)"
+        } else if is_pointer_class(r) {
+            " (calls through a pointer of this type to a function the selection does not define)"
         } else {
             ""
         };

@@ -26,6 +26,7 @@ fn structs() -> StructArgs {
     let backend = BackendArg {
         pred: "N.Backend_stream_bstr".to_owned(),
         rel: Some("N.Rel_priv_stream_bstr".to_owned()),
+        takes: None,
         field: "priv_".to_owned(),
         variant: "backend.Priv.Bstr".to_owned(),
         matchers: Vec::new(),

@@ -77,7 +77,7 @@ def thread_pool_dtor [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ex
 /-- C function `worker_thread`, ../.mpv/misc/thread_pool.c:51.
 Assumes external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right.
 -/
-def worker_thread [Adjacency] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_timedwait] [Ext.pthread_cond_wait] [Ext.pthread_detach] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] [Ext.pthread_setname_np] [Ext.strncpy] (fuel : Nat) (arg : Ptr) : M Ptr := do
+def worker_thread [Adjacency] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.clock_gettime] [Ext.mp_time_ns] [Ext.pthread_cond_broadcast] [Ext.pthread_cond_destroy] [Ext.pthread_cond_timedwait] [Ext.pthread_cond_wait] [Ext.pthread_detach] [Ext.pthread_join] [Ext.pthread_mutex_destroy] [Ext.pthread_mutex_lock] [Ext.pthread_mutex_unlock] [Ext.pthread_self] [Ext.pthread_setname_np] [Ext.strncpy] [Ext.«void(*)(void*)»] (fuel : Nat) (arg : Ptr) : M Ptr := do
   let work_4 ← Mem.alloca 16 8
   let result : Ptr ← (do
     let mut arg_v : Ptr := arg
@@ -154,7 +154,7 @@ def worker_thread [Adjacency] [Ext.Misc_Thread_tools_c_cancel_destroy] [Ext.cloc
         | Ptr.fn "Misc.Thread_pool_c.thread_pool_dtor" => Misc.Thread_pool_c.thread_pool_dtor fuel t43
         | Ptr.fn "Misc.Thread_tools_c.cancel_destroy" => Ext.Misc_Thread_tools_c_cancel_destroy.call t43
         | Ptr.null => ub "call through a null pointer"
-        | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+        | _ => Ext.«void(*)(void*)».call t41 t43)
       let t44 : Ptr ← Ptr.add pool_1 1 8
       let t45 : I32 ← Ext.pthread_mutex_lock.call t44
       let t46 : Ptr ← Ptr.add pool_1 1 116

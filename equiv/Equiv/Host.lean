@@ -318,6 +318,105 @@ def avioReadPartial {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Pt
         Region m' buf y.2.2.val)
       (fun _ => f c buf len) m (g h k s (i32 len))
 
+/-! ## A client's callbacks
+
+A libmpv client adds a stream protocol (`mpv_stream_cb_add_ro`) with an
+open function. To open a stream of it, `stream_cb.c` calls that function,
+which fills an `mpv_stream_cb_info`: a cookie and five functions of the
+client (`read_fn`, `seek_fn`, `size_fn`, `close_fn`, `cancel_fn`), each
+NULL or not. `stream_cb.c` keeps the info at the start of its `priv` and
+calls the functions through those pointers, the cookie first. The port
+keeps a `StreamCbInfo` instead: the number `id` of the registration the
+world made for that open, and for each function whether it is set; it
+calls the world's method of the same name with it.
+
+`cbs` relates the two: `cbs k` is what the client's open function put in
+the `mpv_stream_cb_info` of the registration the port numbers `k`, as the
+C side's pointers. A theorem takes it for every `cbs`. A client's function
+is outside the program the model emits: the model names the functions of
+that program `Ptr.fn` (the selection's, and the C library's whose address
+the program takes), so the pointer of a client's function is no `Ptr.fn`
+(`Foreign`), and no arm that a call through a pointer has for a function of
+the selection takes it. `docs/research/contract-check/client_cb_check.c`
+checks the layout and the calls against mpv's compiled C with a scripted
+client. -/
+
+/-- What the client's open function put in one `mpv_stream_cb_info`, as
+the C side's pointers. -/
+structure Callbacks where
+  cookie : Ptr
+  read : Ptr
+  seek : Ptr
+  size : Ptr
+  close : Ptr
+  cancel : Ptr
+
+/-- A pointer of the client's: none of the functions the model names. -/
+def Foreign (p : Ptr) : Prop := ∀ n, p ≠ Ptr.fn n
+
+/-- The `mpv_stream_cb_info` at `q` holds the callbacks `cbs` gives the
+registration `info.id`: the cookie at byte 0, then `read_fn`, `seek_fn`,
+`size_fn`, `close_fn` and `cancel_fn` at bytes 8, 16, 24, 32 and 40; each
+function's pointer is NULL exactly where the port's flag says it is not
+set, and none is a function the model names (`Foreign`). -/
+def CbInfoAt (cbs : Aeneas.Std.U64 → Callbacks) (m : Mem) (q : Ptr)
+    (info : rmpv_stream.client.StreamCbInfo) : Prop :=
+  FieldIs m q 0 Ptr (cbs info.id).cookie ∧ FieldIs m q 8 Ptr (cbs info.id).read ∧
+  FieldIs m q 16 Ptr (cbs info.id).seek ∧ FieldIs m q 24 Ptr (cbs info.id).size ∧
+  FieldIs m q 32 Ptr (cbs info.id).close ∧ FieldIs m q 40 Ptr (cbs info.id).cancel ∧
+  (info.read_fn = true ↔ (cbs info.id).read ≠ Ptr.null) ∧
+  (info.seek_fn = true ↔ (cbs info.id).seek ≠ Ptr.null) ∧
+  (info.size_fn = true ↔ (cbs info.id).size ≠ Ptr.null) ∧
+  (info.close_fn = true ↔ (cbs info.id).close ≠ Ptr.null) ∧
+  (info.cancel_fn = true ↔ (cbs info.id).cancel ≠ Ptr.null) ∧
+  Foreign (cbs info.id).read ∧ Foreign (cbs info.id).seek ∧ Foreign (cbs info.id).size ∧
+  Foreign (cbs info.id).close ∧ Foreign (cbs info.id).cancel
+
+/-- `read_fn (cookie, buf, nbytes)` through the pointer and with the cookie
+of the registration `info.id`, against the world's `read_fn` for it: from
+a memory where `buf` holds the bytes of the port's slice `s` and `nbytes`
+is their number, the C call returns what the world's returns, writes no
+byte of the model's memory but the `nbytes` bytes at `buf` (what
+`stream_cb.h` lets `read_fn` write), and leaves at `buf` the slice the
+world gives back. -/
+def readFn {H : Type} (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → Ptr → U64 → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
+  ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo) (buf : Ptr)
+    (s : Aeneas.Std.Slice Aeneas.Std.U8) (n : U64), Region m buf s.val → n.toNat = s.length →
+    Equal (fun r m' y => UnchangedIn m m' [(buf, s.length)] ∧ y.1 = i64 r ∧
+        Region m' buf y.2.2.val)
+      (fun _ => f (cbs info.id).read (cbs info.id).cookie buf n) m (g h info s)
+
+/-- `seek_fn (cookie, offset)` through the pointer and with the cookie of
+the registration `info.id`, against the world's `seek_fn` for it: the same
+result, and no byte of the model's memory written. -/
+def seekFn {H : Type} (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → I64 → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.I64 →
+      Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo) (off : I64),
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r)
+      (fun _ => f (cbs info.id).seek (cbs info.id).cookie off) m (g h info (i64 off))
+
+/-- `size_fn (cookie)` through the pointer and with the cookie of the
+registration `info.id`, against the world's `size_fn` for it: the same
+result, and no byte of the model's memory written. -/
+def sizeFn {H : Type} (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → M I64)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Result (Aeneas.Std.I64 × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo),
+    Equal (fun r m' y => Unchanged m m' ∧ y.1 = i64 r)
+      (fun _ => f (cbs info.id).size (cbs info.id).cookie) m (g h info)
+
+/-- `close_fn (cookie)` through the pointer and with the cookie of the
+registration `info.id`, against the world's `close_fn` for it: the C call
+returns where the world's returns, and writes no byte of the model's
+memory. -/
+def closeFn {H : Type} (cbs : Aeneas.Std.U64 → Callbacks) (f : Ptr → Ptr → M Unit)
+    (g : H → rmpv_stream.client.StreamCbInfo → Aeneas.Std.Result H) : Prop :=
+  ∀ (m : Mem) (h : H) (info : rmpv_stream.client.StreamCbInfo),
+    Equal (fun _ m' _ => Unchanged m m')
+      (fun _ => f (cbs info.id).close (cbs info.id).cookie) m (g h info)
+
 /-! ## Options and loggers
 
 mpv's option system and its loggers are the world's. `mp_get_config_group

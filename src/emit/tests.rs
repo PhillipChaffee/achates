@@ -120,6 +120,13 @@ fn run_all() -> Result<Outcome, String> {
         }
     }
     let project = dir.join("lean");
+    let externals =
+        std::fs::read_to_string(project.join("Fix/Externals.lean")).map_err(|e| e.to_string())?;
+    let runner = runner.replacen(
+        "def main",
+        &format!("{}def main", pointer_instances(&externals)),
+        1,
+    );
     std::fs::write(project.join("Run.lean"), runner).map_err(|e| e.to_string())?;
     tools::build_runtime(&Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"))
         .map_err(|e| format!("{e:#}"))?;
@@ -164,6 +171,32 @@ fn run_all() -> Result<Outcome, String> {
     )?);
     let _ = std::fs::remove_dir_all(&dir);
     Ok(Outcome { c, lean })
+}
+
+/// An instance of each class of calls through a pointer to a function the
+/// fixture does not define (`Externals.lean`): no case makes such a call,
+/// and one that did would stop as `unsupported`.
+fn pointer_instances(externals: &str) -> String {
+    let mut out = String::new();
+    let mut lines = externals.lines();
+    while let Some(l) = lines.next() {
+        let Some(class) = l
+            .strip_prefix("class ")
+            .and_then(|r| r.strip_suffix(" where"))
+            .filter(|c| c.contains("(*)"))
+        else {
+            continue;
+        };
+        let Some(sig) = lines.next().and_then(|c| c.trim().strip_prefix("call : ")) else {
+            continue;
+        };
+        let _ = writeln!(
+            out,
+            "instance : Fix.{class} := ⟨fun{} => unsupported \"no function of the fixture\"⟩",
+            " _".repeat(sig.matches('→').count())
+        );
+    }
+    out
 }
 
 /// The objects `fidelity.c` declares and does not define, defined beside it
@@ -520,6 +553,45 @@ fn takes_adjacency_only_where_the_layout_may_decide() {
     };
     assert_eq!(takes("caller"), Some(true));
     assert_eq!(takes("null_left"), Some(false));
+}
+
+#[test]
+fn a_call_through_a_pointer_takes_the_class_of_its_type() {
+    let src = "int twice(int x) { return 2 * x; }\nint (*pick(int k))(int) { return k ? twice : 0; }\n\
+        long f(long (*cb)(void *, char *, unsigned long), void *c, char *b) { return cb(c, b, 4); }\n\
+        int g(int k) { return pick(k)(3); }\n";
+    let (dir, summary) = emit_fixture("pointer", src).expect("emission runs");
+    let externals =
+        std::fs::read_to_string(dir.join("lean/Fix/Externals.lean")).expect("externals written");
+    let module =
+        std::fs::read_to_string(dir.join("lean/Fix/Fidelity_c.lean")).expect("module written");
+    let _ = std::fs::remove_dir_all(dir);
+    assert!(
+        summary.contains(" f: emitted") && summary.contains(" g: emitted"),
+        "{summary}"
+    );
+    assert!(
+        externals.contains(
+            "/-- Calls through a pointer of C type `long(*)(void*,char*,unsigned_long)` to a \
+             function the selection does not define: the pointer, then the call's arguments. -/\n\
+             class Ext.«long(*)(void*,char*,unsigned_long)» where\n  call : Ptr → Ptr → Ptr → U64 → M I64"
+        ),
+        "{externals}"
+    );
+    assert!(
+        module.contains("def f [Ext.«long(*)(void*,char*,unsigned_long)»] (fuel : Nat)"),
+        "{module}"
+    );
+    assert!(
+        module.contains("| _ => Ext.«long(*)(void*,char*,unsigned_long)».call cb_v c_v b_v"),
+        "{module}"
+    );
+    // A known function of the type keeps its own arm before the class's.
+    assert!(
+        module.contains("| Ptr.fn \"twice\" => Fidelity_c.twice fuel")
+            && module.contains("| _ => Ext.«int(*)(int)».call"),
+        "{module}"
+    );
 }
 
 #[test]

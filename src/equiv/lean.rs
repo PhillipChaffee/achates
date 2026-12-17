@@ -271,6 +271,19 @@ fn scopes(n: &str, prefixes: &[&str]) -> Vec<String> {
     scopes
 }
 
+/// The definitions of `defs` that the text `body`, written in the
+/// definition `name`, names itself, as Lean resolves the names there.
+pub(crate) fn named_in(defs: &BTreeMap<String, Def>, name: &str, body: &str) -> BTreeSet<String> {
+    let scopes = scopes(name, &[]);
+    let mut out = BTreeSet::new();
+    for t in tokens(body) {
+        let candidates =
+            std::iter::once(t.to_owned()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
+        out.extend(candidates.filter(|c| defs.contains_key(c)));
+    }
+    out
+}
+
 /// [`reach`], but through no definition `stop` holds of other than `name`
 /// itself: those are reached, and what only they reach is not.
 pub(crate) fn reach_until(

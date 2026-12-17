@@ -210,7 +210,9 @@ impl Sides {
         let reached = self.reached(lean_name, &rust);
         let world = world::takes_world(r_def)
             .then(|| world::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
-        Some((self.link(def, world).ok()?, links::binders(def)))
+        let mut linked = self.link(def, world).ok()?;
+        super::super::callbacks::settle(&mut linked, false).ok()?;
+        Some((linked, links::binders(def)))
     }
 
     /// The dispatcher's chain, from its own goal `g` (the plain one), its

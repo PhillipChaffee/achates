@@ -106,18 +106,49 @@ pub(super) fn hands_local(body: &str) -> bool {
         .any(|(_, args)| args.split(word).any(|w| locals.contains(&w)))
 }
 
+/// What a backend's predicate takes before the memory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Takes {
+    /// The world's `names`: the backend keeps an object of the world.
+    Names,
+    /// The client's callbacks `cbs`: the backend keeps a client's
+    /// registration.
+    Callbacks,
+}
+
+impl Takes {
+    /// The argument, as the predicate's application names it.
+    pub(crate) fn arg(self) -> &'static str {
+        match self {
+            Self::Names => "names",
+            Self::Callbacks => "cbs",
+        }
+    }
+
+    /// The theorem's binder of the argument.
+    fn binder(self) -> &'static str {
+        match self {
+            Self::Names => NAMES_BINDER,
+            Self::Callbacks => super::callbacks::CALLBACKS_BINDER,
+        }
+    }
+}
+
 /// The binders a theorem starts with. Where the Rust side takes the
 /// port's outside world (the structure `host`): every type of state, every
 /// instance and every state, so the theorem holds for every world. Where a
-/// backend keeps an object of the world (`named`): every naming of the
-/// world's objects by C pointers.
-pub(super) fn head_binders(host: Option<&str>, named: bool) -> String {
+/// backend keeps an object of the world or a client's registration (in
+/// `takes`): every naming of the world's objects by C pointers, every
+/// client's callbacks.
+pub(super) fn head_binders(host: Option<&str>, takes: &[Takes]) -> String {
     let mut out = host
         .map(|h| format!("(H : Type) (inst : {h} H) (h : H) "))
         .unwrap_or_default();
-    if named {
-        out.push_str(NAMES_BINDER);
-        out.push(' ');
+    for t in [Takes::Names, Takes::Callbacks] {
+        if takes.contains(&t) {
+            out.push_str(t.binder());
+            out.push(' ');
+        }
     }
     out
 }
@@ -152,12 +183,24 @@ mod tests {
 
     #[test]
     fn a_theorem_binds_every_world_and_every_naming() {
-        assert_eq!(head_binders(None, false), "");
+        assert_eq!(head_binders(None, &[]), "");
         assert_eq!(
-            head_binders(Some("k.host.Host"), false),
+            head_binders(Some("k.host.Host"), &[]),
             "(H : Type) (inst : k.host.Host H) (h : H) "
         );
-        assert_eq!(head_binders(None, true), format!("{NAMES_BINDER} "));
+        assert_eq!(
+            head_binders(None, &[Takes::Names]),
+            format!("{NAMES_BINDER} ")
+        );
+        // Each once, the names first.
+        let both = [Takes::Callbacks, Takes::Names, Takes::Callbacks];
+        assert_eq!(
+            head_binders(None, &both),
+            format!(
+                "{NAMES_BINDER} {} ",
+                super::super::callbacks::CALLBACKS_BINDER
+            )
+        );
     }
 
     #[test]

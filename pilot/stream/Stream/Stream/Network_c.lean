@@ -131,7 +131,7 @@ def mp_icy_active (fuel : Nat) (i : Ptr) : M Bool := do
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_icy_process [Ext.vsnprintf] (fuel : Nat) (i : Ptr) (buf : Ptr) (len : U64) (write_cb : Ptr) (ctx : Ptr) : M Unit := do
+def mp_icy_process [Ext.«void(*)(void*,const_char*,unsigned_long)»] [Ext.vsnprintf] (fuel : Nat) (i : Ptr) (buf : Ptr) (len : U64) (write_cb : Ptr) (ctx : Ptr) : M Unit := do
   let mut i_v : Ptr := i
   let mut buf_v : Ptr := buf
   let mut len_v : U64 := len
@@ -142,7 +142,7 @@ def mp_icy_process [Ext.vsnprintf] (fuel : Nat) (i : Ptr) (buf : Ptr) (len : U64
     if (len_v != 0) then
       (match write_cb_v with
         | Ptr.null => ub "call through a null pointer"
-        | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+        | _ => Ext.«void(*)(void*,const_char*,unsigned_long)».call write_cb_v ctx_v buf_v len_v)
     return ()
   let mut pos_1 : U64 := (SInt.toU 64 (0 : I32))
   for _ in Fuel.mk fuel do
@@ -161,7 +161,7 @@ def mp_icy_process [Ext.vsnprintf] (fuel : Nat) (i : Ptr) (buf : Ptr) (len : U64
         let t9 : Ptr ← Ptr.add buf_v 1 (UInt.toInt pos_1)
         (match write_cb_v with
           | Ptr.null => ub "call through a null pointer"
-          | _ => unsupported "call through a pointer to a function the selection does not know with this type")
+          | _ => Ext.«void(*)(void*,const_char*,unsigned_long)».call write_cb_v ctx_v t9 take_3)
         let t10 : U64 := (pos_1 + take_3)
         pos_1 := t10
         let t11 : Ptr ← Ptr.add i_v 1 8
