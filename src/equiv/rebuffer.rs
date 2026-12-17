@@ -11,6 +11,9 @@
 //! point to is there with its bytes but for the regions written, and
 //! every block after them that is live is a talloc allocation with no
 //! destructor. The ring the struct points to after is in the relation.
+//! So does one that also allocates under a talloc parent
+//! (`stream_read_complete`), in place of `Equiv.GrownIn`: what it
+//! allocates is such a block too.
 //!
 //! The C model refuses an allocation of 64 MiB or more, which no Rust
 //! result agrees with, and `stream_resize_buffer` asks for up to 512 MiB,
@@ -41,6 +44,10 @@ pub(crate) const STEPS: (&str, &str) = ("Equiv.RingSteps", "Equiv/RingSteps.lean
 
 /// The frame the template gives a function that writes a struct.
 const FRAME: &str = "Equiv.UnchangedIn m m' ";
+
+/// The frame the template gives a function that writes a struct and
+/// allocates under a talloc parent, before the parent's name.
+const GROWN_FRAME: &str = "Equiv.GrownIn m m' ";
 
 /// The frame of a function that may replace a ring.
 const REBUFFERED: &str = "Equiv.Rebuffered m m' ";
@@ -86,7 +93,18 @@ pub(crate) fn rebuffer(
             }
         }
     }
-    if slots.is_empty() || !st.text.contains(FRAME) {
+    // The frame and the parent it names, if it allocates: `Rebuffered`
+    // allows the blocks it allocates, which `ta_alloc_size` and
+    // `ta_realloc_size` make without a destructor.
+    let frame = if st.text.contains(FRAME) {
+        FRAME.to_owned()
+    } else if let Some((_, rest)) = st.text.split_once(GROWN_FRAME) {
+        let parent = rest.split_whitespace().next().unwrap_or_default();
+        format!("{GROWN_FRAME}{parent} ")
+    } else {
+        return;
+    };
+    if slots.is_empty() {
         return;
     }
     for n in int_args(&st.text) {
@@ -98,8 +116,8 @@ pub(crate) fn rebuffer(
             ),
         ));
     }
-    let frame = format!("{REBUFFERED}[{}] ", slots.join(", "));
-    st.text = st.text.replacen(FRAME, &frame, 1);
+    let rebuffered = format!("{REBUFFERED}[{}] ", slots.join(", "));
+    st.text = st.text.replacen(&frame, &rebuffered, 1);
     let mut binders = String::new();
     for (binder, why) in hyps {
         let _ = write!(binders, " {binder}");

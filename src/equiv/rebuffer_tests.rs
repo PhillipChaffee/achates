@@ -60,6 +60,30 @@ fn statement(name: &str, args: &str) -> Statement {
 }
 
 #[test]
+fn a_function_that_also_allocates_states_its_memory_by_rebuffered() {
+    let defs = defs();
+    let mut st = statement("stream_drop_buffers", "");
+    st.text = st.text.replacen(
+        "Equiv.UnchangedIn m m' [(s, 224)]",
+        "Equiv.GrownIn m m' talloc_ctx [(s, 224)]",
+        1,
+    );
+    rebuffer(
+        &mut st,
+        &defs["S.C.stream_drop_buffers"],
+        &defs,
+        &[relation()],
+    );
+    assert!(
+        st.text.contains(
+            "(fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224)] ∧ N.Rel_stream m' s y.2)"
+        ),
+        "{}",
+        st.text
+    );
+}
+
+#[test]
 fn a_function_that_may_replace_the_ring_states_its_memory_by_rebuffered() {
     let defs = defs();
     let mut st = statement("stream_drop_buffers", "");

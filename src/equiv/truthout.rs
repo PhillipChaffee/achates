@@ -153,7 +153,8 @@ pub(super) fn buffer_frame(buf: &Param<'_>, rs: &[String]) -> String {
 }
 
 /// The frame of a call that allocates under the parent `ctx` and writes
-/// the regions `rs`.
+/// the regions `rs`: a struct or a buffer it gives back, or the 16 bytes
+/// of a `struct bstr` it writes where it returns true.
 pub(super) fn parent_frame(ctx: &Param<'_>, rs: &[String]) -> String {
     format!("Equiv.GrownIn m m' {} [{}]", ctx.name, rs.join(", "))
 }

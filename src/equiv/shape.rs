@@ -502,7 +502,7 @@ fn signature<'a>(
     }
     let checked = check_back(c, &params, &back, parts.carried.map(|(k, _)| k))?;
     let when_ok = bstrref::when_ok(&checked, &params, result)?;
-    check_alloc(&params, &back, result, parents > 0, host.is_some())
+    check_alloc(result, parents > 0)
         .map_err(|why| why.replace("RESULT", &format!("`{}` ↔ `{r_ret}`", proto.ret)))?;
     Ok(Signature {
         params,
@@ -606,29 +606,14 @@ fn returned_argument<'a>(c: &Def, params: &[Param<'a>]) -> Option<&'a str> {
 }
 
 /// Fails where an allocation has no frame: a struct result the C side
-/// does not allocate under a parent (`RESULT` stands for the two types),
-/// or a function that allocates under a parent and also writes through a
-/// pointer other than a talloc buffer's, or uses the outside world.
-fn check_alloc(
-    params: &[Param<'_>],
-    back: &[usize],
-    result: Res<'_>,
-    parent: bool,
-    host: bool,
-) -> Result<(), String> {
+/// does not allocate under a parent (`RESULT` stands for the two types).
+/// A function that allocates under a parent and also writes through a
+/// pointer has the frame `Equiv.GrownIn` of the regions it writes, and
+/// one that may also replace a ring `Equiv.Rebuffered` (`rebuffer`).
+fn check_alloc(result: Res<'_>, parent: bool) -> Result<(), String> {
     if !parent && matches!(result, Res::Struct(_)) {
         return Err(
             "result RESULT: a struct the C side does not allocate under a parent".to_owned(),
-        );
-    }
-    let other_back = back
-        .iter()
-        .any(|&k| params.get(k).is_some_and(|p| p.arg != Arg::TaBstr));
-    if parent && (other_back || host) {
-        return Err(
-            "allocation: the C side also writes through a pointer or uses the outside world, \
-             which no frame states with what it allocates"
-                .to_owned(),
         );
     }
     Ok(())
@@ -1234,8 +1219,10 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
     let frame = |extra: &[String]| match (buffer, parent) {
         (Some(b), _) if extra.is_empty() => tabuf::frame(b),
         (Some(b), _) => truthout::buffer_frame(b, extra),
-        (None, Some(p)) if extra.is_empty() => format!("Equiv.Grown m m' {}", p.name),
-        (None, Some(p)) => truthout::parent_frame(p, extra),
+        (None, Some(p)) if regions.is_empty() && extra.is_empty() => {
+            format!("Equiv.Grown m m' {}", p.name)
+        }
+        (None, Some(p)) => truthout::parent_frame(p, &[&regions[..], extra].concat()),
         (None, None) if regions.is_empty() && extra.is_empty() => "Equiv.Unchanged m m'".to_owned(),
         (None, None) => format!(
             "Equiv.UnchangedIn m m' [{}]",
