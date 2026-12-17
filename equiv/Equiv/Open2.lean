@@ -61,7 +61,7 @@ def Opened (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
 
 /-- `m` with the talloc parent of block `d` set to `p`: what `ta_set_parent`
 does to the memory. -/
-def reparent (m : Mem) (d : Nat) (p : Option Nat) : Mem :=
+@[irreducible] def reparent (m : Mem) (d : Nat) (p : Option Nat) : Mem :=
   { m with blocks := m.blocks.modify d fun blk => { blk with parent := p } }
 
 theorem reparent_getElem? (m : Mem) (d : Nat) (p : Option Nat) (i : Nat) :
@@ -253,6 +253,7 @@ theorem run_ta_set_parent_obj {M : Mem} {d : Nat} {q : Ptr} (hd : TallocParent M
     (Talloc.ta_set_parent (.obj d 0) q).run M = .ok ((), reparent M d (parentOf q)) := by
   unfold Talloc.ta_set_parent
   simp only [StateT.run_bind, run_block hd, except_bind_ok, run_block hq, parentOf]
+  unfold reparent
   rfl
 
 theorem run_ta_set_parent_null (M : Mem) (q : Ptr) :
@@ -328,19 +329,21 @@ theorem run_ta_set_parent_ub_parent {M : Mem} {d : Nat} {o : Int} {q : Ptr}
 
 /-! ## A `struct` argument copied into a local -/
 
-/-- A read of the first member of a `struct` passed by value, from the
-local the C side copied it into whole (`Mem.storeAgg`): what the value's
-first bytes decode to (`decode_bstr_start` names them for a `bstr`). -/
-theorem run_load_wr_agg {α : Type} [CVal α] (M : Mem) (b : Nat) (o : Int) (v : Agg)
-    (h0 : 0 ≤ o) (h2 : CVal.size α ≤ v.bytes.size) :
-    (Mem.load α (.obj b o)).run (wr M b o v.bytes) =
-      if AccessOk M b o (CVal.size α) (CVal.align α) false then
-        match CVal.decode (α := α) (v.bytes.extract 0 (CVal.size α)) with
+/-- A read of a member of a `struct` passed by value, from where the C
+side copied it whole (`Mem.storeAgg`): what the value's bytes at the
+member decode to (`decode_bstr_start` and `decode_bstr_len` name them for
+a `bstr`). -/
+theorem run_load_wr_agg {α : Type} [CVal α] (M : Mem) (b : Nat) (o off : Int) (v : Agg)
+    (h0 : 0 ≤ o) (h1 : o ≤ off) (h2 : off + CVal.size α ≤ o + v.bytes.size) :
+    (Mem.load α (.obj b off)).run (wr M b o v.bytes) =
+      if AccessOk M b off (CVal.size α) (CVal.align α) false then
+        match CVal.decode (α := α)
+            (v.bytes.extract (off - o).toNat ((off - o).toNat + CVal.size α)) with
         | .ok x => .ok (x, wr M b o v.bytes)
         | .error e => .error e
-      else .error (.ub (accessMsg (wr M b o v.bytes) b o (CVal.size α) (CVal.align α) false)) := by
+      else .error (.ub (accessMsg (wr M b o v.bytes) b off (CVal.size α) (CVal.align α) false)) := by
   rw [run_load_if]
-  by_cases hok : AccessOk M b o (CVal.size α) (CVal.align α) false
+  by_cases hok : AccessOk M b off (CVal.size α) (CVal.align α) false
   · rw [if_pos ((accessOk_wr ..).mpr hok), if_pos hok]
     have hf := accessOk_facts hok
     have hok' := hok
@@ -348,11 +351,21 @@ theorem run_load_wr_agg {α : Type} [CVal α] (M : Mem) (b : Nat) (o : Int) (v :
     split at hok'
     · rename_i blk hb
       rw [blockOf_eq hb] at hf
-      rw [bytesAt_wr_in M b o o _ _ hb h0 (Int.le_refl o) (by omega) (by omega)]
-      simp only [Int.sub_self, Int.toNat_zero, Nat.zero_add]
+      rw [bytesAt_wr_in M b o off _ _ hb h0 h1 (by omega) (by omega)]
       rfl
     · exact hok'.elim
   · rw [if_neg (fun h => hok ((accessOk_wr ..).mp h)), if_neg hok]
+
+/-- The bytes a `struct` argument was copied into a local with, read back
+whole: the local is the block pushed last, written from its start. -/
+theorem bytesAt_wr_push_new (m : Mem) (blk : Block) (bs : Array MByte) (k : Nat)
+    (hk : bs.size = k) (hd : k ≤ blk.data.size) :
+    bytesAt (wr { m with blocks := m.blocks.push blk } m.blocks.size 0 bs) m.blocks.size 0 k = bs := by
+  have hb : ({ m with blocks := m.blocks.push blk } : Mem).blocks[m.blocks.size]? = some blk := by
+    simp
+  rw [bytesAt_wr_in _ _ 0 0 bs k hb (Int.le_refl 0) (Int.le_refl 0) (by omega) (by omega)]
+  subst hk
+  simp
 
 /-! ## The frame of an open, block by block -/
 
@@ -554,6 +567,27 @@ theorem ringAt_reparent {M : Mem} {b d : Nat} {p : Option Nat} {s : List Aeneas.
   · cases M.blocks[b]? <;> rfl
   · rfl
 
+/-- The block of a struct whose bytes are apart from a ring's is not the
+ring's block: the ring fills its block, and a defined access to the
+struct's bytes lies in the struct's. An allocation the call keeps under
+the struct is then no child of the ring (`TaLeaf`). -/
+theorem ne_ring_of_apart {m : Mem} {w b : Nat} {s : List Aeneas.Std.U8} {n k n' len al : Nat}
+    {o o' : Int} {wr : Bool} (hr : RingAt m w s n k) (ha : ApartAt (.obj w 0) s.length (.obj b o) n')
+    (hacc : AccessOk m b o' len al wr) (h1 : o ≤ o') (h2 : 0 < len) (h3 : o' + len ≤ o + n') :
+    b ≠ w := by
+  intro hbw
+  subst hbw
+  obtain ⟨-, hs, -, -, -⟩ := hr
+  unfold AccessOk at hacc
+  unfold blockOf at hs
+  split at hacc
+  · rename_i blk hb
+    obtain ⟨-, h0, hn, -, -⟩ := hacc
+    rw [hb, Option.getD_some] at hs
+    simp only [ApartAt] at ha
+    omega
+  · exact hacc.elim
+
 end Equiv
 
 /-! ## The steps and the closers -/
@@ -682,6 +716,43 @@ elab "agg_unify" : tactic => withMainContext do
       return
   throwError "agg_unify: no two reads of one member"
 
+/-- `t`, failing where it fails: no error in it is reported and its goal
+admitted instead (`withoutRecover`), as a tactic block inside a term or
+the last choice of `first` would do. A closer that tries another way
+after it then can. -/
+elab "strict " t:tacticSeq : tactic => withoutRecover (evalTactic t)
+
+/-- `b ≠ w` for the block `b` of a struct and the block `w` of a ring
+(`ne_ring_of_apart`), from the `RingAt` of the ring, the `ApartAt` its
+member's `Own_<tag>` fact gives (`own_facts`) and a defined access to the
+struct's bytes the C side made. -/
+elab "ring_struct_ne" : tactic => withMainContext do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  let some (_, lhs, rhs) := t.ne? | throwError "ring_struct_ne: not `≠`"
+  let hyps := (← getLCtx).decls.toArray.filterMap id |>.filter (!·.isImplementationDetail)
+  for hr in hyps do
+    let tr ← instantiateMVars hr.type
+    unless tr.isAppOfArity ``Equiv.RingAt 5 && tr.getArg! 1 == rhs do continue
+    for ha in hyps do
+      let ta ← instantiateMVars ha.type
+      unless ta.isAppOfArity ``Equiv.ApartAt 4 do continue
+      let q := ta.getArg! 2
+      unless q.isAppOfArity ``Achates.Ptr.obj 2 && q.getArg! 0 == lhs do continue
+      for hc in hyps do
+        let tc ← instantiateMVars hc.type
+        unless tc.isAppOfArity ``Equiv.AccessOk 6 && tc.getArg! 0 == tr.getArg! 0 &&
+          tc.getArg! 1 == lhs do continue
+        let s ← saveState
+        try
+          let r ← Term.exprToSyntax hr.toExpr
+          let a ← Term.exprToSyntax ha.toExpr
+          let c ← Term.exprToSyntax hc.toExpr
+          withoutRecover <| evalTactic (← `(tactic|
+            exact Equiv.ne_ring_of_apart $r $a $c (by omega) (by omega) (by omega)))
+          return
+        catch _ => s.restore
+  throwError "ring_struct_ne: no ring, apartness and access that give it"
+
 /-- Fails unless the memory the goal is about is, at its top, a block put
 under another (`reparent`). -/
 elab "mem_reparent" : tactic => withMainContext do
@@ -713,17 +784,57 @@ macro "opened_frame" : tactic => `(tactic| (
     | (mem_form push; refine Equiv.opened_push_kept _ ?_ (fun _ => ⟨rfl, rfl, .inl rfl⟩)))
   exact Equiv.opened_refl _ _ _))
 
+/-- A region or an optional C string of the caller's memory after an
+open: through the blocks put under others, pushed and ended, the writes
+to new blocks (apart by their index) and those to the struct's own bytes
+(apart as its `Own_<tag>` fact says, `own_facts`, `apart_within`). -/
+macro "opened_region" : tactic => `(tactic| (
+  goal_is [Equiv.Region, Equiv.OptRegion]
+  try own_facts
+  repeat (first
+    | (mem_reparent; first
+        | refine Equiv.region_reparent ?_
+        | refine Equiv.optRegion_reparent ?_)
+    | (mem_form kill; first
+        | refine Equiv.region_kill ?_ (by wr_arith)
+        | refine Equiv.optRegion_kill ?_ ‹_› (by wr_arith))
+    | (mem_form wr; refine Equiv.region_wr_apart ?_ ?_; rotate_left; first
+        | apart_arith
+        | apart_within)
+    | (mem_form wr; refine Equiv.optRegion_wr ?_ ?_; rotate_left; first
+        | exact Equiv.optRegion_apart_new ‹_› (by omega_near) _ _
+        | exact Equiv.apartAt_mono ‹_› (by apart_arith)
+        | apart_within)
+    | (mem_form push; first
+        | refine Equiv.region_push _ ?_
+        | refine Equiv.optRegion_push _ ?_))
+  assumption))
+
+/-- A ring of the caller's memory after an open, as `opened_region` takes
+a region: the writes to new blocks apart by their index, those to the
+struct's own bytes as its `Own_<tag>` fact says, and a block pushed under
+the struct no child of the ring (`ring_push_ok`). -/
+macro "opened_ring" : tactic => `(tactic| (
+  goal_is [Equiv.RingAt]
+  ring_lts
+  try own_facts
+  repeat (first
+    | (mem_form kill; refine Equiv.ringAt_kill ?_ (by wr_arith))
+    | (mem_form wr; refine Equiv.ringAt_wr ?_ ?_; rotate_left; first
+        | apart_arith
+        | apart_within)
+    | (mem_form push; refine Equiv.ringAt_push _ ?_ ?_; rotate_left; focus strict ring_push_ok)
+    | ring_through)
+  assumption))
+
 /-- A region, an optional C string, a `bstr`'s `start` or a ring of the
 caller's memory, at a memory whose last step put a block under a block
-the call made: the closer of the memory before it. -/
-macro "reparent_frame" : tactic => `(tactic| first
-  | (goal_is [Equiv.Region]; mem_reparent; refine Equiv.region_reparent ?_; region_frame)
-  | (goal_is [Equiv.OptRegion]; mem_reparent; refine Equiv.optRegion_reparent ?_;
-     optregion_frame)
-  | (goal_is [Equiv.BstrAt, Or]; refine Or.inr ?_; mem_reparent;
-     refine Equiv.region_reparent ?_; region_frame)
+the call made (`opened_region`, `ringAt_reparent`). -/
+macro "reparent_frame" : tactic => `(tactic| strict first
+  | (goal_is [Equiv.Region, Equiv.OptRegion]; mem_reparent; opened_region)
+  | (goal_is [Equiv.BstrAt, Or]; refine Or.inr ?_; mem_reparent; opened_region)
   | (goal_is [Equiv.RingAt]; mem_reparent; refine Equiv.ringAt_reparent ?_ ?_
-     · ring_frame
+     · opened_ring
      · intro q hq
        simp only [Option.some.injEq] at hq
        subst hq
@@ -742,9 +853,26 @@ macro_rules | `(tactic| wr_disch) => `(tactic| (
   (try wr_sizes)
   assumption))
 
+/-- A bound on the bytes of a block an open pushed, whose size is that of
+the `Array.replicate` it was made with. -/
+macro_rules | `(tactic| wr_disch) => `(tactic| (
+  goal_is [LE.le]
+  simp only [Array.size_replicate]
+  omega))
+
 macro_rules | `(tactic| struct_case) => `(tactic| agg_unify)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_zalloc_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_loc_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_set_parent_step)
+/-- A block pushed under the struct's block, in a ring's frame: the
+struct's block is one of the caller's and not the ring's. -/
+macro_rules | `(tactic| ring_push_ok) => `(tactic| strict
+  intro hl hk q hq
+  simp only [Option.some.injEq] at hq
+  subst hq
+  refine ⟨?_, ?_⟩
+  · first | size_arith | wr_arith
+  · ring_struct_ne)
+
 macro_rules | `(tactic| struct_close) => `(tactic| opened_frame)
 macro_rules | `(tactic| struct_close) => `(tactic| reparent_frame)

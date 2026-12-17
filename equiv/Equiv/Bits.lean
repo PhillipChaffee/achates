@@ -362,6 +362,80 @@ theorem byteDef_of_known {M M' : Mem} {b : Nat} {o : Int} {s w n : Nat}
     ByteDef M b o :=
   byteDef_of_loadBits hk h
 
+/-! ### The written byte as a value
+
+A write of `#[newByte M b o s w v]` has a size the struct tier's arithmetic
+cannot see. The same write as the encoding of a `uint8_t` value has one
+it knows (`size_encode_uint`), so the reads and writes of the members
+after it reduce. -/
+
+/-- The value the byte at byte `o` of block `b` holds, or 0 where it holds
+none. -/
+def oldByte (M : Mem) (b : Nat) (o : Int) : UInt8 :=
+  match (bytesAt M b o 1)[0]? with
+  | some (MByte.byte x) => x
+  | _ => 0
+
+/-- The byte a store into the bit-field of `w` bits at bit `s` writes, as a
+`uint8_t` value. -/
+def bitsByte (M : Mem) (b : Nat) (o : Int) (s w v : Nat) : UInt 8 :=
+  UInt.ofNat 8 (setBitsNat (oldByte M b o).toNat s w v)
+
+theorem encode_bitsByte {M : Mem} {b : Nat} {o : Int} (s w v : Nat) (h : ByteDef M b o) :
+    CVal.encode (bitsByte M b o s w v) = #[newByte M b o s w v] := by
+  obtain ⟨x, hx⟩ := h
+  have ho : oldByte M b o = x := by simp [oldByte, hx]
+  have hn : newByte M b o s w v = .byte (UInt8.ofNat (setBitsNat x.toNat s w v)) := by
+    simp [newByte, hx, setByteBits]
+  rw [hn, bitsByte, ho]
+  have hm : ∀ n : Nat, UInt8.ofNat (n % 256) = UInt8.ofNat n := fun n => by
+    apply UInt8.toNat.inj
+    simp
+  simp only [CVal.encode, leBytes, UInt.ofNat, UInt.toNat, BitVec.toNat_ofNat]
+  apply Array.ext
+  · simp
+  · intro i h1 h2
+    simp only [Array.size_ofFn] at h1
+    have : i = 0 := by omega
+    subst this
+    simp [Array.getElem_ofFn, hm]
+
+/-- `run_storeBits_byte`, with the byte written as a value. -/
+theorem run_storeBits_val (M : Mem) (b : Nat) (o : Int) (s w v : Nat)
+    (hk : Mem.bitBytes s w = 1) (hmask : ((2 ^ w - 1) <<< s >>> (8 * 0)) % 256 ≠ 255)
+    (hd : ByteDef M b o) :
+    (Mem.storeBits (.obj b o) s w v).run M =
+      if AccessOk M b o 1 1 true then
+        .ok (v % 2 ^ w, wr M b o (CVal.encode (bitsByte M b o s w v)))
+      else .error (.ub (bitsMsg M b o)) := by
+  rw [encode_bitsByte s w v hd]
+  exact run_storeBits_byte M b o s w v hk hmask hd
+
+/-- `run_loadBits_wr_bits_other`, with the byte written as a value. -/
+theorem run_loadBits_wr_val_other (M : Mem) (b : Nat) (o : Int) (s w v s' w' : Nat)
+    (h : s + w ≤ 8) (h' : s' + w' ≤ 8) (hw' : 0 < w') (hd : s' + w' ≤ s ∨ s + w ≤ s')
+    (hb : ByteDef M b o) :
+    (Mem.loadBits (.obj b o) s' w').run (wr M b o (CVal.encode (bitsByte M b o s w v))) =
+      withMem ((Mem.loadBits (.obj b o) s' w').run M)
+        (wr M b o (CVal.encode (bitsByte M b o s w v))) := by
+  rw [encode_bitsByte s w v hb]
+  exact run_loadBits_wr_bits_other M b o s w v s' w' h h' hw' hd
+
+/-- `run_loadBits_wr_bits_same`, with the byte written as a value. -/
+theorem run_loadBits_wr_val_same (M : Mem) (b : Nat) (o : Int) (s w v : Nat)
+    (h : s + w ≤ 8) (hw : 0 < w) (hb : ByteDef M b o) :
+    (Mem.loadBits (.obj b o) s w).run (wr M b o (CVal.encode (bitsByte M b o s w v))) =
+      setVal (v % 2 ^ w)
+        (withMem ((Mem.loadBits (.obj b o) s w).run M)
+          (wr M b o (CVal.encode (bitsByte M b o s w v)))) := by
+  rw [encode_bitsByte s w v hb]
+  exact run_loadBits_wr_bits_same M b o s w v h hw
+
+theorem byteDef_wr_val {M : Mem} {b : Nat} {o : Int} {s w v : Nat} (h : ByteDef M b o) :
+    ByteDef (wr M b o (CVal.encode (bitsByte M b o s w v))) b o := by
+  rw [encode_bitsByte s w v h]
+  exact byteDef_wr_new h
+
 end Equiv
 
 /-! ## The step -/
@@ -414,7 +488,7 @@ def storeBitsAt? (t : Expr) : Option Expr :=
 
 /-- A bit-field store of one byte at the goal's C side: where the access
 is defined, a write of the byte with the field's bits set
-(`run_storeBits_byte`), on which the struct tier then splits. -/
+(`run_storeBits_val`), on which the struct tier then splits. -/
 elab "bits_store" : tactic => withMainContext do
   let t ← instantiateMVars (← getMainTarget)
   let some e := storeBitsAt? t | throwError "bits_store: no bit-field store"
@@ -427,15 +501,18 @@ elab "bits_store" : tactic => withMainContext do
   let w ← Term.exprToSyntax (act.getArg! 2)
   let v ← Term.exprToSyntax (act.getArg! 3)
   evalTactic (← `(tactic|
-    rw [Equiv.run_storeBits_byte $M $b $o $s $w $v (by decide) (by decide) (by byte_def)]))
+    rw [Equiv.run_storeBits_val $M $b $o $s $w $v (by decide) (by decide) (by byte_def)]))
 
 end Equiv.Bits
 
 macro_rules | `(tactic| byte_def) => `(tactic| first
   | byte_known
   | (mem_form wr; refine Equiv.byteDef_wr_apart ?_ (by wr_disch) (by wr_disch); byte_def)
-  | (mem_form wr; refine Equiv.byteDef_wr_new ?_; byte_def)
+  | (mem_form wr; refine Equiv.byteDef_wr_val ?_; byte_def)
   | (mem_form push; refine Equiv.byteDef_push _ ?_ (by wr_disch); byte_def)
   | (mem_form kill; refine Equiv.byteDef_kill ?_ (by wr_disch); byte_def))
 
 macro_rules | `(tactic| struct_case) => `(tactic| bits_store)
+
+/-- The side condition of the reads through a bit-field store. -/
+macro_rules | `(tactic| wr_disch) => `(tactic| (goal_is [Equiv.ByteDef]; byte_def))
