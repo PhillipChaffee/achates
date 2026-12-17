@@ -27,10 +27,8 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 This round, the second ring round, went on with the `stream/` theorems
 that reach `stream_resize_buffer`, from where the reads round left them.
 `stream_drop_buffers` and `stream_rebase_position` are proved, at the
-struct tier (2.69M and 2.77M heartbeats, in scratch runs of the
-search's script). `misc/` is at 71 of
-87, as before, and `stream/` at 41 of 73 (39 after the reads
-round). The branch starts from the reads round (50afafa, on main
+struct tier (2,541,626 and 2,605,820 heartbeats). `misc/` is at 71 of
+87, as before, and `stream/` at 41 of 73 (39 after the reads round). The branch starts from the reads round (50afafa, on main
 6aa3337). It has not merged main 7f5fbdf, which does not have the reads
 round yet. No theorem proved before is lost. The port is unchanged, and
 no statement changed: there is no new hypothesis, contract or checker.
@@ -113,22 +111,22 @@ stand.
 
 **Open, and why.**
 
-Each try below is from a scratch run of the theorem alone, with the
-search's script and budget, or the reads round's search where this round
-did not try the theorem, with the reads round's try in brackets.
+Each try below is this round's, from the search that wrote the outputs,
+with the reads round's try of the same theorem in brackets. "Not tried"
+means that this round made nothing for it; the search still ran it.
 
 | Target | This round's try (the reads round's) | Where it stops, and what blocks it |
 | --- | --- | --- |
 | A step that reads an older block after a push | Made: `unchangedRun` and `access_call` | Done |
-| `stream_drop_buffers` | **Proved** at the struct tier: 2,694,657 heartbeats, 207 s, 2.81 GB at most (out of heartbeats: 4,040,163, 278 s) | Done |
-| `stream_rebase_position` | **Proved** at the struct tier: 2,769,436 heartbeats, 232 s, 2.90 GB at most (out of heartbeats: 4,052,565, 254 s) | Done |
+| `stream_drop_buffers` | **Proved** at the struct tier: 2,541,626 heartbeats, 208 s (out of heartbeats: 4,040,163, 278 s) | Done |
+| `stream_rebase_position` | **Proved** at the struct tier: 2,605,820 heartbeats, 211 s (out of heartbeats: 4,052,565, 254 s) | Done |
 | The step for `__assert_fail` | Not made | The C model's `__assert_fail` reads its three static strings, and a static string's bytes cost about 600,000 heartbeats and 1.1 GB each to prove (below) |
-| `stream_resize_buffer` | Not tried (out of heartbeats: 4,006,233, 246 s) | The step for `__assert_fail`, and `ring_copy`'s splits, which the C side runs inline with any keep (below) |
-| `ring_copy` | Not tried (stopped at 3 GB after 186 s) | Inside one `bv_close`, on a false branch where the lengths of the second `copy_from_slice` differ ("Status after the reads round") |
-| `stream_seek_unbuffered`, `stream_read_unbuffered` | Not tried (stopped at 3 GB after 415 s and 428 s) | Their files prove 9 callee theorems again before their own (below) |
-| `stream_concat.c`'s `fill_buffer` | Not tried (stopped at 3 GB after 239 s) | False as stated: its sub-streams have no relation ("Why each open theorem is open") |
-| `stream_lavf.c`'s `fill_buffer` | Not tried (goals left at its call of `avio_read_partial`: 69,446 heartbeats, 8 s) | The statement gives the buffer as a `Region`, and the contract takes its bytes writable ("Status after the reads round", reason 3) |
-| The read and seek family (10) | Not tried (goals left, out of heartbeats, or `simp` past its cap of steps) | False as stated for reasons 3 and 8 of the read and seek round ("Status after the reads round") |
+| `stream_resize_buffer` | Out of heartbeats: 4,008,725, 310 s (the same: 4,006,233, 246 s) | The step for `__assert_fail`, and `ring_copy`'s splits, which the C side runs inline with any keep (below) |
+| `ring_copy` | Not tried. Stopped at 3 GB after 227 s (the same, after 186 s) | Inside one `bv_close`, on a false branch where the lengths of the second `copy_from_slice` differ ("Status after the reads round") |
+| `stream_seek_unbuffered`, `stream_read_unbuffered` | Not tried. Stopped at 3 GB after 496 s and 548 s (the same, after 415 s and 428 s) | Their files prove 9 callee theorems again before their own (below) |
+| `stream_concat.c`'s `fill_buffer` | Not tried. Stopped at 3 GB after 289 s (the same, after 239 s) | False as stated: its sub-streams have no relation ("Why each open theorem is open") |
+| `stream_lavf.c`'s `fill_buffer` | Not tried, and not run again: its outcome comes from the cache (goals left at its call of `avio_read_partial`: 69,446 heartbeats, 8 s) | The statement gives the buffer as a `Region`, and the contract takes its bytes writable ("Status after the reads round", reason 3) |
+| The read and seek family (10) | Not tried. Each ends as in the reads round, with up to 70,000 more heartbeats, but `stream_read_partial`: out of heartbeats, 7,623,988, 537 s (`simp` passed its cap of steps: 5,246,545, 328 s) | False as stated for reasons 3 and 8 of the read and seek round ("Status after the reads round") |
 
 **`stream_drop_buffers` and `stream_rebase_position`, how they close.**
 A scratch run of each alone, with the struct tier's script and a line
@@ -145,6 +143,9 @@ closers close all 18 by 2,667,231 heartbeats (207 s, 2.82 GB at most).
 at 2,556,124, and the closers end at 2,742,502 (208 s, 2.88 GB). With
 the search's script as the search runs it, under 4M, they used
 2,694,657 heartbeats (207 s, 2.81 GB) and 2,769,436 (232 s, 2.90 GB).
+The search proved them with 2,541,626 and 2,605,820 heartbeats (208 s
+and 211 s), and the watchdog stopped neither. Both are close to its 3
+GB: a theorem that adds a step to either path may pass it.
 
 **The step for `__assert_fail`, where it stops.** `stream_resize_buffer`
 has six `assert`s (`stream.c` lines 294, 295, 301, 319, 320 and 321):
@@ -173,16 +174,18 @@ lemma like `run_strlen` of `Equiv/CStr.lean`; and the closer `Stop`
 against the port's `fail`. `stream_read_unbuffered` and the read family
 have `assert`s too.
 
-**`stream_resize_buffer`, where it stops.** Not tried alone this round.
-Its paths that fail an `assert` need the step above. Past the asserts,
+**`stream_resize_buffer`, where it stops.** In the search it runs out of
+its 4M heartbeats, as before (4,008,725, 310 s); no scratch run looked
+further this round. Its paths that fail an `assert` need the step
+above. Past the asserts,
 it runs `ring_copy` inline with any keep, so the splits that pass 3 GB in
 `ring_copy`'s own theorem come back here. On `stream_drop_buffers`,
 whose keep is 0, the copy's branches cost little. So it waits on the
 step for `__assert_fail` and on a cheaper refutation of `ring_copy`'s
 slice lengths ("Status after the reads round").
 
-**`stream_seek_unbuffered` and `stream_read_unbuffered`.** Not tried
-this round. Their files prove the theorems of 9 backend functions again
+**`stream_seek_unbuffered` and `stream_read_unbuffered`.** In the
+search the watchdog stops both at 3 GB, as before. Their files prove the theorems of 9 backend functions again
 before their own, as steps, which left 1.6 GB in use in the reads
 round's scratch run. `stream_seek_unbuffered` also runs
 `stream_drop_buffers` inline on success, and that path alone takes 2.7M
@@ -193,12 +196,26 @@ in place of proving its theorem again, as `stream/` imports `misc/`'s
 proved modules (`first_proofs`, `src/equiv/project.rs`). The module must
 be built before the search tries the caller.
 
-**Checked.** `Equiv/RingSteps.lean` and `Equiv/Rebuffer.lean` build,
-with their examples: `access_call` on an access after a call and a
-block pushed, and its failure where no call is in the way. Each scratch
-run above checks one file with the theorem's statement as the generator
-wrote it, on the built modules, under the 3 GB watchdog, with no error
-and no goal left.
+**Checked.** The outputs come from one search of each selection, as
+`make equiv` and `make equiv-stream` run it but with `--jobs 1`, on this
+branch, under the 3 GB watchdog. Before it, each proof module was
+rebuilt alone, with no failure. `misc/`: 87 theorems, all from the
+cache, as no file their attempts import changed; 71 proved, as in the
+reads round. `stream/`: 73 theorems, 50 from the cache and 23 tried:
+the 22 whose statements take `Rebuffered`, whose keys hold the text of
+`Equiv/RingSteps.lean` and `Equiv/Rebuffer.lean`, and `ring_copy`, whose
+stopped try the cache never takes. 41 proved: the 39 of the reads round
+at the same tiers, and `stream_drop_buffers` and
+`stream_rebase_position` at the struct tier, each on `propext`,
+`Classical.choice` and `Quot.sound` only. Every proved module then built
+again, with its check of axioms, and so did the whole project (`lake
+build`). Before the search, scratch runs of the two theorems with the
+search's script, on the built modules, closed with no error under the
+watchdog (above). `Equiv/RingSteps.lean` and `Equiv/Rebuffer.lean`
+build with their examples: `access_call` on an access after a call and
+a block pushed, and its failure where no call is in the way. `./gates
+code` and `./gates hygiene` pass, but for the link check, which
+github.com refuses from this machine.
 
 ## Status after the reads round: 71 of 87 proved
 

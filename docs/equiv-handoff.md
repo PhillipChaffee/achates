@@ -831,8 +831,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   (`src/equiv/round.rs`). `docs/research/struct-check/ring_frame_check.c`
   checks the relation and the frame against mpv's C.
   `stream_drop_buffers` and `stream_rebase_position` are proved with
-  them, at 2.7M to 2.8M heartbeats and 2.8 to 2.9 GB, close to the
-  watchdog's 3 GB (report, "Status now"). Next, in the order it pays:
+  them, at 2.54M and 2.61M heartbeats; scratch runs of each reach 2.8 to
+  2.9 GB, close to the watchdog's 3 GB (report, "Status now"). Next, in the order it pays:
   - The step for `__assert_fail` (report, "Status now"). Its model
     reads three static C strings (`showCStr`), and a byte that is not a
     byte is `unsupported`, so the step needs their bytes at the call.
