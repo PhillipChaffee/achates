@@ -606,12 +606,13 @@ macro "moved_facts" : tactic => `(tactic| (
     try (have h_f1 := Equiv.Moved.strncasecmp_facts (by assumption) (by assumption) rfl
            (by assumption))
     try (have h_f2 := Equiv.Moved.strncmp_facts (by assumption)
-           (by rw [Equiv.Moved.cnt_lit _ (by decide), Aeneas.Std.UScalar.ofNatCore_val_eq]; decide)
+           (by rw [Equiv.Moved.cnt_lit _ (by decide)]; decide)
            (by first
              | omega
-             | ((try simp only [Aeneas.Std.Slice.len_val, Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
+             | ((try simp only [Equiv.Loop.slice_len_val, Aeneas.Std.Slice.length,
+                  Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
                 omega))
-         try simp only [Aeneas.Std.UScalar.ofNatCore_val_eq] at h_f2)))
+         try simp only [Aeneas.Std.UScalar.ofNatCore_val_eq, Equiv.Loop.slice_len_val] at h_f2)))
 
 open Lean Elab Tactic Meta in
 /-- Splits on the test the C side starts with, where it does not depend on
@@ -642,11 +643,34 @@ elab "moved_split" : tactic => withMainContext do
   evalTactic (← `(tactic| (
     by_cases hsplit : $cond
     all_goals (
-      simp only [hsplit, Equiv.run_ite, ↓reduceIte, if_true, if_false, Bool.not_true,
+      simp only [hsplit, Equiv.run_ite, ↓reduceIte, ite_true, ite_false, Bool.not_true,
         Bool.not_false, Bool.false_eq_true, decide_true, decide_false, not_true_eq_false,
         not_false_eq_true, Equiv.except_ite_bind, Equiv.result_ite_bind]
       try moved_facts)
     all_goals try (exfalso; first | split_contra | omega))))
+
+/-- `Ptr.add` on a C string argument, to a place within its content or at
+its NUL: the arithmetic of the content's length (`Ptr.add` from the start,
+or from a place already moved to). -/
+macro "moved_add" : tactic => `(tactic| first
+  | (rw [Equiv.Loop.rg_add0 ?r ?f _ _ ?h0 ?h1]
+     case r => assumption
+     case f => loop_frame
+     case h0 => (try simp only [Equiv.Moved.toInt_lit 3 (by decide)]); omega
+     case h1 =>
+       simp only [List.length_append, List.length_cons, List.length_nil,
+         Equiv.Moved.toInt_lit 3 (by decide)]
+       omega
+     try simp only [Equiv.except_bind_ok])
+  | (rw [Equiv.Loop.rg_add ?r ?f _ _ _ ?h0 ?h1]
+     case r => assumption
+     case f => loop_frame
+     case h0 => (try simp only [Equiv.Moved.toInt_lit 3 (by decide)]); omega
+     case h1 =>
+       simp only [List.length_append, List.length_cons, List.length_nil,
+         Equiv.Moved.toInt_lit 3 (by decide)]
+       omega
+     try simp only [Equiv.except_bind_ok]))
 
 /-- `strlen` on both sides at a C string argument, and C's `int` of it as
 the port's `i32`. -/
@@ -695,8 +719,9 @@ elab "moved_strncmp" : tactic => withMainContext do
         omega
       · rw [Equiv.Loop.slice_drop_val]
         congr 1
-        (try simp only [Aeneas.Std.Slice.len_val, Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
-        omega
+        (try simp only [Equiv.Loop.slice_len_val, Aeneas.Std.Slice.length,
+          Aeneas.Std.UScalar.ofNatCore_val_eq] at *)
+        try omega
     case hf => loop_frame
     case hk =>
       rw [Equiv.Moved.toU64_lit 3 (by decide), Aeneas.Std.UScalar.ofNatCore_val_eq]
@@ -742,12 +767,13 @@ macro_rules
   | `(tactic| contract_arg) => `(tactic| (exact Equiv.Moved.hcast_toU64 _ (by omega)))
 
 /-- The steps of the shape at a fuel: the tests with their facts,
-`strncmp`, and the port's `l + 3`. -/
+`Ptr.add` on the argument, `strncmp`, and the port's `l + 3`. -/
 macro_rules
   | `(tactic| sym_step_loop) => `(tactic| (
       goal_has Equiv.MovedBy
       first
         | moved_split
+        | moved_add
         | moved_strncmp
         | moved_iadd))
 
