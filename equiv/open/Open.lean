@@ -18,7 +18,6 @@ import Equiv.BstrRef
 import Equiv.CStrViews
 import Equiv.Host
 import Equiv.Locals
-import Equiv.NullBstr
 import Equiv.OrNull
 import Equiv.Outs
 import Equiv.TaBuf
@@ -71,6 +70,7 @@ h_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_s
 h_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str
 h_len : (↑s_str).length < 18446744073709551616
 -/
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_lstrip`, for the proof of `bstrtoll`. -/
 theorem bstrtoll.callee_bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_lstrip fuel str) m (rmpv_misc.bstr.bstr_lstrip s_str) := by
@@ -84,11 +84,13 @@ theorem bstrtoll.callee_bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str
     (eq := rmpv_misc.bstr.bstr_lstrip_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.ctype.mp_isspace]
   loop_run
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_cut`, for the proof of `bstrtoll`. -/
 theorem bstrtoll.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstrtoll` and `rmpv_misc.bstr.bstrtoll`. Shape: bstr and bstr output and scalar arguments, scalar result, bstr given back.
 Assumed, each a hypothesis `contract_..`:
@@ -230,11 +232,13 @@ The main goal is
                       {
                         data :=
 -/
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `mp_dirname`. -/
 theorem mp_dirname.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r ∧ Equiv.StartsAt s r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrrchr`, for the proof of `mp_dirname`. -/
 theorem mp_dirname.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrrchr fuel str c) m (rmpv_misc.bstr.bstrrchr s_str (Equiv.i32 c)) := by
@@ -245,11 +249,13 @@ theorem mp_dirname.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str 
   calls_run
   contract_fuel
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `mp_dirname`. -/
 theorem mp_dirname.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_basename_bstr`, for the proof of `mp_dirname`. -/
 theorem mp_dirname.callee_mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [path] r ∧ Equiv.Tail path s_path r y) (fun fuel => Misc.Misc.Path_utils_c.mp_basename_bstr fuel path) m (rmpv_misc.path_utils.mp_basename_bstr s_path) := by
@@ -262,6 +268,7 @@ theorem mp_dirname.callee_mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg
   calls_run
   contract_fuel
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_basename`, for the proof of `mp_dirname`. -/
 theorem mp_dirname.callee_mp_basename (m : Achates.Mem) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.CTail path s_path r y) (fun fuel => Misc.Misc.Path_utils_c.mp_basename fuel path) m (rmpv_misc.path_utils.mp_basename s_path) := by
@@ -274,11 +281,13 @@ theorem mp_dirname.callee_mp_basename (m : Achates.Mem) (path : Achates.Ptr) (s_
   calls_run
   contract_fuel
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `mp_dirname`. -/
 theorem mp_dirname.callee_bstr0' (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Path_utils_c.mp_dirname` and `rmpv_misc.path_utils.mp_dirname`. Shape: C string arguments, bstr view result.
 Assumed, each a hypothesis `contract_..`:
@@ -296,30 +305,6 @@ theorem mp_dirname (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Static
   ev_run [Misc.Misc.Path_utils_c.mp_dirname, rmpv_misc.path_utils.DOT, rmpv_misc.path_utils.mp_dirname] 0
   calls_run
   contract_fuel
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady Misc.Statics.init m
-  path : Achates.Agg
-  s_path : Aeneas.Std.Slice Aeneas.Std.U8
-  h_path_short : (↑s_path).length < 2147483648
-  inst✝ : Misc.Ext.memrchr
-  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr
-  left✝² : path.bytes.size = 16
-  w✝ : Achates.Ptr
-  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝
-  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Path_utils_c.mp_strip_ext` and `rmpv_misc.path_utils.mp_strip_ext`. Shape: bstr arguments, bstr view result.
-Assumed, each a hypothesis `contract_..`:
-* `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing -/
-theorem mp_strip_ext (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (h_path_short : s_path.length < 2 ^ 31) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
-      (fun fuel => Misc.Misc.Path_utils_c.mp_strip_ext fuel path) m
-      (rmpv_misc.path_utils.mp_strip_ext s_path) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstrrchr, Misc.Misc.Bstr_c.bstrspn, Misc.Misc.Path_utils_c.mp_basename_bstr, Misc.Misc.Path_utils_c.mp_strip_ext, Misc.Misc.Path_utils_c.split_ext, Misc.Statics.str_136, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstrrchr, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.path_utils.mp_basename_bstr, rmpv_misc.path_utils.mp_strip_ext, rmpv_misc.path_utils.split_ext]
 
 /- First error of tier 2:
 tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown
@@ -370,28 +355,6 @@ theorem mp_path_isdir (H : Type) (inst : rmpv_misc.host.Host H) (h : H) (m : Ach
   equiv_tier2 [Misc.Misc.Path_utils_c.mp_path_isdir, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.S_IFDIR, rmpv_misc.path_utils.S_IFMT, rmpv_misc.path_utils.mp_path_isdir]
 
 /- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady Misc.Statics.init m
-  path : Achates.Agg
-  s_path : Aeneas.Std.Slice Aeneas.Std.U8
-  out_url : Achates.Ptr
-  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8
-  h_out_url : BstrIn m out_url s_out_url
-  h_out_url_path : OtherView out_url path
-  h_path_short : (↑s_path).length < 2147483648
-  left✝² : path.bytes.size = 16
-  w✝ : Achates.Ptr
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Path_utils_c.mp_split_proto` and `rmpv_misc.path_utils.mp_split_proto`. Shape: bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back. -/
-theorem mp_split_proto (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (out_url : Achates.Ptr) (s_out_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_out_url : Equiv.BstrIn m out_url s_out_url) (h_out_url_path : Equiv.OtherView out_url path) (h_path_short : s_path.length < 2 ^ 31) :
-    Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_url, 16)] ∧ Equiv.IsBstrOrNull m' r y.1 ∧ Equiv.BstrIn m' out_url y.2)
-      (fun fuel => Misc.Misc.Path_utils_c.mp_split_proto fuel path out_url) m
-      (rmpv_misc.path_utils.mp_split_proto s_path s_out_url) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_find0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Ctype_h.mp_isalnum, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_isdigit, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Path_utils_c.mp_is_url, Misc.Misc.Path_utils_c.mp_split_proto, Misc.Statics.str_142, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_cut, rmpv_misc.bstr.bstr_find, rmpv_misc.bstr.bstr_find0, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_split_tok, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen, rmpv_misc.ctype.mp_isalnum, rmpv_misc.ctype.mp_isalpha, rmpv_misc.ctype.mp_isdigit, rmpv_misc.ctype.mp_islower, rmpv_misc.ctype.mp_isupper, rmpv_misc.path_utils.mp_is_url, rmpv_misc.path_utils.mp_split_proto]
-
-/- First error of tier 2:
 tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown
   case isTrue
   H : Type
@@ -417,7 +380,18 @@ theorem mp_mkdirp (H : Type) (inst : rmpv_misc.host.Host H) (h : H) (m : Achates
   equiv_tier2 [Misc.Misc.Path_utils_c.mp_mkdirp, Misc.Misc.Path_utils_c.mp_path_exists, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.mp_mkdirp, rmpv_misc.path_utils.mp_path_exists]
 
 /- First error of alloc:
-`simp` made no progress
+tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  case zero
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  talloc_ctx : Achates.Ptr
+  h_talloc_ctx : TallocParent m talloc_ctx
+  q_buf : Achates.Ptr
+  v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8
+  codepoint : Achates.U32
+  h_buf_fits : TaFits m q_buf (↑v_buf).length
+  h_buf_short : (↑v_buf).length < 2 * 1048576
+  inst✝ : Misc.Ext.av_log2
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Common.Common_c.mp_append_utf8_bstr` and `rmpv_misc.common.mp_append_utf8_bstr`. Shape: scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back.

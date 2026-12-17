@@ -601,6 +601,7 @@ elab "known_call_step" : tactic => withMainContext do
     if c.isAppOfArity ``Bind.bind 6 then c := c.getArg! 4
   unless c.isAppOfArity ``StateT.run 5 do throwError "known_call_step: no call"
   let some cf := (c.getArg! 3).getAppFn.constName? | throwError "known_call_step: no call"
+  Equiv.Loop.fuelFree "known_call_step" cf
   let mut why : MessageData := m!""
   for d in ← getLCtx do
     if d.isImplementationDetail then continue

@@ -23,16 +23,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_startswith`, for the proof of `bstr_eatstart`. -/
 theorem bstr_eatstart.callee_bstr_startswith (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Agg) (s_v_prefix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith s_str s_v_prefix) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_startswith, rmpv_misc.bstr.bstr_startswith, rmpv_misc.clib.memcmp]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_cut`, for the proof of `bstr_eatstart`. -/
 theorem bstr_eatstart.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_eatstart` and `rmpv_misc.bstr.bstr_eatstart`. Shape: bstr and bstr pointer arguments, scalar result, bstr given back. -/
 theorem bstr_eatstart (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) (v_prefix : Achates.Agg) (s_v_prefix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) (h_s_v_prefix : Equiv.OtherView s v_prefix) :

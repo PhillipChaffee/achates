@@ -233,9 +233,6 @@ theorem decode_encode_fn (n : String) :
   simp [CVal.decode, CVal.encode, Ptr.decode, List.range, List.range.loop]
   rfl
 
-/-- An object pointer is not NULL: `ta_oom_p`'s test of what talloc gave. -/
-theorem obj_bne_null (b : Nat) (o : Int) : (Ptr.obj b o != Ptr.null) = true := rfl
-
 /-- `ta_zalloc_size` under a parent talloc does not accept is undefined. -/
 theorem run_ta_zalloc_size_ub {m : Mem} {ctx : Ptr} (h : ¬ TallocParent m ctx) (size : U64) :
     ∃ s, (Talloc.ta_zalloc_size ctx size).run m = .error (.ub s) := by

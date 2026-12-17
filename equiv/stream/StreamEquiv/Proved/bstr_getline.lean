@@ -27,6 +27,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splitchar`, for the proof of `bstr_getline`. -/
 theorem bstr_getline.callee_bstr_splitchar (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (c : Achates.I8) (h_rest_str : Equiv.OtherView rest str) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ Equiv.IsBstr m' r y.1 ∧ Equiv.SameBlock [str] r ∧ Equiv.BstrIn m' rest y.2 ∧ Equiv.SlotView m' rest [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_splitchar fuel str rest c) m (rmpv_stream.rmpv_misc.bstr.bstr_splitchar s_str (Equiv.charU8 c)) := by
@@ -41,6 +42,7 @@ theorem bstr_getline.callee_bstr_splitchar (m : Achates.Mem) (str : Achates.Agg)
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Misc.Bstr_h.bstr_getline` and `rmpv_stream.rmpv_misc.bstr.bstr_getline`. Shape: bstr and bstr output arguments, bstr view result, bstr given back.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_splitchar`. -/

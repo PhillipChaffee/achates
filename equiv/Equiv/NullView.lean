@@ -189,11 +189,11 @@ elab "null_view_leaf" : tactic => do
 /-- `ev_run`, with the port's `&s[..0]` taken first, so that a call
 after it is the port's next step. -/
 macro_rules
-  | `(tactic| ev_run [$xs,*] $n) => `(tactic| (
+  | `(tactic| ev_run [$xs,*] $n) => `(tactic| focus (
       ev_intro [$xs,*]
       try simp only [Equiv.index_to_zero, Aeneas.Std.bind_ok, Equiv.result_bind_ok]
-      repeat (ev_steps; ev_call $n)
-      try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
+      repeat' (ev_steps; first | ev_call $n | ev_split)
+      all_goals try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
 
 macro_rules | `(tactic| slot_leaf) => `(tactic| null_view_leaf)
 

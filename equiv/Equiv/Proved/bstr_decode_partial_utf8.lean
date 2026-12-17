@@ -24,11 +24,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_parse_utf8_code_length`, for the proof of `bstr_decode_partial_utf8`. -/
 theorem bstr_decode_partial_utf8.callee_bstr_parse_utf8_code_length (m : Achates.Mem) (b : Achates.U8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_parse_utf8_code_length fuel b) m (rmpv_misc.bstr.bstr_parse_utf8_code_length (Equiv.u8 b)) := by
   equiv_enum [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.common.mp_log2]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_decode_partial_utf8` and `rmpv_misc.bstr.bstr_decode_partial_utf8`. Shape: bstr pointer arguments, scalar result, bstr given back. -/
 theorem bstr_decode_partial_utf8 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) :

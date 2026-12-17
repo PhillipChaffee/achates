@@ -80,11 +80,14 @@ pub(crate) fn adjust(
     positions(script, c, passed)
 }
 
-/// Whether `c` stores what a callee returned and then calls a callee with
-/// a loop: `bstr_split_tok` stores `bstr0(tok)` in a local
-/// (`Mem.storeAgg bsep_1 t1 8`) before it calls `bstr_find`. The run
-/// stops at a store into memory a callee left, short of the call that
-/// fixes the fuel bound, unless it stores under the bound.
+/// Whether `c` stores what a callee returned, or stores anything after a
+/// callee with a loop, and then calls a callee with a loop:
+/// `bstr_split_tok` stores `bstr0(tok)` in a local
+/// (`Mem.storeAgg bsep_1 t1 8`) before it calls `bstr_find`, and
+/// `mp_split_proto` clears its local `r` (`Mem.undefine r_1 16`) between
+/// `mp_is_url` and `bstr_split_tok`. The run stops at a store into memory
+/// a callee left, short of the call that fixes the fuel bound, unless it
+/// stores under the bound.
 fn stores_before_loop(c: &Def, c_defs: &BTreeMap<String, Def>) -> bool {
     let loops = |n: &str| {
         lean::reach(c_defs, n, &[])
@@ -94,11 +97,14 @@ fn stores_before_loop(c: &Def, c_defs: &BTreeMap<String, Def>) -> bool {
     };
     let mut returned: Vec<&str> = Vec::new();
     let mut stored = false;
+    let mut after_loop = false;
     for l in c.body.lines().map(str::trim) {
         let called = calls::called(l, c, c_defs);
-        if stored && called.iter().any(|n| loops(n)) {
+        let loop_call = called.iter().any(|n| loops(n));
+        if stored && loop_call {
             return true;
         }
+        after_loop |= loop_call;
         if !called.is_empty()
             && let Some((var, _)) = l.strip_prefix("let ").and_then(|r| r.split_once(" : "))
         {
@@ -108,6 +114,10 @@ fn stores_before_loop(c: &Def, c_defs: &BTreeMap<String, Def>) -> bool {
             .strip_prefix("Mem.storeAgg ")
             .and_then(|args| args.split_whitespace().nth(1))
             .is_some_and(|v| returned.contains(&v));
+        stored |= after_loop
+            && ["Mem.store ", "Mem.storeAgg ", "Mem.undefine ", "Mem.zero "]
+                .iter()
+                .any(|s| l.starts_with(s));
     }
     false
 }
@@ -406,5 +416,12 @@ mod tests {
                 script
             );
         }
+        // Any store between two callees with a loop.
+        let between = "    let t4 : I32 ← M.B.bstr_find fuel t2 t3\n    \
+            Mem.undefine r_1 16\n    let t5 : I32 ← M.B.bstr_find fuel t2 t3\n";
+        assert_eq!(
+            adjust(script.to_owned(), &def(between), &slots, &callees()),
+            "other_facts\nev_run_store [UNFOLD] 0\nslot_run\n"
+        );
     }
 }

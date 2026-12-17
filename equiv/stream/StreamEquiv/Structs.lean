@@ -183,6 +183,14 @@ def Handle_stream_cancel (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : 
     (p : Achates.Ptr) (v : rmpv_stream.stream_h.Stream) : Prop :=
   ∃ c, Equiv.FieldIs m p 168 Achates.Ptr c ∧ Equiv.Host.Named names c v.cancel.ptr
 
+/-- The member `log` of the `struct stream` at `p` holds one pointer's
+bytes, whatever it points to: the world's contracts that take the member
+take any pointer, and the port's `v.log` is not related to it. The
+model refuses to read a pointer from the parts of different pointers. -/
+def Handle_stream_log (m : Achates.Mem)
+    (p : Achates.Ptr) (_v : rmpv_stream.stream_h.Stream) : Prop :=
+  ∃ c, Equiv.FieldIs m p 152 Achates.Ptr c
+
 /-- `struct priv` of `stream_bstr.c` at `p` in `m` and the Rust `stream_bstr.Priv` `v`: each member below,
 read where clang puts it (16 bytes, aligned to 8), holds the C value of
 the Rust field of the same name. It leaves out no member. -/

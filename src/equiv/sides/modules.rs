@@ -16,17 +16,19 @@
 //! against an `Option` (`Equiv/OrNull.lean`), where a callee leaves its
 //! views for a caller that pops its locals (`Equiv/SlotView.lean`), and a
 //! result that may be `(bstr){0}` there, or a callee given NULL for 16 bytes
-//! it may write (`Equiv/NullView.lean`), a loop that grows a talloc
-//! buffer by calls (`Equiv/TaLoop.lean`), and a frame that also names a
-//! `struct bstr` written through a pointer (`Equiv/Outs.lean`), and a C
-//! string argument moved by an offset, or NULL, against an `Option` of the
-//! offset (`Equiv/CStrMoved.lean`), and a struct a call opens on a backend
-//! (`Equiv/Open2.lean`, with the bit-field stores of `Equiv/Bits.lean`).
-//! Only the theorems of that shape, or
-//! whose callees' scripts use the first three, `Views`, `CStrViews`,
-//! `SlotLoop`, `Measure`, `SlotView`, `NullView`, `TaLoop` or `CStrMoved`,
-//! or whose own script is one of the loops, import them, and their text
-//! enters only those theorems' cache keys.
+//! it may write (`Equiv/NullView.lean`), a callee given a local of its
+//! caller that holds `(bstr){0}` (`Equiv/LocalSlot.lean`), a loop that
+//! grows a talloc buffer by calls (`Equiv/TaLoop.lean`), a frame that
+//! also names a `struct bstr` written through a pointer
+//! (`Equiv/Outs.lean`), a C string argument moved by an offset, or NULL,
+//! against an `Option` of the offset (`Equiv/CStrMoved.lean`), and a
+//! struct a call opens on a backend (`Equiv/Open2.lean`, with the
+//! bit-field stores of `Equiv/Bits.lean`). Only the theorems of that
+//! shape, or whose callees' scripts use the first three, `Views`,
+//! `CStrViews`, `SlotLoop`, `Measure`, `SlotView`, `NullView`,
+//! `LocalSlot`, `TaLoop` or `CStrMoved`, or whose own script is one of the
+//! loops, import them, and their text enters only those theorems' cache
+//! keys.
 
 use std::collections::BTreeSet;
 
@@ -65,10 +67,11 @@ const MOVED_MODULE: (&str, &str) = ("Equiv.CStrMoved", "Equiv/CStrMoved.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 11] = [
+pub(super) const SHAPE_MODULES: [&str; 12] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
+    blocks::LOCAL_MODULE.0,
     shape::cursor::MODULE.0,
     nullbstr::MODULE.0,
     views::MODULE.0,
@@ -143,6 +146,12 @@ impl Sides {
     /// or a callee's, in the theorem's sources, with the modules they
     /// build on.
     fn add_imported_modules(&self, imports: &mut BTreeSet<String>, sources: &mut String) {
+        // `LocalSlot` builds on `NullView`, whose text enters the key with
+        // its own.
+        if imports.contains(blocks::LOCAL_MODULE.0) {
+            imports.insert(blocks::NULL_MODULE.0.to_owned());
+            self.add_module(blocks::LOCAL_MODULE, imports, sources);
+        }
         // `NullView` builds on `SlotView` and `Measure`, whose text enters
         // the key with its own.
         if imports.contains(blocks::NULL_MODULE.0) {

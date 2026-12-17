@@ -323,24 +323,6 @@ theorem hcast_add_len_len {α β : Type} (s : Aeneas.Std.Slice α) (y : Aeneas.S
         UInt.ofNat 64 y.val.length)) := by
   rw [← Equiv.Loop.i32_toS_len]; exact hcast_add_len _ _
 
-/-- A write beside `n` bytes leaves them: in another block, or apart in
-the same one. -/
-theorem bytesAt_wr_beside (m : Mem) (b : Nat) (o : Int) (bs : Array MByte) (b' : Nat) (o' : Int)
-    (n : Nat) (h0' : 0 ≤ o') (hp : ApartAt (.obj b' o') n (.obj b o) bs.size) :
-    bytesAt (wr m b o bs) b' o' n = bytesAt m b' o' n := by
-  by_cases hb : b = b'
-  · subst hb
-    by_cases h0 : 0 ≤ o
-    · simp only [ApartAt] at hp
-      simp only [bytesAt, blockOf, wr_getElem?, h0, true_and, ite_true]
-      cases hm : m.blocks[b]? with
-      | none => simp
-      | some blk =>
-        simp only [Option.map_some, Option.getD_some]
-        exact Loop.extract_write_other _ _ _ _ _ (by omega)
-    · simp [wr, h0]
-  · exact bytesAt_wr_apart m b o bs b' o' n hb
-
 /-- A store of a whole `bstr` into 16 bytes, then a store of 16 bytes
 apart from them (`bstr_split_tok`'s `*out_left`, then `*out_right`): the
 first 16 bytes hold the `bstr`, whose slice is in a block neither store
@@ -604,14 +586,16 @@ macro_rules
 
 /-- `ev_run`, with a store into the memory a callee left made under the
 fuel bound (`store_under`), so that a callee with a loop after it fixes
-the bound. -/
+the bound; and a test on a `Bool` before such a callee split under it
+(`ev_split`). -/
 syntax "ev_run_store" "[" Lean.Parser.Tactic.simpLemma,* "]" term : tactic
 macro_rules
-  | `(tactic| ev_run_store [$xs,*] $n) => `(tactic| (
+  | `(tactic| ev_run_store [$xs,*] $n) => `(tactic| focus (
       ev_intro [$xs,*]
       try more_block_facts
-      repeat (ev_steps; first | ev_call $n | ((repeat call_facts); store_under) | fail "no step")
-      try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
+      repeat' (ev_steps; first | ev_call $n | ev_split | ((repeat call_facts); store_under) |
+        fail "no step")
+      all_goals try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
 
 open Lean Meta in
 /-- Whether a hypothesis says where the `bstr` value `x` starts, at a

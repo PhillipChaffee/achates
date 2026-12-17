@@ -331,6 +331,7 @@ elab "lit_call_step" : tactic => withMainContext do
     else if r.isAppOfArity ``Aeneas.Std.bind 4 then r := r.getArg! 2
   unless c.isAppOfArity ``StateT.run 5 do throwError "lit_call_step: no call"
   let some cf := (c.getArg! 3).getAppFn.constName? | throwError "lit_call_step: no call"
+  Equiv.Loop.fuelFree "lit_call_step" cf
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty ← instantiateMVars d.type

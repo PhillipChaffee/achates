@@ -108,16 +108,3 @@ macro_rules
       refine ⟨?_, ?_⟩
       · grown_live
       · alloc_struct))
-
-/-- Tier 2's first steps, where no argument is a slice: a function whose
-only argument is the parent has no length to rewrite, which
-`tier2_intro`'s `simp` takes as a failure. -/
-macro_rules
-  | `(tactic| tier2_intro [$xs,*]) => `(tactic| (
-      cstr_intro
-      try unfold Equiv.IsBstr at *
-      try casesm* _ ∧ _, ∃ _, _
-      add_len_bounds
-      try simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
-      refine ⟨0, fun _ _ => ?_⟩
-      simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))

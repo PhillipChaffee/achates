@@ -85,6 +85,29 @@ def ringBound : Int := 2 ^ 24
 least 0 and at most `ringBound`. -/
 def RingAsk (n : Int) : Prop := 0 ≤ n ∧ n ≤ ringBound
 
+theorem ringAsk_aux (b : BitVec 32) :
+    (0 ≤ b.toInt ∧ b.toInt ≤ 2 ^ 24) ↔ b.toNat ≤ 2 ^ 24 ∧ b.toNat ≤ 2 ^ 24 := by
+  rw [BitVec.toInt_eq_toNat_cond]
+  have := b.isLt
+  split <;> omega
+
+/-- The ask of a C `int` member, as `bv_close` reads it: the member's bits
+as a natural number of at most `ringBound`. A condition on the member
+names that number, and `omega` does not know that the bits of the port's
+`I32` (a `BitVec` of `IScalarTy.I32.numBits` bits) are below `2 ^ 32`, so
+the integer that `RingAsk` bounds tells it nothing it can use. The number
+is stated at both widths a goal writes it with, the literal 32 (as the
+rounding equations of `Equiv.Round` give it) and `IScalarTy.I32.numBits`
+(as the port's code does), since `omega` takes the two for two unknowns. -/
+@[bitvec_to_nat] theorem ringAsk_val (v : Aeneas.Std.I32) :
+    RingAsk (Aeneas.Std.IScalar.val v) ↔
+      @BitVec.toNat 32 (Aeneas.Std.IScalar.bv v) ≤ 2 ^ 24 ∧
+        @BitVec.toNat Aeneas.Std.IScalarTy.I32.numBits (Aeneas.Std.IScalar.bv v) ≤ 2 ^ 24 :=
+  ringAsk_aux v.bv
+
+/-- `ringBound` as a number, for `bv_close`. -/
+@[bitvec_to_nat] theorem ringBound_eq : ringBound = 2 ^ 24 := rfl
+
 /-- In `m`, the block `i` is the start of a ring one of the pointer
 members `ds` (a struct and a byte of it) points to. -/
 def RingBlock (m : Mem) (ds : List (Ptr × Int)) (i : Nat) : Prop :=

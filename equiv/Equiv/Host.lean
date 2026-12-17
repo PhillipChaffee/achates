@@ -230,22 +230,36 @@ def poll {H : Type} (f : Ptr → U64 → I32 → M I32)
         (SInt.ofInt 32 (-1)))
       m (g h (i32 fd) (i32 c))
 
-/-- `read (fd, buf, len)` against the world's: from a memory where `buf`
-holds the bytes of the port's buffer `s` and `len` is at least 0 and at
-most their number, the C callee returns what the world's returns (the C
-`ssize_t` as the `int` the C side keeps), writes no byte of the model's
-memory but the `len` bytes at `buf`, and leaves at `buf` the buffer the
-world gives back: the two read into the same buffer from the same world.
-Of the C callee alone it says only where it may write; which of the `len`
-bytes change, and to what, is the world's answer. A negative `len` is left
-out: as `size_t` it counts more bytes than any buffer holds. -/
+/-- What a call that reads into a buffer leaves, for the count `n` it
+returns, the `len` bytes at `buf` it was handed, the port's buffer `s` and
+the buffer `s'` the world gives back: the count is at most `len`, `s'` is
+as long as `s`, no byte of the model's memory changed but the first `n` at
+`buf` (none where `n` is negative), those hold the first `n` bytes of
+`s'`, and `s'` past them is `s`. Of the bytes at `buf` before the call it
+says nothing: where C has not defined them, as a new ring's past its
+`buf_end`, the port's may be any (reason 3 of `docs/equiv-report.md`). -/
+def ReadInto (m m' : Mem) (buf : Ptr) (len n : Int) (s s' : List Aeneas.Std.U8) : Prop :=
+  n ≤ len ∧ s'.length = s.length ∧ UnchangedIn m m' [(buf, n.toNat)] ∧
+    Region m' buf (s'.take n.toNat) ∧ s'.drop n.toNat = s.drop n.toNat
+
+/-- `read (fd, buf, len)` against the world's: from a memory where the
+`len` bytes at `buf` are writable and `len` is at least 0 and at most the
+length of the port's buffer `s`, the C callee returns what the world's
+returns (the C `ssize_t` as the `int` the C side keeps), and the two read
+the same bytes (`ReadInto`): the C callee writes the first bytes at `buf`
+up to the count, there the world's buffer's first bytes, and no other
+byte of the model's memory, and the world's buffer past them is `s`. A
+negative `len` is left out: as `size_t` it counts more bytes than any
+buffer holds. `docs/research/contract-check/read_prefix_check.c` checks
+the C side's part against glibc's `read`. -/
 def read {H : Type} (f : I32 → Ptr → U64 → M I64)
     (g : H → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
       Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
   ∀ (m : Mem) (h : H) (fd : I32) (buf : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32),
-    Region m buf s.val → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
-    Equal (fun r m' y => UnchangedIn m m' [(buf, (SInt.toInt len).toNat)] ∧
-        y.1 = i32 (SInt.toS 32 r) ∧ Region m' buf y.2.2.val)
+    Writable m buf (SInt.toInt len).toNat 1 → 0 ≤ SInt.toInt len →
+    SInt.toInt len ≤ (s.length : Int) →
+    Equal (fun r m' y => y.1 = i32 (SInt.toS 32 r) ∧
+        ReadInto m m' buf (SInt.toInt len) (SInt.toInt r) s.val y.2.2.val)
       (fun _ => f fd buf (SInt.toU 64 len)) m (g h (i32 fd) s (i32 len))
 
 /-- `write (fd, buf, len)` against the world's: from a memory where `buf`
@@ -307,15 +321,18 @@ def avioClose {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → 
     Equal (fun r m' y => Unchanged m m' ∧ y.1 = i32 r) (fun _ => f c) m (g h k)
 
 /-- `avio_read_partial (s, buf, size)` against the world's, for the
-context both name, as `read` is against the world's `read`. -/
+context both name, as `read` is against the world's `read`.
+`docs/research/contract-check/read_prefix_check.c` checks the C side's
+part against FFmpeg's `avio_read_partial`. -/
 def avioReadPartial {H : Type} (names : Ptr → Aeneas.Std.U64 → Prop) (f : Ptr → Ptr → I32 → M I32)
     (g : H → rmpv_stream.avio.AvioContext → Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.I32 →
       Aeneas.Std.Result (Aeneas.Std.I32 × H × Aeneas.Std.Slice Aeneas.Std.U8)) : Prop :=
   ∀ (m : Mem) (h : H) (c : Ptr) (k : rmpv_stream.avio.AvioContext) (buf : Ptr)
     (s : Aeneas.Std.Slice Aeneas.Std.U8) (len : I32), names c k.id →
-    Region m buf s.val → 0 ≤ SInt.toInt len → SInt.toInt len ≤ (s.length : Int) →
-    Equal (fun r m' y => UnchangedIn m m' [(buf, (SInt.toInt len).toNat)] ∧ y.1 = i32 r ∧
-        Region m' buf y.2.2.val)
+    Writable m buf (SInt.toInt len).toNat 1 → 0 ≤ SInt.toInt len →
+    SInt.toInt len ≤ (s.length : Int) →
+    Equal (fun r m' y => y.1 = i32 r ∧
+        ReadInto m m' buf (SInt.toInt len) (SInt.toInt r) s.val y.2.2.val)
       (fun _ => f c buf len) m (g h k s (i32 len))
 
 /-! ## A client's callbacks
@@ -804,10 +821,24 @@ def hypOf? (ty : Expr) : MetaM (Option Expr) := do
 end Equiv.Host
 
 /-- The variadic arguments of a call, each the port's (`ArgIs`): equal
-integers. -/
+integers, one goal for each argument. The port's list may be an array's
+(`Array.make`, `to_slice`), as where the port builds it for `MP_DBG`. The
+arithmetic, the last resort, runs under the struct tier's budget for it,
+150,000 heartbeats (`hb_guard`): it reads every fact of the context. -/
 macro "args_are" : tactic => `(tactic| (
-  simp only [Equiv.Host.ArgsAre, Equiv.Host.ArgIs, true_and, and_true]
-  all_goals first | rfl | (simp only [Achates.SInt.toInt, Equiv.i32]; done) | bv_close))
+  simp only [Equiv.Host.ArgsAre, Equiv.Host.ArgIs, Aeneas.Std.Array.val_to_slice,
+    Aeneas.Std.Array.make_val, true_and, and_true]
+  all_goals repeat' apply And.intro
+  all_goals first | rfl | (simp only [Achates.SInt.toInt, Equiv.i32]; done) |
+    hb_guard 150000 bv_close))
+
+/-- The arguments as the port builds them for `MP_DBG`, an array's. -/
+example (m : Achates.Mem) (x : BitVec 32) :
+    Equiv.Host.ArgsAre m [.sint "int" { bv := x }, .sint "int" { bv := 0#32 }]
+      (↑(Aeneas.Std.Array.make (2#usize)
+        [rmpv_stream.rmpv_misc.cprintf.CArg.Int (x#iscalar),
+          rmpv_stream.rmpv_misc.cprintf.CArg.Int (0#32#iscalar)] (by simp)).to_slice) := by
+  args_are
 
 namespace Equiv.Host
 open Achates

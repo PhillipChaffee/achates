@@ -318,6 +318,6 @@ macro "tier2_intro" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tact
       try unfold Equiv.IsBstr at *
       try casesm* _ ∧ _, ∃ _, _
       add_len_bounds
-      simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
+      try simp only [Aeneas.Std.Slice.length, Nat.reducePow] at *
       refine ⟨0, fun _ _ => ?_⟩
       simp only [StateT.run_bind, Equiv.except_bind_ok, Achates.Mem.storeAgg, $xs,*]))

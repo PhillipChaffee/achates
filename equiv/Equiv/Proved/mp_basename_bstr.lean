@@ -22,6 +22,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrrchr`, for the proof of `mp_basename_bstr`. -/
 theorem mp_basename_bstr.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrrchr fuel str c) m (rmpv_misc.bstr.bstrrchr s_str (Equiv.i32 c)) := by
@@ -32,11 +33,13 @@ theorem mp_basename_bstr.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (
   calls_run
   contract_fuel
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `mp_basename_bstr`. -/
 theorem mp_basename_bstr.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Path_utils_c.mp_basename_bstr` and `rmpv_misc.path_utils.mp_basename_bstr`. Shape: bstr arguments, bstr view result.
 Assumed, each a hypothesis `contract_..`:

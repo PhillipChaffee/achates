@@ -23,8 +23,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 247423,
-        "seconds": 28.2,
+        "heartbeats": 247424,
+        "seconds": 25.8,
         "result": "proved"
       }
     ],
@@ -54,8 +54,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 535792,
-        "seconds": 47.0,
+        "heartbeats": 535952,
+        "seconds": 36.8,
         "result": "proved"
       }
     ],
@@ -82,8 +82,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 37989,
-        "seconds": 6.8,
+        "heartbeats": 38018,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
@@ -112,8 +112,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 74001,
-        "seconds": 8.9,
+        "heartbeats": 74046,
+        "seconds": 7.0,
         "result": "proved"
       }
     ],
@@ -141,8 +141,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 130769,
-        "seconds": 16.4,
+        "heartbeats": 130859,
+        "seconds": 13.1,
         "result": "proved"
       }
     ],
@@ -170,8 +170,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 130910,
-        "seconds": 14.5,
+        "heartbeats": 131000,
+        "seconds": 12.9,
         "result": "proved"
       }
     ],
@@ -201,8 +201,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 547866,
-        "seconds": 62.4,
+        "heartbeats": 547944,
+        "seconds": 47.5,
         "result": "proved"
       }
     ],
@@ -229,8 +229,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 358372,
-        "seconds": 38.5,
+        "heartbeats": 358398,
+        "seconds": 27.9,
         "result": "proved"
       }
     ],
@@ -257,8 +257,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 959177,
-        "seconds": 120.5,
+        "heartbeats": 959252,
+        "seconds": 72.5,
         "result": "proved"
       }
     ],
@@ -290,7 +290,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 183234,
-        "seconds": 13.8,
+        "seconds": 12.1,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -328,8 +328,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1326181,
-        "seconds": 124.4,
+        "heartbeats": 1326368,
+        "seconds": 118.6,
         "result": "proved"
       }
     ],
@@ -356,8 +356,8 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316739,
-        "seconds": 35.5,
+        "heartbeats": 316738,
+        "seconds": 30.0,
         "result": "proved"
       }
     ],
@@ -388,8 +388,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 706893,
-        "seconds": 81.6,
+        "heartbeats": 707123,
+        "seconds": 56.3,
         "result": "unsolved goals"
       }
     ],
@@ -436,8 +436,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1616100,
-        "seconds": 159.6,
+        "heartbeats": 1616074,
+        "seconds": 115.0,
         "result": "proved"
       }
     ],
@@ -467,8 +467,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 724251,
-        "seconds": 101.9,
+        "heartbeats": 724351,
+        "seconds": 84.5,
         "result": "proved"
       }
     ],
@@ -499,8 +499,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 279625,
-        "seconds": 30.7,
+        "heartbeats": 279641,
+        "seconds": 26.2,
         "result": "proved"
       }
     ],
@@ -531,8 +531,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 169990,
-        "seconds": 20.2,
+        "heartbeats": 169995,
+        "seconds": 14.9,
         "result": "proved"
       }
     ],
@@ -597,7 +597,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 67889,
-        "seconds": 11.0,
+        "seconds": 8.8,
         "result": "proved"
       }
     ],
@@ -624,8 +624,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2122025,
-        "seconds": 181.7,
+        "heartbeats": 2122102,
+        "seconds": 135.0,
         "result": "proved"
       }
     ],
@@ -654,8 +654,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2178379,
-        "seconds": 184.8,
+        "heartbeats": 2178457,
+        "seconds": 137.7,
         "result": "proved"
       }
     ],
@@ -701,7 +701,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 12131,
-        "seconds": 4.2,
+        "seconds": 3.2,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -736,8 +736,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 110260,
-        "seconds": 11.2,
+        "heartbeats": 110261,
+        "seconds": 10.0,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -796,8 +796,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1894137,
-        "seconds": 300.4,
+        "heartbeats": 1894224,
+        "seconds": 109.5,
         "result": "proved"
       }
     ],
@@ -869,8 +869,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1179942,
-        "seconds": 133.2,
+        "heartbeats": 1179674,
+        "seconds": 89.7,
         "result": "proved"
       }
     ],
@@ -900,8 +900,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1088030,
-        "seconds": 124.2,
+        "heartbeats": 1087542,
+        "seconds": 75.2,
         "result": "proved"
       }
     ],
@@ -927,7 +927,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38201,
-        "seconds": 8.3,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
@@ -962,8 +962,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 95101,
-        "seconds": 8.0,
+        "heartbeats": 95102,
+        "seconds": 7.5,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -1030,8 +1030,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 6470,
-        "seconds": 3.8,
+        "heartbeats": 6471,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -1058,8 +1058,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196696,
-        "seconds": 22.3,
+        "heartbeats": 196701,
+        "seconds": 20.2,
         "result": "proved"
       }
     ],
@@ -1089,8 +1089,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52988,
-        "seconds": 9.2,
+        "heartbeats": 52989,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -1120,8 +1120,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82155,
-        "seconds": 12.0,
+        "heartbeats": 82150,
+        "seconds": 9.4,
         "result": "proved"
       }
     ],
@@ -1151,8 +1151,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 30545,
-        "seconds": 6.6,
+        "heartbeats": 30546,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -1182,8 +1182,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 565773,
-        "seconds": 47.8,
+        "heartbeats": 565847,
+        "seconds": 37.0,
         "result": "proved"
       }
     ],
@@ -1213,8 +1213,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324092,
-        "seconds": 33.3,
+        "heartbeats": 324095,
+        "seconds": 28.5,
         "result": "proved"
       }
     ],
@@ -1246,8 +1246,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 6061,
-        "seconds": 3.5,
+        "heartbeats": 6062,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
@@ -1273,7 +1273,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 22497,
-        "seconds": 6.5,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -1299,7 +1299,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 54294,
-        "seconds": 9.3,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -1325,7 +1325,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17201,
-        "seconds": 5.9,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -1373,8 +1373,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 150112,
-        "seconds": 33.6,
+        "heartbeats": 150113,
+        "seconds": 29.5,
         "result": "proved"
       }
     ],
@@ -1404,8 +1404,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1384328,
-        "seconds": 154.4,
+        "heartbeats": 1384405,
+        "seconds": 121.4,
         "result": "proved"
       }
     ],
@@ -1435,8 +1435,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 375270,
-        "seconds": 64.4,
+        "heartbeats": 375288,
+        "seconds": 45.6,
         "result": "proved"
       }
     ],
@@ -1507,8 +1507,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 55262,
-        "seconds": 8.0,
+        "heartbeats": 55263,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -1536,7 +1536,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189116,
-        "seconds": 38.3,
+        "seconds": 32.1,
         "result": "proved"
       }
     ],
@@ -1564,7 +1564,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 11.6,
+        "seconds": 9.2,
         "result": "proved"
       }
     ],
@@ -1590,7 +1590,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 368,
-        "seconds": 3.4,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -1616,7 +1616,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 732,
-        "seconds": 3.3,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -1643,8 +1643,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130884,
-        "seconds": 16.6,
+        "heartbeats": 130886,
+        "seconds": 13.2,
         "result": "proved"
       }
     ],
@@ -1695,8 +1695,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 354005,
-        "seconds": 40.2,
+        "heartbeats": 354111,
+        "seconds": 29.3,
         "result": "proved"
       }
     ],
@@ -2223,8 +2223,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 15923,
-        "seconds": 4.7,
+        "heartbeats": 15932,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
@@ -2251,8 +2251,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 178267,
-        "seconds": 19.4,
+        "heartbeats": 178271,
+        "seconds": 15.0,
         "result": "proved"
       }
     ],
@@ -2279,8 +2279,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 178268,
-        "seconds": 21.4,
+        "heartbeats": 178271,
+        "seconds": 14.8,
         "result": "proved"
       }
     ],
@@ -2405,8 +2405,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1547660,
-        "seconds": 97.7,
+        "heartbeats": 1547580,
+        "seconds": 82.3,
         "result": "script step failed: `simp` made no progress"
       }
     ],
@@ -2440,8 +2440,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2215375,
-        "seconds": 196.7,
+        "heartbeats": 2215345,
+        "seconds": 160.6,
         "result": "proved"
       }
     ],
@@ -2551,7 +2551,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38195,
-        "seconds": 9.0,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -2577,7 +2577,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 28069,
-        "seconds": 8.3,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -2603,7 +2603,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17365,
-        "seconds": 5.4,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -2629,7 +2629,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16907,
-        "seconds": 5.0,
+        "seconds": 4.1,
         "result": "proved"
       }
     ],
@@ -2674,17 +2674,17 @@
     ],
     "proved": null,
     "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  lang : Achates.Agg\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝¹ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»\n  left✝² : lang.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)\n",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  lang : Achates.Agg\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  left✝² : lang.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)\n  right✝ : Region m w✝ ↑s_lang\n",
     "tries": [
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 76899,
-        "seconds": 6.4,
+        "heartbeats": 75945,
+        "seconds": 6.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_match_lang",
@@ -2766,8 +2766,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1682930,
-        "seconds": 139.8,
+        "heartbeats": 1683035,
+        "seconds": 117.2,
         "result": "proved"
       }
     ],
@@ -2986,8 +2986,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1189338,
-        "seconds": 89.7,
+        "heartbeats": 1189359,
+        "seconds": 86.3,
         "result": "proved"
       }
     ],
@@ -3017,8 +3017,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1182399,
-        "seconds": 87.1,
+        "heartbeats": 1182428,
+        "seconds": 89.9,
         "result": "proved"
       }
     ],
@@ -3049,7 +3049,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63048,
-        "seconds": 9.3,
+        "seconds": 8.2,
         "result": "proved"
       }
     ],
@@ -3078,8 +3078,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 61677,
-        "seconds": 9.2,
+        "heartbeats": 61676,
+        "seconds": 8.7,
         "result": "proved"
       }
     ],
@@ -3109,8 +3109,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154723,
-        "seconds": 120.1,
+        "heartbeats": 1154733,
+        "seconds": 75.6,
         "result": "proved"
       }
     ],
@@ -3140,8 +3140,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854172,
-        "seconds": 82.0,
+        "heartbeats": 854183,
+        "seconds": 64.2,
         "result": "proved"
       }
     ],
@@ -3175,7 +3175,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14567,
-        "seconds": 4.7,
+        "seconds": 3.6,
         "result": "proved"
       }
     ],
@@ -3204,8 +3204,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 494490,
-        "seconds": 53.7,
+        "heartbeats": 494553,
+        "seconds": 43.6,
         "result": "proved"
       }
     ],
@@ -3234,8 +3234,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 685906,
-        "seconds": 84.7,
+        "heartbeats": 686031,
+        "seconds": 56.6,
         "result": "proved"
       }
     ],
@@ -3266,8 +3266,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 731362,
-        "seconds": 81.1,
+        "heartbeats": 738341,
+        "seconds": 59.9,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -3295,8 +3295,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 96760,
-        "seconds": 24.6,
+        "heartbeats": 96783,
+        "seconds": 20.1,
         "result": "proved"
       }
     ],
@@ -3329,8 +3329,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1417493,
-        "seconds": 164.2,
+        "heartbeats": 1417752,
+        "seconds": 114.9,
         "result": "proved"
       }
     ],
@@ -3354,16 +3354,16 @@
       "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  h_path_short : (↑s_path).length < 2147483648\n  inst✝ : Misc.Ext.memrchr\n  contract_memrchr : Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 path 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_path).length)\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 295492,
-        "seconds": 24.3,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1521339,
+        "seconds": 149.2,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3393,8 +3393,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1183168,
-        "seconds": 126.5,
+        "heartbeats": 1183552,
+        "seconds": 126.6,
         "result": "proved"
       }
     ],
@@ -3422,8 +3422,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 86059,
-        "seconds": 23.2,
+        "heartbeats": 86108,
+        "seconds": 18.6,
         "result": "proved"
       }
     ],
@@ -3537,12 +3537,12 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 2039,
+        "heartbeats": 2040,
         "seconds": 2.4,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_path_isdir",
@@ -3568,11 +3568,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 2837,
-        "seconds": 2.8,
+        "seconds": 2.5,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_is_url",
@@ -3598,8 +3598,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1831906,
-        "seconds": 234.2,
+        "heartbeats": 1832099,
+        "seconds": 162.8,
         "result": "proved"
       }
     ],
@@ -3625,16 +3625,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "memory: static tables against Aeneas constants",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  out_url : Achates.Ptr\n  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_out_url : BstrIn m out_url s_out_url\n  h_out_url_path : OtherView out_url path\n  h_path_short : (↑s_path).length < 2147483648\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 559434,
-        "seconds": 51.0,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 4014678,
+        "seconds": 335.1,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3667,11 +3667,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 5571,
-        "seconds": 2.8,
+        "seconds": 2.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find0",
@@ -3697,8 +3697,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 564897,
-        "seconds": 65.2,
+        "heartbeats": 564975,
+        "seconds": 43.5,
         "result": "proved"
       }
     ],
@@ -3724,7 +3724,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 40127,
-        "seconds": 7.6,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
@@ -3751,8 +3751,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 10277,
-        "seconds": 3.9,
+        "heartbeats": 10279,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -4331,14 +4331,14 @@
     "linked": [],
     "proved": null,
     "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "`simp` made no progress\n",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case zero\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  q_buf : Achates.Ptr\n  v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  codepoint : Achates.U32\n  h_buf_fits : TaFits m q_buf (↑v_buf).length\n  h_buf_short : (↑v_buf).length < 2 * 1048576\n  inst✝ : Misc.Ext.av_log2\n",
     "tries": [
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 112,
-        "seconds": 2.1,
-        "result": "script step failed: `simp` made no progress"
+        "heartbeats": 416913,
+        "seconds": 24.1,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": true
@@ -4377,8 +4377,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 2075798,
-        "seconds": 97.6,
+        "heartbeats": 2075665,
+        "seconds": 89.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -4440,8 +4440,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 3971836,
-        "seconds": 147.4,
+        "heartbeats": 3971822,
+        "seconds": 147.8,
         "result": "script step failed: `simp` made no progress"
       }
     ],
@@ -4467,7 +4467,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 19424,
-        "seconds": 5.0,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
@@ -4492,8 +4492,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 615630,
-        "seconds": 53.7,
+        "heartbeats": 615631,
+        "seconds": 43.0,
         "result": "proved"
       }
     ],

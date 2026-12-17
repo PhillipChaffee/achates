@@ -22,16 +22,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isdigit`, for the proof of `mp_natural_sort_cmp`. -/
 theorem mp_natural_sort_cmp.callee_mp_isdigit (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Misc.Misc.Ctype_h.mp_isdigit fuel c) m (rmpv_misc.ctype.mp_isdigit (Equiv.charU8 c)) := by
   equiv_enum [Misc.Misc.Ctype_h.mp_isdigit, rmpv_misc.ctype.mp_isdigit]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_tolower`, for the proof of `mp_natural_sort_cmp`. -/
 theorem mp_natural_sort_cmp.callee_mp_tolower (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.charU8 r)) (fun fuel => Misc.Misc.Ctype_h.mp_tolower fuel c) m (rmpv_misc.ctype.mp_tolower (Equiv.charU8 c)) := by
   equiv_enum [Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Ctype_h.mp_tolower, rmpv_misc.ctype.mp_isupper, rmpv_misc.ctype.mp_tolower]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Natural_sort_c.mp_natural_sort_cmp` and `rmpv_misc.natural_sort.mp_natural_sort_cmp`. Shape: C string arguments, scalar result. -/
 theorem mp_natural_sort_cmp (m : Achates.Mem) (name1 : Achates.Ptr) (s_name1 : Aeneas.Std.Slice Aeneas.Std.U8) (h_name1 : Equiv.IsCStr m name1 s_name1) (name2 : Achates.Ptr) (s_name2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_name2 : Equiv.IsCStr m name2 s_name2) :

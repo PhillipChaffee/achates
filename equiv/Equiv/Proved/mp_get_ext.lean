@@ -28,6 +28,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrrchr`, for the proof of `mp_get_ext`. -/
 theorem mp_get_ext.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrrchr fuel str c) m (rmpv_misc.bstr.bstrrchr s_str (Equiv.i32 c)) := by
@@ -38,11 +39,13 @@ theorem mp_get_ext.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str 
   calls_run
   contract_fuel
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_splice`, for the proof of `mp_get_ext`. -/
 theorem mp_get_ext.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_basename_bstr`, for the proof of `mp_get_ext`. -/
 theorem mp_get_ext.callee_mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [path] r ∧ Equiv.Tail path s_path r y) (fun fuel => Misc.Misc.Path_utils_c.mp_basename_bstr fuel path) m (rmpv_misc.path_utils.mp_basename_bstr s_path) := by
@@ -55,6 +58,7 @@ theorem mp_get_ext.callee_mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg
   calls_run
   contract_fuel
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrspn`, for the proof of `mp_get_ext`. -/
 theorem mp_get_ext.callee_bstrspn (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (accept : Achates.Ptr) (s_accept : Aeneas.Std.Slice Aeneas.Std.U8) (h_accept : Equiv.IsCStr m accept s_accept) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrspn fuel str accept) m (rmpv_misc.bstr.bstrspn s_str s_accept) := by
@@ -69,6 +73,7 @@ theorem mp_get_ext.callee_bstrspn (m : Achates.Mem) (str : Achates.Agg) (s_str :
     (eq := rmpv_misc.bstr.bstrspn_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstrspn, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr]
   loop_run
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `split_ext`, for the proof of `mp_get_ext`. -/
 theorem mp_get_ext.callee_split_ext (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (s_root : Aeneas.Std.Slice Aeneas.Std.U8) (h_path_short : s_path.length < 2 ^ 31) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstrOrNull m' r y.1 ∧ Equiv.SameBlockOrNull [path] r) (fun fuel => Misc.Misc.Path_utils_c.split_ext fuel path Achates.Ptr.null) m (rmpv_misc.path_utils.split_ext s_path s_root) := by
@@ -86,6 +91,7 @@ theorem mp_get_ext.callee_split_ext (m : Achates.Mem) (h_statics : Equiv.Statics
   all_goals first | slot_leaf | loop_leaf
   contract_fuel
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Path_utils_c.mp_get_ext` and `rmpv_misc.path_utils.mp_get_ext`. Shape: bstr arguments, bstr view or `(bstr){0}` result.
 Assumed, each a hypothesis `contract_..`:

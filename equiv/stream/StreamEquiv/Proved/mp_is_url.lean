@@ -31,6 +31,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_find0`, for the proof of `mp_is_url`. -/
 theorem mp_is_url.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_h.bstr_find0 fuel haystack needle) m (rmpv_stream.rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
@@ -38,6 +39,7 @@ theorem mp_is_url.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (
     show @rmpv_stream.rmpv_misc.bstr.bstr_find0 = @rmpv_misc.bstr.bstr_find0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr_find0 <;> assumption
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalpha`, for the proof of `mp_is_url`. -/
 theorem mp_is_url.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalpha fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalpha (Equiv.charU8 c)) := by
@@ -45,6 +47,7 @@ theorem mp_is_url.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.E
     show @rmpv_stream.rmpv_misc.ctype.mp_isalpha = @rmpv_misc.ctype.mp_isalpha by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalpha <;> assumption
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_isalnum`, for the proof of `mp_is_url`. -/
 theorem mp_is_url.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalnum fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalnum (Equiv.charU8 c)) := by
@@ -52,6 +55,7 @@ theorem mp_is_url.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.E
     show @rmpv_stream.rmpv_misc.ctype.mp_isalnum = @rmpv_misc.ctype.mp_isalnum by with_unfolding_all rfl]
   apply Equiv.Gen.mp_isalnum <;> assumption
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Misc.Path_utils_c.mp_is_url` and `rmpv_stream.rmpv_misc.path_utils.mp_is_url`. Shape: bstr arguments, scalar result. -/
 theorem mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) :

@@ -132,4 +132,50 @@ elab "rec_guard " t:tactic : tactic => do
       throwError "rec_guard: maximum recursion depth reached"
     else throw ex
 
+/-- `t` under a heartbeat budget of its own, `n` heartbeats as
+`maxHeartbeats` counts them (each a thousand of Lean's internal count),
+from where it starts, failing as a tactic fails where `t` runs out of
+them. Without it, running out ends the whole proof, which `first` and
+`try` do not catch. Where the declaration has less than that left of its
+own budget, `t` runs under what is left, as it would without the guard. -/
+elab "hb_guard " n:num t:tactic : tactic => do
+  let own := n.getNat * 1000
+  if own == 0 then throwError "hb_guard: a budget of 0"
+  let ctx ← readThe Core.Context
+  let used := (← IO.getNumHeartbeats) - ctx.initHeartbeats
+  if ctx.maxHeartbeats != 0 && ctx.maxHeartbeats ≤ used + own then
+    evalTactic t
+  else
+    let s ← saveState
+    tryCatchRuntimeEx
+      (withTheReader Core.Context (fun c => { c with maxHeartbeats := own })
+        (withCurrHeartbeats (evalTactic t)))
+      fun ex => do
+        if ex.isMaxHeartbeat then
+          s.restore
+          throwError "hb_guard: out of its {n.getNat} heartbeats"
+        else throw ex
+
+/-! `hb_guard` on small goals. -/
+
+/-- A loop that never ends runs out of the guard's budget, and `first`
+goes on to its next case. -/
+example : True := by
+  first
+    | hb_guard 50 (repeat (have : 1 + 1 = 2 := rfl; clear this; fail_if_success done; skip))
+    | trivial
+
+/-- Within its budget the guarded tactic runs as it would alone. -/
+example (x y : Nat) (h : x < y) : x + 1 ≤ y := by
+  hb_guard 100 omega
+
+/- A guard with less left than its own budget does not extend what is
+left: the inner loop stops at the outer guard's 50 heartbeats, not at
+its own 1000. -/
+/-- error: hb_guard: out of its 50 heartbeats -/
+#guard_msgs in
+example : True := by
+  hb_guard 50 (hb_guard 1000
+    (repeat (have : 1 + 1 = 2 := rfl; clear this; fail_if_success done; skip)))
+
 end Equiv

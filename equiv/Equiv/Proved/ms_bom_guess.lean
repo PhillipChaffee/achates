@@ -23,21 +23,25 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_startswith0`, for the proof of `ms_bom_guess`. -/
 theorem ms_bom_guess.callee_bstr_startswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Ptr) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsCStr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_startswith0 fuel str v_prefix) m (rmpv_misc.bstr.bstr_startswith0 s_str s_v_prefix) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Bstr_h.bstr_startswith0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_startswith, rmpv_misc.bstr.bstr_startswith0, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `g_Misc_Charset_conv_c_utf_bom`, for the proof of `ms_bom_guess`. -/
 theorem ms_bom_guess.callee_g_Misc_Charset_conv_c_utf_bom (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.StrTable m Misc.Statics.g_Misc_Charset_conv_c_utf_bom 3 rmpv_misc.charset_conv.utf_bom := by
   static_global h_statics
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `g_Misc_Charset_conv_c_utf_enc`, for the proof of `ms_bom_guess`. -/
 theorem ms_bom_guess.callee_g_Misc_Charset_conv_c_utf_enc (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.StrTable m Misc.Statics.g_Misc_Charset_conv_c_utf_enc 3 rmpv_misc.charset_conv.utf_enc := by
   static_global h_statics
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Charset_conv_c.ms_bom_guess` and `rmpv_misc.charset_conv.ms_bom_guess`. Shape: bstr arguments, optional C string result. -/
 theorem ms_bom_guess (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) :

@@ -719,4 +719,22 @@ theorem bytesAt_wr_apart (m : Mem) (b : Nat) (o : Int) (bs : Array MByte) (b' : 
     (n : Nat) (h : b ≠ b') : bytesAt (wr m b o bs) b' o' n = bytesAt m b' o' n := by
   simp only [bytesAt, blockOf, wr_getElem?, h, and_false, ite_false]
 
+/-- A write beside `n` bytes leaves them: in another block, or apart in
+the same one. -/
+theorem bytesAt_wr_beside (m : Mem) (b : Nat) (o : Int) (bs : Array MByte) (b' : Nat) (o' : Int)
+    (n : Nat) (h0' : 0 ≤ o') (hp : ApartAt (.obj b' o') n (.obj b o) bs.size) :
+    bytesAt (wr m b o bs) b' o' n = bytesAt m b' o' n := by
+  by_cases hb : b = b'
+  · subst hb
+    by_cases h0 : 0 ≤ o
+    · simp only [ApartAt] at hp
+      simp only [bytesAt, blockOf, wr_getElem?, h0, true_and, ite_true]
+      cases hm : m.blocks[b]? with
+      | none => simp
+      | some blk =>
+        simp only [Option.map_some, Option.getD_some]
+        exact Loop.extract_write_other _ _ _ _ _ (by omega)
+    · simp [wr, h0]
+  · exact bytesAt_wr_apart m b o bs b' o' n hb
+
 end Equiv
