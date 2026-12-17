@@ -366,11 +366,13 @@ pub(crate) const HOST: &[HostCall] = &[
             def: "Equiv.Host.read",
             method: "read",
             args: "",
-            words: "for a `len` from 0 to the length of the port's buffer, returns what the \
-                    world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes \
-                    no byte of the model's memory but the `len` bytes of the buffer, and leaves \
-                    there the buffer the world gives back (the two read into the same buffer from \
-                    the same world)",
+            words: "for a `len` from 0 to the length of the port's buffer, with the `len` bytes \
+                    at the pointer writable, returns what the world's `read` returns (the C \
+                    `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of \
+                    the model's memory but that many bytes at the pointer, and leaves there the \
+                    first that many of the buffer the world gives back, which past them is the \
+                    port's buffer as handed (the two read the same bytes from the same world; \
+                    of the bytes at the pointer before the call it says nothing)",
         }],
         named: false,
     },
@@ -457,10 +459,12 @@ pub(crate) const HOST: &[HostCall] = &[
             def: "Equiv.Host.avioReadPartial",
             method: "avio_read_partial",
             args: "",
-            words: "for a `size` from 0 to the length of the port's buffer, returns what the \
-                    world's `avio_read_partial` returns for the context the pointer and the port's \
-                    handle name (`names`), writes no byte of the model's memory but the `size` \
-                    bytes of the buffer, and leaves there the buffer the world gives back",
+            words: "for a `size` from 0 to the length of the port's buffer, with the `size` \
+                    bytes at the pointer writable, returns what the world's `avio_read_partial` \
+                    returns for the context the pointer and the port's handle name (`names`), at \
+                    most `size`; writes no byte of the model's memory but that many bytes at the \
+                    pointer, and leaves there the first that many of the buffer the world gives \
+                    back, which past them is the port's buffer as handed",
         }],
         named: true,
     },

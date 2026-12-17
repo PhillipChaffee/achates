@@ -12,15 +12,23 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
   (`TallocParent`) pushes a block (`run_ta_alloc_size`). Under any other
   parent it is undefined (`run_ta_alloc_size_ub`), which agrees with
   anything. An allocation of 64 MiB or more, which the C model refuses
-  (`unsupported`), is left as a goal: the arithmetic must refute it.
+  (`unsupported`), is refuted by the arithmetic on the facts near it
+  (`clear_far`, `bv_close` with the size's `UInt.toNat` unfolded), or
+  left as a goal. The check for a failed allocation that follows is
+  refuted by `simp` on its condition alone (`obj_bne_null`).
 * `ta_dbg_step`: `ta_dbg_set_loc` of the block just pushed returns it
   (`run_ta_dbg_set_loc`).
 * `ta_free_step`: `ta_free` of a ring (`RingAt`, carried to the memory of
   the call by `ring_frame`) kills that block alone and runs no destructor
   (`run_ta_free_ring`, from `TaLeaf`).
+* `map_call`: before a call of the outside world (`MP_DBG`'s `mp_msg`) in
+  a function whose caller drops its result, the drop's map moves inside
+  the C side's binds and the port's binds are reassociated, so that
+  `host_call` finds the call at the head of both sides.
 
-These theorems also refute a split's branch on the facts near its
-condition alone (`split_refute`, `clear_far`).
+These theorems also refute a split's branch by `simp` on its condition
+alone (`revert_last`), or on the facts near it (`split_refute`,
+`clear_lets`, `clear_far`): `simp_all` on those can fail on another fact.
 -/
 
 namespace Equiv
@@ -167,12 +175,39 @@ theorem run_ta_free_ring {m : Mem} {b : Nat} {s : List Aeneas.Std.U8} {n k : Nat
     exact hl
   exact run_ta_free_leaf h.2.2.2.2 hb hl
 
+/-- The pointer `ta_alloc_size` returns, an object, is not NULL: the
+branch of `stream_resize_buffer`'s check for a failed allocation is
+refuted by `simp_all`. -/
+@[simp] theorem obj_bne_null (b : Nat) (o : Int) : (Ptr.obj b o != Ptr.null) = true := rfl
+
+/-- A map of what a computation returns (`f <$> x`, as a caller drops
+the result of a call it makes: `stream_drop_buffers` drops
+`stream_resize_buffer`'s) moves inside the computation's first bind. -/
+theorem except_map_bind {α β γ : Type} (f : β → γ) (x : Except Err α)
+    (K : α → Except Err β) : f <$> (x >>= K) = x >>= fun a => f <$> K a := by
+  cases x <;> rfl
+
 end Equiv
 
 /-! ## The steps -/
 
+
 namespace Equiv.RingSteps
 open Lean Elab Tactic Meta
+
+/-- The number of fields of `n` where it is a record Aeneas writes as an
+inductive type of one constructor, with a function for each field
+(`T.f x`), as it writes the port's recursive structs (`stream_h.Stream`):
+Lean does not take such a type for a structure. -/
+def recordFields? (env : Environment) (n : Name) : Option Nat :=
+  match env.find? n with
+  | some (.inductInfo i) =>
+    match i.ctors, i.numIndices with
+    | [c], 0 => match env.find? c with
+      | some (.ctorInfo ci) => some ci.numFields
+      | _ => none
+    | _, _ => none
+  | _ => none
 
 /-- Whether `t` is a record of more than four fields (the port's `Stream`),
 or a memory: a local of such a type is in nearly every fact, so sharing it
@@ -182,20 +217,27 @@ def isWide (t : Expr) : MetaM Bool := do
   if t.isConstOf ``Achates.Mem then return true
   let some n := t.getAppFn.constName? | return false
   let env ← getEnv
-  unless isStructure env n do return false
-  return (getStructureFields env n).size > 4
+  if isStructure env n then return (getStructureFields env n).size > 4
+  return (recordFields? env n).any (· > 4)
 
 /-- The local `e` reads a field of, a field of one of its fields, and so
-on (`x` of `x`, `x.f`, `x.f.g`), as projections or a projection
-function's applications: none where `e` is no such path. -/
+on (`x` of `x`, `x.f`, `x.f.g`), as projections, a projection function's
+applications, or a field function of a record Aeneas writes as an
+inductive type (`recordFields?`): none where `e` is no such path. -/
 partial def pathRoot? (env : Environment) (e : Expr) : Option Expr :=
   if e.isFVar then some e else
     match e with
     | .proj _ _ b => pathRoot? env b
     | _ =>
-      match e.getAppFn.constName?.bind env.getProjectionFnInfo? with
-      | some info =>
-        if e.getAppNumArgs == info.numParams + 1 then pathRoot? env e.appArg! else none
+      match e.getAppFn.constName? with
+      | some f =>
+        match env.getProjectionFnInfo? f with
+        | some info =>
+          if e.getAppNumArgs == info.numParams + 1 then pathRoot? env e.appArg! else none
+        | none =>
+          if e.getAppNumArgs == 1 && (recordFields? env f.getPrefix).isSome then
+            pathRoot? env e.appArg!
+          else none
       | none => none
 
 /-- `e` is a field of a local, at any depth, and that local is not a
@@ -230,6 +272,17 @@ partial def valueAtoms (e : Expr) : MetaM (Std.HashSet Expr) := do
     | .mdata _ b => todo := todo.push b
     | _ => pure ()
   return out
+
+/-- Clears every local definition (the join points `c_jp_hide` names)
+where the goal is `False`: a contradiction does not need the code after
+the split, and a fact only a join point's code names (a condition the C
+side tests on its way, `intro_cond`) can then be cleared too. -/
+elab "clear_lets" : tactic => withMainContext do
+  let g ← getMainGoal
+  unless (← instantiateMVars (← g.getType)).isConstOf ``False do return
+  let lets := (← getLCtx).decls.toArray.filterMap id |>.filter fun d =>
+    d.isLet && !d.isImplementationDetail
+  replaceMainGoal [← g.tryClearMany (lets.map (·.fvarId))]
 
 /-- Clears the facts that share no value (`valueAtoms`) with the last
 fact, the condition a split has just added, or with the facts that share
@@ -294,11 +347,34 @@ elab "ta_alloc_step" : tactic => withMainContext do
       ‹67108864 ≤ Achates.UInt.toNat $size›
     rw [hrun]
     clear hrun
-    first | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done) | skip)))
+    first
+      | (exfalso; clear_layout; clear_reads; clear_lets; clear_far;
+          (try simp only [Achates.UInt.toNat] at *); hb_guard 150000 bv_close; done)
+      | skip)))
   let restSmall ← on gSmall (← `(tactic|
     rw [Equiv.run_ta_alloc_size ‹Equiv.TallocParent $m $ctx› $size
       (Nat.lt_of_not_le ‹¬ 67108864 ≤ Achates.UInt.toNat $size›)]))
   setGoals (restSmall ++ restBig ++ restNot)
+
+/-- A call of the outside world at the goal's C side, where the C side
+maps what it returns (`f <$> x`, `except_map_bind`) or the port reaches
+its call through a nested bind (`Aeneas.Std.bind_assoc`): both moved so that the
+call heads each side, as `host_call` takes it. -/
+elab "map_call" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  unless t.isAppOfArity ``Equiv.Agree 5 do throwError "map_call: not an `Agree` goal"
+  let some x := Equiv.cStep? t | throwError "map_call: no step"
+  let isCall := match x.consumeMData.getAppFn with
+    | .const n _ => (n matches .str (.str (.str _ "Ext") _) "call")
+    | _ => false
+  unless isCall do throwError "map_call: not a call of the outside world"
+  let r := (t.getArg! 4).consumeMData
+  unless (t.getArg! 3).consumeMData.isAppOfArity ``Functor.map 6 ||
+      (r.isAppOfArity ``Aeneas.Std.bind 4 &&
+        (r.getArg! 2).consumeMData.isAppOfArity ``Aeneas.Std.bind 4) do
+    throwError "map_call: the call heads both sides"
+  evalTactic (← `(tactic| simp only [Equiv.except_map_bind, Aeneas.Std.bind_assoc]))
 
 /-- `ta_dbg_set_loc` at the goal's C side, of the block just pushed: a
 talloc allocation (`Array.getElem?_push_size`), which it returns. -/
@@ -337,24 +413,37 @@ elab "ta_free_step" : tactic => withMainContext do
     catch _ => s.restore
   throwError "ta_free_step: no ring at the block freed"
 
+/-- Reverts the last fact, the condition a split has just added, so that
+`simp` reads it alone. -/
+elab "revert_last" : tactic => withMainContext do
+  let some d := (← getLCtx).lastDecl | throwError "revert_last: no fact"
+  let (_, g) ← (← getMainGoal).revert #[d.fvarId]
+  replaceMainGoal [g]
+
 end Equiv.RingSteps
 
-/-- The split closer of a theorem that may replace a ring: `simp_all`,
-then the bit-vector arithmetic (`bv_close`), each on only the facts that
-bear on the split's condition (`clear_far`). Where both fail it closes
+/-- The split closer of a theorem that may replace a ring: `simp` on the
+split's condition alone (`revert_last`, under 20,000 heartbeats), then
+`simp_all`, then the bit-vector arithmetic (`bv_close`), each on only the
+facts that bear on the split's condition (`clear_lets`, `clear_far`).
+`simp_all` fails where it fails on any of those facts, as on
+`stream_drop_buffers`'s check for a failed allocation. Where all fail it closes
 nothing, and a branch that survives is refuted at its end, by the
 closers' `bvk` on every fact. The struct tier's own closer, `bv_close` on
 every fact, is not tried: on `stream_drop_buffers` a split with it cost
-up to 1.6M heartbeats. `bv_close` on the near facts alone still costs up
-to 550,000 on a branch it does not refute. -/
+up to 1.6M heartbeats. `bv_close` on the near facts alone cost up to
+543,000 there on a branch it did not refute, so it runs under the struct
+tier's budget for it, 150,000 heartbeats (`hb_guard`). -/
 macro_rules | `(tactic| split_refute) => `(tactic| first
-  | (exfalso; clear_layout; clear_reads; clear_far; (rec_guard simp_all; done))
-  | (exfalso; clear_layout; clear_reads; clear_far; bv_close; done)
+  | (exfalso; revert_last; hb_guard 20000 simp; done)
+  | (exfalso; clear_layout; clear_reads; clear_lets; clear_far; (rec_guard simp_all; done))
+  | (exfalso; clear_layout; clear_reads; clear_lets; clear_far; hb_guard 150000 bv_close; done)
   | skip)
 
 macro_rules | `(tactic| struct_case) => `(tactic| ta_alloc_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_dbg_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_free_step)
+macro_rules | `(tactic| struct_case) => `(tactic| map_call)
 
 /-! ## Each step on a small goal
 
@@ -372,6 +461,21 @@ example (m : Mem) (ctx : Ptr) (size : U64) (hp : TallocParent m ctx)
   ta_alloc_step
   · exact hP _
   · exact absurd hp ‹¬ TallocParent m ctx›
+
+/-- The size as `stream_resize_buffer` passes it, a 32-bit length sign
+extended: the case of 64 MiB or more refuted from a bound on the length. -/
+example (m : Mem) (ctx : Ptr) (x : BitVec 32) (hx : x.toNat ≤ 2 ^ 24) (hp : TallocParent m ctx)
+    (P : Except Err (Ptr × Mem) → Prop) (hP : ∀ m', P (.ok (.obj m.blocks.size 0, m'))) :
+    P ((Talloc.ta_alloc_size ctx { bv := BitVec.signExtend 64 x }).run m) := by
+  ta_alloc_step
+  · exact hP _
+  · exact absurd hp ‹¬ TallocParent m ctx›
+
+/-- The branch of a failed allocation, where the pointer is an object:
+refuted on its condition alone, whatever the other facts. -/
+example (m : Mem) (P : Prop) (hp : P) (h : (Ptr.obj m.blocks.size 0 != Ptr.null) = false) :
+    m.blocks.size = 7 := by
+  split_refute
 
 /-- Under any other parent: undefined, which agrees with anything. -/
 example (m : Mem) (ctx : Ptr) (size : U64) (hp : ¬ TallocParent m ctx) (r : Nat) :

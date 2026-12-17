@@ -1007,6 +1007,9 @@ impl Sides {
         self.add_linked(linked, &mut unfold, &mut sources);
         // A callee given its emitted definition that is a step stays folded.
         unfold.retain(|n| !folded.contains(n));
+        if super::round::replace(&mut unfold) {
+            self.add_module(super::round::MODULE, &mut imports, &mut sources);
+        }
         self.add_proofs(&imports, &mut sources);
         if !linked.host.is_empty() {
             self.add_host(&c_reach, &mut imports, &mut sources);
