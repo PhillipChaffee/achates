@@ -867,16 +867,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
             None,
         ),
         Arg::Bstr => (
-            format!(
-                "({n} : Achates.Agg) (s_{n} : {}) (h_{n} : Equiv.IsBstr m {n} s_{n}{})",
-                rust_bytes(p.rust),
-                // A `Vec` wraps the slice `IsBstr` takes.
-                if p.rust.starts_with("alloc.vec.Vec") {
-                    ".slice"
-                } else {
-                    ""
-                }
-            ),
+            bstr_binders(n, p.rust),
             format!("s_{n}"),
             "bstr",
             Some(format!(
@@ -992,13 +983,15 @@ fn rooms(sig: &Signature<'_>, call: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The Lean type of the bytes a `bstr` argument is a view of.
-fn rust_bytes(rust: &str) -> &'static str {
-    if rust.starts_with("alloc.vec.Vec") {
-        "(Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)"
+/// The binders of a `bstr` argument `n`: the bytes it is a view of, as
+/// the port takes them, and `IsBstr` of their slice (a `Vec` wraps one).
+fn bstr_binders(n: &str, rust: &str) -> String {
+    let (ty, slice) = if rust.starts_with("alloc.vec.Vec") {
+        ("(Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)", ".slice")
     } else {
-        "(Aeneas.Std.Slice Aeneas.Std.U8)"
-    }
+        ("(Aeneas.Std.Slice Aeneas.Std.U8)", "")
+    };
+    format!("({n} : Achates.Agg) (s_{n} : {ty}) (h_{n} : Equiv.IsBstr m {n} s_{n}{slice})")
 }
 
 /// The number of bytes at a pointer parameter's address that its Rust
