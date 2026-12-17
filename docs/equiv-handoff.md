@@ -29,7 +29,7 @@ theorem as a step at NULL ("Status after the callers round"),
 theorem as the step of each pass ("Status after the growth round"), and
 `mp_strip_ext` and `mp_split_proto`, which hand a callee a local of
 their own, `mp_split_proto` between two callees with a loop ("Status
-now").
+after the locals round").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -37,12 +37,13 @@ back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 four are open ("Status after the outputs round"), as is `stream/`'s copy
 of `bstr_decode_hex`, which the template states too ("Status after the
 statics round"). Each open one has its blocker in the report: in the
-tables "Open, and why" of "Status now", "Status after the opens
-round", "Status after the statics round", "Status after the reads
-round", "Status after the outputs round", "Status after
-the growth round", "Status after the callers round", "Status after the
-results that are NULL or related round", "Status after the read and
-seek round", "Status after the splits round",
+tables "Open, and why" of "Status after the second ring round",
+"Status after the open2 round", "Status after the locals round",
+"Status after the opens round", "Status after the statics round",
+"Status after the reads round", "Status after the outputs round",
+"Status after the growth round", "Status after the callers round",
+"Status after the results that are NULL or related round", "Status
+after the read and seek round", "Status after the splits round",
 "Status after the appends round", "Status after the loops round",
 "Status after the C strings round", "Status after the views round",
 "Status after the tables round", "Status after the trees round",
@@ -56,7 +57,7 @@ A `bstr` result the C side may build as `(bstr){0}` is stated with
 a stream on a `bstr`: its frame `Opened` keeps the `priv` it allocates
 under the stream and the data's allocation it moves under `priv`, and
 its claim says the stream then runs on that backend
-(`src/equiv/opened.rs`, `Equiv/Open2.lean`, report "Status now"),
+(`src/equiv/opened.rs`, `Equiv/Open2.lean`, report "Status after the open2 round"),
 `match_proto`, a pointer moved
 from one of its two C string arguments, or NULL, against the port's
 `Option<usize>` (`Equiv/CStrMoved.lean`), and `interrupt_cb`, a
@@ -82,8 +83,8 @@ the stream's `log` holds a pointer (`Handle_stream_log`; report,
 `stream_resize_buffer`, `stream_drop_buffers` and
 `stream_rebase_position` were false. The last two are proved at the
 struct tier, which reads after a call of the world and steps a ring's
-replacement (report, "Status now"); `stream_resize_buffer` is not
-(where it stops, "Status now").
+replacement (report, "Status after the second ring round");
+`stream_resize_buffer` is not (where it stops, the same section).
 18 of the 32 open ones are still false as stated: the backends'
 `fill_buffer` take a buffer of defined bytes (the world's `read` and
 `avio_read_partial` no longer do), the port takes the ring out of
@@ -677,7 +678,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `Equiv/SlotView.lean`), and took a `misc/` callee's theorem into
   `stream/` (`src/equiv/sides/linked.rs`).
   `mp_get_ext` and `stream/`'s `bstr_getline` are proved. The locals
-  round (report, "Status now") proved `mp_strip_ext`, which hands
+  round (report, "Status after the locals round") proved `mp_strip_ext`, which hands
   `split_ext` a local set to `(bstr){0}` (`blocks::at_local`,
   `Equiv/LocalSlot.lean`), and `mp_split_proto`, which hands
   `bstr_split_tok` a local it never set (`blocks::at_calls`) after
@@ -938,7 +939,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     at 2.97M heartbeats, before the second copy and before `region_copy`
     meets the two copies.
 - The ring (report, "Status after the ring round", "Status after the
-  read and seek round" and "Status now"):
+  read and seek round" and "Status after the second ring round"):
   `RingField` and `RingAt` (`equiv/Equiv/Ring.lean`, written by
   `src/equiv/ring.rs`) relate `stream.buffer`, and `Rebuffered` (also in `Ring.lean`, written by
   `src/equiv/rebuffer.rs`, closed by `equiv/Equiv/Rebuffer.lean`) is
@@ -959,8 +960,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   checks the relation and the frame against mpv's C.
   `stream_drop_buffers` and `stream_rebase_position` are proved with
   them, at 2.54M and 2.61M heartbeats; scratch runs of each reach 2.8 to
-  2.9 GB, close to the watchdog's 3 GB (report, "Status now"). Next, in the order it pays:
-  - The step for `__assert_fail` (report, "Status now"). Its model
+  2.9 GB, close to the watchdog's 3 GB (report, "Status after the second ring round"). Next, in the order it pays:
+  - The step for `__assert_fail` (report, "Status after the second ring round"). Its model
     reads three static C strings (`showCStr`), and a byte that is not a
     byte is `unsupported`, so the step needs their bytes at the call.
     `static_region` proves one string's bytes at about 600,000
