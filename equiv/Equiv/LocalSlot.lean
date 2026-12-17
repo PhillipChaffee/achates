@@ -82,6 +82,56 @@ theorem OtherView.fresh {m : Mem} {v : Agg} {b' : Nat} {o' : Int} {xs : List Aen
   have := region_lt hr
   omega
 
+/-- The 16 bytes of a `BstrIn` are a slot a callee may fill. -/
+theorem BstrIn.toSlot {m : Mem} {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : BstrIn m p s) : BstrSlot m p := by
+  obtain ⟨b, o, _, hp, ha, -⟩ := h
+  exact ⟨b, o, hp, ha⟩
+
+/-- A local the caller made, as 16 bytes a callee may fill whatever they
+hold, in a memory a call left `Unchanged` from one where the block is
+known. -/
+theorem BstrSlot.of_unchanged {M m : Mem} {b : Nat} (hU : Unchanged M m)
+    (h : ∃ blk, M.blocks[b]? = some blk ∧ blk.live = true ∧ blk.readonly = false ∧
+      blk.data.size = 16 ∧ blk.align % 8 = 0) : BstrSlot m (.obj b 0) := by
+  obtain ⟨blk, hb, hl, hro, hsz, hal⟩ := h
+  have hlt : b < M.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
+  have hm : m.blocks[b]? = some blk := by
+    rw [hU.2.1 b hlt, ← hb, Array.getElem?_eq_getElem hlt]
+  refine ⟨b, 0, rfl, ?_⟩
+  unfold AccessOk
+  rw [hm]
+  exact ⟨hl, le_refl _, by omega, fun _ => hro, Or.inr ⟨by decide, hal⟩⟩
+
+/-- A block made after the region of a C string is another block than
+the string's. -/
+theorem OtherBlock.fresh_cstr {m : Mem} {q : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (hq : IsCStr m q s) {b : Nat} (hb : m.blocks.size ≤ b) (o : Int) :
+    OtherBlock (.obj b o) q := by
+  intro b1 o1 b2 o2 hp hq'
+  cases hp
+  subst hq'
+  have := region_lt hq
+  omega
+
+/-- A writable block is another block than a read-only static object's,
+which the initial memory holds and every memory that extends it. -/
+theorem OtherBlock.static {m0 m : Mem} {b b' : Nat} {blk blk' : Block}
+    (h0 : m0.blocks[b']? = some blk') (hx : Extends m0 m) (hro' : blk'.readonly = true)
+    (hb : m.blocks[b]? = some blk) (hro : blk.readonly = false) (o o' : Int) :
+    OtherBlock (.obj b o) (.obj b' o') := by
+  intro b1 o1 b2 o2 hp hq
+  cases hp
+  cases hq
+  intro he
+  subst he
+  have hlt : b < m0.blocks.size := (Array.getElem?_eq_some_iff.mp h0).1
+  have h1 := hx.2 b hlt
+  rw [hb, ← Array.getElem?_eq_getElem hlt, h0] at h1
+  cases h1
+  rw [hro] at hro'
+  cases hro'
+
 /-! ## The local in the callee -/
 
 theorem NullBstrIn.elim {m : Mem} {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
@@ -295,7 +345,10 @@ end Equiv
 
 /-- The local's facts at the call: the 16 bytes the caller made and
 zeroed hold `(bstr){0}`, which the port has as `&s[..0]`; a block the
-caller made is another block than every view's. -/
+caller made is another block than every view's, than a C string's and
+than a `BstrIn` of the caller's; and both are 16 bytes a callee may fill
+(`BstrSlot`). A `BstrIn` is another block than a read-only static
+object's. -/
 macro_rules
   | `(tactic| bstr_arg) => `(tactic| first
       | (target_is Equiv.NullBstrIn
@@ -304,7 +357,24 @@ macro_rules
          simp
          refine ⟨?_, ?_, ?_⟩ <;> rfl)
       | (target_is Equiv.OtherView
-         exact Equiv.OtherView.fresh (by assumption) (by assumption) (by omega) _))
+         exact Equiv.OtherView.fresh (by assumption) (by assumption) (by omega) _)
+      | (target_is Equiv.BstrSlot
+         refine Equiv.BstrSlot.of_unchanged (by assumption) ?_
+         simp only [Array.getElem?_push, Array.size_push]
+         simp
+         refine ⟨?_, ?_⟩ <;> rfl)
+      | (target_is Equiv.BstrSlot
+         refine Equiv.BstrSlot.frame (m := $(Lean.mkIdent `m))
+           (Equiv.BstrIn.toSlot (by assumption)) ?_
+         loop_frame)
+      | (target_is Equiv.OtherBlock
+         exact Equiv.OtherBlock.fresh_cstr (by assumption) (by omega) _)
+      | (target_is Equiv.OtherBlock
+         obtain ⟨_m0, _h0, _hx⟩ := id $(Lean.mkIdent `h_statics)
+         exact Equiv.OtherBlock.static (Equiv.Eff.init (by eff_run) _h0) _hx rfl
+           (by assumption) (by assumption) _ _)
+      | (target_is Equiv.ApartAt
+         exact Or.inl (by omega)))
 
 /-- Takes a `NullBstrIn` hypothesis `h` apart, as `bstr_in_cases` does a
 `BstrIn` one: the block `h_b`, offset `h_o` and the facts of the block,

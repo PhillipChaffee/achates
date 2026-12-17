@@ -604,14 +604,16 @@ macro_rules
 
 /-- `ev_run`, with a store into the memory a callee left made under the
 fuel bound (`store_under`), so that a callee with a loop after it fixes
-the bound. -/
+the bound; and a test on a `Bool` before such a callee split under it
+(`ev_split`). -/
 syntax "ev_run_store" "[" Lean.Parser.Tactic.simpLemma,* "]" term : tactic
 macro_rules
-  | `(tactic| ev_run_store [$xs,*] $n) => `(tactic| (
+  | `(tactic| ev_run_store [$xs,*] $n) => `(tactic| focus (
       ev_intro [$xs,*]
       try more_block_facts
-      repeat (ev_steps; first | ev_call $n | ((repeat call_facts); store_under) | fail "no step")
-      try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
+      repeat' (ev_steps; first | ev_call $n | ev_split | ((repeat call_facts); store_under) |
+        fail "no step")
+      all_goals try (refine ⟨$n, fun $(Lean.mkIdent `fuel) $(Lean.mkIdent `hfuel) => ?_⟩)))
 
 open Lean Meta in
 /-- Whether a hypothesis says where the `bstr` value `x` starts, at a

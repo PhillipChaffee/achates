@@ -142,9 +142,11 @@ fn after_fact(statement: &str, fact: &str, added: &str) -> String {
 /// [`at_null`] for each pointer parameter that every call of `callee` in
 /// `c` passes NULL, and [`at_local`] for each that every call passes a
 /// local of `c` that `c` set to `(bstr){0}` (`mp_strip_ext`'s `&root`).
-/// None where a call passes, for a `bstr` the callee may write, another
-/// local of `c` that is not a parameter's copy: no step takes such a call
-/// yet (`mp_split_proto`'s `&r`, left undefined).
+/// A local for 16 bytes the callee fills whatever they hold
+/// (`Equiv.BstrSlot`, `mp_split_proto`'s `&r`) needs no other statement.
+/// None where a call passes, for a `bstr` the callee may read before it
+/// writes it, another local of `c` that is not a parameter's copy: no
+/// step takes such a call yet.
 pub(crate) fn at_calls(
     h: Summary,
     c: &Def,
@@ -167,6 +169,15 @@ pub(crate) fn at_calls(
     for (i, (p, _)) in d.params.iter().enumerate().skip(1) {
         let args = || calls.iter().map(move |args| args.get(i - 1));
         if writes(&h, p) && args().any(|a| a.is_some_and(|a| locals.contains(a))) {
+            // 16 bytes the callee may fill whatever they hold
+            // (`Equiv.BstrSlot`): the local's block is one, which the
+            // caller reads and pops with the module's steps.
+            if h.binders.contains(&format!("(h_{p} : Equiv.BstrSlot m {p})")) {
+                if !h.imports.iter().any(|i| i == LOCAL_MODULE.0) {
+                    h.imports.push(LOCAL_MODULE.0.to_owned());
+                }
+                continue;
+            }
             let set = args().all(|a| a.is_some_and(|a| locals.contains(a) && zeroed(c, a)));
             h = set.then(|| at_local(&h, p)).flatten()?;
             continue;
@@ -669,6 +680,17 @@ mod tests {
             ..split_ext()
         };
         assert!(at_calls(read, &defs["M.P.strip"], "M.P.split_ext", &defs).is_some());
+        // 16 bytes the callee fills whatever they hold may be a local.
+        let slot = Summary {
+            binders: split_ext().binders.replace(
+                "(h_root : Equiv.BstrIn m root s_root)",
+                "(h_root : Equiv.BstrSlot m root)",
+            ),
+            ..split_ext()
+        };
+        let h = at_calls(slot.clone(), &defs["M.P.strip"], "M.P.split_ext", &defs).unwrap();
+        assert_eq!(h.statement, slot.statement);
+        assert_eq!(h.imports, [LOCAL_MODULE.0]);
     }
 
     #[test]
