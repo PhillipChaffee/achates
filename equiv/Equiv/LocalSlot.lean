@@ -561,7 +561,7 @@ open Lean Elab Tactic Meta in
 taken out of the conjunction they are in: each, with the view it holds read
 whole (`BstrIn.isBstr_at`), the slice's length below `2 ^ 64` and the block
 the view points into (`SlotView.sameBlock`). Fails where there are none. -/
-elab "slot_facts" : tactic => do
+elab "written_slot_facts" : tactic => do
   let slot (e : Expr) : Bool :=
     e.isAppOfArity ``Equiv.BstrIn 3 || e.isAppOfArity ``Equiv.SlotView 3
   let before ← withMainContext do return (← getLCtx).getFVarIds
@@ -583,7 +583,7 @@ elab "slot_facts" : tactic => do
     let gs ← g.cases h
     replaceMainGoal (gs.map (·.mvarId)).toList
     split := true
-  unless split do throwError "slot_facts: no callee's facts about the 16 bytes it wrote"
+  unless split do throwError "written_slot_facts: no callee's facts about the 16 bytes it wrote"
   withMainContext do
     for d in ← getLCtx do
       if d.isImplementationDetail || before.contains d.fvarId then continue
@@ -599,7 +599,7 @@ elab "slot_facts" : tactic => do
           (ty.getArg! 1).isAppOfArity ``Achates.Ptr.obj 2 then
         evalTactic (← `(tactic| have := Equiv.SlotView.sameBlock $h))
 
-macro_rules | `(tactic| call_facts) => `(tactic| slot_facts)
+macro_rules | `(tactic| call_facts) => `(tactic| written_slot_facts)
 
 open Lean Elab Tactic Meta in
 /-- The pair the port's call returned, taken apart where the port's side
