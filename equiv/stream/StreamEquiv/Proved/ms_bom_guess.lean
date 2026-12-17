@@ -26,6 +26,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.StreamGen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_startswith0`, for the proof of `ms_bom_guess`. -/
 theorem ms_bom_guess.callee_bstr_startswith0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (v_prefix : Achates.Ptr) (s_v_prefix : Aeneas.Std.Slice Aeneas.Std.U8) (h_v_prefix : Equiv.IsCStr m v_prefix s_v_prefix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Bstr_h.bstr_startswith0 fuel str v_prefix) m (rmpv_stream.rmpv_misc.bstr.bstr_startswith0 s_str s_v_prefix) := by
@@ -33,16 +34,19 @@ theorem ms_bom_guess.callee_bstr_startswith0 (m : Achates.Mem) (str : Achates.Ag
     show @rmpv_stream.rmpv_misc.bstr.bstr_startswith0 = @rmpv_misc.bstr.bstr_startswith0 by with_unfolding_all rfl]
   apply Equiv.Gen.bstr_startswith0 <;> assumption
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `g_Misc_Charset_conv_c_utf_bom`, for the proof of `ms_bom_guess`. -/
 theorem ms_bom_guess.callee_g_Misc_Charset_conv_c_utf_bom (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.StrTable m Stream.Statics.g_Misc_Charset_conv_c_utf_bom 3 rmpv_stream.rmpv_misc.charset_conv.utf_bom := by
   static_global h_statics
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `g_Misc_Charset_conv_c_utf_enc`, for the proof of `ms_bom_guess`. -/
 theorem ms_bom_guess.callee_g_Misc_Charset_conv_c_utf_enc (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) : Equiv.StrTable m Stream.Statics.g_Misc_Charset_conv_c_utf_enc 3 rmpv_stream.rmpv_misc.charset_conv.utf_enc := by
   static_global h_statics
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Stream.Misc.Charset_conv_c.ms_bom_guess` and `rmpv_stream.rmpv_misc.charset_conv.ms_bom_guess`. Shape: bstr arguments, optional C string result. -/
 theorem ms_bom_guess (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) :

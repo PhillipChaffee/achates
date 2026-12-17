@@ -24,11 +24,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_endswith`, for the proof of `bstr_eatend`. -/
 theorem bstr_eatend.callee_bstr_endswith (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (suffix : Achates.Agg) (s_suffix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_suffix : Equiv.IsBstr m suffix s_suffix) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_endswith fuel str suffix) m (rmpv_misc.bstr.bstr_endswith s_str s_suffix) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr_endswith, rmpv_misc.bstr.bstr_endswith, rmpv_misc.clib.memcmp]
 
+set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_eatend` and `rmpv_misc.bstr.bstr_eatend`. Shape: bstr and bstr pointer arguments, scalar result, bstr given back. -/
 theorem bstr_eatend (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) (v_prefix : Achates.Agg) (s_v_prefix : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_v_prefix : Equiv.IsBstr m v_prefix s_v_prefix) (h_s_v_prefix : Equiv.OtherView s v_prefix) :
