@@ -19,6 +19,8 @@ pub(crate) mod cursor;
 mod short;
 #[path = "tabuf.rs"]
 mod tabuf;
+#[path = "truthout.rs"]
+pub(crate) mod truthout;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,6 +163,9 @@ enum Res<'a> {
     /// parent, and the struct the port returns by value: the relation
     /// relates them in the memory after.
     Struct(&'a StructArg),
+    /// A truth value, and the port's `Option` or pair that carries what
+    /// the C side writes through a pointer (`truthout`).
+    Carried,
 }
 
 /// A pair the templates cover.
@@ -404,6 +409,9 @@ struct Signature<'a> {
     /// negative ([`bstrref::check_outputs`]): the slice the port gives
     /// back in its place where it is negative.
     when_ok: Option<(usize, String)>,
+    /// The parameter whose value the port returns in the first part of
+    /// its result, with the C side's truth value, and how (`truthout`).
+    carried: Carried,
 }
 
 /// The parameters and result of a pair, or why no template takes them.
@@ -483,41 +491,84 @@ fn signature<'a>(
     }
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
     let r_ret = unparen(rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret));
-    let mut parts = components(r_ret);
-    // The world after the call is no part of the C side's result.
-    let world = host
-        .as_ref()
-        .and_then(|_| parts.iter().position(|p| *p == "H"));
-    if let Some(w) = world {
-        parts.remove(w);
-    }
-    let (result, leading_result, backs) = match parts.split_first() {
-        None if c_ret == "Unit" && world.is_some() => (Res::Unit, false, &parts[..]),
-        Some(_) if c_ret == "Unit" && r_ret != "Unit" => (Res::Unit, false, &parts[..]),
-        Some((first, later)) => (res(c_ret, &proto.ret, first, structs)?, true, later),
-        None => return Err(format!("result `{}` ↔ `{r_ret}`", proto.ret)),
-    };
-    let back = given_back(&params, backs)?;
-    let result = match result {
+    let parts = results((c_ret, &proto.ret), r_ret, host.is_some(), &params, structs)?;
+    let back = given_back(&params, &parts.backs)?;
+    let result = match parts.result {
         Res::OptBstr(_) => Res::OptBstr(returned_argument(c, &params)),
         r => r,
     };
     if result == Res::CTail {
         cstr_views::one_string(params.iter().map(|p| p.arg == Arg::CStr))?;
     }
-    let when_ok = bstrref::when_ok(&check_back(c, &params, &back)?, &params, result)?;
-    check_alloc(&params, &back, result, parents > 0, host.is_some())
+    let checked = check_back(c, &params, &back, parts.carried.map(|(k, _)| k))?;
+    let when_ok = bstrref::when_ok(&checked, &params, result)?;
+    check_alloc(result, parents > 0)
         .map_err(|why| why.replace("RESULT", &format!("`{}` ↔ `{r_ret}`", proto.ret)))?;
     Ok(Signature {
         params,
         result,
-        leading_result,
+        leading_result: parts.leading,
         back,
         host,
-        world,
+        world: parts.world,
         when_ok,
+        carried: parts.carried,
     })
 }
+
+/// The parts of the port's result against the C side's.
+struct Results<'a> {
+    /// The C side's result against the first part.
+    result: Res<'a>,
+    /// The port's result leads with a part for the C side's.
+    leading: bool,
+    /// The parts after it, each a parameter given back.
+    backs: Vec<&'a str>,
+    /// Where the world after the call is, among the parts: no part of the
+    /// C side's result.
+    world: Option<usize>,
+    /// The parameter the port carries in its first part with the C side's
+    /// truth value (`truthout`).
+    carried: Carried,
+}
+
+/// The parts of the port's result `r_ret` against the C side's result
+/// (its Lean type and its C type); `host` says that the port takes the
+/// world, which it then returns among them.
+fn results<'a>(
+    (c_ret, ir): (&str, &str),
+    r_ret: &'a str,
+    host: bool,
+    params: &[Param<'a>],
+    structs: &'a StructArgs,
+) -> Result<Results<'a>, String> {
+    let mut parts = components(r_ret);
+    let world = host.then(|| parts.iter().position(|p| *p == "H")).flatten();
+    if let Some(w) = world {
+        parts.remove(w);
+    }
+    let carried = parts
+        .first()
+        .and_then(|first| truthout::carried(c_ret, first, params));
+    let (result, leading, backs) = match parts.split_first() {
+        None if c_ret == "Unit" && world.is_some() => (Res::Unit, false, &parts[..]),
+        Some(_) if c_ret == "Unit" && r_ret != "Unit" => (Res::Unit, false, &parts[..]),
+        Some((_, later)) if carried.is_some() => (Res::Carried, true, later),
+        Some((first, later)) => (res(c_ret, ir, first, structs)?, true, later),
+        None => return Err(format!("result `{ir}` ↔ `{r_ret}`")),
+    };
+    Ok(Results {
+        result,
+        leading,
+        backs: backs.to_vec(),
+        world,
+        carried,
+    })
+}
+
+/// The parameter whose value the port returns with the C side's truth
+/// value, by its index, and how (`truthout`).
+type Carried = Option<(usize, truthout::Carry)>;
 
 /// The `struct bstr` argument `c` returns as it came, if it returns one:
 /// a load of the argument's stack slot, which `c` stores only once, when
@@ -555,29 +606,14 @@ fn returned_argument<'a>(c: &Def, params: &[Param<'a>]) -> Option<&'a str> {
 }
 
 /// Fails where an allocation has no frame: a struct result the C side
-/// does not allocate under a parent (`RESULT` stands for the two types),
-/// or a function that allocates under a parent and also writes through a
-/// pointer other than a talloc buffer's, or uses the outside world.
-fn check_alloc(
-    params: &[Param<'_>],
-    back: &[usize],
-    result: Res<'_>,
-    parent: bool,
-    host: bool,
-) -> Result<(), String> {
+/// does not allocate under a parent (`RESULT` stands for the two types).
+/// A function that allocates under a parent and also writes through a
+/// pointer has the frame `Equiv.GrownIn` of the regions it writes, and
+/// one that may also replace a ring `Equiv.Rebuffered` (`rebuffer`).
+fn check_alloc(result: Res<'_>, parent: bool) -> Result<(), String> {
     if !parent && matches!(result, Res::Struct(_)) {
         return Err(
             "result RESULT: a struct the C side does not allocate under a parent".to_owned(),
-        );
-    }
-    let other_back = back
-        .iter()
-        .any(|&k| params.get(k).is_some_and(|p| p.arg != Arg::TaBstr));
-    if parent && (other_back || host) {
-        return Err(
-            "allocation: the C side also writes through a pointer or uses the outside world, \
-             which no frame states with what it allocates"
-                .to_owned(),
         );
     }
     Ok(())
@@ -599,13 +635,26 @@ fn rust_arg<'a>(
 }
 
 /// What each template that writes through a pointer asks of the C body
-/// and of the parameters the port gives back (`back`, their indices).
-fn check_back(c: &Def, params: &[Param<'_>], back: &[usize]) -> Result<Vec<usize>, String> {
+/// and of the parameters the port gives back (`back`, their indices) or
+/// carries in its result (`carried`).
+fn check_back(
+    c: &Def,
+    params: &[Param<'_>],
+    back: &[usize],
+    carried: Option<usize>,
+) -> Result<Vec<usize>, String> {
     byref::check_given_back(params, back)?;
-    bstrref::check_given_back(params, back)?;
+    let given: Vec<usize> = back.iter().copied().chain(carried).collect();
+    bstrref::check_given_back(params, &given)?;
     cursor::check_given_back(params, back)?;
     tabuf::check_given_back(params, back)?;
-    bstrref::check_outputs(&c.body, params)
+    if let Some(out) = carried
+        .and_then(|k| params.get(k))
+        .filter(|p| p.arg == Arg::BstrOut)
+    {
+        truthout::check_on_true(&c.body, out.name)?;
+    }
+    bstrref::check_outputs(&c.body, params, carried)
 }
 
 /// The parameters the Rust side gives back as `backs`: for each, in
@@ -693,12 +742,14 @@ pub(crate) fn statement(
         kinds.push(kind);
     }
     let call = format!("({}{r_args})", rust.name);
+    let carried = sig.carried.map(|(k, _)| k);
     for (binder, why) in lengths(params)?
         .into_iter()
-        .chain(apartness(params, &sig.back)?)
+        .chain(apartness(params, &sig.back, carried)?)
         .chain(short::sizes(c, params))
         .chain(rooms(&sig, &call))
         .chain(heaps(params, statics))
+        .chain(truthout::held(params, &sig.back, sig.carried))
     {
         let _ = write!(binders, " {binder}");
         pre.push(why);
@@ -982,14 +1033,19 @@ fn lengths(params: &[Param<'_>]) -> Result<Vec<(String, String)>, String> {
     Ok(out)
 }
 
-/// For each parameter given back and each other pointer parameter, that
-/// their bytes are apart, as Rust's borrow rules make a `&mut` and any
-/// other borrow; or why no predicate says so yet. A struct given back
-/// whose members point to memory is also apart from what they point to:
-/// Rust keeps a member's bytes in an allocation of their own.
-fn apartness(params: &[Param<'_>], back: &[usize]) -> Result<Vec<(String, String)>, String> {
+/// For each parameter given back, or carried in the port's result
+/// (`carried`), and each other pointer parameter, that their bytes are
+/// apart, as Rust's borrow rules make a `&mut` and any other borrow; or
+/// why no predicate says so yet. A struct given back whose members point
+/// to memory is also apart from what they point to: Rust keeps a member's
+/// bytes in an allocation of their own.
+fn apartness(
+    params: &[Param<'_>],
+    back: &[usize],
+    carried: Option<usize>,
+) -> Result<Vec<(String, String)>, String> {
     let mut out = Vec::new();
-    for &g in back {
+    for &g in back.iter().chain(&carried) {
         let Some(gp) = params.get(g) else { continue };
         if let Arg::Struct(StructArg { own: Some(own), .. }) = gp.arg {
             let a = gp.name;
@@ -1001,7 +1057,7 @@ fn apartness(params: &[Param<'_>], back: &[usize]) -> Result<Vec<(String, String
         for (k, o) in params.iter().enumerate() {
             if k == g
                 || matches!(o.arg, Arg::Scalar(_) | Arg::Parent)
-                || (back.contains(&k) && k < g)
+                || (back.contains(&k) && (k < g || carried == Some(g)))
             {
                 continue;
             }
@@ -1090,6 +1146,8 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
             )),
             "allocated struct",
         ),
+        // `truthout::relation` relates it, with the frame.
+        Res::Carried => (None, "truth value"),
     }
 }
 
@@ -1157,23 +1215,29 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
         .iter()
         .filter_map(|&k| sig.params.get(k))
         .find(|p| p.arg == Arg::TaBstr);
-    let frame = buffer.map_or_else(
-        || {
-            parent.map_or_else(
-                || {
-                    if regions.is_empty() {
-                        "Equiv.Unchanged m m'".to_owned()
-                    } else {
-                        format!("Equiv.UnchangedIn m m' [{}]", regions.join(", "))
-                    }
-                },
-                |p| format!("Equiv.Grown m m' {}", p.name),
-            )
-        },
-        tabuf::frame,
-    );
-    let parts: Vec<String> = std::iter::once(frame).chain(rel).chain(after).collect();
-    let mut kind = format!("{kind} result");
+    // The frame of a call that also writes the regions `extra`.
+    let frame = |extra: &[String]| match (buffer, parent) {
+        (Some(b), _) if extra.is_empty() => tabuf::frame(b),
+        (Some(b), _) => truthout::buffer_frame(b, extra),
+        (None, Some(p)) if regions.is_empty() && extra.is_empty() => {
+            format!("Equiv.Grown m m' {}", p.name)
+        }
+        (None, Some(p)) => truthout::parent_frame(p, &[&regions[..], extra].concat()),
+        (None, None) if regions.is_empty() && extra.is_empty() => "Equiv.Unchanged m m'".to_owned(),
+        (None, None) => format!(
+            "Equiv.UnchangedIn m m' [{}]",
+            [&regions[..], extra].concat().join(", ")
+        ),
+    };
+    let carried = sig.carried.and_then(|(k, c)| Some((sig.params.get(k)?, c)));
+    let (frame, rel, mut kind) = match carried {
+        Some((p, carry)) => {
+            let (frame, rel, kind) = truthout::relation(p, carry, &y, buffer.is_some(), &frame);
+            (frame, Some(rel), kind.to_owned())
+        }
+        None => (Some(frame(&[])), rel, format!("{kind} result")),
+    };
+    let parts: Vec<String> = frame.into_iter().chain(rel).chain(after).collect();
     backs.dedup();
     for b in backs {
         let _ = write!(kind, ", {b} given back");

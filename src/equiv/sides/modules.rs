@@ -16,8 +16,10 @@
 //! against an `Option` (`Equiv/OrNull.lean`), where a callee leaves its
 //! views for a caller that pops its locals (`Equiv/SlotView.lean`), and a
 //! result that may be `(bstr){0}` there, or a callee given NULL for 16 bytes
-//! it may write (`Equiv/NullView.lean`), and a loop that grows a talloc
-//! buffer by calls (`Equiv/TaLoop.lean`). Only the theorems of that shape,
+//! it may write (`Equiv/NullView.lean`), a loop that grows a talloc
+//! buffer by calls (`Equiv/TaLoop.lean`), and a frame that also names a
+//! `struct bstr` written through a pointer (`Equiv/Outs.lean`). Only the
+//! theorems of that shape,
 //! or whose callees' scripts use the first three, `Views`, `CStrViews`,
 //! `SlotLoop`, `Measure`, `SlotView`, `NullView` or `TaLoop`, or whose own
 //! script is one of the loops, import them, and their text enters only
@@ -107,6 +109,10 @@ impl Sides {
         }
         if st.text.contains("Equiv.OrNull ") {
             self.add_module(OR_NULL_MODULE, imports, sources);
+        }
+        if shape::truthout::uses(&st.text) {
+            self.add_module(TABUF_MODULE, imports, sources);
+            self.add_module(shape::truthout::MODULE, imports, sources);
         }
         self.add_imported_modules(imports, sources);
         if cstr_views::takes(&st.text) || imports.contains(cstr_views::MODULE.0) {

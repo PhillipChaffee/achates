@@ -134,13 +134,17 @@ pub(super) fn heap(p: &Param<'_>, init: &str) -> (String, String) {
 /// The apartness of a parameter given back, `g`, that points to a `bstr`
 /// with a talloc buffer, and another pointer parameter `o`: the bytes of a
 /// `bstr` or a C string are in another block than the `struct bstr` and
-/// than its buffer. None for any other pair.
+/// than its buffer. For a `struct bstr` through a pointer, its 16 bytes
+/// are apart from those of `g` and in another block than the buffer, and
+/// the bytes it views are in another block than both
+/// (`Equiv.TaApartRef`, `Equiv/Outs.lean`). None for any other pair.
 pub(super) fn apart(g: &Param<'_>, o: &Param<'_>) -> Option<String> {
     let (a, b) = (g.name, o.name);
     back_type(g)?;
     match o.arg {
         Arg::Bstr => Some(format!("Equiv.TaApart {a} q_{a} {b}")),
         Arg::CStr => Some(format!("Equiv.TaApartPtr {a} q_{a} {b}")),
+        Arg::BstrRef | Arg::BstrOut => Some(format!("Equiv.TaApartRef m {a} q_{a} {b}")),
         _ => None,
     }
 }

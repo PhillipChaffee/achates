@@ -801,7 +801,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_asprintf",
@@ -937,9 +937,16 @@
     "c": "bstr_decode_hex",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_decode_hex",
-    "status": "no template yet: result `_Bool:u8` ↔ `Option (alloc.vec.Vec Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr output and talloc parent arguments, truth value result, bstr written where true",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`hex` (`struct bstr`) is a view of `s_hex`: its start is an object pointer to live memory holding those bytes",
+      "`out` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `out` and of `hex` are apart, as Rust's borrow rules make them",
+      "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -949,9 +956,17 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  hex : Achates.Agg\n  s_hex : Aeneas.Std.Slice Aeneas.Std.U8\n  out : Achates.Ptr\n  h_out : BstrSlot m out\n  h_out_hex : OtherView out hex\n  h_hex_small : (↑s_hex).length < allocBound\n  left✝² : hex.bytes.size = 16\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 95101,
+        "seconds": 8.0,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -2395,7 +2410,7 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "add_indent",
@@ -2430,7 +2445,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_append",
@@ -4326,27 +4341,47 @@
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_parse_escape",
     "file": "../.mpv/common/common.c",
     "rust": "rmpv_misc.common.mp_parse_escape",
-    "status": "no template yet: result `_Bool:u8` ↔ `Bool × (Slice Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr given back, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`dst` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_dst`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_dst` first; its `len` is their number",
+      "`code` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_code` in another block",
+      "the bytes of `dst` and of `code` are apart, as Rust's borrow rules make them",
+      "the allocation at `q_dst` holds at most 1 MiB or twice the length of `v_dst` and one byte, whichever is more, and `v_dst` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`dst` points to a local or an allocation, not to a variable at file scope or a string literal"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case inl\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  code : Achates.Ptr\n  s_code : Aeneas.Std.Slice Aeneas.Std.U8\n  h_code : BstrIn m code s_code\n  h_dst_short : (↑v_dst).length < 2 * 1048576\n  inst✝¹ : Misc.Ext.av_log2\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 2075798,
+        "seconds": 97.6,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
     "cached": false
   },
   {
@@ -4374,21 +4409,42 @@
     "c": "mp_append_escaped_string",
     "file": "../.mpv/common/common.c",
     "rust": "rmpv_misc.common.mp_append_escaped_string",
-    "status": "no template yet: result `_Bool:u8` ↔ `Option (Slice Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr written where true, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`dst` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_dst`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_dst` first; its `len` is their number",
+      "`src` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, a view of `s_src` in another block",
+      "the bytes of `dst` and of `src` are apart, as Rust's borrow rules make them",
+      "the allocation at `q_dst` holds at most 1 MiB or twice the length of `v_dst` and one byte, whichever is more, and `v_dst` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "`dst` points to a local or an allocation, not to a variable at file scope or a string literal",
+      "`dst` holds a talloc allocation already: where it holds none and `src` has no escape before its end, the C side leaves `dst` a view into the bytes of `src`, not a copy"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "`simp` made no progress\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 3971836,
+        "seconds": 147.4,
+        "result": "script step failed: `simp` made no progress"
+      }
+    ],
     "cached": false
   },
   {

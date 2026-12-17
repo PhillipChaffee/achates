@@ -538,10 +538,25 @@ fn what_no_allocation_template_takes() {
     );
     let e = statement("t", &c, &p, &r2, None, false, &StructArgs::new()).unwrap_err();
     assert_eq!(e, "parameter lists differ: C has 1, Rust has 2");
-    // An allocation and a C string given back.
+}
+
+#[test]
+fn an_allocation_and_a_c_string_given_back() {
+    let p = Proto {
+        params: vec!["ptr<void>".into(), "ptr<char:i8>".into()],
+        ret: "void".into(),
+    };
+    let c = def(
+        "C.f",
+        &[("fuel", "Nat"), ("ta_parent", "Ptr"), ("s", "Ptr")],
+        "M Unit",
+    );
     let r = def("R.f", &[("s", "Slice Std.U8")], "Result (Slice Std.U8)");
-    let e = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap_err();
-    assert!(e.starts_with("allocation: the C side also writes"), "{e}");
+    let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    // The frame names what the C side allocates and the bytes it writes.
+    assert!(st.text.contains(
+        "(fun r m' y => Equiv.GrownIn m m' ta_parent [(s, s_s.length + 1)] ∧ Equiv.IsCStr m' s y)"
+    ));
 }
 
 #[test]

@@ -1143,6 +1143,21 @@
         }
       ]
     },
+    "stream_read_complete": {
+      "key": "9a631cc59902c76aba371fcdc74d83b56c56ee840f3ff7b3a4668d2c130858e1",
+      "proved": null,
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 3614412,
+          "seconds": 259.1,
+          "result": "script step failed: `simp` failed: maximum number of steps exceeded",
+          "first_error": "`simp` failed: maximum number of steps exceeded\n"
+        }
+      ]
+    },
     "stream_read_more": {
       "key": "05e0b44d39d2a09758bc36380baf9538135ce7a318c5ebaa77b417bca1c21ce7",
       "proved": null,
