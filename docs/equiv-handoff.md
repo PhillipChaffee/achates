@@ -527,7 +527,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `with_budget` (`src/equiv/outputs.rs`) now does for every module with
   more than one theorem. Before that, `mp_split_proto`'s module passed
   3 GB when it built, while its try stayed at 2.81 GB; now it builds at
-  2.91 GB. Build a new proved module under the watchdog before the
+  2.90 GB. Build a new proved module under the watchdog before the
   outputs commit, not only its try.
 - A name that two library modules define builds in every proof module,
   as each imports one of them, and fails in `Equiv.Proved`, which

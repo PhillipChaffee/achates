@@ -30,15 +30,17 @@ main at the opens round (7f5fbdf) and the reads round (`equiv-reads`,
 50afafa), whose library changes give every theorem a new key too, so
 the searches that wrote these outputs ran once, with the three rounds'
 changes. `misc/` is at 73 of 87 (71 before): `mp_strip_ext` and
-`mp_split_proto` close. `stream/` is at 60 of 101, as on main: its search tried
-all 101 theorems again, and each ends as in the last search that tried
-it, the reads round's or main's, but for the copy of
-`mp_append_utf8_bstr`, which stops where `misc/`'s does (below). The port is unchanged. This
-round adds no contract and no kind of hypothesis. The reads round's
-hypothesis that a stream's `log` holds a pointer, and the contracts of
-the world's reads, come with its merge ("Status after the reads
-round"). The round's other targets stay open; the table "Open, and
-why" below gives where each stops and what blocks it.
+`mp_split_proto` close.
+`stream/` is at 60 of 101, as on main: its search tried all 101
+theorems again, and each ends as in the last search that tried it, the
+reads round's or main's, but for the copy of `mp_append_utf8_bstr`,
+which stops where `misc/`'s does (below).
+The port is unchanged. This round adds no contract and no kind of
+hypothesis. The reads round's hypothesis that a stream's `log` holds a
+pointer, and the contracts of the world's reads, come with its merge
+("Status after the reads round"). The round's other targets stay open;
+the table "Open, and why" below gives where each stops and what blocks
+it.
 
 **`call_step` fails at once at a callee with a loop**
 (`Equiv.Loop.fuelFree`, `equiv/Equiv/LoopTactic.lean`). A theorem of a
@@ -124,11 +126,12 @@ steps. `mp_split_proto`'s module also holds the theorems of the callees
 its proof takes as steps, `mp_is_url` and `bstr_split_tok` among them,
 and built side by side they passed 3 GB: the watchdog stopped the
 module's build at 3.06 GB, and at 3.03 GB with the olean alone. One at
-a time, the build with the olean, the ilean and the C file that
-`lake build` asks for peaks at 2.91 GB. Every module with more than one
-theorem now elaborates them one at a time. Of `misc/`'s modules, the 22 it changes differ only by that line above
-each theorem, and the two new ones, `mp_strip_ext`'s and
-`mp_split_proto`'s, have it too.
+a time, its build peaks at 2.90 GB. Every module with more than one
+theorem now elaborates them one at a time.
+Of `misc/`'s modules, the 22 it changes differ only by that line
+above each theorem, and the two new ones, `mp_strip_ext`'s and
+`mp_split_proto`'s, have it too. Of `stream/`'s, 5 change, by that
+line alone.
 
 **What closed.** Each with the try that proved it, as the cache keeps
 it (`--jobs 1`). A theorem's count is the sum over its file, which
@@ -161,15 +164,25 @@ a loop, so this round's steps are not tried on it
 | `bstr_sanitize_utf8_latin1` | The allocation tier: the run stops at a store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 10 s | Its loop calls `bstr_decode_utf8`, `bstr_xappend` and `mp_append_utf8_bstr` (open); as it reaches `av_log2`'s contract, no loop template is tried |
 | `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops of its own (the outer one calls `bstr_decode_utf8`, the inner one checks the bytes of a cut sequence), and each loop template takes one loop |
 
-**Checked** by the `misc/` search after the merges (`achates equiv --prove`,
+**Checked**
+by the `misc/` search after the merges (`achates equiv --prove`,
 `--jobs 1`), which tried all 87 theorems again: the 71 that main
 (7f5fbdf) and the reads round (50afafa) prove are proved again, at the
 tiers they had, and `mp_strip_ext` and `mp_split_proto` are proved; by
 the same search before the merges, with this round's changes alone,
-which ended the same; by searches of those two alone before it; and by
-the unit tests of the generator. The `stream/` search runs next.
+which ended the same; by a search of those two again after
+`LocalSlot`'s step was renamed; by the `stream/` search, which tried
+all 101 theorems again (above); by `#print axioms` in each proof's try
+(`propext`, `Classical.choice` and `Quot.sound`, no more); by a build
+of every committed proof, one module at a time under the watchdog, then
+of `Equiv.Proved` and `StreamEquiv.Proved`, which import them all, and
+of the whole project (`lake build`); by a file that imports every
+module of the library; by the unit tests of the generator; and by
+`./gates code` (its timing test with `RUST_TEST_THREADS=1`) and
+`./gates hygiene`, whose link check fails only on github.com's 403s.
 
-**Costs.** The `misc/` search after the merges took 66 min (3,943 s) for its 87
+**Costs.**
+The `misc/` search after the merges took 66 min (3,943 s) for its 87
 theorems (60 min, 3,626 s, before them), at a peak of 2.81 GB, as
 `mp_split_proto` alone, near the 3 GB the round's watchdog allows.
 Alone (`--only`, `--jobs 1`), `mp_strip_ext` took 1,520,934 of its 3M
