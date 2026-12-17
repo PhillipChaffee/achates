@@ -33,6 +33,19 @@ through stream.c").
 `pilot/stream/summary.txt` has the line for every function;
 `pilot/stream/check.txt` and `check.json` have the check.
 
+`pilot/stream` also holds `misc/` functions emitted beside the selection
+(`emit --with`, the Makefile's `STREAM_WITH`): the ones `stream/` calls
+that read `misc/`'s static objects, themselves or through a callee, the
+functions of their files that they call, and `bstr_find`. That is 20
+functions and 8 header functions, which `summary.txt` counts with the
+selection's own (128 of 129 selected functions emitted, and 25 of 25
+header functions).
+Each selection numbers the blocks of its own static objects, so
+`misc/`'s definition of `mp_is_url` reads `"://"` at block 142, where
+`stream/` keeps `"Icy-MetaInt"`. The copies beside `stream/` read
+`stream/`'s own copies of those objects, numbered after `stream/`'s
+(blocks 313 to 332), so no block of the selection moves.
+
 ## What the emitter learned
 
 Each of these is general; none is keyed on an mpv name. Each has a fixture

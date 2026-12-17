@@ -1,6 +1,7 @@
 import Achates
 import Stream.Statics
 import Stream.Externals
+import Stream.Misc.Bstr_c.Part2
 import Stream.Misc.Bstr_h
 import Stream.Stream.Stream_bstr_c
 import Stream.Stream.Stream_c
@@ -19,7 +20,7 @@ namespace Stream.Stream.Stream_memory_c
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open2 [Ext.bstr_decode_hex] [Ext.bstr_eatstart] [Ext.mp_msg] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
+def open2 [Ext.bstr_eatstart] [Ext.mp_msg] (fuel : Nat) (stream : Ptr) (args : Ptr) : M I32 := do
   let data_1 ← Mem.alloca 16 8
   let result : I32 ← (do
     let mut stream_v : Ptr := stream
@@ -46,7 +47,7 @@ def open2 [Ext.bstr_decode_hex] [Ext.bstr_eatstart] [Ext.mp_msg] (fuel : Nat) (s
     let mut t15 : Bool := false
     if ((SInt.ofBool 32 use_hex_2) != 0) then
       let t13 : Agg ← Mem.loadAgg data_1 16 8
-      let t14 : Bool ← Ext.bstr_decode_hex.call stream_v t13 data_1
+      let t14 : Bool ← Misc.Bstr_c.bstr_decode_hex fuel stream_v t13 data_1
       t15 := (!t14)
     if t15 then
       let t16 : Ptr ← Ptr.add stream_v 1 152
@@ -65,7 +66,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def stream_memory_open [Adjacency] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.strncasecmp] (fuel : Nat) (global : Ptr) (data : Ptr) (len : I32) : M Ptr := do
+def stream_memory_open [Adjacency] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.strncasecmp] (fuel : Nat) (global : Ptr) (data : Ptr) (len : I32) : M Ptr := do
   let sargs_1 ← Mem.alloca 48 8
   let s_2 ← Mem.alloca 8 8
   let cl8 ← Mem.alloca 16 8

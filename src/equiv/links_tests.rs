@@ -406,6 +406,28 @@ fn another_selections_definition_that_reads_its_static_objects_is_not_linked() {
 }
 
 #[test]
+fn an_unusable_definition_is_named_for_its_callee_before_its_static_objects() {
+    let own = own();
+    let reads = lib(
+        "O",
+        "namespace O.Statics\n\ndef str_1 : Ptr := .obj 1 0\n\nend O.Statics\n\n\
+         namespace O.O.Bstr_c\n\n\
+         def cmp [Ext.nowhere] (fuel : Nat) (a : Agg) : M I32 := do\n  let t ← O.Bstr_c.look fuel a Statics.str_1\n  pure t\n\n\
+         def look (fuel : Nat) (a : Agg) (p : Ptr) : M I32 := do\n  pure 0\n\n\
+         end O.O.Bstr_c\n",
+        &format!(
+            "{EXTERNALS}/-- C function `nowhere`. -/\nclass Ext.nowhere where\n  call : M I32\n"
+        ),
+    );
+    let top = own.defs.get("S.S_x_c.top").expect("top");
+    let why = linker(&own, &reads).link(top).expect_err("refused");
+    assert_eq!(
+        why,
+        "callees with neither a definition nor a contract (cmp)"
+    );
+}
+
+#[test]
 fn this_selections_own_static_objects_are_read_as_before() {
     let own = lib(
         "S",

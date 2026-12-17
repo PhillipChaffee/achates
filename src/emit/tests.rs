@@ -78,7 +78,7 @@ fn emit_fixture(tag: &str, source: &str) -> Result<(PathBuf, String), String> {
         name: "Fix".into(),
         runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
     };
-    let summary = emit::run(&picked, &opts).map_err(|e| format!("{e:#}"))?;
+    let summary = emit::run(&picked, &[], &opts).map_err(|e| format!("{e:#}"))?;
     Ok((dir, summary))
 }
 
@@ -601,4 +601,71 @@ fn a_constant_condition_leaves_no_branch_in_a_static_initialiser() {
     assert!(!init.contains("if "), "{statics}");
     assert!(!init.contains("let mut"), "{statics}");
     assert!(module.contains("if "), "{module}");
+}
+
+/// Emits the C files `files` (name and text) as `Fix`, the last `beside`
+/// of them given beside the others, and returns the project's
+/// `Statics.lean` and the module of the first file.
+fn emit_files(tag: &str, files: &[(&str, &str)], beside: usize) -> (String, String) {
+    let dir = std::env::temp_dir().join(format!("achates-emit-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("fixture directory");
+    let mut db = Vec::new();
+    for (name, text) in files {
+        std::fs::write(dir.join(name), text).expect("fixture written");
+        db.push(format!(
+            r#"{{"directory": "{}", "file": "{name}", "command": "cc -std=c11 -O1 -c {name}"}}"#,
+            dir.display()
+        ));
+    }
+    std::fs::write(
+        dir.join("compile_commands.json"),
+        format!("[{}]", db.join(",")),
+    )
+    .expect("database written");
+    let entries = compdb::load(&dir.join("compile_commands.json")).expect("database");
+    let mut picked = Vec::new();
+    for (name, _) in files {
+        picked.extend(compdb::select(&entries, name).expect("file selected"));
+    }
+    let given: Vec<PathBuf> = picked
+        .iter()
+        .skip(files.len() - beside)
+        .map(|e| e.path.clone())
+        .collect();
+    let opts = Options {
+        out: dir.join("lean"),
+        name: "Fix".into(),
+        runtime: Path::new(env!("CARGO_MANIFEST_DIR")).join("lean"),
+    };
+    emit::run(&picked, &given, &opts).expect("emission runs");
+    let read = |p: &str| std::fs::read_to_string(dir.join("lean/Fix").join(p)).expect(p);
+    let out = (read("Statics.lean"), read("Main_c.lean"));
+    let _ = std::fs::remove_dir_all(dir);
+    out
+}
+
+#[test]
+fn a_file_given_beside_numbers_its_objects_after_the_selection() {
+    let main = "const char *m(int i) { return i ? \"one\" : \"two\"; }\n";
+    let side = "static const int table[2] = {1, 2};\nconst char *s(int i) { return table[i] ? \"three\" : \"one\"; }\n";
+    let (alone, module) = emit_files("alone", &[("main.c", main)], 0);
+    let (with, module_with) = emit_files("beside", &[("main.c", main), ("side.c", side)], 1);
+    let (plain, module_plain) = emit_files("plain", &[("main.c", main), ("side.c", side)], 0);
+    assert_eq!(module, module_with);
+    let objects = |s: &str| -> Vec<String> {
+        s.lines()
+            .filter(|l| l.starts_with("def str_") || l.starts_with("def g_"))
+            .map(str::to_owned)
+            .collect()
+    };
+    let (mine, all) = (objects(&alone), objects(&with));
+    assert_eq!(all.get(..mine.len()), Some(mine.as_slice()), "{with}");
+    assert!(
+        all.iter()
+            .any(|l| l.contains("table") && l.ends_with(".obj 2 0")),
+        "{with}"
+    );
+    assert!(all.iter().any(|l| l.ends_with(".obj 3 0")), "{with}");
+    assert_ne!(module, module_plain, "{plain}");
 }

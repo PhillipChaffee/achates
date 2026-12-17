@@ -499,7 +499,17 @@ fn search_all(
     ));
     let work = project.out.join("attempts");
     clear_attempts(&work);
-    let next = |g: usize, tries: &[Try]| next_tier(tries, reach.get(g)?);
+    // Each theorem's entry is saved as its search ends, so that a run
+    // stopped part way leaves what it found to the next.
+    let running = cache::Running::new(&cache_path, &old);
+    let next = |g: usize, ts: &[Try]| {
+        let r = reach.get(g)?;
+        let n = next_tier(ts, r);
+        if let (None, Some(goal), Some(k)) = (n, goals.get(g), keys.get(g)) {
+            running.keep(&goal.name, searched(k, ts, r, tiers).entry);
+        }
+        n
+    };
     let tries = prove::run(goals, tiers, &first, &next, project, &work, opts.jobs)?;
     let mut new_cache = cache::Cache::default();
     for (i, g) in goals.iter().enumerate() {

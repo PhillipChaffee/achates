@@ -124,8 +124,40 @@
 ../.mpv/stream/stream_bstr.c:41 bs_get_size: emitted
 ../.mpv/stream/stream_bstr.c:47 stream_bstr_open2: emitted
 ../.mpv/stream/stream_env.c:23 open2: emitted
+../.mpv/misc/path_utils.c:289 mp_is_url: emitted
+../.mpv/misc/path_utils.c:309 mp_split_proto: emitted
+../.mpv/misc/bstr.h:285 bstr_find0: emitted
+../.mpv/misc/ctype.h:14 mp_isalnum: emitted
+../.mpv/misc/ctype.h:13 mp_isalpha: emitted
+../.mpv/misc/ctype.h:12 mp_isdigit: emitted
+../.mpv/misc/ctype.h:11 mp_islower: emitted
+../.mpv/misc/ctype.h:10 mp_isupper: emitted
+../.mpv/misc/bstr.c:105 bstr_find: emitted
+../.mpv/misc/bstr.c:158 bstr_splice: emitted
+../.mpv/misc/bstr.c:213 bstr_strip_linebreaks: emitted
+../.mpv/misc/bstr.c:256 bstr_parse_utf8_code_length: emitted
+../.mpv/misc/bstr.c:264 bstr_decode_partial_utf8: emitted
+../.mpv/misc/bstr.c:295 bstr_decode_utf8: emitted
+../.mpv/misc/bstr.c:339 bstr_sanitize_utf8_latin1: emitted
+../.mpv/misc/bstr.c:361 resize_append: emitted
+../.mpv/misc/bstr.c:374 bstr_xappend: emitted
+../.mpv/misc/bstr.c:384 bstr_xappend_asprintf: emitted
+../.mpv/misc/bstr.c:393 bstr_xappend_vasprintf: emitted
+../.mpv/misc/bstr.c:427 h_to_i: emitted
+../.mpv/misc/bstr.c:439 bstr_decode_hex: emitted
+../.mpv/misc/bstr.h:257 bstr_endswith0: emitted
+../.mpv/misc/bstr.h:250 bstr_endswith: emitted
+../.mpv/misc/charset_conv.c:41 mp_charset_is_utf8: emitted
+../.mpv/misc/charset_conv.c:57 ms_bom_guess: emitted
+../.mpv/misc/charset_conv.c:101 mp_charset_guess: emitted
+../.mpv/misc/charset_conv.c:150 mp_iconv_to_utf8: emitted
+../.mpv/common/common.c:228 mp_append_utf8_bstr: emitted
 
 Selected functions, emitted of total, per file:
+     1 / 1    ../.mpv/common/common.c
+    13 / 13   ../.mpv/misc/bstr.c
+     4 / 4    ../.mpv/misc/charset_conv.c
+     2 / 2    ../.mpv/misc/path_utils.c
      4 / 4    ../.mpv/stream/cookies.c
      8 / 9    ../.mpv/stream/network.c
     36 / 36   ../.mpv/stream/stream.c
@@ -143,46 +175,48 @@ Selected functions, emitted of total, per file:
      1 / 1    ../.mpv/stream/stream_mpv.c
      1 / 1    ../.mpv/stream/stream_null.c
      6 / 6    ../.mpv/stream/stream_slice.c
-   108 / 109  total
+   128 / 129  total
 
 Header functions, emitted of total, per file:
-    12 / 12   ../.mpv/misc/bstr.h
+    15 / 15   ../.mpv/misc/bstr.h
+     5 / 5    ../.mpv/misc/ctype.h
      1 / 1    ../.mpv/stream/stream.h
      2 / 2    ../.mpv/ta/ta.h
      2 / 2    /usr/include/x86_64-linux-gnu/libavutil/bswap.h
-    17 / 17   total
+    25 / 25   total
 
-Emitted without taking any selection function as a parameter: 79
+Emitted without taking any selection function as a parameter: 107
 
 Reasons a function was not emitted, by number of functions:
      1  an expression whose operands C does not sequence may interfere, so its value could depend on the compiler's order
 
 Assumptions, by number of emitted functions that rest on them:
-    67  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
-    61  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
-    24  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
+    77  talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported
+    72  alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported
+    41  cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign
      2  signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero
      1  external-order: where C leaves the order of two operands open and one calls a function taken as a parameter while the other reads memory, that function does not write what the other reads; operands are evaluated left to right
 
 Modelled functions, by number of emitted functions that depend on them:
-    53  ta_dbg_set_loc
-    49  ta_free
+    65  ta_dbg_set_loc
+    52  ta_free
+    51  __assert_fail
+    46  strlen
+    43  ta_alloc_size
+    42  abort
     40  memcpy
-    40  ta_alloc_size
-    38  __assert_fail
-    38  strlen
-    30  abort
+    38  memcmp
+    26  ta_xrealloc_size
     26  ta_xstrdup
+    23  ta_get_size
     23  ta_zalloc_size
     16  strncmp
     16  ta_xstrndup
-    12  ta_xrealloc_size
+    13  memmove
+    12  strcmp
+     9  ta_calc_array_size
      7  memset
-     7  strcmp
-     6  memcmp
-     5  ta_calc_array_size
      5  ta_calc_prealloc_elems
-     5  ta_get_size
      3  strchr
      3  ta_new_context
      3  ta_set_parent
@@ -191,7 +225,7 @@ Modelled functions, by number of emitted functions that depend on them:
      1  ta_steal_
 
 Functions taken as parameters, by number of emitted functions that depend on them:
-    45  mp_msg
+    50  mp_msg
     36  mp_round_next_power_of_2
     33  mp_cancel_test
     26  Stream.Stream_aes_ctr_c.fill_buffer (in the selection: not emitted, or in a call cycle across files)
@@ -219,7 +253,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
     18  mp_get_config_group
     17  Stream.Stream_lavf_c.get_safe_protocols (in the selection: not emitted, or in a call cycle across files)
     17  Stream.Stream_lavf_c.get_unsafe_protocols (in the selection: not emitted, or in a call cycle across files)
-    15  mp_is_url
+    16  bstr_split_tok
     15  strncasecmp
     14  Stream.Stream_aes_ctr_c.open2 (in the selection: not emitted, or in a call cycle across files)
     14  Stream.Stream_avdevice_c.open_f (in the selection: not emitted, or in a call cycle across files)
@@ -236,6 +270,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
     14  Stream.Stream_slice_c.open2 (in the selection: not emitted, or in a call cycle across files)
     14  mp_log_new
     14  mp_msg_set_max_level
+    10  mp_log2
      9  Stream.Stream_aes_ctr_c.seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_bstr_c.bs_seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_cb_c.seek (in the selection: not emitted, or in a call cycle across files)
@@ -243,23 +278,17 @@ Functions taken as parameters, by number of emitted functions that depend on the
      9  Stream.Stream_file_c.seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_lavf_c.seek (in the selection: not emitted, or in a call cycle across files)
      9  Stream.Stream_slice_c.seek (in the selection: not emitted, or in a call cycle across files)
-     9  bstr_split_tok
-     8  mp_split_proto
+     8  av_log2
+     7  strcasecmp
+     6  bstr_validate_utf8
      6  bstrcmp
      5  av_free
      5  bstr_splitchar
      5  bstrcasecmp
-     5  mp_charset_guess
-     5  mp_iconv_to_utf8
      4  bstr_eatstart
-     4  bstr_find
-     4  bstr_splice
-     4  bstr_strip_linebreaks
-     4  bstr_xappend
-     4  mp_charset_is_utf8
      4  mp_tags_set_bstr
+     4  vsnprintf
      3  av_opt_get
-     3  bstr_decode_hex
      3  fstat
      3  ta_talloc_asprintf_append_buffer
      2  av_aes_alloc
@@ -267,7 +296,6 @@ Functions taken as parameters, by number of emitted functions that depend on the
      2  av_aes_init
      2  av_dict_set
      2  av_opt_set
-     2  bstr_xappend_asprintf
      2  fstatfs
      2  lseek
      2  m_option_parse
@@ -310,7 +338,7 @@ Functions taken as parameters, by number of emitted functions that depend on the
      1  ta_asprintf
      1  write
 
-Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 24
+Taking `Adjacency` (a pointer equality the memory layout may decide), here or in a callee: 26
   ../.mpv/stream/cookies.c:78 load_cookies_from
   ../.mpv/stream/cookies.c:117 cookies_lavf
   ../.mpv/stream/network.c:172 mp_icy_get_metadata
@@ -335,3 +363,5 @@ Taking `Adjacency` (a pointer equality the memory layout may decide), here or in
   ../.mpv/misc/bstr.h:267 bstr_equals
   ../.mpv/stream/stream_memory.c:50 stream_memory_open
   ../.mpv/stream/stream_slice.c:145 open2
+  ../.mpv/misc/bstr.c:339 bstr_sanitize_utf8_latin1
+  ../.mpv/misc/charset_conv.c:150 mp_iconv_to_utf8

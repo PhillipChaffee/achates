@@ -57,6 +57,14 @@ enum Command {
         /// Files as `survey` selects them; may be given several times.
         #[arg(long, required = true)]
         select: Vec<String>,
+        /// More files to emit after the selected ones, selected like
+        /// `--select`; may be given several times. Their static objects
+        /// are numbered after the selection's, so the selection's own
+        /// definitions do not change, and a function of theirs that the
+        /// selection calls is its emitted definition over this
+        /// selection's static objects.
+        #[arg(long = "with")]
+        with: Vec<String>,
         /// Directory of the Lake project to write.
         #[arg(long)]
         out: PathBuf,
@@ -144,6 +152,9 @@ struct EquivArgs {
     /// Files as `survey` selects them; may be given several times.
     #[arg(long, required = true)]
     select: Vec<String>,
+    /// The files `emit` was given beside the selection (its `--with`).
+    #[arg(long = "with")]
+    with: Vec<String>,
     /// The project `achates emit` wrote for the selection.
     #[arg(long)]
     c_project: PathBuf,
@@ -198,15 +209,20 @@ fn run(cli: Cli) -> Result<String> {
         Command::Emit {
             compile_commands,
             select,
+            with,
             out,
             name,
             runtime,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let picked = compdb::select_all(&entries, &select)?;
+            let (picked, beside) = with_beside(&entries, &select, &with)?;
             let runtime = runtime
                 .unwrap_or_else(|| PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/lean")));
-            emit::run(&refs(&picked), &emit::Options { out, name, runtime })
+            emit::run(
+                &refs(&picked),
+                &beside,
+                &emit::Options { out, name, runtime },
+            )
         }
         Command::Equiv(args) => run_equiv(args),
         Command::Check {
@@ -226,14 +242,7 @@ fn run(cli: Cli) -> Result<String> {
             json,
         } => {
             let entries = compdb::load(&compile_commands)?;
-            let mut picked = compdb::select_all(&entries, &select)?;
-            let mut given = Vec::new();
-            for e in compdb::select_all(&entries, &with)? {
-                if !picked.iter().any(|p| p.path == e.path) {
-                    given.push(e.path.clone());
-                    picked.push(e);
-                }
-            }
+            let (picked, given) = with_beside(&entries, &select, &with)?;
             let opts = check::Options {
                 name,
                 runtime: runtime
@@ -269,6 +278,24 @@ fn run(cli: Cli) -> Result<String> {
             )
         }
     }
+}
+
+/// The entries `select` picks, then those `with` picks that it does not,
+/// with the paths of the latter: the files given beside the selection.
+fn with_beside(
+    entries: &[compdb::Entry],
+    select: &[String],
+    with: &[String],
+) -> Result<(Vec<compdb::Entry>, Vec<PathBuf>)> {
+    let mut picked = compdb::select_all(entries, select)?;
+    let mut beside = Vec::new();
+    for e in compdb::select_all(entries, with)? {
+        if !picked.iter().any(|p| p.path == e.path) {
+            beside.push(e.path.clone());
+            picked.push(e);
+        }
+    }
+    Ok((picked, beside))
 }
 
 /// The entries `picked` as the commands take them.
@@ -322,7 +349,7 @@ fn run_dump(
 
 fn run_equiv(a: EquivArgs) -> Result<String> {
     let entries = compdb::load(&a.compile_commands)?;
-    let picked = compdb::select_all(&entries, &a.select)?;
+    let (picked, _) = with_beside(&entries, &a.select, &a.with)?;
     equiv::run(
         &refs(&picked),
         &equiv::Options {

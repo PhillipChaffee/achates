@@ -31,7 +31,13 @@ emitted and why not. `--select` may be given more than once. A selector names
 a folder (`misc/`), a file (`misc/bstr.c`), or single functions of a file
 (`common/common.c:mp_log2,mp_round_next_power_of_2`): those functions and the
 functions of the same file they call. `make pilot-emit` adds
-`mp_round_next_power_of_2` of `common/common.c` to `misc/` this way. `lean/` holds the runtime; `pilot/misc/` holds the
+`mp_round_next_power_of_2` of `common/common.c` to `misc/` this way.
+`--with` takes selectors too, for files emitted beside the selection:
+their functions come after the selection's own, and their static objects
+are numbered after its own, so the selection's definitions stay as they
+were. `make pilot-emit` emits the `misc/` functions that `stream/` calls
+and that read `misc/`'s static objects beside `stream/` this way, so that
+they read `stream/`'s copies of those objects. `lean/` holds the runtime; `pilot/misc/` holds the
 output for mpv's `misc/`; `make ci` builds both.
 
 ```sh

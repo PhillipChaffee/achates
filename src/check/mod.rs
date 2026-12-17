@@ -878,7 +878,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options, tamper: Option<&Tamper>) -
         runtime: crate::fsx::absolute(&opts.runtime)?,
         ..opts.clone()
     };
-    let a = emit::analyse(entries)?;
+    let a = emit::analyse(entries, &[])?;
     let emitted_dir = opts.work.join("emitted");
     emit::project::write(
         &emit::Options {

@@ -74,6 +74,18 @@
   "=url_default_ok": {
     "Chars": 67
   },
+  "=utf_bom": {
+    "Strings": 3
+  },
+  "=utf_enc": {
+    "Strings": 3
+  },
+  "Charset_conv_c_utf_bom": {
+    "Strings": 3
+  },
+  "Charset_conv_c_utf_enc": {
+    "Strings": 3
+  },
   "Network_c_mp_network_conf": {
     "Other": "const struct m_sub_options"
   },

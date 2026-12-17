@@ -2,6 +2,7 @@ import Achates
 import Stream.Statics
 import Stream.Externals
 import Stream.Misc.Bstr_h
+import Stream.Misc.Path_utils_c
 import Stream.Stream.Stream_aes_ctr_c
 import Stream.Ta.Ta_h
 
@@ -87,9 +88,10 @@ def s_close [Ext.av_free] (fuel : Nat) (s : Ptr) : M Unit := do
 
 /-- C function `open_cb`, ../.mpv/stream/stream_cb.c:54.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open_cb [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext.mp_cancel_set_parent] [Ext.mp_msg] [Ext.mp_split_proto] [Ext.mp_streamcb_lookup] (fuel : Nat) (stream : Ptr) : M I32 := do
+def open_cb [Ext.bstr_split_tok] [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext.mp_cancel_set_parent] [Ext.mp_msg] [Ext.mp_streamcb_lookup] (fuel : Nat) (stream : Ptr) : M I32 := do
   let bproto_2 ← Mem.alloca 16 8
   let user_data_4 ← Mem.alloca 8 8
   let open_fn_5 ← Mem.alloca 8 8
@@ -105,7 +107,7 @@ def open_cb [Ext.mp_cancel_new] [Ext.mp_cancel_set_cb] [Ext.mp_cancel_set_parent
     let t5 : Ptr ← Ptr.add stream_v 1 88
     let t6 : Ptr ← Mem.load Ptr t5
     let t7 : Agg ← Misc.Bstr_h.bstr0 fuel t6
-    let t8 : Agg ← Ext.mp_split_proto.call t7 Ptr.null
+    let t8 : Agg ← Misc.Path_utils_c.mp_split_proto fuel t7 Ptr.null
     Mem.storeAgg bproto_2 t8 8
     let t9 : Agg ← Mem.loadAgg bproto_2 16 8
     let t10 : Ptr ← Misc.Bstr_h.bstrto0 fuel stream_v t9

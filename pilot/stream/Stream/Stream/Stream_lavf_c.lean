@@ -2,6 +2,7 @@ import Achates
 import Stream.Statics
 import Stream.Externals
 import Stream.Misc.Bstr_h
+import Stream.Misc.Path_utils_c
 import Stream.Stream.Cookies_c
 import Stream.Stream.Network_c
 import Stream.Stream.Stream_c
@@ -84,9 +85,10 @@ def close_f [Ext.avio_close] (fuel : Nat) (stream : Ptr) : M Unit := do
 
 /-- C function `read_icy`, ../.mpv/stream/stream_lavf.c:456.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def read_icy [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_strip_linebreaks] [Ext.bstrcmp] [Ext.mp_charset_guess] [Ext.mp_charset_is_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_tags_set_bstr] (fuel : Nat) (s : Ptr) : M Ptr := do
+def read_icy [Adjacency] [Ext.av_free] [Ext.av_log2] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.bstrcmp] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) : M Ptr := do
   let icy_header_2 ← Mem.alloca 8 8
   let icy_packet_3 ← Mem.alloca 8 8
   let packet_5 ← Mem.alloca 16 8
@@ -140,7 +142,7 @@ Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes o
 Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def control [Adjacency] [Ext.av_free] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.avio_seek_time] [Ext.bstr_find] [Ext.bstr_splice] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_strip_linebreaks] [Ext.bstrcmp] [Ext.mp_charset_guess] [Ext.mp_charset_is_utf8] [Ext.mp_get_config_group] [Ext.mp_iconv_to_utf8] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] [Ext.mp_tags_set_bstr] (fuel : Nat) (s : Ptr) (cmd : I32) (arg : Ptr) : M I32 := do
+def control [Adjacency] [Ext.av_free] [Ext.av_log2] [Ext.av_opt_get] [Ext.av_opt_set] [Ext.avio_seek_time] [Ext.bstr_split_tok] [Ext.bstr_splitchar] [Ext.bstr_validate_utf8] [Ext.bstrcmp] [Ext.mp_get_config_group] [Ext.mp_log2] [Ext.mp_msg] [Ext.mp_round_next_power_of_2] [Ext.mp_tags_set_bstr] [Ext.strcasecmp] (fuel : Nat) (s : Ptr) (cmd : I32) (arg : Ptr) : M I32 := do
   let mut s_v : Ptr := s
   let mut cmd_v : I32 := cmd
   let mut arg_v : Ptr := arg
@@ -244,7 +246,7 @@ Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of
 Assumes signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def mp_setup_av_network_options [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_dict_set] [Ext.bstr_xappend] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_get_user_path] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.mp_set_avdict] [Ext.snprintf] [Ext.strncasecmp] [Ext.ta_talloc_asprintf_append] [Ext.ta_talloc_asprintf_append_buffer] (fuel : Nat) (dict : Ptr) (target_fmt : Ptr) (global : Ptr) (log : Ptr) : M Unit := do
+def mp_setup_av_network_options [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_dict_set] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_get_user_path] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.mp_set_avdict] [Ext.snprintf] [Ext.strncasecmp] [Ext.ta_talloc_asprintf_append] [Ext.ta_talloc_asprintf_append_buffer] (fuel : Nat) (dict : Ptr) (target_fmt : Ptr) (global : Ptr) (log : Ptr) : M Unit := do
   let buf_10 ← Mem.alloca 80 1
   let result : Unit ← (do
     let mut dict_v : Ptr := dict
@@ -726,15 +728,16 @@ def get_unsafe_protocols [Ext.mp_get_lavf_demuxers] [Ext.mp_get_lavf_protocols] 
 
 /-- C function `normalize_url`, ../.mpv/stream/stream_lavf.c:319.
 Assumes alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported.
+Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def normalize_url [Adjacency] [Ext.bstrcmp] [Ext.mp_split_proto] (fuel : Nat) (ta_parent : Ptr) (filename : Ptr) : M Ptr := do
+def normalize_url [Adjacency] [Ext.bstr_split_tok] [Ext.bstrcmp] (fuel : Nat) (ta_parent : Ptr) (filename : Ptr) : M Ptr := do
   let proto_1 ← Mem.alloca 16 8
   let result : Ptr ← (do
     let mut ta_parent_v : Ptr := ta_parent
     let mut filename_v : Ptr := filename
     let t1 : Agg ← Misc.Bstr_h.bstr0 fuel filename_v
-    let t2 : Agg ← Ext.mp_split_proto.call t1 Ptr.null
+    let t2 : Agg ← Misc.Path_utils_c.mp_split_proto fuel t1 Ptr.null
     Mem.storeAgg proto_1 t2 8
     let mut n_2 : I32 := (0 : I32)
     for _ in Fuel.mk fuel do
@@ -763,7 +766,7 @@ Assumes cmp-byte-difference: memcmp, strcmp and strncmp return the difference of
 Assumes signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero.
 Assumes talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported.
 -/
-def open_f [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.av_opt_get] [Ext.avio_open2] [Ext.bstr_eatstart] [Ext.bstr_xappend] [Ext.bstrcmp] [Ext.mp_avdict_print_unset] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_get_user_path] [Ext.mp_is_url] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.mp_set_avdict] [Ext.mp_split_proto] [Ext.snprintf] [Ext.strncasecmp] [Ext.ta_asprintf] [Ext.ta_talloc_asprintf_append] [Ext.ta_talloc_asprintf_append_buffer] (fuel : Nat) (stream : Ptr) : M I32 := do
+def open_f [Adjacency] [Ext.Stream_Stream_aes_ctr_c_fill_buffer] [Ext.Stream_Stream_aes_ctr_c_get_size] [Ext.Stream_Stream_aes_ctr_c_open2] [Ext.Stream_Stream_aes_ctr_c_s_close] [Ext.Stream_Stream_avdevice_c_open_f] [Ext.Stream_Stream_bstr_c_bs_fill_buffer] [Ext.Stream_Stream_bstr_c_bs_get_size] [Ext.Stream_Stream_cb_c_fill_buffer] [Ext.Stream_Stream_cb_c_get_size] [Ext.Stream_Stream_cb_c_open_cb] [Ext.Stream_Stream_cb_c_s_close] [Ext.Stream_Stream_concat_c_fill_buffer] [Ext.Stream_Stream_concat_c_get_size] [Ext.Stream_Stream_concat_c_open2] [Ext.Stream_Stream_concat_c_s_close] [Ext.Stream_Stream_edl_c_s_open] [Ext.Stream_Stream_env_c_open2] [Ext.Stream_Stream_file_c_fill_buffer] [Ext.Stream_Stream_file_c_get_size] [Ext.Stream_Stream_file_c_open_f] [Ext.Stream_Stream_file_c_s_close] [Ext.Stream_Stream_file_c_write_buffer] [Ext.Stream_Stream_lavf_c_close_f] [Ext.Stream_Stream_lavf_c_fill_buffer] [Ext.Stream_Stream_lavf_c_get_safe_protocols] [Ext.Stream_Stream_lavf_c_get_size] [Ext.Stream_Stream_lavf_c_get_unsafe_protocols] [Ext.Stream_Stream_lavf_c_open_f] [Ext.Stream_Stream_lavf_c_write_buffer] [Ext.Stream_Stream_memory_c_open2] [Ext.Stream_Stream_mf_c_mf_stream_open] [Ext.Stream_Stream_mpv_c_open_mpv] [Ext.Stream_Stream_null_c_open_s] [Ext.Stream_Stream_slice_c_fill_buffer] [Ext.Stream_Stream_slice_c_get_size] [Ext.Stream_Stream_slice_c_open2] [Ext.Stream_Stream_slice_c_s_close] [Ext.av_dict_free] [Ext.av_dict_set] [Ext.av_free] [Ext.av_opt_get] [Ext.avio_open2] [Ext.bstr_eatstart] [Ext.bstr_split_tok] [Ext.bstrcmp] [Ext.mp_avdict_print_unset] [Ext.mp_cancel_test] [Ext.mp_get_config_group] [Ext.mp_get_user_path] [Ext.mp_log_new] [Ext.mp_msg] [Ext.mp_msg_set_max_level] [Ext.mp_round_next_power_of_2] [Ext.mp_set_avdict] [Ext.snprintf] [Ext.strncasecmp] [Ext.ta_asprintf] [Ext.ta_talloc_asprintf_append] [Ext.ta_talloc_asprintf_append_buffer] (fuel : Nat) (stream : Ptr) : M I32 := do
   let avio_1 ← Mem.alloca 8 8
   let res_2 ← Mem.alloca 4 4
   let dict_3 ← Mem.alloca 8 8

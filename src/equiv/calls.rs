@@ -34,6 +34,16 @@ pub(crate) struct Summary {
     pub(crate) rust: String,
     /// Modules of other selections' proofs the tactic uses.
     pub(crate) imports: Vec<String>,
+    /// Its proof merges the branches (`equiv_tier2m`): unfolded in a
+    /// caller, it would cost the caller as much. For a theorem proved by
+    /// another selection's theorem of the same function, that theorem's
+    /// proof.
+    pub(crate) merged: bool,
+    /// Where `tactic` applies another selection's theorem of the same
+    /// function: the tactic that proves this theorem stated again with
+    /// more facts than that theorem has (`blocks::with_block`), by that
+    /// theorem's own script.
+    pub(crate) restated: Option<String>,
 }
 
 impl Summary {
@@ -53,10 +63,12 @@ impl Summary {
             name: name.to_owned(),
             binders: explicit_instances(super::world::shared_world(binders.trim())),
             statement: statement.split_whitespace().collect::<Vec<_>>().join(" "),
+            merged: tactic.starts_with("equiv_tier2m "),
             tactic,
             unfold,
             rust: rust.to_owned(),
             imports: Vec::new(),
+            restated: None,
         })
     }
 
@@ -436,11 +448,7 @@ pub(crate) fn steps(
     let slots = passed
         .iter()
         .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut));
-    if !slots
-        && !summaries
-            .iter()
-            .any(|h| h.tactic.starts_with("equiv_tier2m "))
-    {
+    if !slots && !summaries.iter().any(|h| h.merged) {
         return Err("no callee takes the tier with branches merged".to_owned());
     }
     Ok(run(summaries, passed, statics, rust))
@@ -963,6 +971,7 @@ mod tests {
 
     fn merged(mut h: Summary) -> Summary {
         h.tactic = h.tactic.replacen("equiv_tier2 ", "equiv_tier2m ", 1);
+        h.merged = true;
         h
     }
 

@@ -65,6 +65,21 @@ pub(crate) fn with_block(h: &Summary) -> Summary {
         return h.clone();
     };
     let mut h = h.clone();
+    let was = h.statement.clone();
+    h = with_block_facts(h, &block, &bstrs);
+    // Another selection's theorem does not say where the views lie: its
+    // script proves the statement with them.
+    if h.statement != was
+        && let Some(t) = h.restated.take()
+    {
+        h.tactic = t;
+    }
+    h
+}
+
+/// [`with_block`]'s facts added to `h`: `block` after its view, and for
+/// the `bstr` arguments `bstrs`, after each fact of a view they hold.
+fn with_block_facts(mut h: Summary, block: &str, bstrs: &[&str]) -> Summary {
     if h.statement.contains(VIEW) {
         let view = format!("Equiv.IsBstr m' r y ∧ {block})");
         h.statement = h.statement.replacen(VIEW, &view, 1);
@@ -469,6 +484,41 @@ mod tests {
             "Equiv.UnchangedIn m m' [(rest, 16)] ∧ Equiv.BstrIn m' rest y",
         );
         assert!(!s.contains("SlotView"));
+    }
+
+    #[test]
+    fn another_selections_theorem_stated_again_takes_its_script() {
+        let text = |relation: &str| {
+            format!(
+                "theorem f (m : Achates.Mem) (a : Achates.Agg) (s_a : S) \
+                 (h_a : Equiv.IsBstr m a s_a) :\n    \
+                 Equiv.Equal (fun r m' y => {relation})\n      \
+                 (fun fuel => C) m\n      (R) := by\n  TACTIC\n"
+            )
+        };
+        let of = |relation: &str| {
+            Summary::of(
+                "f",
+                &text(relation),
+                "apply G.f".to_owned(),
+                Vec::new(),
+                "R",
+            )
+            .map(|mut h| {
+                h.restated = Some("rw [e]\nscript".to_owned());
+                with_block(&h).tactic
+            })
+        };
+        // Where its view lies is a fact `G.f` does not state.
+        assert_eq!(
+            of("Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y").as_deref(),
+            Some("rw [e]\nscript")
+        );
+        // No view: the statement is `G.f`'s.
+        assert_eq!(
+            of("Equiv.Unchanged m m' ∧ r = y").as_deref(),
+            Some("apply G.f")
+        );
     }
 
     /// `split_ext`'s theorem as its callers read it: `root` holds a `bstr`

@@ -31,21 +31,38 @@ fn proof_script(text: &str, name: &str) -> Option<String> {
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
-/// The tactic that proves the first selection's theorem `p` stated over
-/// `ours`, this selection's copy of its Rust function: the rewrite to the
-/// first selection's copy, then its script, with the theorems it hoisted
-/// named in full (they are in its module, under its namespace).
-fn transported_tactic(p: &Proof, ours: &str) -> Option<String> {
+/// The script of the first selection's theorem `p`, with the theorems it
+/// hoisted named in full (they are in its module, under its namespace).
+fn script_in_full(p: &Proof) -> Option<String> {
     let name = short_name(&p.theorem);
     let ns = p.theorem.strip_suffix(&format!(".{name}"))?;
-    let script = proof_script(&p.text, name)?.replace(
+    Some(proof_script(&p.text, name)?.replace(
         &format!("@{name}.callee_"),
         &format!("@{ns}.{name}.callee_"),
-    );
+    ))
+}
+
+/// The tactic that proves the first selection's theorem `p` stated over
+/// `ours`, this selection's copy of its Rust function: the rewrite to the
+/// first selection's copy, then its script.
+fn transported_tactic(p: &Proof, ours: &str) -> Option<String> {
+    let script = script_in_full(p)?;
     Some(format!(
         "rw [show @{ours} = @{} by with_unfolding_all rfl]\n{script}",
         p.rust
     ))
+}
+
+/// For this selection's theorem that `transport` proves by applying the
+/// first selection's theorem `p` of the same function: the tactic that
+/// proves it stated again with more facts than `p` has
+/// (`blocks::with_block`), the same rewrites then `p`'s own script; and
+/// whether that script merges the branches (`equiv_tier2m`).
+pub(super) fn restated(transport: &str, p: &Proof) -> Option<(String, bool)> {
+    let rewrites = transport.strip_suffix(&format!("apply {} <;> assumption", p.theorem))?;
+    let script = script_in_full(p)?;
+    let merged = script.starts_with("equiv_tier2m ");
+    Some((format!("{rewrites}{script}"), merged))
 }
 
 impl Sides {
@@ -185,5 +202,27 @@ mod tests {
         let text = TEXT.replace("(rmpv_misc.m.f ", "(rmpv_stream.rmpv_misc.m.f ");
         let s = Summary::of("f", &text, t, Vec::new(), "rmpv_stream.rmpv_misc.m.f");
         assert!(s.is_some_and(|s| s.statement.contains("(rmpv_stream.rmpv_misc.m.f s)")));
+    }
+
+    #[test]
+    fn a_theorem_stated_again_keeps_the_rewrites_and_takes_the_first_selections_script() {
+        let transport = "rw [show @S.f = @C.f by with_unfolding_all rfl,\n  \
+                         show @rmpv_stream.rmpv_misc.m.f = @rmpv_misc.m.f by with_unfolding_all rfl]\n\
+                         apply Equiv.Gen.f <;> assumption";
+        let (t, merged) = restated(transport, &proof()).unwrap_or_default();
+        assert_eq!(
+            t,
+            "rw [show @S.f = @C.f by with_unfolding_all rfl,\n  \
+             show @rmpv_stream.rmpv_misc.m.f = @rmpv_misc.m.f by with_unfolding_all rfl]\n\
+             have h_g := @Equiv.Gen.f.callee_g\nstep_one\nall_goals step_two"
+        );
+        assert!(!merged);
+        let p = Proof {
+            text: TEXT.replace("  have h_g", "  equiv_tier2m [g]\n  have h_g"),
+            ..proof()
+        };
+        assert!(restated(transport, &p).is_some_and(|(_, merged)| merged));
+        // A script that does not end by applying `p` is not this one.
+        assert!(restated("rw [h]\napply Equiv.Gen.g <;> assumption", &p).is_none());
     }
 }
