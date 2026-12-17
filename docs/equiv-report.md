@@ -164,7 +164,16 @@ buffer after the call). A theorem's count is the sum over its file:
 
 **`SEARCH_VERSION`** is unchanged. Every change of this round shows in
 the keys of the theorems it touches: their statements, scripts and
-imports, and the text of the modules they import. @@keys@@
+imports, and the text of the modules they import. In the run that
+wrote the outputs, the `misc/` search found 4 keys changed, those of the
+four theorems of a talloc buffer (their statements, the text of
+`Equiv/TaBuf.lean` and `Equiv/TaGrow.lean`, which they import, and for
+`add_indent` its script and `Equiv/TaLoop.lean`), and took the 80
+others from the cache. The `stream/` search took 70 from the cache and
+tried the two whose entries are stopped tries, which every search runs
+again, as on main: the watchdog stopped `stream_concat.c`'s
+`fill_buffer` after 228 s, at 1,880,743 heartbeats, and `ring_copy`
+after 107 s. A bump would have searched all 156 again.
 
 **Open, and why.**
 
@@ -179,7 +188,26 @@ imports, and the text of the modules they import. @@keys@@
 | `misc/` `bstr_validate_utf8` | As before (cached): no loop template fits, as it has two loops; tier 2 stops at the C side's `forIn` (12,131 heartbeats). Not worked on this round | A template for two loops, where the inner one is `bstr_decode_utf8`'s step, which writes its local `s` |
 | `misc/` `json_write`, `json_write_pretty`, `json_append_str` | No statement: no template for `char **` against `Vec<u8>`. Not worked on this round | A relation of `char **dst`, a talloc C string that grows, with the port's vector, whose length the port finds with `strlen` ("Allocation and growth"). Then `json_append`'s theorem, over an `mpv_node` tree |
 
-**Checked** @@
+**Checked** by the search (`achates equiv --prove`, both selections,
+which elaborates each proof module and checks its axioms), by `#print
+axioms` at the end of the proof modules of `add_indent` and
+`bstr_xappend` (`propext`, `Classical.choice`, `Quot.sound`), by `lake
+build` of every module of both selections, one at a time,
+`Equiv.TaLoop` among them, by searches of `add_indent` and
+`bstr_xappend` alone, by `bound_check.c` with and without its planted
+bug, by unit tests of the generator (`src/equiv/taloop.rs`: the script
+of `add_indent`, compared with one that Lean proved with the theorems
+of `bstr0` and `bstr_xappend` given, and no script for a callee without
+a theorem, for calls that only read the buffer, for a count that goes
+down, for a second buffer or a slice argument, or for a callee with a
+loop of its own; `src/equiv/tabuf_tests.rs`: `NotStatic` only where
+the C side reads static objects), by the pilot tests, which write every
+statement again from the committed caches and compare it with the
+committed outputs, and by the gates. A restart of the machine stopped
+the first run that was to write the outputs, during the `misc/`
+search; the numbers here are from the second, started after every
+module was built. The other proof modules of both selections did not
+change; `misc/` has one new one.
 
 ## Status after the callers round: 70 of 84 proved
 
