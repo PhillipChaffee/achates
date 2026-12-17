@@ -670,6 +670,31 @@ simproc_decl unchangedRun (StateT.run _ _) := fun e => do
 
 attribute [equiv_unfold] unchangedRun
 
+/-- After a call of the outside world (`Unchanged m0 m1`), that `m1` has
+at least the blocks of the memory `m0` is writes on (`unchanged_size`):
+the arithmetic of the steps and closers after the call (a block pushed
+after it is none of the caller's) needs it. Fails where each such fact is
+in the context. -/
+elab "call_sizes" : tactic => withMainContext do
+  let mut added := false
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.Unchanged 2 do continue
+    let (base, _) ← underWrites (ty.getArg! 0)
+    let szTy ← mkAppM ``LE.le #[← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[base]],
+      ← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[ty.getArg! 1]]]
+    let mut known := false
+    for d' in ← getLCtx do
+      if !d'.isImplementationDetail && (← instantiateMVars d'.type) == szTy then known := true
+    if known then continue
+    let hs ← Term.exprToSyntax d.toExpr
+    evalTactic (← `(tactic| (
+      have hsz := Equiv.unchanged_size $hs
+      try simp only [Equiv.wr_size] at hsz)))
+    added := true
+  unless added do throwError "call_sizes: nothing to add"
+
 /-- Where the C side has come to its result, the port's vector steps
 that `simp` does not take on its own (`is_empty`, `deref_mut`, as the
 port's `ring_copy` takes them), with the length of each ring the context
@@ -729,6 +754,7 @@ macro_rules | `(tactic| struct_case) => `(tactic| ta_dbg_step)
 macro_rules | `(tactic| struct_case) => `(tactic| ta_free_step)
 macro_rules | `(tactic| struct_case) => `(tactic| map_call)
 macro_rules | `(tactic| struct_case) => `(tactic| port_vec)
+macro_rules | `(tactic| struct_case) => `(tactic| call_sizes)
 
 /-! ## Each step on a small goal
 
