@@ -38,4 +38,5 @@ import Equiv.Framed
 import Equiv.FrameSteps
 import Equiv.FrameTactic
 import Equiv.Utf8
+import Equiv.CStrWorld
 import Equiv.Parents

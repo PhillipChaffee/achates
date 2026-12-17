@@ -23,7 +23,8 @@
 //! (`Equiv/Outs.lean`), a C string argument moved by an offset, or NULL,
 //! against an `Option` of the offset (`Equiv/CStrMoved.lean`), and a
 //! struct a call opens on a backend (`Equiv/Open2.lean`, with the
-//! bit-field stores of `Equiv/Bits.lean`). Only the theorems of that
+//! bit-field stores of `Equiv/Bits.lean`), and C string arguments handed
+//! to the outside world (`Equiv/CStrWorld.lean`). Only the theorems of that
 //! shape, or whose callees' scripts use the first three, `Views`,
 //! `CStrViews`, `SlotLoop`, `Measure`, `SlotView`, `NullView`,
 //! `LocalSlot`, `TaLoop` or `CStrMoved`, or whose own script is one of the
@@ -32,7 +33,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Scripted, Sides, cursor_loop, fill, sha256, shape, slotloop, utf8};
+use super::{Scripted, Sides, cstr_world, cursor_loop, fill, sha256, shape, slotloop, utf8};
 use crate::equiv::lean::Def;
 use crate::equiv::{blocks, calls, cstr_views, nullbstr, opened, rebuffer, ring, taloop, views};
 
@@ -131,6 +132,10 @@ impl Sides {
         }
         if st.text.contains("Equiv.OrNull ") {
             self.add_module(OR_NULL_MODULE, imports, sources);
+        }
+        if cstr_world::applies(st) {
+            cstr_world::adjust(unfold);
+            self.add_module(cstr_world::MODULE, imports, sources);
         }
         if st.text.contains("Equiv.MovedBy ") {
             self.add_module(MOVED_MODULE, imports, sources);

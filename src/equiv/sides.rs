@@ -23,6 +23,7 @@ use super::{
 };
 
 mod chains;
+mod cstr_world;
 mod cursor_loop;
 mod fill;
 pub(super) mod globals;
@@ -1176,9 +1177,10 @@ impl Sides {
 /// The kind of arguments a theorem takes, which the tier it starts at
 /// depends on.
 fn args_of(st: &shape::Statement) -> Args {
-    // The first kind that holds, in this order.
+    // The first kind that holds, in this order. C strings handed to the
+    // outside world start at the struct tier, which has the world's steps.
     [
-        (st.struct_tier(), Args::Struct),
+        (st.struct_tier() || cstr_world::applies(st), Args::Struct),
         (st.alloc(), Args::Alloc),
         (st.bstr_arg, Args::Bstrs),
         (st.cstr_arg, Args::CStrings),
