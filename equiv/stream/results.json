@@ -692,7 +692,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "check_origin",
@@ -746,7 +746,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 101.6,
+        "seconds": 409.1,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -2677,8 +2677,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1880736,
-        "seconds": 221.3,
+        "heartbeats": 1880743,
+        "seconds": 270.8,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -3421,7 +3421,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_setup_av_network_options",
@@ -4173,9 +4173,17 @@
     "c": "stream_bstr_open2",
     "file": "../.mpv/stream/stream_bstr.c",
     "rust": "rmpv_stream.stream_bstr.stream_bstr_open2",
-    "status": "no template yet: no apartness yet for `s` (`ptr<struct stream>`), given back, and `args` (`ptr<const struct stream_open_args>`)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`args` (`ptr<const struct stream_open_args>`) points to a struct whose members hold the fields of `v_args`, as `Equiv.StreamGen.Rel_stream_open_args` relates them",
+      "`data` (`struct bstr`) is a view of `s_data`: its start is an object pointer to live memory holding those bytes",
+      "what the members of `s` point to lies outside its bytes",
+      "the bytes of `s` and of `args` are apart, as Rust's borrow rules make them",
+      "the bytes of `s` and of `data` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -4184,10 +4192,18 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 687739,
+        "seconds": 53.7,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {

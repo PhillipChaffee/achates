@@ -818,7 +818,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 101.6,
+          "seconds": 409.1,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -895,6 +895,20 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_avdevice_open_f' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_bstr_open2": {
+      "key": "6a320fc09c583471ba517bfc8bcd054448ac400ed95a20855f4f5e1e7160cbec",
+      "proved": 9,
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 687739,
+          "seconds": 53.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.StreamGen.stream_bstr_open2' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "stream_cb_fill_buffer": {
       "key": "187ef01fad4011f59fe5f37af876c11d97deb47e8fec2bc4ab43fe75c0d7eb7a",
       "proved": null,
@@ -948,8 +962,8 @@
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 1880736,
-          "seconds": 221.3,
+          "heartbeats": 1880743,
+          "seconds": 270.8,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
