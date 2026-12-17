@@ -6,7 +6,10 @@
 //! caller's is live and that each block keeps its parent, is false of that.
 //!
 //! A theorem whose C side allocates under a struct argument it gives back,
-//! in its own body, states its memory after by `Equiv.Opened`
+//! in its own body or through a callee it passes the struct to as the
+//! talloc parent (`stream_env.c`'s `bstrdup0(stream, …)`), or to a callee
+//! that opens it in turn (`stream_bstr_open2`), states its memory after by
+//! `Equiv.Opened`
 //! (`Equiv/Open2.lean`): every block of the memory before is there with
 //! its bytes but for the regions written, and its talloc parent is the
 //! same or a block the call made; every block after them that is live is a
@@ -19,9 +22,9 @@
 //! once the call returns what the port returns next to that state, which
 //! is what callers test (`STREAM_OK`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use super::lean::Def;
+use super::lean::{self, Def};
 use super::shape::{BackendArg, Passed, Statement, StructArgs};
 
 /// The module of the struct tier's steps for such a theorem, and its file.
@@ -106,12 +109,19 @@ pub(crate) fn unfold(st: &Statement, structs: &StructArgs, root: &str) -> Vec<St
 }
 
 /// `st`, the statement of `c` and the port's `rust`, with the frame of a
-/// function that opens a struct argument it gives back: one its own body
-/// allocates under. Where `rust`'s own body keeps a backend's state in
-/// that struct, the claim that the struct then runs on it, and the
-/// backend's relations in `st.relations`. `structs` are the struct
-/// arguments; `root` is the port's root namespace.
-pub(crate) fn open(st: &mut Statement, c: &Def, rust: &Def, structs: &StructArgs, root: &str) {
+/// function that opens a struct argument it gives back: one it allocates
+/// under, itself or through the callees of `c_defs`. Where `rust`'s own
+/// body keeps a backend's state in that struct, the claim that the struct
+/// then runs on it, and the backend's relations in `st.relations`.
+/// `structs` are the struct arguments; `root` is the port's root
+/// namespace.
+pub(crate) fn open(
+    st: &mut Statement,
+    (c, c_defs): (&Def, &BTreeMap<String, Def>),
+    rust: &Def,
+    structs: &StructArgs,
+    root: &str,
+) {
     if !st.text.contains(FRAME) {
         return;
     }
@@ -119,7 +129,7 @@ pub(crate) fn open(st: &mut Statement, c: &Def, rust: &Def, structs: &StructArgs
         .back
         .iter()
         .filter_map(|&k| st.passed.get(k))
-        .filter(|(n, how)| *how == Passed::Struct && allocates_under(&c.body, n))
+        .filter(|(n, how)| *how == Passed::Struct && allocates_under(c, n, c_defs, DEPTH))
         .map(|(n, _)| n)
         .collect();
     // One struct opened: the frame names its block.
@@ -173,14 +183,77 @@ fn add_relations(st: &mut Statement, b: &BackendArg) {
     }
 }
 
-/// Whether the C body `body` makes an allocation under the parameter `p`,
-/// or under its local copy (`p_v`), as a talloc call's first argument.
-fn allocates_under(body: &str, p: &str) -> bool {
-    ALLOCATORS.iter().any(|a| {
-        [format!("Talloc.{a} {p} "), format!("Talloc.{a} {p}_v ")]
+/// How deep [`allocates_under`] follows callees.
+const DEPTH: usize = 4;
+
+/// Whether the C definition `c` makes an allocation under its parameter
+/// `p`, or under its local copy (`p_v`): as a talloc call's first
+/// argument, or as the argument of a callee of `defs` (to `depth` calls
+/// down) whose parameter there is a talloc parent (`talloc_ctx`) or one it
+/// allocates under in turn.
+fn allocates_under(c: &Def, p: &str, defs: &BTreeMap<String, Def>, depth: usize) -> bool {
+    let local = format!("{p}_v");
+    let ours = |a: &str| a == p || a == local;
+    let direct = ALLOCATORS.iter().any(|a| {
+        [format!("Talloc.{a} {p} "), format!("Talloc.{a} {local} ")]
             .iter()
-            .any(|call| body.contains(call.as_str()))
-    })
+            .any(|call| c.body.contains(call.as_str()))
+    });
+    direct
+        || depth > 0
+            && c.body.lines().any(|line| {
+                calls(defs, &c.name, line).into_iter().any(|(d, args)| {
+                    d.params.iter().zip(args).any(|((q, _), a)| {
+                        ours(a)
+                            && (super::shape::PARENTS.contains(&q.as_str())
+                                || allocates_under(d, q, defs, depth - 1))
+                    })
+                })
+            })
+}
+
+/// The calls on the line `line` of the definition `name` to definitions of
+/// `defs`, each with its arguments: the words after the callee's name, a
+/// parenthesized one as one.
+fn calls<'a>(
+    defs: &'a BTreeMap<String, Def>,
+    name: &str,
+    line: &'a str,
+) -> Vec<(&'a Def, Vec<&'a str>)> {
+    let named = lean::named_in(defs, name, line);
+    let words = words(line);
+    words
+        .iter()
+        .enumerate()
+        .filter_map(|(i, w)| {
+            let d = named
+                .iter()
+                .find(|n| *n == w || n.ends_with(&format!(".{w}")))
+                .and_then(|n| defs.get(n))?;
+            Some((d, words[i + 1..].to_vec()))
+        })
+        .collect()
+}
+
+/// The words of `line`, split at spaces outside parentheses.
+fn words(line: &str) -> Vec<&str> {
+    let (mut out, mut depth, mut start) = (Vec::new(), 0usize, None);
+    for (i, ch) in line.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        if ch == ' ' && depth == 0 {
+            if let Some(s) = start.take() {
+                out.push(&line[s..i]);
+            }
+        } else if start.is_none() {
+            start = Some(i);
+        }
+    }
+    out.extend(start.map(|s| &line[s..]));
+    out
 }
 
 /// The constant the port's body `body` returns first next to a value it

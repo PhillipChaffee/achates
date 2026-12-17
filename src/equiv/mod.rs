@@ -33,6 +33,7 @@ mod search;
 mod sha256;
 mod shape;
 mod sides;
+mod special;
 mod structs;
 mod tabloop;
 mod taloop;

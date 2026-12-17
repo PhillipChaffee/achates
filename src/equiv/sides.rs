@@ -96,6 +96,9 @@ pub(super) struct Sides {
     /// The members of the structs that hold pointers to backends'
     /// functions.
     dispatch: Vec<dispatch::Member>,
+    /// The members whose record depends on the backend
+    /// ([`super::special`]), by their struct's relation.
+    specials: Vec<super::special::SpecialArg>,
     /// The cycles of calls the wrapping backends of those members make,
     /// and the chain of each dispatcher once its goal made it, by the
     /// dispatcher's Lean name.
@@ -223,6 +226,7 @@ impl Sides {
             handles: BTreeMap::new(),
             trees: Vec::new(),
             dispatch: Vec::new(),
+            specials: Vec::new(),
             cycles: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
@@ -330,6 +334,16 @@ impl Sides {
         self.cycles = cycles;
         let chains = self.chain_relations();
         self.relations.extend(chains);
+        for ((tag, rt), arg) in &self.structs {
+            let Some(host) = records.get(tag).filter(|_| arg.is_ok()) else {
+                continue;
+            };
+            let made = super::special::relate(host, rt, &port, &self.relations, &ns);
+            if let Some((relation, sp)) = made {
+                self.relations.extend(relation);
+                self.specials.push(sp);
+            }
+        }
     }
 
     /// The module of the relations, if there are any.
@@ -344,6 +358,13 @@ impl Sides {
             .any(|r| r.text.contains("Equiv.Host."))
         {
             imports.push(super::handles::MODULE.to_owned());
+        }
+        if self
+            .relations
+            .iter()
+            .any(|r| r.text.contains(super::special::ARRAY))
+        {
+            imports.push(super::special::MODULE.0.to_owned());
         }
         Some(structs::module(
             &imports,
@@ -939,10 +960,20 @@ impl Sides {
         };
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
+        if let Err(why) = super::special::admit(&mut st, c_def, r_def, &self.specials) {
+            row.status = format!("no template yet: {why}");
+            return (row, None);
+        }
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
-        super::opened::open(&mut st, c_def, r_def, &self.structs, &self.project.r_root);
+        super::opened::open(
+            &mut st,
+            (c_def, &self.c_defs),
+            r_def,
+            &self.structs,
+            &self.project.r_root,
+        );
         let takes_cbs = st.text.contains(super::callbacks::CALLBACKS_BINDER);
         if let Err(why) = super::callbacks::settle(&mut linked, takes_cbs) {
             row.status = format!("not generated: {why}");
@@ -1119,10 +1150,18 @@ impl Sides {
         .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
+        super::special::admit(&mut st, c_def, r_def, &self.specials)
+            .map_err(|why| format!("no template yet: {why}"))?;
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
-        super::opened::open(&mut st, c_def, r_def, &self.structs, &self.project.r_root);
+        super::opened::open(
+            &mut st,
+            (c_def, &self.c_defs),
+            r_def,
+            &self.structs,
+            &self.project.r_root,
+        );
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {

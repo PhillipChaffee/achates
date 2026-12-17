@@ -69,7 +69,7 @@ fn statement() -> Statement {
 fn an_open_keeps_what_it_allocates_and_runs_on_its_backend_after() {
     let mut st = statement();
     let (c, r) = (def("S.C.stream_bstr_open2", C_OPEN), def("r.open2", R_OPEN));
-    open(&mut st, &c, &r, &structs(), "r");
+    open(&mut st, (&c, &BTreeMap::new()), &r, &structs(), "r");
     assert!(opens(&st));
     assert!(
         st.text.contains(
@@ -98,7 +98,7 @@ fn an_open_whose_port_keeps_no_state_claims_only_the_frame() {
     let mut st = statement();
     let c = def("S.C.open2", C_OPEN);
     let r = def("r.open2", "  ok (stream_h.STREAM_OK, s)\n");
-    open(&mut st, &c, &r, &structs(), "r");
+    open(&mut st, (&c, &BTreeMap::new()), &r, &structs(), "r");
     assert!(st.text.contains(
         "(fun r m' y => Equiv.Opened m m' s [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ \
          N.Rel_stream m' s y.2)\n"
@@ -119,7 +119,13 @@ fn a_call_that_allocates_under_no_argument_keeps_its_frame() {
         "S.C.f",
         "    let t1 : Ptr ← Talloc.ta_zalloc_size ctx_v (16 : U64)\n",
     );
-    open(&mut st, &c, &def("r.f", R_OPEN), &structs(), "r");
+    open(
+        &mut st,
+        (&c, &BTreeMap::new()),
+        &def("r.f", R_OPEN),
+        &structs(),
+        "r",
+    );
     assert_eq!(st.text, before.text);
     assert!(!opens(&st));
 }
@@ -130,7 +136,7 @@ fn a_struct_not_given_back_is_not_opened() {
     let mut st = statement();
     st.back.clear();
     let (c, r) = (def("S.C.open2", C_OPEN), def("r.open2", R_OPEN));
-    open(&mut st, &c, &r, &structs(), "r");
+    open(&mut st, (&c, &BTreeMap::new()), &r, &structs(), "r");
     assert_eq!(st.text, before.text);
 }
 
@@ -143,4 +149,107 @@ fn the_code_an_open_returns_is_the_constant_next_to_the_state() {
     let literal = "  ok (1#i32, (backend.Priv.Bstr { data }))\n";
     assert_eq!(returned_with(literal, "backend.Priv.Bstr"), None);
     assert_eq!(returned_with(R_OPEN, "backend.Priv.File"), None);
+}
+
+/// A C definition with the parameters `params` after its fuel.
+fn callee(name: &str, params: &[&str], body: &str) -> (String, Def) {
+    let mut d = def(name, body);
+    d.params = std::iter::once("fuel")
+        .chain(params.iter().copied())
+        .map(|p| (p.to_owned(), "Ptr".to_owned()))
+        .collect();
+    (name.to_owned(), d)
+}
+
+#[test]
+fn an_open_through_a_callee_that_allocates_under_its_parent_keeps_its_frame_opened() {
+    let defs = BTreeMap::from([callee(
+        "M.bstrdup0",
+        &["talloc_ctx", "str"],
+        "    let t1 : Ptr ← Talloc.ta_xstrndup talloc_ctx_v t2 t3\n",
+    )]);
+    let c = def(
+        "S.C.open2",
+        "    let t6 : Ptr ← M.bstrdup0 fuel s_v t5\n    Talloc.ta_free t6\n",
+    );
+    let mut st = statement();
+    open(
+        &mut st,
+        (&c, &defs),
+        &def("r.open2", "  ok (stream_h.STREAM_OK, s)\n"),
+        &structs(),
+        "r",
+    );
+    assert!(
+        st.text.contains("Equiv.Opened m m' s [(s, 224)]"),
+        "{}",
+        st.text
+    );
+}
+
+#[test]
+fn an_open_through_a_callee_that_opens_its_argument_in_turn_keeps_its_frame_opened() {
+    let defs = BTreeMap::from([callee(
+        "S.D.inner_open2",
+        &["st", "args"],
+        C_OPEN.replace("s_v", "st_v").as_str(),
+    )]);
+    let c = def(
+        "S.C.open2",
+        "    let t18 : I32 ← D.inner_open2 fuel (Ptr.null) s_v\n    \
+         let t19 : I32 ← D.inner_open2 fuel s_v (Ptr.null)\n",
+    );
+    let mut st = statement();
+    open(
+        &mut st,
+        (&c, &defs),
+        &def("r.open2", "  ok (stream_h.STREAM_OK, s)\n"),
+        &structs(),
+        "r",
+    );
+    assert!(
+        st.text.contains("Equiv.Opened m m' s [(s, 224)]"),
+        "{}",
+        st.text
+    );
+}
+
+#[test]
+fn a_struct_passed_where_the_callee_allocates_under_another_parameter_is_not_opened() {
+    let defs = BTreeMap::from([callee(
+        "S.D.inner_open2",
+        &["st", "args"],
+        C_OPEN.replace("s_v", "st_v").as_str(),
+    )]);
+    let c = def(
+        "S.C.open2",
+        "    let t18 : I32 ← D.inner_open2 fuel (Ptr.add x 1 8) s_v\n",
+    );
+    let mut st = statement();
+    let before = st.text.clone();
+    open(
+        &mut st,
+        (&c, &defs),
+        &def("r.open2", "  ok (stream_h.STREAM_OK, s)\n"),
+        &structs(),
+        "r",
+    );
+    assert_eq!(st.text, before);
+}
+
+#[test]
+fn a_call_splits_into_words_outside_parentheses() {
+    assert_eq!(
+        words("  let t ← f fuel (0 : I32) s_v [(VArg.sint \"int\" t11)]"),
+        [
+            "let",
+            "t",
+            "←",
+            "f",
+            "fuel",
+            "(0 : I32)",
+            "s_v",
+            "[(VArg.sint \"int\" t11)]"
+        ]
+    );
 }

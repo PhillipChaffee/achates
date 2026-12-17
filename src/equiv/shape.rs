@@ -313,6 +313,17 @@ fn writable(ir: &str) -> bool {
     ir.starts_with("ptr<") && !ir.starts_with("ptr<const ")
 }
 
+/// A struct the C side takes through a `const` pointer: it reads it and
+/// never writes it. Where the port takes it as `&mut` and so returns it
+/// (`stream_memory.c`'s `open2` and its `const struct stream_open_args *`,
+/// against `&mut StreamOpenArgs`), the theorem claims that the port's
+/// returned struct is related to the C struct as it was: the C side
+/// leaves it unchanged, and every port function of that shape returns
+/// what it took, or the same with a member it moved out.
+fn read_only(p: &Param<'_>) -> bool {
+    matches!(p.arg, Arg::Struct(_)) && !writable(p.ir)
+}
+
 fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Result<Res<'a>, String> {
     if let Some(conv) = int_conv(c_lean, rust) {
         return Ok(Res::Scalar(conv));
@@ -350,7 +361,7 @@ fn apply(conv: Conv, x: &str) -> String {
 
 /// The C parameters that name the talloc parent of what the function
 /// allocates, which the port drops: it returns what it allocates.
-const PARENTS: [&str; 2] = ["talloc_ctx", "ta_parent"];
+pub(crate) const PARENTS: [&str; 2] = ["talloc_ctx", "ta_parent"];
 
 /// How the words of a struct argument's hypothesis go on when it runs on
 /// the theorem's own backend.
@@ -678,7 +689,8 @@ fn check_back(
 
 /// The parameters the Rust side gives back as `backs`: for each, in
 /// order, the next parameter of its type that the C side may write
-/// through; or why they cannot be told apart.
+/// through, or a struct the C side takes through a `const` pointer
+/// (`read_only`); or why they cannot be told apart.
 fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String> {
     let can = |p: &Param<'_>, ty: &str| {
         (matches!(p.arg, Arg::Struct(_) | Arg::Buffer | Arg::CStr)
@@ -688,6 +700,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             || bstrref::back_type(p) == Some(ty)
             || cursor::back_type(p) == Some(ty)
             || tabuf::back_type(p) == Some(ty)
+            || (read_only(p) && p.rust == ty)
     };
     let mut out = Vec::new();
     let mut from = 0;
@@ -1064,7 +1077,11 @@ fn apartness(
 ) -> Result<Vec<(String, String)>, String> {
     let mut out = Vec::new();
     for &g in back.iter().chain(&carried) {
-        let Some(gp) = params.get(g) else { continue };
+        // A struct the C side does not write needs no apartness of its
+        // own: each one it writes is apart from it already.
+        let Some(gp) = params.get(g).filter(|p| !read_only(p)) else {
+            continue;
+        };
         if let Arg::Struct(StructArg { own: Some(own), .. }) = gp.arg {
             let a = gp.name;
             out.push((
@@ -1075,7 +1092,7 @@ fn apartness(
         for (k, o) in params.iter().enumerate() {
             if k == g
                 || matches!(o.arg, Arg::Scalar(_) | Arg::Parent)
-                || (back.contains(&k) && (k < g || carried == Some(g)))
+                || (back.contains(&k) && !read_only(o) && (k < g || carried == Some(g)))
             {
                 continue;
             }
@@ -1200,6 +1217,10 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
         let Some(p) = sig.params.get(k) else { continue };
         let (name, yk) = (p.name, back_part(sig, j));
         match p.arg {
+            Arg::Struct(s) if read_only(p) => {
+                after.push(format!("{} m' {name} {yk}", s.rel));
+                backs.push("read-only struct");
+            }
             Arg::Struct(s) => {
                 regions.push(format!("({name}, {})", s.size));
                 after.push(format!("{} m' {name} {yk}", s.rel));

@@ -241,7 +241,7 @@ fn bare(t: &str) -> &str {
 
 /// The text after `head` up to the first line that is not indented, with
 /// its lines joined.
-fn block_after<'a>(text: &'a str, head: &str) -> Option<Vec<&'a str>> {
+pub(crate) fn block_after<'a>(text: &'a str, head: &str) -> Option<Vec<&'a str>> {
     let start = text.find(head)? + head.len();
     Some(
         text.get(start..)?

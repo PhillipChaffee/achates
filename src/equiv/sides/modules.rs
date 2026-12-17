@@ -186,7 +186,8 @@ impl Sides {
 
     /// Where the module of the relations `text` relates a ring buffer
     /// (`Equiv.RingField`): the predicate unfolded, and its module's text
-    /// in the theorem's sources.
+    /// in the theorem's sources. Where it relates an array of pointers
+    /// (`Equiv.PtrArray`), that module's text too.
     pub(super) fn add_ring(
         &self,
         text: &str,
@@ -197,6 +198,9 @@ impl Sides {
         if text.contains(ring::FIELD) {
             unfold.push(ring::FIELD.to_owned());
             self.add_module(ring::MODULE, imports, sources);
+        }
+        if text.contains(super::super::special::ARRAY) {
+            self.add_module(super::super::special::MODULE, imports, sources);
         }
     }
 
