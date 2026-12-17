@@ -23,9 +23,15 @@ The struct tier's closers here (each a `struct_close`):
   block a member of `ds` points to) or of a pushed block, a block pushed
   that is a talloc allocation without a destructor (as `ta_alloc_size`
   pushes one), and a call that keeps the memory (`rebuffered_through`).
-* `ring_new` takes the new ring: `RingAt` of the block pushed, its bytes
-  up to the stream's `buf_end` the port's, through the writes after the
-  push (`ringAt_push_new`).
+* `ring_new` takes the new ring: `RingAt` of the block pushed, through
+  the writes, the blocks ended and the calls after the push
+  (`ringAt_push_new`). The talloc facts at the push are the old ring's,
+  carried there; the length is the rounding of the ask, at most 16 MiB
+  (`ring_round`).
+* `region_call_frame` takes a region or an optional C string of the
+  caller: through the stores apart from it, the blocks pushed, the old
+  ring's end (`ring_kill_region`, from the struct's `RingApart` taken at
+  the members' pointers, `ring_aparts`) and the call (`region_through`).
 * `ring_shrink` takes a ring the function kept with fewer bytes defined
   than before (`stream_drop_buffers` sets `buf_end` to 0): `ring_frame`
   to the ring before, at its own end (`ringAt_take`).
@@ -264,6 +270,14 @@ theorem taLeaf_of_ringAt {m : Mem} {b : Nat} {s : List Aeneas.Std.U8} {n k : Nat
     (h : RingAt m b s n k) : TaLeaf m b :=
   h.2.2.2.2
 
+/-- A struct's `RingApart` at the pointers its two members hold, which
+their reads give. -/
+theorem ringApart_at {m : Mem} {p q q' r r' : Ptr} {o ro : Int} {n k : Nat}
+    (h : RingApart m p o n ro k) (ha : (Ptr.add p 1 o).run m = .ok (q, m))
+    (hl : (Mem.load Ptr q).run m = .ok (r, m)) (ha' : (Ptr.add p 1 ro).run m = .ok (q', m))
+    (hl' : (Mem.load Ptr q').run m = .ok (r', m)) : ApartAt r n r' k :=
+  h r r' ⟨q, ha, hl⟩ ⟨q', ha', hl'⟩
+
 /-! ## The numbers of a new ring -/
 
 theorem signExtend_toNat_small {w : Nat} (x : BitVec 32) (hx : x.toNat < 2 ^ 31) (hw : 32 ≤ w) :
@@ -359,29 +373,6 @@ macro "rebuffered_replace" : tactic => `(tactic| (
     | rebuffered_through)
   exact Equiv.rebuffered_refl _ _ _))
 
-/-- `RingAt` of the ring a function made: through the writes apart from it
-and the blocks ended since, and the calls that keep it, back to its push
-(`ringAt_push_new`), whose length is a power of 2 (`ring_pow2`). -/
-syntax "ring_pow2" : tactic
-
-macro "ring_new" : tactic => `(tactic| (
-  goal_is [Equiv.RingAt]
-  repeat (first
-    | (mem_form kill; refine Equiv.ringAt_kill ?_ (by wr_arith))
-    | (mem_form wr; refine Equiv.ringAt_wr ?_ (by apart_arith))
-    | ring_through)
-  mem_form push
-  refine Equiv.ringAt_push_new _ ‹_› rfl rfl rfl ?_ ?_ ?_ ?_
-  · intro q hq
-    simp only [Option.some.injEq] at hq
-    subst hq
-    omega_near
-  · simp only [Array.size_replicate, Aeneas.Std.alloc.vec.Vec.length] at *
-    omega_near
-  · simp only [Array.size_replicate, Aeneas.Std.alloc.vec.Vec.length] at *
-    omega_near
-  · ring_pow2))
-
 section
 open Lean Elab Tactic Meta
 
@@ -440,7 +431,8 @@ elab "region_through" : tactic => withMainContext do
 
 /-- For the first `Round.round r` of the goal, `r` at most 16 MiB by a
 struct's `RingAsk` (`ringAsk_val`): the numbers of a ring of that many
-bytes (`ring_round`), at 64 bits and at the platform's. -/
+bytes (`ring_round`), at 64 bits (`hround`) and at the platform's
+(`hround'`), named for the closer that reads them (`ring_new`). -/
 elab "ring_round_facts" : tactic => withMainContext do
   let t ← instantiateMVars (← getMainTarget)
   let some e := t.find? (·.isAppOfArity ``Round.round 1) | throwError "ring_round_facts: no rounding"
@@ -458,21 +450,23 @@ elab "ring_round_facts" : tactic => withMainContext do
           | exact ((Equiv.ringAsk_val _).mp $hs).1
           | exact ((Equiv.ringAsk_val _).mp $hs).2)))
       evalTactic (← `(tactic| (
-        have hround := Equiv.ring_round (w := 64) $hr (by decide)
-        have hround' := Equiv.ring_round (w := System.Platform.numBits) $hr Equiv.numBits_ge)))
+        have $(mkIdent `hround):ident := Equiv.ring_round (w := 64) $hr (by decide)
+        have $(mkIdent `hround'):ident :=
+          Equiv.ring_round (w := System.Platform.numBits) $hr Equiv.numBits_ge)))
       return
     catch _ => s.restore
   throwError "ring_round_facts: no ask bounds the rounding"
 
-/-- `RingAt` of the ring a function made, where it called the outside
-world before it pushed the ring: through the writes apart from it, the
-blocks ended since and the calls, back to its push (`ringAt_push_new`).
+/-- `RingAt` of the ring a function made: through the writes apart from it,
+the blocks ended since and the calls of the outside world, back to its
+push (`ringAt_push_new`).
 The talloc facts of the memory of the push are the old ring's, carried
 there (`ring_frame`, `taLeaf_of_ringAt`); its length is the rounding of
 the ask (`ring_round_facts`). -/
-elab "ring_new_call" : tactic => withMainContext do
+elab "ring_new" : tactic => withMainContext do
   evalTactic (← `(tactic| (
     goal_is [Equiv.RingAt]
+    ring_lts
     repeat (first
       | (mem_form kill; refine Equiv.ringAt_kill ?_ (by wr_arith))
       | (mem_form wr; refine Equiv.ringAt_wr ?_ (by apart_arith))
@@ -480,14 +474,11 @@ elab "ring_new_call" : tactic => withMainContext do
     mem_form push
     ring_round_facts)))
   withMainContext do
-  let t ← instantiateMVars (← getMainTarget)
-  let bs := (t.getArg! 0).getArg! 0
-  unless bs.isAppOfArity ``Array.push 3 do throwError "ring_new_call: not a push"
-  let blocks := bs.getArg! 1
-  let M ← if blocks.isAppOfArity ``Achates.Mem.blocks 1 then pure blocks.appArg!
-    else match blocks with
-      | .proj _ _ m => pure m
-      | _ => throwError "ring_new_call: the memory before the push"
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  let some (`push, M, _) := Equiv.RingSteps.memLayer? (t.getArg! 0)
+    | throwError "ring_new: not a push"
+  let h64 := mkIdent `hround
+  let hw := mkIdent `hround'
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty ← instantiateMVars d.type
@@ -500,61 +491,113 @@ elab "ring_new_call" : tactic => withMainContext do
       evalTactic (← `(tactic| (
         refine Equiv.ringAt_push_new _ $hl rfl rfl rfl ?_ ?_ ?_ ?_
         · intro q hq
-          simp only [Option.some.injEq] at hq
+          simp only [Equiv.parentOf, Option.some.injEq] at hq
           subst hq
           first | omega_near | (mem_facts; omega)
-        · simp [Aeneas.Std.alloc.vec.Vec.val, Aeneas.Std.alloc.vec.Vec.from, hround.1, hround'.1]
-        · simp [Aeneas.Std.alloc.vec.Vec.val, Aeneas.Std.alloc.vec.Vec.from, hround'.1, hround.2.1]
+        · simp [Aeneas.Std.alloc.vec.Vec.val, Aeneas.Std.alloc.vec.Vec.from, ($h64).1, ($hw).1]
         · simp only [Aeneas.Std.alloc.vec.Vec.val, Aeneas.Std.alloc.vec.Vec.from,
-            Aeneas.Std.Slice.from_val, List.length_replicate, hround'.1]
-          exact hround.2.2)))
+            Aeneas.Std.Slice.from_val, List.length_replicate, ($hw).1]
+          omega
+        · simp only [Aeneas.Std.alloc.vec.Vec.val, Aeneas.Std.alloc.vec.Vec.from,
+            Aeneas.Std.Slice.from_val, List.length_replicate, ($hw).1]
+          exact ($h64).2.2)))
       return
     catch _ => s.restore
-  throwError "ring_new_call: no ring whose talloc facts reach the push"
+  throwError "ring_new: no ring whose talloc facts reach the push"
+
+/-- Each `RingApart` of the context taken at the pointers its two members
+hold, which their reads in the context give (`ringApart_at`): the bytes a
+member points to, apart from the ring's. -/
+elab "ring_aparts" : tactic => withMainContext do
+  let decls := (← getLCtx).decls.toArray.filterMap id |>.filter (!·.isImplementationDetail)
+  let tys ← decls.mapM fun d => return (d, ← instantiateMVars d.type)
+  let read := fun (m p o : Expr) => tys.findSome? fun (d, t) => do
+    let (act, m', q) ← Equiv.runOk? t
+    guard (m' == m && act.isAppOfArity ``Achates.Ptr.add 3 && act.getArg! 0 == p &&
+      act.getArg! 2 == o)
+    let hl ← tys.findSome? fun (d', t') => do
+      let (act', m'', _) ← Equiv.runOk? t'
+      guard (m'' == m && act'.isAppOfArity ``Achates.Mem.load 3 && act'.getArg! 2 == q &&
+        (act'.getArg! 0).isConstOf ``Achates.Ptr)
+      return d'
+    return (d, hl)
+  let mut g ← getMainGoal
+  for (d, ty) in tys do
+    unless ty.isAppOfArity ``Equiv.RingApart 6 do continue
+    let m := ty.getArg! 0
+    let p := ty.getArg! 1
+    let some (ha, hl) := read m p (ty.getArg! 2) | continue
+    let some (ha', hl') := read m p (ty.getArg! 4) | continue
+    let pf ← mkAppM ``Equiv.ringApart_at #[d.toExpr, ha.toExpr, hl.toExpr, ha'.toExpr, hl'.toExpr]
+    let (_, g') ← (← g.assert `hra (← inferType pf) pf).intro1P
+    g := g'
+  replaceMainGoal [g]
+
+/-- A region or an optional C string through the end of a ring
+(`{ M with blocks := M.blocks.modify w kill }`): a ring of the context at
+`w`, and the same region in the ring's memory, which the struct's
+`RingApart` puts apart from it (`region_kill_ring`, `optRegion_kill_ring`,
+after `ring_aparts`). -/
+elab "ring_kill_region" : tactic => withMainContext do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  let isReg := t.isAppOfArity ``Equiv.Region 3
+  unless isReg || t.isAppOfArity ``Equiv.OptRegion 3 do throwError "ring_kill_region: not a region"
+  let some (`kill, _, w) := Equiv.RingSteps.memLayer? (t.getArg! 0)
+    | throwError "ring_kill_region: no block ended"
+  let decls := (← getLCtx).decls.toArray.filterMap id |>.filter (!·.isImplementationDetail)
+  for d in decls do
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.RingAt 5 && ty.getArg! 1 == w do continue
+    let m := ty.getArg! 0
+    for d0 in decls do
+      let ty0 ← instantiateMVars d0.type
+      unless ty0.isAppOfArity (if isReg then ``Equiv.Region else ``Equiv.OptRegion) 3 do continue
+      unless ty0.getArg! 0 == m && ty0.getArg! 1 == t.getArg! 1 && ty0.getArg! 2 == t.getArg! 2 do
+        continue
+      let s ← saveState
+      try
+        let hr ← Term.exprToSyntax d.toExpr
+        let h0 ← Term.exprToSyntax d0.toExpr
+        if isReg then
+          evalTactic (← `(tactic|
+            refine Equiv.region_kill_ring ?_ $hr $h0 (by assumption) (by omega) (by simp)))
+        else
+          evalTactic (← `(tactic| refine Equiv.optRegion_kill_ring ?_ $hr $h0 (by assumption)))
+        return
+      catch _ => s.restore
+  throwError "ring_kill_region: no ring and region before its end"
 
 end
 
-/-- A region of the caller's memory where the function called the outside
-world and replaced the struct's ring: `region_frame`'s steps, the end of
-the old ring (`region_kill_ring`, from the struct's `RingApart`), and the
-call (`region_through`). -/
+/-- A region or an optional C string of the caller's memory where the
+function called the outside world and replaced the struct's ring: the
+writes apart from it (`apart_within`), the blocks pushed and ended (the
+old ring's end by `ring_kill_region`), and the call (`region_through`). -/
 macro "region_call_frame" : tactic => `(tactic| (
-  goal_is [Equiv.Region]
+  goal_is [Equiv.Region, Equiv.OptRegion]
   own_facts
+  ring_aparts
   repeat (first
-    | (mem_form kill; refine Equiv.region_kill ?_ (by wr_arith))
-    | (mem_form kill; refine Equiv.region_kill_ring ?_ (by assumption) (by assumption)
-        (by assumption) (by omega) (by simp))
-    | (mem_form wr; refine Equiv.region_wr_apart ?_ (by apart_arith))
-    | (mem_form push; refine Equiv.region_push _ ?_)
-    | region_through)
-  assumption))
-
-/-- An optional C string of the caller's memory, likewise
-(`optRegion_kill_ring`). -/
-macro "optregion_call_frame" : tactic => `(tactic| (
-  goal_is [Equiv.OptRegion]
-  own_facts
-  repeat (first
-    | (mem_form kill; refine Equiv.optRegion_kill ?_ ‹_› (by wr_arith))
-    | (mem_form kill; refine Equiv.optRegion_kill_ring ?_ (by assumption) (by assumption)
-        (by assumption))
-    | (mem_form wr; refine Equiv.optRegion_wr ?_ ?_; rotate_left; first
-        | exact Equiv.optRegion_apart_new ‹_› (by omega_near) _ _
-        | exact Equiv.apartAt_mono ‹_› (by apart_arith))
-    | (mem_form push; refine Equiv.optRegion_push _ ?_)
+    | ring_kill_region
+    | (mem_form kill; first
+        | refine Equiv.region_kill ?_ (by wr_arith)
+        | refine Equiv.optRegion_kill ?_ ‹_› (by wr_arith))
+    | (mem_form wr; first
+        | (refine Equiv.region_wr_apart ?_ ?_; rotate_left; apart_within)
+        | (refine Equiv.optRegion_wr ?_ ?_; rotate_left; first
+            | apart_within
+            | exact Equiv.optRegion_apart_new ‹_› (by omega_near) _ _))
+    | (mem_form push; first | refine Equiv.region_push _ ?_ | refine Equiv.optRegion_push _ ?_)
     | region_through)
   assumption))
 
 end Equiv
 
 macro_rules | `(tactic| struct_close) => `(tactic| ring_shrink)
-macro_rules | `(tactic| struct_close) => `(tactic| ring_new_call)
-macro_rules | `(tactic| struct_close) => `(tactic| optregion_call_frame)
+macro_rules | `(tactic| struct_close) => `(tactic| ring_new)
 macro_rules | `(tactic| struct_close) => `(tactic| region_call_frame)
 macro_rules | `(tactic| struct_close) => `(tactic| rebuffered_frame)
 macro_rules | `(tactic| struct_close) => `(tactic| rebuffered_replace)
-macro_rules | `(tactic| struct_close) => `(tactic| ring_new)
 
 /-! ## A closer on small goals -/
 

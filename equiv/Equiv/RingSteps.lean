@@ -38,6 +38,10 @@ read of a block `m0` had, in `m1` or in `m1` with a block pushed
 facts the context has. That `m0` had the block is a fact of the context
 (`AddOk` or `AccessOk` of a memory that `m0` is writes on). It reads the
 C side's steps and the relation's fields at the end alike.
+`access_call`, a discharger of the memory lemmas (`wr_disch`), gives
+an access in a memory built on `m1` (stores, blocks pushed and ended,
+then the call) from the same access in `m0`: `simp` reads a field after
+a store to it on the memory with the new ring pushed only with it.
 
 For these theorems the port's new ring, `vec![0; n]`, is its `n` zeros
 (`from_elem_u8`, in `equiv_unfold`). The vector steps of the port's
@@ -551,6 +555,29 @@ def addFact (pf : Expr) : TacticM Unit := withMainContext do
   let (_, g) ← (← g.assert `hfact (← inferType pf) pf).intro1P
   replaceMainGoal [g]
 
+/-- The memory whose blocks `bs` are (`m.blocks`). -/
+def memOfBlocks? (bs : Expr) : Option Expr :=
+  if bs.isAppOfArity ``Achates.Mem.blocks 1 then some bs.appArg!
+  else match bs with
+    | .proj _ _ m => some m
+    | _ => none
+
+/-- The top layer of a memory: a store (`wr`), a block ended (`kill`) or a
+block pushed (`push`), with the memory under it and, for an ended or a
+pushed block, the block. -/
+def memLayer? (M : Expr) : Option (Name × Expr × Expr) := Id.run do
+  let M := M.consumeMData
+  if M.isAppOfArity ``Equiv.wr 4 then return some (`wr, M.getArg! 0, M)
+  unless M.isAppOfArity ``Achates.Mem.mk 4 do return none
+  let bl := (M.getArg! 0).consumeMData
+  if bl.isAppOfArity ``Array.push 3 then
+    let some m := memOfBlocks? (bl.getArg! 1).consumeMData | return none
+    return some (`push, m, bl.getArg! 2)
+  if bl.isAppOfArity ``Array.modify 4 && bl.appArg!.isConstOf ``Equiv.kill then
+    let some m := memOfBlocks? (bl.getArg! 1).consumeMData | return none
+    return some (`kill, m, bl.getArg! 2)
+  return none
+
 /-- `w ≠ b` for each block `b` other than the ring's (`hr : RingAt m w ..`)
 that a fact of the context in `m` reads (`AddOk m b off 1 o`), where the
 struct's `Own_` facts put the ring apart from it (`ring_ne_of_apart`). -/
@@ -731,6 +758,74 @@ elab "revert_last" : tactic => withMainContext do
 
 end Equiv.RingSteps
 
+open Lean Elab Tactic Meta in
+/-- An access (`AccessOk`) or a pointer addition (`AddOk`) in a memory
+built on the one after a call of the outside world (`Unchanged m0 m1` in
+the context): through the stores, the blocks ended and pushed since, and
+the call, the same in `m0` (`unchanged_get`, `unchanged_push_get`), which
+the context gives through the stores before the call. A discharger of the
+memory lemmas (`wr_disch`): `simp` reads a struct's field after a store
+on the memory with the new ring pushed only with it. It fails at once
+where the memory is not built on a call's. -/
+elab "access_call" : tactic => withMainContext do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  let acc := t.isAppOfArity ``Equiv.AccessOk 6
+  unless acc || t.isAppOfArity ``Equiv.AddOk 5 do throwError "access_call: not an access"
+  let mut calls : Array (Expr × Expr × Expr) := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if ty.isAppOfArity ``Equiv.Unchanged 2 then
+      calls := calls.push (ty.getArg! 0, ty.getArg! 1, d.toExpr)
+  if calls.isEmpty then throwError "access_call: no call"
+  let b := t.getArg! 1
+  -- The layers down to a call's memory, found before any step is taken.
+  let mut M := (t.getArg! 0).consumeMData
+  let mut layers : Array (Name × Expr × Expr) := #[]
+  let mut call := none
+  for _ in [0:256] do
+    if let some c := calls.find? (·.2.1 == M) then
+      call := some c
+      break
+    let some (k, M', x) := Equiv.RingSteps.memLayer? M | break
+    layers := layers.push (k, M', x)
+    M := M'.consumeMData
+  let some (m0, _, hu) := call | throwError "access_call: no call under the memory"
+  let hus ← Term.exprToSyntax hu
+  let local_ := if acc then mkIdent ``Equiv.accessOk_local else mkIdent ``Equiv.addOk_local
+  let lt0 ← mkAppM ``LT.lt #[b, ← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[m0]]]
+  let arith ← `(tactic|
+    ((try simp only [Equiv.wr_size, Array.size_push, Array.size_modify]); wr_arith; done))
+  let mut atCall := false
+  for i in [0:layers.size] do
+    let (k, M', x) := layers[i]!
+    match k with
+    | `wr =>
+      evalTactic (← if acc then `(tactic| rw [Equiv.accessOk_wr]) else `(tactic| rw [Equiv.addOk_wr]))
+    | `kill =>
+      let hne ← Term.exprToSyntax (← Equiv.RingSteps.proveStrict (← mkAppM ``Ne #[x, b]) arith)
+      evalTactic (← `(tactic| rw [$local_:ident (Equiv.kill_get_ne _ $hne)]))
+    | _ =>
+      if i + 1 == layers.size then
+        -- The block pushed on the call's memory: down to `m0` at once.
+        let hb ← Term.exprToSyntax (← Equiv.RingSteps.proveStrict lt0 arith)
+        evalTactic (← `(tactic| rw [$local_:ident (Equiv.unchanged_push_get $hus $hb _)]))
+        atCall := true
+      else
+        let lt ← mkAppM ``LT.lt #[b, ← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[M']]]
+        let hb ← Term.exprToSyntax (← Equiv.RingSteps.proveStrict lt arith)
+        evalTactic (← `(tactic| rw [$local_:ident (Equiv.push_get_lt _ _ $hb)]))
+  unless atCall do
+    let hb ← Term.exprToSyntax (← Equiv.RingSteps.proveStrict lt0 arith)
+    evalTactic (← `(tactic| rw [$local_:ident (Equiv.unchanged_get $hus $hb)]))
+  -- The sizes as numbers, as the context states them: `simp` runs its
+  -- discharger at reducible transparency, where `(CVal.encode v).size` is
+  -- not `4`.
+  evalTactic (← `(tactic|
+    ((try simp only [Equiv.accessOk_wr, Equiv.addOk_wr]); (try wr_sizes); assumption)))
+
+macro_rules | `(tactic| wr_disch) => `(tactic| access_call)
+
 /-- The split closer of a theorem that may replace a ring: `simp` on the
 split's condition alone (`revert_last`, under 20,000 heartbeats), then
 `simp_all`, then the bit-vector arithmetic (`bv_close`), each on only the
@@ -847,6 +942,19 @@ example (m m1 : Mem) (o : Int) (hu : Unchanged m m1) (x : Block)
       { m1 with blocks := m1.blocks.push x }) r := by
   fail_if_success simp only [Equiv.RingSteps.unchangedRun]
   exact h
+
+/-- An access after a call of the outside world, a block pushed and a
+store: the access the context has before the call and its stores. -/
+example (m m1 : Mem) (b : Nat) (o : Int) (hu : Unchanged (wr m b 8 #[]) m1)
+    (ha : AccessOk m b o 4 4 true) (x : Block) (bs : Array MByte) :
+    AccessOk (wr { m1 with blocks := m1.blocks.push x } b 0 bs) b o 4 4 true := by
+  access_call
+
+/-- Not after a call: no step. -/
+example (m : Mem) (b : Nat) (o : Int) (ha : AccessOk m b o 4 4 true) (x : Block) :
+    AccessOk { m with blocks := m.blocks.push x } b o 4 4 true := by
+  fail_if_success access_call
+  exact (accessOk_push m x (accessOk_lt ha) o 4 4 true).mpr ha
 
 /-- The facts near the last one are kept, the others cleared. -/
 example (x y z : Nat) (h1 : x < 5) (_h2 : z = 7) (h3 : y = x) (h4 : 10 ≤ y) : False := by
