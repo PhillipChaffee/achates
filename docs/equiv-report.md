@@ -7,7 +7,7 @@ it without a person, and count.
 
 ```sh
 make equiv         # regenerate the statements, search, build (about 20 min from an empty cache, 20 s with nothing changed)
-make equiv-stream  # the same for mpv's stream/ into equiv/stream (about 170 min of tries from an empty cache at --jobs 1); run make equiv first
+make equiv-stream  # the same for mpv's stream/ into equiv/stream (about 175 min of tries from an empty cache at --jobs 1); run make equiv first
 make equiv-build   # only check the committed proofs and their axioms (about 15 min when every module changed)
 ```
 
@@ -26,13 +26,14 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 
 This round, statics, gives `stream/` its own copies of the `misc/`
 functions it calls that read `misc/`'s static objects. `misc/` is
-unchanged, at 71 of 84 after the growth round. `stream/` is at 58
-of 97 (39 of 72 before): the copies add 22 theorems and the `stream/`
-functions that call them add 3, and 19 of the 25 are proved. The
-port is unchanged. No contract and no kind of hypothesis is added: the
-copies of `bstr_xappend` and `mp_append_utf8_bstr` take the growth
-round's hypotheses of a talloc buffer that grows, with `stream/`'s own
-static objects in `NotStatic`.
+unchanged by it, at 71 of 87 after the outputs round. `stream/` is at
+58 of 99 (39 of 72 before the round, 39 of 73 after the outputs round):
+the copies add 23 theorems and the `stream/` functions that call them
+add 3, and 19 of the 26 are proved. The port is unchanged. No contract
+and no kind of hypothesis is added: the copies of `bstr_xappend` and
+`mp_append_utf8_bstr` take the growth round's hypotheses of a talloc
+buffer that grows, with `stream/`'s own static objects in `NotStatic`,
+and the copy of `bstr_decode_hex` takes the outputs round's statement.
 
 **Functions emitted beside the selection** (`achates emit --with`,
 `src/emit/mod.rs`). Each selection numbers its own static objects'
@@ -149,6 +150,8 @@ definition nor a contract.
 | `stream/` `mp_split_proto` | Tier 2, the only tier tried, at an `alloca` of the C side (551,072 of 4M heartbeats, 44.9 s) | As `misc/`'s own row ("Status after the callers round"): two callees with a loop, `mp_is_url` and `bstr_split_tok`, which no tier takes in one run |
 | `stream/` `bstr_sanitize_utf8_latin1` | The allocation tier, at a `Mem.storeBytes` on the C side (110,360 of 4M heartbeats, 10.4 s) | As `misc/`'s own row ("Status after the results that are NULL or related round") |
 | `stream/` `mp_append_utf8_bstr` | The allocation tier: `simp` made no progress (114 of 4M heartbeats, 2.6 s) | As `misc/`'s own row ("Status after the growth round") |
+| `stream/` `bstr_decode_hex` | The allocation tier, at `UInt.div` (`hex.len / 2`) on the C side, before the loop (95,220 of 4M heartbeats, 6.2 s) | As `misc/`'s own row ("Status after the outputs round"): a loop template of the allocation tier for a loop that stores into an allocation made before it |
+| `stream/` `stream_read_complete` | The struct tier, where a `simp` passes its cap of steps (3,614,414 of 4M heartbeats, 229.1 s), as on main | As in "Status after the outputs round". Its key holds what `Stream.Statics.init` builds, so the search here tried it again |
 | `stream/` `normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename` | The allocation tier: `simp` passes its step cap (above) | A loop template of the allocation tier that takes a callee with a loop: `mp_split_proto`, itself open |
 | `stream/` `match_proto` | No template | Below |
 | The 23 open `stream/` theorems that read the static objects: `stream_read`, `stream_read_partial`, `stream_read_unbuffered`, `stream_read_more`, `stream_read_char_fallback`, `stream_peek`, `stream_read_peek`, `stream_skip_read`, `stream_seek`, `stream_seek_unbuffered`, `stream_seek_skip`, `stream_skip_bom`, `stream_write_buffer`, `stream_resize_buffer`, `stream_drop_buffers`, `stream_rebase_position`, `ring_copy`, the `seek` of `stream_aes_ctr.c`, `stream_concat.c` and `stream_slice.c`, and the `fill_buffer` of `stream_concat.c`, `stream_slice.c` and `stream_file.c` | Where each stopped before. Their keys hold what `Stream.Statics.init` builds, so the search tried each again: each stops at the same tier with the same error, within 160 heartbeats of before, and the watchdog stops `stream_concat.c`'s `fill_buffer` and `ring_copy` at 3 GB, as on main | As before: the sections of the read and seek round and the ring round, and "Why each open theorem is open" |
@@ -214,9 +217,8 @@ it:
 | `header_to_utf8` (`network.c`) | The parameter lists differ: C takes `tmp`, `s`, `text` and `cp`; the port takes the world, `s`, `text` and `cp`. C's `tmp` is the talloc parent that `talloc_steal(tmp, conv.start)` moves the result under; the port returns `Option<Vec<u8>>` and has no parent. A template would drop a parent that is not the last argument and relate a `bstr` that may be the input itself (`conv.start == text.start`) to `None`. Its callees `mp_charset_guess` (not generated) and `mp_iconv_to_utf8` (no template) come next |
 | `match_proto` (`stream.c`) | Above |
 | `resize_append` (the copy of `misc/bstr.c`'s) | As in `misc/`: `size_t` against `usize`, which no template relates (the section "Allocation and growth") |
-| `bstr_decode_hex` (the copy) | As in `misc/` ("Status after the growth round"): a truth value against `Option<Vec<u8>>`, and an allocation together with a write through `out` |
 | `mp_iconv_to_utf8` (the copy) | As in `misc/`: it takes a `struct mp_log`, which the port drops |
-| `parse_line`, `interrupt_cb`, `free_stream`, `stream_bstr_open2`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `mp_url_escape`, `stream_read_complete` | As before, and `stream_memory.c`'s `open2` as its siblings' (before this round it was refused for `misc/`'s static objects): the sections "Cursors and lists of strings", "Other shapes" and "Allocation and growth" give each one's reason |
+| `parse_line`, `interrupt_cb`, `free_stream`, `stream_bstr_open2`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `mp_url_escape` | As before, and `stream_memory.c`'s `open2` as its siblings' (before this round it was refused for `misc/`'s static objects): the sections "Cursors and lists of strings", "Other shapes" and "Allocation and growth" give each one's reason |
 
 The copy of `mp_charset_guess` is not generated, as in `misc/`: the
 port logs through the world, which its Rust side does not take.
@@ -254,10 +256,13 @@ cache was then written only at the end of a run; the second lost only
 the try it stopped, as each theorem's entry is now written as its
 search ends ("The cache"). After the merge of the growth round, the 4
 tries took about 9 minutes, and building the modules the merge changed
-or left out of date, one at a time, 31. In every search the watchdog
-stopped `stream_concat.c`'s `fill_buffer` and `ring_copy` at 3 GB, as
-on main; no other try reached 3 GB. From an empty cache, the tries of
-all 97 would take about 170 minutes, by the times the cache keeps.
+or left out of date, one at a time, 31. After the merge of the outputs
+round, the 4 tries took about 10 minutes, and building the 2 modules it
+changed (`Equiv.Outs`, new, and `Equiv`), 9 seconds. In every search
+the watchdog stopped `stream_concat.c`'s `fill_buffer` and `ring_copy`
+at 3 GB, as on main; no other try reached 3 GB. From an empty cache,
+the tries of all 99 would take about 175 minutes, by the times the
+cache keeps.
 
 **`SEARCH_VERSION`** is unchanged. Every change of this round shows in
 the keys of the theorems it touches. The first search of `stream/` in
@@ -273,7 +278,14 @@ whose statements now take the growth round's hypotheses, and
 stopped tries, which every search runs again. The `misc/` search took
 all 84 from the cache; its outputs are left as the growth round wrote
 them, as they would differ only in which theorems the run took from the
-cache. A bump would have searched all 181 again.
+cache. After the merge of the outputs round, the `stream/` search took
+95 from the cache and tried 4: the copy of `bstr_decode_hex`, which the
+outputs round's template states; `stream_read_complete`, which that
+round states too, and whose key holds what `Stream.Statics.init`
+builds, so that main's entry is not this branch's; and again
+`stream_concat.c`'s `fill_buffer` and `ring_copy`. The `misc/` search
+took all 87 from the cache, and its outputs are left as the outputs
+round wrote them. A bump would have searched all 186 again.
 
 ## Status after the outputs round: 71 of 87 proved
 
@@ -3137,16 +3149,16 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | --- | ---: |
 | C functions (selection, the functions beside it and header helpers) | 154 |
 | paired with a Rust function | 147 |
-| theorems generated | 97 |
+| theorems generated | 99 |
 | proved | 58 |
 | open: the struct tier does not close it (below) | 1 |
-| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status after the read and seek round"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 27 |
+| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status after the read and seek round"), `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract, and `stream_read_complete`, stated since the outputs round, loops around `stream_read` and grows its buffer ("Status after the outputs round") | 28 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
-| open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`) | 1 |
+| open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, and the copy of `bstr_decode_hex`, stated since the outputs round, as `misc/`'s own; "Status now") | 2 |
 | open: allocation, and the C side loops, and the loop templates take no callee given its emitted definition or a contract (`normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`, which call `mp_split_proto`; the copies of `bstr_sanitize_utf8_latin1` and `mp_append_utf8_bstr`, which take `av_log2`'s contract; "Status now") | 5 |
 | open: tier 2 stops at an `alloca`, and no loop template is tried, as its callees `mp_is_url` and `bstr_split_tok` loop (the copy of `mp_split_proto`; "Status now") | 1 |
-| no template yet: another shape (`interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_url_escape`, `stream_read_complete`, `header_to_utf8`, `match_proto`, and the copies of `resize_append`, `bstr_decode_hex` and `mp_iconv_to_utf8`; "Status now") | 14 |
+| no template yet: another shape (`interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_url_escape`, `header_to_utf8`, `match_proto`, and the copies of `resize_append` and `mp_iconv_to_utf8`; "Status now") | 12 |
 | not generated: the C side is not emitted | 1 |
 | not generated: a callee has neither a definition nor a contract | 19 |
 | not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 13 |
@@ -3156,10 +3168,12 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 
 The statics round emits the `misc/` functions that `stream/` calls and
 that read `misc/`'s static objects beside `stream/` ("Status now"). It
-made 25 more theorems and proved 19 more (39 of 72 before): 14 copies
-by `misc/`'s theorems (transport), 4 at the loop tier, and `bstr_xappend`
-at the allocation tier. The 21 rows refused before for `misc/`'s static
-objects each give their own blocker now.
+made 26 more theorems, one of them, the copy of `bstr_decode_hex`, by
+the outputs round's template, and proved 19 more (39 of 73 after the
+outputs round, 39 of 72 before it): 14 copies by `misc/`'s theorems
+(transport), 4 at the loop tier, and `bstr_xappend` at the allocation
+tier. The 21 rows refused before for `misc/`'s static objects each give
+their own blocker now.
 
 The callers round proved 1 more (38 before): `bstr_getline`, at the
 loop tier, with `misc/`'s theorem of `bstr_splitchar` as its step

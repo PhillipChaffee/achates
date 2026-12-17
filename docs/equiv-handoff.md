@@ -31,12 +31,13 @@ The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 `stream_read_complete`, an allocation beside the outside world; all
-four are open ("Status after the outputs round"). Each open one has its
-blocker in the report: in the tables "Open, and why" of "Status now",
-"Status after the outputs round", "Status after the growth round",
-"Status after the callers round", "Status after the results that are
-NULL or related round", "Status after the read and seek round",
-"Status after the splits round",
+four are open ("Status after the outputs round"), as is `stream/`'s copy
+of `bstr_decode_hex`, which the template states too ("Status now").
+Each open one has its blocker in the report: in the tables "Open, and
+why" of "Status now", "Status after the outputs round", "Status after
+the growth round", "Status after the callers round", "Status after the
+results that are NULL or related round", "Status after the read and
+seek round", "Status after the splits round",
 "Status after the appends round", "Status after the loops round",
 "Status after the C strings round", "Status after the views round",
 "Status after the tables round", "Status after the trees round",
@@ -46,7 +47,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 58 of 97, among them its own copies of the `misc/`
+`equiv/stream/`) 58 of 99, among them its own copies of the `misc/`
 functions it calls that read `misc/`'s static objects, emitted beside it
 with their objects numbered after its own (`emit --with`, the
 Makefile's `STREAM_WITH`, "Status now"), `bstr_getline`, which takes
@@ -120,10 +121,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   writes `tiers.json` as each theorem's last try ends (`cache::Running`,
   through a file renamed over it): the second restart cost only the try
   it stopped, and the same command, run again, went on from there. The
-  30 `stream/` theorems that read the static objects took 125 minutes
-  of tries at `--jobs 1`, most of it in the struct tier's failures, and
+  31 `stream/` theorems that read the static objects (with
+  `stream_read_complete`, since the outputs round) take 128 minutes of
+  tries at `--jobs 1`, most of it in the struct tier's failures, and
   every change to `Stream.Statics.init` (`STREAM_WITH`) searches them
-  all again.
+  all again. Main's cache entries of these are not this branch's: the
+  keys differ.
 - Only the designated branch can be pushed. Agents work in sibling
   worktrees on local branches and are merged here.
 
