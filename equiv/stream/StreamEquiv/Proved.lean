@@ -11,6 +11,8 @@ import StreamEquiv.Proved.bstrto0
 import StreamEquiv.Proved.bstrdup0
 import StreamEquiv.Proved.hex2dec
 import StreamEquiv.Proved.check_origin
+import StreamEquiv.Proved.stream_drop_buffers
+import StreamEquiv.Proved.stream_rebase_position
 import StreamEquiv.Proved.stream_get_size
 import StreamEquiv.Proved.bstr_startswith0
 import StreamEquiv.Proved.bstr_startswith
