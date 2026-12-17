@@ -550,7 +550,8 @@ impl Sides {
         // `bstr_find0`, under `match_proto`).
         let mut s = calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)?;
         s.imports.extend(goal.imports.into_iter().filter(|i| {
-            modules::SHAPE_MODULES.contains(&i.as_str()) || self.proofs.iter().any(|p| p.module == *i)
+            modules::SHAPE_MODULES.contains(&i.as_str())
+                || self.proofs.iter().any(|p| p.module == *i)
         }));
         Some(s)
     }
