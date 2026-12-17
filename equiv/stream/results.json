@@ -26,11 +26,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63103,
-        "seconds": 7.9,
+        "seconds": 6.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_line",
@@ -138,11 +138,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 3465,
-        "seconds": 2.9,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_reset",
@@ -167,11 +167,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 48701,
-        "seconds": 6.5,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_add_header",
@@ -212,12 +212,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 5735,
-        "seconds": 3.1,
+        "heartbeats": 5739,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_icy_process",
@@ -342,11 +342,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.8,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_cut",
@@ -370,11 +370,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 59,
-        "seconds": 2.3,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_eatstart0",
@@ -402,11 +402,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 103,
-        "seconds": 2.8,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_getline",
@@ -434,11 +434,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1067310,
-        "seconds": 98.5,
+        "seconds": 66.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrcasecmp0",
@@ -467,11 +467,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.4,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrto0",
@@ -501,11 +501,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14773,
-        "seconds": 3.8,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstrdup0",
@@ -534,11 +534,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.3,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "hex2dec",
@@ -560,11 +560,11 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37231,
-        "seconds": 7.1,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape_inplace",
@@ -588,11 +588,11 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4975,
-        "seconds": 3.0,
+        "seconds": 2.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_unescape",
@@ -621,11 +621,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 5660,
-        "seconds": 2.7,
+        "seconds": 2.5,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_url_escape",
@@ -688,11 +688,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174423,
-        "seconds": 17.1,
+        "seconds": 11.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ring_copy",
@@ -720,7 +720,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 116.4,
+        "seconds": 185.8,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -736,6 +736,7 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`keep` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate",
       "`new` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
@@ -759,12 +760,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4010533,
-        "seconds": 307.1,
+        "heartbeats": 4006233,
+        "seconds": 245.7,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_create_instance",
@@ -872,6 +873,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`len` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -886,9 +888,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -901,18 +903,18 @@
       "Stream.Stream.Stream_lavf_c.fill_buffer"
     ],
     "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "open_reason": "lean exited with exit status: 137 and no report: ",
+    "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7562009,
-        "seconds": 582.9,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 1887599,
+        "seconds": 428.2,
+        "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_more",
@@ -929,6 +931,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`forward` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -946,9 +949,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -968,12 +971,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6400232,
-        "seconds": 484.9,
+        "heartbeats": 6423299,
+        "seconds": 408.1,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_partial",
@@ -993,6 +996,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`buf_size` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1010,9 +1014,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -1026,18 +1030,18 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7560625,
-        "seconds": 529.4,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 5246545,
+        "seconds": 327.8,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_char_fallback",
@@ -1054,6 +1058,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1070,9 +1075,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -1092,12 +1097,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 6743977,
-        "seconds": 532.5,
+        "heartbeats": 6774033,
+        "seconds": 488.7,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read",
@@ -1117,6 +1122,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`total` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1134,9 +1140,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -1156,12 +1162,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4893370,
-        "seconds": 385.4,
+        "heartbeats": 4891138,
+        "seconds": 390.5,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_peek",
@@ -1178,6 +1184,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`forward_size` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1195,9 +1202,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -1217,12 +1224,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 5118343,
-        "seconds": 410.9,
+        "heartbeats": 5144884,
+        "seconds": 372.7,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_peek",
@@ -1242,6 +1249,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`buf_size` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1259,9 +1267,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -1281,12 +1289,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4684630,
-        "seconds": 383.0,
+        "heartbeats": 4698459,
+        "seconds": 363.3,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_write_buffer",
@@ -1306,6 +1314,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`len` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1320,9 +1329,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state"
     ],
@@ -1340,12 +1349,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4687300,
-        "seconds": 414.5,
+        "heartbeats": 4713988,
+        "seconds": 310.9,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_skip_read",
@@ -1362,6 +1371,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1378,9 +1388,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -1400,12 +1410,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7559607,
-        "seconds": 548.6,
+        "heartbeats": 7577329,
+        "seconds": 452.1,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_drop_buffers",
@@ -1417,6 +1427,7 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1438,12 +1449,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4013955,
-        "seconds": 348.2,
+        "heartbeats": 4040163,
+        "seconds": 277.8,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_rebase_position",
@@ -1455,6 +1466,7 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1476,12 +1488,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4011889,
-        "seconds": 318.6,
+        "heartbeats": 4052565,
+        "seconds": 254.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek_unbuffered",
@@ -1498,6 +1510,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1532,18 +1545,18 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "open_reason": "lean exited with exit status: 137 and no report: ",
+    "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7561589,
-        "seconds": 579.5,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 1887390,
+        "seconds": 415.0,
+        "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek",
@@ -1560,6 +1573,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1579,10 +1593,10 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
@@ -1615,12 +1629,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 7860398,
-        "seconds": 445.1,
+        "heartbeats": 7878488,
+        "seconds": 323.2,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_seek_skip",
@@ -1637,6 +1651,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1656,10 +1671,10 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
@@ -1692,12 +1707,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3707684,
-        "seconds": 307.7,
+        "heartbeats": 3728390,
+        "seconds": 250.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_control",
@@ -1751,12 +1766,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3137895,
-        "seconds": 294.3,
+        "heartbeats": 3138292,
+        "seconds": 221.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "free_stream",
@@ -1793,6 +1808,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -1813,10 +1829,10 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
@@ -1849,12 +1865,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3704285,
-        "seconds": 303.6,
+        "heartbeats": 3726213,
+        "seconds": 235.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_complete",
@@ -1872,6 +1888,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`max_size` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -1890,9 +1907,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
@@ -1919,8 +1936,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3614412,
-        "seconds": 259.1,
+        "heartbeats": 3631948,
+        "seconds": 223.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2058,11 +2075,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.4,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith",
@@ -2089,11 +2106,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.6,
+        "seconds": 2.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_tell",
@@ -2117,11 +2134,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18557,
-        "seconds": 4.2,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "priv_destructor",
@@ -2195,6 +2212,7 @@
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
       "the function `write_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -2214,10 +2232,10 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
@@ -2250,12 +2268,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3745018,
-        "seconds": 323.8,
+        "heartbeats": 3766221,
+        "seconds": 256.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2293,12 +2311,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3297672,
-        "seconds": 319.6,
+        "heartbeats": 3297773,
+        "seconds": 254.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2335,12 +2353,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 750971,
-        "seconds": 81.0,
+        "heartbeats": 751052,
+        "seconds": 55.2,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_url",
@@ -2445,11 +2463,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 245296,
-        "seconds": 25.1,
+        "seconds": 18.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2476,12 +2494,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 310638,
-        "seconds": 33.8,
+        "heartbeats": 310782,
+        "seconds": 24.7,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -2505,12 +2523,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 314165,
-        "seconds": 32.4,
+        "heartbeats": 314192,
+        "seconds": 23.4,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2534,12 +2552,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 435436,
-        "seconds": 40.2,
+        "heartbeats": 435479,
+        "seconds": 29.7,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2594,6 +2612,7 @@
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`len` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -2614,10 +2633,10 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
@@ -2650,8 +2669,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1880737,
-        "seconds": 245.7,
+        "heartbeats": 1887662,
+        "seconds": 239.3,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -2668,6 +2687,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_concat` says",
       "what the members of `s` point to lies outside its bytes",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -2687,10 +2707,10 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
@@ -2723,12 +2743,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3736031,
-        "seconds": 322.8,
+        "heartbeats": 3758010,
+        "seconds": 272.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2753,11 +2773,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 36843,
-        "seconds": 5.9,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -2793,12 +2813,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1196936,
-        "seconds": 110.5,
+        "heartbeats": 1197018,
+        "seconds": 83.1,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "combine_origin",
@@ -2820,11 +2840,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 107292,
-        "seconds": 11.2,
+        "seconds": 7.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -2893,11 +2913,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 245174,
-        "seconds": 26.6,
+        "seconds": 18.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -2923,12 +2943,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1370876,
-        "seconds": 104.4,
+        "heartbeats": 1371090,
+        "seconds": 79.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -2943,7 +2963,8 @@
       "`max_len` is at least 0 and at most the length of `s_buffer`: the C side may use that many bytes at `buffer`",
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them",
-      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says"
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -2954,7 +2975,7 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)"
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)"
     ],
     "linked": [],
     "proved": null,
@@ -2964,12 +2985,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4005386,
-        "seconds": 236.1,
+        "heartbeats": 4005605,
+        "seconds": 197.9,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_buffer",
@@ -2999,11 +3020,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 42115,
-        "seconds": 6.6,
+        "seconds": 5.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -3029,12 +3050,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 57349,
-        "seconds": 8.1,
+        "heartbeats": 57360,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -3060,12 +3081,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 56742,
-        "seconds": 8.6,
+        "heartbeats": 56751,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_file_url_to_filename",
@@ -3131,11 +3152,11 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 42394,
-        "seconds": 6.2,
+        "seconds": 5.0,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_f",
@@ -3177,22 +3198,22 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back"
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed"
     ],
     "linked": [],
     "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nv_s : rmpv_stream.stream_h.Stream\ns_buffer : Aeneas.Std.Slice Aeneas.Std.U8\nmax_len : Achates.I32\ninst✝ : Stream.Ext.avio_read_partial\ncontract_avio_read_partial : Host.avioReadPartial names Stream.Ext.avio_read_partial.call inst.avio_read_partial\nx✝¹ : ℕ\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4023179,
-        "seconds": 337.3,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 69446,
+        "seconds": 8.1,
+        "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_buffer",
@@ -3236,12 +3257,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 58949,
-        "seconds": 8.1,
+        "heartbeats": 58959,
+        "seconds": 6.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3268,11 +3289,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 39113,
-        "seconds": 6.9,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "close_f",
@@ -3299,11 +3320,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 41108,
-        "seconds": 7.5,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "control",
@@ -3506,7 +3527,7 @@
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals",
@@ -3533,11 +3554,11 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.4,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "ta_oom_s",
@@ -3628,11 +3649,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52104,
-        "seconds": 7.4,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mf_stream_open",
@@ -3658,11 +3679,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 244916,
-        "seconds": 26.1,
+        "seconds": 17.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_mpv",
@@ -3688,11 +3709,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 245176,
-        "seconds": 24.6,
+        "seconds": 18.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open_s",
@@ -3717,11 +3738,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30671,
-        "seconds": 5.3,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "fill_buffer",
@@ -3737,6 +3758,7 @@
       "what the members of `s` point to lies outside its bytes",
       "the bytes of `s` and of `buffer` are apart, as Rust's borrow rules make them",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`len` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate"
     ],
@@ -3754,9 +3776,9 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
       "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
       "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
@@ -3776,12 +3798,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3621540,
-        "seconds": 299.9,
+        "heartbeats": 3639629,
+        "seconds": 235.0,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "seek",
@@ -3794,6 +3816,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them, and it runs on this function's backend: its state is related to the port's as `Equiv.StreamGen.Backend_stream_slice` says",
       "what the members of `s` point to lies outside its bytes",
       "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate"
     ],
     "assumptions": [
@@ -3813,10 +3836,10 @@
       "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
       "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
-      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), writes no byte of the model's memory but the `len` bytes of the buffer, and leaves there the buffer the world gives back (the two read into the same buffer from the same world)",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
       "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
       "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
-      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), writes no byte of the model's memory but the `size` bytes of the buffer, and leaves there the buffer the world gives back",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
       "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
       "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
@@ -3849,12 +3872,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3729691,
-        "seconds": 303.1,
+        "heartbeats": 3751657,
+        "seconds": 252.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "get_size",
@@ -3891,12 +3914,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 3649209,
-        "seconds": 372.6,
+        "heartbeats": 3649420,
+        "seconds": 310.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "s_close",
@@ -3932,12 +3955,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 767420,
-        "seconds": 81.6,
+        "heartbeats": 767500,
+        "seconds": 59.3,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "parse_slice_range",
@@ -4008,12 +4031,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1701878,
-        "seconds": 192.4,
+        "heartbeats": 1701653,
+        "seconds": 107.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_seek",
@@ -4038,11 +4061,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30697,
-        "seconds": 5.3,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bs_get_size",
@@ -4067,11 +4090,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 37306,
-        "seconds": 5.9,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_bstr_open2",
