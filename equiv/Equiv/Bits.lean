@@ -356,4 +356,86 @@ theorem byteDef_wr_new {M : Mem} {b : Nat} {o : Int} {s w v : Nat} (h : ByteDef 
       rw [Loop.extract_write_same _ _ _ _ (by simp) (by omega)]
   · exact ⟨x, by rw [show wr M b o _ = M by simp [wr, h0]]; exact hx⟩
 
+/-- A member read of the byte, as the struct tier keeps it (`Known`). -/
+theorem byteDef_of_known {M M' : Mem} {b : Nat} {o : Int} {s w n : Nat}
+    (h : Known ((Mem.loadBits (.obj b o) s w).run M = .ok (n, M'))) (hk : Mem.bitBytes s w = 1) :
+    ByteDef M b o :=
+  byteDef_of_loadBits hk h
+
 end Equiv
+
+/-! ## The step -/
+
+/-- `ByteDef M b o`, as a bit-field store at byte `o` of block `b` needs
+it: from a member read of the byte in the caller's memory (`Known`),
+through the writes apart from it or to its bits, and the blocks pushed
+and ended since. -/
+syntax "byte_def" : tactic
+
+namespace Equiv.Bits
+open Lean Elab Tactic Meta
+
+/-- `ByteDef M b o` from a member read of a bit-field of that byte in `M`
+that the context keeps (`Known`), found by its form: `assumption` would
+unfold every other read to compare it. -/
+elab "byte_known" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  unless t.isAppOfArity ``Equiv.ByteDef 3 do throwError "byte_known: not ByteDef"
+  let M := t.getArg! 0
+  let b := t.getArg! 1
+  let o := t.getArg! 2
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    unless ty.isAppOfArity ``Equiv.Known 1 && (ty.getArg! 0).isAppOfArity ``Eq 3 do continue
+    let lhs := (ty.getArg! 0).getArg! 1
+    unless lhs.isAppOfArity ``StateT.run 5 && (lhs.getArg! 3).isAppOfArity ``Achates.Mem.loadBits 3
+      do continue
+    let p := (lhs.getArg! 3).getArg! 0
+    unless p.isAppOfArity ``Achates.Ptr.obj 2 do continue
+    unless ← withReducible (isDefEq (p.getArg! 0) b) do continue
+    unless ← withReducible (isDefEq (p.getArg! 1) o) do continue
+    unless ← withReducible (isDefEq (lhs.getArg! 4) M) do continue
+    let s ← saveState
+    try
+      let h ← Term.exprToSyntax d.toExpr
+      evalTactic (← `(tactic| exact Equiv.byteDef_of_known $h (by decide)))
+      return
+    catch _ => s.restore
+  throwError "byte_known: no read of the byte"
+
+/-- The first bit-field store to an object that the goal runs on a known
+memory (`StateT.run (Mem.storeBits (.obj b o) s w v) M`). -/
+def storeBitsAt? (t : Expr) : Option Expr :=
+  t.find? fun e =>
+    e.isAppOfArity ``StateT.run 5 && !e.hasLooseBVars &&
+      (e.getArg! 3).isAppOfArity ``Achates.Mem.storeBits 4 &&
+      ((e.getArg! 3).getArg! 0).isAppOfArity ``Achates.Ptr.obj 2
+
+/-- A bit-field store of one byte at the goal's C side: where the access
+is defined, a write of the byte with the field's bits set
+(`run_storeBits_byte`), on which the struct tier then splits. -/
+elab "bits_store" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some e := storeBitsAt? t | throwError "bits_store: no bit-field store"
+  let act := e.getArg! 3
+  let p := act.getArg! 0
+  let M ← Term.exprToSyntax (e.getArg! 4)
+  let b ← Term.exprToSyntax (p.getArg! 0)
+  let o ← Term.exprToSyntax (p.getArg! 1)
+  let s ← Term.exprToSyntax (act.getArg! 1)
+  let w ← Term.exprToSyntax (act.getArg! 2)
+  let v ← Term.exprToSyntax (act.getArg! 3)
+  evalTactic (← `(tactic|
+    rw [Equiv.run_storeBits_byte $M $b $o $s $w $v (by decide) (by decide) (by byte_def)]))
+
+end Equiv.Bits
+
+macro_rules | `(tactic| byte_def) => `(tactic| first
+  | byte_known
+  | (mem_form wr; refine Equiv.byteDef_wr_apart ?_ (by wr_disch) (by wr_disch); byte_def)
+  | (mem_form wr; refine Equiv.byteDef_wr_new ?_; byte_def)
+  | (mem_form push; refine Equiv.byteDef_push _ ?_ (by wr_disch); byte_def)
+  | (mem_form kill; refine Equiv.byteDef_kill ?_ (by wr_disch); byte_def))
+
+macro_rules | `(tactic| struct_case) => `(tactic| bits_store)

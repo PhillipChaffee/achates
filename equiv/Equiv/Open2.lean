@@ -1,6 +1,8 @@
 import Equiv.Bits
 import Equiv.Alloc
 import Equiv.Copy
+import Equiv.RingSteps
+import Equiv.AllocStruct
 /-!
 # A struct a call opens: what it allocates and keeps under it
 
@@ -51,9 +53,9 @@ def Opened (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
     blk'.data.size = m.blocks[i].data.size ∧
     (blk'.parent = m.blocks[i].parent ∨ ∃ j, blk'.parent = some j ∧ m.blocks.size ≤ j) ∧
     ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → blk'.data[j]? = m.blocks[i].data[j]?) ∧
-  (∀ i (h : i < m'.blocks.size), m.blocks.size ≤ i → m'.blocks[i].live = true →
-    m'.blocks[i].kind = .talloc ∧ m'.blocks[i].dtor = none ∧
-    (m'.blocks[i].parent = parentOf s ∨ ∃ j, m'.blocks[i].parent = some j ∧ m.blocks.size ≤ j))
+  (∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
+    blk.kind = .talloc ∧ blk.dtor = none ∧
+    (blk.parent = parentOf s ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j))
 
 /-! ## `ta_set_parent`: a block's parent changed -/
 
@@ -256,4 +258,493 @@ theorem run_ta_set_parent_obj {M : Mem} {d : Nat} {q : Ptr} (hd : TallocParent M
 theorem run_ta_set_parent_null (M : Mem) (q : Ptr) :
     (Talloc.ta_set_parent .null q).run M = .ok ((), M) := rfl
 
+/-! ## Talloc calls, defined or undefined -/
+
+/-- A pointer talloc accepts as a parent that is an object starts its block. -/
+theorem tallocParent_off {M : Mem} {b : Nat} {o : Int} (h : TallocParent M (.obj b o)) : o = 0 := by
+  rcases h with h | ⟨_, _, he, -⟩
+  · cases h
+  · cases he; rfl
+
+/-- The block pushed last, at the index its memory's size names: a parent
+talloc accepts, when it is a live talloc allocation. -/
+theorem tallocParent_pushed (M : Mem) (x : Block) {n : Nat} (hn : n = M.blocks.size)
+    (hl : x.live = true) (hk : x.kind = .talloc) :
+    TallocParent { M with blocks := M.blocks.push x } (.obj n 0) := by
+  subst hn
+  exact .inr ⟨M.blocks.size, x, rfl, by simp, hl, hk⟩
+
+/-- A function pointer read back: an open stores its backend's callbacks
+in the struct's members. -/
+theorem decode_encode_fn (n : String) :
+    CVal.decode (α := Ptr) (CVal.encode (Ptr.fn n)) = .ok (Ptr.fn n) := by
+  simp [CVal.decode, CVal.encode, Ptr.decode, List.range, List.range.loop]
+  rfl
+
+/-- An object pointer is not NULL: `ta_oom_p`'s test of what talloc gave. -/
+theorem obj_bne_null (b : Nat) (o : Int) : (Ptr.obj b o != Ptr.null) = true := rfl
+
+/-- `ta_zalloc_size` under a parent talloc does not accept is undefined. -/
+theorem run_ta_zalloc_size_ub {m : Mem} {ctx : Ptr} (h : ¬ TallocParent m ctx) (size : U64) :
+    ∃ s, (Talloc.ta_zalloc_size ctx size).run m = .error (.ub s) := by
+  obtain ⟨s, hs⟩ := run_block_ub h "ta_zalloc_size"
+  refine ⟨s, ?_⟩
+  unfold Talloc.ta_zalloc_size
+  simp only [StateT.run_bind, run_discard_error hs, except_bind_error]
+
+/-- The memory after `ta_set_parent p q`: as it was for NULL; else the
+block `p` starts is under `q`'s block. -/
+def reparentOf (M : Mem) (p q : Ptr) : Mem :=
+  match parentOf p with
+  | none => M
+  | some d => reparent M d (parentOf q)
+
+theorem run_ta_set_parent {M : Mem} {p q : Ptr} (hp : TallocParent M p) (hq : TallocParent M q) :
+    (Talloc.ta_set_parent p q).run M = .ok ((), reparentOf M p q) := by
+  rcases hp with rfl | ⟨d, blk, rfl, hb, hl, hk⟩
+  · rfl
+  · exact run_ta_set_parent_obj (.inr ⟨d, blk, rfl, hb, hl, hk⟩) hq
+
+/-- `ta_set_parent` of a pointer talloc does not accept: undefined. -/
+theorem run_ta_set_parent_ub {M : Mem} {p : Ptr} (hp : ¬ TallocParent M p) (q : Ptr) :
+    ∃ s, (Talloc.ta_set_parent p q).run M = .error (.ub s) := by
+  obtain ⟨s, hs⟩ := run_block_ub hp "ta_set_parent"
+  refine ⟨s, ?_⟩
+  unfold Talloc.ta_set_parent
+  simp only [StateT.run_bind, hs, except_bind_error]
+
+/-- `ta_set_parent` of an allocation under a parent talloc does not
+accept: undefined. -/
+theorem run_ta_set_parent_ub_parent {M : Mem} {d : Nat} {o : Int} {q : Ptr}
+    (hp : TallocParent M (.obj d o)) (hq : ¬ TallocParent M q) :
+    ∃ s, (Talloc.ta_set_parent (.obj d o) q).run M = .error (.ub s) := by
+  obtain ⟨s, hs⟩ := run_block_ub hq "ta_set_parent"
+  have h0 := tallocParent_off hp
+  subst h0
+  refine ⟨s, ?_⟩
+  unfold Talloc.ta_set_parent
+  simp only [StateT.run_bind, run_block hp, except_bind_ok, parentOf]
+  simp only [StateT.run_bind, hs, except_bind_error]
+
+/-! ## A `struct` argument copied into a local -/
+
+/-- A read of the first member of a `struct` passed by value, from the
+local the C side copied it into whole (`Mem.storeAgg`): what the value's
+first bytes decode to (`decode_bstr_start` names them for a `bstr`). -/
+theorem run_load_wr_agg {α : Type} [CVal α] (M : Mem) (b : Nat) (o : Int) (v : Agg)
+    (h0 : 0 ≤ o) (h2 : CVal.size α ≤ v.bytes.size) :
+    (Mem.load α (.obj b o)).run (wr M b o v.bytes) =
+      if AccessOk M b o (CVal.size α) (CVal.align α) false then
+        match CVal.decode (α := α) (v.bytes.extract 0 (CVal.size α)) with
+        | .ok x => .ok (x, wr M b o v.bytes)
+        | .error e => .error e
+      else .error (.ub (accessMsg (wr M b o v.bytes) b o (CVal.size α) (CVal.align α) false)) := by
+  rw [run_load_if]
+  by_cases hok : AccessOk M b o (CVal.size α) (CVal.align α) false
+  · rw [if_pos ((accessOk_wr ..).mpr hok), if_pos hok]
+    have hf := accessOk_facts hok
+    have hok' := hok
+    unfold AccessOk at hok'
+    split at hok'
+    · rename_i blk hb
+      rw [blockOf_eq hb] at hf
+      rw [bytesAt_wr_in M b o o _ _ hb h0 (Int.le_refl o) (by omega) (by omega)]
+      simp only [Int.sub_self, Int.toNat_zero, Nat.zero_add]
+      rfl
+    · exact hok'.elim
+  · rw [if_neg (fun h => hok ((accessOk_wr ..).mp h)), if_neg hok]
+
+/-! ## The frame of an open, block by block -/
+
+/-- `Opened` while blocks the call pushed to end later (`ks`, its locals)
+are still live: they may be anything. -/
+def OpenedExcept (m M : Mem) (s : Ptr) (rs : List (Ptr × Nat)) (ks : List Nat) : Prop :=
+  m.blocks.size ≤ M.blocks.size ∧
+  (∀ i (h : i < m.blocks.size), ∃ blk', M.blocks[i]? = some blk' ∧
+    { blk' with data := m.blocks[i].data, parent := m.blocks[i].parent } = m.blocks[i] ∧
+    blk'.data.size = m.blocks[i].data.size ∧
+    (blk'.parent = m.blocks[i].parent ∨ ∃ j, blk'.parent = some j ∧ m.blocks.size ≤ j) ∧
+    ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → blk'.data[j]? = m.blocks[i].data[j]?) ∧
+  (∀ i blk, m.blocks.size ≤ i → i ∉ ks → M.blocks[i]? = some blk → blk.live = true →
+    blk.kind = .talloc ∧ blk.dtor = none ∧
+    (blk.parent = parentOf s ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j)) ∧
+  (∀ k ∈ ks, m.blocks.size ≤ k)
+
+theorem opened_of_except {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)}
+    (h : OpenedExcept m M s rs []) : Opened m M s rs :=
+  ⟨h.1, h.2.1, fun i blk hi hb hl => h.2.2.1 i blk hi List.not_mem_nil hb hl⟩
+
+theorem opened_refl (m : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : OpenedExcept m m s rs [] := by
+  refine ⟨Nat.le_refl _, fun i h => ⟨m.blocks[i], by simp [h], rfl, rfl, .inl rfl, fun _ _ => rfl⟩,
+    fun i blk hi _ hb _ => ?_, fun _ hk => absurd hk List.not_mem_nil⟩
+  have := (Array.getElem?_eq_some_iff.mp hb).1
+  omega
+
+/-- A block pushed that the call ends later: a local. -/
+theorem opened_push {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} (blk : Block)
+    (h : OpenedExcept m M s rs ks) :
+    OpenedExcept m { M with blocks := M.blocks.push blk } s rs (M.blocks.size :: ks) := by
+  obtain ⟨hs, hk, hd, hks⟩ := h
+  refine ⟨by simp only [Array.size_push]; omega, fun i hi => ?_, fun i b hi hn hb hl => ?_, ?_⟩
+  · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
+    exact ⟨blk', by rw [push_get_lt M blk (by omega), hb'], he, hsz, hp, hj⟩
+  · have hne : i ≠ M.blocks.size := fun he => hn (by simp [he])
+    rw [Array.getElem?_push, if_neg hne] at hb
+    exact hd i b hi (fun hm => hn (List.mem_cons_of_mem _ hm)) hb hl
+  · intro k hk'
+    rcases List.mem_cons.mp hk' with rfl | hm
+    · exact hs
+    · exact hks k hm
+
+/-- A block pushed that the call keeps: a talloc allocation without a
+destructor, under the struct's block or a block the call made. -/
+theorem opened_push_kept {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} (x : Block)
+    (h : OpenedExcept m M s rs ks)
+    (hx : x.live = true → x.kind = .talloc ∧ x.dtor = none ∧
+      (x.parent = parentOf s ∨ ∃ j, x.parent = some j ∧ m.blocks.size ≤ j)) :
+    OpenedExcept m { M with blocks := M.blocks.push x } s rs ks := by
+  obtain ⟨hs, hk, hd, hks⟩ := h
+  refine ⟨by simp only [Array.size_push]; omega, fun i hi => ?_, fun i b hi hn hb hl => ?_, hks⟩
+  · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
+    exact ⟨blk', by rw [push_get_lt M x (by omega), hb'], he, hsz, hp, hj⟩
+  · rw [Array.getElem?_push] at hb
+    split at hb
+    · cases hb
+      exact hx hl
+    · exact hd i b hi hn hb hl
+
+theorem opened_wr_in {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {b : Nat}
+    {o : Int} {bs : Array MByte} (h : OpenedExcept m M s rs ks) (hc : Covers rs b o bs.size) :
+    OpenedExcept m (wr M b o bs) s rs ks := by
+  obtain ⟨o0, k, hr, h0, h1⟩ := covers_mem hc
+  obtain ⟨hs, hk, hd, hks⟩ := h
+  by_cases ho : 0 ≤ o
+  · refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
+    · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
+      by_cases hbi : b = i
+      · subst hbi
+        refine ⟨{ blk' with data := write blk'.data o.toNat bs }, ?_, ?_, ?_, hp, ?_⟩
+        · rw [wr_getElem?]; simp [ho, hb']
+        · exact he
+        · simp only [Loop.size_write]; exact hsz
+        · intro j hj'
+          rw [Loop.write_get, if_neg ?_]
+          · exact hj j hj'
+          · have := hj' _ hr
+            simp only [ApartAt] at this
+            omega
+      · refine ⟨blk', ?_, he, hsz, hp, hj⟩
+        rw [wr_getElem?]; simp [hbi, hb']
+    · rw [wr_getElem?] at hb
+      split at hb
+      · cases hm : M.blocks[i]? with
+        | none => rw [hm] at hb; cases hb
+        | some blk0 =>
+          rw [hm] at hb
+          simp only [Option.map_some, Option.some.injEq] at hb
+          subst hb
+          exact hd i blk0 hi hn hm hl
+      · exact hd i blk hi hn hb hl
+  · have : wr M b o bs = M := by simp [wr, ho]
+    rw [this]; exact ⟨hs, hk, hd, hks⟩
+
+/-- A write to a block the call pushed. -/
+theorem opened_wr_new {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {b : Nat}
+    {o : Int} {bs : Array MByte} (h : OpenedExcept m M s rs ks) (hb0 : m.blocks.size ≤ b) :
+    OpenedExcept m (wr M b o bs) s rs ks := by
+  obtain ⟨hs, hk, hd, hks⟩ := h
+  refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
+  · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
+    refine ⟨blk', ?_, he, hsz, hp, hj⟩
+    rw [wr_getElem?, if_neg (by omega), hb']
+  · rw [wr_getElem?] at hb
+    split at hb
+    · cases hm : M.blocks[i]? with
+      | none => rw [hm] at hb; cases hb
+      | some blk0 =>
+        rw [hm] at hb
+        simp only [Option.map_some, Option.some.injEq] at hb
+        subst hb
+        exact hd i blk0 hi hn hm hl
+    · exact hd i blk hi hn hb hl
+
+/-- The end of a block the call pushed. -/
+theorem opened_kill {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {k : Nat}
+    (h : OpenedExcept m M s rs (k :: ks)) :
+    OpenedExcept m { M with blocks := M.blocks.modify k kill } s rs ks := by
+  obtain ⟨hs, hk, hd, hks⟩ := h
+  have hk0 : m.blocks.size ≤ k := hks k List.mem_cons_self
+  refine ⟨by simp only [Array.size_modify]; omega, fun i hi => ?_, fun i blk hi hn hb hl => ?_,
+    fun k' hk' => hks k' (List.mem_cons_of_mem _ hk')⟩
+  · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
+    exact ⟨blk', by rw [kill_get_ne M (by omega), hb'], he, hsz, hp, hj⟩
+  · simp only [Array.getElem?_modify] at hb
+    split at hb
+    · cases hm : M.blocks[i]? with
+      | none => rw [hm] at hb; cases hb
+      | some blk0 =>
+        rw [hm] at hb
+        simp only [Option.map_some, Option.some.injEq] at hb
+        subst hb
+        simp [kill] at hl
+    · rename_i hne
+      exact hd i blk hi (fun hm => by
+        rcases List.mem_cons.mp hm with he | hm
+        · exact hne he.symm
+        · exact hn hm) hb hl
+
+/-- A block put under a block the call made (`ta_set_parent`). -/
+theorem opened_reparent {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {d : Nat}
+    {p : Option Nat} (h : OpenedExcept m M s rs ks) (hp : ∃ j, p = some j ∧ m.blocks.size ≤ j) :
+    OpenedExcept m (reparent M d p) s rs ks := by
+  obtain ⟨hs, hk, hd, hks⟩ := h
+  refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
+  · obtain ⟨blk', hb', he, hsz, hpar, hj⟩ := hk i hi
+    by_cases hdi : d = i
+    · subst hdi
+      refine ⟨{ blk' with parent := p }, ?_, ?_, hsz, .inr hp, hj⟩
+      · rw [reparent_getElem?, if_pos rfl, hb']; rfl
+      · rw [← he]
+    · exact ⟨blk', by rw [reparent_get_ne M p hdi, hb'], he, hsz, hpar, hj⟩
+  · rw [reparent_getElem?] at hb
+    split at hb
+    · cases hm : M.blocks[i]? with
+      | none => rw [hm] at hb; cases hb
+      | some blk0 =>
+        rw [hm] at hb
+        simp only [Option.map_some, Option.some.injEq] at hb
+        subst hb
+        obtain ⟨hk1, hk2, -⟩ := hd i blk0 hi hn hm hl
+        exact ⟨hk1, hk2, .inr hp⟩
+    · exact hd i blk hi hn hb hl
+
+/-! ## A ring through a parent changed -/
+
+theorem taLeaf_reparent {M : Mem} {b d : Nat} {p : Option Nat} (h : TaLeaf M b)
+    (hp : ∀ q, p = some q → q < M.blocks.size ∧ q ≠ b) : TaLeaf (reparent M d p) b := by
+  obtain ⟨hkd, hdt, hc⟩ := h
+  have hmeta : (blockOf (reparent M d p) b).kind = (blockOf M b).kind ∧
+      (blockOf (reparent M d p) b).dtor = (blockOf M b).dtor := by
+    unfold blockOf
+    rw [reparent_getElem?]
+    split
+    · cases M.blocks[b]? <;> exact ⟨rfl, rfl⟩
+    · exact ⟨rfl, rfl⟩
+  refine ⟨by rw [hmeta.1]; exact hkd, by rw [hmeta.2]; exact hdt, fun i hi hl hk q hq => ?_⟩
+  simp only [reparent_size] at hi ⊢
+  have hg := reparent_getElem? M d p i
+  rw [Array.getElem?_eq_getElem (by simpa using hi), Array.getElem?_eq_getElem hi] at hg
+  split at hg
+  · simp only [Option.map_some, Option.some.injEq] at hg
+    rw [hg] at hq
+    exact hp q hq
+  · simp only [Option.some.injEq] at hg
+    rw [hg] at hl hk hq
+    exact hc i hi hl hk q hq
+
+theorem ringAt_reparent {M : Mem} {b d : Nat} {p : Option Nat} {s : List Aeneas.Std.U8}
+    {n k : Nat} (h : RingAt M b s n k) (hp : ∀ q, p = some q → q < M.blocks.size ∧ q ≠ b) :
+    RingAt (reparent M d p) b s n k := by
+  obtain ⟨hr, hs, hl, hpw, ht⟩ := h
+  refine ⟨region_reparent hr, ?_, hl, hpw, taLeaf_reparent ht hp⟩
+  rw [← hs]
+  unfold blockOf
+  rw [reparent_getElem?]
+  split
+  · cases M.blocks[b]? <;> rfl
+  · rfl
+
 end Equiv
+
+/-! ## The steps and the closers -/
+
+namespace Equiv.Open2Steps
+open Lean Elab Tactic Meta
+
+/-- Runs `tac` on the goal `g` alone: the goals it leaves. -/
+def runOn (g : MVarId) (tac : TSyntax `tactic) : TacticM (List MVarId) := do
+  setGoals [g]
+  evalTactic tac
+  getGoals
+
+/-- The size of the memory `mem` that a step pushes a block on, as a
+number past the caller's (`m.blocks.size + 1 = mem.blocks.size`, from
+`wr_size`, ...), a fact of the goal `g`: what the arithmetic on the pushed
+block's index needs. Stated this way round, the struct tier's `simp`
+leaves the index as the lemmas on a pushed block name it. -/
+def addSizeFact (g : MVarId) (mem : Expr) : MetaM MVarId := g.withContext do
+  let e ← mkAppM ``Array.size #[← mkAppM ``Achates.Mem.blocks #[mem]]
+  let mut thms : SimpTheorems := {}
+  for n in [``Equiv.wr_size, ``Array.size_push, ``Array.size_modify, ``Equiv.reparent_size] do
+    thms ← thms.addConst n
+  let ctx ← Simp.mkContext (simpTheorems := #[thms]) (congrTheorems := ← getSimpCongrTheorems)
+  let (r, _) ← simp e ctx
+  if r.expr == e then return g
+  let pf ← mkEqSymm (← r.getProof)
+  let (_, g') ← (← g.assert `hsz (← inferType pf) pf).intro1P
+  return g'
+
+/-- `ta_zalloc_size` at the goal's C side: under a parent talloc accepts,
+the block of zeros it pushes (`run_ta_zalloc_size`), with the size of
+the memory it pushed on as a fact (`addSizeFact`); under any other,
+undefined. -/
+elab "ta_zalloc_step" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some (args, mem) := Equiv.RingSteps.callAt? t ``Achates.Talloc.ta_zalloc_size 2
+    | throwError "ta_zalloc_step: no call of ta_zalloc_size"
+  let ctx ← Term.exprToSyntax args[0]!
+  let size ← Term.exprToSyntax args[1]!
+  let m ← Term.exprToSyntax mem
+  evalTactic (← `(tactic| by_cases hpar : Equiv.TallocParent $m $ctx))
+  let [gPar, gNot] ← getGoals | throwError "ta_zalloc_step: the parent's cases"
+  let restNot ← runOn gNot (← `(tactic| (
+    obtain ⟨_, hrun⟩ := Equiv.run_ta_zalloc_size_ub ‹¬ Equiv.TallocParent $m $ctx› $size
+    rw [hrun]
+    clear hrun
+    try simp only [Equiv.except_bind_error, Equiv.agree_ub_iff])))
+  let restPar ← runOn gPar (← `(tactic| (
+    rw [Equiv.run_ta_zalloc_size ‹Equiv.TallocParent $m $ctx› $size (by decide)])))
+  let restPar ← restPar.mapM fun g => addSizeFact g mem
+  setGoals (restPar ++ restNot)
+
+/-- `ta_dbg_set_loc` at the goal's C side, of the block pushed last: it
+returns it. -/
+elab "ta_loc_step" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some (args, mem) := Equiv.RingSteps.callAt? t ``Achates.Talloc.ta_dbg_set_loc 2
+    | throwError "ta_loc_step: no call of ta_dbg_set_loc"
+  let m ← Term.exprToSyntax mem
+  let p ← Term.exprToSyntax args[0]!
+  let loc ← Term.exprToSyntax args[1]!
+  evalTactic (← `(tactic|
+    rw [Equiv.run_ta_dbg_set_loc (m := $m) (p := $p)
+      (Equiv.tallocParent_pushed _ _ (by simp only [Equiv.wr_size, Array.size_push,
+        Array.size_modify, Equiv.reparent_size]) rfl rfl) $loc]))
+
+/-- `ta_set_parent p q` at the goal's C side: where talloc accepts both,
+`p`'s block is under `q`'s (`run_ta_set_parent`); where it does not
+accept `p`, or `q` while `p` is an allocation, undefined. -/
+elab "ta_set_parent_step" : tactic => withMainContext do
+  let t ← instantiateMVars (← getMainTarget)
+  let some (args, mem) := Equiv.RingSteps.callAt? t ``Achates.Talloc.ta_set_parent 2
+    | throwError "ta_set_parent_step: no call of ta_set_parent"
+  let p ← Term.exprToSyntax args[0]!
+  let q ← Term.exprToSyntax args[1]!
+  let m ← Term.exprToSyntax mem
+  evalTactic (← `(tactic| by_cases hp : Equiv.TallocParent $m $p))
+  let [gP, gNotP] ← getGoals | throwError "ta_set_parent_step: the cases of the allocation"
+  let restNotP ← runOn gNotP (← `(tactic| (
+    obtain ⟨_, hrun⟩ := Equiv.run_ta_set_parent_ub ‹¬ Equiv.TallocParent $m $p› $q
+    rw [hrun]
+    clear hrun
+    try simp only [Equiv.except_bind_error, Equiv.agree_ub_iff])))
+  setGoals [gP]
+  evalTactic (← `(tactic| by_cases hq : Equiv.TallocParent $m $q))
+  let [gQ, gNotQ] ← getGoals | throwError "ta_set_parent_step: the cases of the parent"
+  let restQ ← runOn gQ (← `(tactic| (
+    rw [Equiv.run_ta_set_parent ‹Equiv.TallocParent $m $p› ‹Equiv.TallocParent $m $q›]
+    try simp only [Equiv.reparentOf, Equiv.parentOf])))
+  let restNotQ ← runOn gNotQ (← `(tactic| (
+    obtain ⟨_, hrun⟩ :=
+      Equiv.run_ta_set_parent_ub_parent ‹Equiv.TallocParent $m $p› ‹¬ Equiv.TallocParent $m $q›
+    rw [hrun]
+    clear hrun
+    try simp only [Equiv.except_bind_error, Equiv.agree_ub_iff])))
+  setGoals (restQ ++ restNotQ ++ restNotP)
+
+/-- Two reads of the same member of a `struct` passed by value, one of them
+at a variable (the pointer `ViewApart` names): the variable is the other's
+value, and the apartness facts about it are arithmetic on that
+(`apartAt_obj`). Fails when there are none. -/
+elab "agg_unify" : tactic => withMainContext do
+  let decls := (← getLCtx).decls.toArray.filterMap id |>.filter (!·.isImplementationDetail)
+  for d in decls do
+    let ty ← instantiateMVars d.type
+    let some (_, l, r) := ty.eq? | continue
+    unless l.isAppOfArity ``Achates.Agg.get 4 && r.isAppOfArity ``Except.ok 3 do continue
+    let y := r.getArg! 2
+    unless y.isFVar do continue
+    for d' in decls do
+      if d'.fvarId == d.fvarId then continue
+      let ty' ← instantiateMVars d'.type
+      let some (_, l', r') := ty'.eq? | continue
+      unless l' == l && r'.isAppOfArity ``Except.ok 3 do continue
+      let x := r'.getArg! 2
+      if x == y then continue
+      let h ← Term.exprToSyntax d.toExpr
+      let h' ← Term.exprToSyntax d'.toExpr
+      let ys ← Term.exprToSyntax y
+      let xs ← Term.exprToSyntax x
+      evalTactic (← `(tactic| (
+        have hview : $ys = $xs := Except.ok.inj (Eq.trans (Eq.symm $h) $h')
+        subst hview
+        try simp only [Equiv.apartAt_obj] at *)))
+      return
+  throwError "agg_unify: no two reads of one member"
+
+/-- Fails unless the memory the goal is about is, at its top, a block put
+under another (`reparent`). -/
+elab "mem_reparent" : tactic => withMainContext do
+  let t := (← instantiateMVars (← getMainTarget)).consumeMData
+  let some m ← Equiv.goalMem? t | throwError "mem_reparent: no memory in the goal"
+  unless m.consumeMData.isAppOfArity ``Equiv.reparent 3 do throwError "mem_reparent: not reparent"
+
+end Equiv.Open2Steps
+
+/-- An index past the caller's blocks, as arithmetic once the block sizes
+are numbers. -/
+macro "size_arith" : tactic => `(tactic| first
+  | omega_near
+  | (simp only [Equiv.wr_size, Array.size_push, Array.size_modify, Equiv.reparent_size]; omega))
+
+/-- `Opened m m' s rs`, where `m'` is `m` and then blocks pushed and
+ended (locals), talloc allocations kept under the struct's block, writes
+to those blocks or inside the regions `rs`, and blocks put under a block
+the call made (`OpenedExcept`, from the last step back). -/
+macro "opened_frame" : tactic => `(tactic| (
+  goal_is [Equiv.Opened]
+  refine Equiv.opened_of_except ?_
+  repeat (first
+    | (mem_form kill; refine Equiv.opened_kill ?_)
+    | (mem_reparent; refine Equiv.opened_reparent ?_ ⟨_, rfl, by size_arith⟩)
+    | (mem_form wr; refine Equiv.opened_wr_new ?_ (by size_arith))
+    | (mem_form wr; refine Equiv.opened_wr_in ?_ (by covers_arith))
+    | (mem_form push; refine Equiv.opened_push _ ?_)
+    | (mem_form push; refine Equiv.opened_push_kept _ ?_ (fun _ => ⟨rfl, rfl, .inl rfl⟩)))
+  exact Equiv.opened_refl _ _ _))
+
+/-- A region, an optional C string, a `bstr`'s `start` or a ring of the
+caller's memory, at a memory whose last step put a block under a block
+the call made: the closer of the memory before it. -/
+macro "reparent_frame" : tactic => `(tactic| first
+  | (goal_is [Equiv.Region]; mem_reparent; refine Equiv.region_reparent ?_; region_frame)
+  | (goal_is [Equiv.OptRegion]; mem_reparent; refine Equiv.optRegion_reparent ?_;
+     optregion_frame)
+  | (goal_is [Equiv.BstrAt, Or]; refine Or.inr ?_; mem_reparent;
+     refine Equiv.region_reparent ?_; region_frame)
+  | (goal_is [Equiv.RingAt]; mem_reparent; refine Equiv.ringAt_reparent ?_ ?_
+     · ring_frame
+     · intro q hq
+       simp only [Option.some.injEq] at hq
+       subst hq
+       ring_lts
+       constructor <;> size_arith))
+
+/-- A defined access the C side made before, seen through the writes, the
+blocks pushed (`accessOk_push`, whose bound on the block is arithmetic)
+and the parents changed since: an open pushes its local first, and writes
+the struct over it. -/
+macro_rules | `(tactic| wr_disch) => `(tactic| exact Equiv.decode_encode_fn _)
+macro_rules | `(tactic| wr_disch) => `(tactic| (
+  goal_is [Equiv.AccessOk, Equiv.AddOk]
+  simp (disch := wr_arith) only [Equiv.accessOk_wr, Equiv.addOk_wr, Equiv.accessOk_push,
+    Equiv.addOk_push, Equiv.accessOk_reparent, Equiv.addOk_reparent]
+  (try wr_sizes)
+  assumption))
+
+macro_rules | `(tactic| struct_case) => `(tactic| agg_unify)
+macro_rules | `(tactic| struct_case) => `(tactic| ta_zalloc_step)
+macro_rules | `(tactic| struct_case) => `(tactic| ta_loc_step)
+macro_rules | `(tactic| struct_case) => `(tactic| ta_set_parent_step)
+macro_rules | `(tactic| struct_close) => `(tactic| opened_frame)
+macro_rules | `(tactic| struct_close) => `(tactic| reparent_frame)
