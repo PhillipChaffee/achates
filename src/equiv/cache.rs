@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use anyhow::{Context as _, Result};
 use serde::{Deserialize, Serialize};
@@ -113,6 +114,38 @@ pub(crate) fn save(path: &Path, cache: &Cache) -> Result<()> {
     let part = path.with_extension("json.part");
     crate::fsx::write(&part, (serde_json::to_string_pretty(&c)? + "\n").as_bytes())?;
     std::fs::rename(&part, path).with_context(|| format!("writing {}", path.display()))
+}
+
+/// The cache as a search goes on: each theorem's entry is saved as soon
+/// as its search ends, over the cache the search started from. A run
+/// stopped part way, as when the machine restarts, so leaves the theorems
+/// it finished for the next run to take from the cache, with the entries
+/// it would have written at its end.
+pub(crate) struct Running<'a> {
+    path: &'a Path,
+    cache: Mutex<Cache>,
+}
+
+impl<'a> Running<'a> {
+    pub(crate) fn new(path: &'a Path, start: &Cache) -> Self {
+        Running {
+            path,
+            cache: Mutex::new(start.clone()),
+        }
+    }
+
+    /// Records `entry` for the theorem `name`, and saves the cache. A
+    /// save that fails is reported, and costs only a later run's search
+    /// of the theorem.
+    pub(crate) fn keep(&self, name: &str, entry: Entry) {
+        let mut c = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
+        c.theorems.insert(name.to_owned(), entry);
+        let saved = save(self.path, &c);
+        drop(c);
+        if let Err(e) = saved {
+            super::progress(format_args!("achates equiv: {e:#}"));
+        }
+    }
 }
 
 /// Feeds `part` with its length first, so that no two lists of parts
@@ -493,6 +526,33 @@ mod tests {
         assert!(!dir.join("tiers.json.part").exists());
         std::fs::write(&path, "not json")?;
         assert_eq!(load(&path), Cache::default());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn a_running_search_saves_each_entry_as_it_ends() -> Result<()> {
+        let dir = scratch("running");
+        std::fs::create_dir_all(&dir)?;
+        let path = dir.join("tiers.json");
+        let entry = |key: &str| Entry {
+            key: key.into(),
+            proved: Some(2),
+            reason: None,
+            tries: Vec::new(),
+            axioms: None,
+        };
+        let mut start = Cache::default();
+        start.theorems.insert("old".into(), entry("o"));
+        let running = Running::new(&path, &start);
+        running.keep("new", entry("n"));
+        let back = load(&path);
+        assert_eq!(back.theorems.get("old"), Some(&entry("o")));
+        assert_eq!(back.theorems.get("new"), Some(&entry("n")));
+        // A save that fails leaves the search going, and writes nothing.
+        let missing = dir.join("missing").join("tiers.json");
+        Running::new(&missing, &start).keep("new", entry("n"));
+        assert!(!missing.exists());
         std::fs::remove_dir_all(&dir)?;
         Ok(())
     }
