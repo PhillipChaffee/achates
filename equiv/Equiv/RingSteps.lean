@@ -23,9 +23,10 @@ its `struct_case`, in the theorems that import `Equiv.Rebuffer`:
   struct by `ring_frame_free`) kills that block alone and runs no
   destructor (`run_ta_free_ring`, from `TaLeaf`).
 * `map_call`: before a call of the outside world (`MP_DBG`'s `mp_msg`) in
-  a function whose caller drops its result, the drop's map moves inside
-  the C side's binds and the port's binds are reassociated, so that
-  `host_call` finds the call at the head of both sides.
+  a function whose caller drops its result, or that is inlined into its
+  caller's `do`, the drop's map moves inside the C side's binds and both
+  sides' binds are reassociated, so that `host_call` finds the call at
+  the head of both sides.
 * `ta_free_step` also states that the ring is not the block of a struct
   the function reads (`ring_ne_of_apart`, from the struct's `Own_`
   facts), so that `simp` reads the struct's fields through the end of
@@ -508,9 +509,12 @@ elab "ta_alloc_step" : tactic => withMainContext do
   setGoals (restSmall ++ restBig ++ restNot)
 
 /-- A call of the outside world at the goal's C side, where the C side
-maps what it returns (`f <$> x`, `except_map_bind`) or the port reaches
-its call through a nested bind (`Aeneas.Std.bind_assoc`): both moved so that the
-call heads each side, as `host_call` takes it. -/
+maps what it returns (`f <$> x`, `except_map_bind`), reaches the call
+through a nested bind (`bind_assoc`: a function inlined into its
+caller's `do`, as `stream_drop_buffers` is in `stream_rebase_position`),
+or the port reaches its call through a nested bind
+(`Aeneas.Std.bind_assoc`): each moved so that the call heads both sides,
+as `host_call` takes it. -/
 elab "map_call" : tactic => withMainContext do
   let g ← getMainGoal
   let t := (← instantiateMVars (← g.getType)).consumeMData
@@ -520,12 +524,18 @@ elab "map_call" : tactic => withMainContext do
     | .const n _ => (n matches .str (.str (.str _ "Ext") _) "call")
     | _ => false
   unless isCall do throwError "map_call: not a call of the outside world"
+  let c := (t.getArg! 3).consumeMData
   let r := (t.getArg! 4).consumeMData
-  unless (t.getArg! 3).consumeMData.isAppOfArity ``Functor.map 6 ||
+  let nested (e : Expr) : Bool :=
+    e.isAppOfArity ``Bind.bind 6 &&
+      ((e.getArg! 4).consumeMData.isAppOfArity ``Bind.bind 6 ||
+        (e.getArg! 4).consumeMData.isAppOfArity ``Functor.map 6)
+  unless c.isAppOfArity ``Functor.map 6 || nested c ||
       (r.isAppOfArity ``Aeneas.Std.bind 4 &&
         (r.getArg! 2).consumeMData.isAppOfArity ``Aeneas.Std.bind 4) do
     throwError "map_call: the call heads both sides"
-  evalTactic (← `(tactic| simp only [Equiv.except_map_bind, Aeneas.Std.bind_assoc]))
+  evalTactic (← `(tactic|
+    simp only [Equiv.except_map_bind, bind_assoc, Aeneas.Std.bind_assoc]))
 
 /-- `ta_dbg_set_loc` at the goal's C side, of the block just pushed: a
 talloc allocation (`Array.getElem?_push_size`), which it returns. -/
