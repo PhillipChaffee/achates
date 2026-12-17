@@ -85,13 +85,39 @@ parameter `s`:
   from the sources, and not run. This round did not look at where
   `write_json_str`'s port fails.
 * `h_s_heap : Equiv.NotStatic Statics.init s`, new, where the C side
-  reads static objects (@@which@@): `s` points to a local or an
-  allocation, not to a variable at file scope or a string literal. The
-  growth writes the 16 bytes of the `struct bstr`, and the caller's
-  later steps read the static objects as `Statics.init` left them.
+  reads static objects (all four: the `assert` in `resize_append` reads
+  its message): `s` points to a local or an allocation, not to a
+  variable at file scope or a string literal. The growth writes the 16
+  bytes of the `struct bstr`, and the caller's later steps read the
+  static objects as `Statics.init` left them.
 
 No program checks the last three: they are about the arguments and the
 port's result, not contracts.
+
+The theorem of `add_indent`:
+
+```lean
+theorem add_indent (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m)
+    (b : Achates.Ptr) (q_b : Achates.Ptr) (v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+    (h_b : Equiv.TaBstr m b q_b v_b.val) (indent : Achates.I32)
+    (h_b_fits : Equiv.TaFits m q_b v_b.val.length) (h_b_short : Equiv.TaRoom v_b.val)
+    (h_b_room : ∃ y, (rmpv_misc.json.add_indent v_b (Equiv.i32 indent)) = .ok y ∧
+      Equiv.TaRoom y.val)
+    (h_b_heap : Equiv.NotStatic Misc.Statics.init b) :
+    Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ ∃ q', Equiv.TaBstr m' b q' y.val ∧
+        Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_b q')
+      (fun fuel => Misc.Misc.Json_c.add_indent fuel b indent) m
+      (rmpv_misc.json.add_indent v_b (Equiv.i32 indent))
+```
+
+In words: the static objects are as `Statics.init` leaves them; `b`
+points to a `struct bstr` whose buffer holds the bytes of `v_b`, in an
+allocation that fits their number; `v_b` holds fewer than 2 MiB, and so
+does the vector the port's call returns; `b` is no static object. Then
+the C side returns where the port does. The C side changed only the
+buffer and the 16 bytes of the `struct bstr` (`TaGrown`), which holds
+the port's vector, in a buffer that fits its length and is the old
+buffer or a block the call made.
 
 **A loop whose pass grows the buffer** (`src/equiv/taloop.rs`,
 `equiv/Equiv/TaLoop.lean`). The template takes a pair by its shape. The
@@ -130,10 +156,11 @@ The script:
 
 **Costs.** Alone (`--only`, `--jobs 1`), `add_indent` took 2,215,376 of
 its 3M heartbeats, in 195 s, at a peak of 1.9 GB. In the run that wrote
-the outputs: @@. `bstr_xappend` took @@ of its 4M in that run
-(1,775,030 in 136 s after the appends round). A theorem's count is the
-sum over its file: `add_indent`'s file proves `bstr0` and
-`bstr_xappend` again as steps.
+the outputs, 2,215,375 in 197 s; the peak of that `misc/` search was
+1.85 GB. `bstr_xappend` took 1,894,137 of its 4M in that run, in 300 s
+(1,775,030 in 136 s after the appends round, which proved less of the
+buffer after the call). A theorem's count is the sum over its file:
+`add_indent`'s file proves `bstr0` and `bstr_xappend` again as steps.
 
 **`SEARCH_VERSION`** is unchanged. Every change of this round shows in
 the keys of the theorems it touches: their statements, scripts and
@@ -143,8 +170,8 @@ imports, and the text of the modules they import. @@keys@@
 
 | Theorem | Where it stops | What blocks it |
 | --- | --- | --- |
-| `misc/` `write_json_str` | @@ | @@ |
-| `misc/` `mp_append_utf8_bstr` | @@ | @@ |
+| `misc/` `write_json_str` | No loop script is tried: the loop templates take no callee given its emitted definition or a contract, and it takes `vsnprintf`'s contract, so this round's template is not offered either. Its one try, the allocation tier's straight script, stops where a `simp` makes no progress (1,547,660 of 4M heartbeats, 98 s) | Two loops: a scan for the next byte to escape, inside the loop over the string; the template takes one loop that counts. Each pass appends a view into `str`, which needs `TaApart` of `str`'s block and the buffer after each growth: `TaApartPtr` holds at the start, and no lemma carries it past a growth yet (`TaFresh` would give it: the new buffer is a block the call made). The literals it appends are apart by `taApart_static`. And `bstr_xappend_asprintf`, for `"\\%c"` and `"\\u%04x"`, has no theorem: the C function is variadic, and the port takes the arguments as a slice ("Allocation and growth") |
+| `misc/` `mp_append_utf8_bstr` | No loop script is tried, as it takes `av_log2`'s contract. Its one try, the allocation tier's straight script, stops at once where a `simp` makes no progress (112 heartbeats, 2 s) | A loop of the allocation tier for `PUT_UTF8`, which stores each byte into the local `data[8]` (a step for those stores, as `bstr_sanitize_utf8_latin1` needs), with `av_log2` as a contract. Then `bstr_xappend`'s theorem as the step on a view of that local, which needs `TaApart` of a block of the frame |
 | `misc/` `bstr_decode_hex` | No statement: no result kind for a C truth value against `Option<Vec<u8>>`. Not worked on this round | As in "Status after the results that are NULL or related round": a result kind (`false` and `*out` as it was against `None`, `true` and `*out` holding the port's bytes against `Some`), then a frame for an allocation under a parent together with a write through `out`, which `check_alloc` (`src/equiv/shape.rs`) refuses |
 | `misc/` `mp_parse_escape`, `mp_append_escaped_string` | No statement: no result kind for a C truth value against `(bool, &[u8])` or `Option<&[u8]>`. Not worked on this round | As there: a result kind for a truth value and a `struct bstr` moved through a pointer (`code`, `src`), then the same frame, as both grow `dst`, a talloc buffer |
 | `stream/` `stream_read_complete` | No statement: the C side allocates under a talloc parent and also uses the outside world (`check_alloc`). Not worked on this round | As there: a frame for an allocation together with the outside world. It grows its buffer with `talloc_realloc_size` in a loop around `stream_read` |
