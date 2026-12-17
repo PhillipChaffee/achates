@@ -521,6 +521,14 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the attempts import before the first try. After a `misc/` search,
   build those modules one at a time before a `stream/` search, `--only`
   included, or `lake` builds the stale ones four at a time.
+- A proved module's build is not its try. The try elaborates each
+  theorem of its file before the next (`equiv_budget`); a module
+  elaborates them side by side unless it sets `Elab.async false`, which
+  `with_budget` (`src/equiv/outputs.rs`) now does for every module with
+  more than one theorem. Before that, `mp_split_proto`'s module passed
+  3 GB when it built, while its try stayed at 2.81 GB; now it builds at
+  2.91 GB. Build a new proved module under the watchdog before the
+  outputs commit, not only its try.
 - In a scratch file, `refine' .. ?hk ..` can fill the hole with a case
   of the same name that an earlier tactic made (`hk.isFalse` from a
   split): give a scratch hole a name no tactic uses (`?zhk`).

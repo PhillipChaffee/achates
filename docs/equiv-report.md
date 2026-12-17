@@ -114,6 +114,20 @@ it did not close: `view_store_leaf` could not keep the view at
 under the earlier store). `bytesAt_wr_beside` moved from
 `Equiv/Measure.lean` to `Equiv/Write.lean` for it.
 
+**A proved module with more than one theorem elaborates them one at a
+time** (`src/equiv/outputs.rs`, `with_budget`). A try elaborates each
+theorem of its file before the next (`equiv_budget` sets
+`Elab.async false`), but a proved module did so only for a chain's
+steps. `mp_split_proto`'s module also holds the theorems of the callees
+its proof takes as steps, `mp_is_url` and `bstr_split_tok` among them,
+and built side by side they passed 3 GB: the watchdog stopped the
+module's build at 3.06 GB, and at 3.03 GB with the olean alone. One at
+a time, the build with the olean, the ilean and the C file that
+`lake build` asks for peaks at 2.91 GB. Every module with more than one
+theorem now elaborates them one at a time. Of `misc/`'s modules, the 22 it changes differ only by that line above
+each theorem, and the two new ones, `mp_strip_ext`'s and
+`mp_split_proto`'s, have it too.
+
 **What closed.** Each with the try that proved it, as the cache keeps
 it (`--jobs 1`). A theorem's count is the sum over its file, which
 proves its callees again as steps; each declaration in it has the
