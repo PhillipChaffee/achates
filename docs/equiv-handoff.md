@@ -583,6 +583,18 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     the slot loop template are tried. It needs a template for its own
     counting loop (`bstrspn`'s, `loop_rule`) followed by the steps
     `bstr_split_tok` has.
+  - `stream/`'s copy of `mp_split_proto`: the linker gives it `misc/`'s
+    `bstr_split_tok` (its emitted definition), so the generator takes
+    the linked path (`linked_script`, `src/equiv/sides/linked.rs`).
+    That path takes only a C side that reaches no loop
+    (`reach.c_loop == CLoop::None`), and the loop path that proves
+    `misc/`'s copy (`loop_script`, then `statics_loop`, as the C side
+    reads `"://"`) is not tried: the reason is "the loop templates take
+    no callee given its emitted definition or a contract". Where the C
+    side reaches a loop and reads static objects, `linked_script` could
+    go on to `statics_loop` with the linked callees' summaries added.
+    `normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`
+    call it.
 - A pointer into the C string argument, and a loop that moves a cursor
   (report, "Status after the C strings round"):
   `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,
