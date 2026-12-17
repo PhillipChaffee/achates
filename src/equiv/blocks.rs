@@ -8,7 +8,10 @@
 //! the callee returns says the same, and so does a `bstr` the callee
 //! leaves in 16 bytes it was given to write (`Equiv.SlotView`); the steps
 //! for those are in `Equiv/SlotView.lean`, with the rule that gives a
-//! callee that reads the static objects their facts at the call.
+//! callee that reads the static objects their facts at the call. A
+//! callee given one of its caller's own locals for a `bstr` it may
+//! write, which the caller set to `(bstr){0}`, is stated for that
+//! (`Equiv.NullBstrIn`), with the steps in `Equiv/LocalSlot.lean`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,6 +27,14 @@ pub(crate) const MODULE: (&str, &str) = ("Equiv.SlotView", "Equiv/SlotView.lean"
 /// The module of the steps for a result that may be `(bstr){0}` and for
 /// a callee given NULL for the 16 bytes it may write; and its file.
 pub(crate) const NULL_MODULE: (&str, &str) = ("Equiv.NullView", "Equiv/NullView.lean");
+
+/// The module of the steps for a callee given one of its caller's own
+/// locals, which holds `(bstr){0}`, for a `bstr` it may write; and its
+/// file.
+pub(crate) const LOCAL_MODULE: (&str, &str) = ("Equiv.LocalSlot", "Equiv/LocalSlot.lean");
+
+/// A local that holds `(bstr){0}`, as the callee's statement says it.
+const NULL_IN: &str = "Equiv.NullBstrIn";
 
 /// Where a result that may be `(bstr){0}` lies, as the statement says it.
 const OR_NULL_BLOCK: &str = "Equiv.SameBlockOrNull";
@@ -114,12 +125,11 @@ fn after_fact(statement: &str, fact: &str, added: &str) -> String {
 
 /// `h`, the theorem of `callee`, as the C function `c` uses it:
 /// [`at_null`] for each pointer parameter that every call of `callee` in
-/// `c` passes NULL. None where a call passes, for a `bstr` the callee may
-/// write, a local of `c` that is not a parameter's copy: no step takes
-/// such a call yet (`mp_strip_ext`'s `&root`, which holds `(bstr){0}`,
-/// and `mp_split_proto`'s `&r`, left undefined), and where the callee has
-/// a loop, the loop tier's `call_step` unfolds it until the try passes
-/// 3 GB.
+/// `c` passes NULL, and [`at_local`] for each that every call passes a
+/// local of `c` that `c` set to `(bstr){0}` (`mp_strip_ext`'s `&root`).
+/// None where a call passes, for a `bstr` the callee may write, another
+/// local of `c` that is not a parameter's copy: no step takes such a call
+/// yet (`mp_split_proto`'s `&r`, left undefined).
 pub(crate) fn at_calls(
     h: Summary,
     c: &Def,
@@ -142,7 +152,9 @@ pub(crate) fn at_calls(
     for (i, (p, _)) in d.params.iter().enumerate().skip(1) {
         let args = || calls.iter().map(move |args| args.get(i - 1));
         if writes(&h, p) && args().any(|a| a.is_some_and(|a| locals.contains(a))) {
-            return None;
+            let set = args().all(|a| a.is_some_and(|a| locals.contains(a) && zeroed(c, a)));
+            h = set.then(|| at_local(&h, p)).flatten()?;
+            continue;
         }
         let null = !calls.is_empty() && args().all(|a| a.is_some_and(|a| a == "Ptr.null"));
         if let Some(at) = null.then(|| at_null(&h, p)).flatten() {
@@ -176,6 +188,62 @@ fn own_locals(c: &Def) -> BTreeSet<String> {
         })
         .filter(|x| !c.params.iter().any(|(p, _)| *x == format!("{p}_p")))
         .collect()
+}
+
+/// Whether the C function `c` sets its local `x` to `(bstr){0}`: a NULL
+/// pointer, then 8 zero bytes after it.
+fn zeroed(c: &Def, x: &str) -> bool {
+    let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
+    lines.windows(3).any(|w| {
+        let len = w[1]
+            .strip_prefix("let ")
+            .and_then(|l| l.split_once(" : Ptr ← "))
+            .filter(|(_, add)| *add == format!("Ptr.add {x} 1 8"));
+        w[0] == format!("Mem.store {x} Ptr.null")
+            && len.is_some_and(|(t, _)| w[2] == format!("Mem.zero {t} 8"))
+    })
+}
+
+/// The callee's theorem `h` where its caller passes, for the parameter
+/// `p` that the theorem has hold a `bstr` the callee may write
+/// (`Equiv.BstrIn`), one of its own locals that holds `(bstr){0}`
+/// (`Equiv.NullBstrIn`), as `mp_strip_ext` passes `&root` to `split_ext`.
+/// After the call the local holds a view into the block of one of the
+/// callee's `bstr` arguments, or still `(bstr){0}` (`Equiv.SlotOrNull`),
+/// and the callee's proof takes the local apart as one that holds
+/// `(bstr){0}` (`null_in_cases`). None for another parameter, and for a
+/// theorem without the fact or the step, or without a `bstr` argument.
+fn at_local(h: &Summary, p: &str) -> Option<Summary> {
+    let binder = format!("(h_{p} : Equiv.BstrIn m {p} ");
+    let fact = format!("Equiv.BstrIn m' {p} ");
+    let cases = format!("bstr_in_cases h_{p}");
+    let args = named(&h.binders, " : Equiv.IsBstr m ").join(", ");
+    if !h.binders.contains(&binder) || args.is_empty() || !h.tactic.lines().any(|l| l.trim() == cases) {
+        return None;
+    }
+    let at = h.statement.find(&fact)?;
+    let rest = &h.statement[at + fact.len()..];
+    let slice = rest.split([' ', ')']).next().unwrap_or_default();
+    let mut out = h.clone();
+    out.binders = h.binders.replacen(&binder, &format!("(h_{p} : {NULL_IN} m {p} "), 1);
+    out.statement = format!(
+        "{}Equiv.SlotOrNull m' {p} {slice} [{args}]{}",
+        &h.statement[..at],
+        &rest[slice.len()..]
+    );
+    out.tactic = h
+        .tactic
+        .lines()
+        .map(|l| {
+            if l.trim() == cases {
+                l.replacen("bstr_in_cases", "null_in_cases", 1)
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some(out)
 }
 
 /// The callee's theorem `h` where its caller passes NULL for the pointer
@@ -316,14 +384,19 @@ pub(crate) fn uses(script: &str) -> bool {
         })
 }
 
-/// The module, where `script` [`uses`] it, and the module of a result that
-/// may be `(bstr){0}` where the script states where one lies.
+/// The module, where `script` [`uses`] it, the module of a result that
+/// may be `(bstr){0}` where the script states where one lies, and the
+/// module of a callee given a local that holds `(bstr){0}` where the
+/// script states one.
 pub(crate) fn imports(script: &str, imports: &mut BTreeSet<String>) {
     if uses(script) {
         imports.insert(MODULE.0.to_owned());
     }
     if script.contains(OR_NULL_BLOCK) {
         imports.insert(NULL_MODULE.0.to_owned());
+    }
+    if script.contains(NULL_IN) {
+        imports.insert(LOCAL_MODULE.0.to_owned());
     }
 }
 
@@ -499,7 +572,7 @@ mod tests {
     }
 
     #[test]
-    fn a_callee_is_no_step_where_a_call_passes_a_local_for_the_bstr_it_may_write() {
+    fn a_callee_is_no_step_where_a_call_passes_a_local_left_undefined_for_the_bstr_it_may_write() {
         let def = |name: &str, params: &[&str], body: &str| Def {
             name: name.to_owned(),
             params: params
@@ -541,6 +614,58 @@ mod tests {
             ..split_ext()
         };
         assert!(at_calls(read, &defs["M.P.strip"], "M.P.split_ext", &defs).is_some());
+    }
+
+    #[test]
+    fn a_callee_given_a_local_that_holds_an_empty_bstr_leaves_a_view_or_the_empty_bstr_there() {
+        let def = |name: &str, params: &[&str], body: &str| Def {
+            name: name.to_owned(),
+            params: params
+                .iter()
+                .map(|p| ((*p).to_owned(), "T".to_owned()))
+                .collect(),
+            ret: "M Agg".to_owned(),
+            body: body.to_owned(),
+            axiom: false,
+            text: String::new(),
+        };
+        let zero = "  let root_1 ← Mem.alloca 16 8\n  Mem.store root_1 Ptr.null\n  \
+                    let t1 : Ptr ← Ptr.add root_1 1 8\n  Mem.zero t1 8\n";
+        let call = "  let t3 : Agg ← M.P.split_ext fuel t2 root_1\n";
+        // Only the pointer set: the length is left undefined.
+        let half = "  let root_1 ← Mem.alloca 16 8\n  Mem.store root_1 Ptr.null\n";
+        let defs: BTreeMap<String, Def> = [
+            def("M.P.split_ext", &["fuel", "path", "root"], ""),
+            def("M.P.strip", &["fuel", "path"], &format!("{zero}{call}")),
+            def("M.P.half", &["fuel", "path"], &format!("{half}{call}")),
+        ]
+        .into_iter()
+        .map(|d| (d.name.clone(), d))
+        .collect();
+        let h = at_calls(split_ext(), &defs["M.P.strip"], "M.P.split_ext", &defs).unwrap();
+        assert_eq!(
+            h.binders,
+            split_ext().binders.replace(
+                "(h_root : Equiv.BstrIn m root s_root)",
+                "(h_root : Equiv.NullBstrIn m root s_root)"
+            )
+        );
+        assert_eq!(
+            h.statement,
+            split_ext().statement.replace(
+                "Equiv.BstrIn m' root y.2)",
+                "Equiv.SlotOrNull m' root y.2 [path])"
+            )
+        );
+        assert_eq!(h.tactic, "bstr_cases h_path\nnull_in_cases h_root\nev_run [C, R] 0");
+        let mut imports = BTreeSet::new();
+        super::imports(&h.have(&[]), &mut imports);
+        assert!(imports.contains(LOCAL_MODULE.0));
+        assert!(at_calls(split_ext(), &defs["M.P.half"], "M.P.split_ext", &defs).is_none());
+        // A proof that does not take the local apart.
+        let mut other = split_ext();
+        other.tactic = "ev_run [C, R] 0".to_owned();
+        assert!(at_calls(other, &defs["M.P.strip"], "M.P.split_ext", &defs).is_none());
     }
 
     #[test]
