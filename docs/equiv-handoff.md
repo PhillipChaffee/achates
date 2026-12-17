@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 73 of 87 generated theorems proved, three of them at the
+State: `misc/` 75 of 87 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -29,15 +29,19 @@ theorem as a step at NULL ("Status after the callers round"),
 theorem as the step of each pass ("Status after the growth round"), and
 `mp_strip_ext` and `mp_split_proto`, which hand a callee a local of
 their own, `mp_split_proto` between two callees with a loop ("Status
-now").
+after the locals round"), and `bstr_decode_hex`, a loop that fills a
+talloc array it allocated before, and `mp_append_utf8_bstr`, libavutil's
+`PUT_UTF8` into a local array that a callee appends to a talloc `bstr`,
+with their copies in `stream/` ("Status now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
-`stream_read_complete`, an allocation beside the outside world; all
-four are open ("Status after the outputs round"), as is `stream/`'s copy
-of `bstr_decode_hex`, which the template states too ("Status after the
-statics round"). Each open one has its blocker in the report: in the
-tables "Open, and why" of "Status now", "Status after the opens
+`stream_read_complete`, an allocation beside the outside world
+("Status after the outputs round"); `bstr_decode_hex` and `stream/`'s
+copy of it are proved since the misc3 round, and the other three are
+open. Each open one has its blocker in the report: in the
+tables "Open, and why" of "Status now", "Status after the locals
+round", "Status after the opens
 round", "Status after the statics round", "Status after the reads
 round", "Status after the outputs round", "Status after
 the growth round", "Status after the callers round", "Status after the
@@ -635,7 +639,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `Equiv/SlotView.lean`), and took a `misc/` callee's theorem into
   `stream/` (`src/equiv/sides/linked.rs`).
   `mp_get_ext` and `stream/`'s `bstr_getline` are proved. The locals
-  round (report, "Status now") proved `mp_strip_ext`, which hands
+  round (report, "Status after the locals round") proved `mp_strip_ext`, which hands
   `split_ext` a local set to `(bstr){0}` (`blocks::at_local`,
   `Equiv/LocalSlot.lean`), and `mp_split_proto`, which hands
   `bstr_split_tok` a local it never set (`blocks::at_calls`) after
@@ -649,15 +653,27 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `stream/`'s copy of `mp_split_proto`: the linker gives it `misc/`'s
     `bstr_split_tok` (its emitted definition), so the generator takes
     the linked path (`linked_script`, `src/equiv/sides/linked.rs`).
-    That path takes only a C side that reaches no loop
-    (`reach.c_loop == CLoop::None`), and the loop path that proves
-    `misc/`'s copy (`loop_script`, then `statics_loop`, as the C side
-    reads `"://"`) is not tried: the reason is "the loop templates take
-    no callee given its emitted definition or a contract". Where the C
-    side reaches a loop and reads static objects, `linked_script` could
-    go on to `statics_loop` with the linked callees' summaries added.
-    `normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`
-    call it.
+    Since the misc3 round that path takes a C side whose loops are all
+    in callees of the first selection, and the run up to a linked call
+    that loops takes the store form (`views::adjust_linked`). Its script
+    runs to the leaf of the call of `bstr_split_tok` and stops there:
+    `call_step` refuses a callee with a loop ("its C side is not the
+    same at every fuel"). The linked leaf needs the bind under a fuel
+    bound that `ev_call` makes on the loop path (`ev_bind_mono`,
+    `Equiv/FuelMono.lean`). `normalize_url`, `mp_file_get_path` and
+    `mp_file_url_to_filename` call it.
+  - A function's locals (report, "Status now"): `Equiv/Framed.lean`,
+    `Equiv/FrameSteps.lean` and `Equiv/FrameTactic.lean` give the
+    memory of a body as the caller's with the locals' blocks after it
+    (`framed m fr`), and one step for each load, store, pointer move,
+    pointer difference and `int` operation. Only the template of
+    `mp_append_utf8_bstr` (`src/equiv/sides/utf8.rs`, `Equiv/Utf8.lean`)
+    uses them so far. `bstrtoll` needs, on top of them, a step for
+    `memcpy` into a local and a contract for `strtoll`;
+    `bstr_sanitize_utf8_latin1`, a loop template that grows a local
+    talloc `bstr` through callees; `mp_path_exists` and
+    `mp_path_isdir`, the struct tier's `host_call` (the `stat`
+    contract) in tier 2, or these steps with it.
 - A pointer into the C string argument, and a loop that moves a cursor
   (report, "Status after the C strings round"):
   `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,

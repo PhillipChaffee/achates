@@ -22,7 +22,162 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 73 of 87 proved
+## Status now: 75 of 87 proved
+
+This round, misc3, takes `misc/`'s open theorems in the order of its
+brief. Two of them close, `bstr_decode_hex` and `mp_append_utf8_bstr`,
+and so do their copies in `stream/`. The round adds two loop templates,
+the steps of a function's own locals, and one hypothesis, `ParentsIn`,
+with a program that checks it. It adds no contract. `misc/` is at 75 of
+87 (73 before). `stream/` was at 60 of 101; its copies of the two close too. The
+port is unchanged. The other targets stay open; the table "Open, and
+why" below gives where each stops and what blocks it. None of them is a
+"cannot": each stops at a template or a step that achates does not have
+yet.
+
+**A loop that fills a talloc array it allocated before**
+(`src/equiv/sides/fill.rs`, `equiv/Equiv/Fill.lean`,
+`equiv/Equiv/FillTactic.lean`). `bstr_decode_hex` allocates
+`talloc_array(ctx, char, hex.len / 2)`, decodes each pair of hex digits
+with `h_to_i`, stores the byte and counts it, and frees the array at a
+byte that is not a hex digit. The port reserves a vector of the same
+capacity, pushes the same bytes in a recursive loop over the slice left,
+and returns `None` or `Some` of the vector. The template's invariant
+(`Equiv.FillInv`): the memory is the caller's with the C side's three
+blocks (`Equiv.fillMem`), the copy of the argument holds a view of the
+bytes left, the array holds the port's vector, and the count is its
+length. The theorem of `bstr_splice` is stated again with where its view
+lies (`SameBlock [str] r ∧ TailAt str s_str r y ..`), so that a pass
+knows the view left is the tail of the argument. The script is the
+callees' theorems and seven lines of the tactics of `FillTactic`.
+
+**Every live talloc allocation's parent is held** (`Equiv.ParentsIn`,
+`equiv/Equiv/Parents.lean`, `src/equiv/parents.rs`). This is the round's
+new hypothesis. In plain words: every live talloc allocation names as
+its parent, if it has one, a block the memory holds. The C model's
+`ta_free` frees every live allocation whose chain of parents reaches the
+block it frees, and a new allocation takes the next block number. In a
+memory where a live allocation named a parent past the end,
+`bstr_decode_hex`'s `talloc_free(arr)` would free that allocation too,
+which the port never touches. No C program builds such a memory: talloc
+sets a parent only from a live allocation, and frees an allocation's
+children with it. The statement of a function that takes a talloc
+parent and calls `ta_free` itself assumes it: `bstr_decode_hex` in
+`misc/` and `stream/`, and `stream/`'s `stream_read_complete`.
+The checker, `docs/research/parents-check/parents_check.c`, compiles
+mpv's own `ta/ta.c` and `misc/bstr.c` and wraps `malloc`, `calloc`,
+`realloc` and `free`. It makes a seeded random walk of 20,000 calls
+(allocations under a member of a pool or under none, `ta_set_parent`,
+`ta_realloc_size`, `ta_free`, and `bstr_decode_hex` on valid and bad hex
+text) and after each call checks that every parent link of every block
+the allocator holds names a held block or none. It checks 69,439 links,
+finds none broken, and exits 0. Built with `-DPLANT`, where `ta_free`
+leaves its children's links to the freed block, it reports a broken link
+after call 22 and exits 1.
+
+**A function's locals as a frame above the caller's memory**
+(`equiv/Equiv/Framed.lean`, `equiv/Equiv/FrameSteps.lean`,
+`equiv/Equiv/FrameTactic.lean`). The memory of a function's body is now
+`framed m fr`: the caller's memory `m` with the list `fr` of its locals'
+blocks after it, in the order the function makes them. A store into a
+local changes one element of `fr` (`framed_store`, and `framed_store_pass`
+in a pass of a loop), and a load reads one. The caller's blocks stay as
+they were (`sameOld_framed`), so what the statement says of them holds in
+the frame: the static objects, the talloc parent and a talloc `bstr`
+(`staticsReady_framed`, `tallocParent_framed`, `taBstr_framed`,
+`taFits_framed`). A `bstr` built over a local array is a view of the
+port's slice of it (`isBstr_view`, `framed_region_fill`). Where the frame
+ends after a callee grew a talloc buffer of the caller, the memory is the
+one the caller's statement gives (`frame_end`). C's arithmetic on `int`
+either is undefined or has the value of the mathematical operation
+(`sadd32_ok` and the others, `op_err`), and a step that can only fail
+undefined hands its value on (`agree_lift`, `pass_lift`). The tactics
+`frame_load`, `frame_store`, `frame_add`, `frame_diff`, `frame_loadAgg`
+and `c_op` each take one operation of the C side.
+
+**`PUT_UTF8` into a local array, then appended** (`src/equiv/sides/utf8.rs`,
+`equiv/Equiv/Utf8.lean`). `mp_append_utf8_bstr` writes a code point's
+UTF-8 bytes into `char data[8]` with libavutil's `PUT_UTF8`: one byte
+below 128; otherwise a first byte from `av_log2`, whose contract gives
+the port's `mp_log2`, and a loop that writes the rest six bits at a time.
+It then appends `(bstr){data, p - data}` with `bstr_xappend`. The port
+fills an array of eight bytes the same way in a recursive loop and
+appends the slice it filled. The template checks the shape: the sizes of
+the five locals, what the C side does before, in and after its loop, the
+one callee `bstr_xappend`, the one contract, and the port's loop. The
+script is the callee's theorem, `loop_intro`, and `utf8_append` with the
+names. The loop's invariant: the C side's output pointer is `data + n`,
+the port's loop from the current state returns the final array and
+count, the C side's `shift` holds the port's, and the memory is the
+frame with the port's first `n` bytes in `data` (`fillBytes`). The
+measure is `shift / 6`.
+
+**`stream/`'s `mp_split_proto` runs to its last call, and stops there**
+(`src/equiv/sides/linked.rs`, `src/equiv/views.rs`). The linked path took
+no C side that reaches a loop. It now takes one whose loops are all in
+callees of the first selection, with each callee's theorem as its step,
+and the run up to a linked call that loops takes the store form, as for
+a callee of the same selection (`views::adjust_linked`). The script runs
+to the leaf of the call of `bstr_split_tok` and stops there: `call_step`
+refuses the callee, "`Misc.Misc.Bstr_c.bstr_split_tok` has a loop: its C
+side is not the same at every fuel" (2,507,870 of 3M heartbeats,
+176 s). The leaf needs the bind under a fuel bound (`ev_bind_mono`) that
+`misc/`'s copy gets from `ev_call` on the loop path; the linked path's
+leaves have no such step yet.
+
+**What closed.** Each with the try that proved it (`--jobs 1`). A
+theorem's count is its file's sum, which proves its callees again as
+steps:
+
+| Theorem | Tier | Heartbeats | Time |
+| --- | --- | ---: | ---: |
+| `misc/` `bstr_decode_hex` | loop | 914,531 of 3M | 65.6 s |
+| `misc/` `mp_append_utf8_bstr` | loop | 2,011,364 of 3M | 121.8 s |
+| `stream/` `mp_append_utf8_bstr` | loop | 2,019,028 of 3M | 123.6 s |
+
+**Open, and why.** The round's other targets, in the brief's order, then
+`misc/`'s other open theorems:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `write_json_str` | The allocation tier: `simp` makes no progress; 1,547,580 of 4M heartbeats, 82 s | Two loops, one inside the other; the outer one calls `bstr_xappend` and `bstr_xappend_asprintf`. `bstr_xappend_asprintf` has no theorem (below), so the escapes `\%c` and `\u%04x` have no step, and as the C side reaches `vsnprintf`'s contract, no loop template is tried |
+| `bstrtoll` | The loop tier: its file states `bstr_lstrip`'s theorem again with where its view lies (`SameBlock [str] r`), and that proof's leaf leaves the `SameBlock` unproved; 707,123 of 3M, 56 s. Its own run then stops at the C side's `memcpy` into its local `buf` | `bstr_lstrip`'s theorem, stated again with where its view lies, needs its loop leaf to show that the view it returns lies in `str`'s block (`SameBlock [str] r`). The run then needs a step for `memcpy` of at most 50 bytes of the view into the local `char buf[51]`, a contract for `strtoll` on that local (with a checker), and `rest` cut at `endptr - buf`. This round's frame steps take the stores into `buf` and the `bstr` built after it, not `memcpy` or `strtoll` |
+| `mp_parse_escape` | The allocation tier: the run takes the first of the C side's seven locals (`Mem.alloca`) and stops at the second; 2,075,665 of 4M, 90 s | Seven locals, and callees that reach `strtoll` (`bstrtoll`, three calls) and `av_log2` (`mp_append_utf8_bstr`). With `mp_append_utf8_bstr` proved, `bstrtoll` is the callee left without a theorem; then each call needs its step at the caller's locals, which the frame steps give for stores and loads only. As the C side reaches contracts, the generator takes the contract path, which tries no loop template |
+| `mp_append_escaped_string` | The allocation tier: `simp` makes no progress, near the end of its budget; 3,971,822 of 4M, 148 s | Its loop, in `mp_append_escaped_string_noalloc`, which the port has no function for, calls `mp_parse_escape`, open above |
+| `mp_dirname` | The loop tier: the script leaves the C side's call of `mp_basename` ("The main goal is .."); 738,341 of 3M, 60 s | The port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only. Then `mp_basename`'s theorem on the port's slice, the pointer difference from `CTail`, the fact that the length kept is at most the content's (`TailFrom`, `Equiv/Views.lean`), and the `bstr` the C side builds in its local |
+| `bstr_split` | Tier 2, at the C side's loop (`forIn`); 183,234 of 4M, 12 s | Its statement has a slot (`rest`), and for such a statement only callee steps and the slot loop template are tried. It needs a template for its own loop, which counts the leading bytes of `str` that the C string `sep` holds (`strchr`), then `bstrcspn`'s theorem as a step, and the steps `bstr_split_tok` has for its two outputs |
+| `bstr_sanitize_utf8_latin1` | The allocation tier: the run stops at the first store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 10 s | Its loop grows the local `bstr new` through `bstr_xappend` and `mp_append_utf8_bstr`, and moves the local `left` through `bstr_decode_utf8`. The three now have theorems, and the frame steps of this round take the stores into the locals. What is missing is a loop template for a loop that grows a local talloc `bstr` through callees, against the port's loop over `(new, replaced, first_ok)`. As the C side reaches `av_log2`'s contract, the generator takes the contract path, which tries no loop template |
+| `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops of its own (the outer one calls `bstr_decode_utf8`, the inner one checks the bytes of a cut sequence), and each loop template takes one loop |
+| `json_write`, `json_write_pretty`, `json_append_str` | Not generated: no template for `char **dst` against `Vec<u8>` | A relation of `char **dst`, a talloc C string that grows, to the port's `Vec<u8>`, whose length the port finds with `strlen`. `json_write` and `json_write_pretty` also need `json_append`'s theorem, and `json_append` takes an `mpv_node` tree, which only the comparison template takes. Not worked on this round |
+| `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` | Not generated: "parameter lists differ", and a `va_list` against a slice | The relations exist (`Equiv.Contract.ArgsAre`, `VaHolds`, used by `vsnprintf`'s checked contract). Missing, as in "Status after the growth round": an argument template that binds `ArgsAre` for C's `...` and `VaHolds` with `ArgsAre` for a `va_list`; a result template for the port's `Result<i32, PrintfError>` against C's `int`; steps for the model's `VaList` operations, which no tier has; and the two calls of `vsnprintf` in `bstr_xappend_vasprintf`, each through the contract. Not worked on this round |
+| `canonicalize` | Tier 2, at `UInt.div` in the C side's `bsearch`; 75,945 of 4M, 7 s | `bsearch` over the static table `langmap`, with `lang_compare` as its callback: no loop template takes a bisection, and no relation covers a static table of structs |
+| `mp_path_exists`, `mp_path_isdir` | Tier 2, at the call of `stat`; 2,040 and 2,837 of 4M, 2 s each | `stat` has a contract with the world (`Equiv.Host.stat`), and the struct tier's step `host_call` takes such a call, but tier 2, the tier these shapes get, has no step for it. Then the C side's local `struct stat` (144 bytes), which the frame steps of this round now give, and, for `mp_path_isdir`, the load of `st_mode` at byte 24 |
+| `mp_mkdirp` | Tier 2, at the call of `stat` in `mp_path_exists`, which it calls first; 5,571 of 4M, 3 s | After `mp_path_exists` (above), its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn: no loop template writes, allocates or calls the world |
+
+**Checked**
+by the search of each closed theorem alone (`--only`, `--prove`,
+`--jobs 1`) in `misc/`, and of `mp_append_utf8_bstr` in `stream/`; for
+`stream/`'s `bstr_decode_hex`, by its attempt with `misc/`'s names
+replaced by `stream/`'s, which Lean checked (388,134 heartbeats, 66 s);
+by `#print axioms` in each proof (`propext`, `Classical.choice` and
+`Quot.sound`, no more); by the unit tests of the two templates
+(`src/equiv/sides/fill_tests.rs`, `src/equiv/sides/utf8_tests.rs`), each
+with C and port test data that its checks refuse when one step is
+changed; by `parents_check.c` with and without its planted bug; by a
+file that imports every module of the library but the proofs; and by
+`./gates code`.
+
+**Costs.**
+Alone, `mp_append_utf8_bstr` peaks at 0.97 GB in each selection, and
+the library's new modules build in under 10 s each.
+
+**`SEARCH_VERSION`** is unchanged. The round adds library files that only
+the new templates' attempts import (`Equiv/Fill.lean`,
+`Equiv/FillTactic.lean`, `Equiv/Parents.lean`, `Equiv/Framed.lean`,
+`Equiv/FrameSteps.lean`, `Equiv/FrameTactic.lean`, `Equiv/Utf8.lean`),
+whose text enters those theorems' keys.
+
+## Status after the locals round: 73 of 87 proved
 
 This round, locals, lets a theorem hand one of the C side's own locals
 to a callee, and take a second callee with a loop in one run. It merges
@@ -3836,8 +3991,8 @@ main at the opens round and of the reads round, tried all 101 theorems
 again: the 60 proved before are proved again, and each open one stops
 where the last search that tried it stopped it, the reads round's or,
 for the theorems that round did not state, main's. The copy of
-`mp_append_utf8_bstr` stops at its first store, as `misc/`'s does now
-("Status now").
+`mp_append_utf8_bstr` stops at its first store, as `misc/`'s did then
+("Status after the locals round").
 
 The opens round states and proves 2 more (58 of 99 before):
 `match_proto`, a pointer moved from a C string argument or NULL, at the
@@ -3985,7 +4140,7 @@ shrinks it into a new block.
 | `check_stream_network` | After `fstatfs`, a loop over a table of file system types; the loop templates take no callee with a contract |
 | `mp_url_unescape_inplace` | A C loop that writes the string in place, which no loop template takes |
 | `mp_url_unescape` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above). `normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path` were in this row until they were no longer generated ("Status after the results that are NULL or related round"); the statics round made them again (next row) |
-| `normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename`, and the copies of `bstr_decode_hex`, `bstr_sanitize_utf8_latin1`, `mp_append_utf8_bstr` and `mp_split_proto` | Stated since the statics round, which emits beside `stream/` the `misc/` functions it calls that read `misc/`'s static objects ("Status after the statics round"). The first three call `mp_split_proto`. Its copy takes `misc/`'s `bstr_split_tok` as linked, and the linked path takes no C side with a loop, so the steps that prove `misc/`'s own copy since the locals round are not tried on it ("Status now"). The other three copies stop where `misc/`'s own theorems stop ("Status now", "Open, and why") |
+| `normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename`, and the copies of `bstr_sanitize_utf8_latin1` and `mp_split_proto` | Stated since the statics round, which emits beside `stream/` the `misc/` functions it calls that read `misc/`'s static objects ("Status after the statics round"). The first three call `mp_split_proto`. Its copy takes `misc/`'s `bstr_split_tok` as linked; since the misc3 round the linked path takes it, and it stops at the call of `bstr_split_tok`, a callee with a loop that the linked leaf's `call_step` refuses ("Status now"). The copy of `bstr_sanitize_utf8_latin1` stops where `misc/`'s own theorem stops ("Status now", "Open, and why"). The copies of `bstr_decode_hex` and `mp_append_utf8_bstr` are proved since the misc3 round |
 
 The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
 proved with four additions. The members' strings and buffers lie outside
