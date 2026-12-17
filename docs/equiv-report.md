@@ -30,8 +30,10 @@ main at the opens round (7f5fbdf) and the reads round (`equiv-reads`,
 50afafa), whose library changes give every theorem a new key too, so
 the searches that wrote these outputs ran once, with the three rounds'
 changes. `misc/` is at 73 of 87 (71 before): `mp_strip_ext` and
-`mp_split_proto` close. The `stream/` search runs after `misc/`'s; this section gives its count
-when it ends. The port is unchanged. This
+`mp_split_proto` close. `stream/` is at 60 of 101, as on main: its search tried
+all 101 theorems again, and each ends as in the last search that tried
+it, the reads round's or main's, but for the copy of
+`mp_append_utf8_bstr`, which stops where `misc/`'s does (below). The port is unchanged. This
 round adds no contract and no kind of hypothesis. The reads round's
 hypothesis that a stream's `log` holds a pointer, and the contracts of
 the world's reads, come with its merge ("Status after the reads
@@ -138,7 +140,11 @@ tier's budget:
 | `mp_strip_ext` | loop | 1,521,339 of 3M | 149.2 s |
 | `mp_split_proto` | loop | 4,014,678, its file's sum (3M each) | 335.1 s |
 
-
+In `stream/` none closes. Its copy of `mp_split_proto` stays open: the
+generator gives it `misc/`'s `bstr_split_tok` as linked
+(`src/equiv/sides/linked.rs`), and the linked path takes no C side with
+a loop, so this round's steps are not tried on it
+(`docs/equiv-handoff.md`, "Next").
 
 **Open, and why.** The round's targets, in the brief's order:
 
@@ -168,7 +174,14 @@ theorems (60 min, 3,626 s, before them), at a peak of 2.81 GB, as
 `mp_split_proto` alone, near the 3 GB the round's watchdog allows.
 Alone (`--only`, `--jobs 1`), `mp_strip_ext` took 1,520,934 of its 3M
 heartbeats, in 130 s, at a peak of 1.63 GB, and `mp_split_proto`
-4,014,671 in its file, in 322 s.
+4,014,671 in its file, in 322 s. The `stream/` search took 186 min
+(11,162 s) for its 101 theorems. Four of its tries pass 3 GB and the
+watchdog stops them, as in the reads round's search: `ring_copy`,
+`stream_concat.c`'s `fill_buffer`, `stream_read_unbuffered` and
+`stream_seek_unbuffered`. Built one at a time, `mp_split_proto`'s module
+peaks at 2.90 GB. A module that elaborates its theorems one at a time
+builds slower and in less memory: `bstr_split_tok`'s in 116 s at
+0.83 GB, from 64 s at 1.15 GB.
 
 **`SEARCH_VERSION`** is unchanged. The round changes library files that
 every attempt imports (`Equiv/LoopTactic.lean`, `Equiv/CallSteps.lean`,
@@ -3790,8 +3803,9 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | theorems generated | 101 |
 | proved | 60 |
 | open: the struct tier does not close it (below) | 1 |
-| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status after the read and seek round"), `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract, and `stream_read_complete`, stated since the outputs round, loops around `stream_read` and grows its buffer ("Status after the outputs round") | 28 |
-| open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
+| open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status after the reads round"), `stream_lavf.c`'s `fill_buffer` stops at its call of the world since the reads round ("Status after the reads round"), and `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract | 28 |
+| open: out of heartbeats at the struct tier (`stream_resize_buffer`), or past 3 GB there since the reads round (`stream_read_unbuffered`) | 2 |
+| open: an allocation beside the outside world, and a `simp` of the struct tier passes its cap of steps (`stream_read_complete`, "Status after the outputs round") | 1 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
 | open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, and the copy of `bstr_decode_hex`, stated since the outputs round, as `misc/`'s own; "Status after the statics round") | 2 |
 | open: allocation, and the C side loops, and the loop templates take no callee given its emitted definition or a contract (`normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`, which call `mp_split_proto`; the copies of `bstr_sanitize_utf8_latin1` and `mp_append_utf8_bstr`, which take `av_log2`'s contract; "Status after the statics round") | 5 |
@@ -3803,6 +3817,14 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | not generated: `vsnprintf`'s contract names the port's `cprintf::vsnprintf`, which `stream/`'s translation does not have (`mp_icy_add_header`, `mp_icy_process`) | 2 |
 | not generated: the port logs through the world, which the Rust side does not take (the copy of `mp_charset_guess`) | 1 |
 | not matched: no function of that name in the Aeneas output | 7 |
+
+The locals round proves none more. Its search, after the merges of
+main at the opens round and of the reads round, tried all 101 theorems
+again: the 60 proved before are proved again, and each open one stops
+where the last search that tried it stopped it, the reads round's or,
+for the theorems that round did not state, main's. The copy of
+`mp_append_utf8_bstr` stops at its first store, as `misc/`'s does now
+("Status now").
 
 The opens round states and proves 2 more (58 of 99 before):
 `match_proto`, a pointer moved from a C string argument or NULL, at the
@@ -3915,7 +3937,7 @@ another, through the theorems of the `get_size` the other backends run
 (chain tier, "Calls through a function pointer", "A stream that wraps
 another"). Every proof has only Lean's three axioms.
 
-**Why each open theorem is open.** Each of the 34 open theorems is in
+**Why each open theorem is open.** Each of the 41 open theorems is in
 one row below. 18 of them are false as stated. Before the ring round
 ("Status after the ring round") 22 were: the C call can make a block
 or free one, and every struct template
@@ -3949,7 +3971,8 @@ shrinks it into a new block.
 | `stream_read_complete` | Stated since the outputs round. Its loop grows `buf` with `talloc_realloc_size` and calls `stream_read` on the rest of it, and no loop template of the struct tier also allocates. `stream_read`'s theorem, its step, is open (the read and seek family, above). The struct tier's script stops where a `simp` passes its cap of steps ("Status after the outputs round") |
 | `check_stream_network` | After `fstatfs`, a loop over a table of file system types; the loop templates take no callee with a contract |
 | `mp_url_unescape_inplace` | A C loop that writes the string in place, which no loop template takes |
-| `mp_url_unescape` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above). `normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path` were in this row; they are no longer generated, as `misc/`'s `mp_split_proto` reads misc's static objects ("Status after the results that are NULL or related round") |
+| `mp_url_unescape` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above). `normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path` were in this row until they were no longer generated ("Status after the results that are NULL or related round"); the statics round made them again (next row) |
+| `normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename`, and the copies of `bstr_decode_hex`, `bstr_sanitize_utf8_latin1`, `mp_append_utf8_bstr` and `mp_split_proto` | Stated since the statics round, which emits beside `stream/` the `misc/` functions it calls that read `misc/`'s static objects ("Status after the statics round"). The first three call `mp_split_proto`. Its copy takes `misc/`'s `bstr_split_tok` as linked, and the linked path takes no C side with a loop, so the steps that prove `misc/`'s own copy since the locals round are not tried on it ("Status now"). The other three copies stop where `misc/`'s own theorems stop ("Status now", "Open, and why") |
 
 The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
 proved with four additions. The members' strings and buffers lie outside
