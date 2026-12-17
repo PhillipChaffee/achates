@@ -946,14 +946,11 @@ impl Sides {
             .get(&lean_name)
             .map_or_else(|| short_name(&lean_name).to_owned(), Clone::clone);
         let init = self.project.statics_init();
-        let mut st = match shape::statement(
+        let mut st = match self.statement(
             &thm,
-            c_def,
-            proto,
-            r_def,
+            (c_def, proto, r_def),
             reached.reach.reads_statics.then_some(init.as_str()),
             row.adjacency,
-            &self.structs,
         ) {
             Err(why) => return self.tree_pair(&thm, c_def, r_def, &reached, row, why),
             Ok(st) => st,
@@ -1112,6 +1109,31 @@ impl Sides {
         .link(c_def)
     }
 
+    /// The template's statement of `c_def` and the port's `r_def`; where
+    /// the port returns values next to the status that the C side writes
+    /// into its backend's record, the statement of the status with that
+    /// record's members ([`super::privout`]). Or why there is none.
+    fn statement(
+        &self,
+        thm: &str,
+        (c_def, proto, r_def): (&Def, &Proto, &Def),
+        statics: Option<&str>,
+        adjacency: bool,
+    ) -> Result<shape::Statement, String> {
+        let state =
+            |r: &Def| shape::statement(thm, c_def, proto, r, statics, adjacency, &self.structs);
+        state(r_def).or_else(|why| {
+            let Some((cut, outs)) = super::privout::split(r_def) else {
+                return Err(why);
+            };
+            let mut st = state(&cut).map_err(|_| why)?;
+            let sides = (&self.structs, &self.relations[..]);
+            let root = &self.project.r_root;
+            super::privout::outputs(&mut st, (c_def, r_def), &outs, sides, root)?;
+            Ok(st)
+        })
+    }
+
     /// The statement of the theorem of the selection's C function
     /// `lean_name`, for the contract of a caller that takes it as a
     /// parameter; or why there is none.
@@ -1140,16 +1162,14 @@ impl Sides {
         let init = self.project.statics_init();
         let adjacency = e.get("adjacency").and_then(Value::as_bool) == Some(true);
         let name = short_name(lean_name);
-        let mut st = shape::statement(
-            name,
-            c_def,
-            proto,
-            r_def,
-            statics.then_some(init.as_str()),
-            adjacency,
-            &self.structs,
-        )
-        .map_err(|why| format!("no template yet: {why}"))?;
+        let mut st = self
+            .statement(
+                name,
+                (c_def, proto, r_def),
+                statics.then_some(init.as_str()),
+                adjacency,
+            )
+            .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
         super::special::admit(&mut st, (c_def, &self.c_defs), r_def, &self.specials)

@@ -230,7 +230,7 @@ fn calls<'a>(
                 .iter()
                 .find(|n| *n == w || n.ends_with(&format!(".{w}")))
                 .and_then(|n| defs.get(n))?;
-            Some((d, words[i + 1..].to_vec()))
+            Some((d, words.get(i + 1..)?.to_vec()))
         })
         .collect()
 }

@@ -397,7 +397,7 @@ fn pair_type(t: &str) -> Option<(&str, &str)> {
 }
 
 /// `(t)` as `t`.
-fn unparen(t: &str) -> &str {
+pub(crate) fn unparen(t: &str) -> &str {
     t.strip_prefix('(')
         .and_then(|s| s.strip_suffix(')'))
         .unwrap_or(t)
@@ -405,7 +405,7 @@ fn unparen(t: &str) -> &str {
 
 /// The parts of `t` as a right-nested product: `A × B × C` gives `A`,
 /// `B` and `C`; a part in parentheses stays whole.
-fn components(t: &str) -> Vec<&str> {
+pub(crate) fn components(t: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut rest = t;
     while let Some((a, b)) = pair_type(rest) {
