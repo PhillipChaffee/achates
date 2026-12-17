@@ -94,14 +94,20 @@ fn store_paths(lines: &[&str], k: usize, var: &str) -> Result<bool, &'static str
 /// after the store (`bstr_decode_utf8`). Fails where the C side may leave
 /// an output unwritten otherwise: a store under a test of anything else,
 /// or a `return` before the first store. The statement says what the
-/// output holds after every call, or in which calls it is written.
-pub(super) fn check_outputs(body: &str, params: &[Param<'_>]) -> Result<Vec<usize>, String> {
+/// output holds after every call, or in which calls it is written. The
+/// output the port carries in its result (`carried`, `truthout`) is
+/// checked there.
+pub(super) fn check_outputs(
+    body: &str,
+    params: &[Param<'_>],
+    carried: Option<usize>,
+) -> Result<Vec<usize>, String> {
     let lines: Vec<&str> = body.lines().collect();
     let mut out = Vec::new();
     for (j, p) in params
         .iter()
         .enumerate()
-        .filter(|(_, p)| p.arg == Arg::BstrOut)
+        .filter(|(j, p)| p.arg == Arg::BstrOut && carried != Some(*j))
     {
         let var = format!("{}_v", p.name);
         let stores: Vec<usize> = (0..lines.len())
