@@ -24,6 +24,185 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 
 ## Status now: 71 of 87 proved
 
+This round, opens, proves `stream/`'s `match_proto` and `interrupt_cb`, and
+writes down where each other row of the round stops. `misc/` is
+unchanged, at 71 of 87. `stream/` is at 60 of 101 (58 of 99 before): both theorems are new,
+and both are proved. The port is unchanged.
+
+**A pointer moved from a C string argument, or NULL** (`Res::OptMoved`
+in `src/equiv/shape.rs`, `src/equiv/cstr_views.rs`).
+`match_proto(url, proto)` returns `url + l + 3`, `url`, or NULL. The
+port returns `Some(l + 3)`, `Some(0)`, or `None`. A `char *` result
+against an `Option` of a `usize`, of a function with C string
+parameters, is now this kind. The generator looks for the C string
+parameter that every pointer the function returns, other than NULL, is
+moved from: the parameter, a local copy of it, or such a pointer moved
+by `Ptr.add`, through any number of locals (`cstr_views::moved_from`).
+Where there is no such parameter, it refuses the row and says so. The
+statement is `Equiv.OrNull Equiv.IsNull (Equiv.MovedBy url) r y`: NULL
+against `None`, or a pointer into `url`'s block, `k` bytes after `url`,
+against `Some(k)`.
+
+**The new hypothesis** (`src/equiv/short.rs`, `moved`). In words:
+`s_url` is shorter than 2^31 bytes, so that the port's `i32` sum of the
+`int`s C moves `url` by does not overflow. The rule: the result is of
+this kind, and the C side moves that parameter, or its local copy, by
+an `int` (`Ptr.add url 1 (SInt.toInt ..)`). The port computes `l + 3`
+as an `i32` and then widens it to `usize`. C adds `l` and then 3 to the
+pointer. From `l = 2^31 - 3` on, the port's sum overflows: Rust panics
+(Aeneas: `fail`), and C returns `url + l + 3`. A match needs `l + 3`
+bytes in `url`, so only a `url` of 2^31 bytes or more reaches it.
+Without the hypothesis the theorem is false.
+
+**Checked against compiled C** (`docs/research/views-check/match_proto_big.c`).
+The program copies `match_proto` and the helpers of `mp_is_url` from
+mpv, and writes the port's `match_proto` again in C, with the `i32`
+sum checked. It maps one block of 1 MiB again and again to make a `url`
+of the length it is given, with a `proto` of that length minus 3 and
+`"://"` after it. For a `url` of 2^31 bytes, C returns
+`url + 2147483648` and the port's sum overflows: the program reports
+the difference (exit 1). For 2^31 - 1 bytes and for 100 bytes the two
+agree (exit 0). With `plant`, the port adds 2 instead of 3, and the
+program reports the difference at 100 bytes (exit 1).
+
+**Steps** (`equiv/Equiv/CStrMoved.lean`). Only theorems of this kind
+import the module (`src/equiv/sides/modules.rs`). Its steps and its
+overrides of `ev_run`, `sym_step_loop`, `loop_leaf` and `contract_arg`
+apply only where the goal mentions `Equiv.MovedBy`, so every other
+theorem runs what it ran before. The loop tier's script for
+`match_proto` is the usual `ev_run [..] 0; calls_run; contract_fuel`:
+
+* `strlen(proto)` against the port's `cstr_len`, as the length of the
+  string's content, and C's `int` of it as the port's `i32`
+  (`moved_strlen`).
+* The tests, each with the facts its outcome gives (`moved_split`,
+  `moved_facts`). After `strncasecmp(url, proto, l)` returned 0 with
+  `l > 0`: `url`'s content is at least `l` bytes long
+  (`strncasecmp_facts`). This comes from a lemma of the port's
+  `clib::strncasecmp` loop (`strncasecmp_zero`): where it returns 0
+  over `n` bytes and the second string has no NUL in them, the first
+  has none either. After `strncmp` returned 0 over 3 bytes: `url`'s
+  content reaches `l + 3` (`strncmp_facts`).
+* `Ptr.add` on `url`, to a place within its content or at its NUL
+  (`moved_add`).
+* The model's `strncmp(url + l, "://", 3)` against the port's `strncmp`
+  loop on `cstr_from(url, l)`: both give the same comparison of the two
+  lists (`run_strncmp_at`, `strncmp_loop_val`) (`moved_strncmp`).
+* The port's `l + 3`, which the hypothesis keeps below 2^31
+  (`moved_iadd`).
+* The count `strncasecmp`'s contract takes: C's `size_t` of the
+  positive `int` against the port's `usize` of the same `i32`
+  (`hcast_toU64`).
+* The leaves: NULL against `None`, `url` against `Some(0)`, and
+  `url + l + 3` against `Some(l + 3)`.
+
+`mp_is_url`'s theorem is a step: `ev_call` finds it under the fuel
+bound, and its loop fixes the bound in that branch. It is the theorem
+`stream/` proved over its own `"://"`, stated again in the caller's
+file. Such a restated callee now keeps the proof modules of the first
+selection that its own steps apply (`Sides::summary`): `mp_is_url`'s
+proof applies the `misc/` theorems of `bstr_find0`, `mp_isalpha` and
+`mp_isalnum`.
+
+**A `void *` the port types as a struct** (`void_struct` in
+`src/equiv/shape.rs`). `interrupt_cb(void *ctx)` is the callback FFmpeg
+calls with the `struct stream *` mpv handed it (`stream_lavf.c:399`).
+The port takes `&Stream`. Where exactly one C struct of the selection
+is related to the port's type, a `void *` parameter against that type
+now takes that struct's relation, as a `struct stream *` would. Where
+no struct is, or more than one, the row is refused as before. The
+theorem of `interrupt_cb` then has the shape of `stream_tell`'s with the
+outside world, and assumes `mp_cancel_test`'s contract, which exists.
+
+**What closed.**
+
+| Theorem | Tier | Heartbeats | Time |
+| --- | --- | --- | --- |
+| `stream/` `match_proto` | loop | 1,366,011 of 3,000,000 | 117.9 s |
+| `stream/` `interrupt_cb` | struct | 19,451 of 4,000,000 | 3.5 s |
+
+**The open2 family: not closed.** No row of it is generated, and each
+stops before a template:
+
+| Rows | Where they stop | What a template needs |
+| --- | --- | --- |
+| The `open2` of `stream_memory.c`, `stream_env.c` and `stream_concat.c` | "output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back" | The C side takes `const struct stream_open_args *`. The port takes `&mut StreamOpenArgs` for every backend, because three of them change the arguments (`stream_concat.c` takes the sub-streams out of `special_arg`; `stream_aes_ctr.c` and `stream_slice.c` swap `url`). So the template must state the C side's struct, unchanged, against the port's returned struct, which the port changes. A template that returned the struct unchanged was tried in an earlier round and taken back (commit 605aac4): each statement it made was false, for two reasons that still hold. First, each C side keeps blocks it allocates under the stream (`talloc_zero` of `priv`, `bstrdup` of the data), and the frame of a struct given back says the call keeps no new block. Second, `Rel_stream_open_args` leaves out `special_arg`, which the memory and concat backends read: the C side's `void *` (a `bstr *` for memory, the list of sub-streams for concat) against the port's `SpecialArg` enum. After the template, `stream_memory.c`'s `open2` calls `bstr_decode_hex`, which is open (the locals round's target), and all three end in `stream_bstr_open2` or write the stream's members |
+| `stream_bstr_open2` | "no apartness yet for `s` (`ptr<struct stream>`), given back, and `args` (`ptr<const struct stream_open_args>`)" | A predicate that the two struct pointers are apart. Then it writes four function pointers of the stream (`fill_buffer = bs_fill_buffer` and so on) against the port's enums (`FillBufferFn::BsFillBuffer`), allocates `priv` under the stream with `talloc_zero` and keeps it (the frame with an allocation kept, above), sets `priv` (a `void *`) against `Priv::Bstr(Priv { data })`, and calls `ta_set_parent(data.start, p)`, which has no contract |
+| `stream_aes_ctr.c`'s `open2` | "callees with neither a definition nor a contract (`av_aes_alloc`)" | `av_aes_alloc` returns FFmpeg's `AVAES`, which the model's memory does not hold (target 3 below). After it, the same template as its siblings, `talloc_set_destructor` (the model fails on freeing an allocation with a destructor), and a call of `stream_create_with_args` with a copy of the arguments (`args2 = *args`) against the port's swap of `url` |
+| `stream_slice.c`'s `open2` and `parse_slice_range` | "callees with neither a definition nor a contract (`m_option_parse`)" | `m_option_parse` is mpv's option parser, outside both selections. The port calls its own `parse_byte_size`, which logs through the world. A contract must name a port function that takes the world, and the linker has no such contract kind: a libc contract names a pure model, and a world contract a method of `Host`. `open2` then needs the template above |
+| `stream_create`, `stream_create_instance`, `stream_create_with_args`, `open_output_stream`, `stream_read_file`, `stream_read_file2`, `stream_concat_open`, `stream_memory_open`, `load_cookies_from` | "a callee left a parameter has no contract" (`stream_aes_ctr.c`'s `open2`) | They reach every backend's `open2` through `sinfo->open2`, a pointer the dispatcher resolves to all six. Each of the six needs a theorem first, and those stop as above |
+
+**Callees with neither a definition nor a contract.** For each, why a
+contract cannot be written now:
+
+| Callee | Rows | Why no contract |
+| --- | --- | --- |
+| `ta_talloc_asprintf_append_buffer` | `cookies_lavf` | A contract pairs the C callee with one port function. The port has none here: `cookies_lavf_list` expands the format `"%s=%s; path=%s; domain=%s; %s\n"` by hand with `printf.rs` (`text_new`, `put`, `conv_s`, `done`). What would work instead is a step, not a contract: lemmas that `conv_s` and `done` give what the model of C's formatting gives for `%s`, used where the C side calls the formatter. `cookies_lavf` also calls `load_cookies_from`, which is not generated (the open2 family), and walks a linked list of `struct cookie_list_type` against the port's `Vec`, which no relation states |
+| `mp_tags_set_bstr` | `mp_icy_get_metadata`, `mp_parse_icy_metadata` | It is `common/tags.c`'s, outside both selections. It writes `struct mp_tags`: `char **keys` and `char **values`, talloc arrays of C strings, and their count. The port has `MpTags` with vectors of byte vectors. No relation takes an array of pointers to C strings (as `bstr_find_in_list0` in "Cursors and lists of strings"), so a contract has nothing to state its effect with. `mp_parse_icy_metadata` also calls `header_to_utf8` (no template, below) |
+| `vsnprintf`, whose contract names `rmpv_misc`'s `cprintf::vsnprintf` | `mp_icy_add_header`, `mp_icy_process` | The contract exists and is checked (`docs/research/contract-check/vsnprintf_check.rs`), but `stream/`'s port never calls `cprintf::vsnprintf`, so its translation does not have it. The C side calls `bstr_xappend_asprintf`, and the port formats by hand with `printf.rs` (`mp_icy_add_header`: `text_new`, `put(conv_s(name, ..))`, `put(b": ")`, ...). No contract can pair two calls where one side has none. What is missing: lemmas of `printf.rs`'s `conv_s` and `done` against the model's `%.*s`, and a theorem of `bstr_xappend_asprintf` itself, which has no statement (a `va_list`, and parameter lists that differ, as in `misc/`). `mp_icy_add_header` also calls `bstrtoll` (the locals round's target), and `mp_icy_process` calls the client's `write_cb` through a pointer |
+| `av_free` | `stream_cb.c`'s `s_close` | `s_close` calls `p->info.close_fn(p->info.cookie)`, a function of the libmpv client, which the client's `open_fn` put in `info`. The model emits a call through a pointer as a `match` on the pointer: each function of the selection with that C type, here only `stream_aes_ctr.c`'s `priv_destructor`, which calls `av_free`; NULL is undefined behaviour; any other pointer is `unsupported` ("call through a pointer to a function the selection does not know with this type"). So the linker asks for `av_free`, but the client's `close_fn` is never `priv_destructor`: with a contract for `av_free`, the C side of every real call is still `unsupported`, and agrees with no result of the port, which calls the world (`h.close_fn(&p.info)`). What is missing is a call through a pointer the client set, as a world method on the C side too: a change to how the model emits such a call |
+| `av_aes_crypt` | `stream_aes_ctr.c`'s `apply_keystream` and `fill_buffer` | It reads `p->aes`, FFmpeg's `AVAES` (round keys, and a pointer to its `crypt` function), which `av_aes_alloc` allocated and `av_aes_init` filled. The model's memory does not hold FFmpeg's objects, and the port keeps the key as a value (`Priv.aes: Option<AvAes>`, `aes.rs`). A contract would need a relation of an FFmpeg pointer to a port value, which only a call of `av_aes_init` could give, and that has no contract either. `apply_keystream` then also has a stack array of 4096 bytes, written in a loop with `AV_WB64` against the port's `wb64` |
+
+**No template.** Each row, and where it stops:
+
+| Row | Where it stops |
+| --- | --- |
+| `header_to_utf8` (`network.c`) | "parameter lists differ: C has 4, Rust has 3". C takes `tmp`, `s`, `text` and `cp`; the port takes the world, `s`, `text` and `cp`. `tmp` is a talloc parent that is not the last parameter, and `talloc_steal(tmp, conv.start)` moves the result under it. The result is a `bstr` that is the input itself (`conv.start == text.start`) or a new allocation, against `Option<Vec<u8>>`. Then its callees: the C side calls `mp_charset_guess`, which is not generated (its port logs through the world, which the Rust side does not take), where the port calls its own `charset_guess(h, ..)`; and `mp_iconv_to_utf8`, which has no template (next row) |
+| `mp_iconv_to_utf8` (the copy) | "logger: the C side takes a `struct mp_log`, which the port drops". mpv is built without iconv (`HAVE_ICONV 0`), so the C side returns `buf` or `bstr_sanitize_utf8_latin1(NULL, buf)` and never reads `log`. A template that drops an unread logger would state it. The theorem then needs `bstr_sanitize_utf8_latin1`'s as a step, and that is open (the allocation tier stops at a `Mem.storeBytes`) |
+| `resize_append` (the copy) | "argument `unsigned long:u64` ↔ `Std.Usize`", as in `misc/` (the section "Allocation and growth") |
+| `interrupt_cb` | Proved (above) |
+| `parse_line` (`cookies.c`) | "argument `ptr<ptr<char:i8>>` ↔ `Array Std.Usize 7#usize`": `char *cols[7]`, pointers into the line, against seven offsets. No relation takes an array of pointers, and it has nested loops ("Cursors and lists of strings") |
+| `free_stream` | "argument `ptr<struct stream>` ↔ `Option stream_h.Stream`": a stream that may be NULL. It frees the stream and every block under it, so it needs a frame in which those blocks die; the frame of a struct argument says no block dies. It calls `s->close` through a pointer ("Other shapes") |
+| `mp_url_escape` | "argument `ptr<const char:i8>` ↔ `Option (Slice Std.U8)`": `ok`, a C string that may be NULL. It also allocates its result and loops ("Allocation and growth") |
+| `stream_bstr_open2`, and the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c` | The open2 family, above |
+
+**`open_cb` and `stream_cb.c`: cannot be proved in this model.** Each
+calls the libmpv client's functions through pointers, and the model has
+no value for such a call:
+
+* `open_cb` calls the client's `open_fn(user_data, url, &info)`, which
+  `mp_streamcb_lookup` found in the client's registry. The emitted call
+  is `match open_fn with | Ptr.null => ub .. | _ => unsupported ..`: no
+  function of the selection has `open_fn`'s C type, so every call that
+  finds a function ends in `unsupported`, and the C side agrees with no
+  result of the port, which calls the world (`h.open_ro_fn`). The row is
+  "not generated" before that: `mp_cancel_new`, the first callee (by
+  name) with neither a definition nor a contract. `mp_streamcb_lookup`
+  (`player/client.c`) has none either, nor do `mp_cancel_set_parent` and
+  `mp_cancel_set_cb`. `mp_cancel_new`'s definition (`misc/thread_tools.c`)
+  allocates with talloc and calls 8 `pthread_*` functions with no
+  contract, where the port makes one world call
+  (`h.mp_cancel_new_child`). Contracts for all of these would still
+  leave `open_fn`'s `unsupported`.
+* `stream_cb.c`'s `fill_buffer`, `seek` and `get_size` are generated and
+  open ("struct: what the members' reads leave is not closed by tier 1's
+  steps"). Each calls the client's `read_fn`, `seek_fn` or `size_fn`
+  through `p->info`, emitted the same way: for a client's function the
+  C side ends in `unsupported`, which agrees with no result of the
+  port. A proof could only come from hypotheses that rule the client's
+  functions out, and then the theorem would say nothing of a stream the
+  client opened. `s_close` is above (`av_free`).
+* What a proof needs is a kind of call the model does not have: a call
+  through a pointer that the client set, emitted as a call of the
+  outside world (as the port has it), with a hypothesis that the pointer
+  is the client's. That is a change to Achates's C model (how
+  `achates emit` writes a call through a pointer), not a template or a
+  contract.
+
+**Checked** by the search of `match_proto` alone (`only.sh`-style:
+`achates equiv --only match_proto --prove --jobs 1`), and of
+`interrupt_cb` alone,
+by the final searches of both selections, by unit tests of the
+generator (`src/equiv/shape_tests.rs`: the result kind, the hypothesis
+and its words; `src/equiv/cstr_views.rs`: the parameter the result is
+moved from, and the refusal where there is none; `src/equiv/short.rs`:
+the rule of the hypothesis), by `docs/research/views-check/match_proto_big.c`
+(above), by the check at the end of each new proof module that its
+axioms are `propext`, `Classical.choice` and `Quot.sound`, by the pilot
+tests, and by the gates.
+
+## Status after the statics round: 71 of 87 proved
+
 This round, statics, gives `stream/` its own copies of the `misc/`
 functions it calls that read `misc/`'s static objects. `misc/` is
 unchanged by it, at 71 of 87 after the outputs round. `stream/` is at
@@ -3149,16 +3328,16 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | --- | ---: |
 | C functions (selection, the functions beside it and header helpers) | 154 |
 | paired with a Rust function | 147 |
-| theorems generated | 99 |
-| proved | 58 |
+| theorems generated | 101 |
+| proved | 60 |
 | open: the struct tier does not close it (below) | 1 |
 | open: it takes the outside world, and the struct tier does not close it ("The outside world"): 18 are false as stated ("Why each open theorem is open"), `stream_drop_buffers` and `stream_rebase_position` stop at the struct tier since the ring round ("Status after the ring round"; where now, "Status after the read and seek round"), `check_stream_network` reaches a loop, which no template is tried on when a callee has a contract, and `stream_read_complete`, stated since the outputs round, loops around `stream_read` and grows its buffer ("Status after the outputs round") | 28 |
 | open: out of heartbeats at the struct tier (`stream_resize_buffer`, `stream_read_unbuffered`, `stream_lavf.c`'s `fill_buffer`) | 3 |
 | open: a C loop no template fits (`mp_url_unescape_inplace`) | 1 |
-| open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, and the copy of `bstr_decode_hex`, stated since the outputs round, as `misc/`'s own; "Status now") | 2 |
-| open: allocation, and the C side loops, and the loop templates take no callee given its emitted definition or a contract (`normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`, which call `mp_split_proto`; the copies of `bstr_sanitize_utf8_latin1` and `mp_append_utf8_bstr`, which take `av_log2`'s contract; "Status now") | 5 |
-| open: tier 2 stops at an `alloca`, and no loop template is tried, as its callees `mp_is_url` and `bstr_split_tok` loop (the copy of `mp_split_proto`; "Status now") | 1 |
-| no template yet: another shape (`interrupt_cb`, `stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_url_escape`, `header_to_utf8`, `match_proto`, and the copies of `resize_append` and `mp_iconv_to_utf8`; "Status now") | 12 |
+| open: allocation, and the C side or a callee loops, and no loop template of the allocation tier fits (`mp_url_unescape`, and the copy of `bstr_decode_hex`, stated since the outputs round, as `misc/`'s own; "Status after the statics round") | 2 |
+| open: allocation, and the C side loops, and the loop templates take no callee given its emitted definition or a contract (`normalize_url`, `mp_file_get_path` and `mp_file_url_to_filename`, which call `mp_split_proto`; the copies of `bstr_sanitize_utf8_latin1` and `mp_append_utf8_bstr`, which take `av_log2`'s contract; "Status after the statics round") | 5 |
+| open: tier 2 stops at an `alloca`, and no loop template is tried, as its callees `mp_is_url` and `bstr_split_tok` loop (the copy of `mp_split_proto`; "Status after the statics round") | 1 |
+| no template yet: another shape (`stream_bstr_open2`, `cookies.c`'s `parse_line`, the `open2` of `stream_concat.c`, `stream_env.c` and `stream_memory.c`, `free_stream`, `mp_url_escape`, `header_to_utf8`, and the copies of `resize_append` and `mp_iconv_to_utf8`; "Status now") | 10 |
 | not generated: the C side is not emitted | 1 |
 | not generated: a callee has neither a definition nor a contract | 19 |
 | not generated: a callee left a parameter has no contract (the theorem that would state it has no template) | 13 |
@@ -3166,8 +3345,14 @@ copy of `bstr_cut`) is proved by that theorem (the transport tier).
 | not generated: the port logs through the world, which the Rust side does not take (the copy of `mp_charset_guess`) | 1 |
 | not matched: no function of that name in the Aeneas output | 7 |
 
+The opens round states and proves 2 more (58 of 99 before):
+`match_proto`, a pointer moved from a C string argument or NULL, at the
+loop tier, and `interrupt_cb`, a `void *` the port types as `&Stream`,
+at the struct tier ("Status now").
+
 The statics round emits the `misc/` functions that `stream/` calls and
-that read `misc/`'s static objects beside `stream/` ("Status now"). It
+that read `misc/`'s static objects beside `stream/` ("Status after the
+statics round"). It
 made 26 more theorems, one of them, the copy of `bstr_decode_hex`, by
 the outputs round's template, and proved 19 more (39 of 73 after the
 outputs round, 39 of 72 before it): 14 copies by `misc/`'s theorems

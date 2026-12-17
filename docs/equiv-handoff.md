@@ -32,9 +32,11 @@ The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 `stream_read_complete`, an allocation beside the outside world; all
 four are open ("Status after the outputs round"), as is `stream/`'s copy
-of `bstr_decode_hex`, which the template states too ("Status now").
+of `bstr_decode_hex`, which the template states too ("Status after the
+statics round").
 Each open one has its blocker in the report: in the tables "Open, and
-why" of "Status now", "Status after the outputs round", "Status after
+why" of "Status now", "Status after the statics round", "Status after
+the outputs round", "Status after
 the growth round", "Status after the callers round", "Status after the
 results that are NULL or related round", "Status after the read and
 seek round", "Status after the splits round",
@@ -47,10 +49,14 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 58 of 99, among them its own copies of the `misc/`
+`equiv/stream/`) 60 of 101, among them `match_proto`, a pointer moved
+from one of its two C string arguments, or NULL, against the port's
+`Option<usize>` (`Equiv/CStrMoved.lean`), and `interrupt_cb`, a
+`void *` the port types as `&Stream` ("Status now"), its own copies of the `misc/`
 functions it calls that read `misc/`'s static objects, emitted beside it
 with their objects numbered after its own (`emit --with`, the
-Makefile's `STREAM_WITH`, "Status now"), `bstr_getline`, which takes
+Makefile's `STREAM_WITH`, "Status after the statics round"),
+`bstr_getline`, which takes
 `misc/`'s theorem of `bstr_splitchar` as a step ("Status after the
 callers round"),
 `mp_icy_new`, a struct allocated under a parent and returned by value,
@@ -166,6 +172,21 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `Equiv/CallSteps.lean`). Lean tries the newest first and goes on to the
   next when one fails, so a new alternative must fail fast where it does
   not apply (`ptr_block_leaf` checks the goal first).
+- An alternative meant for one kind of theorem starts with `goal_has`
+  of a name only that kind's goal has (`Equiv/CStrMoved.lean`:
+  `goal_has Equiv.MovedBy`), so every other theorem falls through to
+  the alternatives it ran before, and its proof and key are unchanged.
+- A named hole such as `?f`, typed at the top level of a proof, takes a
+  hole of the same name that an earlier tactic of the script left
+  assigned (in `match_proto`'s, to `Achates.Mem.setReadonly 314`): the
+  rewrite fails with a type mismatch. Inside a macro, hygiene renames
+  it.
+- `simp only [..] at *` may close the goal, and an `omega` after it then
+  fails with "no goals". Inside `first`, that failure hides the whole
+  step. End such a step with `try omega` where `simp` can close it.
+- `Aeneas.Std.Slice.len_val` gives `Slice.length s`, which `omega` takes
+  as an atom apart from `s.val.length`; `Equiv.Loop.slice_len_val` gives
+  `s.val.length`.
 - `tier2_intro` (`Equiv/Lemmas.lean`) runs `simp only
   [Aeneas.Std.Slice.length, ..] at *` with no `try`, so it fails on a
   theorem with no slice (`mp_icy_new` takes only the parent).
@@ -659,14 +680,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `node_map_get` and `node_map_bget` are proved, by the template of a
     lookup in a tree's keyed list (`src/equiv/tree_get.rs`).
     What is left:
-    - `match_proto`: `stream/` has its own `mp_is_url` now, beside it,
-      proved at the loop tier (report, "Status now"). What is left: a
-      result kind `OrNull IsNull (MovedBy url)` that names which of its
-      two C string arguments the result points into, a hypothesis that
-      `url` is shorter than 2^31 bytes, and a step for `strncmp` over 3
-      bytes at `url + l`, which needs a lemma that the port's
-      `strncasecmp` returns 0 over `l` bytes only where `url` has no NUL
-      in them. `normalize_url`, `mp_file_get_path` and
+    - `match_proto` is proved (report, "Status now"): the result kind
+      `OrNull IsNull (MovedBy url)` (`Res::OptMoved`), the hypothesis
+      that `url` is shorter than 2^31 bytes (`short::moved`), and the
+      steps of `Equiv/CStrMoved.lean`, with `mp_is_url`'s theorem as a
+      step. `normalize_url`, `mp_file_get_path` and
       `mp_file_url_to_filename` are generated again, and open at the
       allocation tier: no loop template of that tier takes their callee
       `mp_split_proto`, which loops through its own callees.
@@ -987,7 +1005,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - A frozen world: a contract holds for every state of the world, as the
     C model keeps none. A function that calls the world twice with the
     same arguments (a `read` loop) needs a C model with a world state.
-- `stream/`'s rows with no theorem (report, "Status now": the tables of
+- `stream/`'s rows with no theorem (report, "Status now": the open2
+  family, the callees with neither a definition nor a contract, the rows
+  with no template, and why `open_cb` and `stream_cb.c` cannot be proved
+  in this model; "Status after the statics round": the tables of
   rows not matched, of callees with neither a definition nor a
   contract, and of rows with no template). `av_bswap32` and
   `av_bswap64` are FFmpeg's header functions, which the port writes as
