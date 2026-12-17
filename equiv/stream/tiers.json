@@ -419,7 +419,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 107.1,
+          "seconds": 116.4,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -549,8 +549,8 @@
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 1880743,
-          "seconds": 227.7,
+          "heartbeats": 1880737,
+          "seconds": 245.7,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -784,6 +784,21 @@
           "seconds": 532.5,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase isTrue.isTrue.isTrue.isFalse.isTrue.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nnames : Achates.Ptr → Aeneas.Std.U64 → Prop\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_s : rmpv_stream.stream_h.Stream\nh_s_ask : RingAsk ↑v_s.requested_buffer_size\ninst✝¹² : Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer\ninst✝¹¹ : Stream.Ext.Stream_Stream_concat_c_fill_buffer\n"
+        }
+      ]
+    },
+    "stream_read_complete": {
+      "key": "9a631cc59902c76aba371fcdc74d83b56c56ee840f3ff7b3a4668d2c130858e1",
+      "proved": null,
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 3614412,
+          "seconds": 259.1,
+          "result": "script step failed: `simp` failed: maximum number of steps exceeded",
+          "first_error": "`simp` failed: maximum number of steps exceeded\n"
         }
       ]
     },

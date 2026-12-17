@@ -20,6 +20,7 @@ import Equiv.Host
 import Equiv.Locals
 import Equiv.NullBstr
 import Equiv.OrNull
+import Equiv.Outs
 import Equiv.TaBuf
 import Equiv.TaGrow
 import Equiv.Views
@@ -153,6 +154,28 @@ theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_stati
       (fun fuel => Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1 fuel talloc_ctx s) m
       (rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
   equiv_alloc [Misc.Common.Common_c.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.bstr.resize_append, rmpv_misc.common.mp_append_utf8_bstr]
+
+/- First error of alloc:
+tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  talloc_ctx : Achates.Ptr
+  h_talloc_ctx : TallocParent m talloc_ctx
+  hex : Achates.Agg
+  s_hex : Aeneas.Std.Slice Aeneas.Std.U8
+  out : Achates.Ptr
+  h_out : BstrSlot m out
+  h_out_hex : OtherView out hex
+  h_hex_small : (↑s_hex).length < allocBound
+  left✝² : hex.bytes.size = 16
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_c.bstr_decode_hex` and `rmpv_misc.bstr.bstr_decode_hex`. Shape: bstr and bstr output and talloc parent arguments, truth value result, bstr written where true. -/
+theorem bstr_decode_hex (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (hex : Achates.Agg) (s_hex : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_hex : Equiv.IsBstr m hex s_hex) (out : Achates.Ptr) (h_out : Equiv.BstrSlot m out) (h_out_hex : Equiv.OtherView out hex) (h_hex_small : s_hex.length < Equiv.allocBound) :
+    Equiv.Equal (fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ Equiv.BstrIn m' out v.slice) r y)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_decode_hex fuel talloc_ctx hex out) m
+      (rmpv_misc.bstr.bstr_decode_hex s_hex) := by
+  equiv_alloc [Misc.Misc.Bstr_c.bstr_decode_hex, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.h_to_i, Misc.Statics.str_25, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.bstr.bstr_decode_hex, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.h_to_i]
 
 /- First error of alloc:
 `simp` made no progress
@@ -404,5 +427,44 @@ theorem mp_append_utf8_bstr (m : Achates.Mem) (h_statics : Equiv.StaticsReady Mi
       (fun fuel => Misc.Common.Common_c.mp_append_utf8_bstr fuel talloc_ctx buf codepoint) m
       (rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) := by
   equiv_alloc [Misc.Common.Common_c.mp_append_utf8_bstr, Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append, rmpv_misc.common.mp_append_utf8_bstr]
+
+/- First error of alloc:
+tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  case inl
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  talloc_ctx : Achates.Ptr
+  h_talloc_ctx : TallocParent m talloc_ctx
+  v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8
+  code : Achates.Ptr
+  s_code : Aeneas.Std.Slice Aeneas.Std.U8
+  h_code : BstrIn m code s_code
+  h_dst_short : (↑v_dst).length < 2 * 1048576
+  inst✝¹ : Misc.Ext.av_log2
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Common.Common_c.mp_parse_escape` and `rmpv_misc.common.mp_parse_escape`. Shape: bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr given back, talloc buffer given back.
+Assumed, each a hypothesis `contract_..`:
+* `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing
+* `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took -/
+theorem mp_parse_escape (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (code : Achates.Ptr) (s_code : Aeneas.Std.Slice Aeneas.Std.U8) (h_code : Equiv.BstrIn m code s_code) (h_dst_code : Equiv.TaApartRef m dst q_dst code) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_parse_escape v_dst s_code) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) :
+    Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(code, 16)] ∧ y.1.1 = r ∧ Equiv.BstrIn m' code y.1.2 ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_dst q')
+      (fun fuel => Misc.Common.Common_c.mp_parse_escape fuel talloc_ctx dst code) m
+      (rmpv_misc.common.mp_parse_escape v_dst s_code) := by
+  equiv_alloc [Misc.Common.Common_c.mp_append_utf8_bstr, Misc.Common.Common_c.mp_parse_escape, Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.bstrtoll, Misc.Misc.Bstr_c.resize_append, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Ctype_h.mp_isspace, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_cut, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.bstrtoll, rmpv_misc.bstr.resize_append, rmpv_misc.clib.cstr_at, rmpv_misc.clib.digit_value, rmpv_misc.clib.is_prefix, rmpv_misc.clib.isspace, rmpv_misc.clib.scan_base_prefix, rmpv_misc.clib.scan_digits, rmpv_misc.clib.scan_integer, rmpv_misc.clib.scan_sign, rmpv_misc.clib.tolower, rmpv_misc.common.mp_append_utf8_bstr, rmpv_misc.common.mp_parse_escape, rmpv_misc.common.parse_hex_escape, rmpv_misc.common.parse_surrogate_pair, rmpv_misc.common.parse_unicode_escape, rmpv_misc.common.simple_escape, rmpv_misc.ctype.mp_isspace]
+
+/- First error of alloc:
+`simp` made no progress
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Common.Common_c.mp_append_escaped_string` and `rmpv_misc.common.mp_append_escaped_string`. Shape: bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr written where true, talloc buffer given back.
+Assumed, each a hypothesis `contract_..`:
+* `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing
+* `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took -/
+theorem mp_append_escaped_string [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.BstrIn m src s_src) (h_dst_src : Equiv.TaApartRef m dst q_dst src) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_append_escaped_string v_dst s_src) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_dst_held : q_dst ≠ Achates.Ptr.null) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) :
+    Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(src, 16)] ∧ Equiv.OrNull (fun r => r = false ∧ Equiv.BstrIn m' src s_src) (fun r v => r = true ∧ Equiv.BstrIn m' src v) r y.1 ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_dst q')
+      (fun fuel => Misc.Common.Common_c.mp_append_escaped_string fuel talloc_ctx dst src) m
+      (rmpv_misc.common.mp_append_escaped_string v_dst s_src) := by
+  equiv_alloc [Misc.Common.Common_c.mp_append_escaped_string, Misc.Common.Common_c.mp_append_escaped_string_noalloc, Misc.Common.Common_c.mp_append_utf8_bstr, Misc.Common.Common_c.mp_parse_escape, Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.bstrtoll, Misc.Misc.Bstr_c.resize_append, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Ctype_h.mp_isspace, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_cut, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.bstrtoll, rmpv_misc.bstr.resize_append, rmpv_misc.clib.cstr_at, rmpv_misc.clib.digit_value, rmpv_misc.clib.is_prefix, rmpv_misc.clib.isspace, rmpv_misc.clib.scan_base_prefix, rmpv_misc.clib.scan_digits, rmpv_misc.clib.scan_integer, rmpv_misc.clib.scan_sign, rmpv_misc.clib.tolower, rmpv_misc.common.mp_append_escaped_string, rmpv_misc.common.mp_append_utf8_bstr, rmpv_misc.common.mp_parse_escape, rmpv_misc.common.parse_hex_escape, rmpv_misc.common.parse_surrogate_pair, rmpv_misc.common.parse_unicode_escape, rmpv_misc.common.simple_escape, rmpv_misc.ctype.mp_isspace]
 
 end Equiv.Gen
