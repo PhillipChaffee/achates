@@ -120,7 +120,7 @@ outside world, and assumes `mp_cancel_test`'s contract, which exists.
 
 | Theorem | Tier | Heartbeats | Time |
 | --- | --- | --- | --- |
-| `stream/` `match_proto` | loop | 1,366,011 of 3,000,000 | 117.9 s |
+| `stream/` `match_proto` | loop | 1,366,010 of 3,000,000 | 122.8 s |
 | `stream/` `interrupt_cb` | struct | 19,451 of 4,000,000 | 3.5 s |
 
 **The open2 family: not closed.** No row of it is generated, and each
@@ -191,17 +191,23 @@ no value for such a call:
   `achates emit` writes a call through a pointer), not a template or a
   contract.
 
-**Checked** by the search of `match_proto` alone (`only.sh`-style:
-`achates equiv --only match_proto --prove --jobs 1`), and of
-`interrupt_cb` alone,
-by the final searches of both selections, by unit tests of the
-generator (`src/equiv/shape_tests.rs`: the result kind, the hypothesis
-and its words; `src/equiv/cstr_views.rs`: the parameter the result is
-moved from, and the refusal where there is none; `src/equiv/short.rs`:
-the rule of the hypothesis), by `docs/research/views-check/match_proto_big.c`
-(above), by the check at the end of each new proof module that its
-axioms are `propext`, `Classical.choice` and `Quot.sound`, by the pilot
-tests, and by the gates.
+**Checked** by the searches of `match_proto` and of `interrupt_cb`
+alone (`achates equiv --only <name> --prove --jobs 1`), by the final
+searches of both selections (`misc/`: 87 theorems, all from the cache;
+`stream/`: 101, 97 from the cache, and 4 searched: `match_proto` and
+`interrupt_cb` proved, and `stream_concat.c`'s `fill_buffer` and
+`ring_copy` stopped by the watchdog at 3 GB, as before), by `lake
+build` of the two new proof modules and of `StreamEquiv.Proved`, one at
+a time, by unit tests of the generator (`src/equiv/shape_tests.rs`: the
+result kind with the hypothesis and its words, and a `void *` against a
+struct with one relation, none, or a failed one;
+`src/equiv/cstr_views.rs`: the parameter the result is moved from, and
+the refusal where there is none; `src/equiv/short.rs`: the rule of the
+hypothesis), by `docs/research/views-check/match_proto_big.c` (above:
+compiled and run at 100 bytes, 100 bytes with `plant`, 2^31 - 1 bytes
+and 2^31 bytes), by the check at the end of each new proof module that
+its axioms are `propext`, `Classical.choice` and `Quot.sound`, by the
+pilot tests, and by the gates.
 
 ## Status after the statics round: 71 of 87 proved
 
