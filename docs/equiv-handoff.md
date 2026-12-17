@@ -571,6 +571,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   equiv-build`) import them all. `Equiv.reparent` was in both
   `Equiv/TaBuf.lean` and `Equiv/Open2.lean` (now `reparentMem`). Build
   the aggregators before the last commit of a round.
+- With `CARGO_TARGET_DIR` outside the checkout, the coverage gate of
+  `./gates code` runs every test and then fails to write
+  `target/lcov.info`, as there is no `target/`. Make the directory
+  first (git ignores it).
 - A search runs `achates` as it was last built, and `cargo test --bin
   achates` and `cargo clippy` do not build it. A binary older than the
   sources states the old theorems, and `--only` then says "no theorem
