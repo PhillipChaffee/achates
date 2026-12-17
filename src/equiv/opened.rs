@@ -128,11 +128,10 @@ pub(crate) fn open(st: &mut Statement, c: &Def, rust: &Def, structs: &StructArgs
     };
     let p = p.clone();
     st.text = st.text.replacen(FRAME, &format!("{OPENED}{p} ["), 1);
-    let Some(rel) = structs
-        .values()
-        .flatten()
-        .find(|s| st.text.contains(&format!("(h_{p} : {} m {p} v_{p})", s.rel)))
-    else {
+    let Some(rel) = structs.values().flatten().find(|s| {
+        st.text
+            .contains(&format!("(h_{p} : {} m {p} v_{p})", s.rel))
+    }) else {
         return;
     };
     let Some((b, code)) = rel
@@ -157,9 +156,11 @@ pub(crate) fn open(st: &mut Statement, c: &Def, rust: &Def, structs: &StructArgs
         return;
     };
     let claim = format!(" ∧ ({result} = {root}.{code} → {} m' {p} {y}))", b.pred);
-    st.text = st
-        .text
-        .replacen(")\n      (fun fuel =>", &format!("{claim}\n      (fun fuel =>"), 1);
+    st.text = st.text.replacen(
+        ")\n      (fun fuel =>",
+        &format!("{claim}\n      (fun fuel =>"),
+        1,
+    );
     add_relations(st, b);
 }
 
