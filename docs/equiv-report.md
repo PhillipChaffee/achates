@@ -27,7 +27,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 This round, locals, lets a theorem hand one of the C side's own locals
 to a callee, and take a second callee with a loop in one run. `misc/`
 is at 73 of 87 (71 before): `mp_strip_ext` and `mp_split_proto`
-close. The full searches of both selections run now; this section gives their counts when they end, and until then the counts of the searches of these two theorems alone (`--only`). The port is unchanged. No contract and no kind of
+close. The `stream/` search runs after `misc/`'s; this section gives its count when it ends. The port is unchanged. No contract and no kind of
 hypothesis is added. The round's other targets stay open; the table
 "Open, and why" below gives where each stops and what blocks it.
 
@@ -114,8 +114,8 @@ tier's budget:
 
 | Theorem | Tier | Heartbeats | Time |
 | --- | --- | ---: | ---: |
-| `mp_strip_ext` | loop | 1,520,934 of 3M | 130.4 s |
-| `mp_split_proto` | loop | 4,014,671 in all | 321.8 s |
+| `mp_strip_ext` | loop | 1,521,342 of 3M | 130.2 s |
+| `mp_split_proto` | loop | 4,014,674, its file's sum (3M each) | 295.4 s |
 
 
 
@@ -123,20 +123,20 @@ tier's budget:
 
 | Theorem | Where it stops | What blocks it |
 | --- | --- | --- |
-| `mp_parse_escape` | The allocation tier, its callees unfolded: tier 2's run stops at its first local (`Mem.alloca`); 2,075,798 of 4M heartbeats, 98 s | It calls `bstrtoll` three times and `mp_append_utf8_bstr` once. Both are open (below), so neither is a step, and unfolded both loop: no loop template of the allocation tier takes a callee given its definition or a contract |
-| `bstr_decode_hex` | The allocation tier: tier 2's run stops at `hex.len / 2` (`UInt.div`), before `talloc_array`; 95,101 of 4M, 8 s | No rule of the tier divides. After the division, its loop stores each decoded byte into the array it allocated before the loop, and frees the array at a byte that is no hex digit: no loop template of the allocation tier takes a loop that stores into an allocation |
-| `write_json_str` | The allocation tier: `simp` makes no progress; 1,547,660 of 4M, 98 s | Two loops, one inside the other; the outer one calls `bstr_xappend` and `bstr_xappend_asprintf`. `bstr_xappend_asprintf` has no theorem (no template: the parameter lists differ), so the escapes `\%c` and `\u%04x` have no step, and no loop template of the allocation tier takes a callee given its definition or a contract |
-| `mp_append_utf8_bstr` | The allocation tier: `simp` makes no progress at the first step; 112 heartbeats, 2 s | `PUT_UTF8` writes 1 to 4 bytes into the local `char data[8]` through a pointer it moves, in a loop whose count comes from `av_log2`'s contract: no loop template of the allocation tier takes a contract or writes a local array |
-| `bstrtoll` | The loop tier: the script with the template's invariant leaves a goal (`case rest`) unsolved; 706,893 of 3M, 82 s | After `bstr_lstrip`'s loop, a local `char buf[51]` that `memcpy` fills with at most 50 bytes and a NUL, `strtoll`'s contract on it, and `rest` cut at `endptr - buf`, a pointer difference inside the local |
-| `mp_append_escaped_string` | The allocation tier: `simp` makes no progress, near the end of its budget; 3,971,836 of 4M, 147 s | Its loop (in `mp_append_escaped_string_noalloc`, which the port has no function for) calls `mp_parse_escape`, open above |
-| `mp_dirname` | The loop tier: the template's script leaves the C side's call of `mp_basename`; 731,362 of 3M, 81 s | The port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only. Then `mp_basename`'s theorem on the port's slice of the content, the pointer difference from `CTail`, the fact that the length kept is at most the content's (`TailFrom`, `Equiv/Views.lean`), and the `bstr` the C side builds in its local |
-| `bstr_split` | Tier 2, at the C side's loop (`forIn`); 183,234 of 4M, 14 s | Its statement has a slot (`rest`), and for such a statement only callee steps and the slot loop template are tried. It needs a template for its own loop, which counts the leading bytes of `str` that the C string `sep` holds (`strchr`), then `bstrcspn`'s theorem as a step, and the steps `bstr_split_tok` has for its two outputs |
-| `bstr_sanitize_utf8_latin1` | The allocation tier: tier 2's run stops at the store of a `bstr` local (`Mem.storeBytes`), before the loop; 110,260 of 4M, 11 s | Its loop calls `bstr_decode_utf8`, `bstr_xappend` and `mp_append_utf8_bstr` (open) and keeps a `bstr` in a local: no loop template of the allocation tier takes a callee given its definition or a contract |
-| `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 4 s | Two loops of its own (the outer one calls `bstr_decode_utf8`, the inner one checks the bytes of a cut sequence), and each loop template takes one loop |
+| `mp_parse_escape` | The allocation tier with every callee unfolded, its one try: the run takes the first of the C side's seven locals (`Mem.alloca`) and stops at the second; 2,075,672 of 4M heartbeats, 84 s | Its callees reach `strtoll` and `av_log2`, which have contracts, so the generator takes the contract path, whose steps (libc contracts alone) do not fit, and tries no loop template. The callees that reach them, `bstrtoll` (called three times) and `mp_append_utf8_bstr`, are open themselves (below), so neither is a step yet |
+| `bstr_decode_hex` | The allocation tier: the run stops at `hex.len / 2` (`UInt.div`), before `talloc_array`; 95,102 of 4M, 7 s | No rule of the tier divides. After the division, its loop stores each decoded byte into the array it allocated before the loop, and frees the array at a byte that is no hex digit: no loop template of the allocation tier takes a loop that stores into an allocation |
+| `write_json_str` | The allocation tier: `simp` makes no progress; 1,547,576 of 4M, 70 s | Two loops, one inside the other; the outer one calls `bstr_xappend` and `bstr_xappend_asprintf`. `bstr_xappend_asprintf` has no theorem (no template: the parameter lists differ), so the escapes `\%c` and `\u%04x` have no step, and as it reaches `vsnprintf`'s contract, no loop template is tried |
+| `mp_append_utf8_bstr` | The allocation tier: the run stops at the C side's first store into its locals, the undefined bytes of `char data[8]` (`Mem.storeBytes`); 416,913 of 4M, 26 s. Before the round it stopped at its first step, `tier2_intro`'s `simp` of the slices' lengths, as it has no slice argument | `PUT_UTF8` writes 1 to 4 bytes into `data` through a pointer it moves, in a loop whose count comes from `av_log2`'s contract; as it reaches that contract, no loop template is tried |
+| `bstrtoll` | The loop tier: its file states `bstr_lstrip`'s theorem again with where its view lies (`SameBlock [str] r`), and that proof's leaf leaves the `SameBlock` unproved (`case rest`); 707,126 of 3M, 49 s. Its own run then stops at the C side's `memcpy` into its local `buf` | `bstr_lstrip`'s loop leaf must show that the view it returns lies in `str`'s block. The run then needs a step for `memcpy` of at most 50 bytes of the view into the local `char buf[51]`, `strtoll`'s contract on that local with `endptr` a pointer into it, and `rest` cut at `endptr - buf` |
+| `mp_append_escaped_string` | The allocation tier: `simp` makes no progress, near the end of its budget; 3,971,839 of 4M, 133 s | Its loop (in `mp_append_escaped_string_noalloc`, which the port has no function for) calls `mp_parse_escape`, open above; as it reaches `strtoll`'s and `av_log2`'s contracts, no loop template is tried |
+| `mp_dirname` | The loop tier: the script leaves the C side's call of `mp_basename` ("The main goal is .."); 738,335 of 3M, 54 s | The port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only. Then `mp_basename`'s theorem on the port's slice of the content, the pointer difference from `CTail`, the fact that the length kept is at most the content's (`TailFrom`, `Equiv/Views.lean`), and the `bstr` the C side builds in its local |
+| `bstr_split` | Tier 2, at the C side's loop (`forIn`); 183,234 of 4M, 12 s | Its statement has a slot (`rest`), and for such a statement only callee steps and the slot loop template are tried. It needs a template for its own loop, which counts the leading bytes of `str` that the C string `sep` holds (`strchr`), then `bstrcspn`'s theorem as a step, and the steps `bstr_split_tok` has for its two outputs |
+| `bstr_sanitize_utf8_latin1` | The allocation tier: the run stops at a store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 9 s | Its loop calls `bstr_decode_utf8`, `bstr_xappend` and `mp_append_utf8_bstr` (open); as it reaches `av_log2`'s contract, no loop template is tried |
+| `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops of its own (the outer one calls `bstr_decode_utf8`, the inner one checks the bytes of a cut sequence), and each loop template takes one loop |
 
-**Checked** so far by the searches of `mp_strip_ext` and `mp_split_proto` alone (`--only`, `--jobs 1`) with this round's library, and by the unit tests of the generator. The full searches are running.
+**Checked** so far by the `misc/` search (`achates equiv --prove`, `--jobs 1`), which tried all 87 theorems again: the 71 proved before are proved again, at the tiers they had, and `mp_strip_ext` and `mp_split_proto` are proved; by searches of those two alone before it; and by the unit tests of the generator. The `stream/` search runs next.
 
-**Costs.** Alone (`--only`, `--jobs 1`), `mp_strip_ext` took 1,520,934 of its 3M heartbeats, in 130 s, at a peak of 1.63 GB, and `mp_split_proto` 4,014,671 in all, in 322 s, at a peak of 2.81 GB, near the 3 GB the round's watchdog allows.
+**Costs.** The `misc/` search took 60 min (3,626 s) for its 87 theorems, at a peak of 2.81 GB, `mp_split_proto`'s, near the 3 GB the round's watchdog allows. Alone (`--only`, `--jobs 1`), `mp_strip_ext` took 1,520,934 of its 3M heartbeats, in 130 s, at a peak of 1.63 GB, and `mp_split_proto` 4,014,671 in its file, in 322 s.
 
 **`SEARCH_VERSION`** is unchanged. The round changes library files that
 every attempt imports (`Equiv/LoopTactic.lean`, `Equiv/CallSteps.lean`,
