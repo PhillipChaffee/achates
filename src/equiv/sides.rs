@@ -545,13 +545,14 @@ impl Sides {
             (t, _) => t,
         };
         // Everything the callee reaches stays folded in the caller, which
-        // imports the steps the callee's script uses.
+        // imports the steps the callee's script uses, and the first
+        // selection's proofs its callees' theorems apply (`mp_is_url`'s of
+        // `bstr_find0`, under `match_proto`).
         let mut s = calls::Summary::of(&goal.name, &goal.text, tactic, self.unfold(&c, &r), &rust)?;
-        s.imports.extend(
-            goal.imports
-                .into_iter()
-                .filter(|i| modules::SHAPE_MODULES.contains(&i.as_str())),
-        );
+        s.imports.extend(goal.imports.into_iter().filter(|i| {
+            modules::SHAPE_MODULES.contains(&i.as_str())
+                || self.proofs.iter().any(|p| p.module == *i)
+        }));
         Some(s)
     }
 

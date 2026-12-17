@@ -18,7 +18,7 @@
 //! of `usize`, so this one is stated for an argument shorter than 2^31
 //! bytes too.
 
-use super::{Arg, Param};
+use super::{Arg, Param, Res};
 use crate::equiv::lean::Def;
 use crate::equiv::views::measures_view;
 
@@ -54,6 +54,38 @@ fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
             )
         })
         .collect()
+}
+
+/// For a result that is NULL or a pointer moved from the C string
+/// parameter `n` by an `int` (`Ptr.add n 1 (SInt.toInt ..)`, on `n` as
+/// given or on its local copy), against the port's `Option` of the offset:
+/// that `n`'s bytes are shorter than 2^31, the binder and the
+/// precondition in words. C adds the `int` to the pointer, and the port
+/// adds the same `int`s as an `i32` before it widens the sum to `usize`
+/// (`match_proto`'s `l + 3`), which overflows from 2^31 on.
+pub(super) fn moved(c: &Def, result: Res<'_>) -> Option<(String, String)> {
+    let Res::OptMoved(Some(n)) = result else {
+        return None;
+    };
+    let local = format!("{n}_v");
+    c.body
+        .lines()
+        .any(|l| {
+            l.split_once("← Ptr.add ").is_some_and(|(_, args)| {
+                let words: Vec<&str> = args.split_whitespace().take(3).collect();
+                matches!(words.as_slice(), [base, "1", "(SInt.toInt"]
+                    if *base == n || *base == local)
+            })
+        })
+        .then(|| {
+            (
+                format!("(h_{n}_short : s_{n}.length < 2 ^ 31)"),
+                format!(
+                    "`s_{n}` is shorter than 2^31 bytes, so that the port's `i32` sum of the \
+                     `int`s C moves `{n}` by does not overflow"
+                ),
+            )
+        })
 }
 
 /// Whether `c` puts the length of its `struct bstr` parameter `n` in an
@@ -186,6 +218,24 @@ mod tests {
         for body in [greater, untested, other] {
             assert!(short(&def(&body), &params).is_empty(), "{body}");
         }
+    }
+
+    #[test]
+    fn a_c_string_that_a_pointer_or_null_is_moved_from_by_an_int_is_short() {
+        // `match_proto`: `url + l + 3`, with `l` an `int`.
+        let body = "    let t6 : Ptr ← Ptr.add url_v 1 (SInt.toInt l_1)\n    \
+            let t7 : Ptr ← Ptr.add t6 1 (SInt.toInt (3 : I32))\n    return t7\n";
+        let out = moved(&def(body), Res::OptMoved(Some("url")));
+        assert_eq!(
+            out.as_ref().map(|(b, _)| b.as_str()),
+            Some("(h_url_short : s_url.length < 2 ^ 31)")
+        );
+        assert!(out.is_some_and(|(_, w)| w.contains("shorter than 2^31 bytes")));
+        // Moved by a constant, another argument moved, another result.
+        let constant = body.replace("(SInt.toInt l_1)", "8");
+        assert!(moved(&def(&constant), Res::OptMoved(Some("url"))).is_none());
+        assert!(moved(&def(body), Res::OptMoved(Some("proto"))).is_none());
+        assert!(moved(&def(body), Res::CTail).is_none());
     }
 
     #[test]

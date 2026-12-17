@@ -81,6 +81,31 @@ fn structs() -> StructArgs {
 }
 
 #[test]
+fn a_void_pointer_the_port_types_as_a_struct() {
+    let c = def("C.f", &[("fuel", "Nat"), ("ctx", "Ptr")], "M I32");
+    let proto = Proto {
+        params: vec!["ptr<void>".into()],
+        ret: "int:i32".into(),
+    };
+    let r = def("R.f", &[("ctx", "m.S")], "Result Std.I32");
+    let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
+    assert!(
+        st.text
+            .contains("(ctx : Achates.Ptr) (v_ctx : k.m.S) (h_ctx : Equiv.KGen.Rel_s m ctx v_ctx)"),
+        "{}",
+        st.text
+    );
+    assert_eq!(st.passed[0].1, Passed::Struct);
+    // A type with no struct, or whose struct has no relation, is refused.
+    let r = def("R.f", &[("ctx", "m.T")], "Result Std.I32");
+    let why = statement("t", &c, &proto, &r, None, false, &structs()).unwrap_err();
+    assert!(why.contains("argument `ptr<void>` ↔ `m.T`"), "{why}");
+    let r = def("R.f", &[("ctx", "m.U")], "Result Std.I32");
+    let why = statement("t", &c, &proto, &r, None, false, &structs()).unwrap_err();
+    assert!(why.contains("argument `ptr<void>` ↔ `m.U`"), "{why}");
+}
+
+#[test]
 fn a_struct_pointer_read_and_given_back() {
     let c = def(
         "C.f",
@@ -662,4 +687,44 @@ fn an_optional_bstr_is_none_where_c_returns_a_null_bstr_or_its_argument() {
         "{}",
         st.text
     );
+}
+
+#[test]
+fn a_pointer_into_a_c_string_or_null_against_an_optional_offset() {
+    let p = Proto {
+        params: vec!["ptr<const char:i8>".into(), "ptr<const char:i8>".into()],
+        ret: "ptr<const char:i8>".into(),
+    };
+    let r = def(
+        "R.match_proto",
+        &[("url", "Slice Std.U8"), ("proto", "Slice Std.U8")],
+        "Result (Option Std.Usize)",
+    );
+    let mut c = def(
+        "C.match_proto",
+        &[("fuel", "Nat"), ("url", "Ptr"), ("proto", "Ptr")],
+        "M Ptr",
+    );
+    c.body = "  let mut url_v : Ptr := url\n  \
+              let t6 : Ptr ← Ptr.add url_v 1 (SInt.toInt l_1)\n  \
+              let t7 : Ptr ← Ptr.add t6 1 (SInt.toInt (3 : I32))\n  \
+              return t7\n  return url_v\n  return Ptr.null\n"
+        .to_owned();
+    let st = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(
+        st.text.contains(
+            "(h_url_short : s_url.length < 2 ^ 31) :\n    Equiv.Equal (fun r m' y => \
+             Equiv.Unchanged m m' ∧ Equiv.OrNull Equiv.IsNull (Equiv.MovedBy url) r y)"
+        ),
+        "{}",
+        st.text
+    );
+    assert_eq!(
+        st.shape,
+        "C string arguments, pointer into a C string argument or NULL result"
+    );
+    // A pointer from either argument: no one string it is moved from.
+    c.body.push_str("  return proto\n");
+    let why = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap_err();
+    assert!(why.contains("no one C string argument"), "{why}");
 }

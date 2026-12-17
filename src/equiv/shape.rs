@@ -21,6 +21,8 @@ mod short;
 mod tabuf;
 #[path = "truthout.rs"]
 pub(crate) mod truthout;
+#[path = "voidarg.rs"]
+mod voidarg;
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,6 +161,10 @@ enum Res<'a> {
     /// argument as it came (that argument's name), and the vector of a
     /// `struct bstr` it allocated otherwise (`Equiv.OrNull`).
     OptBstr(Option<&'a str>),
+    /// A pointer into the C string argument it names, moved by an offset,
+    /// or NULL, and the port's `Option` of the offset (`Equiv.OrNull` of
+    /// `Equiv.MovedBy`): `stream.c`'s `match_proto`.
+    OptMoved(Option<&'a str>),
     /// A pointer to a struct the C side allocates under the talloc
     /// parent, and the struct the port returns by value: the relation
     /// relates them in the memory after.
@@ -286,6 +292,9 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
             .map(Arg::Struct)
             .map_err(|why| format!("argument `{ir}` ↔ `{rust}`: {why}"));
     }
+    if let Some(a) = voidarg::arg(c_lean, ir, rust, structs) {
+        return Ok(a);
+    }
     match (c_lean, rust) {
         ("Agg", "Slice Std.U8" | "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Arg::Bstr),
         ("Ptr", "Slice Std.U8") if is_char_ptr(ir) => Ok(Arg::CStr),
@@ -321,6 +330,7 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
             Ok(Res::OptCStr)
         }
         ("Ptr", "Slice Std.U8") if is_char_ptr(ir) => Ok(Res::CTail),
+        ("Ptr", "Option Std.Usize") if is_char_ptr(ir) => Ok(Res::OptMoved(None)),
         ("Unit", "Unit") => Ok(Res::Unit),
         _ => Err(format!("result `{ir}` ↔ `{rust}`")),
     }
@@ -495,6 +505,10 @@ fn signature<'a>(
     let back = given_back(&params, &parts.backs)?;
     let result = match parts.result {
         Res::OptBstr(_) => Res::OptBstr(returned_argument(c, &params)),
+        Res::OptMoved(_) => Res::OptMoved(Some(cstr_views::moved_from(
+            c,
+            params.iter().filter(|p| p.arg == Arg::CStr).map(|p| p.name),
+        )?)),
         r => r,
     };
     if result == Res::CTail {
@@ -747,6 +761,7 @@ pub(crate) fn statement(
         .into_iter()
         .chain(apartness(params, &sig.back, carried)?)
         .chain(short::sizes(c, params))
+        .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
         .chain(heaps(params, statics))
         .chain(truthout::held(params, &sig.back, sig.carried))
@@ -1127,6 +1142,10 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
                 .find(|p| p.arg == Arg::CStr)
                 .map(|p| cstr_views::relation(p.name, y)),
             "pointer into a C string argument",
+        ),
+        Res::OptMoved(p) => (
+            p.map(|p| cstr_views::moved_relation(p, y)),
+            "pointer into a C string argument or NULL",
         ),
         Res::BstrOwned => (
             Some(format!("Equiv.IsBstr m' r {y}.slice")),

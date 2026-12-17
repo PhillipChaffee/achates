@@ -663,20 +663,35 @@
     "c": "match_proto",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.match_proto",
-    "status": "no template yet: result `ptr<const char:i8>` ↔ `Option Std.Usize`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string arguments, pointer into a C string argument or NULL result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`url` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_url` and then a NUL",
+      "`proto` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_proto` and then a NUL",
+      "`s_url` is shorter than 2^31 bytes, so that the port's `i32` sum of the `int`s C moves `url` by does not overflow"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1366010,
+        "seconds": 122.8,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -731,7 +746,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 106.4,
+        "seconds": 101.6,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -1935,7 +1950,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_file",
@@ -2662,8 +2677,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1880747,
-        "seconds": 230.5,
+        "heartbeats": 1880736,
+        "seconds": 221.3,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -3381,18 +3396,31 @@
     "c": "interrupt_cb",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.interrupt_cb",
-    "status": "no template yet: argument `ptr<void>` ↔ `stream_h.Stream`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, scalar result",
+    "preconditions": [
+      "`ctx` (`ptr<void>`) points to a struct whose members hold the fields of `v_ctx`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 19451,
+        "seconds": 3.5,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -4790,7 +4818,7 @@
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_endswith0",

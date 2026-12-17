@@ -10,6 +10,7 @@ import StreamEquiv.Proved.bstrcasecmp0
 import StreamEquiv.Proved.bstrto0
 import StreamEquiv.Proved.bstrdup0
 import StreamEquiv.Proved.hex2dec
+import StreamEquiv.Proved.match_proto
 import StreamEquiv.Proved.check_origin
 import StreamEquiv.Proved.stream_get_size
 import StreamEquiv.Proved.bstr_startswith0
@@ -27,6 +28,7 @@ import StreamEquiv.Proved.stream_file_s_close
 import StreamEquiv.Proved.stream_lavf_seek
 import StreamEquiv.Proved.stream_lavf_get_size
 import StreamEquiv.Proved.close_f
+import StreamEquiv.Proved.interrupt_cb
 import StreamEquiv.Proved.bstr_equals0
 import StreamEquiv.Proved.bstr_equals
 import StreamEquiv.Proved.bstrdup
