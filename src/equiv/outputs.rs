@@ -393,7 +393,8 @@ mod tests {
         );
         // A callee's theorem the proof hoists beside its own.
         goal.aux = None;
-        goal.script = Some("have h_g (m : M) : Equiv.Equal (R) (g) := by\n  run [g]\nrun [f]".into());
+        goal.script =
+            Some("have h_g (m : M) : Equiv.Equal (R) (g) := by\n  run [g]\nrun [f]".into());
         let own = Tier {
             label: "loop".into(),
             tactic: "SCRIPT".into(),

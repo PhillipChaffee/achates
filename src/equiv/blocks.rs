@@ -172,7 +172,9 @@ pub(crate) fn at_calls(
             // 16 bytes the callee may fill whatever they hold
             // (`Equiv.BstrSlot`): the local's block is one, which the
             // caller reads and pops with the module's steps.
-            if h.binders.contains(&format!("(h_{p} : Equiv.BstrSlot m {p})")) {
+            if h.binders
+                .contains(&format!("(h_{p} : Equiv.BstrSlot m {p})"))
+            {
                 if !h.imports.iter().any(|i| i == LOCAL_MODULE.0) {
                     h.imports.push(LOCAL_MODULE.0.to_owned());
                 }
@@ -221,12 +223,15 @@ fn own_locals(c: &Def) -> BTreeSet<String> {
 fn zeroed(c: &Def, x: &str) -> bool {
     let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
     lines.windows(3).any(|w| {
-        let len = w[1]
+        let [store, add, zero] = w else {
+            return false;
+        };
+        let len = add
             .strip_prefix("let ")
             .and_then(|l| l.split_once(" : Ptr ← "))
             .filter(|(_, add)| *add == format!("Ptr.add {x} 1 8"));
-        w[0] == format!("Mem.store {x} Ptr.null")
-            && len.is_some_and(|(t, _)| w[2] == format!("Mem.zero {t} 8"))
+        *store == format!("Mem.store {x} Ptr.null")
+            && len.is_some_and(|(t, _)| *zero == format!("Mem.zero {t} 8"))
     })
 }
 
@@ -248,7 +253,7 @@ fn at_local(h: &Summary, p: &str) -> Option<Summary> {
     let args = named(&h.binders, " : Equiv.IsBstr m ").join(", ");
     let script = Some(&h.tactic)
         .filter(|t| takes(t))
-        .or(h.restated.as_ref().filter(|t| takes(t)))?;
+        .or_else(|| h.restated.as_ref().filter(|t| takes(t)))?;
     if !h.binders.contains(&binder) || args.is_empty() {
         return None;
     }
@@ -256,7 +261,9 @@ fn at_local(h: &Summary, p: &str) -> Option<Summary> {
     let rest = &h.statement[at + fact.len()..];
     let slice = rest.split([' ', ')']).next().unwrap_or_default();
     let mut out = h.clone();
-    out.binders = h.binders.replacen(&binder, &format!("(h_{p} : {NULL_IN} m {p} "), 1);
+    out.binders = h
+        .binders
+        .replacen(&binder, &format!("(h_{p} : {NULL_IN} m {p} "), 1);
     out.statement = format!(
         "{}Equiv.SlotOrNull m' {p} {slice} [{args}]{}",
         &h.statement[..at],
@@ -734,7 +741,10 @@ mod tests {
                 "Equiv.SlotOrNull m' root y.2 [path])"
             )
         );
-        assert_eq!(h.tactic, "bstr_cases h_path\nnull_in_cases h_root\nev_run [C, R] 0");
+        assert_eq!(
+            h.tactic,
+            "bstr_cases h_path\nnull_in_cases h_root\nev_run [C, R] 0"
+        );
         let mut imports = BTreeSet::new();
         super::imports(&h.have(&[]), &mut imports);
         assert!(imports.contains(LOCAL_MODULE.0));
