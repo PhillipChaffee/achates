@@ -25,11 +25,16 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 ## Status now: 73 of 87 proved
 
 This round, locals, lets a theorem hand one of the C side's own locals
-to a callee, and take a second callee with a loop in one run. `misc/`
-is at 73 of 87 (71 before): `mp_strip_ext` and `mp_split_proto`
-close. The `stream/` search runs after `misc/`'s; this section gives its count when it ends. The port is unchanged. No contract and no kind of
-hypothesis is added. The round's other targets stay open; the table
-"Open, and why" below gives where each stops and what blocks it.
+to a callee, and take a second callee with a loop in one run. It merges
+main at the opens round (7f5fbdf) and the reads round (`equiv-reads`,
+50afafa), whose library changes give every theorem a new key too, so
+the searches that wrote these outputs ran once, with the three rounds'
+changes. `misc/` is at 73 of 87 (71 before): `mp_strip_ext` and
+`mp_split_proto` close. The `stream/` search runs after `misc/`'s; this section gives its count
+when it ends. The port is unchanged. No
+contract and no kind of hypothesis is added. The round's other targets
+stay open; the table "Open, and why" below gives where each stops and
+what blocks it.
 
 **`call_step` fails at once at a callee with a loop**
 (`Equiv.Loop.fuelFree`, `equiv/Equiv/LoopTactic.lean`). A theorem of a
@@ -134,9 +139,18 @@ tier's budget:
 | `bstr_sanitize_utf8_latin1` | The allocation tier: the run stops at a store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 9 s | Its loop calls `bstr_decode_utf8`, `bstr_xappend` and `mp_append_utf8_bstr` (open); as it reaches `av_log2`'s contract, no loop template is tried |
 | `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops of its own (the outer one calls `bstr_decode_utf8`, the inner one checks the bytes of a cut sequence), and each loop template takes one loop |
 
-**Checked** so far by the `misc/` search (`achates equiv --prove`, `--jobs 1`), which tried all 87 theorems again: the 71 proved before are proved again, at the tiers they had, and `mp_strip_ext` and `mp_split_proto` are proved; by searches of those two alone before it; and by the unit tests of the generator. The `stream/` search runs next.
+**Checked** so far by a `misc/` search before the merges, with this round's changes
+alone (`achates equiv --prove`, `--jobs 1`): it tried all 87 theorems
+again, the 71 proved before were proved again at the tiers they had,
+and `mp_strip_ext` and `mp_split_proto` were proved; by searches of
+those two alone before it; and by the unit tests of the generator. The
+searches after the merges are running.
 
-**Costs.** The `misc/` search took 60 min (3,626 s) for its 87 theorems, at a peak of 2.81 GB, `mp_split_proto`'s, near the 3 GB the round's watchdog allows. Alone (`--only`, `--jobs 1`), `mp_strip_ext` took 1,520,934 of its 3M heartbeats, in 130 s, at a peak of 1.63 GB, and `mp_split_proto` 4,014,671 in its file, in 322 s.
+**Costs.** The `misc/` search before the merges took 60 min (3,626 s) for its 87
+theorems, at a peak of 2.81 GB, as `mp_split_proto` alone, near the
+3 GB the round's watchdog allows. Alone (`--only`, `--jobs 1`),
+`mp_strip_ext` took 1,520,934 of its 3M heartbeats, in 130 s, at a peak
+of 1.63 GB, and `mp_split_proto` 4,014,671 in its file, in 322 s.
 
 **`SEARCH_VERSION`** is unchanged. The round changes library files that
 every attempt imports (`Equiv/LoopTactic.lean`, `Equiv/CallSteps.lean`,
