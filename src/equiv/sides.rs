@@ -32,6 +32,7 @@ mod modules;
 mod pointers;
 mod slotloop;
 mod trees;
+mod utf8;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc
@@ -852,6 +853,9 @@ impl Sides {
             return self.loop_script(c_def, rust, &st.passed, row, reach);
         }
         if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
+            return Some(s);
+        }
+        if let Some(s) = self.utf8_script(c_def, rust, &st.passed, linked, reach) {
             return Some(s);
         }
         let s = self.contract_script(c_def, rust, &st.passed, linked, reach);
