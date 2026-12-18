@@ -184,6 +184,9 @@ enum Res<'a> {
     /// A truth value, and the port's `Option` or pair that carries what
     /// the C side writes through a pointer (`truthout`).
     Carried,
+    /// A NULL-terminated array of C strings the C side allocates, and the
+    /// port's vector of the strings' bytes (`Equiv.NewStrList`).
+    StrList,
 }
 
 /// A pair the templates cover.
@@ -287,6 +290,9 @@ fn int_conv(c: &str, r: &str) -> Option<Conv> {
     }))
 }
 
+/// The C type of a NULL-terminated array of C strings.
+const STR_LIST: &str = "ptr<ptr<char:i8>>";
+
 fn is_char_ptr(ir: &str) -> bool {
     ir.starts_with("ptr<") && (ir.contains("char:i8") || ir.contains("char:u8"))
 }
@@ -353,6 +359,7 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         ("Agg", "Slice Std.U8") if ir == "struct bstr" => Ok(Res::Bstr),
         ("Agg", "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Res::BstrOwned),
         ("Agg", "Option (alloc.vec.Vec Std.U8)") if ir == "struct bstr" => Ok(Res::OptBstr(None)),
+        ("Ptr", "alloc.vec.Vec (alloc.vec.Vec Std.U8)") if ir == STR_LIST => Ok(Res::StrList),
         ("Ptr", "alloc.vec.Vec Std.U8") if is_char_ptr(ir) => Ok(Res::CStr),
         ("Ptr", "Option (alloc.vec.Vec Std.U8)" | "Option (Slice Std.U8)") if is_char_ptr(ir) => {
             Ok(Res::OptCStr)
@@ -1175,6 +1182,10 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
         ),
         // `truthout::relation` relates it, with the frame.
         Res::Carried => (None, "truth value"),
+        Res::StrList => (
+            Some(format!("Equiv.NewStrList m m' r {y}.val")),
+            "list of C strings",
+        ),
     }
 }
 
@@ -1246,8 +1257,16 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
         .iter()
         .filter_map(|&k| sig.params.get(k))
         .find(|p| p.arg == Arg::TaBstr);
-    // The frame of a call that also writes the regions `extra`.
+    // The frame of a call that also writes the regions `extra`. A call
+    // that returns a list it allocated also allocates its strings, under
+    // the list.
     let frame = |extra: &[String]| match (buffer, parent) {
+        (None, _) if sig.result == Res::StrList && regions.is_empty() && extra.is_empty() => {
+            format!(
+                "Equiv.Made m m' {}",
+                parent.map_or("Achates.Ptr.null", |p| p.name)
+            )
+        }
         (Some(b), _) if extra.is_empty() => tabuf::frame(b),
         (Some(b), _) => truthout::buffer_frame(b, extra),
         (None, Some(p)) if regions.is_empty() && extra.is_empty() => {

@@ -68,6 +68,12 @@ const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean")
 /// an `Option` (`Equiv.OrNull`), and its file.
 pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.lean");
 
+/// The module of a NULL-terminated array of C strings against the port's
+/// vector of their bytes (`Equiv.StrList`), with the frame of a call that
+/// only allocates and the contract of the world's lists of names, and its
+/// file.
+pub(super) const STR_LIST_MODULE: (&str, &str) = ("Equiv.StrList", "Equiv/StrList.lean");
+
 /// The module of a C string argument moved by an offset, or NULL,
 /// against an `Option` of the offset (`Equiv.CStrMoved`), and its file.
 const MOVED_MODULE: (&str, &str) = ("Equiv.CStrMoved", "Equiv/CStrMoved.lean");
@@ -145,6 +151,9 @@ impl Sides {
         }
         if st.text.contains("Equiv.MovedBy ") {
             self.add_module(MOVED_MODULE, imports, sources);
+        }
+        if st.text.contains("Equiv.NewStrList ") {
+            self.add_module(STR_LIST_MODULE, imports, sources);
         }
         if st.text.contains("Equiv.ParentsIn ") {
             self.add_module(PARENTS_MODULE, imports, sources);

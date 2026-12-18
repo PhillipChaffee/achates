@@ -230,6 +230,16 @@ pub(crate) struct HostContract {
     pub(crate) words: &'static str,
 }
 
+/// The contract of a list of names the world gives
+/// (`Equiv/StrList.lean`), which a theorem that takes it imports.
+pub(crate) const STR_LIST: &str = "Equiv.Host.strList";
+
+/// What [`STR_LIST`] claims, in words.
+const STR_LIST_WORDS: &str = "returns a new talloc array under NULL that holds the names the \
+                              world's method of the same name returns, in its order, as C \
+                              strings with no NUL byte inside, and then NULL, and changes no \
+                              block of the model's memory it did not make";
+
 /// The binder of the world's names for its objects, which a theorem
 /// takes for every naming.
 pub(crate) const NAMES_BINDER: &str = "(names : Achates.Ptr → Aeneas.Std.U64 → Prop)";
@@ -519,6 +529,26 @@ pub(crate) const HOST: &[HostCall] = &[
             words: "returns whenever the world's `mp_log_new` returns, given the bytes of the \
                     name, and writes no byte of the model's memory; the C logger and the port's \
                     are not related",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_get_lavf_protocols",
+        contracts: &[HostContract {
+            def: STR_LIST,
+            method: "mp_get_lavf_protocols",
+            args: "",
+            words: STR_LIST_WORDS,
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_get_lavf_demuxers",
+        contracts: &[HostContract {
+            def: STR_LIST,
+            method: "mp_get_lavf_demuxers",
+            args: "",
+            words: STR_LIST_WORDS,
         }],
         named: false,
     },

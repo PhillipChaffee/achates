@@ -698,6 +698,7 @@ impl Sides {
     fn add_host(
         &self,
         c_reach: &BTreeSet<String>,
+        linked: &Linked,
         imports: &mut BTreeSet<String>,
         sources: &mut String,
     ) {
@@ -705,7 +706,12 @@ impl Sides {
             .iter()
             .filter_map(|n| self.c_defs.get(n))
             .any(|d| world::hands_local(&d.body));
-        let modules = [Some(HOST_MODULE), locals.then_some(LOCALS_MODULE)];
+        let lists = linked.host.iter().any(|(_, def)| def == links::STR_LIST);
+        let modules = [
+            Some(HOST_MODULE),
+            locals.then_some(LOCALS_MODULE),
+            lists.then_some(modules::STR_LIST_MODULE),
+        ];
         for module in modules.into_iter().flatten() {
             self.add_module(module, imports, sources);
         }
@@ -855,7 +861,7 @@ impl Sides {
         }
         self.add_proofs(&imports, &mut sources);
         if !linked.host.is_empty() {
-            self.add_host(&c_reach, &mut imports, &mut sources);
+            self.add_host(&c_reach, linked, &mut imports, &mut sources);
         }
         let relations: Vec<String> = st
             .relations

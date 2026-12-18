@@ -292,6 +292,33 @@ fn a_function_of_the_outside_world_holds_for_every_world() {
 }
 
 #[test]
+fn a_list_of_c_strings_the_c_side_allocates_is_the_ports_vector() {
+    let c = def("C.protos", &[("fuel", "Nat")], "M Ptr");
+    let proto = Proto {
+        params: vec![],
+        ret: "ptr<ptr<char:i8>>".into(),
+    };
+    let world = [("hostHostInst", "host.Host H"), ("h", "H")];
+    let r = def(
+        "k.m.protos",
+        &world,
+        "Result ((alloc.vec.Vec (alloc.vec.Vec Std.U8)) × H)",
+    );
+    let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
+    assert!(
+        st.text.contains(
+            "(fun r m' y => Equiv.Made m m' Achates.Ptr.null ∧ Equiv.NewStrList m m' r y.1.val)"
+        ),
+        "{}",
+        st.text
+    );
+    assert_eq!(
+        st.shape,
+        "no arguments and the outside world, list of C strings result"
+    );
+}
+
+#[test]
 fn a_tuple_result_has_no_template() {
     let c = def("C.f", &[("fuel", "Nat"), ("a", "Agg")], "M I32");
     let r = def(

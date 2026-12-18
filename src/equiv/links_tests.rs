@@ -324,12 +324,19 @@ fn a_libc_contract_needs_the_ports_model_in_the_translation() {
 
 #[test]
 fn every_contract_with_the_world_is_defined() {
-    const HOST_LEAN: &str = include_str!("../../equiv/Equiv/Host.lean");
+    // The modules that define contracts with the world: `Host`, and those
+    // only the theorems that take one of theirs import.
+    const MODULES: [&str; 2] = [
+        include_str!("../../equiv/Equiv/Host.lean"),
+        include_str!("../../equiv/Equiv/StrList.lean"),
+    ];
     for k in HOST.iter().flat_map(|h| h.contracts) {
         let short = k.def.strip_prefix("Equiv.Host.").expect(k.def);
         assert!(
-            HOST_LEAN.contains(&format!("\ndef {short} ")),
-            "no `{}` in Equiv/Host.lean",
+            MODULES
+                .iter()
+                .any(|m| m.contains(&format!("\ndef {short} "))),
+            "no `{}` in the modules of the world's contracts",
             k.def
         );
     }
