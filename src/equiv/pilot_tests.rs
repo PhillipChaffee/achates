@@ -1,7 +1,8 @@
 //! The pilots: `achates equiv` on mpv's `misc/` and `stream/` as
 //! committed. With the tiers the cache records, the generator writes the
-//! proofs Lean checked (`equiv/Equiv/Proved/`, `equiv/stream/StreamEquiv/Proved/`)
-//! and the open theorems (`open/Open.lean`) again, byte for byte.
+//! proofs Lean checked (`equiv/Equiv/Proved/`, `equiv/stream/StreamEquiv/Proved/`),
+//! the strings modules and the open theorems (`open/Open.lean`) again,
+//! byte for byte.
 //!
 //! The C side is the committed `pilot/<selection>`; the Rust side is the
 //! Aeneas output of the rmpv port, in a directory named after its library
@@ -117,8 +118,9 @@ fn names(dir: &Path) -> Vec<String> {
 
 /// Writes the outputs of `pilot` with the tiers its committed cache
 /// records, in a copy of the bridge that holds what it reads (the Lake
-/// configuration, the first selection's proofs), and compares them with
-/// the committed ones.
+/// configuration, the first selection's proofs, and the selection's own,
+/// as a caller imports a callee's module that states it alike), and
+/// compares them with the committed ones.
 fn check(pilot: &Pilot) {
     let dir = std::env::temp_dir().join(format!(
         "achates-pilot-{}-{}",
@@ -165,8 +167,12 @@ fn check(pilot: &Pilot) {
         &status,
     )
     .unwrap();
+    let lib = sides.project.proved_lib();
+    let proved = Path::new(&lib).join("Proved");
+    copy_dir(&kept.join(&proved), &out.join(&proved));
     sides.write_structs().unwrap();
     sides.write_trees().unwrap();
+    sides.write_strings().unwrap();
     let (mut rows, mut goals) = (Vec::new(), Vec::new());
     for e in &status {
         let (row, goal) = sides.pair(e);
@@ -191,21 +197,23 @@ fn check(pilot: &Pilot) {
         &mut rows,
     )
     .unwrap();
-    let project = &sides.project;
-    let lib = project.proved_lib();
-    let proved = Path::new(&lib).join("Proved");
     assert_eq!(names(&out.join(&proved)), names(&kept.join(&proved)));
     for n in names(&kept.join(&proved)) {
         same(&out.join(&proved).join(&n), &kept.join(&proved).join(&n));
     }
     let all = Path::new(&lib).join("Proved.lean");
     same(&out.join(&all), &kept.join(&all));
-    for module in ["Structs.lean", "Trees.lean"] {
+    for module in ["Structs.lean", "Trees.lean", "Strings.lean"] {
         let file = Path::new(&lib).join(module);
         assert_eq!(out.join(&file).exists(), kept.join(&file).exists());
         if kept.join(&file).exists() {
             same(&out.join(&file), &kept.join(&file));
         }
+    }
+    let parts = Path::new(&lib).join("Strings");
+    assert_eq!(names(&out.join(&parts)), names(&kept.join(&parts)));
+    for n in names(&kept.join(&parts)) {
+        same(&out.join(&parts).join(&n), &kept.join(&parts).join(&n));
     }
     same(&out.join("open/Open.lean"), &kept.join("open/Open.lean"));
     let summary = super::summary(&rows, &tiers);
