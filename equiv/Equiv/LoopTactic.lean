@@ -360,6 +360,21 @@ partial def Equiv.Loop.hasLoop (n : Name) : MetaM Bool := do
   return false
 
 open Lean Meta in
+/-- Whether `n` is a C function as emitted: it takes the fuel and runs in
+the C model's monad. A caller in one selection reaches the first
+selection's functions through instance binders given their emitted
+definitions (`stream/`'s `mp_split_proto` calls `bstr_split_tok`), and
+those are under another root. -/
+def Equiv.Loop.isCFun (n : Name) : MetaM Bool := do
+  let some ci := (← getEnv).find? n | return false
+  let mut t := ci.type
+  let mut fuel := false
+  while t.isForall do
+    if t.bindingName! == `fuel && t.bindingDomain!.isConstOf ``Nat then fuel := true
+    t := t.bindingBody!
+  return fuel && t.getAppFn.isConstOf ``Achates.M
+
+open Lean Meta in
 /-- Fails where the C function `cf` has a loop. A theorem about such a
 function holds above a fuel bound only, so `equal_any_fuel`'s
 `∀ f g, c f = c g` is false, and `rfl` unfolds the loops before it fails:
@@ -759,9 +774,10 @@ open Lean Elab Tactic Meta in
 theorem in the context. A callee without a loop leaves the goal under the
 bound; one with a loop fixes the bound (its own, and `N` for the rest of
 the caller) and leaves the rest of the function at a fuel `fuel ≥ N`.
-Where another call of a function with a loop follows, the callee's run is
-the same at every larger fuel (`fuel_mono`), and the goal stays under the
-bound (`ev_bind_mono`). -/
+Where another call of a function with a loop follows, of this selection
+or of the first one through an instance binder (`isCFun`), the callee's
+run is the same at every larger fuel (`fuel_mono`), and the goal stays
+under the bound (`ev_bind_mono`). -/
 elab "ev_call" n:term : tactic => withMainContext do
   let goal := (← instantiateMVars (← getMainTarget)).consumeMData
   -- ∃ n, ∀ fuel, n ≤ fuel → Agree R (C fuel) r
@@ -808,7 +824,7 @@ elab "ev_call" n:term : tactic => withMainContext do
     if !any then
       for k in rest do
         for u in k.getUsedConstants do
-          if !mono && u.getRoot == cf.getRoot then
+          if !mono && (u.getRoot == cf.getRoot || (← Equiv.Loop.isCFun u)) then
             mono ← Equiv.Loop.hasLoop u
     if mono then
       if left then

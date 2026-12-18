@@ -179,6 +179,26 @@ pub(crate) fn at_calls(
         .filter(|l| calls::called(l, c, c_defs).iter().any(|n| *n == callee))
         .filter_map(|l| carry::call_args(l, callee))
         .collect();
+    at_args(h, c, d, &calls)
+}
+
+/// [`at_calls`] for a callee of the first selection, `d`, that `c` calls
+/// through an instance binder given its emitted definition
+/// (`Ext.<name>.call`, which takes no fuel): `stream/`'s `mp_split_proto`
+/// hands `bstr_split_tok` its local `&r` so.
+pub(crate) fn at_linked_calls(h: Summary, c: &Def, d: &Def) -> Option<Summary> {
+    let short = d.name.rsplit('.').next().unwrap_or(&d.name);
+    let calls: Vec<Vec<String>> = c
+        .body
+        .lines()
+        .filter_map(|l| l.split_once(&format!("Ext.{short}.call ")))
+        .map(|(_, after)| carry::words(after))
+        .collect();
+    at_args(h, c, d, &calls)
+}
+
+/// [`at_calls`] given the arguments after `fuel` of each call of `d`.
+fn at_args(h: Summary, c: &Def, d: &Def, calls: &[Vec<String>]) -> Option<Summary> {
     let locals = own_locals(c);
     let mut h = h;
     // The callee's parameters start with `fuel`.
@@ -740,6 +760,47 @@ mod tests {
         let h = at_calls(slot.clone(), &defs["M.P.strip"], "M.P.split_ext", &defs).unwrap();
         assert_eq!(h.statement, slot.statement);
         assert_eq!(h.imports, [LOCAL_MODULE.0]);
+    }
+
+    #[test]
+    fn a_callee_called_through_a_binder_with_a_local_for_its_slot_imports_the_local_s_steps() {
+        let def = |name: &str, params: &[&str], body: &str| Def {
+            name: name.to_owned(),
+            params: params
+                .iter()
+                .map(|p| ((*p).to_owned(), "T".to_owned()))
+                .collect(),
+            ret: "M Agg".to_owned(),
+            body: body.to_owned(),
+            axiom: false,
+            text: String::new(),
+        };
+        // `stream/`'s `mp_split_proto` hands `misc/`'s `bstr_split_tok` its
+        // local `r_1`, which it never set, through `Ext.bstr_split_tok`.
+        let proto = "  let path_p ← Mem.alloca 16 8\n  let r_1 ← Mem.alloca 16 8\n  \
+                     let t10 : Bool ← Ext.split_ext.call t6 r_1\n";
+        let caller = def("S.P.mp_split_proto", &["fuel", "path", "out_url"], proto);
+        let callee = def("M.P.split_ext", &["fuel", "path", "root"], "");
+        let slot = Summary {
+            binders: split_ext().binders.replace(
+                "(h_root : Equiv.BstrIn m root s_root)",
+                "(h_root : Equiv.BstrSlot m root)",
+            ),
+            ..split_ext()
+        };
+        let h = at_linked_calls(slot.clone(), &caller, &callee).unwrap();
+        assert_eq!(h.statement, slot.statement);
+        assert_eq!(h.imports, [LOCAL_MODULE.0]);
+        // A `bstr` the callee may read first, in a local: no step takes it.
+        assert!(at_linked_calls(split_ext(), &caller, &callee).is_none());
+        // A caller that makes no such call keeps the theorem as it is.
+        let other = def(
+            "S.P.other",
+            &["fuel", "path"],
+            "  let r_1 ← Mem.alloca 16 8\n",
+        );
+        let h = at_linked_calls(slot.clone(), &other, &callee).unwrap();
+        assert!(h.imports.is_empty());
     }
 
     #[test]

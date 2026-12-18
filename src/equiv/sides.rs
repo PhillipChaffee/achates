@@ -780,6 +780,14 @@ impl Sides {
         }
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
+        if let Some(other) = &self.other {
+            let defs: Vec<&Def> = linked
+                .emitted
+                .iter()
+                .filter_map(|n| other.defs.get(n))
+                .collect();
+            super::carry::carry_linked(&mut st, c_def, &defs, &|n| self.linked_bounds(n));
+        }
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         super::opened::open(
             &mut st,
@@ -1017,6 +1025,22 @@ impl Sides {
     fn bounds_of(&self, lean_name: &str) -> Vec<String> {
         self.stated(lean_name)
             .map(|s| super::carry::bounded(&s.binders))
+            .unwrap_or_default()
+    }
+
+    /// The parameters of the first selection's C function `lean_name`
+    /// whose length its proved theorem bounds: the theorem a call through
+    /// an instance binder takes as a step ([`Sides::linked_summary`]).
+    fn linked_bounds(&self, lean_name: &str) -> Vec<String> {
+        self.proofs
+            .iter()
+            .find(|p| p.c == lean_name)
+            .and_then(|p| {
+                let start = format!("\ntheorem {} ", short_name(&p.theorem));
+                let (_, after) = p.text.split_once(&start)?;
+                let (binders, _) = after.split_once(" :\n    Equiv.Equal")?;
+                Some(super::carry::bounded(binders))
+            })
             .unwrap_or_default()
     }
 

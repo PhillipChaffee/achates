@@ -427,7 +427,8 @@ fn search_only(
         }
         return Ok(s);
     }
-    prove::build_imports(project, goals)?;
+    // What these theorems' files import; the others' imports stay as they are.
+    prove::build_imports(project, first.iter().filter_map(|j| goals.get(j.goal)))?;
     let next = |g: usize, tries: &[Try]| next_tier(tries, reach.get(g)?);
     let work = project.out.join("attempts");
     let tries = prove::run(goals, tiers, &first, &next, project, &work, opts.jobs)?;
