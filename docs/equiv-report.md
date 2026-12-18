@@ -62,7 +62,13 @@ client's callbacks, `Foreign`, `run_ub`) reach this round's steps
 through `Equiv/Locals.lean`. Searched alone after that merge,
 `mp_path_exists`, `mp_path_isdir`, `bstr_decode_hex` and
 `mp_append_utf8_bstr` used the heartbeats they used before it, within
-10.
+10. With both rounds' changes, `src/equiv/shape.rs` and
+`src/equiv/sides.rs` passed the limit of 1000 lines: the helpers of the
+Rust side's product types moved to `src/equiv/products.rs` (the file
+main's args round made, with its text), and the proof by another
+selection's theorem to `src/equiv/sides/transport.rs`.
+The generator's tests, the pilot tests among them, show that it writes
+the same outputs.
 
 **A loop that fills a talloc array it allocated before**
 (`src/equiv/sides/fill.rs`, `equiv/Equiv/Fill.lean`,
