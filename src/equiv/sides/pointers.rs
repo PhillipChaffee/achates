@@ -125,8 +125,17 @@ impl Sides {
         // A callee's own goal states no theorem of its callees in turn.
         let nested = self.in_callee.replace(true);
         let callees: BTreeSet<&String> = used.iter().flat_map(|d| &d.callees).collect();
-        for c in callees.into_iter().filter(|_| !nested) {
-            let Some((have, more, r)) = self.callee_have(c) else {
+        // A function it calls by name is a step too where its theorem is
+        // proved as stated (`stream_drop_buffers` under
+        // `stream_seek_unbuffered`): imported, its proof is not run again.
+        let direct = crate::equiv::calls::callees(c_def, &self.c_defs);
+        let direct = direct
+            .iter()
+            .filter(|c| !callees.contains(c))
+            .map(|c| (c, true));
+        let steps = callees.iter().map(|c| (*c, false)).chain(direct);
+        for (c, imported_only) in steps.filter(|_| !nested) {
+            let Some((have, more, r)) = self.callee_have(c, imported_only) else {
                 continue;
             };
             haves.push(have);
@@ -168,8 +177,9 @@ impl Sides {
 
     /// The theorem of the emitted C function `c`, proved in the last
     /// search, as its caller's script states and proves it, with the
-    /// modules its proof imports and its Rust function.
-    fn callee_have(&self, c: &str) -> Option<(String, Vec<String>, String)> {
+    /// modules its proof imports and its Rust function; with
+    /// `imported_only`, only where its module states it as now.
+    fn callee_have(&self, c: &str, imported_only: bool) -> Option<(String, Vec<String>, String)> {
         let (row, goal) = self.pair(self.emitted.get(c)?);
         let ((g, _), rust) = (goal?, row.rust?);
         let tier = search::tiers()
@@ -180,6 +190,9 @@ impl Sides {
             let ns = self.project.namespace();
             let have = format!("have h_{} := @{ns}.{}\n", g.name, g.name);
             return Some((have, vec![module], rust));
+        }
+        if imported_only {
+            return None;
         }
         let own_script = ["SCRIPT", "TRANSPORT"]
             .iter()
