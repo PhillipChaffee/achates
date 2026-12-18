@@ -236,27 +236,48 @@ impl Sides {
         )
     }
 
-    /// The text of the module of the string literals the selection's
-    /// calls of `__assert_fail` pass, if they pass any.
-    fn strings_text(&self) -> Option<String> {
+    /// The strings module of the literals the selection's calls of
+    /// `__assert_fail` pass, if they pass any: the module that imports its
+    /// parts, and the parts by name ([`asserts::module_texts`]).
+    fn strings_texts(&self) -> Option<(String, Vec<(String, String)>)> {
         let blocks = asserts::strings(&self.c_defs, &self.project.c_root);
-        (!blocks.is_empty()).then(|| asserts::module_text(&self.project.c_root, &blocks))
+        let lib = self.project.proved_lib();
+        (!blocks.is_empty()).then(|| asserts::module_texts(&lib, &self.project.c_root, &blocks))
     }
 
-    /// Writes the module of the string literals, or removes one a run
-    /// before wrote when there are none now.
+    /// Writes the strings module and its parts (`Strings/Part<k>.lean`),
+    /// and removes a part, or the module, that a run before wrote and that
+    /// is not one now.
     pub(in crate::equiv) fn write_strings(&self) -> Result<()> {
         let file = self.project.strings_file();
-        match self.strings_text() {
-            Some(text) => {
-                if let Some(dir) = file.parent() {
-                    std::fs::create_dir_all(dir)?;
+        let dir = file.with_extension("");
+        let (main, parts) = self.strings_texts().unwrap_or_default();
+        if dir.is_dir() {
+            for entry in std::fs::read_dir(&dir)? {
+                let path = entry?.path();
+                let name = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or_default();
+                if !parts.iter().any(|(n, _)| n == name) {
+                    std::fs::remove_file(&path)?;
                 }
-                std::fs::write(&file, text)?;
             }
-            None if file.exists() => std::fs::remove_file(&file)?,
-            None => {}
         }
+        if parts.is_empty() {
+            if dir.is_dir() {
+                std::fs::remove_dir(&dir)?;
+            }
+            if file.exists() {
+                std::fs::remove_file(&file)?;
+            }
+            return Ok(());
+        }
+        std::fs::create_dir_all(&dir)?;
+        for (name, text) in &parts {
+            std::fs::write(dir.join(format!("{name}.lean")), text)?;
+        }
+        std::fs::write(&file, main)?;
         Ok(())
     }
 
@@ -273,11 +294,13 @@ impl Sides {
             .iter()
             .filter_map(|n| self.c_defs.get(n))
             .any(|d| asserts::calls(&d.body));
-        let Some(text) = fails.then(|| self.strings_text()).flatten() else {
+        let Some((main, parts)) = fails.then(|| self.strings_texts()).flatten() else {
             return;
         };
         self.add_module(asserts::MODULE, imports, sources);
         imports.insert(self.project.strings_module());
-        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        for text in parts.iter().map(|(_, t)| t).chain([&main]) {
+            *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
     }
 }

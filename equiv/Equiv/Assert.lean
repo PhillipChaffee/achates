@@ -17,8 +17,10 @@ literal's bytes and a NUL and makes read-only. Following `init` to one
 block (`eff_run`) is the costly part, so the generator writes one module
 for a selection with one theorem for each literal its `assert`s pass,
 `<Statics>.cstr_<block> : StaticStr <Statics>.init <block>`, proved once
-when the module is built. A theorem then takes each string's fact from
-that module:
+when the module is built. It writes the theorems in parts of at most 8
+(`Strings/Part<k>.lean`), since each proof keeps its run in memory until
+its module is written. A theorem then takes each string's fact from that
+module:
 
 * `StaticAt m b`: block `b` of `m` is live and read-only, and holds a C
   string from its start. It holds where `init` began the memory
