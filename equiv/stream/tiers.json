@@ -72,14 +72,14 @@
       "axioms": "'Equiv.StreamGen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_hex": {
-      "key": "1a27c64f888e8625610f770e8b48e0302af455ebf8c0325dfce14f627e05d21c",
+      "key": "23bbfbd94fbf85371c465aa178dafc7c9cb888322f6fab7c6e8f5559f510689c",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 878927,
-          "seconds": 64.4,
+          "heartbeats": 878941,
+          "seconds": 57.0,
           "result": "proved"
         }
       ],
@@ -451,6 +451,36 @@
       ],
       "axioms": "'Equiv.StreamGen.combine_origin' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "get_safe_protocols": {
+      "key": "515452ac314e05ebbc6b46ad46fb3c650f5a4d3ee4a2f10583e8901eb522deff",
+      "proved": null,
+      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 190324,
+          "seconds": 16.4,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nh_parents : ParentsIn m\ninst✝¹ : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\nx✝¹ : ℕ\n"
+        }
+      ]
+    },
+    "get_unsafe_protocols": {
+      "key": "bbfeb215add4b52fa4763f963e946d84f3a29ed4e061f3b40baf6dc63d339f8b",
+      "proved": null,
+      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 207170,
+          "seconds": 18.3,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nh_parents : ParentsIn m\ninst✝¹ : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\nx✝¹ : ℕ\n"
+        }
+      ]
+    },
     "h_to_i": {
       "key": "c5a7caf7bd33f541e57ba4098660f8d4fe54fdc90415d0064cd1fa66704331d1",
       "proved": 8,
@@ -808,7 +838,7 @@
       "axioms": "'Equiv.StreamGen.open_s' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "parse_slice_range": {
-      "key": "05f65ee95435613401432b23b220b2b5333a4fd0264f0b92b3a2cb4d8e37b822",
+      "key": "44c5ed7ba45aa63b755511a409d387be708a31b1860523ec1990749eed5a9a6a",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
@@ -816,7 +846,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 294290,
-          "seconds": 28.3,
+          "seconds": 26.5,
           "result": "script step failed: `simp` failed: maximum number of steps exceeded",
           "first_error": "`simp` failed: maximum number of steps exceeded\n"
         }
@@ -831,7 +861,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 194.7,
+          "seconds": 189.3,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -909,14 +939,14 @@
       "axioms": "'Equiv.StreamGen.stream_avdevice_open_f' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_bstr_open2": {
-      "key": "4fa8834912ba848e91a8e59a28862e5916a7608efa181ca5ba5e1e2d6ddd47f7",
+      "key": "f14d27f01af9882cad0e978c817de26853e8bb690c0437f95f6fd2351e209df4",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 691491,
-          "seconds": 42.0,
+          "seconds": 45.7,
           "result": "proved"
         }
       ],
@@ -1053,17 +1083,17 @@
       "axioms": "'Equiv.StreamGen.stream_drop_buffers' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_env_open2": {
-      "key": "33f66bee49ed7b14989801772ae5008f451101bbd791eb465563cede4c92abf0",
+      "key": "c4ec299f4e485e156833ab304a2188ad39148908de1733a95143a3c28e03b2b8",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 481772,
-          "seconds": 31.5,
+          "heartbeats": 482997,
+          "seconds": 30.4,
           "result": "unsolved goals",
-          "first_error": "unsolved goals\ncase isFalse.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nv_args : rmpv_stream.stream_h.StreamOpenArgs\ninst✝¹ : Stream.Ext.getenv\ncontract_getenv : Host.getenv Stream.Ext.getenv.call inst.getenv\ninst✝ : Stream.Ext.mp_msg\n"
+          "first_error": "unsolved goals\ncase isFalse.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nv_args : rmpv_stream.stream_h.StreamOpenArgs\nh_parents : ParentsIn m\ninst✝¹ : Stream.Ext.getenv\ncontract_getenv : Host.getenvWorld Stream.Ext.getenv.call inst.getenv\n"
         }
       ]
     },
@@ -1138,6 +1168,21 @@
       ],
       "axioms": "'Equiv.StreamGen.stream_file_write_buffer' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "stream_get_proto_list": {
+      "key": "0a1b5d0717aa0fbf289fb337f595798bde2cab4119bee4a3f9a62592ead57295",
+      "proved": null,
+      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 1,
+          "budget": 8000000,
+          "heartbeats": 273890,
+          "seconds": 22.1,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nsafe_only : Bool\nh_parents : ParentsIn m\ninst✝² : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝¹ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\n"
+        }
+      ]
+    },
     "stream_get_size": {
       "key": "d89ce367b0af889a453ad3cf6ff75aeca5932c12e31eb555697b9ca3eb5a4f34",
       "proved": 11,
@@ -1151,6 +1196,21 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_has_proto": {
+      "key": "32964aea1f478f0d9eab1ef8f764918984282112ae7bd6f2181e75fad4012a44",
+      "proved": null,
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": 250033,
+          "seconds": 21.4,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\ns_proto : Aeneas.Std.Slice Aeneas.Std.U8\nh_parents : ParentsIn m\ninst✝² : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝¹ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\n"
+        }
+      ]
     },
     "stream_lavf_fill_buffer": {
       "key": "251b01d3608391faa2244a14f40f35a6f5e9cbbb5ca3116d6bfc20d2caf40f29",
@@ -1196,15 +1256,15 @@
       "axioms": "'Equiv.StreamGen.stream_lavf_seek' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_memory_open2": {
-      "key": "59649f50186c8f667384610d2fcf30c00c9949790df580004236bbd132e4d275",
+      "key": "80c93470ffbbd412046951f2d9471024f9389deaf5f4579c020d531a8e7fb4b2",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 995353,
-          "seconds": 64.8,
+          "heartbeats": 998531,
+          "seconds": 66.4,
           "result": "unsolved goals",
           "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nv_args : rmpv_stream.stream_h.StreamOpenArgs\nh_args_not_concat :\n  ∀ (x : Aeneas.Std.alloc.vec.Vec rmpv_stream.stream_h.Stream),\n    v_args.special_arg ≠ rmpv_stream.backend.SpecialArg.Concat x\n"
         }
@@ -1256,15 +1316,15 @@
       ]
     },
     "stream_read_complete": {
-      "key": "f6bf439b3b06f9f994ae4a987dccb53e245393433236cfa71428de2b7ebb686d",
+      "key": "17c76e54dca1a4028b68ef1f91ba02fa5253111dde3dfbaa07c3595ffa8dde05",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 59571,
-          "seconds": 8.1,
+          "heartbeats": 59561,
+          "seconds": 7.9,
           "result": "script step failed: `simp` failed: maximum number of steps exceeded",
           "first_error": "`simp` failed: maximum number of steps exceeded\n"
         }
@@ -1345,7 +1405,7 @@
       "axioms": "'Equiv.StreamGen.stream_rebase_position' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_resize_buffer": {
-      "key": "ee21db597a21562d6855c2a2a81631d18c59d58873cd13a24dd660f32d9d6820",
+      "key": "c301e772e95b1b585546a2f7109912f9149babae467923c9779f8a97feea7bea",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1353,7 +1413,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4006482,
-          "seconds": 227.2,
+          "seconds": 223.0,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
@@ -1398,7 +1458,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 152.0,
+          "seconds": 147.1,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -1461,6 +1521,20 @@
         }
       ],
       "axioms": "'Equiv.StreamGen.stream_slice_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "stream_slice_open2": {
+      "key": "93af2267648c0bcdf983c740516af2f21ee35c245f93a34b7e9b80043f4cf907",
+      "proved": null,
+      "reason": "lean exited with exit status: 137 and no report: ",
+      "tries": [
+        {
+          "tier": 9,
+          "budget": 4000000,
+          "heartbeats": null,
+          "seconds": 13.2,
+          "result": "stopped: lean exited with exit status: 137 and no report: "
+        }
+      ]
     },
     "stream_slice_s_close": {
       "key": "2f6f45bf9a66bf346f42c716a3fb67e96a85ec0a42bc225ed4f48e7c54e7f2e6",

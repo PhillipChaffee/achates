@@ -946,7 +946,7 @@
       "`out` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
       "the bytes of `out` and of `hex` are apart, as Rust's borrow rules make them",
       "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every live talloc allocation names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation and frees an allocation's children with it"
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -963,51 +963,77 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 914543,
-        "seconds": 72.1,
+        "heartbeats": 914549,
+        "seconds": 63.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find_in_list0",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_find_in_list0",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and list of C strings and scalar arguments, scalar result",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`list` (`ptr<ptr<char:i8>>`) points to an array that holds, for each vector of `s_list` in order, a pointer to live memory holding its bytes and then a NUL, and then NULL"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "Application type mismatch: The argument\n  s_list\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_list\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 64,
+        "seconds": 2.6,
+        "result": "script step failed: Application type mismatch: The argument"
+      }
+    ],
     "cached": false
   },
   {
     "c": "bstr_in_list0",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_in_list0",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and list of C strings arguments, scalar result",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`list` (`ptr<ptr<char:i8>>`) points to an array that holds, for each vector of `s_list` in order, a pointer to live memory holding its bytes and then a NUL, and then NULL"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "Application type mismatch: The argument\n  s_list\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_list\n",
+    "tries": [
+      {
+        "tier": 2,
+        "budget": 4000000,
+        "heartbeats": 62,
+        "seconds": 2.4,
+        "result": "script step failed: Application type mismatch: The argument"
+      }
+    ],
     "cached": false
   },
   {
@@ -2691,9 +2717,14 @@
     "c": "mp_match_lang",
     "file": "../.mpv/misc/language.c",
     "rust": "rmpv_misc.language.mp_match_lang",
-    "status": "no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and list of C strings arguments, scalar result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`langs` (`ptr<ptr<char:i8>>`) points to an array that holds, for each vector of `s_langs` in order, a pointer to live memory holding its bytes and then a NUL, and then NULL",
+      "`lang` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_lang` and then a NUL",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "external-reads",
@@ -2701,12 +2732,24 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Misc.Misc.Language_c.lang_compare"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "Application type mismatch: The argument\n  s_langs\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_langs\n",
+    "tries": [
+      {
+        "tier": 6,
+        "budget": 4000000,
+        "heartbeats": 101,
+        "seconds": 2.4,
+        "result": "script step failed: Application type mismatch: The argument"
+      }
+    ],
     "cached": false
   },
   {
@@ -3647,7 +3690,8 @@
     "status": "generated",
     "shape": "C string arguments and the outside world, no result",
     "preconditions": [
-      "`dir` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_dir` and then a NUL"
+      "`dir` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_dir` and then a NUL",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -3662,17 +3706,17 @@
     "linked": [],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_misc.host.Host H\nh : H\nm : Achates.Mem\ns_dir : Aeneas.Std.Slice Aeneas.Std.U8\ninst✝¹ : Misc.Ext.mkdir\ncontract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\ninst✝ : Misc.Ext.stat\ncontract_stat : Host.stat Misc.Ext.stat.call inst.stat\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_misc.host.Host H\nh : H\nm : Achates.Mem\ns_dir : Aeneas.Std.Slice Aeneas.Std.U8\nh_parents : ParentsIn m\ninst✝¹ : Misc.Ext.mkdir\ncontract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\ninst✝ : Misc.Ext.stat\ncontract_stat : Host.stat Misc.Ext.stat.call inst.stat\nx✝¹ : ℕ\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 17027,
-        "seconds": 4.0,
+        "heartbeats": 17041,
+        "seconds": 3.7,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_find0",

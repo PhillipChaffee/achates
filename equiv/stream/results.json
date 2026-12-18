@@ -54,7 +54,7 @@
     "c": "load_cookies_from",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.load_cookies_from",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: logger: the C side takes a `struct mp_log`, which the port drops",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -746,7 +746,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 194.7,
+        "seconds": 189.3,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -762,6 +762,7 @@
       "the memory holds the static objects as `Stream.Statics.init` leaves them",
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "what the members of `s` point to lies outside its bytes",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent",
       "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`v_s.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
       "`keep` is at most 16 MiB: a ring it asks for is then below the 64 MiB the C model can allocate",
@@ -787,17 +788,17 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4006482,
-        "seconds": 227.2,
+        "seconds": 223.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_create_instance",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_instance",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: parameter lists differ: C has 3, Rust has 2",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -819,7 +820,7 @@
     "c": "stream_create_with_args",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_with_args",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: parameter lists differ: C has 2, Rust has 1",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -841,7 +842,7 @@
     "c": "stream_create",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: argument `ptr<struct mp_cancel>` ↔ `cancel.Cancel`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -863,7 +864,7 @@
     "c": "open_output_stream",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.open_output_stream",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1578,7 +1579,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 152.0,
+        "seconds": 147.1,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -1909,7 +1910,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
       "what the members of `s` point to lies outside its bytes",
-      "every live talloc allocation names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation and frees an allocation's children with it",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent",
       "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
       "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
@@ -1963,18 +1964,18 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 59571,
-        "seconds": 8.1,
+        "heartbeats": 59561,
+        "seconds": 7.9,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_read_file",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1996,7 +1997,7 @@
     "c": "stream_read_file2",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file2",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2018,28 +2019,45 @@
     "c": "stream_get_proto_list",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_get_proto_list",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar arguments and the outside world, list of C strings result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make"
+    ],
+    "linked": [
+      "Stream.Stream.Stream_lavf_c.get_safe_protocols",
+      "Stream.Stream.Stream_lavf_c.get_unsafe_protocols"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nsafe_only : Bool\nh_parents : ParentsIn m\ninst✝² : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝¹ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\n",
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": 273890,
+        "seconds": 22.1,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "stream_print_proto_list",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_print_proto_list",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: logger: the C side takes a `struct mp_log`, which the port drops",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2060,21 +2078,39 @@
     "c": "stream_has_proto",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_has_proto",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string arguments and the outside world, scalar result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`proto` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_proto` and then a NUL",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+    ],
     "assumptions": [
       "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make"
+    ],
+    "linked": [
+      "Stream.Stream.Stream_lavf_c.get_safe_protocols",
+      "Stream.Stream.Stream_lavf_c.get_unsafe_protocols"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\ns_proto : Aeneas.Std.Slice Aeneas.Std.U8\nh_parents : ParentsIn m\ninst✝² : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝¹ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 250033,
+        "seconds": 21.4,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -2918,7 +2954,7 @@
     "c": "stream_concat_open",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.stream_concat_open",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: parameter lists differ: C has 4, Rust has 3",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3491,9 +3527,12 @@
     "c": "get_safe_protocols",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.get_safe_protocols",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_lavf_demuxers)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "no arguments and the outside world, list of C strings result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -3501,21 +3540,35 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nh_parents : ParentsIn m\ninst✝¹ : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\nx✝¹ : ℕ\n",
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": 190324,
+        "seconds": 16.4,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
     "c": "get_unsafe_protocols",
     "file": "../.mpv/stream/stream_lavf.c",
     "rust": "rmpv_stream.stream_lavf.get_unsafe_protocols",
-    "status": "not generated: callees with neither a definition nor a contract (mp_get_lavf_demuxers)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "no arguments and the outside world, list of C strings result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -3523,12 +3576,23 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "unsolved goals\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nh_parents : ParentsIn m\ninst✝¹ : Stream.Ext.mp_get_lavf_demuxers\ncontract_mp_get_lavf_demuxers : Host.strList Stream.Ext.mp_get_lavf_demuxers.call inst.mp_get_lavf_demuxers\ninst✝ : Stream.Ext.mp_get_lavf_protocols\ncontract_mp_get_lavf_protocols : Host.strList Stream.Ext.mp_get_lavf_protocols.call inst.mp_get_lavf_protocols\nx✝¹ : ℕ\n",
+    "tries": [
+      {
+        "tier": 1,
+        "budget": 8000000,
+        "heartbeats": 207170,
+        "seconds": 18.3,
+        "result": "unsolved goals"
+      }
+    ],
     "cached": false
   },
   {
@@ -3708,7 +3772,8 @@
       "the bytes of `stream` and of `args` are apart, as Rust's borrow rules make them",
       "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
       "`args`'s member `special_arg` (byte 40) holds what `v_args.special_arg` stands for: NULL for `Null`, a `struct bstr` of the same bytes for `Bstr`, and for `Concat` a record of streams related to the vector's, and their count",
-      "`v_args.special_arg` is not `Concat`: the port panics on it here, and mpv passes such a value only to the backend its `sinfo` names, never to this one (`docs/research/special-check/special_check.py`)"
+      "`v_args.special_arg` is not `Concat`: the port panics on it here, and mpv passes such a value only to the backend its `sinfo` names, never to this one (`docs/research/special-check/special_check.py`)",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -3729,18 +3794,18 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 995353,
-        "seconds": 64.8,
+        "heartbeats": 998531,
+        "seconds": 66.4,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "stream_memory_open",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.stream_memory_open",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
+    "status": "no template yet: argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -4134,19 +4199,34 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 294290,
-        "seconds": 28.3,
+        "seconds": 26.5,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.open2",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back, read-only struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`args` (`ptr<const struct stream_open_args>`) points to a struct whose members hold the fields of `v_args`, as `Equiv.StreamGen.Rel_stream_open_args` relates them",
+      "what the members of `stream` point to lies outside its bytes",
+      "the bytes of `stream` and of `args` are apart, as Rust's borrow rules make them",
+      "the function `close` of `stream` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_close` says, and for no client's callback",
+      "the function `fill_buffer` of `stream` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
+      "the function `get_size` of `stream` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
+      "the function `seek` of `stream` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
+      "the function `write_buffer` of `stream` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_write_buffer` says, and for no client's callback",
+      "the member `cancel` of each struct points to the object of the outside world the port's handle names, as `Equiv.StreamGen.Handle_stream_cancel` says",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
+      "`v_stream.requested_buffer_size` is at least 0 and at most 16 MiB: the ring it asks for is then below the 64 MiB the C model can allocate",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -4154,12 +4234,93 @@
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`fill_buffer` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_fill_buffer`) agrees with `rmpv_stream.stream_aes_ctr.fill_buffer` as its own theorem would state",
+      "`get_size` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_get_size`) agrees with `rmpv_stream.stream_aes_ctr.get_size` as its own theorem would state",
+      "`open2` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_open2`) agrees with `rmpv_stream.stream_aes_ctr.open2` as its own theorem would state",
+      "`s_close` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_s_close`) agrees with `rmpv_stream.stream_aes_ctr.s_close` as its own theorem would state",
+      "`seek` (stream_aes_ctr.c) (`contract_Stream_Stream_aes_ctr_c_seek`) agrees with `rmpv_stream.stream_aes_ctr.seek` as its own theorem would state",
+      "`open_cb` (stream_cb.c) (`contract_Stream_Stream_cb_c_open_cb`) agrees with `rmpv_stream.stream_cb.open_cb` as its own theorem would state",
+      "`s_close` (stream_cb.c) (`contract_Stream_Stream_cb_c_s_close`) agrees with `rmpv_stream.stream_cb.s_close` as its own theorem would state",
+      "`fill_buffer` (stream_concat.c) (`contract_Stream_Stream_concat_c_fill_buffer`) agrees with `rmpv_stream.stream_concat.fill_buffer` as its own theorem would state",
+      "`fstat` (the outside world, `contract_fstat`, `Equiv.Host.fstat`) returns 0 exactly where the world's `fstat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_mode` (byte 24) and `st_size` (byte 48) as the world's `fstat` returns them",
+      "`avio_size` (the outside world, `contract_avio_size`, `Equiv.Host.avioSize`) returns what the world's `avio_size` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`s_close` (stream_concat.c) (`contract_Stream_Stream_concat_c_s_close`) agrees with `rmpv_stream.stream_concat.s_close` as its own theorem would state",
+      "`seek` (stream_concat.c) (`contract_Stream_Stream_concat_c_seek`) agrees with `rmpv_stream.stream_concat.seek` as its own theorem would state",
+      "`getenv` (the outside world, `contract_getenv`, `Equiv.Host.getenvWorld`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL; it changes no block of the model's memory, and the string may be in a block the model did not hold (the environment), which is then the world's: no allocation of the program, read-only, with no destructor and no parent",
+      "`mp_cancel_get_fd` (the outside world, `contract_mp_cancel_get_fd`, `Equiv.Host.cancelGetFd`) returns the descriptor the world's `mp_cancel_get_fd` returns for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
+      "`mp_cancel_wait` (the outside world, `contract_mp_cancel_wait`, `Equiv.Host.cancelWait`) with a timeout of 0.2 s, answers as the world's `mp_cancel_wait` does with 200 ms for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
+      "`poll` (the outside world, `contract_poll`, `Equiv.Host.poll`) on the two `struct pollfd` `{fd, POLLIN, 0}` and `{c, POLLIN, 0}` that `stream_file.c`'s `fill_buffer` hands it, with 2 entries where `c` is at least 0 and 1 otherwise, writes no byte of the model's memory but those 16 bytes, and sets `POLLIN` in the second one's `revents` exactly where the world's `poll_in` says `c` is readable",
+      "`read` (the outside world, `contract_read`, `Equiv.Host.read`) for a `len` from 0 to the length of the port's buffer, with the `len` bytes at the pointer writable, returns what the world's `read` returns (the C `ssize_t` as the `int` the C side keeps), at most `len`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed (the two read the same bytes from the same world; of the bytes at the pointer before the call it says nothing)",
+      "`open_f` (stream_file.c) (`contract_Stream_Stream_file_c_open_f`) agrees with `rmpv_stream.stream_file.open_f` as its own theorem would state",
+      "`close` (the outside world, `contract_close`, `Equiv.Host.close`) returns whenever the world's `close` returns, and writes no byte of the model's memory; its result, which the C side does not read, is not compared",
+      "`lseek` (the outside world, `contract_lseek_lseek_set`, `Equiv.Host.lseekSet`) with `SEEK_SET`, returns what the world's `lseek_set` returns, and writes no byte of the model's memory",
+      "`lseek` (the outside world, `contract_lseek_lseek_end`, `Equiv.Host.lseekEnd`) with offset 0 and `SEEK_END`, returns what the world's `lseek_end` returns, and writes no byte of the model's memory",
+      "`write` (the outside world, `contract_write`, `Equiv.Host.write`) for a `len` from 0 to the length of the port's buffer, returns what the world's `write` returns (the C `ssize_t` as the `int` the C side keeps) on the same bytes, and writes no byte of the model's memory",
+      "`avio_close` (the outside world, `contract_avio_close`, `Equiv.Host.avioClose`) returns what the world's `avio_close` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`avio_read_partial` (the outside world, `contract_avio_read_partial`, `Equiv.Host.avioReadPartial`) for a `size` from 0 to the length of the port's buffer, with the `size` bytes at the pointer writable, returns what the world's `avio_read_partial` returns for the context the pointer and the port's handle name (`names`), at most `size`; writes no byte of the model's memory but that many bytes at the pointer, and leaves there the first that many of the buffer the world gives back, which past them is the port's buffer as handed",
+      "`mp_get_lavf_demuxers` (the outside world, `contract_mp_get_lavf_demuxers`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
+      "`mp_get_lavf_protocols` (the outside world, `contract_mp_get_lavf_protocols`, `Equiv.Host.strList`) returns a new talloc array under NULL that holds the names the world's method of the same name returns, in its order, as C strings with no NUL byte inside, and then NULL, and changes no block of the model's memory it did not make",
+      "`open_f` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_open_f`) agrees with `rmpv_stream.stream_lavf.open_f` as its own theorem would state",
+      "`avio_seek` (the outside world, `contract_avio_seek`, `Equiv.Host.avioSeek`) with `SEEK_SET`, returns what the world's `avio_seek` returns for the context the pointer and the port's handle name (`names`), and writes no byte of the model's memory",
+      "`write_buffer` (stream_lavf.c) (`contract_Stream_Stream_lavf_c_write_buffer`) agrees with `rmpv_stream.stream_lavf.write_buffer` as its own theorem would state",
+      "`fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state",
+      "`open2` (stream_slice.c) (`contract_Stream_Stream_slice_c_open2`) agrees with `rmpv_stream.stream_slice.open2` as its own theorem would state",
+      "`s_close` (stream_slice.c) (`contract_Stream_Stream_slice_c_s_close`) agrees with `rmpv_stream.stream_slice.s_close` as its own theorem would state",
+      "`seek` (stream_slice.c) (`contract_Stream_Stream_slice_c_seek`) agrees with `rmpv_stream.stream_slice.seek` as its own theorem would state",
+      "`m_option_parse` (a function of the port that takes the world, `contract_m_option_parse`, `Equiv.Host.optionParseByteSize`) called with an option whose `type` is `&m_option_type_byte_size` and whose `flags`, `validate` and `help` are 0 or NULL, `struct bstr`s that hold the port's name and text, and a pointer to an `int64_t` that holds the port's `dst`, returns what the port's `parse_byte_size` returns, writes no byte of the model's memory but the 8 at `dst`, and leaves there the value the port returns; the C logger and the port's are not related",
+      "`mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_stream_opts`, `Equiv.Host.configStream`) for `stream_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `buffer_size` (64 bits at byte 0) and `load_unsafe_playlists` (a `bool` at byte 8)",
+      "`mp_get_config_group` (the outside world, `contract_mp_get_config_group_get_access_references`, `Equiv.Host.configAccessReferences`) for `demux_conf` and the global the pointer and the port's `MpvGlobal` name (`names`), keeps every block of the model's memory and returns a new talloc allocation under `ta_parent` that holds the world's `access_references` (a `bool` at byte 72)",
+      "`mp_log_new` (the outside world, `contract_mp_log_new`, `Equiv.Host.logNew`) returns whenever the world's `mp_log_new` returns, given the bytes of the name, and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`mp_msg_set_max_level` (the outside world, `contract_mp_msg_set_max_level`, `Equiv.Host.msgSetMaxLevel`) returns whenever the world's `mp_msg_set_max_level` returns, given the same level, and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
+    "linked": [
+      "Stream.Stream.Stream_avdevice_c.open_f",
+      "Stream.Stream.Stream_bstr_c.bs_fill_buffer",
+      "Stream.Stream.Stream_bstr_c.bs_get_size",
+      "Stream.Stream.Stream_bstr_c.bs_seek",
+      "Stream.Stream.Stream_cb_c.fill_buffer",
+      "Stream.Stream.Stream_cb_c.get_size",
+      "Stream.Stream.Stream_cb_c.seek",
+      "Stream.Stream.Stream_concat_c.get_size",
+      "Stream.Stream.Stream_file_c.get_size",
+      "Stream.Stream.Stream_lavf_c.get_size",
+      "Stream.Stream.Stream_concat_c.open2",
+      "Stream.Stream.Stream_edl_c.s_open",
+      "Misc.Misc.Bstr_c.bstr_eatstart",
+      "Stream.Stream.Stream_env_c.open2",
+      "Stream.Stream.Stream_file_c.fill_buffer",
+      "Stream.Stream.Stream_file_c.s_close",
+      "Stream.Stream.Stream_file_c.seek",
+      "Stream.Stream.Stream_file_c.write_buffer",
+      "Stream.Stream.Stream_lavf_c.close_f",
+      "Stream.Stream.Stream_lavf_c.fill_buffer",
+      "Stream.Stream.Stream_lavf_c.get_safe_protocols",
+      "Stream.Stream.Stream_lavf_c.get_unsafe_protocols",
+      "Stream.Stream.Stream_lavf_c.seek",
+      "Stream.Stream.Stream_memory_c.open2",
+      "Stream.Stream.Stream_mf_c.mf_stream_open",
+      "Stream.Stream.Stream_mpv_c.open_mpv",
+      "Stream.Stream.Stream_null_c.open_s",
+      "Misc.Misc.Bstr_c.bstr_split_tok",
+      "Misc.Common.Common_c.mp_round_next_power_of_2"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
+    "open_reason": "lean exited with exit status: 137 and no report: ",
+    "first_error": "",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": null,
+        "seconds": 13.2,
+        "result": "stopped: lean exited with exit status: 137 and no report: "
+      }
+    ],
     "cached": false
   },
   {
@@ -4283,11 +4444,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 691491,
-        "seconds": 42.0,
+        "seconds": 45.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "open2",
@@ -4301,6 +4462,7 @@
       "`args` (`ptr<const struct stream_open_args>`) points to a struct whose members hold the fields of `v_args`, as `Equiv.StreamGen.Rel_stream_open_args` relates them",
       "what the members of `stream` point to lies outside its bytes",
       "the bytes of `stream` and of `args` are apart, as Rust's borrow rules make them",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent",
       "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says"
     ],
     "assumptions": [
@@ -4310,7 +4472,7 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`getenv` (the outside world, `contract_getenv`, `Equiv.Host.getenv`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL; it changes no block of the model's memory, and the string may be in a block the model did not hold (the environment)",
+      "`getenv` (the outside world, `contract_getenv`, `Equiv.Host.getenvWorld`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL; it changes no block of the model's memory, and the string may be in a block the model did not hold (the environment), which is then the world's: no allocation of the program, read-only, with no destructor and no parent",
       "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related"
     ],
     "linked": [
@@ -4318,17 +4480,17 @@
     ],
     "proved": null,
     "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\ncase isFalse.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nv_args : rmpv_stream.stream_h.StreamOpenArgs\ninst✝¹ : Stream.Ext.getenv\ncontract_getenv : Host.getenv Stream.Ext.getenv.call inst.getenv\ninst✝ : Stream.Ext.mp_msg\n",
+    "first_error": "unsolved goals\ncase isFalse.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nv_args : rmpv_stream.stream_h.StreamOpenArgs\nh_parents : ParentsIn m\ninst✝¹ : Stream.Ext.getenv\ncontract_getenv : Host.getenvWorld Stream.Ext.getenv.call inst.getenv\n",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 481772,
-        "seconds": 31.5,
+        "heartbeats": 482997,
+        "seconds": 30.4,
         "result": "unsolved goals"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_is_url",
@@ -4916,7 +5078,7 @@
       "`out` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
       "the bytes of `out` and of `hex` are apart, as Rust's borrow rules make them",
       "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every live talloc allocation names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation and frees an allocation's children with it"
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4933,12 +5095,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 878927,
-        "seconds": 64.4,
+        "heartbeats": 878941,
+        "seconds": 57.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_endswith0",
