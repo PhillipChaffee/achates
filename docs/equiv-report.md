@@ -82,7 +82,7 @@ returns -1 after the last vector. The template checks both shapes (the C
 side's locals are the copies of its `bstr` arguments, written once; the
 index starts at 0 and steps by 1; the Rust loop starts at 0 on the
 function's own arguments and walks the list's slice), and its script is
-the `Count` rule of `src/equiv/calls.rs` over the list's length, with
+the `Count` rule of `src/equiv/calls/count.rs` over the list's length, with
 the callees' theorems as the steps. Three steps are new, in a module
 that only these theorems import, so no other theorem's script changes:
 
