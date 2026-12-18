@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 73 of 87 generated theorems proved, three of them at the
+State: `misc/` 77 of 87 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -29,23 +29,28 @@ theorem as a step at NULL ("Status after the callers round"),
 theorem as the step of each pass ("Status after the growth round"), and
 `mp_strip_ext` and `mp_split_proto`, which hand a callee a local of
 their own, `mp_split_proto` between two callees with a loop ("Status
-after the locals round").
+after the locals round"), and `bstr_decode_hex`, a loop that fills a
+talloc array it allocated before, and `mp_append_utf8_bstr`, libavutil's
+`PUT_UTF8` into a local array that a callee appends to a talloc `bstr`,
+with their copies in `stream/`, and `mp_path_exists` and
+`mp_path_isdir`, which hand a C string to the world's `stat` with a
+local `struct stat`, at the struct tier ("Status after the misc3 round").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
-`stream_read_complete`, an allocation beside the outside world; all
-four are open ("Status after the outputs round"), as is `stream/`'s copy
-of `bstr_decode_hex`, which the template states too ("Status after the
-statics round"). Each open one has its blocker in the report: in the
-tables "Open, and why" of "Status now", "Status after the third ring
-round", "Status after the indirect round", "Status
-after the second ring round", "Status after the open2 round", "Status
-after the locals round", "Status after the opens round", "Status after
-the statics round", "Status after the reads round", "Status after the
-outputs round", "Status after the growth round", "Status after the
-callers round", "Status after the results that are NULL or related
-round", "Status after the read and seek round", "Status after the
-splits round",
+`stream_read_complete`, an allocation beside the outside world
+("Status after the outputs round"); `bstr_decode_hex` and `stream/`'s
+copy of it are proved since the misc3 round, and the other three are
+open. Each open one has its blocker in the report: in the
+tables "Open, and why" of "Status now", "Status after the integ2
+round", "Status after the misc3 round", "Status after the third ring
+round", "Status after the args round", "Status after the indirect
+round", "Status after the second ring round", "Status after the open2
+round", "Status after the locals round", "Status after the opens round", "Status after the statics round",
+"Status after the reads round", "Status after the outputs round",
+"Status after the growth round", "Status after the callers round",
+"Status after the results that are NULL or related round", "Status
+after the read and seek round", "Status after the splits round",
 "Status after the appends round", "Status after the loops round",
 "Status after the C strings round", "Status after the views round",
 "Status after the tables round", "Status after the trees round",
@@ -55,12 +60,12 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 66 of 103 (report, "Status after the third ring round", the third ring
-round's search, after the merges of the locals, open2, second ring and
-indirect rounds; the indirect round added `stream_cb.c`'s `seek`,
-`get_size` and `s_close`, which call a libmpv client's callbacks
-through pointers the client set, report "Status after the indirect
-round"), among them
+`equiv/stream/`) 68 of 106 (report, "Status after the integ2 round",
+the one search after the merge of the args, misc3 and third ring
+rounds), among them the copies of `bstr_decode_hex` and `mp_append_utf8_bstr` ("Status
+after the misc3 round"), `stream_cb.c`'s `seek`, `get_size` and
+`s_close`, which call a libmpv client's callbacks through pointers the
+client set (report, "Status after the indirect round"),
 `stream_bstr_open2`, which opens a stream on a `bstr`: its frame
 `Opened` keeps the `priv` it allocates under the stream and the data's
 allocation it moves under `priv`, and its claim says the stream then
@@ -92,7 +97,7 @@ the stream's `log` holds a pointer (`Handle_stream_log`; report,
 struct tier, which reads after a call of the world and steps a ring's
 replacement (report, "Status after the second ring round");
 `stream_resize_buffer` is not (where it stops, the same section).
-18 of the 39 open ones are still false as stated: the backends'
+18 of the 38 open ones are still false as stated: the backends'
 `fill_buffer` take a buffer of defined bytes (the world's `read` and
 `avio_read_partial` no longer do), the port takes the ring out of
 the stream while a backend fills it, the wrapping backends' inner
@@ -199,6 +204,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   global key already). To see which theorems a change will search
   again, compute each key (`cache::key`, after `Sides::load` as the
   pilot tests do) and compare it with the committed `tiers.json`.
+- A merge of rounds takes one side's `tiers.json`, and so drops the
+  other rounds' entries. Merge the caches entry by entry before the
+  search: for each theorem, take the entry of the round whose key
+  differs from the others' (it changed the statement), else any. The
+  search takes an entry only where its key is the merged statement's,
+  so a wrong pick costs a try, not a result. The integ2 round took 85
+  of `misc/`'s 87 and 76 of `stream/`'s 106 from the cache that way.
 - A tactic declared with `macro` or `syntax` takes more alternatives with
   `macro_rules` in a later file (`leaf_any`, `bstr_arg` in
   `Equiv/CallSteps.lean`). Lean tries the newest first and goes on to the
@@ -748,6 +760,25 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `ev_call` keeps the fuel bound open where a callee of the first
     selection with a loop follows (`isCFun`). `normalize_url`,
     `mp_file_get_path` and `mp_file_url_to_filename` call it.
+  - A function's locals (report, "Status after the misc3 round"): `Equiv/Framed.lean`,
+    `Equiv/FrameSteps.lean` and `Equiv/FrameTactic.lean` give the
+    memory of a body as the caller's with the locals' blocks after it
+    (`framed m fr`), and one step for each load, store, pointer move,
+    pointer difference and `int` operation. Only the template of
+    `mp_append_utf8_bstr` (`src/equiv/sides/utf8.rs`, `Equiv/Utf8.lean`)
+    uses them so far. `bstrtoll` is proved with the steps of
+    `Equiv/LocalCStr.lean` for a C string in a local array (report,
+    "Status now"). `bstr_sanitize_utf8_latin1` needs a loop
+    template that grows a local talloc `bstr` through callees.
+    `mp_path_exists` and `mp_path_isdir` are proved at the struct tier, which a statement
+    with a C string handed to the world now starts at
+    (`src/equiv/sides/cstr_world.rs`), with the steps of
+    `Equiv/CStrWorld.lean` (`local_cstr`, `local_map`, `local_iff`,
+    `local_unchanged`). `mp_mkdirp` starts there too and stops at its
+    inlined call of `mp_path_exists`: the call of `stat` sits under a
+    `map` inside a `bind`, and the port's `mp_path_exists` takes
+    `cstr` of the content again; then its loop calls the world's
+    `mkdir`, which no loop template takes.
 - A pointer into the C string argument, and a loop that moves a cursor
   (report, "Status after the C strings round"):
   `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,
@@ -1223,7 +1254,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     callback takes `cbs`, the client's callbacks per registration, and
     the contracts `readFn`, `seekFn`, `sizeFn`, `closeFn`
     (`src/equiv/callbacks.rs`, `Equiv/Host.lean`; report, "Status
-    now"). `stream_cb.c`'s `seek`, `get_size` and `s_close` are proved.
+    after the indirect round"). `stream_cb.c`'s `seek`, `get_size` and
+    `s_close` are proved.
     A second client registry would go in `CLIENTS` and `POINTER`.
   - The third kind of contract: a C function outside both selections
     against a function of the port that takes the world (`WORLD_FNS`,
@@ -1233,9 +1265,51 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - A frozen world: a contract holds for every state of the world, as the
     C model keeps none. A function that calls the world twice with the
     same arguments (a `read` loop) needs a C model with a world state.
-- `stream/`'s rows with no theorem (report, "Status after the
-  indirect round": where
-  `stream_cb.c`'s `fill_buffer`, `open_cb`, `free_stream`,
+- The arguments of an open (report, "Status after the args round"). A struct the C side
+  takes through a `const` pointer and the port gives back is "given
+  back read-only" (`read_only` in `src/equiv/shape.rs`). The `void *`
+  `special_arg` has a predicate of its own, `Special_stream_open_args`
+  (`src/equiv/special.rs`; the list of streams of `stream_concat.c` is
+  an `Equiv.PtrArray`, `Equiv/PtrArray.lean`): a theorem whose C side
+  reads the member takes it and, where the port panics on a variant,
+  that the field is not that variant
+  (`docs/research/special-check/special_check.py`). `Opened` now also
+  follows a callee that allocates under the stream (`allocates_under`
+  in `src/equiv/opened.rs`). Values the port returns with its status
+  that C writes into its backend's record are claimed where the status
+  is `STREAM_OK` (`src/equiv/privout.rs`, `parse_slice_range`). Next,
+  in the order it pays:
+  - `stream_memory_open2` stops at its local `data`, which it hands to
+    `bstr_eatstart0` before the call of `bstr_decode_hex`; the `stream/`
+    copy of `bstr_decode_hex` is proved since the misc3 round, so past
+    the local the struct tier needs its theorem as a step.
+    `parse_slice_range` waits for the `stream/` copy of
+    `mp_split_proto`, which since the misc3 round stops at its call of
+    `bstr_split_tok` (report, "Status after the misc3 round").
+  - `stream_env_open2`: `Opened` must allow the world's new blocks
+    that are not talloc blocks (the string `getenv` returns), or the
+    contract `Host.getenv` must say which kind its block is; the
+    struct tier then needs steps for `bstrdup0`, `getenv`, `talloc_free`
+    and `bstrdup` in a row.
+  - `stream_concat.c`'s `open2` and `free_stream` need a relation of a
+    stream of any backend (each backend's `Backend_*` under the
+    pointers it names), so that a call through a stream's pointer has
+    a theorem; the dispatchers also need `stream_lavf.c`'s
+    `get_safe_protocols`, a `char **` list of C strings against
+    `Vec<Vec<u8>>` (the relation `mp_tags_set_bstr` needs too).
+  - The contracts of `av_aes_alloc`, `av_aes_init` and `av_aes_crypt`
+    are written and checked (`docs/research/contract-check/aes_check.rs`)
+    but not taken: the linker needs a contract with no port function
+    (`av_aes_alloc`) and one with a function of the `stream` crate
+    that takes no world (`aes.rs`). `stream_aes_ctr.c`'s `open2` then
+    needs a frame that allows the destructor it sets on its `priv`.
+  - `free_stream`: in the model, only an `aes_ctr` stream has a block
+    with a destructor (`docs/research/destructor-check/destructor_check.py`),
+    so its theorem can take that no block under the stream has one.
+- `stream/`'s rows with no theorem (report, "Status after the args round": where the
+  `open2` family, `parse_slice_range`, `free_stream`, `open_cb` and the
+  dispatchers stop after the args round; "Status after the indirect
+  round": where `stream_cb.c`'s `fill_buffer`, `open_cb`, `free_stream`,
   `parse_slice_range` and the `open2` rows stop; "Status after the open2
   round" and "Status after the opens round": the open2 family, the
   callees with neither a definition nor a contract, the rows with no
@@ -1252,8 +1326,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   not hold and the port has as values, so a contract would have no
   pointer to relate. Most such rows have other callees with neither
   after the one they name. `m_option_parse` has its contract now (the
-  third kind, above); `parse_slice_range` then stops at its result: C
-  writes the start and the end into its `priv`, the port returns them.
+  third kind, above), and `parse_slice_range` its statement (the args
+  round, above).
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.

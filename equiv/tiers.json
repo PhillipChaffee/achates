@@ -72,19 +72,18 @@
       "axioms": "'Equiv.Gen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_hex": {
-      "key": "e656c173c674c6ab9fd520836cda5b5024c86c23d85f92a4b4029de29af95a88",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits",
+      "key": "8748a28d28581601f17ad6644e04f55bb5c0728507ab958932b8ceca47ad750a",
+      "proved": 5,
       "tries": [
         {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 95102,
-          "seconds": 7.5,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  hex : Achates.Agg\n  s_hex : Aeneas.Std.Slice Aeneas.Std.U8\n  out : Achates.Ptr\n  h_out : BstrSlot m out\n  h_out_hex : OtherView out hex\n  h_hex_small : (↑s_hex).length < allocBound\n  left✝² : hex.bytes.size = 16\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 914543,
+          "seconds": 72.1,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.bstr_decode_hex' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_partial_utf8": {
       "key": "deaebfa2e5e7a326f2b62ed70e8cf993ee61bfe350fb5204884c390cc1133874",
@@ -589,7 +588,7 @@
           "tier": 2,
           "budget": 4000000,
           "heartbeats": 76899,
-          "seconds": 6.7,
+          "seconds": 6.5,
           "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown",
           "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  lang : Achates.Agg\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝¹ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»\n  left✝² : lang.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)\n"
         }
@@ -709,19 +708,18 @@
       ]
     },
     "mp_append_utf8_bstr": {
-      "key": "f4e16a95e23d707cda122a0a3f5a5c068943144beadc6519198d4558d7b70026",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "key": "614881c94ee21116cf6b6de7edaa06ade889c37feec48037792fd8aa97f5b851",
+      "proved": 5,
       "tries": [
         {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 416913,
-          "seconds": 23.7,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case zero\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  q_buf : Achates.Ptr\n  v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  codepoint : Achates.U32\n  h_buf_fits : TaFits m q_buf (↑v_buf).length\n  h_buf_short : (↑v_buf).length < 2 * 1048576\n  inst✝ : Misc.Ext.av_log2\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2011364,
+          "seconds": 113.7,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.mp_append_utf8_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_basename": {
       "key": "4b871aca9c7eb41ccfa240316cb468e2a0533a05a5c5548d836a12cd9ddd2acd",
@@ -921,17 +919,17 @@
       "axioms": "'Equiv.Gen.mp_log2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_mkdirp": {
-      "key": "dc033c022cba2a033815649b0de313f807fa0e26b165db73609be663058f5b2c",
+      "key": "6caa4d37c2489cb68daf30e68707518620ff689b74d2dc7394ada075b8d01b61",
       "proved": null,
-      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
-          "tier": 2,
+          "tier": 9,
           "budget": 4000000,
-          "heartbeats": 5572,
-          "seconds": 3.9,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case isTrue\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_dir : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝¹ : Misc.Ext.mkdir\n  contract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n"
+          "heartbeats": 17027,
+          "seconds": 4.0,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\nH : Type\ninst : rmpv_misc.host.Host H\nh : H\nm : Achates.Mem\ns_dir : Aeneas.Std.Slice Aeneas.Std.U8\ninst✝¹ : Misc.Ext.mkdir\ncontract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\ninst✝ : Misc.Ext.stat\ncontract_stat : Host.stat Misc.Ext.stat.call inst.stat\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n"
         }
       ]
     },
@@ -950,34 +948,33 @@
       "axioms": "'Equiv.Gen.mp_natural_sort_cmp' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_parse_escape": {
-      "key": "654950ee1cb159e34f0340189bc5b949c0d99e0dd1d3ab0083aa4be5460028e4",
+      "key": "53c2bb797dea3e7ac2ff14caff2422f9aaa4bc09266c52376d6c5420cd99afd7",
       "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 2075667,
-          "seconds": 87.4,
-          "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case inl\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  code : Achates.Ptr\n  s_code : Aeneas.Std.Slice Aeneas.Std.U8\n  h_code : BstrIn m code s_code\n  h_dst_short : (↑v_dst).length < 2 * 1048576\n  inst✝¹ : Misc.Ext.av_log2\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 5068391,
+          "seconds": 275.6,
+          "result": "unsolved goals",
+          "first_error": "unsolved goals\ncase rest\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nh_str_sz : str.bytes.size = 16\nh_str_len : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nh_str_b : ℕ\nh_str_o : ℤ\nh_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_str_b h_str_o)\nh_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n"
         }
       ]
     },
     "mp_path_exists": {
-      "key": "7665c61aab9be8d8391e1d085e61ae4056751ff044d79073e9d80b1f686d68bb",
-      "proved": null,
-      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "key": "58488b36978e4a4d85b1b3f98fe0e4c5534ef6227f6ffd95e832c25614a34cdc",
+      "proved": 9,
       "tries": [
         {
-          "tier": 2,
+          "tier": 9,
           "budget": 4000000,
-          "heartbeats": 2040,
-          "seconds": 2.5,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n"
+          "heartbeats": 26153,
+          "seconds": 4.9,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.mp_path_exists' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_path_is_absolute": {
       "key": "564fddd6ee626cdff4d1646a9d9c1f39cae8d521f3e2e289a97b3342c7c26c17",
@@ -994,19 +991,18 @@
       "axioms": "'Equiv.Gen.mp_path_is_absolute' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_path_isdir": {
-      "key": "b6b910fc7ac5b2275a0302fba106872ddd2a4fa4b324f49f7359e49d98ef30ec",
-      "proved": null,
-      "reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
+      "key": "2cd5bc5b0b89e58dd8100efa693855886f4ad279b770b2c87e75fa096284c73b",
+      "proved": 9,
       "tries": [
         {
-          "tier": 2,
+          "tier": 9,
           "budget": 4000000,
-          "heartbeats": 2837,
-          "seconds": 2.6,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  H : Type\n  inst : rmpv_misc.host.Host H\n  h : H\n  m : Achates.Mem\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝ : Misc.Ext.stat\n  contract_stat : Host.stat Misc.Ext.stat.call inst.stat\n  w✝² : ℕ\n  w✝¹ : ℤ\n  w✝ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝¹ : rmpv_misc.clib.strlen_loop s_path 0#usize = Aeneas.Std.Result.ok w✝.len\n"
+          "heartbeats": 35547,
+          "seconds": 4.7,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.mp_path_isdir' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_path_strip_trailing_separator": {
       "key": "15f91363fb451d6cd76352ad94c364727536f21786ef3a2111bca92d10996355",
