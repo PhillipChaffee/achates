@@ -454,6 +454,34 @@
       ],
       "axioms": "'Equiv.Gen.bstr_xappend' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "bstr_xappend_asprintf": {
+      "key": "c80a146619badea9df0ce6353151b4be2074fe240c9d437614537a2cb6f5942c",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 316,
+          "seconds": 2.3,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.bstr_xappend_asprintf' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_xappend_vasprintf": {
+      "key": "5f135aa7ba8f68ff6f5614318617c71e376fd3674179b1f9d43e1ff6063a2f7c",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 311,
+          "seconds": 2.2,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.bstr_xappend_vasprintf' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "bstrcasecmp": {
       "key": "6448d2b261af69f89d530c0bd6b30a6c8ed6aff1e68b78daed922f55bead17fb",
       "proved": 5,
@@ -1260,15 +1288,15 @@
       "axioms": "'Equiv.Gen.ucdToCharacterWidth' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "write_json_str": {
-      "key": "a2a64dd48806d8d1930e4515eece4d9b3ea9de83efa5e600525aa049c6718365",
+      "key": "00edc87eb09c1c19a9c3094585cad889b84d266c537d5877a4980e6671831814",
       "proved": null,
       "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 1547576,
-          "seconds": 75.7,
+          "heartbeats": 1549178,
+          "seconds": 73.9,
           "result": "script step failed: `simp` made no progress",
           "first_error": "`simp` made no progress\n"
         }

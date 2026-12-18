@@ -807,42 +807,90 @@
     "c": "bstr_xappend_asprintf",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_xappend_asprintf",
-    "status": "no template yet: parameter lists differ: C has 2, Rust has 3",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and talloc buffer and talloc parent and variadic arguments, printf count result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_s`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_s` first; its `len` is their number",
+      "`fmt` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_fmt` and then a NUL",
+      "the variadic arguments `args` are, each the port's argument of `s_args` at its place as `vsnprintf` reads it: an `int` or a `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none",
+      "the bytes of `s` and of `fmt` are apart, as Rust's borrow rules make them",
+      "the bytes of `s` and of `args` are apart, as Rust's borrow rules make them",
+      "the allocation at `q_s` holds at most 1 MiB or twice the length of `v_s` and one byte, whichever is more, and `v_s` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "`s_fmt` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the port's call returns, and the vector it gives back for `s` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "the port's `cprintf::vsnprintf` formats `s_fmt` with `s_args`, or fails where glibc fails (`Failed`): it refuses no conversion as one it does not model (`Unsupported`) and no argument as of another kind than its conversion reads (`BadArgument`)",
+      "`s` points to a local or an allocation, not to a variable at file scope or a string literal"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 316,
+        "seconds": 2.3,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "bstr_xappend_vasprintf",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_xappend_vasprintf",
-    "status": "no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and talloc buffer and talloc parent and va_list arguments, printf count result, talloc buffer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_s`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes of `v_s` first; its `len` is their number",
+      "`fmt` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_fmt` and then a NUL",
+      "`ap` (`ptr<struct __va_list_tag>`) points to a `va_list` that is open and that no callee has read, of a call whose arguments are still there; the arguments it has not read yet are `va_ap`, each the port's argument of `s_ap` at its place as `vsnprintf` reads it: an `int` or a `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none",
+      "the bytes of `s` and of `fmt` are apart, as Rust's borrow rules make them",
+      "the bytes of `s` and of `ap` are apart, as Rust's borrow rules make them",
+      "the allocation at `q_s` holds at most 1 MiB or twice the length of `v_s` and one byte, whichever is more, and `v_s` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
+      "`s_fmt` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the port's call returns, and the vector it gives back for `s` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
+      "the port's `cprintf::vsnprintf` formats `s_fmt` with `s_ap`, or fails where glibc fails (`Failed`): it refuses no conversion as one it does not model (`Unsupported`) and no argument as of another kind than its conversion reads (`BadArgument`)",
+      "`s` points to a local or an allocation, not to a variable at file scope or a string literal"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 311,
+        "seconds": 2.2,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -968,7 +1016,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find_in_list0",
@@ -1001,7 +1049,7 @@
         "result": "script step failed: Application type mismatch: The argument"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_in_list0",
@@ -1034,7 +1082,7 @@
         "result": "script step failed: Application type mismatch: The argument"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr0",
@@ -2422,7 +2470,8 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed"
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner"
     ],
     "linked": [],
     "proved": null,
@@ -2432,12 +2481,12 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1547576,
-        "seconds": 75.7,
+        "heartbeats": 1549178,
+        "seconds": 73.9,
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "add_indent",
@@ -2750,7 +2799,7 @@
         "result": "script step failed: Application type mismatch: The argument"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_guess_lang_from_filename",
@@ -3716,7 +3765,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_find0",

@@ -18,6 +18,8 @@ import Equiv.Assert
 import Equiv.BstrRef
 import Equiv.CStrViews
 import Equiv.CStrWorld
+import Equiv.FrameSteps
+import Equiv.Framed
 import Equiv.Host
 import Equiv.LocalSlot
 import Equiv.Locals
@@ -27,6 +29,7 @@ import Equiv.NullView
 import Equiv.OrNull
 import Equiv.Outs
 import Equiv.Parents
+import Equiv.Printf
 import Equiv.SlotView
 import Equiv.StrList
 import Equiv.Strings
@@ -213,8 +216,9 @@ theorem bstr_in_list0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Json_c.write_json_str` and `rmpv_misc.json.write_json_str`. Shape: C string and talloc buffer arguments, no result, talloc buffer given back.
 Assumed, each a hypothesis `contract_..`:
-* `vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed -/
-theorem write_json_str (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (b : Achates.Ptr) (q_b : Achates.Ptr) (v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_b : Equiv.TaBstr m b q_b v_b.val) (str : Achates.Ptr) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsCStr m str s_str) (h_b_str : Equiv.TaApartPtr b q_b str) (h_b_fits : Equiv.TaFits m q_b v_b.val.length) (h_b_short : Equiv.TaRoom v_b.val) (h_str_small : s_str.length < Equiv.allocBound) (h_b_room : ∃ y, (rmpv_misc.json.write_json_str v_b s_str) = .ok y ∧ Equiv.TaRoom y.val) (h_b_heap : Equiv.NotStatic Misc.Statics.init b) [Misc.Ext.vsnprintf] (contract_vsnprintf : Equiv.Contract.vsnprintf ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ rmpv_misc.cprintf.PrintfError.Failed Misc.Ext.vsnprintf.call rmpv_misc.cprintf.vsnprintf) :
+* `vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed
+* `vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner -/
+theorem write_json_str (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (b : Achates.Ptr) (q_b : Achates.Ptr) (v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_b : Equiv.TaBstr m b q_b v_b.val) (str : Achates.Ptr) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsCStr m str s_str) (h_b_str : Equiv.TaApartPtr b q_b str) (h_b_fits : Equiv.TaFits m q_b v_b.val.length) (h_b_short : Equiv.TaRoom v_b.val) (h_str_small : s_str.length < Equiv.allocBound) (h_b_room : ∃ y, (rmpv_misc.json.write_json_str v_b s_str) = .ok y ∧ Equiv.TaRoom y.val) (h_b_heap : Equiv.NotStatic Misc.Statics.init b) [Misc.Ext.vsnprintf] (contract_vsnprintf : Equiv.Contract.vsnprintf ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ rmpv_misc.cprintf.PrintfError.Failed Misc.Ext.vsnprintf.call rmpv_misc.cprintf.vsnprintf) (contract_vsnprintf_va : Equiv.Contract.vaKept Misc.Ext.vsnprintf.call) :
     Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ ∃ q', Equiv.TaBstr m' b q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_b q')
       (fun fuel => Misc.Misc.Json_c.write_json_str fuel b str) m
       (rmpv_misc.json.write_json_str v_b s_str) := by
