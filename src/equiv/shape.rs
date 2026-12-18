@@ -23,6 +23,8 @@ pub(crate) mod parents;
 mod products;
 #[path = "short.rs"]
 mod short;
+#[path = "strlist.rs"]
+mod strlist;
 #[path = "tabuf.rs"]
 mod tabuf;
 #[path = "truthout.rs"]
@@ -77,6 +79,9 @@ enum Arg<'a> {
     /// Rust takes the string and the position, and gives the position
     /// back (`cursor`).
     Cursor,
+    /// A NULL-terminated array of C strings the C side reads; Rust takes
+    /// the strings' bytes as a slice of vectors (`strlist`).
+    StrList,
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -146,6 +151,8 @@ pub(crate) enum Passed {
     TaBstr,
     /// A cursor into a C string (`Equiv.FieldIs` of its pointer).
     Cursor,
+    /// A NULL-terminated array of C strings (`Equiv.StrList`).
+    StrList,
 }
 
 /// How the result corresponds.
@@ -292,9 +299,6 @@ fn int_conv(c: &str, r: &str) -> Option<Conv> {
     }))
 }
 
-/// The C type of a NULL-terminated array of C strings.
-const STR_LIST: &str = "ptr<ptr<char:i8>>";
-
 fn is_char_ptr(ir: &str) -> bool {
     ir.starts_with("ptr<") && (ir.contains("char:i8") || ir.contains("char:u8"))
 }
@@ -306,6 +310,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
     if let Some(a) = byref::arg(c_lean, ir, rust)
         .or_else(|| bstrref::arg(c_lean, ir, rust))
         .or_else(|| tabuf::arg(c_lean, ir, rust))
+        .or_else(|| strlist::arg(c_lean, ir, rust))
     {
         return Ok(a);
     }
@@ -361,7 +366,7 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         ("Agg", "Slice Std.U8") if ir == "struct bstr" => Ok(Res::Bstr),
         ("Agg", "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Res::BstrOwned),
         ("Agg", "Option (alloc.vec.Vec Std.U8)") if ir == "struct bstr" => Ok(Res::OptBstr(None)),
-        ("Ptr", "alloc.vec.Vec (alloc.vec.Vec Std.U8)") if ir == STR_LIST => Ok(Res::StrList),
+        ("Ptr", "alloc.vec.Vec (alloc.vec.Vec Std.U8)") if ir == strlist::IR => Ok(Res::StrList),
         ("Ptr", "alloc.vec.Vec Std.U8") if is_char_ptr(ir) => Ok(Res::CStr),
         ("Ptr", "Option (alloc.vec.Vec Std.U8)" | "Option (Slice Std.U8)") if is_char_ptr(ir) => {
             Ok(Res::OptCStr)
@@ -835,6 +840,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::BstrOut => Passed::BstrOut,
         Arg::Cursor => Passed::Cursor,
         Arg::TaBstr => Passed::TaBstr,
+        Arg::StrList => Passed::StrList,
     };
     (p.name.to_owned(), how)
 }
@@ -863,8 +869,13 @@ fn result_relations(result: Res<'_>) -> Vec<String> {
 fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
     let (n, ir) = (p.name, p.ir);
     match p.arg {
+        // The C model's integers are Achates's; its `_Bool` is Lean's.
         Arg::Scalar(conv) => (
-            format!("({n} : Achates.{})", p.lean),
+            if p.lean == "Bool" {
+                format!("({n} : Bool)")
+            } else {
+                format!("({n} : Achates.{})", p.lean)
+            },
             apply(conv, n),
             "scalar",
             None,
@@ -929,6 +940,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
         Arg::Cursor => cursor::param_text(p),
         Arg::TaBstr => tabuf::param_text(p),
+        Arg::StrList => strlist::param_text(p),
     }
 }
 

@@ -83,7 +83,8 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 /// in the order their text enters its sources.
 const NAMED_MODULES: [(&str, (&str, &str)); 3] = [
     ("Equiv.MovedBy ", MOVED_MODULE),
-    ("Equiv.NewStrList ", STR_LIST_MODULE),
+    // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
+    ("StrList m ", STR_LIST_MODULE),
     ("Equiv.ParentsIn ", PARENTS_MODULE),
 ];
 
