@@ -35,6 +35,21 @@ why" below gives where each stops and what blocks it. None of them is a
 "cannot": each stops at a template or a step that achates does not have
 yet.
 
+**The merges.** Each conflict was in the docs or in the generated
+outputs, which this round's search wrote again. The tier caches
+(`tiers.json`) were merged entry by entry: an entry that one side
+changed took that side's, and an entry that both changed (4 of
+`misc/`, 72 of `stream/`) was searched again, as its key differs from
+both. The indirect round's section of this report came in under the
+open2 round's heading; it is "Status after the indirect round" now, and
+its mentions of "Status now" name it. The code merged without
+conflicts. The indirect round's additions to `Equiv/Host.lean` (the
+client's callbacks, `Foreign`, `run_ub`) reach this round's steps
+through `Equiv/Locals.lean`. Searched alone after that merge,
+`mp_path_exists`, `mp_path_isdir`, `bstr_decode_hex` and
+`mp_append_utf8_bstr` used the heartbeats they used before it, within
+10.
+
 **A loop that fills a talloc array it allocated before**
 (`src/equiv/sides/fill.rs`, `equiv/Equiv/Fill.lean`,
 `equiv/Equiv/FillTactic.lean`). `bstr_decode_hex` allocates
