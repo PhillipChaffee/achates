@@ -840,7 +840,10 @@ end Contract
 
 end Equiv
 
-/-! ## The C body in named pieces -/
+/-! ## The C body in named pieces
+
+Lean's `do` gives `vasprintfC` each of its branches' continuations
+twice; these are its pieces, each named once (`vasprintfC_eq`). -/
 
 namespace Equiv.Printf
 open Achates
@@ -855,12 +858,8 @@ def finishC (s size_1 : Ptr) : M I32 := do
   let t30 : I32 ← Mem.load I32 size_1
   return t30
 
-/-- The buffer grown, the text formatted into it, and `finishC`. -/
-def growC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
-    (talloc_ctx s fmt ap size_1 : Ptr) : M I32 := do
-  let t17 : I32 ← Mem.load I32 size_1
-  let t18 : I32 ← SInt.add t17 (1 : I32)
-  resize talloc_ctx s (SInt.toU 64 t18)
+/-- The second `vsnprintf`, into the grown buffer, and `finishC`. -/
+def grow2C (vsn : Ptr → U64 → Ptr → Ptr → M I32) (s fmt ap size_1 : Ptr) : M I32 := do
   let t19 : Ptr ← Mem.load Ptr s
   let t20 : Ptr ← Ptr.add s 1 8
   let t21 : U64 ← Mem.load U64 t20
@@ -868,21 +867,20 @@ def growC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr �
   let t23 : I32 ← Mem.load I32 size_1
   let t24 : I32 ← SInt.add t23 (1 : I32)
   let _ ← VaList.passing ap (vsn t22 (SInt.toU 64 t24) fmt ap)
-  let t26 : Ptr ← Ptr.add s 1 8
-  let t27 : U64 ← Mem.load U64 t26
-  let t28 : I32 ← Mem.load I32 size_1
-  let t29 : U64 := (t27 + (SInt.toU 64 t28))
-  Mem.store t26 t29
-  let t30 : I32 ← Mem.load I32 size_1
-  return t30
+  finishC s size_1
 
-/-- From the first `vsnprintf` on, into `dest` with `avail` bytes. -/
-def tailC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
-    (talloc_ctx s fmt ap size_1 copy_2 : Ptr) (c : Nat) (avail_3 : U64) (dest_4 : Ptr) : M I32 := do
-  let t11 : I32 ← VaList.passing copy_2 (vsn dest_4 avail_3 fmt copy_2)
-  Mem.store size_1 t11
-  VaList.end copy_2 c
-  let t12 : I32 ← Mem.load I32 size_1
+/-- The buffer grown, then `grow2C`. -/
+def growC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx s fmt ap size_1 : Ptr) : M I32 := do
+  let t17 : I32 ← Mem.load I32 size_1
+  let t18 : I32 ← SInt.add t17 (1 : I32)
+  resize talloc_ctx s (SInt.toU 64 t18)
+  grow2C vsn s fmt ap size_1
+
+/-- What follows the first `vsnprintf`'s count `t12`: an error returned,
+or the text in the buffer, grown first where it does not fit. -/
+def branchC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx s fmt ap size_1 : Ptr) (avail_3 : U64) (t12 : I32) : M I32 :=
   if decide (t12 < (0 : I32)) = true then Mem.load I32 size_1
   else if (!decide (avail_3 < SInt.toU 64 (1 : I32))) = true then do
       let t14 : I32 ← Mem.load I32 size_1
@@ -891,29 +889,46 @@ def tailC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr �
       else finishC s size_1
     else if True then growC resize vsn talloc_ctx s fmt ap size_1 else finishC s size_1
 
-/-- `vasprintfC` with its shared tail named once. -/
+/-- The first `vsnprintf`'s count `t11` kept, the copy ended, `branchC`. -/
+def after1C (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx s fmt ap size_1 copy_2 : Ptr) (c : Nat) (avail_3 : U64) (t11 : I32) : M I32 := do
+  Mem.store size_1 t11
+  VaList.end copy_2 c
+  let t12 : I32 ← Mem.load I32 size_1
+  branchC resize vsn talloc_ctx s fmt ap size_1 avail_3 t12
+
+/-- From the first `vsnprintf` on, into `dest` with `avail` bytes. -/
+def tailC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx s fmt ap size_1 copy_2 : Ptr) (c : Nat) (avail_3 : U64) (dest_4 : Ptr) : M I32 := do
+  let t11 : I32 ← VaList.passing copy_2 (vsn dest_4 avail_3 fmt copy_2)
+  after1C resize vsn talloc_ctx s fmt ap size_1 copy_2 c avail_3 t11
+
+/-- The body between the frame's push and its pop. -/
+def bodyC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx s fmt ap size_1 copy_2 : Ptr) (c : Nat) : M I32 := do
+  Mem.undefine size_1 4
+  Mem.undefine copy_2 24
+  VaList.copy copy_2 ap c
+  let t1 : Ptr ← Mem.load Ptr s
+  let t2 : U64 ← Talloc.ta_get_size t1
+  let t3 : Ptr ← Ptr.add s 1 8
+  let t4 : U64 ← Mem.load U64 t3
+  let t5 : Ptr ← Mem.load Ptr s
+  if (t5 != Ptr.null) = true then do
+    let t6 : Ptr ← Mem.load Ptr s
+    let t7 : Ptr ← Ptr.add s 1 8
+    let t8 : U64 ← Mem.load U64 t7
+    let t9 : Ptr ← Ptr.add t6 1 (UInt.toInt t8)
+    tailC resize vsn talloc_ctx s fmt ap size_1 copy_2 c (t2 - t4) t9
+  else tailC resize vsn talloc_ctx s fmt ap size_1 copy_2 c (t2 - t4) Ptr.null
+
+/-- `vasprintfC` with its pieces named once. -/
 def vasprintfC' (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
     (talloc_ctx : Ptr) (s : Ptr) (fmt : Ptr) (ap : Ptr) : M I32 := do
   let «va call» ← VaList.call
   let size_1 ← Mem.alloca 4 4
   let copy_2 ← Mem.alloca 24 8
-  let result : I32 ← (do
-    Mem.undefine size_1 4
-    Mem.undefine copy_2 24
-    VaList.copy copy_2 ap «va call»
-    let t1 : Ptr ← Mem.load Ptr s
-    let t2 : U64 ← Talloc.ta_get_size t1
-    let t3 : Ptr ← Ptr.add s 1 8
-    let t4 : U64 ← Mem.load U64 t3
-    let t5 : Ptr ← Mem.load Ptr s
-    if (t5 != Ptr.null) = true then do
-      let t6 : Ptr ← Mem.load Ptr s
-      let t7 : Ptr ← Ptr.add s 1 8
-      let t8 : U64 ← Mem.load U64 t7
-      let t9 : Ptr ← Ptr.add t6 1 (UInt.toInt t8)
-      tailC resize vsn talloc_ctx s fmt ap size_1 copy_2 «va call» (t2 - t4) t9
-    else tailC resize vsn talloc_ctx s fmt ap size_1 copy_2 «va call» (t2 - t4) Ptr.null
-    : M I32)
+  let result : I32 ← bodyC resize vsn talloc_ctx s fmt ap size_1 copy_2 «va call»
   Mem.popFrame [size_1, copy_2]
   VaList.checkEnded «va call»
   pure result
@@ -1144,5 +1159,251 @@ theorem tallocParent_taGrown {B mc : Mem} {ctx s q : Ptr} {v : List Aeneas.Std.U
       obtain ⟨blk', hb', l, -, -, k, -⟩ := hg.2.1 b hi hq
       rw [e] at l k
       exact .inr ⟨b, blk', rfl, hb', l.trans hl, k.trans hk⟩
+
+end Equiv.Printf
+
+namespace Equiv.Printf
+open Achates
+
+/-! ## A callee that writes only into the buffer or into new blocks -/
+
+theorem taGrown_unchangedIn' {B mc mc' : Mem} {p q : Ptr} {rs : List (Ptr × Nat)}
+    (hg : TaGrown B mc p q) (hu : UnchangedIn mc mc' rs)
+    (hrs : ∀ r ∈ rs, ∀ b o, r.1 = .obj b o → parentOf q = some b ∨ B.blocks.size ≤ b) :
+    TaGrown B mc' p q := by
+  obtain ⟨hsz, hold, hnew⟩ := hg
+  refine ⟨Nat.le_trans hsz hu.1, fun i hi hq => ?_, fun i hi hc hl => ?_⟩
+  · obtain ⟨blk', hb', rest⟩ := hold i hi hq
+    refine ⟨blk', unchangedIn_get hu hb' fun r hr j => ?_, rest⟩
+    rcases r with ⟨r, k⟩
+    cases r with
+    | obj b o =>
+      simp only [ApartAt]
+      left
+      rintro rfl
+      rcases hrs _ hr i o rfl with h | h
+      · exact hq h
+      · omega
+    | _ => simp [ApartAt]
+  · by_cases h1 : i < mc.blocks.size
+    · obtain ⟨blk', hb', hw, -, -⟩ := hu.2.1 i h1
+      have e : mc'.blocks[i] = blk' :=
+        Option.some.inj (by rw [← Array.getElem?_eq_getElem hi]; exact hb')
+      rw [e] at hl ⊢
+      have hl' : mc.blocks[i].live = true := by rw [← hw]; exact hl
+      have := hnew i h1 hc hl'
+      rw [← hw] at this
+      exact this
+    · rw [hu.2.2 i hi (by omega)] at hl
+      cases hl
+
+/-- A block with no parent, neither the buffer's nor the `struct bstr`'s,
+is the same after the buffer grew. -/
+theorem taGrown_get_same {B mc : Mem} {p q : Ptr} (hg : TaGrown B mc p q) {i : Nat} {blk : Block}
+    (hb : B.blocks[i]? = some blk) (hq : parentOf q ≠ some i) (hp : ∀ o, p ≠ .obj i o)
+    (hpar : blk.parent = none) : mc.blocks[i]? = some blk := by
+  have hi : i < B.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
+  have e : B.blocks[i] = blk := Option.some.inj (by rw [← Array.getElem?_eq_getElem hi]; exact hb)
+  obtain ⟨blk', hb', l, r, a, k, d, -, x, par⟩ := hg.2.1 i hi hq
+  rw [e] at l r a k d x par
+  rw [hb']
+  congr 1
+  have hdata : blk'.data = blk.data := by
+    apply Array.ext_getElem?
+    intro j
+    apply x j
+    cases p with
+    | obj pb po =>
+      simp only [ApartAt]
+      left
+      intro h
+      exact hp po (by rw [h])
+    | _ => simp [ApartAt]
+  have hparent : blk'.parent = blk.parent := by
+    rcases par with h | ⟨hs, h⟩ | ⟨j, h, -⟩
+    · exact h
+    · rw [hpar] at h; rw [← h] at hs; cases hs
+    · rw [hpar] at h; cases h
+  cases blk'
+  cases blk
+  simp only at l r a k d hdata hparent
+  subst l r a k d hdata hparent
+  rfl
+
+theorem taBstr_unchangedIn {mc mc' : Mem} {p q : Ptr} {v : List Aeneas.Std.U8}
+    {rs : List (Ptr × Nat)} (h : TaBstr mc p q v) (hu : UnchangedIn mc mc' rs)
+    (hrs : ∀ r ∈ rs, ∀ b o, r.1 = .obj b o → q = .obj b 0 ∧ (v.length : Int) ≤ o) :
+    TaBstr mc' p q v := by
+  obtain ⟨⟨sb, so, rfl, ha⟩, h0, h8, hbuf, hob⟩ := h
+  have hap : ∀ r ∈ rs, ApartAt (.obj sb so) 16 r.1 r.2 := by
+    intro r hr
+    rcases r with ⟨r, k⟩
+    cases r with
+    | obj b o =>
+      obtain ⟨h2, -⟩ := hrs _ hr b o rfl
+      simp only [ApartAt]
+      left
+      exact hob _ _ _ _ rfl h2
+    | _ => simp [ApartAt]
+  refine ⟨⟨sb, so, rfl, accessOk_past hu ha⟩, fieldIs_past hu hap (le_refl _) (by decide) h0,
+    fieldIs_past hu hap (by decide) (by decide) h8, ?_, hob⟩
+  rcases hbuf with hn | ⟨⟨b, blk, rfl, hb, hl, hk, hro⟩, hr⟩
+  · exact .inl hn
+  · obtain ⟨blk', hb', he, -, -⟩ := unchangedIn_some hu hb
+    obtain ⟨l', r', -, k'⟩ := block_with_data he
+    refine .inr ⟨⟨b, blk', rfl, hb', l'.trans hl, k'.trans hk, r'.trans hro⟩,
+      region_past hu (fun r hr' => ?_) hr⟩
+    rcases r with ⟨r, k⟩
+    cases r with
+    | obj b2 o =>
+      obtain ⟨h2, h3⟩ := hrs _ hr' b2 o rfl
+      cases h2
+      simp only [ApartAt]
+      right; left
+      omega
+    | _ => simp [ApartAt]
+
+theorem taFits_unchangedIn {mc mc' : Mem} {q : Ptr} {n : Nat} {rs : List (Ptr × Nat)}
+    (h : TaFits mc q n) (hq : InMem mc q) (hu : UnchangedIn mc mc' rs) : TaFits mc' q n := by
+  intro b blk he hb
+  have hlt := hq b 0 he
+  obtain ⟨blk', hb', -, hs, -⟩ := hu.2.1 b hlt
+  rw [hb'] at hb
+  cases hb
+  rw [hs]
+  exact h b _ he (Array.getElem?_eq_getElem hlt)
+
+theorem taGrown_blocks {B mc mc' : Mem} {p q : Ptr} (h : mc'.blocks = mc.blocks)
+    (hg : TaGrown B mc p q) : TaGrown B mc' p q := by
+  unfold TaGrown at *
+  rw [h]
+  exact hg
+
+/-! ## The frame of `bstr_xappend_vasprintf` -/
+
+/-- The memory `mc` of `bstr_xappend_vasprintf`'s body: the caller's
+`m` with the two locals pushed, then changed, and the buffer of the
+`struct bstr` at `s` grown since. -/
+def FrameOk (m mc : Mem) (s q : Ptr) : Prop :=
+  ∃ fr : List Block, fr.length = 2 ∧ (∀ (j : Nat) (blk : Block), fr[j]? = some blk → blk.parent = none) ∧
+    TaGrown (framed m fr) mc s q
+
+theorem frameOk_start (m : Mem) {s q : Ptr} {v : List Aeneas.Std.U8} (hq : TaBuf m q v) :
+    FrameOk m (framed m [localBlk 4 4, localBlk 24 8]) s q := by
+  refine ⟨_, rfl, fun j blk hj => ?_, taGrown_refl (v := v) ?_⟩
+  · match j, hj with
+    | 0, hj => cases hj; rfl
+    | 1, hj => cases hj; rfl
+  · exact taBuf_same sameOld_framed hq
+
+theorem frameOk_blocks {m mc mc' : Mem} {s q : Ptr} (h : mc'.blocks = mc.blocks)
+    (hf : FrameOk m mc s q) : FrameOk m mc' s q := by
+  obtain ⟨fr, hl, hp, hg⟩ := hf
+  exact ⟨fr, hl, hp, taGrown_blocks h hg⟩
+
+theorem frameOk_modify {m mc : Mem} {s q : Ptr} (h : FrameOk m mc s q) (hs : InMem m s)
+    (hq : InMem m q) {j : Nat} (hj : j < 2) (f : Block → Block)
+    (hf : ∀ blk, (f blk).parent = blk.parent) :
+    FrameOk m { mc with blocks := mc.blocks.modify (m.blocks.size + j) f } s q := by
+  obtain ⟨fr, hl, hp, hg⟩ := h
+  obtain ⟨blk, hblk⟩ : ∃ blk, fr[j]? = some blk := ⟨fr[j], List.getElem?_eq_getElem (by omega)⟩
+  refine ⟨fr.modify j f, by simp [hl], fun i b hb => ?_,
+    taGrown_frame_modify hg hs hq hblk (hp j blk hblk) f⟩
+  rw [List.getElem?_modify] at hb
+  split at hb
+  · rename_i hij
+    subst hij
+    rw [hblk] at hb
+    cases hb
+    rw [hf]
+    exact hp _ blk hblk
+  · exact hp i b (by simpa using hb)
+
+theorem frameOk_unchangedIn {m mc mc' : Mem} {s q : Ptr} {rs : List (Ptr × Nat)}
+    (h : FrameOk m mc s q) (hu : UnchangedIn mc mc' rs)
+    (hrs : ∀ r ∈ rs, ∀ b o, r.1 = .obj b o → parentOf q = some b ∨ m.blocks.size + 2 ≤ b) :
+    FrameOk m mc' s q := by
+  obtain ⟨fr, hl, hp, hg⟩ := h
+  refine ⟨fr, hl, hp, taGrown_unchangedIn' hg hu fun r hr b o he => ?_⟩
+  rcases hrs r hr b o he with h | h
+  · exact .inl h
+  · right
+    rw [framed_size, hl]
+    exact h
+
+theorem frameOk_grown {m mc mc' : Mem} {s q : Ptr} (h : FrameOk m mc s q)
+    (hg : TaGrown mc mc' s q) : FrameOk m mc' s q := by
+  obtain ⟨fr, hl, hp, h1⟩ := h
+  exact ⟨fr, hl, hp, taGrown_trans h1 hg (taFresh_self _ q)⟩
+
+theorem frameOk_end {m mc m3 : Mem} {s q q' : Ptr} {w : List Aeneas.Std.U8}
+    (h : FrameOk m mc s q) (hs : InMem m s) (hq : InMem m q)
+    (hb : TaBstr mc s q' w) (hf : TaFits mc q' w.length)
+    (hfr : q' = q ∨ ∀ b o, q' = .obj b o → m.blocks.size + 2 ≤ b)
+    (h3 : (Mem.popFrame [.obj m.blocks.size 0, .obj (m.blocks.size + 1) 0]).run mc = .ok ((), m3)) :
+    TaGrown m m3 s q ∧ ∃ q'', TaBstr m3 s q'' w ∧ TaFits m3 q'' w.length ∧ TaFresh m q q'' := by
+  obtain ⟨fr, hl, hp, hg⟩ := h
+  have h3' : (Mem.popFrame (frameOf m.blocks.size fr.length)).run mc = .ok ((), m3) := by
+    rw [hl]
+    exact h3
+  refine frame_end (unchanged_refl _) hs hq hg hb hf ?_ h3'
+  rcases hfr with rfl | h
+  · exact taFresh_self _ _
+  · exact .inr fun b o he => by rw [framed_size, hl]; exact h b o he
+
+/-! ## The caller's objects through the body -/
+
+theorem keeps_of_frameOk {m M : Mem} {s q : Ptr} (h : FrameOk m M s q) {b : Nat}
+    (hs : ∀ o, s ≠ .obj b o) (hq : parentOf q ≠ some b) : LiveData m M b := by
+  intro blk hb
+  have hb' : b < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
+  obtain ⟨fr, -, -, hg⟩ := h
+  exact liveData_of_taGrown hg (by rw [framed_size]; omega) hq hs blk (by rw [framed_old hb']; exact hb)
+
+theorem liveData_of_apart {m M : Mem} {s q : Ptr} (h : FrameOk m M s q) {r : Ptr}
+    (ha : TaApartPtr s q r) : ∀ b o, r = .obj b o → LiveData m M b := by
+  rintro b o rfl
+  apply keeps_of_frameOk h
+  · intro o' he
+    exact ha.1 _ _ _ _ he rfl rfl
+  · intro he
+    cases q with
+    | obj qb qo =>
+      simp only [parentOf, Option.some.injEq] at he
+      subst he
+      exact ha.2 _ _ _ _ rfl rfl rfl
+    | _ => simp [parentOf] at he
+
+theorem isCStr_frameOk {m M : Mem} {s q fmt : Ptr} {sf : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : FrameOk m M s q) (ha : TaApartPtr s q fmt) (hf : IsCStr m fmt sf) : IsCStr M fmt sf :=
+  region_ld hf (liveData_of_apart h ha)
+
+theorem argsAre_frameOk {A : Type} {k : Contract.ArgCtors A} {m M : Mem} {s q : Ptr}
+    {args : List VArg} {cs : List A} (h : FrameOk m M s q) (ha : ArgsApart s q args)
+    (hA : Contract.ArgsAre k m args cs) : Contract.ArgsAre k M args cs :=
+  argsAre_ld hA fun x hx t p he => liveData_of_apart h (ha x hx t p he)
+
+theorem vaHolds_frameOk {m M : Mem} {s q ap : Ptr} {args : List VArg} (h : FrameOk m M s q)
+    (ha : TaApartPtr s q ap) (hv : Contract.VaHolds m ap args)
+    (hl : ∀ n, VaList.peek m ap = some n → M.vaLists[n]? = m.vaLists[n]?)
+    (hA : ∀ i, i < m.vaArgs.size → M.vaArgs[i]? = m.vaArgs[i]?) : Contract.VaHolds M ap args := by
+  obtain ⟨n, l, a, hp, hl', he, hs, ha', hlive, hd⟩ := hv
+  refine ⟨n, l, a, peek_ld hp (liveData_of_apart h ha), by rw [hl n hp]; exact hl', he, hs, ?_, hlive, hd⟩
+  rw [hA _ (Array.getElem?_eq_some_iff.mp ha').1]
+  exact ha'
+
+/-- The copy `va_copy` makes holds what the list it copies holds. -/
+theorem vaHolds_copy {m M : Mem} {ap cp : Ptr} {args : List VArg} {n : Nat} {l : VaState} {c : Nat}
+    (hv : Contract.VaHolds m ap args) (hp : VaList.peek m ap = some n) (hl : m.vaLists[n]? = some l)
+    (hpc : VaList.peek M cp = some m.vaLists.size)
+    (hL : M.vaLists = m.vaLists.push { args := l.args, pos := l.pos, owner := c })
+    (hA : M.vaArgs = m.vaArgs) : Contract.VaHolds M cp args := by
+  obtain ⟨n', l', a, hp', hl', he, hs, ha', hlive, hd⟩ := hv
+  rw [hp] at hp'
+  cases hp'
+  rw [hl] at hl'
+  cases hl'
+  refine ⟨_, { args := l.args, pos := l.pos, owner := c }, a, hpc, by rw [hL]; simp, rfl, rfl,
+    by rw [hA]; exact ha', hlive, hd⟩
 
 end Equiv.Printf
