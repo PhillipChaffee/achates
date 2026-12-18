@@ -1,6 +1,5 @@
-//! The product types of the Rust side's signatures, as Aeneas prints
-//! them (`A × B × C`, right-nested): the parts of a result the port
-//! returns together, and of a pair a template reads.
+//! Lean product types as the port's results spell them: `A × B × C`,
+//! split into its parts.
 
 /// `A × B` as `A` and `B`: split at the first `×` outside parentheses.
 pub(super) fn pair_type(t: &str) -> Option<(&str, &str)> {
@@ -19,7 +18,7 @@ pub(super) fn pair_type(t: &str) -> Option<(&str, &str)> {
 }
 
 /// `(t)` as `t`.
-pub(super) fn unparen(t: &str) -> &str {
+pub(crate) fn unparen(t: &str) -> &str {
     t.strip_prefix('(')
         .and_then(|s| s.strip_suffix(')'))
         .unwrap_or(t)
@@ -27,7 +26,7 @@ pub(super) fn unparen(t: &str) -> &str {
 
 /// The parts of `t` as a right-nested product: `A × B × C` gives `A`,
 /// `B` and `C`; a part in parentheses stays whole.
-pub(super) fn components(t: &str) -> Vec<&str> {
+pub(crate) fn components(t: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut rest = t;
     while let Some((a, b)) = pair_type(rest) {

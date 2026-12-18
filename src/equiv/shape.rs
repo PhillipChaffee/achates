@@ -8,7 +8,6 @@ use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
 use crate::equiv::world::{Takes, calls_with, head_binders, host_params};
-use products::{components, pair_type, unparen};
 
 #[path = "bstrref.rs"]
 mod bstrref;
@@ -28,6 +27,9 @@ mod tabuf;
 pub(crate) mod truthout;
 #[path = "voidarg.rs"]
 mod voidarg;
+
+use products::pair_type;
+pub(crate) use products::{components, unparen};
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
