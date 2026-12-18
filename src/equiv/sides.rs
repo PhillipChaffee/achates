@@ -369,46 +369,6 @@ impl Sides {
         Ok(())
     }
 
-    /// The text of the module of the string literals the selection's
-    /// calls of `__assert_fail` pass, if they pass any.
-    fn strings_text(&self) -> Option<String> {
-        let blocks = super::asserts::strings(&self.c_defs, &self.project.c_root);
-        (!blocks.is_empty()).then(|| super::asserts::module_text(&self.project.c_root, &blocks))
-    }
-
-    /// Writes the module of the string literals, or removes one a run
-    /// before wrote when there are none now.
-    pub(super) fn write_strings(&self) -> Result<()> {
-        let file = self.project.strings_file();
-        match self.strings_text() {
-            Some(text) => {
-                if let Some(dir) = file.parent() {
-                    std::fs::create_dir_all(dir)?;
-                }
-                std::fs::write(&file, text)?;
-            }
-            None if file.exists() => std::fs::remove_file(&file)?,
-            None => {}
-        }
-        Ok(())
-    }
-
-    /// The step for `__assert_fail` and the module of the literals it
-    /// reads, imported, and their text, in the theorem's sources, when a
-    /// definition the proof unfolds calls `__assert_fail`.
-    fn add_asserts(&self, unfold: &[String], imports: &mut BTreeSet<String>, sources: &mut String) {
-        let asserts = unfold
-            .iter()
-            .filter_map(|n| self.c_defs.get(n))
-            .any(|d| super::asserts::calls(&d.body));
-        let Some(text) = asserts.then(|| self.strings_text()).flatten() else {
-            return;
-        };
-        self.add_module(super::asserts::MODULE, imports, sources);
-        imports.insert(self.project.strings_module());
-        *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
-    }
-
     /// Why `rust` is not a Rust function to pair with, if it is not.
     fn unmatched(&self, rust: &str, c_name: &str) -> Option<String> {
         if self.r_defs.get(rust).is_some_and(|d| !d.axiom) {
@@ -915,11 +875,8 @@ impl Sides {
             .filter_map(|n| self.c_defs.get(n))
             .any(|d| world::hands_local(&d.body));
         let modules = [Some(HOST_MODULE), locals.then_some(LOCALS_MODULE)];
-        for (module, file) in modules.into_iter().flatten() {
-            let path = self.project.lake_dir.join(file);
-            let text = crate::fsx::read_to_string(&path).unwrap_or_default();
-            imports.insert(module.to_owned());
-            *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        for module in modules.into_iter().flatten() {
+            self.add_module(module, imports, sources);
         }
     }
 
