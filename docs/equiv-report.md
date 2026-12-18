@@ -30,7 +30,7 @@ brief. Four of them close: `bstr_decode_hex`, `mp_append_utf8_bstr`,
 two in `stream/`. The round adds two loop templates, the steps of a
 function's own locals, the struct tier's steps for a C string handed to
 the outside world, and one hypothesis, `ParentsIn`, with a program that
-checks it. It adds no contract. Before its one search it merges main
+checks it. It adds no contract. Before its search it merges main
 after the integ round (38c595a) and the indirect round
 (`equiv-indirect`, 2966406). `misc/` is at 77 of 87 (73 before), and
 `stream/` at 68 of 103. The port is unchanged. The other targets stay
@@ -216,7 +216,7 @@ steps:
 | `mp_mkdirp` | The struct tier, which it now starts at as `mp_path_exists` does: unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 4.0 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, the port's `mp_path_exists` takes `cstr` of the content again, which needs `cstr` of a slice with no NUL byte. Then its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn: the struct tier has no loop rule, and no loop template writes, allocates or calls the world |
 
 **Checked**
-by the round's one search of each selection after the merges
+by the round's search of each selection after the merges
 (`achates equiv --prove`, `--jobs 1`): `misc/` took 80 outcomes from
 the cache and searched 7 theorems again, the 4 that close and
 `mp_parse_escape`, `canonicalize` and `mp_mkdirp`; `stream/` took 30
