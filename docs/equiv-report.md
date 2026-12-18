@@ -74,6 +74,19 @@ selection does not define that C calls through a pointer
 (`Stream.Ext.«char**(*)(void)»`); the static `stream_list` there points
 only at `get_safe_protocols` and `get_unsafe_protocols`.
 
+The other functions that stopped at `get_safe_protocols` now stop at a
+shape the generator has no template for. Each is a fact about the
+generator, and each could be built:
+
+| Function | Where it stops now |
+| --- | --- |
+| `stream_create_instance` | "parameter lists differ: C has 3, Rust has 2": C writes the new stream through `struct stream **ret`, the port returns it |
+| `stream_create_with_args` | "parameter lists differ: C has 2, Rust has 1": the same, through `struct stream **ret` |
+| `stream_concat_open` | "parameter lists differ: C has 4, Rust has 3": the same |
+| `stream_create` | the argument `ptr<struct mp_cancel>` against `cancel.Cancel` has no relation |
+| `open_output_stream`, `stream_read_file`, `stream_read_file2`, `stream_memory_open` | the argument `ptr<struct mpv_global>` against `global.MpvGlobal` has no relation |
+| `load_cookies_from`, `stream_print_proto_list` | "logger: the C side takes a `struct mp_log`, which the port drops" |
+
 **`getenv`'s string is the world's** (`equiv/Equiv/Env.lean`,
 `equiv/Equiv/Open2.lean`). The args round's statement of
 `stream_env_open2` could not be proved: the old contract let `getenv`'s
@@ -97,6 +110,82 @@ and a new one, a `getenv` that returns a fresh copy (`-DPLANT_COPY`:
 9 strings outside the environment, 9 allocations). The old contract
 `Equiv.Host.getenv` in `Host.lean` is now unused. It stays, because an
 edit of `Host.lean` changes the cache key of 46 `stream/` theorems.
+
+**Where `stream_env_open2` stops.** Its statement now says what is
+true, and the struct tier tries it. The args round's try stopped at the
+first step of the inlined `bstr_eatstart0`: `Mem.undefine` of
+`bstr0`'s compound literal, a local of the callee. Four steps written
+this round take the try further
+(`docs/research/open2-locals/Steps.lean`): a local a callee declares
+without a value, in a memory the tier writes as a structure;
+`strlen` of a C string a hypothesis gives, in a memory that kept its
+blocks, with the facts `static_strings` gives for the literals; block
+numbers of a callee's locals as numbers, so that `omega` proves two of
+them equal or apart; and the size of a struct copy from the access the
+C side made there. With the first three, the try stops within the
+budget at the load of the prefix's length in the inlined
+`bstr_startswith` (164 s, 2.6 GB). With all four, it runs out of the
+struct tier's 4,000,000 heartbeats (204 s, 2.94 GB); with 20,000,000 it
+passes the watchdog's 3 GB at 200 s. The goal printed there is about
+13,800 lines: the relation of the stream's members, and memory terms
+that repeat each earlier memory in their fields. The tier inlines every
+callee into one goal (`bstr_eatstart0`, `bstr_eatstart`,
+`bstr_startswith`, `bstr_cut`, `bstrdup0`, `bstrdup`,
+`stream_bstr_open2`), and the function does not fit. The steps are
+therefore not in the library: they move the stop, and close nothing.
+
+What it needs, and could be built: the proved theorems of its callees
+as steps at their calls (`callee_call`, `Equiv/Dispatch.lean`), in
+place of their bodies. `stream_bstr_open2` is proved in `stream/`.
+`bstr_eatstart` and `bstrdup0` are proved in `misc/`, about `misc/`'s
+port (`rmpv_misc`), where this call is to the stream crate's copy
+(`rmpv_stream.rmpv_misc.bstr`), so the stream copies need theorems of
+their own. A callee's theorem needs its premises at the call:
+`bstr_eatstart(&data, ..)` takes `BstrIn m s s_s`, a `bstr` at `s` with
+the bytes of `s_s`, where `s` is the caller's local `data`.
+`callee_call` takes premises only from the statement's relations
+(`keep_rels`); a step must build `BstrIn` for a local from the bytes the
+C side copied into it (here `bstr0(stream->url)`: the URL's pointer and
+its `strlen`). That is the step for a call that reads and writes a
+local struct through a pointer. Not built this round.
+
+**Where `stream_memory_open2` stops.** Its body starts as
+`stream_env_open2`'s (`bstr0` of the URL, then `bstr_eatstart0` with
+`"hex://"` and with `"memory://"`), so its try meets the same steps
+and the same budget. Past them, it calls `bstr_decode_hex`, which has a
+loop, and the struct tier takes loop-free functions only. `stream/`'s
+`bstr_decode_hex` is proved (the misc3 round), so it can be a step at
+its call. Its premises are `IsBstr m hex s_hex` for the value
+`bstrdup` returned, and `BstrSlot m out` for `&data`, the caller's
+local: 16 bytes the callee may write. As for `stream_env_open2`, the
+missing step is a relation for a local struct, built from what the C
+side wrote, that a callee's theorem can take. The theorem also takes
+`ParentsIn m` (each block's parent is a block of the memory), which
+the statement of `stream_memory_open2` does not have. Not built this
+round.
+
+**`parse_slice_range`** calls `mp_split_proto`. `stream/`'s copy of
+`mp_split_proto` is the misc4 round's target and is not proved in this
+round's base. `parse_slice_range` waits for it.
+
+**`mp_tags_set_bstr`** (`common/tags.c`, outside both selections) does
+not use this round's relation. It writes `struct mp_tags`: `keys` and
+`values` are counted arrays of C strings (`num_keys`), not
+NULL-terminated, and it grows them with `MP_RESIZE_ARRAY`. It needs a
+counted sibling of `StrList` (`PtrArray` with `IsCStr` elements has the
+shape), and a contract or its body in a selection. Its callers
+(`stream_lavf.c`'s `mp_icy_get_metadata` and `mp_parse_icy_metadata`)
+also call `header_to_utf8` and `av_opt_get`, which have no contract.
+Not done this round.
+
+**The functions after them** were not worked on. Their first stops, from
+this round's statements: `free_stream`: the argument `ptr<struct
+stream>` against `Option<Stream>` (a stream that may be NULL) has no
+relation; `open_cb`: `mp_cancel_new` has neither a definition nor a
+contract; `parse_line`: the argument `ptr<ptr<char>>` against `Array
+Usize 7` has no relation; `mp_url_escape`: the argument `ptr<const
+char>` against `Option<Slice<u8>>` (a string that may be NULL) has no
+relation.
 
 ## Status now: 73 of 87 proved
 
