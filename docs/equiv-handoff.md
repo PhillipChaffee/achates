@@ -1395,10 +1395,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `free_stream`: in the model, only an `aes_ctr` stream has a block
     with a destructor (`docs/research/destructor-check/destructor_check.py`),
     so its theorem can take that no block under the stream has one.
-- Lists of C strings (report, "Status after the lists round"):
-  `Equiv/StrList.lean`
-  (`StrList`, `NewStrList`, `Made`, `ListOnly`, and the contract
-  `Host.strList` of the FFmpeg lists, which
+- Lists of C strings (report, "Status after the lists round" and
+  "Status now"): `Equiv/StrList.lean` (`StrList`, `NewStrList`, `Made`,
+  `ListOnly`, and the contract `Host.strList` of the FFmpeg lists, which
   `docs/research/contract-check/lavf_list_check.c` checks) and
   `src/equiv/strlist.rs` (a list the C side reads against the port's
   `&[Vec<u8>]`; a NULL list is not covered). `ParentsIn`
@@ -1407,23 +1406,29 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   calls by name one that frees a local it made, or has the frame
   `Made`. The rules miss a caller that makes a block and frees it
   through a callee that reads it from memory (a ring replaced twice in
-  one call). Next:
+  one call). Since the lists2 round a walk of such a list that returns
+  at the first string a callee accepts has a template
+  (`src/equiv/strloop.rs`, `Equiv/StrListLoop.lean`), and
+  `add_len_bounds` (`Equiv/Lemmas.lean`) passes by a slice whose
+  elements are not bytes: `bstr_find_in_list0` and `bstr_in_list0` are
+  proved. Next:
   - `get_safe_protocols`, `get_unsafe_protocols`,
     `stream_get_proto_list`, `stream_has_proto`: no loop template takes
     them. They need an invariant for a walk of a `StrList` with an
     index whose pass may append to a talloc array under NULL, and the
     walk of a static table (`safe_protos`, `stream_list`) as a step.
-  - `stream_slice_open2`: its 42 contract binders alone take more than
-    3 GB to elaborate. State them once, as one definition the theorem
-    takes.
-  - `mp_tags_set_bstr`: a counted sibling of `StrList`, and a contract
-    or a body for it.
-  - `add_len_bounds` (`Equiv/Lemmas.lean`) applies a lemma for byte
-    slices to every slice in scope, and fails on a list argument's
-    `Slice (Vec U8)` (`bstr_find_in_list0`, `bstr_in_list0`,
-    `mp_match_lang`). Test the element type. Every try imports the
-    module, so the fix changes every theorem's key: make it in a round
-    that searches everything again.
+    The lists2 round's search is the innermost step, not the template.
+  - `mp_match_lang`: `canonicalize`'s theorem (`bstr_split` is proved
+    since the misc4 round), a relation for a talloc array of `struct
+    bstr` against the port's vector of slices, and a template for
+    nested loops.
+  - `stream_slice_open2`: its statement elaborates since the lists2
+    round, its 18 stated contracts being definitions
+    (`StreamEquiv/Stated/stream_slice_open2.lean`, `src/equiv/stated.rs`).
+    Where its try stops is in the report ("Status now").
+  - `mp_tags_set_bstr`: a counted sibling of `StrList` (`num_keys`
+    places, no NULL at the end), and a contract or a body for it. Its
+    callers then stop at other callees (report, "Status now").
 - `stream/`'s rows with no theorem (report, "Status after the args round": where the
   `open2` family, `parse_slice_range`, `free_stream`, `open_cb` and the
   dispatchers stop after the args round; "Status after the indirect
