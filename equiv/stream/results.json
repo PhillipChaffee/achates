@@ -26,7 +26,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63121,
-        "seconds": 6.7,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -54,7 +54,7 @@
     "c": "load_cookies_from",
     "file": "../.mpv/stream/cookies.c",
     "rust": "rmpv_stream.cookies.load_cookies_from",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -138,7 +138,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 3465,
-        "seconds": 2.7,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -167,7 +167,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 48701,
-        "seconds": 5.9,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
@@ -216,7 +216,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 5739,
-        "seconds": 2.9,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -353,7 +353,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 57,
-        "seconds": 2.4,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -413,7 +413,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 103,
-        "seconds": 2.4,
+        "seconds": 2.6,
         "result": "proved"
       }
     ],
@@ -445,7 +445,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1074413,
-        "seconds": 69.3,
+        "seconds": 76.1,
         "result": "proved"
       }
     ],
@@ -478,7 +478,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 134,
-        "seconds": 2.6,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
@@ -512,7 +512,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14773,
-        "seconds": 3.6,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
@@ -545,7 +545,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.7,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -571,7 +571,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 37232,
-        "seconds": 6.0,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -599,7 +599,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 4976,
-        "seconds": 2.7,
+        "seconds": 2.8,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -632,7 +632,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 5660,
-        "seconds": 2.8,
+        "seconds": 2.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Talloc.ta_xstrdup` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -687,8 +687,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1366113,
-        "seconds": 114.4,
+        "heartbeats": 1366112,
+        "seconds": 110.4,
         "result": "proved"
       }
     ],
@@ -714,7 +714,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 174423,
-        "seconds": 12.7,
+        "seconds": 13.5,
         "result": "proved"
       }
     ],
@@ -746,7 +746,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 207.7,
+        "seconds": 194.7,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -787,7 +787,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4006482,
-        "seconds": 296.6,
+        "seconds": 227.2,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -797,7 +797,7 @@
     "c": "stream_create_instance",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_instance",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -819,7 +819,7 @@
     "c": "stream_create_with_args",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create_with_args",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -841,7 +841,7 @@
     "c": "stream_create",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_create",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -863,7 +863,7 @@
     "c": "open_output_stream",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.open_output_stream",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -936,7 +936,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4016643,
-        "seconds": 252.3,
+        "seconds": 258.5,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -998,7 +998,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 2852505,
-        "seconds": 144.8,
+        "seconds": 156.7,
         "result": "unsolved goals"
       }
     ],
@@ -1063,11 +1063,11 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4005941,
-        "seconds": 194.1,
+        "seconds": 182.8,
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_char_fallback",
@@ -1123,8 +1123,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 3283977,
-        "seconds": 219.9,
+        "heartbeats": 3283891,
+        "seconds": 221.0,
         "result": "unsolved goals"
       }
     ],
@@ -1189,7 +1189,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1338953,
-        "seconds": 117.3,
+        "seconds": 91.3,
         "result": "unsolved goals"
       }
     ],
@@ -1251,7 +1251,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1584771,
-        "seconds": 136.7,
+        "seconds": 96.7,
         "result": "unsolved goals"
       }
     ],
@@ -1316,7 +1316,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1138870,
-        "seconds": 99.2,
+        "seconds": 74.1,
         "result": "unsolved goals"
       }
     ],
@@ -1376,7 +1376,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1148512,
-        "seconds": 86.9,
+        "seconds": 67.9,
         "result": "unsolved goals"
       }
     ],
@@ -1437,7 +1437,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4004461,
-        "seconds": 181.7,
+        "seconds": 181.9,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1475,8 +1475,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 2607149,
-        "seconds": 203.5,
+        "heartbeats": 2607146,
+        "seconds": 190.5,
         "result": "proved"
       }
     ],
@@ -1515,7 +1515,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 2672012,
-        "seconds": 211.0,
+        "seconds": 195.7,
         "result": "proved"
       }
     ],
@@ -1578,7 +1578,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 162.0,
+        "seconds": 152.0,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -1655,8 +1655,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 4307401,
-        "seconds": 109.0,
+        "heartbeats": 4307388,
+        "seconds": 80.6,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -1734,7 +1734,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 156213,
-        "seconds": 15.8,
+        "seconds": 18.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1793,7 +1793,7 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 1624421,
-        "seconds": 143.0,
+        "seconds": 129.0,
         "result": "proved"
       }
     ],
@@ -1892,7 +1892,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 153445,
-        "seconds": 20.4,
+        "seconds": 17.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1909,6 +1909,7 @@
       "`s` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.StreamGen.Rel_stream` relates them",
       "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
       "what the members of `s` point to lies outside its bytes",
+      "every live talloc allocation names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation and frees an allocation's children with it",
       "the function `fill_buffer` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_fill_buffer` says, and for no client's callback",
       "the function `get_size` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_get_size` says, and for no client's callback",
       "the function `seek` of `s` stands for one that runs on its own backend, as `Equiv.StreamGen.Backends_stream_seek` says, and for no client's callback",
@@ -1962,8 +1963,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 59423,
-        "seconds": 8.7,
+        "heartbeats": 59571,
+        "seconds": 8.1,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -1973,7 +1974,7 @@
     "c": "stream_read_file",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -1995,7 +1996,7 @@
     "c": "stream_read_file2",
     "file": "../.mpv/stream/stream.c",
     "rust": "rmpv_stream.stream.stream_read_file2",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2101,7 +2102,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 77,
-        "seconds": 2.8,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -2132,7 +2133,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 70,
-        "seconds": 2.4,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -2160,7 +2161,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 18557,
-        "seconds": 3.5,
+        "seconds": 3.4,
         "result": "proved"
       }
     ],
@@ -2295,7 +2296,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 194366,
-        "seconds": 25.2,
+        "seconds": 22.8,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2337,8 +2338,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 1784041,
-        "seconds": 153.1,
+        "heartbeats": 1784040,
+        "seconds": 149.8,
         "result": "proved"
       }
     ],
@@ -2380,7 +2381,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 654212,
-        "seconds": 57.8,
+        "seconds": 50.5,
         "result": "unsolved goals"
       }
     ],
@@ -2489,7 +2490,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249534,
-        "seconds": 20.9,
+        "seconds": 18.5,
         "result": "proved"
       }
     ],
@@ -2523,7 +2524,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 128327,
-        "seconds": 12.6,
+        "seconds": 10.3,
         "result": "unsolved goals"
       }
     ],
@@ -2554,7 +2555,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 85232,
-        "seconds": 9.5,
+        "seconds": 7.8,
         "result": "proved"
       }
     ],
@@ -2585,7 +2586,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 96057,
-        "seconds": 10.5,
+        "seconds": 8.7,
         "result": "proved"
       }
     ],
@@ -2615,8 +2616,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 62218,
-        "seconds": 7.7,
+        "heartbeats": 62217,
+        "seconds": 7.2,
         "result": "proved"
       }
     ],
@@ -2716,7 +2717,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 257174,
-        "seconds": 29.8,
+        "seconds": 28.7,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2789,8 +2790,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 186063,
-        "seconds": 28.6,
+        "heartbeats": 186064,
+        "seconds": 21.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -2819,7 +2820,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 36843,
-        "seconds": 5.3,
+        "seconds": 4.8,
         "result": "proved"
       }
     ],
@@ -2859,8 +2860,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1099811,
-        "seconds": 81.0,
+        "heartbeats": 1099810,
+        "seconds": 71.3,
         "result": "unsolved goals"
       }
     ],
@@ -2886,7 +2887,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 107292,
-        "seconds": 8.8,
+        "seconds": 9.9,
         "result": "proved"
       }
     ],
@@ -2896,7 +2897,7 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.open2",
-    "status": "no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back",
+    "status": "no template yet: `args`'s member `special_arg` may hold `Concat`'s structs, and the C side calls functions through pointers: the relation of that record relates the structs' members, not the backends their function pointers run",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2917,7 +2918,7 @@
     "c": "stream_concat_open",
     "file": "../.mpv/stream/stream_concat.c",
     "rust": "rmpv_stream.stream_concat.stream_concat_open",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2959,7 +2960,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249428,
-        "seconds": 22.4,
+        "seconds": 18.0,
         "result": "proved"
       }
     ],
@@ -2990,7 +2991,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 1371093,
-        "seconds": 86.3,
+        "seconds": 75.6,
         "result": "proved"
       }
     ],
@@ -3032,7 +3033,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 4005605,
-        "seconds": 181.8,
+        "seconds": 180.7,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -3066,7 +3067,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 42115,
-        "seconds": 6.3,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -3097,7 +3098,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 57360,
-        "seconds": 6.8,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -3128,7 +3129,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 56751,
-        "seconds": 7.7,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -3168,7 +3169,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52805,
-        "seconds": 7.2,
+        "seconds": 6.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3208,7 +3209,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 53115,
-        "seconds": 7.4,
+        "seconds": 6.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3236,7 +3237,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 42394,
-        "seconds": 5.6,
+        "seconds": 4.8,
         "result": "unsolved goals"
       }
     ],
@@ -3293,7 +3294,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 69446,
-        "seconds": 10.2,
+        "seconds": 7.2,
         "result": "unsolved goals"
       }
     ],
@@ -3342,7 +3343,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 58959,
-        "seconds": 7.5,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -3373,7 +3374,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 39113,
-        "seconds": 5.8,
+        "seconds": 5.5,
         "result": "proved"
       }
     ],
@@ -3404,7 +3405,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 41108,
-        "seconds": 6.2,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
@@ -3457,7 +3458,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 19461,
-        "seconds": 3.7,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
@@ -3562,7 +3563,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 53006,
-        "seconds": 7.4,
+        "seconds": 6.3,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3638,7 +3639,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 97,
-        "seconds": 2.7,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -3669,7 +3670,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 91,
-        "seconds": 2.7,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -3697,28 +3698,49 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.open2",
-    "status": "no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back, read-only struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`args` (`ptr<const struct stream_open_args>`) points to a struct whose members hold the fields of `v_args`, as `Equiv.StreamGen.Rel_stream_open_args` relates them",
+      "what the members of `stream` point to lies outside its bytes",
+      "the bytes of `stream` and of `args` are apart, as Rust's borrow rules make them",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says",
+      "`args`'s member `special_arg` (byte 40) holds what `v_args.special_arg` stands for: NULL for `Null`, a `struct bstr` of the same bytes for `Bstr`, and for `Concat` a record of streams related to the vector's, and their count",
+      "`v_args.special_arg` is not `Concat`: the port panics on it here, and mpv passes such a value only to the backend its `sinfo` names, never to this one (`docs/research/special-check/special_check.py`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_eatstart"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase h_1\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nv_args : rmpv_stream.stream_h.StreamOpenArgs\nh_args_not_concat :\n  ∀ (x : Aeneas.Std.alloc.vec.Vec rmpv_stream.stream_h.Stream),\n    v_args.special_arg ≠ rmpv_stream.backend.SpecialArg.Concat x\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 995353,
+        "seconds": 64.8,
+        "result": "unsolved goals"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "stream_memory_open",
     "file": "../.mpv/stream/stream_memory.c",
     "rust": "rmpv_stream.stream_memory.stream_memory_open",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3764,7 +3786,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 52104,
-        "seconds": 6.3,
+        "seconds": 5.7,
         "result": "proved"
       }
     ],
@@ -3794,7 +3816,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249170,
-        "seconds": 21.2,
+        "seconds": 18.8,
         "result": "proved"
       }
     ],
@@ -3824,7 +3846,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 249431,
-        "seconds": 22.3,
+        "seconds": 18.2,
         "result": "proved"
       }
     ],
@@ -3853,7 +3875,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30672,
-        "seconds": 4.7,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -3914,7 +3936,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 66415,
-        "seconds": 8.1,
+        "seconds": 9.2,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -3987,8 +4009,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 178933,
-        "seconds": 28.4,
+        "heartbeats": 178935,
+        "seconds": 21.6,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
@@ -4029,8 +4051,8 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 2136039,
-        "seconds": 203.4,
+        "heartbeats": 2136037,
+        "seconds": 187.7,
         "result": "proved"
       }
     ],
@@ -4071,7 +4093,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 670087,
-        "seconds": 57.5,
+        "seconds": 52.8,
         "result": "unsolved goals"
       }
     ],
@@ -4081,9 +4103,15 @@
     "c": "parse_slice_range",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.parse_slice_range",
-    "status": "no template yet: result `int:i32` ↔ `Std.I32 × Std.I64 × Std.I64`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "what the members of `stream` point to lies outside its bytes",
+      "`stream`'s `void *` member at byte 80 points to `stream_priv`, a record of 24 bytes apart from `stream` and what its members point to, which holds zeros: `stream_slice.c`'s `open2` allocates it with `talloc_zero` just before it makes the call",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -4091,19 +4119,32 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`m_option_parse` (a function of the port that takes the world, `contract_m_option_parse`, `Equiv.Host.optionParseByteSize`) called with an option whose `type` is `&m_option_type_byte_size` and whose `flags`, `validate` and `help` are 0 or NULL, `struct bstr`s that hold the port's name and text, and a pointer to an `int64_t` that holds the port's `dst`, returns what the port's `parse_byte_size` returns, writes no byte of the model's memory but the 8 at `dst`, and leaves there the value the port returns; the C logger and the port's are not related",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_split_tok"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "`simp` failed: maximum number of steps exceeded\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 294290,
+        "seconds": 28.3,
+        "result": "script step failed: `simp` failed: maximum number of steps exceeded"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "open2",
     "file": "../.mpv/stream/stream_slice.c",
     "rust": "rmpv_stream.stream_slice.open2",
-    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_aes_ctr_c.open2: no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back)",
+    "status": "not generated: a callee left a parameter has no contract (Stream.Stream.Stream_lavf_c.get_safe_protocols: no template yet: result `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec (alloc.vec.Vec Std.U8)`)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -4146,8 +4187,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 1701651,
-        "seconds": 110.5,
+        "heartbeats": 1701660,
+        "seconds": 103.3,
         "result": "proved"
       }
     ],
@@ -4176,7 +4217,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 30697,
-        "seconds": 4.6,
+        "seconds": 4.1,
         "result": "proved"
       }
     ],
@@ -4205,7 +4246,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 37306,
-        "seconds": 4.9,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -4242,7 +4283,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 691491,
-        "seconds": 50.4,
+        "seconds": 42.0,
         "result": "proved"
       }
     ],
@@ -4252,22 +4293,42 @@
     "c": "open2",
     "file": "../.mpv/stream/stream_env.c",
     "rust": "rmpv_stream.stream_env.open2",
-    "status": "no template yet: output through a pointer: Rust returns `stream_h.StreamOpenArgs`, which no parameter gives back",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments and the outside world, scalar result, struct given back, read-only struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`stream` (`ptr<struct stream>`) points to a struct whose members hold the fields of `v_stream`, as `Equiv.StreamGen.Rel_stream` relates them",
+      "`args` (`ptr<const struct stream_open_args>`) points to a struct whose members hold the fields of `v_args`, as `Equiv.StreamGen.Rel_stream_open_args` relates them",
+      "what the members of `stream` point to lies outside its bytes",
+      "the bytes of `stream` and of `args` are apart, as Rust's borrow rules make them",
+      "the member `log` of each struct holds one pointer's bytes, which the C side hands to the world, as `Equiv.StreamGen.Handle_stream_log` says"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`getenv` (the outside world, `contract_getenv`, `Equiv.Host.getenv`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL; it changes no block of the model's memory, and the string may be in a block the model did not hold (the environment)",
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related"
+    ],
+    "linked": [
+      "Misc.Misc.Bstr_c.bstr_eatstart"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+    "first_error": "unsolved goals\ncase isFalse.isFalse\nH : Type\ninst : rmpv_stream.host.Host H\nh : H\nm : Achates.Mem\nh_statics : StaticsReady Stream.Statics.init m\nv_stream : rmpv_stream.stream_h.Stream\nv_args : rmpv_stream.stream_h.StreamOpenArgs\ninst✝¹ : Stream.Ext.getenv\ncontract_getenv : Host.getenv Stream.Ext.getenv.call inst.getenv\ninst✝ : Stream.Ext.mp_msg\n",
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 481772,
+        "seconds": 31.5,
+        "result": "unsolved goals"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_is_url",
@@ -4293,8 +4354,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1153184,
-        "seconds": 105.8,
+        "heartbeats": 1153189,
+        "seconds": 90.3,
         "result": "proved"
       }
     ],
@@ -4322,15 +4383,15 @@
       "Misc.Misc.Bstr_c.bstr_split_tok"
     ],
     "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  path : Achates.Agg\n  s_path : Aeneas.Std.Slice Aeneas.Std.U8\n  out_url : Achates.Ptr\n  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8\n  h_out_url : BstrIn m out_url s_out_url\n  h_out_url_path : OtherView out_url path\n  left✝² : path.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝\n",
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "`simp` made no progress\n",
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 551072,
-        "seconds": 38.3,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2507875,
+        "seconds": 158.3,
+        "result": "script step failed: `simp` made no progress"
       }
     ],
     "cached": true
@@ -4360,7 +4421,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 104,
-        "seconds": 2.6,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -4412,7 +4473,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 58,
-        "seconds": 2.4,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -4438,7 +4499,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 51,
-        "seconds": 2.3,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -4464,7 +4525,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 52,
-        "seconds": 2.6,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -4549,7 +4610,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 64,
-        "seconds": 2.3,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -4579,8 +4640,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 573748,
-        "seconds": 59.3,
+        "heartbeats": 573750,
+        "seconds": 49.5,
         "result": "proved"
       }
     ],
@@ -4608,7 +4669,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 67,
-        "seconds": 3.0,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -4670,7 +4731,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 163,
-        "seconds": 3.0,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -4836,7 +4897,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 64,
-        "seconds": 2.6,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -4854,7 +4915,8 @@
       "`hex` (`struct bstr`) is a view of `s_hex`: its start is an object pointer to live memory holding those bytes",
       "`out` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
       "the bytes of `out` and of `hex` are apart, as Rust's borrow rules make them",
-      "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+      "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "every live talloc allocation names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation and frees an allocation's children with it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4864,16 +4926,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits",
-    "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  hex : Achates.Agg\n  s_hex : Aeneas.Std.Slice Aeneas.Std.U8\n  out : Achates.Ptr\n  h_out : BstrSlot m out\n  h_out_hex : OtherView out hex\n  h_hex_small : (↑s_hex).length < allocBound\n  left✝² : hex.bytes.size = 16\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 95220,
-        "seconds": 7.3,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 878927,
+        "seconds": 64.4,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -4903,7 +4965,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 78,
-        "seconds": 2.8,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -4934,7 +4996,7 @@
         "tier": 8,
         "budget": 1000000,
         "heartbeats": 71,
-        "seconds": 2.6,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -4965,7 +5027,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 87630,
-        "seconds": 16.8,
+        "seconds": 14.1,
         "result": "proved"
       }
     ],
@@ -4996,7 +5058,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 199776,
-        "seconds": 25.5,
+        "seconds": 22.4,
         "result": "proved"
       }
     ],
@@ -5067,16 +5129,16 @@
       "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  case zero\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  q_buf : Achates.Ptr\n  v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8\n  codepoint : Achates.U32\n  h_buf_fits : TaFits m q_buf (↑v_buf).length\n  h_buf_short : (↑v_buf).length < 2 * 1048576\n  inst✝ : Stream.Ext.av_log2\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 417179,
-        "seconds": 27.6,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2019028,
+        "seconds": 115.4,
+        "result": "proved"
       }
     ],
     "cached": true
