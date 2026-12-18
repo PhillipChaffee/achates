@@ -14,7 +14,7 @@ use std::fmt::Write as _;
 
 use crate::equiv::blocks::with_block;
 use crate::equiv::lean::Def;
-use crate::equiv::loops::{self, Alloca, block, bstr_local, cut, has, rust_loop, short};
+use crate::equiv::loops::{Alloca, block, bstr_local, cut, has, rust_loop, short};
 use crate::equiv::shape::Passed;
 
 /// The theorem of a C function the caller calls, for use as a step.
@@ -358,7 +358,7 @@ pub(crate) fn run(
 
 /// What the caller's arguments hold, one line each: the views, the C
 /// strings and the `bstr`s through pointers taken apart.
-fn cases(passed: &[(String, Passed)]) -> String {
+pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
     let mut s = String::new();
     for (n, k) in passed {
         let cases = match k {
@@ -376,42 +376,6 @@ fn cases(passed: &[(String, Passed)]) -> String {
         let _ = writeln!(s, "{cases} h_{n}");
     }
     s
-}
-
-/// The script of a function that scans its `bstr` argument by a count
-/// of its own (`bstrspn`'s loop, [`loops::scan_rule`]) and then calls
-/// functions that have theorems (`summaries`), one of them with a loop,
-/// and gives back `bstr`s through pointers (`bstr_split`). The scan runs
-/// under the fuel bound (`ev_loop`), so that the fuel is chosen at the
-/// callee with a loop, as in [`run`]; a store into one of the caller's
-/// blocks moves below its locals (`pushed_lt_facts`), so that the leaf
-/// finds the caller's memory with the stores.
-pub(crate) fn scan_steps(
-    c: &Def,
-    rust: &str,
-    passed: &[(String, Passed)],
-    summaries: &[Summary],
-    c_defs: &BTreeMap<String, Def>,
-    r_defs: &BTreeMap<String, Def>,
-) -> Result<String, String> {
-    if !passed.iter().any(|(_, k)| *k == Passed::BstrOut) {
-        return Err("the scan gives back no `bstr` through a pointer".to_owned());
-    }
-    all_have_theorems(c, summaries, c_defs, Some("the function calls no function"))?;
-    let rule = loops::scan_rule(c, rust, passed, r_defs)?;
-    let mut s = String::new();
-    for h in summaries {
-        s.push_str(&with_block(h).have(passed));
-    }
-    s.push_str(&cases(passed));
-    let _ = write!(
-        s,
-        "other_facts\npushed_lt_facts\nev_intro [UNFOLD]\nev_steps\n{rule}\n\
-         repeat' (ev_steps; first | ev_call 0 | ev_split | ((repeat call_facts); store_under) | \
-         fail \"no step\")\n\
-         all_goals try (refine ⟨0, fun fuel hfuel => ?_⟩)\nslot_run\n{SLOT_LEAVES}"
-    );
-    Ok(s)
 }
 
 /// The functions `c` calls, each of which has a theorem in `summaries`;
@@ -444,7 +408,7 @@ fn stepped(
 }
 
 /// The leaves of the slot run ([`run`]).
-const SLOT_LEAVES: &str = "all_goals first | slot_leaf | loop_leaf";
+pub(crate) const SLOT_LEAVES: &str = "all_goals first | slot_leaf | loop_leaf";
 
 /// The script of a function without a loop that calls a callee taken as
 /// a parameter, with a contract that the caller's theorem assumes (the

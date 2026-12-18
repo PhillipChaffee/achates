@@ -418,7 +418,7 @@ impl Sides {
     }
 
     /// The script of a scan of the function's own before calls of
-    /// functions that have theorems ([`calls::scan_steps`]): the steps for
+    /// functions that have theorems ([`loops::scan_steps`]): the steps for
     /// a `bstr` through a pointer and for the caller's blocks below its
     /// locals (`Equiv.LocalCStr`) imported, and what the port's loop
     /// reaches unfolded for its passes, though a callee's proof unfolds
@@ -436,7 +436,7 @@ impl Sides {
         }
         let summaries = self.summaries(c_def);
         let script =
-            calls::scan_steps(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs).ok()?;
+            loops::scan_steps(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs).ok()?;
         let mut s = Scripted::of(script, &summaries);
         let pass = lean::reach(
             &self.r_defs,

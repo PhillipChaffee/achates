@@ -11,6 +11,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use crate::equiv::blocks::with_block;
+use crate::equiv::calls;
 use crate::equiv::lean::Def;
 use crate::equiv::shape::Passed;
 
@@ -466,6 +468,43 @@ pub(crate) fn scan_rule(
         out: "y",
     };
     Ok(rule.apply_as("ev_loop", "_ : PUnit", "UNFOLD"))
+}
+
+/// The script of a function that scans its `bstr` argument by a count
+/// of its own (`bstrspn`'s loop, [`scan_rule`]) and then calls
+/// functions that have theorems (`summaries`), one of them with a loop,
+/// and gives back `bstr`s through pointers (`bstr_split`). The scan runs
+/// under the fuel bound (`ev_loop`), so that the fuel is chosen at the
+/// callee with a loop, as in [`calls::run`]; a store into one of the caller's
+/// blocks moves below its locals (`pushed_lt_facts`), so that the leaf
+/// finds the caller's memory with the stores.
+pub(crate) fn scan_steps(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    summaries: &[calls::Summary],
+    c_defs: &BTreeMap<String, Def>,
+    r_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
+    if !passed.iter().any(|(_, k)| *k == Passed::BstrOut) {
+        return Err("the scan gives back no `bstr` through a pointer".to_owned());
+    }
+    calls::all_have_theorems(c, summaries, c_defs, Some("the function calls no function"))?;
+    let rule = scan_rule(c, rust, passed, r_defs)?;
+    let mut s = String::new();
+    for h in summaries {
+        s.push_str(&with_block(h).have(passed));
+    }
+    s.push_str(&calls::cases(passed));
+    let _ = write!(
+        s,
+        "other_facts\npushed_lt_facts\nev_intro [UNFOLD]\nev_steps\n{rule}\n\
+         repeat' (ev_steps; first | ev_call 0 | ev_split | ((repeat call_facts); store_under) | \
+         fail \"no step\")\n\
+         all_goals try (refine ⟨0, fun fuel hfuel => ?_⟩)\nslot_run\n{}",
+        calls::SLOT_LEAVES
+    );
+    Ok(s)
 }
 
 /// A shrinking scan after an advancing one (`bstr_strip`): the only local
