@@ -63,7 +63,7 @@ proved at tier 1: 2
 proved at tier 2: 0
 proved at tier 3: 0
 proved at tables: 0
-proved at loop: 9
+proved at loop: 10
 proved at tier 2m: 0
 proved at enum: 1
 proved at transport: 23
@@ -78,7 +78,6 @@ open:   6  budget: out of heartbeats at the top tier for its shape
 open:   2  lean exited with exit status: 137 and no report: 
 open:   1  loop: no invariant template fits the C loop: a counting scan takes a `bstr` and then only C strings; with loops inside: a walk template takes two C strings; with calls as steps: a search by calls takes only `bstr` arguments
 open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
-open:   1  loop: the script with the template's invariant does not close the theorem
 open:  22  struct: what the members' reads leave is not closed by tier 1's steps
 
 col_dup -> rmpv_stream.cookies.col_dup: generated, proved at loop, 1 try (loop), cached
@@ -208,7 +207,7 @@ bs_get_size -> rmpv_stream.stream_bstr.bs_get_size: generated, proved at struct,
 stream_bstr_open2 -> rmpv_stream.stream_bstr.stream_bstr_open2: generated, proved at struct, 1 try (struct), cached
 open2 -> rmpv_stream.stream_env.open2: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_getenv, contract_mp_msg
 mp_is_url -> rmpv_stream.rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
-mp_split_proto -> rmpv_stream.rmpv_misc.path_utils.mp_split_proto: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem
+mp_split_proto -> rmpv_stream.rmpv_misc.path_utils.mp_split_proto: generated, proved at loop, 1 try (loop), cached
 bstr_find0 -> rmpv_stream.rmpv_misc.bstr.bstr_find0: generated, proved at transport, 1 try (transport), cached
 mp_isalnum -> rmpv_stream.rmpv_misc.ctype.mp_isalnum: generated, proved at transport, 1 try (transport), cached
 mp_isalpha -> rmpv_stream.rmpv_misc.ctype.mp_isalpha: generated, proved at transport, 1 try (transport), cached

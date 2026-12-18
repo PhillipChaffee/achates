@@ -88,7 +88,7 @@ theorem mp_get_ext.callee_split_ext (m : Achates.Mem) (h_statics : Equiv.Statics
   other_facts
   ev_run_store [Misc.Misc.Path_utils_c.split_ext, rmpv_misc.path_utils.split_ext] 0
   slot_run
-  all_goals first | slot_leaf | loop_leaf
+  all_goals first | slot_leaf | loop_leaf | contract_fuel
   contract_fuel
 
 set_option Elab.async false in
@@ -106,7 +106,7 @@ theorem mp_get_ext (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Static
   bstr_cases h_path
   ev_run [Misc.Misc.Path_utils_c.mp_get_ext, rmpv_misc.path_utils.mp_get_ext] 0
   slot_run
-  all_goals first | slot_leaf | loop_leaf
+  all_goals first | slot_leaf | loop_leaf | contract_fuel
   contract_fuel
 
 /-- info: 'Equiv.Gen.mp_get_ext' depends on axioms: [propext, Classical.choice, Quot.sound] -/
