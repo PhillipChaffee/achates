@@ -11,7 +11,9 @@
 //! callee that reads the static objects their facts at the call. A
 //! callee given one of its caller's own locals for a `bstr` it may
 //! write, which the caller set to `(bstr){0}`, is stated for that
-//! (`Equiv.NullBstrIn`), with the steps in `Equiv/LocalSlot.lean`.
+//! (`Equiv.NullBstrIn`), with the steps in `Equiv/LocalSlot.lean`. A
+//! callee proved by the loop template proves the block of its view with
+//! the leaf in `Equiv/ViewBlock.lean`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -32,6 +34,16 @@ pub(crate) const NULL_MODULE: (&str, &str) = ("Equiv.NullView", "Equiv/NullView.
 /// locals, which holds `(bstr){0}`, for a `bstr` it may write; and its
 /// file.
 pub(crate) const LOCAL_MODULE: (&str, &str) = ("Equiv.LocalSlot", "Equiv/LocalSlot.lean");
+
+/// The module of the leaf of a loop callee whose view is stated with its
+/// block (`view_block_leaf`); and its file.
+pub(crate) const VIEW_BLOCK_MODULE: (&str, &str) = ("Equiv.ViewBlock", "Equiv/ViewBlock.lean");
+
+/// The leaf of a loop callee's script stated with where its view lies.
+const VIEW_BLOCK_LEAF: &str = "all_goals view_block_leaf";
+
+/// A step of a script of the loop template.
+const LOOP_RULE: &str = "\nloop_rule ";
 
 /// A local that holds `(bstr){0}`, as the callee's statement says it.
 const NULL_IN: &str = "Equiv.NullBstrIn";
@@ -67,12 +79,16 @@ pub(crate) fn with_block(h: &Summary) -> Summary {
     let mut h = h.clone();
     let was = h.statement.clone();
     h = with_block_facts(h, &block, &bstrs);
-    // Another selection's theorem does not say where the views lie: its
-    // script proves the statement with them.
-    if h.statement != was
-        && let Some(t) = h.restated.take()
-    {
-        h.tactic = t;
+    if h.statement != was {
+        // Another selection's theorem does not say where the views lie: its
+        // script proves the statement with them.
+        if let Some(t) = h.restated.take() {
+            h.tactic = t;
+        } else if h.tactic.contains(LOOP_RULE) && was.contains(VIEW) && !bstrs.is_empty() {
+            // The loop template's leaves, which the view's block leaves
+            // open.
+            h.tactic = format!("{}\n{VIEW_BLOCK_LEAF}", h.tactic);
+        }
     }
     h
 }
@@ -163,6 +179,26 @@ pub(crate) fn at_calls(
         .filter(|l| calls::called(l, c, c_defs).iter().any(|n| *n == callee))
         .filter_map(|l| carry::call_args(l, callee))
         .collect();
+    at_args(h, c, d, &calls)
+}
+
+/// [`at_calls`] for a callee of the first selection, `d`, that `c` calls
+/// through an instance binder given its emitted definition
+/// (`Ext.<name>.call`, which takes no fuel): `stream/`'s `mp_split_proto`
+/// hands `bstr_split_tok` its local `&r` so.
+pub(crate) fn at_linked_calls(h: Summary, c: &Def, d: &Def) -> Option<Summary> {
+    let short = d.name.rsplit('.').next().unwrap_or(&d.name);
+    let calls: Vec<Vec<String>> = c
+        .body
+        .lines()
+        .filter_map(|l| l.split_once(&format!("Ext.{short}.call ")))
+        .map(|(_, after)| carry::words(after))
+        .collect();
+    at_args(h, c, d, &calls)
+}
+
+/// [`at_calls`] given the arguments after `fuel` of each call of `d`.
+fn at_args(h: Summary, c: &Def, d: &Def, calls: &[Vec<String>]) -> Option<Summary> {
     let locals = own_locals(c);
     let mut h = h;
     // The callee's parameters start with `fuel`.
@@ -423,9 +459,10 @@ pub(crate) fn uses(script: &str) -> bool {
 }
 
 /// The module, where `script` [`uses`] it, the module of a result that
-/// may be `(bstr){0}` where the script states where one lies, and the
-/// module of a callee given a local that holds `(bstr){0}` where the
-/// script states one.
+/// may be `(bstr){0}` where the script states where one lies, the module
+/// of a callee given a local that holds `(bstr){0}` where the script
+/// states one, and the module of a loop callee's leaf stated with its
+/// view's block where the script proves one so.
 pub(crate) fn imports(script: &str, imports: &mut BTreeSet<String>) {
     if uses(script) {
         imports.insert(MODULE.0.to_owned());
@@ -435,6 +472,9 @@ pub(crate) fn imports(script: &str, imports: &mut BTreeSet<String>) {
     }
     if script.contains(NULL_IN) {
         imports.insert(LOCAL_MODULE.0.to_owned());
+    }
+    if script.contains(VIEW_BLOCK_LEAF) {
+        imports.insert(VIEW_BLOCK_MODULE.0.to_owned());
     }
 }
 
@@ -453,6 +493,28 @@ mod tests {
         Summary::of("f", &text, "prove_it".to_owned(), Vec::new(), "r")
             .map(|h| with_block(&h).statement)
             .unwrap_or_default()
+    }
+
+    #[test]
+    fn a_loop_callee_stated_with_its_views_block_proves_it_at_its_leaves() {
+        let text = "theorem f (m : Achates.Mem) (a : Achates.Agg) (s_a : S) \
+                    (h_a : Equiv.IsBstr m a s_a) :\n    \
+                    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)\n      \
+                    (fun fuel => C) m\n      (R) := by\n  TACTIC\n";
+        let tactic = |t: &str| {
+            Summary::of("f", text, t.to_owned(), Vec::new(), "r").map(|h| with_block(&h).tactic)
+        };
+        let looped = tactic("loop_intro [F] (n)\nloop_run\nloop_rule (rf := g) [F]\nloop_run")
+            .unwrap_or_default();
+        assert!(looped.ends_with("\nloop_run\nall_goals view_block_leaf"));
+        let mut modules = BTreeSet::new();
+        imports(&looped, &mut modules);
+        assert!(modules.contains(VIEW_BLOCK_MODULE.0));
+        // A script of another tier proves the statement as it is.
+        assert_eq!(
+            tactic("equiv_tier2 [F]").as_deref(),
+            Some("equiv_tier2 [F]")
+        );
     }
 
     #[test]
@@ -698,6 +760,47 @@ mod tests {
         let h = at_calls(slot.clone(), &defs["M.P.strip"], "M.P.split_ext", &defs).unwrap();
         assert_eq!(h.statement, slot.statement);
         assert_eq!(h.imports, [LOCAL_MODULE.0]);
+    }
+
+    #[test]
+    fn a_callee_called_through_a_binder_with_a_local_for_its_slot_imports_the_local_s_steps() {
+        let def = |name: &str, params: &[&str], body: &str| Def {
+            name: name.to_owned(),
+            params: params
+                .iter()
+                .map(|p| ((*p).to_owned(), "T".to_owned()))
+                .collect(),
+            ret: "M Agg".to_owned(),
+            body: body.to_owned(),
+            axiom: false,
+            text: String::new(),
+        };
+        // `stream/`'s `mp_split_proto` hands `misc/`'s `bstr_split_tok` its
+        // local `r_1`, which it never set, through `Ext.bstr_split_tok`.
+        let body = "  let path_p ← Mem.alloca 16 8\n  let r_1 ← Mem.alloca 16 8\n  \
+                    let t10 : Bool ← Ext.split_ext.call t6 r_1\n";
+        let proto = def("S.P.mp_split_proto", &["fuel", "path", "out_url"], body);
+        let ext = def("M.P.split_ext", &["fuel", "path", "root"], "");
+        let slot = Summary {
+            binders: split_ext().binders.replace(
+                "(h_root : Equiv.BstrIn m root s_root)",
+                "(h_root : Equiv.BstrSlot m root)",
+            ),
+            ..split_ext()
+        };
+        let h = at_linked_calls(slot.clone(), &proto, &ext).unwrap();
+        assert_eq!(h.statement, slot.statement);
+        assert_eq!(h.imports, [LOCAL_MODULE.0]);
+        // A `bstr` the callee may read first, in a local: no step takes it.
+        assert!(at_linked_calls(split_ext(), &proto, &ext).is_none());
+        // A caller that makes no such call keeps the theorem as it is.
+        let other = def(
+            "S.P.other",
+            &["fuel", "path"],
+            "  let r_1 ← Mem.alloca 16 8\n",
+        );
+        let h = at_linked_calls(slot, &other, &ext).unwrap();
+        assert!(h.imports.is_empty());
     }
 
     #[test]

@@ -2,8 +2,9 @@
    against glibc: where `p` holds a C string and `e` is 8 writable bytes,
    libc's strtoll (p, e, base) returns the value of the port's model
    (rmpv's `clib::strtoll`, copied below as `port`), writes no byte but
-   the 8 at `e`, and for a base of 0 or 2 to 36 leaves there `p` moved by
-   the bytes the number took (the port's `consumed`).
+   the 8 at `e`, for a base of 0 or 2 to 36 leaves there `p` moved by
+   the bytes the number took (the port's `consumed`), and for any other
+   base writes no byte at all, not even at `e`.
    mpv's build calls `__isoc23_strtoll` (`nm` on misc/bstr.c's object:
    glibc 2.38 and later rename `strtoll` so under `_GNU_SOURCE`, which
    also takes a `0b` prefix), so this check calls that symbol by name.
@@ -14,9 +15,12 @@
      locale C: 1635647 cases, 0 differ
      locale C.UTF-8: 1635647 cases, 0 differ
    Each case also checks that glibc wrote no byte of the string's buffer
-   and nothing next to `*e`. Built with -DPLANT, the model takes no `0b`
-   prefix (glibc's `strtoll` before C23, a planted bug): 42 cases differ
-   in each locale. */
+   and nothing next to `*e`. Two planted bugs show the check can fail.
+   Built with -DPLANT, the model takes no `0b` prefix (glibc's `strtoll`
+   before C23): 42 cases differ in each locale. Built with -DPLANT_END,
+   the libc called stores `p` at `e` for a base it does not take, as a
+   libc that ends every call by setting `*endptr` would: 503276
+   cases differ in each locale. */
 #define _GNU_SOURCE
 #include <locale.h>
 #include <stddef.h>
@@ -26,6 +30,19 @@
 #include <string.h>
 
 long long __isoc23_strtoll(const char *nptr, char **endptr, int base);
+
+/* The libc under check: glibc's, or with -DPLANT_END one that also stores
+   `nptr` at `*endptr` for a base it does not take. */
+static long long libc_strtoll(const char *nptr, char **endptr, int base) {
+#ifdef PLANT_END
+    if (base < 0 || base == 1 || base > 36) {
+        long long v = __isoc23_strtoll(nptr, endptr, base);
+        *endptr = (char *)nptr;
+        return v;
+    }
+#endif
+    return __isoc23_strtoll(nptr, endptr, base);
+}
 
 /* rmpv crates/misc/src/clib.rs, as it is. */
 static unsigned char cstr_at(const unsigned char *s, size_t len, size_t i) {
@@ -135,11 +152,13 @@ static void one(const unsigned char *str, size_t len) {
         ends[0] = ends[2] = 0;
         ends[1] = sentinel;
         memcpy(before, buf, sizeof buf);
-        long long v = __isoc23_strtoll((char *)buf + 8, &ends[1], base);
+        long long v = libc_strtoll((char *)buf + 8, &ends[1], base);
         struct strtoll_r r = port(buf + 8, len, base);
         int ok_base = base == 0 || (base >= 2 && base <= 36);
         int bad = v != r.value || memcmp(before, buf, sizeof buf) != 0 || ends[0] || ends[2];
         if (ok_base && ends[1] != (char *)buf + 8 + r.consumed)
+            bad = 1;
+        if (!ok_base && ends[1] != sentinel)
             bad = 1;
         cases++;
         if (bad) {

@@ -259,9 +259,12 @@ fn clean_axioms(text: &str) -> bool {
 /// directory. `lake env lean` loads whatever `.olean` files there are,
 /// built or not from the sources the cache key hashes; building first
 /// makes the two agree.
-pub(crate) fn build_imports(project: &Project, goals: &[Goal]) -> Result<()> {
+pub(crate) fn build_imports<'a>(
+    project: &Project,
+    goals: impl IntoIterator<Item = &'a Goal>,
+) -> Result<()> {
     let mut imports = project.imports();
-    for i in goals.iter().flat_map(|g| &g.imports) {
+    for i in goals.into_iter().flat_map(|g| &g.imports) {
         if !imports.contains(i) {
             imports.push(i.clone());
         }

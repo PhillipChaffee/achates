@@ -23,7 +23,239 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 77 of 90 proved
+## Status after the misc4 round: 79 of 87 proved
+
+This round, misc4 (`equiv-misc4`, from 54fc242, with the integ2 round
+(96e766a) merged before its search), takes `misc/`'s open theorems in
+the order of its brief. `bstrtoll` and `bstr_split` close, and so does
+`stream/`'s copy of `mp_split_proto`. No theorem that the integ2 round
+proved is lost.
+
+| Selection | Integ2 round | Now |
+| --- | ---: | ---: |
+| `misc/` | 77 of 87 | 79 of 87 |
+| `stream/` | 68 of 106 | 69 of 106 |
+
+The round changes `strtoll`'s contract, so that a base the function does
+not take writes nothing, and its checker now catches a libc that writes
+`*endptr` for such a base. It adds the steps for a C string in a
+function's own array (`Equiv/LocalCStr.lean`), a leaf that shows where a
+loop callee's view lies (`Equiv/ViewBlock.lean`), and a loop rule that
+leaves the fuel bound open for the calls after the loop (`ev_loop`,
+`Equiv/LoopTactic.lean`). It adds no hypothesis. The port is unchanged.
+The other targets stay open; the table "Open, and why" below gives where
+each stops and what blocks it. None of them is a "cannot": each stops at
+a template or a step that achates does not have yet.
+
+**What closed.** The heartbeats and seconds are those of the round's
+search of each selection (`--prove`, `--jobs 1`); the peak memory is
+that of the search of each theorem alone (`--only`):
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `bstrtoll` | loop | 852,385, its file's sum (3M each) | 59.8 | 0.61 GB |
+| `bstr_split` | loop | 965,624, its file's sum (3M each) | 73.5 | 0.69 GB |
+| `stream/`'s `mp_split_proto` | loop | 2,608,666, its file's sum (3M each) | 158.6 | 1.44 GB |
+
+`bstrtoll`'s file proves three theorems: `bstr_lstrip`'s, stated again
+with where its view lies (370,744 heartbeats), `bstr_cut`'s (199,773),
+and its own (270,819). `stream/`'s `mp_split_proto` file proves the
+theorems of its callees again as it states them: `mp_is_url`'s takes
+2,077,389 heartbeats, `bstr_split_tok`'s 310,136, and its own about
+180,000. `bstr_split`'s file proves `bstr_cut`'s and `bstr_splice`'s
+theorems stated again with where their views lie (200,355 and 319,031
+heartbeats in a second run of the file), `bstrcspn`'s (133,184), and
+its own (302,608). `#print axioms` of each proof gives `propext`,
+`Classical.choice` and `Quot.sound`.
+
+**What changed.**
+
+* **`strtoll`'s contract for a base it does not take**
+  (`equiv/Equiv/Contracts.lean`, `Equiv.Contract.strtoll`). C11
+  (7.22.1.4) defines the conversion only for a base of 0 or 2 to 36.
+  For another base, glibc returns 0 and sets `errno` to `EINVAL` before
+  it reads the string or writes `*endptr`. The contract gave the pointer
+  stored at `*endptr` only for a base the function takes (`BaseOk`), and
+  for another base it let the call write any 8 bytes at `endptr`. Now,
+  for another base, it says that no byte of memory changes
+  (`Unchanged m m'`). It still says that the call writes no byte outside
+  the 8 bytes at `endptr`, and it does not model `errno`. A caller that reads `endptr` after a
+  call with a bad base, as `bstrtoll` does (`endptr - buf`), reads its
+  local as it was before the call: in `bstrtoll` that local was never
+  written, so the C side's read is undefined, and the theorem says
+  nothing there. The checker (`docs/research/contract-check/strtoll_check.c`)
+  now also tests, for each bad base, that `*endptr` keeps the value it
+  had before the call: 1,635,647 cases agree in each of the `C` and
+  `C.UTF-8` locales. A planted libc that stores `nptr` at `*endptr` for
+  a bad base (`-DPLANT_END`) differs on 503,276 cases in each locale,
+  and the older plant (`-DPLANT`) on 42.
+* **A C string in a function's own array**
+  (`equiv/Equiv/LocalCStr.lean`). `bstrtoll` copies at most 50 bytes of
+  its view into its local `char buf[51]` (`memcpy`), stores a 0 after
+  them, passes `buf` and the address of its local `endptr` to `strtoll`,
+  and cuts its view at `endptr - buf`. The steps, each a case of the
+  slot run's step or leaf:
+  * `memcpy_under` takes a `memcpy` from a region of a caller's block
+    into a block that the function pushed. The region's block was there
+    before the function pushed its locals, so the copy into a local
+    leaves it as it was (`lt_pushed`, `u_memcpy_region`).
+  * `cstr_arg` shows that the local holds a C string (`IsCStr`): the
+    bytes copied, up to their first 0, then a 0 (`isCStr_local`,
+    `cstr_bytes`).
+  * `contract_arg` shows that the 8 bytes of the local `endptr` can be
+    written at the call.
+  * `strtoll_facts` splits on whether the base is one that `strtoll`
+    takes. For such a base, it reads back the pointer stored at
+    `endptr` (`load_of_field`). For another base, the memory is the
+    memory before the call.
+  * `diff_local` takes the difference of two pointers into the local
+    array. The difference is the count of bytes that `strtoll` read,
+    and as an `int` it is the port's count (`i32_toS_count`).
+  * 8 bytes of a local that the function never wrote decode to no
+    pointer, and a read of them is undefined (`decode_undef8`,
+    `get_undef8`).
+  * The slot leaves take a `bstr` stored through `rest` whose view lies
+    in the block of `str`, through two callees: `bstr_lstrip` and then
+    `bstr_cut` (`sameBlock_trans`).
+* **A loop callee's view lies in the block of its argument**
+  (`equiv/Equiv/ViewBlock.lean`). Where a callee's theorem is stated
+  again with where its view lies (`SameBlock [str] r`), its file proved
+  it with the callee's loop template, whose leaf left the `SameBlock`
+  unproved. This was the misc3 round's stop for `bstrtoll` and
+  `mp_parse_escape`. `view_block_leaf` proves the loop's leaf, then the
+  `SameBlock` of each result the run returns (`agree_and_block`). The
+  generator adds it after a loop rule where the restated theorem has a
+  view and a `bstr` (`src/equiv/blocks.rs`, `with_block`).
+* **The generator** (`src/equiv/calls.rs`, `src/equiv/sides.rs`,
+  `src/equiv/sides/modules.rs`). A slot run whose callees take a
+  contract leaves the contract's fuel as goals, and its leaves now close
+  them (`contract_fuel`). A theorem whose run takes `strtoll`'s contract
+  and a `bstr` slot imports `Equiv.LocalCStr`, and the module's text
+  enters its key.
+* **`stream/`'s copy of `mp_split_proto`** (`src/equiv/carry.rs`,
+  `src/equiv/blocks.rs`, `src/equiv/sides/linked.rs`,
+  `equiv/Equiv/LoopTactic.lean`). The copy calls `misc/`'s
+  `bstr_split_tok` through an instance binder given its emitted
+  definition (`Ext.bstr_split_tok.call`), and `misc/`'s proof of its own
+  copy did not carry over, for three reasons:
+  * The statement had no bound on `path`. `misc/`'s theorem of
+    `bstr_split_tok` holds for a `str` shorter than 2^31 bytes, and the
+    generator gave a callee's bound to its caller only for a call by
+    name. `carry_linked` reads the bound from the first selection's
+    proved theorem. The statement now has `h_path_short`, as `misc/`'s
+    copy has.
+  * The callee's theorem was not stated for the local `&r` that the
+    caller hands it. `at_linked_calls` does for a call through a binder
+    what `at_calls` does for a call by name, so the file imports
+    `Equiv.LocalSlot`, whose steps give the local's facts at the call.
+  * `ev_call` keeps the fuel bound open after a callee with a loop
+    (`ev_bind_mono`) only where another call with a loop follows, and it
+    looked for one only under the callee's root. The callee of the first
+    selection is under another root (`Misc`, not `Stream`). `ev_call` now
+    also takes a C function of another root (`isCFun`: it takes the fuel
+    and runs in the C model's monad).
+* **A counting scan before calls with loops** (`bstr_split`;
+  `src/equiv/loops.rs`, `scan_rule`; `src/equiv/calls.rs`,
+  `scan_steps`; `equiv/Equiv/LoopTactic.lean`, `ev_loop`;
+  `equiv/Equiv/FuelMono.lean`, `ev_bind_loop`). `bstr_split` counts the
+  leading bytes of `str` that the C string `sep` holds, as `bstrspn`
+  does, then calls `bstr_cut`, `bstrcspn` (a loop), `bstr_cut` again
+  for the store through `rest`, and `bstr_splice`. Its statement has a
+  slot (`rest`), and a statement with a slot got only the callee steps,
+  the slot loop and the fill loop. Three changes close it:
+  * `scan_rule` checks the loop as the counting template does (the copy
+    of `str` never written, a counter from 0 that each pass adds 1 to,
+    the port's loop on the same counter from 0) and writes the rule for
+    `ev_loop`. That tactic runs the loop rule under the fuel bound and
+    leaves the bound open (`ev_bind_loop`, which `ev_bind_mono` proves),
+    because `bstrcspn`, called after the loop, has a loop of its own.
+    `loop_pass` is the loop rule's step, which `loop_rule` and `ev_loop`
+    now share.
+  * The invariant names the bytes of the copy of `str` as the bytes of
+    `str` itself (`str.bytes`), not as some 16 bytes that hold its
+    pointer and length. The views that `bstr_cut` and `bstr_splice` make
+    of the copy after the loop then lie in the block of `str`
+    (`SameBlock`), which the leaf needs for the `bstr` stored through
+    `rest` (`BstrIn`).
+  * `scan_steps` writes the script: the loop rule first, then the steps
+    of the calls and of the store through `rest`, then the slot leaves.
+    `pushed_lt_facts` (`Equiv/LocalCStr.lean`) moves the store through
+    `rest` below the function's two locals, so that the leaf sees the
+    caller's block written once. `Equiv/Measure.lean`'s
+    `more_block_facts` does the same, but importing that module adds
+    its leaf cases, and with them the leaf ran out of 4M heartbeats.
+* **`--only` builds what the named theorems import** (`src/equiv/mod.rs`,
+  `src/equiv/prove.rs`). It built the imports of every theorem, so a
+  search of one theorem of `stream/` first built all of
+  `StreamEquiv/Proved/`, with Lake building two modules at a time.
+
+**Open, and why.** The brief's other targets, in its order, where the
+round's search left them:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `mp_parse_escape` | The loop tier: out of heartbeats at `whnf`; 6,004,921 heartbeats over its file (3M each), 326.4 s (1.19 GB alone) | The size of the C term. In a scratch run with the callees' proofs left out, the first 12 steps of the slot run take 1,160,797 heartbeats, and they stop at the fourth of the C side's seven locals (`Mem.alloca`). The run needs about 60 steps, and each step works on the whole program left: a `switch` of 11 arms (`for _ in Once.mk`), each arm under the same chain of 10 tests of the case index, and three escapes that each append local bytes (`bstr_xappend`), splice (`bstr_splice`), parse a number into the local `num` with `bstrtoll`, and join a surrogate pair for `mp_append_utf8_bstr`. What would close it: a step that takes a `switch` as one split on the index, so that each arm runs with its own code only, and `bstrtoll`'s theorem, proved now, as the step at each of its three calls |
+| `mp_append_escaped_string` | The allocation tier: `simp` made no progress; 3,971,817 of 4M, 129.6 s | Its loop is in its callee `mp_append_escaped_string_noalloc`, which the port has no function for: the port writes that loop inline. No loop template of the allocation tier takes a callee given its emitted definition, and the loop calls `mp_parse_escape`, open above, at each backslash, then `bstr_cut`, `bstr_splice` and `bstr_xappend` |
+| `mp_dirname` | The loop tier: the script leaves the C side's call of `mp_basename` ("The main goal is .."); 738,334 of 3M, 56.8 s | First, the port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only, which turns `bstr0` of `path` into its content (`Loop.cnt`) and gives the port's slice as a region of `path`. Second, `mp_basename`'s theorem gives `CTail p s r y`: `r` lies `k` bytes after `p`, and `y` is the content without its first `k` bytes, with no bound on `k`. C's length is `mp_basename(path) - path`, that is `k`, and the port's is `path.len - basename.len`. They are equal only if `k` is at most the content's length. So `CTail` needs that bound, and so does `TailFrom` (`Equiv/Views.lean`), which the theorems of `mp_basename_bstr`, `mp_get_ext`, `mp_strip_ext` and `split_ext` give, and each of those proofs must show it. Then the store of the length into the local `ret`, the test `len == 0`, the static `"."`, and the leaf of a `bstr` built in a local |
+| `bstr_sanitize_utf8_latin1` | The allocation tier, at the first store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 9.2 s | A loop template for a loop that grows a local talloc `bstr` (`new`) through callees (`bstr_xappend`, `mp_append_utf8_bstr`) and moves the local `left` through `bstr_decode_utf8`, against the port's loop over `(new, replaced, first_ok)`. The three callees have theorems |
+| `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 2.6 s | Two loops of its own, one inside the other: the outer one calls `bstr_decode_utf8` with the address of the local `s`; where that fails, the inner one checks the bytes of a cut sequence, and the function returns from inside both. The port puts the inner loop in a function of its own (`validate_cutoff`). Each loop template takes one loop of the function's own |
+| `mp_mkdirp` | The struct tier, unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 3.2 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn. The struct tier has no loop rule |
+| `canonicalize` | Tier 2, at `UInt.div` in the C side's `bsearch`; 76,899 of 4M, 6.1 s | `bsearch` over the static table `langmap`, with `lang_compare` as its callback: no loop template takes a bisection, and no relation covers a static table of structs |
+
+The eighth open `misc/` theorem, `write_json_str`, is one of the JSON
+writers the brief leaves; no fix of this round reaches it. It stops at
+the allocation tier as before (`simp` made no progress; 1,547,575 of
+4M, 75.5 s).
+
+**Checks.**
+
+* The round's search ran once, on this branch after the merge of the
+  integ2 round (2ae107b): `misc/` and then `stream/`, each twice, so
+  that a callee the first run proved is a step of its callers in the
+  second (`--prove`, `--jobs 1`, under the watchdog). The library changes
+  (`Equiv/Contracts.lean`, `Equiv/LoopTactic.lean`,
+  `Equiv/FuelMono.lean`) enter every theorem's key, so the first runs
+  searched all 87 and all 106 theorems again. Against the integ2
+  round's outputs, `misc/` proves `bstrtoll` and `bstr_split` besides,
+  `stream/` its copy of `mp_split_proto`, and no theorem proved there is
+  open now.
+* Before the search, every module the package's roots import, built one
+  at a time under the watchdog: the proofs of all 145 proof modules hold
+  with the changed library. After it, the 9 modules that changed, built
+  the same way, then `lake build` of the whole package (4267 jobs,
+  nothing left to build). Each of the 148 proof modules ends with
+  `#print axioms` of its theorem under `#guard_msgs`, which gives
+  `propext`, `Classical.choice` and `Quot.sound`. No Lean file of the
+  library or of the outputs uses `sorry`, `admit`, `native_decide`,
+  `bv_decide` or `axiom` outside a comment or a string.
+* A scratch file that imports every module of `Equiv/`, `Equiv`,
+  `StreamEquiv.Structs`, `StreamEquiv.Strings` and `StreamEquiv.Proved`
+  elaborates, so the two new modules declare no name that another
+  declares.
+* `./gates code` passes on the regenerated outputs: format, lint, doc,
+  tests (with the two pilot tests that compare the committed outputs
+  with what the generator writes), coverage (96.94% of lines and 97.19%
+  of functions), cognitive complexity and file length. `./gates
+  hygiene` passes but for the link check, whose only errors are 8 links
+  to github.com that answer 403 from this machine.
+* The new unit tests: the scan template writes the rule `bstr_split`
+  was proved with, and refuses a scalar argument or a loop that also
+  writes the `bstr` (`src/equiv/loops.rs`); `carry_linked` and
+  `at_linked_calls` (`src/equiv/carry.rs`, `src/equiv/blocks.rs`); the
+  contract fuel among the slot leaves (`src/equiv/calls.rs`).
+
+**Costs.** The `misc/` search took 67 minutes (its peak 2.85 GB), and
+its second run 23 seconds, all from the cache. The `stream/` search
+took 79 minutes and its second run 9. The watchdog stopped the tries of
+`ring_copy` and `stream_seek_unbuffered` in both runs, at 3.01 to 3.10
+GB, as in the integ2 round. Building every module one at a time took
+102 minutes before the search (169 modules: 21 of the library, then the
+proofs and the roots) and 20 minutes after it (9).
+The heaviest builds stay under the watchdog's 3 GB:
+`stream_rebase_position` at 2.92 GB, `mp_split_proto` at 2.89 GB and
+`stream_drop_buffers` at 2.83 GB.
+
+## Status after the lists round: 77 of 90 proved
 
 This round, lists (`equiv-lists`, from 54fc242, with the integ2 round,
 96e766a, merged before its search), worked on `stream/`'s lists of
@@ -419,7 +651,7 @@ at 68 of 106. No theorem that any of the three proved is lost. The
 port is unchanged, and this round adds no template, hypothesis,
 contract or checker.
 
-| Selection | Args round | Misc3 round | Third ring round | Now |
+| Selection | Args round | Misc3 round | Third ring round | Integ2 round |
 | --- | ---: | ---: | ---: | ---: |
 | `misc/` | 73 of 87 | 77 of 87 | 73 of 87 | 77 of 87 |
 | `stream/` | 66 of 106 | 68 of 103 | 66 of 103 | 68 of 106 |
@@ -6307,10 +6539,11 @@ where `p` holds the C string `s` and `e` is 8 writable bytes,
 base of 0 or 2 to 36 leaves there `p` moved by the bytes the number took
 (the port's `consumed`). mpv's build calls glibc's `__isoc23_strtoll`
 (`nm` on `misc/bstr.c`'s object), C23's `strtoll`, which also takes a
-`0b` prefix; the port models that one. C leaves open what `*endptr`
-holds for a base it does not take (glibc leaves it as it was), and the
-contract says nothing of it; the `errno` set on overflow is not in the
-model's memory. The port's `Strtoll` is a struct of each selection's copy
+`0b` prefix; the port models that one. C11 leaves open what `*endptr`
+holds for a base it does not take. glibc returns before it writes it,
+and the contract says so: for such a base the call writes no byte at
+all (`Unchanged`). The `errno` set on overflow or for such a base is not
+in the model's memory. The port's `Strtoll` is a struct of each selection's copy
 of the port, so the contract takes its two fields as arguments
 (`Libc::args` in `links.rs`, with `{misc}` for the crate).
 `docs/research/contract-check/strtoll_check.c` calls `__isoc23_strtoll`
@@ -6319,7 +6552,9 @@ limits of `long long` and one past them) and 60000 random strings of
 digits, letters, signs and prefixes, each with 13 bases (some invalid):
 1635647 cases, none differs in the value, the end pointer or the bytes
 around it, in the C locale and in `C.UTF-8`. A planted change (no `0b`
-prefix, as before C23) differs on 42. `bstrtoll` now gets past it and
+prefix, as before C23) differs on 42, and a planted libc that stores
+`p` at `e` for a base it does not take differs on 503276, in each
+locale. `bstrtoll` now gets past it and
 stops at a difference of shape: C writes the rest through
 `struct bstr *rest`, the port returns it (3 parameters against 2).
 
