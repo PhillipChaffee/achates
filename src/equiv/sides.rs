@@ -948,6 +948,9 @@ impl Sides {
             });
         self.add_asserts(&unfold, &mut imports, &mut sources);
         let text = links::apply(&st.text, &c_def.name, linked);
+        if linked.stated {
+            self.add_contract_modules(&text, &mut imports, &mut sources);
+        }
         let goal = Goal {
             name: thm,
             text,

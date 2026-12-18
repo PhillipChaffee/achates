@@ -188,6 +188,26 @@ impl Sides {
         }
     }
 
+    /// The modules that the contracts a statement states as its callees'
+    /// theorems name (`text`, with the contracts), where its own shape
+    /// does not import them: the frame of an open (`Equiv.Opened`, of a
+    /// backend's `open2` that `stream_slice.c`'s `open2` may reach), and
+    /// the names of [`NAMED_MODULES`]. Imported, and their text in the
+    /// theorem's sources.
+    pub(super) fn add_contract_modules(
+        &self,
+        text: &str,
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        if text.contains("Equiv.Opened ") {
+            self.add_module(opened::MODULE, imports, sources);
+        }
+        for (_, module) in NAMED_MODULES.iter().filter(|(p, _)| text.contains(p)) {
+            self.add_module(*module, imports, sources);
+        }
+    }
+
     /// The text of the modules of this kind that a script imports, its own
     /// or a callee's, in the theorem's sources, with the modules they
     /// build on.

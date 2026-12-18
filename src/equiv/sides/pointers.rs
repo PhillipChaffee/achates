@@ -9,10 +9,10 @@ use serde_json::Value;
 use super::{
     Def, Goal, Linked, Port, Record, Relation, Sides, lean, search, sha256, shape, structs, world,
 };
-use crate::equiv::callbacks;
 use crate::equiv::dispatch::{self, Member, Target};
 use crate::equiv::shape::BackendArg;
 use crate::equiv::world::Takes;
+use crate::equiv::{callbacks, stated};
 
 /// The steps a proof through a function pointer starts with, and what
 /// goes with them.
@@ -206,11 +206,14 @@ impl Sides {
 
     /// The module the last search wrote of this selection's proof of
     /// `g`, if that proof states `g` as `g` is stated now: a caller that
-    /// imports it uses the theorem without proving it again.
+    /// imports it uses the theorem without proving it again. The module
+    /// states the contracts `g` states as its callees' theorems by their
+    /// definitions ([`stated`]).
     fn proved_module(&self, g: &Goal) -> Option<String> {
         let path = self.project.proved_dir().join(format!("{}.lean", g.name));
         let proved = std::fs::read_to_string(path).ok()?;
-        stated_alike(&g.name, &proved, &g.text).then(|| self.project.module(&g.name))
+        let text = stated::split(&g.name, &g.text).map_or_else(|| g.text.clone(), |s| s.0);
+        stated_alike(&g.name, &proved, &text).then(|| self.project.module(&g.name))
     }
 
     /// The theorem whose module `module` is, if it is one of this
