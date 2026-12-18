@@ -1357,12 +1357,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   is `STREAM_OK` (`src/equiv/privout.rs`, `parse_slice_range`). Next,
   in the order it pays:
   - `stream_memory_open2` stops at its local `data`, which it hands to
-    `bstr_eatstart0` before the call of `bstr_decode_hex`; the `stream/`
-    copy of `bstr_decode_hex` is proved since the misc3 round, so past
-    the local the struct tier needs its theorem as a step. Since the
-    lists round its statement assumes `ParentsIn`, which that theorem
-    takes, and its try runs out of the struct tier's budget before the
-    call, as `stream_env_open2`'s does (below).
+    `bstr_eatstart0` before the call of `bstr_decode_hex`, as
+    `stream_env_open2` does (below), and needs the same steps. Past
+    them, `bstr_decode_hex` (proved in `stream/` since the misc3 round)
+    takes `BstrSlot` of the local, `OtherView`, the length of
+    `bstrdup`'s result below `allocBound`, and `ParentsIn`, which the
+    statement assumes since the lists round.
     `parse_slice_range` waited for the `stream/` copy of
     `mp_split_proto`, which the misc4 round proves (report, "Status
     after the misc4 round"), so a search after both rounds tries it
@@ -1375,9 +1375,22 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `bstrdup` and `stream_bstr_open2` into one goal, which does not fit
     its budget even with the four steps of
     `docs/research/open2-locals/Steps.lean`. It needs the callees'
-    theorems as steps (`callee_call`), with a step that builds `BstrIn`
-    for its local `data` from what the C side wrote into it (report,
-    "Where `stream_env_open2` stops").
+    theorems as steps (`callee_call`), and the `stream/` copies of all
+    its callees are proved. Tried by hand in the lists2 round (report,
+    "Status now", "Where `stream_env_open2` and `stream_memory_open2`
+    stop"), that stops at the first call, `bstr0(stream->url)`, inside
+    the block of its local `data`: `local_assoc` (`Equiv/Locals.lean`)
+    brings only the world's calls to the front of a local's block.
+    Next, in order: bring a call of the selection out of a local's block
+    as it does the world's; premises that the tier could derive but does
+    not hold as hypotheses (`IsCStr` of the URL after the push, `BstrIn`
+    of `data` after the store, from `BstrIn.store`, and `OtherBlock` of
+    the local and a literal); facts across the frames `UnchangedIn` and
+    `Grown` (`carry` takes `Unchanged` only); a bound on the length of
+    `getenv`'s string, for `bstrdup`; and, where `getenv` returns NULL,
+    `IsCStr` at `data.start` for the `%.*s` of `mp_msg`, which
+    `bstr_eatstart0`'s theorem would give if it said where its view
+    lies (`Equiv/ViewBlock.lean`).
   - `stream_concat.c`'s `open2` and `free_stream` need a relation of a
     stream of any backend (each backend's `Backend_*` under the
     pointers it names), so that a call through a stream's pointer has
