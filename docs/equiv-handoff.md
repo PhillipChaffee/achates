@@ -733,10 +733,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `mp_is_url`'s loop: the C side's runs are monotone in the fuel
   (`Equiv/FuelMono.lean`), so `ev_call` binds a callee with a loop at
   its own bound when another follows (`ev_bind_mono`). Next:
-  - `bstr_split`: its statement has a slot, so only callee steps and
-    the slot loop template are tried. It needs a template for its own
-    counting loop (`bstrspn`'s, `loop_rule`) followed by the steps
-    `bstr_split_tok` has.
+  - `bstr_split` is proved (report, "Status now"): `scan_steps`
+    (`src/equiv/calls.rs`) runs its own counting loop by `ev_loop`,
+    which leaves the fuel bound open for `bstrcspn` after it, then the
+    call steps and the slot leaves. The invariant names the bytes of
+    the copy of `str` as `str.bytes`, so the views made of the copy lie
+    in the block of `str`. Do not import `Equiv/Measure.lean` into such
+    a file: its leaf cases made the leaf run out of 4M heartbeats.
   - `stream/`'s copy of `mp_split_proto` is proved (report, "Status
     now"): the linked path (`linked_script`,
     `src/equiv/sides/linked.rs`) states `misc/`'s `bstr_split_tok` for
@@ -816,10 +819,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - A `bstr` through a pointer, changed in place: `bstr_eatstart`,
     `bstr_eatstart0` and `bstr_eatend` are proved (`bstr_eatend` with
     `Equiv/Views.lean`'s `BstrIn.store_len_sub` and `rust_guard`).
-  - A `bstr` the C side only writes (`bstr_split` and the like): the
-    same callee step, for their loop callees. `bstr_decode_utf8` writes
-    only where its result is not negative, and has a statement that says
-    so (report, "Status after the tables round"). `bstr_split_utf8`
+  - A `bstr` the C side only writes (`bstr_split`, proved, and the
+    like): the same callee step, for their loop callees.
+    `bstr_decode_utf8` writes only where its result is not negative,
+    and has a statement that says so (report, "Status after the tables round"). `bstr_split_utf8`
     returns before its store, so its result does not show whether it
     wrote: no statement.
   - `mp_rand_next`: a struct relation for an array member (`uint64_t

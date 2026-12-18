@@ -26,13 +26,15 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 ## Status now: the misc4 round
 
 This round, misc4 (`equiv-misc4`, from 54fc242), takes `misc/`'s open
-theorems in the order of its brief. `bstrtoll` closes, and so does
-`stream/`'s copy of `mp_split_proto`. The round
+theorems in the order of its brief. `bstrtoll` and `bstr_split` close,
+and so does `stream/`'s copy of `mp_split_proto`. The round
 changes `strtoll`'s contract, so that a base the function does not take
 writes nothing, and its checker now catches a libc that writes
 `*endptr` for such a base. It adds the steps for a C string in a
-function's own array (`Equiv/LocalCStr.lean`) and a leaf that shows
-where a loop callee's view lies (`Equiv/ViewBlock.lean`). It adds no
+function's own array (`Equiv/LocalCStr.lean`), a leaf that shows
+where a loop callee's view lies (`Equiv/ViewBlock.lean`), and a loop
+rule that leaves the fuel bound open for the calls after the loop
+(`ev_loop`, `Equiv/LoopTactic.lean`). It adds no
 hypothesis. The port is unchanged. The other targets stay open; the
 table "Open, and why" below gives where each stops and what blocks it.
 None of them is a "cannot": each stops at a template or a step that
@@ -45,13 +47,17 @@ achates does not have yet.
 | --- | --- | ---: | ---: | ---: |
 | `bstrtoll` | loop | 852,395, its file's sum (3M each) | 60.4 | 0.61 GB |
 | `stream/`'s `mp_split_proto` | loop | 2,608,648, its file's sum (3M each) | 170.0 | 1.44 GB |
+| `bstr_split` | loop | 965,613, its file's sum (3M each) | 70.3 | 0.69 GB |
 
 `bstrtoll`'s file proves three theorems: `bstr_lstrip`'s, stated again
 with where its view lies (370,744 heartbeats), `bstr_cut`'s (199,773),
 and its own (270,819). `stream/`'s `mp_split_proto` file proves the
 theorems of its callees again as it states them: `mp_is_url`'s takes
 2,077,389 heartbeats, `bstr_split_tok`'s 310,136, and its own about
-180,000. `#print axioms` of each proof gives `propext`,
+180,000. `bstr_split`'s file proves `bstr_cut`'s and `bstr_splice`'s
+theorems stated again with where their views lie (200,355 and 319,031
+heartbeats in a second run of the file), `bstrcspn`'s (133,184), and
+its own (302,608). `#print axioms` of each proof gives `propext`,
 `Classical.choice` and `Quot.sound`.
 
 **What changed.**
@@ -140,6 +146,36 @@ theorems of its callees again as it states them: `mp_is_url`'s takes
     selection is under another root (`Misc`, not `Stream`). `ev_call` now
     also takes a C function of another root (`isCFun`: it takes the fuel
     and runs in the C model's monad).
+* **A counting scan before calls with loops** (`bstr_split`;
+  `src/equiv/loops.rs`, `scan_rule`; `src/equiv/calls.rs`,
+  `scan_steps`; `equiv/Equiv/LoopTactic.lean`, `ev_loop`;
+  `equiv/Equiv/FuelMono.lean`, `ev_bind_loop`). `bstr_split` counts the
+  leading bytes of `str` that the C string `sep` holds, as `bstrspn`
+  does, then calls `bstr_cut`, `bstrcspn` (a loop), `bstr_cut` again
+  for the store through `rest`, and `bstr_splice`. Its statement has a
+  slot (`rest`), and a statement with a slot got only the callee steps,
+  the slot loop and the fill loop. Three changes close it:
+  * `scan_rule` checks the loop as the counting template does (the copy
+    of `str` never written, a counter from 0 that each pass adds 1 to,
+    the port's loop on the same counter from 0) and writes the rule for
+    `ev_loop`. That tactic runs the loop rule under the fuel bound and
+    leaves the bound open (`ev_bind_loop`, which `ev_bind_mono` proves),
+    because `bstrcspn`, called after the loop, has a loop of its own.
+    `loop_pass` is the loop rule's step, which `loop_rule` and `ev_loop`
+    now share.
+  * The invariant names the bytes of the copy of `str` as the bytes of
+    `str` itself (`str.bytes`), not as some 16 bytes that hold its
+    pointer and length. The views that `bstr_cut` and `bstr_splice` make
+    of the copy after the loop then lie in the block of `str`
+    (`SameBlock`), which the leaf needs for the `bstr` stored through
+    `rest` (`BstrIn`).
+  * `scan_steps` writes the script: the loop rule first, then the steps
+    of the calls and of the store through `rest`, then the slot leaves.
+    `pushed_lt_facts` (`Equiv/LocalCStr.lean`) moves the store through
+    `rest` below the function's two locals, so that the leaf sees the
+    caller's block written once. `Equiv/Measure.lean`'s
+    `more_block_facts` does the same, but importing that module adds
+    its leaf cases, and with them the leaf ran out of 4M heartbeats.
 * **`--only` builds what the named theorems import** (`src/equiv/mod.rs`,
   `src/equiv/prove.rs`). It built the imports of every theorem, so a
   search of one theorem of `stream/` first built all of
@@ -152,7 +188,6 @@ theorems of its callees again as it states them: `mp_is_url`'s takes
 | `mp_parse_escape` | The loop tier: out of heartbeats at `whnf`; 6,004,916 heartbeats over its file (3M each), 318.5 s, 1.19 GB | The size of the C term. In a scratch run with the callees' proofs left out, the first 12 steps of the slot run take 1,160,797 heartbeats, and they stop at the fourth of the C side's seven locals (`Mem.alloca`). The run needs about 60 steps, and each step works on the whole program left: a `switch` of 11 arms (`for _ in Once.mk`), each arm under the same chain of 10 tests of the case index, and three escapes that each append local bytes (`bstr_xappend`), splice (`bstr_splice`), parse a number into the local `num` with `bstrtoll`, and join a surrogate pair for `mp_append_utf8_bstr`. What would close it: a step that takes a `switch` as one split on the index, so that each arm runs with its own code only, and `bstrtoll`'s theorem, proved now, as the step at each of its three calls |
 | `mp_append_escaped_string` | Not tried in this round | Its loop calls `mp_parse_escape`, open above |
 | `mp_dirname` | The loop tier: the script leaves the C side's call of `mp_basename` ("The main goal is .."); 738,335 of 3M, 55.6 s | First, the port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only, which turns `bstr0` of `path` into its content (`Loop.cnt`) and gives the port's slice as a region of `path`. Second, `mp_basename`'s theorem gives `CTail p s r y`: `r` lies `k` bytes after `p`, and `y` is the content without its first `k` bytes, with no bound on `k`. C's length is `mp_basename(path) - path`, that is `k`, and the port's is `path.len - basename.len`. They are equal only if `k` is at most the content's length. So `CTail` needs that bound, and so does `TailFrom` (`Equiv/Views.lean`), which the theorems of `mp_basename_bstr`, `mp_get_ext`, `mp_strip_ext` and `split_ext` give, and each of those proofs must show it. Then the store of the length into the local `ret`, the test `len == 0`, the static `"."`, and the leaf of a `bstr` built in a local |
-| `bstr_split` | Tier 2, at the C side's loop (`forIn`); 183,234 of 4M, 10.7 s | Its statement has a slot (`rest`), and for such a statement the generator tries only the callee steps, the slot loop and the fill loop (`script_of` in `src/equiv/sides.rs`), not the counting loops. Its loop counts the leading bytes of `str` that the C string `sep` holds (`strchr`). Then `bstr_cut`, `bstrcspn` and `bstr_splice` as steps, and the store through `rest` |
 | `bstr_sanitize_utf8_latin1` | Not tried in this round; misc3's try: the allocation tier, at the first store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 10 s | A loop template for a loop that grows a local talloc `bstr` (`new`) through callees (`bstr_xappend`, `mp_append_utf8_bstr`) and moves the local `left` through `bstr_decode_utf8`, against the port's loop over `(new, replaced, first_ok)`. The three callees have theorems |
 | `bstr_validate_utf8` | Not tried in this round; misc3's try: tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops in sequence in one function: the outer one calls `bstr_decode_utf8` with the address of the local `s`, the inner one checks the bytes of a cut sequence. The port puts the inner loop in a function of its own (`validate_cutoff`). Each loop template takes one loop |
 | `mp_mkdirp` | Not tried in this round; misc3's try: the struct tier, unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 4.0 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn. The struct tier has no loop rule |
