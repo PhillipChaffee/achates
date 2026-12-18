@@ -1792,3 +1792,165 @@ theorem grow2_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I
   exact taFits_on hfC fun b o he => by cases he; exact hoth qb' fun o' h => hne (by cases h; rfl)
 
 end Equiv.Printf
+
+namespace Equiv.Printf
+open Achates
+
+/-- `agree_call`, with the C run's equation in the continuation. -/
+theorem agree_call_eq {α α' β β' : Type} {Q : α → Mem → β → Prop} {R : α' → Mem → β' → Prop}
+    {x : Except Err (α × Mem)} {f : α × Mem → Except Err (α' × Mem)}
+    {rc : Aeneas.Std.Result β} {y : β} {r : Aeneas.Std.Result β'}
+    (h : Agree Q x rc) (hy : rc = .ok y)
+    (hk : ∀ a m', x = .ok (a, m') → Q a m' y → Agree R (f (a, m')) r) : Agree R (x >>= f) r := by
+  subst hy
+  rcases h with ⟨a, m', rfl, y', hy', hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', hf⟩
+  · cases Aeneas.Std.Result.ok_injective hy'
+    exact hk a m' rfl hq
+  · exact .inr (.inl ⟨e, rfl, hu⟩)
+  · exact absurd hf Aeneas.Std.ok_not_fail
+
+theorem frameOk_get {m M : Mem} {s q : Ptr} (hF : FrameOk m M s q) (hs : InMem m s) (hq : InMem m q)
+    {j : Nat} (hj : j < 2) {blk : Block} (hb : M.blocks[m.blocks.size + j]? = some blk) :
+    blk.parent = none := by
+  obtain ⟨fr, hl, hp, hg⟩ := hF
+  obtain ⟨b0, hb0⟩ : ∃ b0, fr[j]? = some b0 := ⟨fr[j], List.getElem?_eq_getElem (by omega)⟩
+  have := taGrown_frame_get hg hs hq hb0 (hp j b0 hb0)
+  rw [this] at hb
+  cases hb
+  exact hp j _ hb0
+
+theorem frameOk_size {m M : Mem} {s q : Ptr} (hF : FrameOk m M s q) :
+    m.blocks.size + 2 ≤ M.blocks.size := by
+  obtain ⟨fr, hl, -, hg⟩ := hF
+  have := hg.1
+  rw [framed_size, hl] at this
+  exact this
+
+theorem holds32_grown {m M M' : Mem} {s q : Ptr} {r : I32} (hF : FrameOk m M s q) (hs : InMem m s)
+    (hq : InMem m q) (hz : Holds32 M (.obj m.blocks.size 0) r) (hg : TaGrown M M' s q) :
+    Holds32 M' (.obj m.blocks.size 0) r := by
+  obtain ⟨zb, zblk, he, hzb, rest⟩ := hz
+  cases he
+  have hpar : zblk.parent = none := frameOk_get hF hs hq (j := 0) (by decide) hzb
+  refine ⟨_, zblk, rfl, taGrown_get_same hg hzb (parentOf_ne_of_inMem hq (le_refl _)) ?_ hpar, rest⟩
+  intro o he
+  have := hs _ _ he
+  omega
+
+theorem not_lt_zero32 {r : I32} {n : Nat} (hr : SInt.toInt r = n) :
+    (decide (r < (0 : I32)) = true) = False := by
+  have h0 : SInt.toInt (0 : I32) = 0 := by decide
+  simp only [decide_eq_true_eq, eq_iff_iff, iff_false]
+  show ¬ (SInt.toInt r < SInt.toInt (0 : I32))
+  rw [hr, h0]
+  omega
+
+theorem lt_zero32 {r : I32} (hr : SInt.toInt r = -1) : (decide (r < (0 : I32)) = true) = True := by
+  have h0 : SInt.toInt (0 : I32) = 0 := by decide
+  simp only [decide_eq_true_eq, eq_iff_iff, iff_true]
+  show SInt.toInt r < SInt.toInt (0 : I32)
+  rw [hr, h0]
+  omega
+
+theorem toU64_one : (SInt.toU 64 (1 : I32)).toNat = 1 := by decide
+
+theorem avail_ge (avail : U64) :
+    ((!decide (avail < SInt.toU 64 (1 : I32))) = true) = (1 ≤ avail.toNat) := by
+  simp only [Bool.not_eq_true', decide_eq_false_iff_not, eq_iff_iff]
+  show ¬ (avail.toNat < (SInt.toU 64 (1 : I32)).toNat) ↔ _
+  rw [toU64_one]
+  omega
+
+theorem gt_avail (avail : U64) {n : Nat} (hn : n < 2 ^ 31) :
+    (decide (SInt.toU 64 (SInt.ofInt 32 (n : Int)) > avail) = true) = (avail.toNat < n) := by
+  rw [toU64_ofInt32 hn]
+  simp only [decide_eq_true_eq, gt_iff_lt, eq_iff_iff]
+  show avail.toNat < (UInt.ofNat 64 n).toNat ↔ _
+  rw [uofNat_toNat_lt (by omega)]
+
+/-! ## The buffer grown, then the second `vsnprintf` -/
+
+set_option maxHeartbeats 1000000 in
+theorem grow_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+    (a1 a2 a3 a4 : Ptr) {vsn : Ptr → U64 → Ptr → Ptr → M I32}
+    {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
+      Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
+    (contract : Contract.vsnprintf k failed vsn g)
+    {m M : Mem} {ctx s q fmt ap : Ptr} {v : List Aeneas.Std.U8}
+    {tv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A} {r : I32}
+    {y : Aeneas.Std.core.result.Result Aeneas.Std.I32 E × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    (hF : FrameOk m M s q) (hs : InMem m s) (hq : InMem m q) (h_ctx : TallocParent m ctx)
+    (hb : TaBstr M s q v) (hf : TaFits M q v.length)
+    (hz : Holds32 M (.obj m.blocks.size 0) r) (hr : SInt.toInt r = tv.val.length)
+    (hlen : v.length + tv.val.length < 2 ^ 21)
+    (hg : g sf cs = .ok (.Ok tv))
+    (hy : PrintfRes r y.1 ∧ y.2.val = v ++ tv.val)
+    (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
+    (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
+    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args)
+    (hva : ∀ n, VaList.peek m ap = some n → M.vaLists[n]? = m.vaLists[n]?)
+    (hA : ∀ i, i < m.vaArgs.size → M.vaArgs[i]? = m.vaArgs[i]?) :
+    Agree (BodyPost m s q)
+      ((growC (resizeC a1 a2 a3 a4) vsn ctx s fmt ap (.obj m.blocks.size 0)).run M) (.ok y) := by
+  have hctx : TallocParent M ctx := tallocParent_frameOk h_ctx hF hb.2.2.2.1
+  have hn : (UInt.ofNat 64 (tv.val.length + 1)).toNat = tv.val.length + 1 := uofNat_toNat_lt (by omega)
+  unfold growC
+  simp only [StateT.run_bind]
+  rw [run_load32 hz]
+  simp only [Equiv.except_bind_ok]
+  rw [s_lift, add_one_ok hr (by omega)]
+  simp only [Equiv.except_bind_ok]
+  rw [toU64_ofInt32 (by omega)]
+  refine agree_call (resizeC_spec a1 a2 a3 a4 hctx hb hf (by rw [hn]; omega) (by rw [hn]; omega)) rfl
+    fun u Mb hpost => ?_
+  obtain ⟨hgr, ⟨q', hb', hf', hfr', hroom⟩, hvA, hvL⟩ := hpost
+  rw [hn] at hf' hroom
+  have hf'' : TaFits Mb q' (v.length + tv.val.length) := by
+    have e : v.length + (tv.val.length + 1) - 1 = v.length + tv.val.length := by omega
+    rwa [e] at hf'
+  have hroom' : Room Mb q' (v.length + tv.val.length + 1) := by
+    have e : v.length + (tv.val.length + 1) = v.length + tv.val.length + 1 := by omega
+    rwa [e] at hroom
+  have hsz := frameOk_size hF
+  refine grow2_spec contract (frameOk_grown hF hgr) hs hq hb' hf'' hroom' ?_
+    (holds32_grown hF hs hq hz hgr) hr hlen hg hy h_fmt h_s_fmt h_ap h_s_ap h_args h_s_args
+    (fun n hn' => by rw [hvL]; exact hva n hn') (fun i hi => by rw [hvA]; exact hA i hi)
+  rcases hfr' with he | he
+  · exact .inl he
+  · exact .inr fun b o h => by have := he b o h; omega
+
+/-! ## After the first `vsnprintf`: its count kept, the copy ended -/
+
+theorem after1_spec {β : Type} {R : I32 → Mem → β → Prop} (resize : Ptr → Ptr → U64 → M Unit)
+    (vsn : Ptr → U64 → Ptr → Ptr → M I32) (ctx s fmt ap : Ptr) {M1 : Mem} {N L c : Nat}
+    {avail : U64} {r1 : I32} {blkz blkc : Block}
+    (hz : M1.blocks[N]? = some blkz) (hzl : blkz.live = true) (hzs : blkz.data.size = 4)
+    (hzr : blkz.readonly = false) (hza : blkz.align = 4)
+    (hc : M1.blocks[N + 1]? = some blkc) (hcl : blkc.live = true) (hcd : blkc.data = vaBytes L)
+    (hcr : blkc.readonly = false) (hca : blkc.align % 8 = 0) {r' : Aeneas.Std.Result β}
+    (hk : Agree R ((branchC resize vsn ctx s fmt ap (.obj N 0) avail r1).run
+      { M1 with vaLists := M1.vaLists.modify L fun l => { l with ended := true },
+                blocks := (M1.blocks.modify N fun blk =>
+                    { blk with data := write blk.data 0 (CVal.encode r1) }).modify (N + 1) fun blk =>
+                  { blk with data := write blk.data 0 (Array.replicate VaList.size .undef) } }) r') :
+    Agree R ((after1C resize vsn ctx s fmt ap (.obj N 0) (.obj (N + 1) 0) c avail r1).run M1) r' := by
+  unfold after1C
+  simp only [StateT.run_bind]
+  rw [run_store32 hz hzl hzs hzr hza]
+  simp only [Equiv.except_bind_ok]
+  have hc2 : ({ M1 with blocks := M1.blocks.modify N fun blk =>
+      { blk with data := write blk.data 0 (CVal.encode r1) } } : Mem).blocks[N + 1]? = some blkc := by
+    show (M1.blocks.modify N _)[N + 1]? = _
+    rw [Array.getElem?_modify, if_neg (by omega)]
+    exact hc
+  refine agree_okOrUb (run_va_end hc2 hcl hcd hcr hca) ?_
+  have hz3 := holds32_store hz hzl hzs hza r1
+  dsimp only
+  rw [run_load32 (holds32_other hz3 fun b o he => by
+    cases he
+    simp [Array.getElem?_modify])]
+  simp only [Equiv.except_bind_ok]
+  exact hk
+
+end Equiv.Printf
