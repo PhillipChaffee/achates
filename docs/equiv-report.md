@@ -23,6 +23,81 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
+## The lists round (WIP: the search's numbers are to come)
+
+This round, lists (`equiv-lists`, from 54fc242), worked on `stream/`'s
+lists of protocols, the `open2` of `stream_env.c` and of
+`stream_memory.c`, and the functions that stop at them. It adds a
+relation between a C array of C strings and the port's `Vec<Vec<u8>>`,
+a contract for the two FFmpeg lists the C side builds such an array
+from, and a contract for `getenv` that says where its string lives. The
+port is unchanged.
+
+**A NULL-terminated `char **` against `Vec<Vec<u8>>`**
+(`equiv/Equiv/StrList.lean`). `StrList m p l` says: for each `i` below
+the length of `l`, the pointer at byte `8 * i` of `p` points to a C
+string with the bytes of `l[i]`, and the pointer at byte `8 * l.length`
+is NULL. `NewStrList m m' p l` adds that `p` is the start of a block
+that `m` did not have. `Made m m' ctx` is the frame of a call that
+makes such a list: each block of `m` is in `m'` as it was, and each new
+live block is a talloc block without a destructor, whose parent is
+`ctx` or another new block. The generator relates a C result of type
+`char **` to a port result of type `Vec<Vec<u8>>` with `NewStrList`,
+and takes `Made` as the frame where nothing else is written.
+
+**The contract `Equiv.Host.strList`**, for `mp_get_lavf_protocols` and
+`mp_get_lavf_demuxers` (`common/av_common.c`, outside both selections).
+In plain words: the call returns a new talloc array with no parent and
+no destructor. The array holds one C string for each name in the
+world's list, in the world's order, and a NULL after the last. Each
+string is a talloc child of the array, without a destructor. The call
+changes no block the program had. No name has a NUL byte. The port's
+method of `Host` with the same name returns the same names as a
+`Vec<Vec<u8>>`. `docs/research/contract-check/lavf_list_check.c`
+checks it. It runs mpv's two functions, cut out of `av_common.c`,
+against the compiled FFmpeg, with talloc's allocations counted, and
+compares them with the world's lists that it walks itself
+(`avio_enum_protocols`, `av_demuxer_iterate`): the names and their
+order, the NULL, each block's parent and destructor, the blocks the
+call makes, and that freeing the array frees them all. With
+libavformat 60.16.100 it finds 40 protocols and 354 demuxers, and no
+difference. It catches two planted bugs: a world that lists the output
+protocols (`-DPLANT=1`: 40 differ) and strings allocated without the
+array as parent (`-DPLANT=2`). Build and run lines are at the top of
+the file.
+
+With the contract, five theorems are stated that were not:
+`get_safe_protocols`, `get_unsafe_protocols`, `stream_get_proto_list`,
+`stream_has_proto` and `stream_slice.c`'s `open2`. `stream_get_proto_list`
+and `stream_has_proto` take the binder for every function the
+selection does not define that C calls through a pointer
+(`Stream.Ext.«char**(*)(void)»`); the static `stream_list` there points
+only at `get_safe_protocols` and `get_unsafe_protocols`.
+
+**`getenv`'s string is the world's** (`equiv/Equiv/Env.lean`,
+`equiv/Equiv/Open2.lean`). The args round's statement of
+`stream_env_open2` could not be proved: the old contract let `getenv`'s
+string be in any new block, and `Opened`, the frame of an open, allows
+only new talloc blocks. glibc's `getenv` returns a pointer into the
+environment block, which the program did not allocate and must not
+free. The contract `Equiv.Host.getenvWorld` now says so. In plain
+words: given a name with no NUL byte, `getenv` returns NULL exactly
+where the world's `getenv` finds no variable, and otherwise a pointer
+to the value's bytes followed by a NUL. It keeps every block of the
+model's memory as it was. Each new live block it shows is the world's
+(`WorldBlock`): static, read-only, without a destructor, and without a
+parent. `Opened` and the step invariant `OpenedExcept` now allow a new
+block that is either a talloc block as before or the world's. The
+checker `docs/research/contract-check/getenv_check.c` now also checks
+that the pointer is into an entry of `environ` (the world's memory, not
+an allocation of the program) and that the call allocates nothing (the
+bytes `malloc` holds, glibc's `mallinfo2`, are the same before and
+after). Over 40 cases it finds no difference. It catches the old planted bug (`-DPLANT`: 13 differ)
+and a new one, a `getenv` that returns a fresh copy (`-DPLANT_COPY`:
+9 strings outside the environment, 9 allocations). The old contract
+`Equiv.Host.getenv` in `Host.lean` is now unused. It stays, because an
+edit of `Host.lean` changes the cache key of 46 `stream/` theorems.
+
 ## Status now: 73 of 87 proved
 
 This round, the third ring round (`equiv-ring3`, from 38c595a), went on
