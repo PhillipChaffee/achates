@@ -779,6 +779,7 @@ impl Sides {
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
+        shape::parents::reached(&mut st, c_def, &self.c_defs);
         super::opened::open(
             &mut st,
             (c_def, &self.c_defs),
@@ -991,6 +992,7 @@ impl Sides {
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
+        shape::parents::reached(&mut st, c_def, &self.c_defs);
         super::opened::open(
             &mut st,
             (c_def, &self.c_defs),

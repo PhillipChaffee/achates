@@ -1196,56 +1196,9 @@ fn applied(name: &str, args: &[String]) -> String {
     }
 }
 
-/// The generated statement `text` of `c` with the values `l` gives its
-/// instance binders: the C side applies `l.head`, the binders end with
-/// the contracts, and the documentation lists them and the callees
-/// linked.
-pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
-    let mut text = text.replacen(
-        &format!("(fun fuel => {c} fuel"),
-        &format!("(fun fuel => {} fuel", l.head),
-        1,
-    );
-    // The world's names and the client's callbacks, where the statement
-    // takes them already (for a backend whose state is an object of the
-    // world, or a client's registration), are bound once.
-    let bound =
-        |b: &str| (b == NAMES_BINDER || b == callbacks::CALLBACKS_BINDER) && text.contains(b);
-    let binders: Vec<&str> = l
-        .binders
-        .iter()
-        .map(String::as_str)
-        .filter(|b| !bound(b))
-        .collect();
-    if !binders.is_empty() {
-        text = text.replacen(
-            " :\n    Equiv.Equal",
-            &format!(" {} :\n    Equiv.Equal", binders.join(" ")),
-            1,
-        );
-    }
-    let mut doc = String::new();
-    if !l.emitted.is_empty() {
-        doc.push_str("\nCallees given their emitted definitions: `");
-        doc.push_str(&l.emitted.join("`, `"));
-        doc.push_str("`.");
-    }
-    if !l.free.is_empty() {
-        doc.push_str(
-            "\nFor every function the selection does not define, called through a pointer of: ",
-        );
-        doc.push_str(&l.free.join(", "));
-        doc.push('.');
-    }
-    if !l.contracts.is_empty() {
-        doc.push_str("\nAssumed, each a hypothesis `contract_..`:");
-        for c in &l.contracts {
-            doc.push_str("\n* ");
-            doc.push_str(c);
-        }
-    }
-    text.replacen(". -/\ntheorem ", &format!(".{doc} -/\ntheorem "), 1)
-}
+#[path = "links_apply.rs"]
+mod apply;
+pub(crate) use apply::apply;
 
 #[cfg(test)]
 #[path = "links_tests.rs"]

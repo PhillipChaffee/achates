@@ -14,22 +14,84 @@
 //! such a memory: talloc sets a parent only from a live allocation, and
 //! frees an allocation's children with it. `docs/research/parents-check`
 //! runs mpv's talloc to check this.
+//!
+//! A function that frees nothing itself takes the hypothesis too where it
+//! calls, by name, one that frees an allocation it made, held in a local
+//! it declares (`stream_memory.c`'s `open2` calls `bstr_decode_hex`): the
+//! tiers inline the callee's body, or take its theorem, which assumes it,
+//! as the step at its call. A callee that frees only a pointer it read
+//! from memory or was given (`stream_resize_buffer` frees the ring the
+//! stream held, `free_stream` the stream) passes nothing on: one such
+//! call frees a block of the caller's memory, which no number past the
+//! end reaches. A caller that makes a block and then frees it through
+//! such a callee (a second ring in one call) is not found by this rule.
 
-use crate::equiv::lean::Def;
+use std::collections::BTreeMap;
+
+use crate::equiv::lean::{self, Def};
+use crate::equiv::shape::Statement;
+
+/// A call of the C model's `talloc_free`.
+const FREE: &str = "Talloc.ta_free ";
+
+/// The binder of the hypothesis.
+const BINDER: &str = "(h_parents : Equiv.ParentsIn m)";
+
+/// The hypothesis in words.
+const WHY: &str = "every live talloc allocation names as its parent, if it has one, a block the \
+                   memory holds: talloc sets a parent only from a live allocation and frees an \
+                   allocation's children with it";
+
+/// Where the statement's binders end.
+const BINDERS_END: &str = " :\n    Equiv.Equal";
 
 /// The binder and the precondition in words, for `c`, where it calls
 /// `ta_free` itself.
 pub(super) fn held(c: &Def) -> Vec<(String, String)> {
-    if !c.body.contains("Talloc.ta_free ") {
+    if !c.body.contains(FREE) {
         return Vec::new();
     }
-    vec![(
-        "(h_parents : Equiv.ParentsIn m)".to_owned(),
-        "every live talloc allocation names as its parent, if it has one, a block the memory \
-         holds: talloc sets a parent only from a live allocation and frees an allocation's \
-         children with it"
-            .to_owned(),
-    )]
+    vec![(BINDER.to_owned(), WHY.to_owned())]
+}
+
+/// `st`, the statement of `c`, with the hypothesis where `c` does not
+/// call `ta_free` itself but a function of `c_defs` it reaches by name
+/// frees one of its own locals: an allocation that function made.
+pub(crate) fn reached(st: &mut Statement, c: &Def, c_defs: &BTreeMap<String, Def>) {
+    if c.body.contains(FREE) {
+        return;
+    }
+    let frees = lean::reach(c_defs, &c.name, &[])
+        .iter()
+        .filter_map(|n| c_defs.get(n))
+        .any(frees_local);
+    if !frees {
+        return;
+    }
+    st.text = st
+        .text
+        .replacen(BINDERS_END, &format!(" {BINDER}{BINDERS_END}"), 1);
+    st.preconditions.push(WHY.to_owned());
+}
+
+/// Whether `d` frees a local it declares (`let mut arr_1 : Ptr := t7`,
+/// then `Talloc.ta_free arr_1`): what it allocated, not a pointer it read
+/// from memory, as `stream_resize_buffer` frees the ring the stream held,
+/// nor one it was given, as `free_stream` frees its stream
+/// (`let mut s_v : Ptr := s`).
+fn frees_local(d: &Def) -> bool {
+    let declared = |v: &str| {
+        let decl = format!("let mut {v} : Ptr := ");
+        d.body.lines().any(|l| {
+            l.trim()
+                .strip_prefix(&decl)
+                .is_some_and(|init| !d.params.iter().any(|(p, _)| p == init))
+        })
+    };
+    d.body
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix(FREE))
+        .any(declared)
 }
 
 #[cfg(test)]
@@ -64,5 +126,80 @@ mod tests {
         );
         // No `ta_free`: nothing to assume.
         assert!(held(&def("  pure true\n")).is_empty());
+    }
+
+    fn statement() -> Statement {
+        Statement {
+            shape: String::new(),
+            text: format!("theorem open2 (m : Achates.Mem){BINDERS_END} R)\n"),
+            preconditions: Vec::new(),
+            bstr_arg: false,
+            cstr_arg: false,
+            byte_arg: false,
+            relations: Vec::new(),
+            passed: Vec::new(),
+            result_struct: None,
+            back: Vec::new(),
+        }
+    }
+
+    /// `stream_memory.c`'s `open2`, which calls `bstr_decode_hex`;
+    /// `stream_drop_buffers`, which calls `stream_resize_buffer`, which
+    /// frees the ring the stream held; a function that calls nothing; and
+    /// `stream_slice.c`'s `s_close`, which calls `free_stream`, which
+    /// frees the stream it is given.
+    fn defs() -> BTreeMap<String, Def> {
+        let named = |name: &str, body: &str| Def {
+            name: name.to_owned(),
+            ..def(body)
+        };
+        let decode = format!("    let mut arr_1 : Ptr := t7\n{FREES}");
+        [
+            named("M.B.open2", "      let ok ← M.B.bstr_decode_hex fuel s t\n"),
+            named("M.B.bstr_decode_hex", &decode),
+            named("M.B.drop", "  M.B.stream_resize_buffer fuel s_v 0 0\n"),
+            named(
+                "M.B.stream_resize_buffer",
+                "  let t54 : Ptr ← Mem.load Ptr t53\n  Talloc.ta_free t54\n",
+            ),
+            named("M.B.fill_buffer", "  pure true\n"),
+            Def {
+                params: vec![("s".to_owned(), "Ptr".to_owned())],
+                ..named(
+                    "M.B.free_stream",
+                    "  let mut s_v : Ptr := s\n  Talloc.ta_free s_v\n",
+                )
+            },
+            named("M.B.s_close", "  M.B.free_stream fuel t4\n"),
+        ]
+        .into_iter()
+        .map(|d| (d.name.clone(), d))
+        .collect()
+    }
+
+    #[test]
+    fn a_function_that_calls_one_that_frees_assumes_the_parents_are_held() {
+        let defs = defs();
+        let mut st = statement();
+        reached(&mut st, &defs["M.B.open2"], &defs);
+        assert!(
+            st.text
+                .contains(&format!("(m : Achates.Mem) {BINDER}{BINDERS_END}"))
+        );
+        assert_eq!(st.preconditions, vec![WHY.to_owned()]);
+        // The function that frees has it from `held` already; one that
+        // reaches only a `ta_free` of a pointer read from memory or given
+        // as an argument, or none, gets none.
+        for f in [
+            "M.B.bstr_decode_hex",
+            "M.B.drop",
+            "M.B.s_close",
+            "M.B.fill_buffer",
+        ] {
+            let mut st = statement();
+            reached(&mut st, &defs[f], &defs);
+            assert!(!st.text.contains(BINDER), "{f}");
+            assert!(st.preconditions.is_empty(), "{f}");
+        }
     }
 }
