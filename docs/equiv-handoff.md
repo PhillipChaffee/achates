@@ -718,6 +718,19 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the chain's goal. A probe of such a
   theorem logs a line before each declaration (`#eval` of an `IO`
   action), to tell their cost from its own.
+- A statement that is generated may not elaborate in 3 GB:
+  `stream_slice_open2`'s binders alone do not (report, "Where
+  `stream_slice_open2` stops"). Check each new statement with `sorry`
+  in a scratch file under the watchdog before a search.
+- A contract's Lean definition can say less than its plain words and
+  its checker: until late in the lists round, `Host.strList` let the
+  call leave other blocks live, so no caller with the frame `Unchanged`
+  could hold. Read each conjunct of the definition against the checks.
+- An edit of a library module that proof modules import (`Fill.lean`,
+  `Parents.lean`) leaves those modules out of date, and the search's
+  `lake build` of every goal's imports (`prove::build_imports`) then
+  builds them several at a time, near 3 GB each. Before any search,
+  even `--only`, build every proof module one at a time.
 
 ## Open
 
@@ -1278,21 +1291,31 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `stream_memory_open2` stops at its local `data`, which it hands to
     `bstr_eatstart0` before the call of `bstr_decode_hex`; the `stream/`
     copy of `bstr_decode_hex` is proved since the misc3 round, so past
-    the local the struct tier needs its theorem as a step.
+    the local the struct tier needs its theorem as a step. Since the
+    lists round its statement assumes `ParentsIn`, which that theorem
+    takes, and its try runs out of the struct tier's budget before the
+    call, as `stream_env_open2`'s does (below).
     `parse_slice_range` waits for the `stream/` copy of
     `mp_split_proto`, which since the misc3 round stops at its call of
     `bstr_split_tok` (report, "Status after the misc3 round").
-  - `stream_env_open2`: `Opened` must allow the world's new blocks
-    that are not talloc blocks (the string `getenv` returns), or the
-    contract `Host.getenv` must say which kind its block is; the
-    struct tier then needs steps for `bstrdup0`, `getenv`, `talloc_free`
-    and `bstrdup` in a row.
+  - `stream_env_open2`: since the lists round `getenv`'s string is the
+    world's (`Host.getenvWorld`, `WorldBlock`, `Equiv/Env.lean`), which
+    `Opened` allows, and the statement assumes `ParentsIn`, so it says
+    what is true. The struct tier inlines `bstr_eatstart0`,
+    `bstr_eatstart`, `bstr_startswith`, `bstr_cut`, `bstrdup0`,
+    `bstrdup` and `stream_bstr_open2` into one goal, which does not fit
+    its budget even with the four steps of
+    `docs/research/open2-locals/Steps.lean`. It needs the callees'
+    theorems as steps (`callee_call`), with a step that builds `BstrIn`
+    for its local `data` from what the C side wrote into it (report,
+    "Where `stream_env_open2` stops").
   - `stream_concat.c`'s `open2` and `free_stream` need a relation of a
     stream of any backend (each backend's `Backend_*` under the
     pointers it names), so that a call through a stream's pointer has
-    a theorem; the dispatchers also need `stream_lavf.c`'s
-    `get_safe_protocols`, a `char **` list of C strings against
-    `Vec<Vec<u8>>` (the relation `mp_tags_set_bstr` needs too).
+    a theorem. The dispatchers stop, since the lists round, at the
+    shapes in the report's table after the lists ("Status now"):
+    `get_safe_protocols` is stated with `StrList`, and
+    `mp_tags_set_bstr` needs a counted sibling of it, not this one.
   - The contracts of `av_aes_alloc`, `av_aes_init` and `av_aes_crypt`
     are written and checked (`docs/research/contract-check/aes_check.rs`)
     but not taken: the linker needs a contract with no port function
@@ -1302,6 +1325,28 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `free_stream`: in the model, only an `aes_ctr` stream has a block
     with a destructor (`docs/research/destructor-check/destructor_check.py`),
     so its theorem can take that no block under the stream has one.
+- Lists of C strings (report, "Status now"): `Equiv/StrList.lean`
+  (`StrList`, `NewStrList`, `Made`, `ListOnly`, and the contract
+  `Host.strList` of the FFmpeg lists, which
+  `docs/research/contract-check/lavf_list_check.c` checks) and
+  `src/equiv/strlist.rs` (a list the C side reads against the port's
+  `&[Vec<u8>]`; a NULL list is not covered). `ParentsIn`
+  (`Equiv/Parents.lean`, `src/equiv/parents.rs`) speaks of every block,
+  live or freed, and a theorem assumes it where its function frees,
+  calls by name one that frees a local it made, or has the frame
+  `Made`. The rules miss a caller that makes a block and frees it
+  through a callee that reads it from memory (a ring replaced twice in
+  one call). Next:
+  - `get_safe_protocols`, `get_unsafe_protocols`,
+    `stream_get_proto_list`, `stream_has_proto`: no loop template takes
+    them. They need an invariant for a walk of a `StrList` with an
+    index whose pass may append to a talloc array under NULL, and the
+    walk of a static table (`safe_protos`, `stream_list`) as a step.
+  - `stream_slice_open2`: its 42 contract binders alone take more than
+    3 GB to elaborate. State them once, as one definition the theorem
+    takes.
+  - `mp_tags_set_bstr`: a counted sibling of `StrList`, and a contract
+    or a body for it.
 - `stream/`'s rows with no theorem (report, "Status after the args round": where the
   `open2` family, `parse_slice_range`, `free_stream`, `open_cb` and the
   dispatchers stop after the args round; "Status after the indirect
