@@ -31,14 +31,14 @@ round (182375b, "Status after the args round"), the misc3 round
 (`equiv-misc3`, 31fa1c8, "Status after the misc3 round") and the third
 ring round (`equiv-ring3`, 1102dfa, "Status after the third ring
 round"). `misc/` is at 77 of 87, as after the misc3 round. `stream/` is
-at STREAMNOW of 106. No theorem that any of the three proved is lost. The
+at 68 of 106. No theorem that any of the three proved is lost. The
 port is unchanged, and this round adds no template, hypothesis,
 contract or checker.
 
 | Selection | Args round | Misc3 round | Third ring round | Now |
 | --- | ---: | ---: | ---: | ---: |
 | `misc/` | 73 of 87 | 77 of 87 | 73 of 87 | 77 of 87 |
-| `stream/` | 66 of 106 | 68 of 103 | 66 of 103 | STREAMNOW of 106 |
+| `stream/` | 66 of 106 | 68 of 103 | 66 of 103 | 68 of 106 |
 
 All three rounds started from the integ round (38c595a) with the
 indirect round merged, so each stated 103 `stream/` theorems, and the
