@@ -23,32 +23,39 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: the misc4 round
+## Status now: 79 of 87 proved
 
 This round, misc4 (`equiv-misc4`, from 54fc242, with the integ2 round
 (96e766a) merged before its search), takes `misc/`'s open theorems in
-the order of its brief. `bstrtoll` and `bstr_split` close,
-and so does `stream/`'s copy of `mp_split_proto`. The round
-changes `strtoll`'s contract, so that a base the function does not take
-writes nothing, and its checker now catches a libc that writes
-`*endptr` for such a base. It adds the steps for a C string in a
-function's own array (`Equiv/LocalCStr.lean`), a leaf that shows
-where a loop callee's view lies (`Equiv/ViewBlock.lean`), and a loop
-rule that leaves the fuel bound open for the calls after the loop
-(`ev_loop`, `Equiv/LoopTactic.lean`). It adds no
-hypothesis. The port is unchanged. The other targets stay open; the
-table "Open, and why" below gives where each stops and what blocks it.
-None of them is a "cannot": each stops at a template or a step that
-achates does not have yet.
+the order of its brief. `bstrtoll` and `bstr_split` close, and so does
+`stream/`'s copy of `mp_split_proto`. No theorem that the integ2 round
+proved is lost.
 
-**What closed.** The search of each alone (`--only`, `--prove`,
-`--jobs 1`):
+| Selection | Integ2 round | Now |
+| --- | ---: | ---: |
+| `misc/` | 77 of 87 | 79 of 87 |
+| `stream/` | 68 of 106 | 69 of 106 |
+
+The round changes `strtoll`'s contract, so that a base the function does
+not take writes nothing, and its checker now catches a libc that writes
+`*endptr` for such a base. It adds the steps for a C string in a
+function's own array (`Equiv/LocalCStr.lean`), a leaf that shows where a
+loop callee's view lies (`Equiv/ViewBlock.lean`), and a loop rule that
+leaves the fuel bound open for the calls after the loop (`ev_loop`,
+`Equiv/LoopTactic.lean`). It adds no hypothesis. The port is unchanged.
+The other targets stay open; the table "Open, and why" below gives where
+each stops and what blocks it. None of them is a "cannot": each stops at
+a template or a step that achates does not have yet.
+
+**What closed.** The heartbeats and seconds are those of the round's
+search of each selection (`--prove`, `--jobs 1`); the peak memory is
+that of the search of each theorem alone (`--only`):
 
 | Theorem | Tier | Heartbeats | Seconds | Peak memory |
 | --- | --- | ---: | ---: | ---: |
-| `bstrtoll` | loop | 852,395, its file's sum (3M each) | 60.4 | 0.61 GB |
-| `stream/`'s `mp_split_proto` | loop | 2,608,648, its file's sum (3M each) | 170.0 | 1.44 GB |
-| `bstr_split` | loop | 965,613, its file's sum (3M each) | 70.3 | 0.69 GB |
+| `bstrtoll` | loop | 852,385, its file's sum (3M each) | 59.8 | 0.61 GB |
+| `bstr_split` | loop | 965,624, its file's sum (3M each) | 73.5 | 0.69 GB |
+| `stream/`'s `mp_split_proto` | loop | 2,608,666, its file's sum (3M each) | 158.6 | 1.44 GB |
 
 `bstrtoll`'s file proves three theorems: `bstr_lstrip`'s, stated again
 with where its view lies (370,744 heartbeats), `bstr_cut`'s (199,773),
@@ -182,17 +189,71 @@ its own (302,608). `#print axioms` of each proof gives `propext`,
   search of one theorem of `stream/` first built all of
   `StreamEquiv/Proved/`, with Lake building two modules at a time.
 
-**Open, and why.** The brief's other targets, in its order:
+**Open, and why.** The brief's other targets, in its order, where the
+round's search left them:
 
 | Theorem | Where it stops | What blocks it |
 | --- | --- | --- |
-| `mp_parse_escape` | The loop tier: out of heartbeats at `whnf`; 6,004,916 heartbeats over its file (3M each), 318.5 s, 1.19 GB | The size of the C term. In a scratch run with the callees' proofs left out, the first 12 steps of the slot run take 1,160,797 heartbeats, and they stop at the fourth of the C side's seven locals (`Mem.alloca`). The run needs about 60 steps, and each step works on the whole program left: a `switch` of 11 arms (`for _ in Once.mk`), each arm under the same chain of 10 tests of the case index, and three escapes that each append local bytes (`bstr_xappend`), splice (`bstr_splice`), parse a number into the local `num` with `bstrtoll`, and join a surrogate pair for `mp_append_utf8_bstr`. What would close it: a step that takes a `switch` as one split on the index, so that each arm runs with its own code only, and `bstrtoll`'s theorem, proved now, as the step at each of its three calls |
-| `mp_append_escaped_string` | Not tried in this round | Its loop calls `mp_parse_escape`, open above |
-| `mp_dirname` | The loop tier: the script leaves the C side's call of `mp_basename` ("The main goal is .."); 738,335 of 3M, 55.6 s | First, the port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only, which turns `bstr0` of `path` into its content (`Loop.cnt`) and gives the port's slice as a region of `path`. Second, `mp_basename`'s theorem gives `CTail p s r y`: `r` lies `k` bytes after `p`, and `y` is the content without its first `k` bytes, with no bound on `k`. C's length is `mp_basename(path) - path`, that is `k`, and the port's is `path.len - basename.len`. They are equal only if `k` is at most the content's length. So `CTail` needs that bound, and so does `TailFrom` (`Equiv/Views.lean`), which the theorems of `mp_basename_bstr`, `mp_get_ext`, `mp_strip_ext` and `split_ext` give, and each of those proofs must show it. Then the store of the length into the local `ret`, the test `len == 0`, the static `"."`, and the leaf of a `bstr` built in a local |
-| `bstr_sanitize_utf8_latin1` | Not tried in this round; misc3's try: the allocation tier, at the first store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 10 s | A loop template for a loop that grows a local talloc `bstr` (`new`) through callees (`bstr_xappend`, `mp_append_utf8_bstr`) and moves the local `left` through `bstr_decode_utf8`, against the port's loop over `(new, replaced, first_ok)`. The three callees have theorems |
-| `bstr_validate_utf8` | Not tried in this round; misc3's try: tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops in sequence in one function: the outer one calls `bstr_decode_utf8` with the address of the local `s`, the inner one checks the bytes of a cut sequence. The port puts the inner loop in a function of its own (`validate_cutoff`). Each loop template takes one loop |
-| `mp_mkdirp` | Not tried in this round; misc3's try: the struct tier, unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 4.0 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn. The struct tier has no loop rule |
-| `canonicalize` | Not tried in this round; misc3's try: tier 2, at `UInt.div` in the C side's `bsearch`; 76,899 of 4M, 7.5 s | `bsearch` over the static table `langmap`, with `lang_compare` as its callback: no loop template takes a bisection, and no relation covers a static table of structs |
+| `mp_parse_escape` | The loop tier: out of heartbeats at `whnf`; 6,004,921 heartbeats over its file (3M each), 326.4 s (1.19 GB alone) | The size of the C term. In a scratch run with the callees' proofs left out, the first 12 steps of the slot run take 1,160,797 heartbeats, and they stop at the fourth of the C side's seven locals (`Mem.alloca`). The run needs about 60 steps, and each step works on the whole program left: a `switch` of 11 arms (`for _ in Once.mk`), each arm under the same chain of 10 tests of the case index, and three escapes that each append local bytes (`bstr_xappend`), splice (`bstr_splice`), parse a number into the local `num` with `bstrtoll`, and join a surrogate pair for `mp_append_utf8_bstr`. What would close it: a step that takes a `switch` as one split on the index, so that each arm runs with its own code only, and `bstrtoll`'s theorem, proved now, as the step at each of its three calls |
+| `mp_append_escaped_string` | The allocation tier: `simp` made no progress; 3,971,817 of 4M, 129.6 s | Its loop is in its callee `mp_append_escaped_string_noalloc`, which the port has no function for: the port writes that loop inline. No loop template of the allocation tier takes a callee given its emitted definition, and the loop calls `mp_parse_escape`, open above, at each backslash, then `bstr_cut`, `bstr_splice` and `bstr_xappend` |
+| `mp_dirname` | The loop tier: the script leaves the C side's call of `mp_basename` ("The main goal is .."); 738,334 of 3M, 56.8 s | First, the port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only, which turns `bstr0` of `path` into its content (`Loop.cnt`) and gives the port's slice as a region of `path`. Second, `mp_basename`'s theorem gives `CTail p s r y`: `r` lies `k` bytes after `p`, and `y` is the content without its first `k` bytes, with no bound on `k`. C's length is `mp_basename(path) - path`, that is `k`, and the port's is `path.len - basename.len`. They are equal only if `k` is at most the content's length. So `CTail` needs that bound, and so does `TailFrom` (`Equiv/Views.lean`), which the theorems of `mp_basename_bstr`, `mp_get_ext`, `mp_strip_ext` and `split_ext` give, and each of those proofs must show it. Then the store of the length into the local `ret`, the test `len == 0`, the static `"."`, and the leaf of a `bstr` built in a local |
+| `bstr_sanitize_utf8_latin1` | The allocation tier, at the first store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 9.2 s | A loop template for a loop that grows a local talloc `bstr` (`new`) through callees (`bstr_xappend`, `mp_append_utf8_bstr`) and moves the local `left` through `bstr_decode_utf8`, against the port's loop over `(new, replaced, first_ok)`. The three callees have theorems |
+| `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 2.6 s | Two loops of its own, one inside the other: the outer one calls `bstr_decode_utf8` with the address of the local `s`; where that fails, the inner one checks the bytes of a cut sequence, and the function returns from inside both. The port puts the inner loop in a function of its own (`validate_cutoff`). Each loop template takes one loop of the function's own |
+| `mp_mkdirp` | The struct tier, unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 3.2 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn. The struct tier has no loop rule |
+| `canonicalize` | Tier 2, at `UInt.div` in the C side's `bsearch`; 76,899 of 4M, 6.1 s | `bsearch` over the static table `langmap`, with `lang_compare` as its callback: no loop template takes a bisection, and no relation covers a static table of structs |
+
+The eighth open `misc/` theorem, `write_json_str`, is one of the JSON
+writers the brief leaves; no fix of this round reaches it. It stops at
+the allocation tier as before (`simp` made no progress; 1,547,575 of
+4M, 75.5 s).
+
+**Checks.**
+
+* The round's search ran once, on this branch after the merge of the
+  integ2 round (2ae107b): `misc/` and then `stream/`, each twice, so
+  that a callee the first run proved is a step of its callers in the
+  second (`--prove`, `--jobs 1`, under the watchdog). The library changes
+  (`Equiv/Contracts.lean`, `Equiv/LoopTactic.lean`,
+  `Equiv/FuelMono.lean`) enter every theorem's key, so the first runs
+  searched all 87 and all 106 theorems again. Against the integ2
+  round's outputs, `misc/` proves `bstrtoll` and `bstr_split` besides,
+  `stream/` its copy of `mp_split_proto`, and no theorem proved there is
+  open now.
+* Before the search, every module the package's roots import, built one
+  at a time under the watchdog: the proofs of all 145 proof modules hold
+  with the changed library. After it, the 9 modules that changed, built
+  the same way, then `lake build` of the whole package (4267 jobs,
+  nothing left to build). Each of the 148 proof modules ends with
+  `#print axioms` of its theorem under `#guard_msgs`, which gives
+  `propext`, `Classical.choice` and `Quot.sound`. No Lean file of the
+  library or of the outputs uses `sorry`, `admit`, `native_decide`,
+  `bv_decide` or `axiom` outside a comment or a string.
+* A scratch file that imports every module of `Equiv/`, `Equiv`,
+  `StreamEquiv.Structs`, `StreamEquiv.Strings` and `StreamEquiv.Proved`
+  elaborates, so the two new modules declare no name that another
+  declares.
+* `./gates code` passes on the regenerated outputs: format, lint, doc,
+  tests (with the two pilot tests that compare the committed outputs
+  with what the generator writes), coverage (96.94% of lines and 97.19%
+  of functions), cognitive complexity and file length. `./gates
+  hygiene` passes but for the link check, whose only errors are 8 links
+  to github.com that answer 403 from this machine.
+* The new unit tests: the scan template writes the rule `bstr_split`
+  was proved with, and refuses a scalar argument or a loop that also
+  writes the `bstr` (`src/equiv/loops.rs`); `carry_linked` and
+  `at_linked_calls` (`src/equiv/carry.rs`, `src/equiv/blocks.rs`); the
+  contract fuel among the slot leaves (`src/equiv/calls.rs`).
+
+**Costs.** The `misc/` search took 67 minutes (its peak 2.85 GB), and
+its second run 23 seconds, all from the cache. The `stream/` search
+took 79 minutes and its second run 9. The watchdog stopped the tries of
+`ring_copy` and `stream_seek_unbuffered` in both runs, at 3.01 to 3.10
+GB, as in the integ2 round. Building every module one at a time took
+102 minutes before the search (169 modules: 21 of the library, then the
+proofs and the roots) and 20 minutes after it (9).
+The heaviest builds stay under the watchdog's 3 GB:
+`stream_rebase_position` at 2.92 GB, `mp_split_proto` at 2.89 GB and
+`stream_drop_buffers` at 2.83 GB.
 
 ## Status after the integ2 round: 77 of 87 proved
 

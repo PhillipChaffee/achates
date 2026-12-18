@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 77 of 87 generated theorems proved, three of them at the
+State: `misc/` 79 of 87 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -34,7 +34,10 @@ talloc array it allocated before, and `mp_append_utf8_bstr`, libavutil's
 `PUT_UTF8` into a local array that a callee appends to a talloc `bstr`,
 with their copies in `stream/`, and `mp_path_exists` and
 `mp_path_isdir`, which hand a C string to the world's `stat` with a
-local `struct stat`, at the struct tier ("Status after the misc3 round").
+local `struct stat`, at the struct tier ("Status after the misc3 round"),
+and `bstrtoll`, which hands `strtoll` a C string it copied into a local
+array, and `bstr_split`, a count of its own before callees with a loop
+("Status now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -60,10 +63,10 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 68 of 106 (report, "Status after the integ2 round",
-the one search after the merge of the args, misc3 and third ring
-rounds), among them the copies of `bstr_decode_hex` and `mp_append_utf8_bstr` ("Status
-after the misc3 round"), `stream_cb.c`'s `seek`, `get_size` and
+`equiv/stream/`) 69 of 106 (report, "Status now", the misc4 round's
+search after the merge of the integ2 round), among them the copy of
+`mp_split_proto` ("Status now"), the copies of `bstr_decode_hex` and
+`mp_append_utf8_bstr` ("Status after the misc3 round"), `stream_cb.c`'s `seek`, `get_size` and
 `s_close`, which call a libmpv client's callbacks through pointers the
 client set (report, "Status after the indirect round"),
 `stream_bstr_open2`, which opens a stream on a `bstr`: its frame
