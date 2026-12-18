@@ -169,8 +169,9 @@ pub(crate) const LIBC: &[Libc] = &[
         rust: "clib.strtoll",
         words: "on a C string and 8 writable bytes at `endptr`, returns the value the port's \
                 `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), \
-                writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the \
-                string's pointer moved by the bytes the number took",
+                writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the \
+                string's pointer moved by the bytes the number took, and for any other base \
+                writes nothing",
     },
     Libc {
         c: "av_log2",
