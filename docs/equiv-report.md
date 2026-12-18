@@ -22,18 +22,32 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 75 of 87 proved
+## Status now: 77 of 87 proved
 
 This round, misc3, takes `misc/`'s open theorems in the order of its
-brief. Two of them close, `bstr_decode_hex` and `mp_append_utf8_bstr`,
-and so do their copies in `stream/`. The round adds two loop templates,
-the steps of a function's own locals, and one hypothesis, `ParentsIn`,
-with a program that checks it. It adds no contract. `misc/` is at 75 of
-87 (73 before). `stream/` was at 60 of 101; its copies of the two close too. The
-port is unchanged. The other targets stay open; the table "Open, and
-why" below gives where each stops and what blocks it. None of them is a
-"cannot": each stops at a template or a step that achates does not have
-yet.
+brief. Four of them close: `bstr_decode_hex`, `mp_append_utf8_bstr`,
+`mp_path_exists` and `mp_path_isdir`, and so do the copies of the first
+two in `stream/`. The round adds two loop templates, the steps of a
+function's own locals, the struct tier's steps for a C string handed to
+the outside world, and one hypothesis, `ParentsIn`, with a program that
+checks it. It adds no contract. Before its one search it merges main
+after the integ round (38c595a) and the indirect round
+(`equiv-indirect`, 2966406). `misc/` is at 77 of 87 (73 before), and
+`stream/` at 68 of 103. The port is unchanged. The other targets stay
+open; the table "Open, and why" below gives where each stops and what
+blocks it. None of them is a "cannot": each stops at a template or a
+step that achates does not have yet.
+
+| Selection | Integ round | Indirect round | Now |
+| --- | ---: | ---: | ---: |
+| `misc/` | 73 of 87 | 71 of 87 | 77 of 87 |
+| `stream/` | 63 of 102 | 64 of 103 | 68 of 103 |
+
+`stream/`'s 68 are the integ round's 63, the indirect round's three of
+`stream_cb.c` (`seek`, `get_size`, and `s_close`, which that round made
+a theorem), and the copies of `bstr_decode_hex` and
+`mp_append_utf8_bstr`. No theorem that either merged round proved is
+lost, in either selection.
 
 **The merges.** Each conflict was in the docs or in the generated
 outputs, which this round's search wrote again. The tier caches
@@ -174,7 +188,8 @@ steps:
 | `misc/` `mp_append_utf8_bstr` | loop | 2,011,365 of 3M | 121.8 s |
 | `misc/` `mp_path_exists` | struct | 26,153 of 4M | 4.9 s |
 | `misc/` `mp_path_isdir` | struct | 35,547 of 4M | 4.7 s |
-| `stream/` `mp_append_utf8_bstr` | loop | 2,019,028 of 3M | 123.6 s |
+| `stream/` `bstr_decode_hex` | loop | 878,929 of 3M | 59.0 s |
+| `stream/` `mp_append_utf8_bstr` | loop | 2,019,029 of 3M | 114.8 s |
 
 **Open, and why.** The round's other targets, in the brief's order, then
 `misc/`'s other open theorems:
@@ -195,21 +210,33 @@ steps:
 | `mp_mkdirp` | The struct tier, which it now starts at as `mp_path_exists` does: unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 4.0 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, the port's `mp_path_exists` takes `cstr` of the content again, which needs `cstr` of a slice with no NUL byte. Then its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn: the struct tier has no loop rule, and no loop template writes, allocates or calls the world |
 
 **Checked**
-by the search of each closed theorem alone (`--only`, `--prove`,
-`--jobs 1`) in `misc/`, and of `mp_append_utf8_bstr` in `stream/`; for
-`stream/`'s `bstr_decode_hex`, by its attempt with `misc/`'s names
-replaced by `stream/`'s, which Lean checked (388,134 heartbeats, 66 s);
-by `#print axioms` in each proof (`propext`, `Classical.choice` and
-`Quot.sound`, no more); by the unit tests of the two templates
-(`src/equiv/sides/fill_tests.rs`, `src/equiv/sides/utf8_tests.rs`), each
-with C and port test data that its checks refuse when one step is
-changed; by `parents_check.c` with and without its planted bug; by a
-file that imports every module of the library but the proofs; and by
-`./gates code`.
+by the round's one search of each selection after the merges
+(`achates equiv --prove`, `--jobs 1`): `misc/` took 80 outcomes from
+the cache and searched 7 theorems again, the 4 that close and
+`mp_parse_escape`, `canonicalize` and `mp_mkdirp`; `stream/` took 30
+from the cache and searched 73. The container restarted after 12 of
+`stream/`'s 73 tries; the search, run again, took the 10 that had
+ended from the cache and tried the other 63, among them the 2 that the
+watchdog had stopped. Also by the search of each closed theorem alone
+(`--only`, `--prove`, `--jobs 1`), before the merge of the indirect
+round and after it; by `#print axioms` in each proof (`propext`,
+`Classical.choice` and `Quot.sound`, no more); by the unit tests of the
+two templates (`src/equiv/sides/fill_tests.rs`,
+`src/equiv/sides/utf8_tests.rs`), each with C and port test data that
+its checks refuse when one step is changed, and of where the C string
+steps apply (`src/equiv/sides/cstr_world.rs`); by `parents_check.c`
+with and without its planted bug; by a build of every committed proof,
+one module at a time under the watchdog, then of the whole project
+(`lake build`); and by `./gates code` and `./gates hygiene`.
 
 **Costs.**
-Alone, `mp_append_utf8_bstr` peaks at 0.97 GB in each selection, and
-the library's new modules build in under 10 s each.
+The `misc/` search took 9 minutes, and its peak was 1.31 GB. The
+`stream/` search took about 70 minutes before the restart and 95
+after it. The watchdog stopped the same four tries it
+stopped after the integ round, each at 3 GB: `stream_read_unbuffered`,
+`stream_seek_unbuffered`, `stream_concat.c`'s `fill_buffer` and
+`ring_copy`. Alone, `mp_append_utf8_bstr` peaks at 0.94 GB, and the
+library's new modules build in under 10 s each.
 
 **`SEARCH_VERSION`** is unchanged. The round adds library files that only
 the new templates' attempts import (`Equiv/Fill.lean`,
@@ -4827,7 +4854,7 @@ another, through the theorems of the `get_size` the other backends run
 (chain tier, "Calls through a function pointer", "A stream that wraps
 another"). Every proof has only Lean's three axioms.
 
-**Why each open theorem is open.** Each of the 41 open theorems is in
+**Why each open theorem is open.** Each of the 35 open theorems is in
 one row below. 18 of them are false as stated. Before the ring round
 ("Status after the ring round") 22 were: the C call can make a block
 or free one, and every struct template

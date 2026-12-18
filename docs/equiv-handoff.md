@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 75 of 87 generated theorems proved, three of them at the
+State: `misc/` 77 of 87 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -59,12 +59,12 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 63 of 102 on main after the integ round and 64 of
-103 on the indirect branch (report, "Status after the integ round",
-"Status after the indirect round"), among them `stream_cb.c`'s
-`seek`, `get_size` and `s_close`, which call a libmpv client's
-callbacks through pointers the client set (report, "Status after the
-indirect round"),
+`equiv/stream/`) 68 of 103 (report, "Status now", the one search after
+the merges of the integ and indirect rounds), among them the copies of
+`bstr_decode_hex` and `mp_append_utf8_bstr`, `stream_cb.c`'s `seek`,
+`get_size` and `s_close`, which call a libmpv client's callbacks
+through pointers the client set (report, "Status after the indirect
+round"),
 `stream_bstr_open2`, which opens a stream on a `bstr`: its frame
 `Opened` keeps the `priv` it allocates under the stream and the data's
 allocation it moves under `priv`, and its claim says the stream then
@@ -96,7 +96,7 @@ the stream's `log` holds a pointer (`Handle_stream_log`; report,
 struct tier, which reads after a call of the world and steps a ring's
 replacement (report, "Status after the second ring round");
 `stream_resize_buffer` is not (where it stops, the same section).
-18 of the 39 open ones are still false as stated: the backends'
+18 of the 35 open ones are still false as stated: the backends'
 `fill_buffer` take a buffer of defined bytes (the world's `read` and
 `avio_read_partial` no longer do), the port takes the ring out of
 the stream while a backend fills it, the wrapping backends' inner
