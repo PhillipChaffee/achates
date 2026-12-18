@@ -126,24 +126,6 @@ pub(crate) struct Libc {
     pub(crate) rust: &'static str,
     /// What it claims, in words.
     pub(crate) words: &'static str,
-    /// A second clause of the contract, a hypothesis of its own.
-    pub(crate) clause: Option<Clause>,
-}
-
-/// A clause of a libc contract that the main one does not state, about
-/// the C callee alone: its own hypothesis, named after the main one with
-/// `suffix`, which only the proofs that need it use.
-pub(crate) struct Clause {
-    pub(crate) suffix: &'static str,
-    /// The definition, applied to the C callee.
-    pub(crate) contract: &'static str,
-    /// What it claims, in words.
-    pub(crate) words: &'static str,
-}
-
-/// The hypothesis of the clause `suffix` of the contract hypothesis `h`.
-pub(crate) fn clause_name(h: &str, suffix: &str) -> String {
-    format!("{h}_{suffix}")
 }
 
 /// The libc functions (and one of `FFmpeg`'s) a theorem may take with a
@@ -160,7 +142,6 @@ pub(crate) const LIBC: &[Libc] = &[
                 writes nothing: the difference of the first two bytes that differ after \
                 `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C \
                 locale and C.UTF-8)",
-        clause: None,
     },
     Libc {
         c: "strcasecmp",
@@ -171,7 +152,6 @@ pub(crate) const LIBC: &[Libc] = &[
                 nothing: the difference of the first two bytes that differ after `tolower`, as \
                 glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and \
                 C.UTF-8)",
-        clause: None,
     },
     Libc {
         c: "memrchr",
@@ -181,7 +161,6 @@ pub(crate) const LIBC: &[Libc] = &[
         words: "returns, for a count at most the length of the bytes it reads, the pointer to \
                 the last of those bytes equal to `(unsigned char) c` or NULL, as the port's \
                 `clib::memrchr` finds it, and writes nothing",
-        clause: None,
     },
     Libc {
         c: "strtoll",
@@ -192,7 +171,6 @@ pub(crate) const LIBC: &[Libc] = &[
                 `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), \
                 writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the \
                 string's pointer moved by the bytes the number took",
-        clause: None,
     },
     Libc {
         c: "av_log2",
@@ -202,7 +180,6 @@ pub(crate) const LIBC: &[Libc] = &[
         words: "(`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 \
                 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same \
                 floor, and writes nothing",
-        clause: None,
     },
     Libc {
         c: "vsnprintf",
@@ -220,13 +197,6 @@ pub(crate) const LIBC: &[Libc] = &[
                 at most and a NUL; where the port fails as glibc does, returns -1 and writes \
                 nothing past the `size` bytes; where the port refuses the call, nothing is \
                 claimed",
-        clause: Some(Clause {
-            suffix: "va",
-            contract: "Equiv.Contract.vaKept",
-            words: "leaves the arguments of every variadic call where they are, and every \
-                    `va_list` but the one it is handed as it was; that one stays open and \
-                    keeps its owner",
-        }),
     },
 ];
 
@@ -1105,15 +1075,7 @@ impl<'a> Linker<'a> {
                     "`{}` (libc, `{h}`, `{}`) {}",
                     l.c, l.contract, l.words
                 ));
-                if let Some(c) = &l.clause {
-                    let hc = clause_name(&h, c.suffix);
-                    out.binders
-                        .push(format!("({hc} : {} {class}.call)", c.contract));
-                    out.contracts.push(format!(
-                        "`{}` (libc, `{hc}`, `{}`) {}",
-                        l.c, c.contract, c.words
-                    ));
-                }
+                clause::assume(l.c, &h, class, out);
                 out.libc.push((h.clone(), l.contract.to_owned()));
                 out.rust.push((h, rust));
             }
@@ -1238,6 +1200,10 @@ fn applied(name: &str, args: &[String]) -> String {
 #[path = "links_apply.rs"]
 mod apply;
 pub(crate) use apply::apply;
+
+#[path = "links_clause.rs"]
+mod clause;
+pub(crate) use clause::clause_name;
 
 #[cfg(test)]
 #[path = "links_tests.rs"]

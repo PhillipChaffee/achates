@@ -101,33 +101,14 @@ fn named<'a>(
         .find(|x| pick(x))
 }
 
-/// The script of `c` against `rust`, or why the template does not fit:
-/// `defs` are the C and the Rust definitions.
-fn script(
-    c: &Def,
-    rust: &str,
-    passed: &[(String, Passed)],
-    linked: &Linked,
-    (c_defs, r_defs): (&BTreeMap<String, Def>, &BTreeMap<String, Def>),
-) -> Result<String, String> {
-    let (ctx, s, fmt, (args, how)) = match passed {
-        [
-            (ctx, Passed::Parent),
-            (s, Passed::TaBstr),
-            (fmt, Passed::CStr),
-            (args, how @ (Passed::VaList | Passed::VaArgs)),
-        ] => (ctx, s, fmt, (args, *how)),
-        _ => {
-            return Err(
-                "the printf template takes a talloc parent, a `bstr` whose buffer \
-                        grows, a format and its arguments"
-                    .to_owned(),
-            );
-        }
-    };
-    let variadic = how == Passed::VaArgs;
-    // The C function that formats through the `va_list`: `c`, or the one
-    // the wrapper hands its list to.
+/// The C function that formats through a copy of its `va_list`: `c`, or
+/// the one the wrapper `c` hands its list to (`variadic`); and the four
+/// string literals its `resize_append` reads, in order.
+fn c_side<'a>(
+    c: &'a Def,
+    variadic: bool,
+    c_defs: &'a BTreeMap<String, Def>,
+) -> Result<(&'a Def, [String; 4]), String> {
     let va = if variadic {
         if !VARIADIC_BODY.iter().all(|w| c.body.contains(w)) {
             return Err("the C function does not start a `va_list` and hand it on".to_owned());
@@ -153,18 +134,23 @@ fn script(
         .into_iter()
         .filter(|n| n.contains(".Statics."))
         .collect();
-    let [a1, a2, a3, a4] = strings.as_slice() else {
-        return Err(
-            "`resize_append` does not read the four string literals of its assertion".to_owned(),
-        );
-    };
+    let statics: [String; 4] = strings.try_into().map_err(|_| {
+        "`resize_append` does not read the four string literals of its assertion".to_owned()
+    })?;
+    Ok((va, statics))
+}
+
+/// The port's function that formats: `rust`, or the one the wrapper
+/// `rust` calls (`variadic`); and the function it checks the length it
+/// appends with.
+fn rust_side<'a>(
+    rust: &str,
+    variadic: bool,
+    r_defs: &'a BTreeMap<String, Def>,
+) -> Result<(&'a Def, &'a Def), String> {
     let r = r_defs
         .get(rust)
         .ok_or_else(|| format!("no `{rust}` in the port's translation"))?;
-    let root = rust.split('.').next().unwrap_or_default();
-    let vsnprintf = format!("{root}.cprintf.vsnprintf");
-    // The port's function that formats: `rust`, or the one the wrapper
-    // calls.
     let r_va = if variadic {
         named(r_defs, r, |d| d.body.contains("cprintf.vsnprintf"))
             .ok_or_else(|| format!("`{rust}` calls no function that formats"))?
@@ -172,7 +158,10 @@ fn script(
         r
     };
     if !r_va.body.contains("cprintf.vsnprintf") {
-        return Err(format!("`{}` does not call `{vsnprintf}`", r_va.name));
+        return Err(format!(
+            "`{}` does not call the port's `vsnprintf`",
+            r_va.name
+        ));
     }
     let rr = named(r_defs, r_va, |d| {
         d.params.len() == 1
@@ -185,6 +174,12 @@ fn script(
             r_va.name
         )
     })?;
+    Ok((r_va, rr))
+}
+
+/// The hypotheses of `vsnprintf`'s contract and of its clause on the
+/// `va_list`s among the binders of `linked`.
+fn contract(linked: &Linked) -> Result<(&str, String), String> {
     let (h, _) = linked
         .libc
         .iter()
@@ -200,6 +195,38 @@ fn script(
             "the contract of `vsnprintf` has no clause `{h_va}`"
         ));
     }
+    Ok((h, h_va))
+}
+
+/// The script of `c` against `rust`, or why the template does not fit:
+/// `defs` are the C and the Rust definitions.
+fn script(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    linked: &Linked,
+    (c_defs, r_defs): (&BTreeMap<String, Def>, &BTreeMap<String, Def>),
+) -> Result<String, String> {
+    let (ctx, s, fmt, (args, how)) = match passed {
+        [
+            (ctx, Passed::Parent),
+            (s, Passed::TaBstr),
+            (fmt, Passed::CStr),
+            (args, how @ (Passed::VaList | Passed::VaArgs)),
+        ] => (ctx, s, fmt, (args, *how)),
+        _ => {
+            return Err(
+                "the printf template takes a talloc parent, a `bstr` whose buffer \
+                        grows, a format and its arguments"
+                    .to_owned(),
+            );
+        }
+    };
+    let variadic = how == Passed::VaArgs;
+    let (_, [a1, a2, a3, a4]) = c_side(c, variadic, c_defs)?;
+    let (r_va, rr) = rust_side(rust, variadic, r_defs)?;
+    let (h, h_va) = contract(linked)?;
+    let root = rust.split('.').next().unwrap_or_default();
     let (thm, unfold, held) = if variadic {
         (
             "asprintf_equal",

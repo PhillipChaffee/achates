@@ -30,6 +30,28 @@ pub(super) const VARIADIC_IR: &str = "...";
 /// parameter's name (`«variadic args»`) holds a space.
 pub(super) const VARIADIC_NAME: &str = "args";
 
+/// The C side's parameters `params` but the fuel, each with its type in
+/// the prototype's `proto`, then the variadic arguments, which the
+/// prototype does not list: the emitted function's last parameter.
+pub(super) fn c_params<'a>(
+    params: &'a [(String, String)],
+    proto: &'a [String],
+) -> Vec<(&'a (String, String), &'a str)> {
+    let own: Vec<&(String, String)> = params.iter().filter(|(n, _)| n != "fuel").collect();
+    let mut out: Vec<(&(String, String), &str)> = own
+        .iter()
+        .copied()
+        .zip(proto.iter().map(String::as_str))
+        .collect();
+    if let Some(&last) = own.last()
+        && last.1 == VARIADIC
+        && own.len() == proto.len() + 1
+    {
+        out.push((last, VARIADIC_IR));
+    }
+    out
+}
+
 /// The name the statement gives the C parameter `name` of kind `arg`.
 pub(super) fn param_name<'a>(arg: &Arg<'_>, name: &'a str) -> &'a str {
     if matches!(arg, Arg::VaArgs(_)) {

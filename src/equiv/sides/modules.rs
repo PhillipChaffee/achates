@@ -92,7 +92,7 @@ const NAMED_MODULES: [(&str, (&str, &str)); 6] = [
     ("Equiv.PrintfRes ", printf::MODULE),
     ("Equiv.ArgsApart ", printf::MODULE),
     // The clause of `vsnprintf`'s contract on the `va_list`s, a binder
-    // of every theorem that assumes the contract (`links::Clause`).
+    // of every theorem that assumes the contract (`links_clause.rs`).
     ("Equiv.Contract.vaKept ", printf::MODULE),
 ];
 

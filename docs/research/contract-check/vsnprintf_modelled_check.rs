@@ -216,46 +216,49 @@ fn listed(root: &Path, c: &Call) -> Result<(), String> {
     }
 }
 
+/// The lines (from 1) of `text` that call or declare one of the two
+/// functions, outside comments.
+fn naming_lines(text: &str) -> Vec<usize> {
+    let names = ["bstr_xappend_asprintf(", "bstr_xappend_vasprintf("];
+    text.lines()
+        .enumerate()
+        .filter(|(_, l)| {
+            let t = l.trim_start();
+            let comment = t.starts_with('*') || t.starts_with("//") || t.starts_with("/*");
+            !comment && names.iter().any(|n| l.contains(n))
+        })
+        .map(|(k, _)| k + 1)
+        .collect()
+}
+
+/// The `.c` and `.h` files of the directory `dir` under `root`, sorted.
+fn sources(root: &Path, dir: &str) -> Vec<std::path::PathBuf> {
+    let mut files: Vec<_> = std::fs::read_dir(root.join(dir))
+        .map(|d| d.filter_map(|e| e.ok().map(|e| e.path())).collect())
+        .unwrap_or_default();
+    files.retain(|f| matches!(f.extension().and_then(|e| e.to_str()), Some("c" | "h")));
+    files.sort();
+    files
+}
+
 /// Every line of the `.c` and `.h` files under `misc/` and `stream/` that
 /// calls or declares one of the two functions, outside comments.
 fn naming(root: &Path) -> Vec<(String, usize)> {
     let mut out = Vec::new();
     for dir in ["misc", "stream"] {
-        let mut files: Vec<_> = std::fs::read_dir(root.join(dir))
-            .map(|d| d.filter_map(|e| e.ok().map(|e| e.path())).collect())
-            .unwrap_or_default();
-        files.sort();
-        for f in files {
-            let ext = f.extension().and_then(|e| e.to_str()).unwrap_or_default();
-            if ext != "c" && ext != "h" {
-                continue;
-            }
+        for f in sources(root, dir) {
             let text = std::fs::read_to_string(&f).unwrap_or_default();
             let name = format!("{dir}/{}", f.file_name().and_then(|n| n.to_str()).unwrap_or_default());
-            for (k, l) in text.lines().enumerate() {
-                let t = l.trim_start();
-                let comment = t.starts_with('*') || t.starts_with("//") || t.starts_with("/*");
-                let names = ["bstr_xappend_asprintf(", "bstr_xappend_vasprintf("]
-                    .iter()
-                    .any(|n| l.contains(n));
-                if names && !comment {
-                    out.push((name.clone(), k + 1));
-                }
-            }
+            out.extend(naming_lines(&text).into_iter().map(|line| (name.clone(), line)));
         }
     }
     out
 }
 
-fn main() {
-    let root = std::env::args().nth(1).expect("the path of mpv's tree");
-    let root = Path::new(&root);
-    let mut problems = Vec::new();
-    for c in CALLS {
-        if let Err(e) = listed(root, c) {
-            problems.push(e);
-        }
-    }
+/// What is wrong with the list of calls against mpv's sources under
+/// `root`: a listed call not at its line, or a call not listed.
+fn unlisted(root: &Path) -> Vec<String> {
+    let mut problems: Vec<String> = CALLS.iter().filter_map(|c| listed(root, c).err()).collect();
     for (f, line) in naming(root) {
         let known = CALLS.iter().any(|c| c.file == f && c.line == line)
             || NOT_CALLS.iter().any(|&(nf, nl)| nf == f && nl == line);
@@ -263,46 +266,63 @@ fn main() {
             problems.push(format!("{f}:{line} calls the printf pair and is not listed"));
         }
     }
+    problems
+}
+
+/// The port's arguments for the check's own.
+fn port_args(args: &[Arg]) -> Vec<CArg<'_>> {
+    args.iter()
+        .map(|a| match a {
+            Arg::Int(v) => CArg::Int(*v),
+            Arg::Long(v) => CArg::Long(*v),
+            Arg::Double(v) => CArg::Double(v.to_bits()),
+            Arg::Str(v) => CArg::Str(Some(v)),
+        })
+        .collect()
+}
+
+/// Runs the port's `vsnprintf` on the call `c` with 100,000 random
+/// argument lists: how many it refused, how many failed as glibc fails,
+/// and the first refusal.
+fn run(r: &mut Rng, c: &Call) -> (u32, u32, Option<String>) {
+    let (mut refused, mut failed, mut first) = (0, 0, None);
+    for _ in 0..100_000 {
+        let args: Vec<Arg> = c.args.iter().map(|&k| value(r, k)).collect();
+        match cprintf::vsnprintf(c.fmt, &port_args(&args)) {
+            Ok(_) => {}
+            Err(PrintfError::Failed(_)) => failed += 1,
+            Err(e) => {
+                refused += 1;
+                first.get_or_insert_with(|| format!("{}:{}: the port refuses it: {e:?}", c.file, c.line));
+            }
+        }
+    }
+    (refused, failed, first)
+}
+
+fn main() {
+    let root = std::env::args().nth(1).expect("the path of mpv's tree");
+    let mut problems = unlisted(Path::new(&root));
     #[cfg(plant)]
     let calls: Vec<&Call> = CALLS.iter().chain([&PLANTED]).collect();
     #[cfg(not(plant))]
     let calls: Vec<&Call> = CALLS.iter().collect();
     let mut r = Rng(0x9E37_79B9_7F4A_7C15);
-    let (mut lists, mut refused, mut failed) = (0u32, 0u32, 0u32);
+    let (mut refused, mut failed) = (0u32, 0u32);
     for c in &calls {
-        let mut theirs = 0;
-        for _ in 0..100_000 {
-            let args: Vec<Arg> = c.args.iter().map(|&k| value(&mut r, k)).collect();
-            let port: Vec<CArg<'_>> = args
-                .iter()
-                .map(|a| match a {
-                    Arg::Int(v) => CArg::Int(*v),
-                    Arg::Long(v) => CArg::Long(*v),
-                    Arg::Double(v) => CArg::Double(v.to_bits()),
-                    Arg::Str(v) => CArg::Str(Some(v)),
-                })
-                .collect();
-            lists += 1;
-            match cprintf::vsnprintf(c.fmt, &port) {
-                Ok(_) => {}
-                Err(PrintfError::Failed(_)) => failed += 1,
-                Err(e) => {
-                    theirs += 1;
-                    if theirs == 1 {
-                        problems.push(format!("{}:{}: the port refuses it: {e:?}", c.file, c.line));
-                    }
-                }
-            }
-        }
-        refused += theirs;
+        let (n, f, first) = run(&mut r, c);
+        refused += n;
+        failed += f;
+        problems.extend(first);
     }
     for p in &problems {
         println!("{p}");
     }
     println!(
-        "vsnprintf modelled: {} calls, {lists} argument lists, {refused} refused ({failed} failed \
+        "vsnprintf modelled: {} calls, {} argument lists, {refused} refused ({failed} failed \
          as glibc fails)",
-        calls.len()
+        calls.len(),
+        calls.len() * 100_000
     );
     std::process::exit(i32::from(!problems.is_empty()));
 }

@@ -452,25 +452,6 @@ struct Signature<'a> {
     carried: Carried,
 }
 
-/// The C side's parameters but the fuel, each with its type in the
-/// prototype, then the variadic arguments, which the prototype does not
-/// list: the emitted function's last parameter.
-fn c_params<'a>(c: &'a Def, proto: &'a Proto) -> Vec<(&'a (String, String), &'a str)> {
-    let own: Vec<&(String, String)> = c.params.iter().filter(|(n, _)| n != "fuel").collect();
-    let mut out: Vec<(&(String, String), &str)> = own
-        .iter()
-        .copied()
-        .zip(proto.params.iter().map(String::as_str))
-        .collect();
-    if let Some(&last) = own.last()
-        && last.1 == printf::VARIADIC
-        && own.len() == proto.params.len() + 1
-    {
-        out.push((last, printf::VARIADIC_IR));
-    }
-    out
-}
-
 /// The parameters and result of a pair, or why no template takes them.
 fn signature<'a>(
     c: &'a Def,
@@ -478,7 +459,7 @@ fn signature<'a>(
     rust: &'a Def,
     structs: &'a StructArgs,
 ) -> Result<Signature<'a>, String> {
-    let c_params = c_params(c, proto);
+    let c_params = printf::c_params(&c.params, &proto.params);
     if c_params.iter().any(|((n, _), _)| n == "log") {
         return Err("logger: the C side takes a `struct mp_log`, which the port drops".to_owned());
     }
