@@ -23,7 +23,112 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 73 of 87 proved
+## Status now: the misc4 round
+
+This round, misc4 (`equiv-misc4`, from 54fc242), takes `misc/`'s open
+theorems in the order of its brief. `bstrtoll` closes. The round
+changes `strtoll`'s contract, so that a base the function does not take
+writes nothing, and its checker now catches a libc that writes
+`*endptr` for such a base. It adds the steps for a C string in a
+function's own array (`Equiv/LocalCStr.lean`) and a leaf that shows
+where a loop callee's view lies (`Equiv/ViewBlock.lean`). It adds no
+hypothesis. The port is unchanged. The other targets stay open; the
+table "Open, and why" below gives where each stops and what blocks it.
+None of them is a "cannot": each stops at a template or a step that
+achates does not have yet.
+
+**What closed.** The search of `bstrtoll` alone (`--only`, `--prove`,
+`--jobs 1`):
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `bstrtoll` | loop | 852,395 of 3M, its file's sum | 60.4 | 0.61 GB |
+
+Its file proves three theorems: `bstr_lstrip`'s, stated again with
+where its view lies (370,744 heartbeats), `bstr_cut`'s (199,773), and
+its own (270,819). `#print axioms` of the proof gives `propext`,
+`Classical.choice` and `Quot.sound`.
+
+**What changed.**
+
+* **`strtoll`'s contract for a base it does not take**
+  (`equiv/Equiv/Contracts.lean`, `Equiv.Contract.strtoll`). C11
+  (7.22.1.4) defines the conversion only for a base of 0 or 2 to 36.
+  For another base, glibc returns 0 and sets `errno` to `EINVAL` before
+  it reads the string or writes `*endptr`. The contract gave the pointer
+  stored at `*endptr` only for a base the function takes (`BaseOk`), and
+  for another base it let the call write any 8 bytes at `endptr`. Now,
+  for another base, it says that no byte of memory changes
+  (`Unchanged m m'`). It still says that the call writes no byte outside
+  the 8 bytes at `endptr`, and it does not model `errno`. A caller that reads `endptr` after a
+  call with a bad base, as `bstrtoll` does (`endptr - buf`), reads its
+  local as it was before the call: in `bstrtoll` that local was never
+  written, so the C side's read is undefined, and the theorem says
+  nothing there. The checker (`docs/research/contract-check/strtoll_check.c`)
+  now also tests, for each bad base, that `*endptr` keeps the value it
+  had before the call: 1,635,647 cases agree in each of the `C` and
+  `C.UTF-8` locales. A planted libc that stores `nptr` at `*endptr` for
+  a bad base (`-DPLANT_END`) differs on 503,276 cases in each locale,
+  and the older plant (`-DPLANT`) on 42.
+* **A C string in a function's own array**
+  (`equiv/Equiv/LocalCStr.lean`). `bstrtoll` copies at most 50 bytes of
+  its view into its local `char buf[51]` (`memcpy`), stores a 0 after
+  them, passes `buf` and the address of its local `endptr` to `strtoll`,
+  and cuts its view at `endptr - buf`. The steps, each a case of the
+  slot run's step or leaf:
+  * `memcpy_under` takes a `memcpy` from a region of a caller's block
+    into a block that the function pushed. The region's block was there
+    before the function pushed its locals, so the copy into a local
+    leaves it as it was (`lt_pushed`, `u_memcpy_region`).
+  * `cstr_arg` shows that the local holds a C string (`IsCStr`): the
+    bytes copied, up to their first 0, then a 0 (`isCStr_local`,
+    `cstr_bytes`).
+  * `contract_arg` shows that the 8 bytes of the local `endptr` can be
+    written at the call.
+  * `strtoll_facts` splits on whether the base is one that `strtoll`
+    takes. For such a base, it reads back the pointer stored at
+    `endptr` (`load_of_field`). For another base, the memory is the
+    memory before the call.
+  * `diff_local` takes the difference of two pointers into the local
+    array. The difference is the count of bytes that `strtoll` read,
+    and as an `int` it is the port's count (`i32_toS_count`).
+  * 8 bytes of a local that the function never wrote decode to no
+    pointer, and a read of them is undefined (`decode_undef8`,
+    `get_undef8`).
+  * The slot leaves take a `bstr` stored through `rest` whose view lies
+    in the block of `str`, through two callees: `bstr_lstrip` and then
+    `bstr_cut` (`sameBlock_trans`).
+* **A loop callee's view lies in the block of its argument**
+  (`equiv/Equiv/ViewBlock.lean`). Where a callee's theorem is stated
+  again with where its view lies (`SameBlock [str] r`), its file proved
+  it with the callee's loop template, whose leaf left the `SameBlock`
+  unproved. This was the misc3 round's stop for `bstrtoll` and
+  `mp_parse_escape`. `view_block_leaf` proves the loop's leaf, then the
+  `SameBlock` of each result the run returns (`agree_and_block`). The
+  generator adds it after a loop rule where the restated theorem has a
+  view and a `bstr` (`src/equiv/blocks.rs`, `with_block`).
+* **The generator** (`src/equiv/calls.rs`, `src/equiv/sides.rs`,
+  `src/equiv/sides/modules.rs`). A slot run whose callees take a
+  contract leaves the contract's fuel as goals, and its leaves now close
+  them (`contract_fuel`). A theorem whose run takes `strtoll`'s contract
+  and a `bstr` slot imports `Equiv.LocalCStr`, and the module's text
+  enters its key.
+
+**Open, and why.** The brief's other targets, in its order:
+
+| Theorem | Where it stops | What blocks it |
+| --- | --- | --- |
+| `mp_parse_escape` | The loop tier: out of heartbeats at `whnf`; 6,004,916 heartbeats over its file (3M each), 318.5 s, 1.19 GB | The size of the C term. In a scratch run with the callees' proofs left out, the first 12 steps of the slot run take 1,160,797 heartbeats, and they stop at the fourth of the C side's seven locals (`Mem.alloca`). The run needs about 60 steps, and each step works on the whole program left: a `switch` of 11 arms (`for _ in Once.mk`), each arm under the same chain of 10 tests of the case index, and three escapes that each append local bytes (`bstr_xappend`), splice (`bstr_splice`), parse a number into the local `num` with `bstrtoll`, and join a surrogate pair for `mp_append_utf8_bstr`. What would close it: a step that takes a `switch` as one split on the index, so that each arm runs with its own code only, and `bstrtoll`'s theorem, proved now, as the step at each of its three calls |
+| `mp_append_escaped_string` | Not tried in this round | Its loop calls `mp_parse_escape`, open above |
+| `mp_dirname` | The loop tier: the script leaves the C side's call of `mp_basename` ("The main goal is .."); 738,335 of 3M, 55.6 s | First, the port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only, which turns `bstr0` of `path` into its content (`Loop.cnt`) and gives the port's slice as a region of `path`. Second, `mp_basename`'s theorem gives `CTail p s r y`: `r` lies `k` bytes after `p`, and `y` is the content without its first `k` bytes, with no bound on `k`. C's length is `mp_basename(path) - path`, that is `k`, and the port's is `path.len - basename.len`. They are equal only if `k` is at most the content's length. So `CTail` needs that bound, and so does `TailFrom` (`Equiv/Views.lean`), which the theorems of `mp_basename_bstr`, `mp_get_ext`, `mp_strip_ext` and `split_ext` give, and each of those proofs must show it. Then the store of the length into the local `ret`, the test `len == 0`, the static `"."`, and the leaf of a `bstr` built in a local |
+| `bstr_split` | Tier 2, at the C side's loop (`forIn`); 183,234 of 4M, 10.7 s | Its statement has a slot (`rest`), and for such a statement the generator tries only the callee steps, the slot loop and the fill loop (`script_of` in `src/equiv/sides.rs`), not the counting loops. Its loop counts the leading bytes of `str` that the C string `sep` holds (`strchr`). Then `bstr_cut`, `bstrcspn` and `bstr_splice` as steps, and the store through `rest` |
+| `bstr_sanitize_utf8_latin1` | Not tried in this round; misc3's try: the allocation tier, at the first store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 10 s | A loop template for a loop that grows a local talloc `bstr` (`new`) through callees (`bstr_xappend`, `mp_append_utf8_bstr`) and moves the local `left` through `bstr_decode_utf8`, against the port's loop over `(new, replaced, first_ok)`. The three callees have theorems |
+| `bstr_validate_utf8` | Not tried in this round; misc3's try: tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops in sequence in one function: the outer one calls `bstr_decode_utf8` with the address of the local `s`, the inner one checks the bytes of a cut sequence. The port puts the inner loop in a function of its own (`validate_cutoff`). Each loop template takes one loop |
+| `mp_mkdirp` | Not tried in this round; misc3's try: the struct tier, unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 4.0 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn. The struct tier has no loop rule |
+| `canonicalize` | Not tried in this round; misc3's try: tier 2, at `UInt.div` in the C side's `bsearch`; 76,899 of 4M, 7.5 s | `bsearch` over the static table `langmap`, with `lang_compare` as its callback: no loop template takes a bisection, and no relation covers a static table of structs |
+| `stream/`'s `mp_split_proto` | Not tried in this round | As in "Status after the locals round": the generator gives it `misc/`'s `bstr_split_tok` as linked, and the linked path stops at that call. `call_step` takes no callee with a loop, and the linked leaf needs a lemma that a C run that returns at one fuel returns the same at a larger fuel (`ev_bind_mono`) |
+
+## Status after the third ring round: 73 of 87 proved
 
 This round, the third ring round (`equiv-ring3`, from 38c595a), went on
 with `stream/`'s ring and the read and seek family. It made the step for

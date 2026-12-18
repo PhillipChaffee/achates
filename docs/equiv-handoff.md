@@ -37,7 +37,8 @@ back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 four are open ("Status after the outputs round"), as is `stream/`'s copy
 of `bstr_decode_hex`, which the template states too ("Status after the
 statics round"). Each open one has its blocker in the report: in the
-tables "Open, and why" of "Status now", "Status after the indirect round", "Status
+tables "Open, and why" of "Status now", "Status after the third ring
+round", "Status after the indirect round", "Status
 after the second ring round", "Status after the open2 round", "Status
 after the locals round", "Status after the opens round", "Status after
 the statics round", "Status after the reads round", "Status after the
@@ -54,7 +55,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 66 of 103 (report, "Status now", the third ring
+`equiv/stream/`) 66 of 103 (report, "Status after the third ring round", the third ring
 round's search, after the merges of the locals, open2, second ring and
 indirect rounds; the indirect round added `stream_cb.c`'s `seek`,
 `get_size` and `s_close`, which call a libmpv client's callbacks
@@ -656,7 +657,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the watchdog bounds the memory. That branch, where the port's
   `copy_from_slice` finds two slice lengths that differ, costs about
   20,000 heartbeats at the level of numbers: `simp` with the `Slice`
-  and `usize` lemmas, then `omega` (report, "Status now").
+  and `usize` lemmas, then `omega` (report, "Status after the third ring round").
 - A callee the search proves is a step of its callers only in the next
   search: the statements are written from the cache before the search
   runs. `stream_drop_buffers` under `stream_seek_unbuffered` needs a
@@ -699,7 +700,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `stream_skip_read`). They took 3.78M heartbeats and left 1.6 GB in
   use, so the theorem's own proof started there. Now the file imports
   each callee's module where the last search proved its theorem as the
-  caller states it (report, "Status now"); a callee the chain tier
+  caller states it (report, "Status after the third ring round"); a callee the chain tier
   proved (`stream_get_size`) is still unfolded, since its module states
   the chain's goal. A probe of such a
   theorem logs a line before each declaration (`#eval` of an `IO`
@@ -856,9 +857,14 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     - `bstr_decode_hex`, `mp_parse_escape`, `mp_append_escaped_string`
       are stated, with a result kind for a truth value and a `struct
       bstr` given back through a pointer (`src/equiv/truthout.rs`) and
-      the frames `GrownIn` and `TaGrownIn` (`Equiv/Outs.lean`). Open:
-      where each stops is in the report, "Status after the outputs
-      round".
+      the frames `GrownIn` and `TaGrownIn` (`Equiv/Outs.lean`).
+      `bstr_decode_hex` is proved (the misc3 round). `mp_parse_escape`
+      now stops on the size of its C term (report, "Status now"): each
+      step of the slot run works on an 11-arm `switch` whose arms all
+      repeat the chain of tests of the case index. Next: a step that
+      takes a `switch` (`for _ in Once.mk`) as one split on the index,
+      then `bstrtoll`'s theorem (proved in the misc4 round) at its
+      three calls. `mp_append_escaped_string` waits for it.
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
   - A parent and an output through a pointer. `bstr_xappend` is proved
@@ -952,7 +958,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   not bound the memory. Next: try only a branch where a side fails,
   and refute the lengths of a `List.slice` in `Nat` before `bv_close`.
   The third ring round did that in scratch runs: the memory stays under
-  1.9 GB, but the heartbeats pass the tier's 4M (report, "Status now",
+  1.9 GB, but the heartbeats pass the tier's 4M (report, "Status after the third ring round",
   and the ring list in "Open" below).
   The read and seek round
   measured the rest of this item. With `simp`'s cache kept, its try
@@ -1011,7 +1017,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `stream_drop_buffers` and `stream_rebase_position` are proved with
   them, at 2.54M and 2.61M heartbeats; scratch runs of each reach 2.8 to
   2.9 GB, close to the watchdog's 3 GB (report, "Status after the second ring round"). Next, in the order it pays:
-  - The step for `__assert_fail` is made (report, "Status now"):
+  - The step for `__assert_fail` is made (report, "Status after the third ring round"):
     `Equiv/Assert.lean` (`StaticAt`, `run_assert_fail`, `assert_step`
     as a case of `struct_case`) and the selection's strings module, one
     `StaticStr` theorem for each literal an `assert` passes, proved once
@@ -1026,7 +1032,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     numbers from each defined access to it) and then `bv_close`: 13 of
     them cost about 0.76M, and the 8 checks of the second copy are not
     refuted. That is over the struct tier's 4M before the `Region`
-    goals (report, "Status now"). Next: a step that takes one copy
+    goals (report, "Status after the third ring round"). Next: a step that takes one copy
     within a ring as one `memcpy` against one `copy_from_slice`, so that
     the loop does not split on each of the port's checks. The split
     policy is not in the library, so the search's try still passes 3 GB.
@@ -1057,7 +1063,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     alone makes the statements true. What does: a relation of a stream
     without its ring, which `stream_read_unbuffered` and each backend's
     `fill_buffer` take, with `UnchangedIn` giving the ring's other
-    bytes back to `stream_read_more` (report, "Status now").
+    bytes back to `stream_read_more` (report, "Status after the third ring round").
   - The wrapping backends' `seek`, `fill_buffer` and `s_close`: a
     relation of the inner streams beyond the chain's `get_size`, a frame
     that names an inner stream's ring as one the call may replace, and,
@@ -1079,8 +1085,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `av_log2` and the world's `getenv` have contracts now (report,
     "The contract of `memrchr`" and after). Their callers mostly stop at
     templates: the result shape of `bstr_sanitize_utf8_latin1` (that of
-    `mp_basename` has one now), `struct bstr *` outputs (`split_ext`,
-    `bstrtoll`, `read_str`, `header_to_utf8`), and `mp_dirname`, whose
+    `mp_basename` has one now), `struct bstr *` outputs (`read_str`,
+    `header_to_utf8`; `split_ext` and `bstrtoll` are proved, the second
+    with `Equiv/LocalCStr.lean`, report "Status now"), and `mp_dirname`, whose
     loop takes callees no loop template takes (`mp_get_ext` and
     `mp_strip_ext`, which take `split_ext`, are proved now).
     `strcasecmp` has one (`mp_charset_is_utf8` is proved);
