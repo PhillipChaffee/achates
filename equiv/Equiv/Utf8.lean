@@ -38,7 +38,7 @@ theorem log2_or_one (x : Nat) (h : 2 ≤ x) : Nat.log2 (x ||| 1) = Nat.log2 x :=
   have hx0 : x ≠ 0 := by omega
   have hk := Nat.log2_self_le hx0
   have hk2 := Nat.lt_log2_self (n := x)
-  have hge : x ≤ x ||| 1 := Nat.left_le_or
+  have hxle : x ≤ x ||| 1 := Nat.left_le_or
   have hlt : x ||| 1 < 2 ^ (Nat.log2 x + 1) := by
     have h1 : 1 < 2 ^ (Nat.log2 x + 1) := by
       have : 1 ≤ Nat.log2 x := by
@@ -47,7 +47,7 @@ theorem log2_or_one (x : Nat) (h : 2 ≤ x) : Nat.log2 (x ||| 1) = Nat.log2 x :=
         _ ≤ 2 ^ (Nat.log2 x + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
     exact Nat.or_lt_two_pow hk2 h1
   rw [Nat.log2_eq_iff (by omega)]
-  exact ⟨le_trans hk hge, hlt⟩
+  exact ⟨le_trans hk hxle, hlt⟩
 
 /-- C's byte of an `unsigned` that has the port's bits. -/
 theorem byte_cast (x : UInt 32) (y : Aeneas.Std.U32) (h : x.bv = y.bv) :

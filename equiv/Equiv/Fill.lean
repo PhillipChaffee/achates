@@ -644,7 +644,7 @@ theorem fill_out_final {M : Mem} {l : Array MByte} {vs : Aeneas.Std.alloc.vec.Ve
       · refine ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩
         simp only [Array.getElem?_modify, hMi, Option.map_some]
         rw [if_neg (Ne.symm hne2), if_neg (Ne.symm hne1), if_neg (Ne.symm hio)]
-    · intro i hi hge hlv
+    · intro i hi hpast hlv
       simp only [Array.size_modify] at hi
       simp only [Array.getElem_modify] at hlv ⊢
       by_cases h1 : m.blocks.size + 1 = i
@@ -705,7 +705,7 @@ theorem fill_freed_final {M : Mem} {ctx : Ptr} (hU : Unchanged (fillFreed m a v 
     have hMi := Loop.unchanged_get hU hF
     simp only [Array.getElem?_modify, hMi, Option.map_some]
     rw [if_neg (by omega), if_neg (by omega)]
-  · intro i hi hge hlv
+  · intro i hi hpast hlv
     simp only [Array.size_modify] at hi
     simp only [Array.getElem_modify] at hlv
     exfalso
