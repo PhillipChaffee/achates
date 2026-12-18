@@ -30,6 +30,15 @@ pub(super) const VARIADIC_IR: &str = "...";
 /// parameter's name (`«variadic args»`) holds a space.
 pub(super) const VARIADIC_NAME: &str = "args";
 
+/// The name the statement gives the C parameter `name` of kind `arg`.
+pub(super) fn param_name<'a>(arg: &Arg<'_>, name: &'a str) -> &'a str {
+    if matches!(arg, Arg::VaArgs(_)) {
+        VARIADIC_NAME
+    } else {
+        name
+    }
+}
+
 /// The port's type of the arguments, as the translation of `misc/` names
 /// it.
 const ARGS: &str = "Slice cprintf.PrintfArg";
@@ -173,7 +182,10 @@ mod tests {
 
     #[test]
     fn a_va_list_or_the_variadic_arguments_is_the_ports_slice_of_arguments() {
-        assert_eq!(arg("Ptr", VA_LIST, ARGS, "rmpv_misc"), Some(Arg::VaList("rmpv_misc")));
+        assert_eq!(
+            arg("Ptr", VA_LIST, ARGS, "rmpv_misc"),
+            Some(Arg::VaList("rmpv_misc"))
+        );
         assert_eq!(
             arg(VARIADIC, VARIADIC_IR, ARGS, "rmpv_misc"),
             Some(Arg::VaArgs("rmpv_misc"))

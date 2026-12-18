@@ -118,9 +118,11 @@ fn script(
             (args, how @ (Passed::VaList | Passed::VaArgs)),
         ] => (ctx, s, fmt, (args, *how)),
         _ => {
-            return Err("the printf template takes a talloc parent, a `bstr` whose buffer \
+            return Err(
+                "the printf template takes a talloc parent, a `bstr` whose buffer \
                         grows, a format and its arguments"
-                .to_owned());
+                    .to_owned(),
+            );
         }
     };
     let variadic = how == Passed::VaArgs;
@@ -139,9 +141,11 @@ fn script(
         c
     };
     if !formats(va) {
-        return Err("the C function does not format through a copy of its `va_list` and grow \
+        return Err(
+            "the C function does not format through a copy of its `va_list` and grow \
                     the buffer by `resize_append`"
-            .to_owned());
+                .to_owned(),
+        );
     }
     let resize = named(c_defs, va, |d| d.name.ends_with(".resize_append"))
         .ok_or_else(|| "no `resize_append` among the C function's callees".to_owned())?;
@@ -150,8 +154,9 @@ fn script(
         .filter(|n| n.contains(".Statics."))
         .collect();
     let [a1, a2, a3, a4] = strings.as_slice() else {
-        return Err("`resize_append` does not read the four string literals of its assertion"
-            .to_owned());
+        return Err(
+            "`resize_append` does not read the four string literals of its assertion".to_owned(),
+        );
     };
     let r = r_defs
         .get(rust)
@@ -174,15 +179,26 @@ fn script(
             && d.params.first().is_some_and(|(_, t)| t == "Std.Usize")
             && d.ret == "Result Unit"
     })
-    .ok_or_else(|| format!("`{}` checks the length it appends by no function", r_va.name))?;
+    .ok_or_else(|| {
+        format!(
+            "`{}` checks the length it appends by no function",
+            r_va.name
+        )
+    })?;
     let (h, _) = linked
         .libc
         .iter()
         .find(|(_, d)| d == CONTRACT.0)
         .ok_or_else(|| "no contract gives `vsnprintf` the port's".to_owned())?;
     let h_va = clause_name(h, CONTRACT.1);
-    if !linked.binders.iter().any(|b| b.starts_with(&format!("({h_va} :"))) {
-        return Err(format!("the contract of `vsnprintf` has no clause `{h_va}`"));
+    if !linked
+        .binders
+        .iter()
+        .any(|b| b.starts_with(&format!("({h_va} :")))
+    {
+        return Err(format!(
+            "the contract of `vsnprintf` has no clause `{h_va}`"
+        ));
     }
     let (thm, unfold, held) = if variadic {
         (
@@ -191,7 +207,11 @@ fn script(
             format!("h_{args}"),
         )
     } else {
-        ("vasprintf_equal", rust.to_owned(), format!("h_{args} h_{args}_args"))
+        (
+            "vasprintf_equal",
+            rust.to_owned(),
+            format!("h_{args} h_{args}_args"),
+        )
     };
     let mut out = format!(
         "exact Equiv.Printf.{thm} {} {root}.cprintf.PrintfError.Failed\n  \

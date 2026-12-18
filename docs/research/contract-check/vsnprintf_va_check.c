@@ -1,5 +1,5 @@
 /* The clause of vsnprintf's contract on the va_lists
-   (Equiv.Contract.vaKept, equiv/Equiv/Contracts.lean) against glibc on
+   (Equiv.Contract.vaKept, equiv/Equiv/Printf.lean) against glibc on
    x86-64.
 
    bstr_xappend_vasprintf (mpv's misc/bstr.c) hands vsnprintf a va_copy of

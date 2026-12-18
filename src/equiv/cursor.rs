@@ -272,7 +272,10 @@ mod tests {
                 .collect()
         };
         let n = |c: &[((String, String), String)], r: &[(String, String)]| {
-            count(&c.iter().map(|(p, ir)| (p, ir.as_str())).collect::<Vec<_>>(), r)
+            count(
+                &c.iter().map(|(p, ir)| (p, ir.as_str())).collect::<Vec<_>>(),
+                r,
+            )
         };
         let cursor = ("s", "Ptr", "ptr<ptr<char:i8>>");
         // `eat_c (char **s, char c)`, and after a talloc parent.

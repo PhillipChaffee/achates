@@ -145,7 +145,10 @@ fn a_contract_that_names_the_ports_types_takes_them_from_its_crate() {
 #[test]
 fn a_contract_with_a_clause_gives_it_a_hypothesis_of_its_own() {
     let (own, other) = (own(), other());
-    let libc = LIBC.iter().position(|l| l.c == "vsnprintf").expect("vsnprintf");
+    let libc = LIBC
+        .iter()
+        .position(|l| l.c == "vsnprintf")
+        .expect("vsnprintf");
     let mut out = Linked::default();
     let leaf = Leaf::Libc {
         class: "O.Ext.vsnprintf".to_owned(),

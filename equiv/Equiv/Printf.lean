@@ -26,15 +26,17 @@ of the port's `?`), then applies the template.
 * `ArgsApart`: the C strings among the arguments are in other blocks
   than the `struct bstr` and its buffer.
 * `resizeC_spec`: `resize_append`, run by the allocation tier's steps.
+* `Contract.vaKept`: the clause of `vsnprintf`'s contract on the
+  `va_list`s.
 * `vasprintf_template`, `asprintf_template`: the two theorems, from the
-  contract of `vsnprintf` and its clause on the `va_list`s
-  (`Contract.vaKept`, `Equiv/Contracts.lean`), and the hypothesis that
-  the port's `vsnprintf` gives the text or glibc's error (`h_mod`).
+  contract of `vsnprintf` and its clause on the `va_list`s, and the
+  hypothesis that the port's `vsnprintf` gives the text or glibc's error
+  (`h_mod`).
 * `vasprintf_equal`, `asprintf_equal`: the same, as the generator states
   them.
 
-Only the theorems of this template, and those that name `PrintfRes` or
-`ArgsApart`, import this module.
+Only the theorems of this template, and those that name `PrintfRes`,
+`ArgsApart` or `Contract.vaKept`, import this module.
 -/
 namespace Equiv
 open Achates
@@ -820,6 +822,27 @@ Rust's borrow rules make the `&mut Vec<u8>` and the `&[u8]` an argument
 holds. -/
 def ArgsApart (p q : Ptr) (args : List VArg) : Prop :=
   ∀ x ∈ args, ∀ t r, x = .ptr t r → TaApartPtr p q r
+
+namespace Contract
+
+/-- The clause of `vsnprintf`'s contract (`Contract.vsnprintf`) on the
+`va_list`s, about libc's `f`: where `f buf size fmt ap` returns, the
+arguments of every variadic call are still there, every `va_list` but
+the one it is handed is as it was, and that one, though its position may
+move, keeps its owner and is not ended. glibc's `vsnprintf` reads its
+arguments through the list it is handed and touches no other. Checked
+against glibc on x86-64 by
+`docs/research/contract-check/vsnprintf_va_check.c`. It is here, not in
+`Equiv/Contracts.lean`, which every theorem's cache key reads: a
+statement that names it imports this module. -/
+def vaKept (f : Ptr → U64 → Ptr → Ptr → M I32) : Prop :=
+  ∀ (m : Mem) (buf : Ptr) (size : U64) (fmt ap : Ptr) (x : I32) (m' : Mem),
+    (f buf size fmt ap).run m = .ok (x, m') →
+    (∀ i, i < m.vaArgs.size → m'.vaArgs[i]? = m.vaArgs[i]?) ∧
+    ∀ i l, m.vaLists[i]? = some l → ∃ l', m'.vaLists[i]? = some l' ∧
+      l'.owner = l.owner ∧ l'.ended = l.ended ∧ (VaList.peek m ap ≠ some i → l' = l)
+
+end Contract
 
 end Equiv
 

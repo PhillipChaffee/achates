@@ -862,7 +862,7 @@ impl Sides {
             }
             None => (None, BTreeSet::new(), sources),
         };
-        self.add_shape_modules(st, &mut unfold, &mut imports, &mut sources);
+        self.add_shape_modules(st, &linked.binders, &mut unfold, &mut imports, &mut sources);
         self.add_global_module(&mut imports, &mut sources);
         self.add_linked(linked, &mut unfold, &mut sources);
         // A callee given its emitted definition that is a step stays folded.
