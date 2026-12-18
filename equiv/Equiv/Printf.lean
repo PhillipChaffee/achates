@@ -1,6 +1,11 @@
 import Equiv.FrameSteps
 import Equiv.TaGrow
 import Equiv.Contracts
+import Equiv.Alloc
+import Equiv.AllocLoop
+import Equiv.Tactic
+import Equiv.LoopTactic
+import Equiv.OffsetsCalls
 /-!
 The template of a function that formats `printf`-style into a talloc
 `bstr` (`bstr_xappend_vasprintf`, `bstr_xappend_asprintf`,
@@ -485,5 +490,352 @@ theorem run_checkEnded (c : Nat) (m : Mem) : OkOrUb ((VaList.checkEnded c).run m
     rfl
 
 end Printf
+
+end Equiv
+
+/-! ## The two bodies, their callees taken as parameters -/
+
+namespace Equiv.Printf
+open Achates
+
+/-- `resize_append`'s body, the four string literals it names abstracted. -/
+def resizeC (a1 a2 a3 a4 : Ptr) (talloc_ctx : Ptr) (s : Ptr) (append_min : U64) : M Unit := do
+  let mut talloc_ctx_v : Ptr := talloc_ctx
+  let mut s_v : Ptr := s
+  let mut append_min_v : U64 := append_min
+  let t1 : Ptr ← Mem.load Ptr s_v
+  let t2 : U64 ← Talloc.ta_get_size t1
+  let mut size_1 : U64 := t2
+  let t3 : Ptr ← Ptr.add s_v 1 8
+  let t4 : U64 ← Mem.load U64 t3
+  let mut t5 : Unit := default
+  if (decide (t4 ≤ size_1)) then
+    t5 := ()
+  else
+    Libc.«__assert_fail» a1 a2 (SInt.toU 32 (364 : I32)) a3
+    t5 := ()
+  let t6 : Ptr ← Ptr.add s_v 1 8
+  let t7 : U64 ← Mem.load U64 t6
+  if (decide (append_min_v > (size_1 - t7))) then
+    if (decide (append_min_v < size_1)) then
+      append_min_v := size_1
+    let t8 : U64 ← UInt.div (18446744073709551615 : U64) (SInt.toU 64 (2 : I32))
+    let mut t10 : Bool := true
+    if !(decide (size_1 ≥ t8)) then
+      let t9 : U64 ← UInt.div (18446744073709551615 : U64) (SInt.toU 64 (2 : I32))
+      t10 := (decide (append_min_v ≥ t9))
+    if t10 then
+      Libc.abort
+    let t11 : Ptr ← Mem.load Ptr s_v
+    let t12 : Ptr ← Talloc.ta_xrealloc_size talloc_ctx_v t11 (size_1 + append_min_v)
+    let t13 : Ptr ← Talloc.ta_dbg_set_loc t12 a4
+    Mem.store s_v t13
+  pure ()
+
+/-- `bstr_xappend_vasprintf`'s body: `resize` is `resize_append`, `vsn`
+libc's `vsnprintf`. -/
+def vasprintfC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx : Ptr) (s : Ptr) (fmt : Ptr) (ap : Ptr) : M I32 := do
+  let «va call» ← VaList.call
+  let size_1 ← Mem.alloca 4 4
+  let copy_2 ← Mem.alloca 24 8
+  let result : I32 ← (do
+    let mut talloc_ctx_v : Ptr := talloc_ctx
+    let mut s_v : Ptr := s
+    let mut fmt_v : Ptr := fmt
+    let mut ap_v : Ptr := ap
+    Mem.undefine size_1 4
+    Mem.undefine copy_2 24
+    VaList.copy copy_2 ap_v «va call»
+    let t1 : Ptr ← Mem.load Ptr s_v
+    let t2 : U64 ← Talloc.ta_get_size t1
+    let t3 : Ptr ← Ptr.add s_v 1 8
+    let t4 : U64 ← Mem.load U64 t3
+    let mut avail_3 : U64 := (t2 - t4)
+    let t5 : Ptr ← Mem.load Ptr s_v
+    let mut t10 : Ptr := default
+    if (t5 != Ptr.null) then
+      let t6 : Ptr ← Mem.load Ptr s_v
+      let t7 : Ptr ← Ptr.add s_v 1 8
+      let t8 : U64 ← Mem.load U64 t7
+      let t9 : Ptr ← Ptr.add t6 1 (UInt.toInt t8)
+      t10 := t9
+    else
+      t10 := Ptr.null
+    let mut dest_4 : Ptr := t10
+    let t11 : I32 ← VaList.passing copy_2 (vsn dest_4 avail_3 fmt_v copy_2)
+    Mem.store size_1 t11
+    VaList.end copy_2 «va call»
+    let t12 : I32 ← Mem.load I32 size_1
+    if (decide (t12 < (0 : I32))) then
+      let t13 : I32 ← Mem.load I32 size_1
+      return t13
+    let mut t16 : Bool := true
+    if !(decide (avail_3 < (SInt.toU 64 (1 : I32)))) then
+      let t14 : I32 ← Mem.load I32 size_1
+      let t15 : I32 ← SInt.add t14 (1 : I32)
+      t16 := (decide ((SInt.toU 64 t15) > avail_3))
+    if t16 then
+      let t17 : I32 ← Mem.load I32 size_1
+      let t18 : I32 ← SInt.add t17 (1 : I32)
+      resize talloc_ctx_v s_v (SInt.toU 64 t18)
+      let t19 : Ptr ← Mem.load Ptr s_v
+      let t20 : Ptr ← Ptr.add s_v 1 8
+      let t21 : U64 ← Mem.load U64 t20
+      let t22 : Ptr ← Ptr.add t19 1 (UInt.toInt t21)
+      let t23 : I32 ← Mem.load I32 size_1
+      let t24 : I32 ← SInt.add t23 (1 : I32)
+      let t25 : I32 ← VaList.passing ap_v (vsn t22 (SInt.toU 64 t24) fmt_v ap_v)
+      pure ()
+    let t26 : Ptr ← Ptr.add s_v 1 8
+    let t27 : U64 ← Mem.load U64 t26
+    let t28 : I32 ← Mem.load I32 size_1
+    let t29 : U64 := (t27 + (SInt.toU 64 t28))
+    Mem.store t26 t29
+    let t30 : I32 ← Mem.load I32 size_1
+    return t30
+    : M I32)
+  Mem.popFrame [size_1, copy_2]
+  VaList.checkEnded «va call»
+  pure result
+
+/-- `bstr_xappend_asprintf`'s body: `vas` is `bstr_xappend_vasprintf`. -/
+def asprintfC (vas : Ptr → Ptr → Ptr → Ptr → M I32) (talloc_ctx : Ptr) (s : Ptr) (fmt : Ptr)
+    («variadic args» : List VArg) : M I32 := do
+  let «va args» ← VaList.enter «variadic args»
+  let «va call» ← VaList.call
+  let ap_1 ← Mem.alloca 24 8
+  let result : I32 ← (do
+    let mut talloc_ctx_v : Ptr := talloc_ctx
+    let mut s_v : Ptr := s
+    let mut fmt_v : Ptr := fmt
+    Mem.undefine ap_1 24
+    VaList.start ap_1 «va args» «va call»
+    let t1 : I32 ← VaList.passing ap_1 (vas talloc_ctx_v s_v fmt_v ap_1)
+    let mut ret_2 : I32 := t1
+    VaList.end ap_1 «va call»
+    return ret_2
+    : M I32)
+  Mem.popFrame [ap_1]
+  VaList.checkEnded «va call»
+  VaList.leave «va args»
+  pure result
+
+
+/-! ## `resize_append` -/
+
+/-- The buffer `q` is a talloc allocation the C side may write, of `n`
+bytes or more. -/
+def Room (m : Mem) (q : Ptr) (n : Nat) : Prop :=
+  ∃ b blk, q = .obj b 0 ∧ m.blocks[b]? = some blk ∧ blk.live = true ∧ blk.kind = .talloc ∧
+    blk.readonly = false ∧ n ≤ blk.data.size
+
+theorem room_block {M : Mem} {b n : Nat} (hb : b < M.blocks.size)
+    (hl : (blockOf M b).live = true) (hk : (blockOf M b).kind = .talloc)
+    (hr : (blockOf M b).readonly = false) (h : n ≤ (blockOf M b).data.size) : Room M (.obj b 0) n := by
+  refine ⟨b, blockOf M b, rfl, ?_, hl, hk, hr, h⟩
+  simp [blockOf, Array.getElem?_eq_getElem hb]
+
+/-- The `struct bstr` after `resize_append`: `taBstr_next` with the room
+the buffer has and the lists beside the memory. -/
+theorem resize_next {M m : Mem} {sb : Nat} {o : Int} {w : List Aeneas.Std.U8} {q0 : Ptr} (q : Ptr)
+    {k k2 : Nat}
+    (hd0 : CVal.decode (α := Ptr) ((blockOf M sb).data.extract o.toNat (o.toNat + 8)) = .ok q)
+    (hslot : AccessOk M sb o 16 8 true)
+    (hd8 : CVal.decode (α := U64) ((blockOf M sb).data.extract (o + 8).toNat ((o + 8).toNat + 8)) =
+      .ok (UInt.ofNat 64 w.length))
+    (hbuf : TaBuf M q w) (hob : OtherBlock (.obj sb o) q) (hfits : TaFits M q k)
+    (hfresh : TaFresh m q0 q) (hroom : Room M q k2) :
+    ∃ q', TaBstr M (.obj sb o) q' w ∧ TaFits M q' k ∧ TaFresh m q0 q' ∧ Room M q' k2 :=
+  ⟨q, taBstr_of hslot hd0 hd8 hbuf hob, hfits, hfresh, hroom⟩
+
+set_option maxHeartbeats 4000000 in
+/-- `resize_append (ctx, s, n)` on a `struct bstr` of the bytes `v`: the
+buffer is the one before or a new one, of `v.length + n` bytes or more,
+that still fits (`TaFits`), and nothing beside the memory changed. -/
+theorem resizeC_spec (a1 a2 a3 a4 : Ptr) {m : Mem} {ctx s q : Ptr} {v : List Aeneas.Std.U8} {n : U64}
+    (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v) (h_s_fits : TaFits m q v.length)
+    (hn : v.length + n.toNat < 2 ^ 22) (hn1 : 1 ≤ n.toNat) :
+    Agree (fun _ m' _ => TaGrown m m' s q ∧ (∃ q', TaBstr m' s q' v ∧
+        TaFits m' q' (v.length + n.toNat - 1) ∧ TaFresh m q q' ∧ Room m' q' (v.length + n.toNat)) ∧
+        m'.vaArgs = m.vaArgs ∧ m'.vaLists = m.vaLists)
+      ((resizeC a1 a2 a3 a4 ctx s n).run m) (.ok ()) := by
+  unfold resizeC
+  simp only [StateT.run_bind]
+  simp only [Achates.UInt.toNat] at hn hn1 ⊢
+  tabuf_open
+  all_goals (repeat' (sym_running; alloc_step))
+  all_goals (
+    simp only [Equiv.agree_ok_ok, and_true]
+    refine ⟨?_, ?_⟩
+    · tabuf_grown
+    · apply Equiv.Printf.resize_next
+      case hd0 => (tabuf_mem; try rfl)
+      case hslot => tabuf_side
+      case hd8 => (tabuf_mem
+                   all_goals (try simp only [Except.ok.injEq])
+                   all_goals (try simp only [equiv_nat, Achates.UInt.mk.injEq, List.length_append] at *)
+                   all_goals omega)
+      case hbuf => first
+        | exact .inl ⟨rfl, rfl⟩
+        | exact .inl ⟨rfl, by assumption⟩
+        | (apply Equiv.taBuf_block
+           all_goals (tabuf_mem; try tabuf_arith)
+           all_goals (first | rfl | simp))
+      case hob => first
+        | exact Equiv.otherBlock_null _
+        | (apply Equiv.otherBlock_obj; omega)
+      case hfits => first
+        | exact Equiv.taFits_null _ _
+        | (apply Equiv.taFits_block
+           all_goals (tabuf_mem; try tabuf_arith))
+      case hfresh => first
+        | exact Equiv.taFresh_self _ _
+        | exact Equiv.taFresh_null _ _
+        | (apply Equiv.taFresh_new; tabuf_side)
+      case hroom => (apply Equiv.Printf.room_block
+                     all_goals (tabuf_mem; try tabuf_arith)))
+
+
+end Equiv.Printf
+
+namespace Equiv.Printf
+open Aeneas Aeneas.Std Result ControlFlow Error
+
+/-- The port's `resize_append`: the length asked for is below
+`usize::MAX / 2`. -/
+def resizeR (append_min : Usize) : Result Unit := do
+  let i ← core.num.Usize.MAX / 2#usize
+  massert (append_min < i)
+
+/-- The port's `bstr_xappend_vasprintf`: `g` is `cprintf::vsnprintf`,
+`rr` is `resize_append`. -/
+def vasprintfR {A E : Type} (g : Slice Std.U8 → Slice A → Result (core.result.Result (alloc.vec.Vec Std.U8) E))
+  (rr : Std.Usize → Result Unit)
+  (s : alloc.vec.Vec Std.U8) (fmt : Slice Std.U8)
+  (args : Slice A) :
+  Result ((core.result.Result Std.I32 E) × (alloc.vec.Vec
+    Std.U8))
+  := do
+  let r ← g fmt args
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue val =>
+    let size := alloc.vec.Vec.len val
+    let i ← size + 1#usize
+    rr i
+    let s1 := alloc.vec.Vec.deref val
+    let s2 ← alloc.vec.Vec.extend_from_slice core.clone.CloneU8 s s1
+    let i1 ← lift (UScalar.hcast .I32 size)
+    ok (core.result.Result.Ok i1, s2)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r1 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        Std.I32 (core.convert.FromSame E) residual
+    ok (r1, s)
+
+end Equiv.Printf
+
+namespace Equiv.Printf
+open Aeneas Aeneas.Std
+
+section
+variable {A E : Type} {g : Slice U8 → Slice A → Result (core.result.Result (alloc.vec.Vec U8) E)}
+  {rr : Usize → Result Unit} {v : alloc.vec.Vec U8} {sf : Slice U8} {cs : Slice A}
+
+theorem vasprintfR_fail {e : Error} (h : g sf cs = .fail e) : vasprintfR g rr v sf cs = .fail e := by
+  unfold vasprintfR
+  rw [h]
+  exact Aeneas.Std.bind_tc_fail _ _
+
+theorem vasprintfR_div (h : g sf cs = .div) : vasprintfR g rr v sf cs = .div := by
+  unfold vasprintfR
+  rw [h]
+  exact Aeneas.Std.bind_tc_div _
+
+theorem vasprintfR_err {e : E} (h : g sf cs = .ok (.Err e)) :
+    vasprintfR g rr v sf cs = .ok (.Err e, v) := by
+  unfold vasprintfR
+  simp [h, core.result.Result.Insts.CoreOpsTry.branch,
+    core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
+    core.convert.FromSame.from]
+
+/-- Where the port formats the text `t` and returns: its count is the
+length of `t`, cast to `i32`, and the bytes are those before and `t`. -/
+theorem vasprintfR_ok_inv {t : alloc.vec.Vec U8} {y : core.result.Result I32 E × alloc.vec.Vec U8}
+    (h : g sf cs = .ok (.Ok t)) (hy : vasprintfR g rr v sf cs = .ok y) :
+    y.1 = .Ok (UScalar.hcast .I32 (alloc.vec.Vec.len t)) ∧ y.2.val = v.val ++ t.val := by
+  unfold vasprintfR at hy
+  obtain ⟨r, hr, hy⟩ := Equiv.r_bind_ok hy
+  rw [h] at hr
+  cases Aeneas.Std.Result.ok_injective hr
+  obtain ⟨cf, hcf, hy⟩ := Equiv.r_bind_ok hy
+  change Result.ok (core.ops.control_flow.ControlFlow.Continue t) = _ at hcf
+  cases Aeneas.Std.Result.ok_injective hcf
+  obtain ⟨i, -, hy⟩ := Equiv.r_bind_ok hy
+  obtain ⟨u, -, hy⟩ := Equiv.r_bind_ok hy
+  obtain ⟨s2, hs2, hy⟩ := Equiv.r_bind_ok hy
+  obtain ⟨i1, hi1, hy⟩ := Equiv.r_bind_ok hy
+  cases Aeneas.Std.Result.ok_injective hy
+  refine ⟨by rw [Equiv.r_lift_ok hi1], ?_⟩
+  unfold alloc.vec.Vec.extend_from_slice at hs2
+  split at hs2
+  · obtain ⟨s', hs', hs2⟩ := Equiv.r_bind_ok hs2
+    cases Aeneas.Std.Result.ok_injective hs2
+    rw [Equiv.list_clone_u8] at hs'
+    cases Aeneas.Std.Result.ok_injective hs'
+    simp [alloc.vec.Vec.deref]
+  · exact absurd hs2 Aeneas.Std.fail_not_ok
+
+/-- The port's `resize_append` returns for every length below `2^22`. -/
+theorem resizeR_ok (i : Usize) (hi : i.val < 2 ^ 22) : resizeR i = .ok () := by
+  unfold resizeR
+  have hmax := Equiv.usize_max_ge
+  rw [Equiv.r_udiv _ _ (by decide)]
+  simp only [Aeneas.Std.bind_ok]
+  rw [Aeneas.Std.massert, if_pos]
+  simp only [equiv_nat] at *
+  omega
+
+end
+
+end Equiv.Printf
+
+/-! ## The relations and the contract's clause -/
+
+namespace Equiv
+open Achates
+
+/-- The `int` a printf-style function returns, against the port's
+`Result<i32, E>`: the port's count where it returns one, and -1 where it
+returns an error. -/
+def PrintfRes {E : Type} (r : I32) : Aeneas.Std.core.result.Result Aeneas.Std.I32 E → Prop
+  | .Ok n => n = i32 r
+  | .Err _ => SInt.toInt r = -1
+
+/-- Each C string among the variadic arguments `args` is in another block
+than the `struct bstr` at `p` and its buffer at `q` (`TaApartPtr`), as
+Rust's borrow rules make the `&mut Vec<u8>` and the `&[u8]` an argument
+holds. -/
+def ArgsApart (p q : Ptr) (args : List VArg) : Prop :=
+  ∀ x ∈ args, ∀ t r, x = .ptr t r → TaApartPtr p q r
+
+namespace Contract
+
+/-- The clause of `vsnprintf`'s contract on the `va_list`s, about libc's
+`f`: where `f buf size fmt ap` returns, the arguments of every variadic
+call are still there, every `va_list` but the one it is handed is as it
+was, and that one, though its position may move, keeps its owner and is
+not ended. glibc's `vsnprintf` reads its arguments through the list it is
+handed and touches no other. Checked against glibc on x86-64 by
+`docs/research/contract-check/vsnprintf_va_check.c`. -/
+def vaKept (f : Ptr → U64 → Ptr → Ptr → M I32) : Prop :=
+  ∀ (m : Mem) (buf : Ptr) (size : U64) (fmt ap : Ptr) (x : I32) (m' : Mem),
+    (f buf size fmt ap).run m = .ok (x, m') →
+    (∀ i, i < m.vaArgs.size → m'.vaArgs[i]? = m.vaArgs[i]?) ∧
+    ∀ i l, m.vaLists[i]? = some l → ∃ l', m'.vaLists[i]? = some l' ∧
+      l'.owner = l.owner ∧ l'.ended = l.ended ∧ (VaList.peek m ap ≠ some i → l' = l)
+
+end Contract
 
 end Equiv
