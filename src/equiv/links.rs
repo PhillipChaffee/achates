@@ -1076,6 +1076,7 @@ impl<'a> Linker<'a> {
                     "`{}` (libc, `{h}`, `{}`) {}",
                     l.c, l.contract, l.words
                 ));
+                clause::assume(l.c, &h, class, out);
                 out.libc.push((h.clone(), l.contract.to_owned()));
                 out.rust.push((h, rust));
             }
@@ -1200,6 +1201,10 @@ fn applied(name: &str, args: &[String]) -> String {
 #[path = "links_apply.rs"]
 mod apply;
 pub(crate) use apply::apply;
+
+#[path = "links_clause.rs"]
+mod clause;
+pub(crate) use clause::clause_name;
 
 #[cfg(test)]
 #[path = "links_tests.rs"]

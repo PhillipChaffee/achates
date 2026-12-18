@@ -239,12 +239,31 @@ fn signature(header: &str, axiom: bool) -> (&str, Vec<(String, String)>, String)
         if let Some(inner) = g.strip_prefix('(').and_then(|g| g.strip_suffix(')'))
             && let Some((n, t)) = inner.split_once(" : ")
         {
-            for n in n.split_whitespace() {
-                params.push((n.to_owned(), t.trim().to_owned()));
+            for n in names(n) {
+                params.push((n, t.trim().to_owned()));
             }
         }
     }
     (short, params, ret)
+}
+
+/// The names of one binder group: words, where a name in guillemets
+/// (`«variadic args»`, the variadic arguments of a C function) may hold
+/// spaces.
+fn names(group: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = group.trim();
+    while !rest.is_empty() {
+        let end = if rest.starts_with('«') {
+            rest.find('»').map_or(rest.len(), |k| k + '»'.len_utf8())
+        } else {
+            rest.find(char::is_whitespace).unwrap_or(rest.len())
+        };
+        let (name, after) = rest.split_at(end);
+        out.push(name.to_owned());
+        rest = after.trim_start();
+    }
+    out
 }
 
 /// The definitions of `defs` that `name` reaches through its body,
@@ -280,6 +299,24 @@ pub(crate) fn named_in(defs: &BTreeMap<String, Def>, name: &str, body: &str) -> 
         let candidates =
             std::iter::once(t.to_owned()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
         out.extend(candidates.filter(|c| defs.contains_key(c)));
+    }
+    out
+}
+
+/// [`named_in`], each once, in the order `body` first names them, as Lean
+/// resolves each name: itself, then under the innermost namespace first.
+pub(crate) fn named_in_order(defs: &BTreeMap<String, Def>, name: &str, body: &str) -> Vec<String> {
+    let scopes = scopes(name, &[]);
+    let mut out: Vec<String> = Vec::new();
+    for t in tokens(body) {
+        let found = std::iter::once(t.to_owned())
+            .chain(scopes.iter().map(|p| format!("{p}.{t}")))
+            .find(|c| defs.contains_key(c));
+        if let Some(c) = found
+            && !out.contains(&c)
+        {
+            out.push(c);
+        }
     }
     out
 }
@@ -343,6 +380,19 @@ mod tests {
         assert_eq!(d.params.len(), 3);
         assert_eq!(d.ret, "M I32");
         assert!(!d.recursive());
+    }
+
+    #[test]
+    fn a_variadic_c_function_takes_its_arguments_as_one_parameter() {
+        let text = "namespace Misc.Misc.Bstr_c\n\n/-- C function. -/\n\
+            def bstr_xappend_asprintf [Ext.vsnprintf] (fuel : Nat) (talloc_ctx : Ptr) (s : Ptr) \
+            (fmt : Ptr) («variadic args» : List VArg) : M I32 := do\n  \
+            let x ← f\n  return x\n\nend Misc.Misc.Bstr_c\n";
+        let defs = parse(text);
+        let d = defs.first().unwrap();
+        let names: Vec<&str> = d.params.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["fuel", "talloc_ctx", "s", "fmt", "«variadic args»"]);
+        assert_eq!(d.params.last().map(|(_, t)| t.as_str()), Some("List VArg"));
     }
 
     #[test]

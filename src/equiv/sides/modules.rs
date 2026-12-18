@@ -39,7 +39,9 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 
-use super::{Scripted, Sides, cstr_world, cursor_loop, fill, sha256, shape, slotloop, utf8};
+use super::{
+    Scripted, Sides, cstr_world, cursor_loop, fill, printf, sha256, shape, slotloop, utf8,
+};
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
 use crate::equiv::{
@@ -85,11 +87,17 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 3] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 6] = [
     ("Equiv.MovedBy ", MOVED_MODULE),
     // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
     ("StrList m ", STR_LIST_MODULE),
     ("Equiv.ParentsIn ", PARENTS_MODULE),
+    // A printf-style count and the arguments apart from a buffer.
+    ("Equiv.PrintfRes ", printf::MODULE),
+    ("Equiv.ArgsApart ", printf::MODULE),
+    // The clause of `vsnprintf`'s contract on the `va_list`s, a binder
+    // of every theorem that assumes the contract (`links_clause.rs`).
+    ("Equiv.Contract.vaKept ", printf::MODULE),
 ];
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
@@ -135,13 +143,15 @@ pub(super) const SHAPE_MODULES: [&str; 14] = [
 ];
 
 impl Sides {
-    /// The modules the statement `st` needs, imported, and their text, in
+    /// The modules the statement `st` needs, with the binders `binders`
+    /// that the contracts of its callees add, imported, and their text, in
     /// the theorem's sources. For a cursor, the port's read of the string
     /// stays folded (out of `unfold`) for the step that relates it to the
     /// C side's.
     pub(super) fn add_shape_modules(
         &self,
         st: &shape::Statement,
+        binders: &[String],
         unfold: &mut Vec<String>,
         imports: &mut BTreeSet<String>,
         sources: &mut String,
@@ -185,7 +195,8 @@ impl Sides {
             cstr_world::adjust(unfold);
             self.add_module(cstr_world::MODULE, imports, sources);
         }
-        for (_, module) in NAMED_MODULES.iter().filter(|(p, _)| st.text.contains(p)) {
+        let named = |p: &str| st.text.contains(p) || binders.iter().any(|b| b.contains(p));
+        for (_, module) in NAMED_MODULES.iter().filter(|(p, _)| named(p)) {
             self.add_module(*module, imports, sources);
         }
         if shape::truthout::uses(&st.text) {
@@ -280,6 +291,13 @@ impl Sides {
                 self.add_module(module, imports, sources);
             }
             self.add_module(utf8::MODULE, imports, sources);
+        }
+        // So do the printf template's theorems.
+        if imports.contains(printf::MODULE.0) {
+            for module in printf::LEMMAS {
+                self.add_module(module, imports, sources);
+            }
+            self.add_module(printf::MODULE, imports, sources);
         }
     }
 

@@ -1,14 +1,16 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 90
+theorems generated: 92
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 6 (bstr_sanitize_utf8_latin1, node_map_get, node_map_bget, bstr_equals0, bstr_equals, mp_append_escaped_string)
 theorems with callees given their emitted definitions: 2
-theorems that assume contracts about callees: 26
+theorems that assume contracts about callees: 28
     1  generated: C string and bstr and bstr output arguments, bstr view result, bstr given back
     1  generated: C string and bstr and bstr output arguments, scalar result, bstr given back
     8  generated: C string and bstr arguments, scalar result
     1  generated: C string and bstr pointer arguments, scalar result, bstr given back
     1  generated: C string and list of C strings arguments, scalar result
+    1  generated: C string and talloc buffer and talloc parent and va_list arguments, printf count result, talloc buffer given back
+    1  generated: C string and talloc buffer and talloc parent and variadic arguments, printf count result, talloc buffer given back
     1  generated: C string and talloc buffer arguments, no result, talloc buffer given back
     1  generated: C string arguments and the outside world, no result
     2  generated: C string arguments and the outside world, scalar result
@@ -49,13 +51,11 @@ theorems that assume contracts about callees: 26
     1  no template yet: argument `ptr<const void>` ↔ `Std.Usize`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
     1  no template yet: argument `ptr<ptr<const unsigned char:u8>>` ↔ `Std.Usize`
-    1  no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`
     2  no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v`
     1  no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
     1  no template yet: logger: the C side takes a `struct mp_log`, which the port drops
     1  no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back
     1  no template yet: output through a pointer: the C side writes `out_next`
-    1  no template yet: parameter lists differ: C has 2, Rust has 3
     1  no template yet: parameter lists differ: C has 3, Rust has 1
    10  not generated: callees with neither a definition nor a contract
     1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
@@ -65,15 +65,15 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 39
+proved at loop: 41
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 4
 proved at alloc: 3
 proved at chain: 0
-outcomes from the cache, not run again: 85
-tries this run: 5 (5 theorems with one, 0 with two)
+outcomes from the cache, not run again: 89
+tries this run: 3 (3 theorems with one, 0 with two)
 open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
@@ -109,14 +109,14 @@ bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1
 bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
 bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
-bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: no template yet: parameter lists differ: C has 2, Rust has 3
-bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`
+bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
 bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 bstr_case_endswith -> rmpv_misc.bstr.bstr_case_endswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 h_to_i -> rmpv_misc.bstr.h_to_i: generated, proved at enum, 1 try (enum), cached
-bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: generated, proved at loop, 1 try (loop)
-bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
-bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
+bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: generated, proved at loop, 1 try (loop), cached
+bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
+bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
 bstr0 -> rmpv_misc.bstr.bstr0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_cut -> rmpv_misc.bstr.bstr_cut: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_endswith -> rmpv_misc.bstr.bstr_endswith: generated, proved at tier 2, 1 try (tier 2), cached
@@ -175,7 +175,7 @@ read_id -> rmpv_misc.json.read_id: no template yet: a tagged tree argument (`Rel
 read_str -> rmpv_misc.json.read_str: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
 json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
-write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf
+write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf, contract_vsnprintf_va
 add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop), cached
 json_append -> rmpv_misc.json.json_append: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 json_append_str -> rmpv_misc.json.json_append_str: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
@@ -187,7 +187,7 @@ mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum
 mp_islower -> rmpv_misc.ctype.mp_islower: generated, proved at enum, 1 try (enum), cached
 lang_compare -> rmpv_misc.language.lang_compare: no template yet: argument `ptr<const void>` ↔ `Std.Usize`
 canonicalize -> rmpv_misc.language.canonicalize: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
-mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, open after 1 try (tier 2m): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
+mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, open after 1 try (tier 2m), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: no template yet: parameter lists differ: C has 3, Rust has 1
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
@@ -223,7 +223,7 @@ mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, proved at stru
 mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, proved at struct, 1 try (struct), cached; assumes contract_stat
 mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
 mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: generated, proved at loop, 1 try (loop), cached
-mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_mkdir, contract_stat
+mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_mkdir, contract_stat
 bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop), cached
 rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1), cached
 splitmix64 -> rmpv_misc.random.splitmix64: generated, proved at struct, 1 try (struct), cached
@@ -271,3 +271,4 @@ contract_strcasecmp: `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.
 contract_strncasecmp: `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
 contract_strtoll: `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took
 contract_vsnprintf: `vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed
+contract_vsnprintf_va: `vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner

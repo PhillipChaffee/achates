@@ -852,7 +852,7 @@
       ]
     },
     "ring_copy": {
-      "key": "0392fe9de23ce3add5dd3030657f83188ca1317f1c6aebecdce6703298b2bc61",
+      "key": "8fbaf5007ffd3015c9d03fca961f1f35b26cb3fd843ac0a6c4fe7c5865ea9372",
       "proved": null,
       "reason": "lean exited with exit status: 137 and no report: ",
       "tries": [
@@ -860,7 +860,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 186.9,
+          "seconds": 185.9,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -1449,7 +1449,7 @@
       ]
     },
     "stream_seek_unbuffered": {
-      "key": "369462ed724ec7092e91e6f256dec65ba6f5e49f8e17bff9625e4bc6a6677bac",
+      "key": "7ae036cc4b5d10b96af4fc3cd26b9ac650baba1c0b2eb4fd0ce7d276edb79280",
       "proved": null,
       "reason": "lean exited with exit status: 137 and no report: ",
       "tries": [
@@ -1457,7 +1457,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 148.9,
+          "seconds": 145.8,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]
@@ -1530,7 +1530,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 13.2,
+          "seconds": 14.3,
           "result": "stopped: lean exited with exit status: 137 and no report: "
         }
       ]

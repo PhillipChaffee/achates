@@ -143,6 +143,38 @@ fn a_contract_that_names_the_ports_types_takes_them_from_its_crate() {
 }
 
 #[test]
+fn a_contract_with_a_clause_gives_it_a_hypothesis_of_its_own() {
+    let (own, other) = (own(), other());
+    let libc = LIBC
+        .iter()
+        .position(|l| l.c == "vsnprintf")
+        .expect("vsnprintf");
+    let mut out = Linked::default();
+    let leaf = Leaf::Libc {
+        class: "O.Ext.vsnprintf".to_owned(),
+        binder: "Ext.vsnprintf".to_owned(),
+        root: "O".to_owned(),
+        libc,
+    };
+    linker(&own, &other)
+        .assume(&leaf, &mut out)
+        .expect("assumed");
+    assert_eq!(
+        out.binders.get(2).map(String::as_str),
+        Some("(contract_vsnprintf_o_va : Equiv.Contract.vaKept O.Ext.vsnprintf.call)")
+    );
+    assert_eq!(out.contracts.len(), 2);
+    // Only the main contract is a step of the contract tier.
+    assert_eq!(
+        out.libc,
+        [(
+            "contract_vsnprintf_o".to_owned(),
+            "Equiv.Contract.vsnprintf".to_owned()
+        )]
+    );
+}
+
+#[test]
 fn a_recursion_or_a_callee_without_values_gets_its_own_contract() {
     let (own, other) = (own(), other());
     let l = linker(&own, &other);

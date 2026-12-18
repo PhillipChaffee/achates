@@ -814,3 +814,97 @@ fn a_pointer_into_a_c_string_or_null_against_an_optional_offset() {
     let why = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap_err();
     assert!(why.contains("no one C string argument"), "{why}");
 }
+
+#[test]
+fn a_va_list_or_variadic_arguments_and_a_printf_count() {
+    let res = "Result ((core.result.Result Std.I32 cprintf.PrintfError) × (alloc.vec.Vec Std.U8))";
+    let r = def(
+        "rmpv_misc.bstr.bstr_xappend_vasprintf",
+        &[
+            ("s", "alloc.vec.Vec Std.U8"),
+            ("fmt", "Slice Std.U8"),
+            ("args", "Slice cprintf.PrintfArg"),
+        ],
+        res,
+    );
+    let c = def(
+        "C.bstr_xappend_vasprintf",
+        &[
+            ("fuel", "Nat"),
+            ("talloc_ctx", "Ptr"),
+            ("s", "Ptr"),
+            ("fmt", "Ptr"),
+            ("ap", "Ptr"),
+        ],
+        "M I32",
+    );
+    let p = Proto {
+        params: vec![
+            "ptr<void>".into(),
+            "ptr<struct bstr>".into(),
+            "ptr<const char:i8>".into(),
+            "ptr<struct __va_list_tag>".into(),
+        ],
+        ret: "int:i32".into(),
+    };
+    let s = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    let ctors = printf::ctors("rmpv_misc");
+    for part in [
+        "(ap : Achates.Ptr) (va_ap : List Achates.VArg) \
+         (s_ap : Aeneas.Std.Slice rmpv_misc.cprintf.PrintfArg) \
+         (h_ap : Equiv.Contract.VaHolds m ap va_ap)"
+            .to_owned(),
+        format!("(h_ap_args : Equiv.Contract.ArgsAre {ctors} m va_ap s_ap.val)"),
+        "(h_s_fmt : Equiv.TaApartPtr s q_s fmt)".to_owned(),
+        "(h_s_ap : Equiv.TaApartPtr s q_s ap ∧ Equiv.ArgsApart s q_s va_ap)".to_owned(),
+        "(h_ap_modelled : ∀ e, rmpv_misc.cprintf.vsnprintf s_fmt s_ap = .ok (.Err e) → \
+         ∃ c, e = rmpv_misc.cprintf.PrintfError.Failed c)"
+            .to_owned(),
+        "Equiv.TaGrown m m' s q_s ∧ Equiv.PrintfRes r y.1 ∧ ∃ q', Equiv.TaBstr m' s q' y.2.val"
+            .to_owned(),
+        "(fun fuel => C.bstr_xappend_vasprintf fuel talloc_ctx s fmt ap) m".to_owned(),
+        "(rmpv_misc.bstr.bstr_xappend_vasprintf v_s s_fmt s_ap)".to_owned(),
+    ] {
+        assert!(s.text.contains(&part), "{part}\n{}", s.text);
+    }
+    assert_eq!(
+        s.shape,
+        "C string and talloc buffer and talloc parent and va_list arguments, printf count \
+         result, talloc buffer given back"
+    );
+    assert_eq!(s.passed.last(), Some(&("ap".to_owned(), Passed::VaList)));
+    // The variadic wrapper: the prototype does not list its arguments.
+    let c = def(
+        "C.bstr_xappend_asprintf",
+        &[
+            ("fuel", "Nat"),
+            ("talloc_ctx", "Ptr"),
+            ("s", "Ptr"),
+            ("fmt", "Ptr"),
+            ("«variadic args»", "List VArg"),
+        ],
+        "M I32",
+    );
+    let r = Def {
+        name: "rmpv_misc.bstr.bstr_xappend_asprintf".to_owned(),
+        ..r
+    };
+    let p = Proto {
+        params: p.params[..3].to_vec(),
+        ret: p.ret,
+    };
+    let s = statement("t", &c, &p, &r, None, false, &StructArgs::new()).unwrap();
+    for part in [
+        format!(
+            "(args : List Achates.VArg) (s_args : Aeneas.Std.Slice \
+             rmpv_misc.cprintf.PrintfArg) (h_args : Equiv.Contract.ArgsAre {ctors} m args \
+             s_args.val)"
+        ),
+        "(h_s_args : Equiv.ArgsApart s q_s args)".to_owned(),
+        "(h_args_modelled : ∀ e, rmpv_misc.cprintf.vsnprintf s_fmt s_args".to_owned(),
+        "(fun fuel => C.bstr_xappend_asprintf fuel talloc_ctx s fmt args) m".to_owned(),
+    ] {
+        assert!(s.text.contains(&part), "{part}\n{}", s.text);
+    }
+    assert_eq!(s.passed.last(), Some(&("args".to_owned(), Passed::VaArgs)));
+}

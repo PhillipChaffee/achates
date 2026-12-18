@@ -385,7 +385,9 @@ pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
             | Passed::Parent
             | Passed::Cursor
             | Passed::TaBstr
-            | Passed::StrList => continue,
+            | Passed::StrList
+            | Passed::VaList
+            | Passed::VaArgs => continue,
         };
         let _ = writeln!(s, "{cases} h_{n}");
     }

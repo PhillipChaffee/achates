@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 79 of 90 generated theorems proved, three of them at the
+State: `misc/` 81 of 92 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -46,13 +46,17 @@ back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 copy of it are proved since the misc3 round, and the other three are
 open. The lists round states three more, which take a list of C strings
 (`bstr_find_in_list0`, `bstr_in_list0`, `mp_match_lang`), all open.
-Each open one has its blocker in the report: the lists round's in
-"Status after the lists round", and the others in the
-tables "Open, and why" of "Status after the misc4 round", "Status after
-the integ2 round", "Status after the misc3 round", "Status after the
-third ring round", "Status after the args round", "Status after the
-indirect round", "Status after the second ring round", "Status after
-the open2 round", "Status after the locals round",
+The misc5 round states and proves `bstr_xappend_vasprintf`, which
+takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
+against the port's slice of printf arguments (report, "Status after the
+misc5 round", and "Printf" under "Open" below). Each open one has its
+blocker in the report: the misc5 round's in "Status after the misc5
+round", the lists round's in "Status after the lists round", and the
+others in the tables "Open, and why" of "Status after the misc4 round",
+"Status after the integ2 round", "Status after the misc3 round", "Status
+after the third ring round", "Status after the args round", "Status
+after the indirect round", "Status after the second ring round",
+"Status after the open2 round", "Status after the locals round",
 "Status after the opens round", "Status after the statics round",
 "Status after the reads round", "Status after the outputs round",
 "Status after the growth round", "Status after the callers round",
@@ -68,12 +72,14 @@ grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
 `equiv/stream/`) 69 of 111 (report, "Status after the lists round": the
-lists round states five more, all open; "Status after the misc4 round":
-the misc4 round's search after the merge of the integ2 round; "Status
-after the integ2 round": the one search after the merge of the args,
-misc3 and third ring rounds), among them the copy of `mp_split_proto`
-("Status after the misc4 round"), the copies of `bstr_decode_hex` and
-`mp_append_utf8_bstr` ("Status after the misc3 round"), `stream_cb.c`'s `seek`, `get_size` and
+lists round states five more, all open; "Status after the misc5 round":
+`stream/`'s copies of the printf pair have no Rust function to pair
+with; "Status after the misc4 round": the misc4 round's search after the
+merge of the integ2 round; "Status after the integ2 round": the one
+search after the merge of the args, misc3 and third ring rounds), among
+them the copy of `mp_split_proto` ("Status after the misc4 round"), the
+copies of `bstr_decode_hex` and `mp_append_utf8_bstr` ("Status after the
+misc3 round"), `stream_cb.c`'s `seek`, `get_size` and
 `s_close`, which call a libmpv client's callbacks through pointers the
 client set (report, "Status after the indirect round"),
 `stream_bstr_open2`, which opens a stream on a `bstr`: its frame
@@ -769,6 +775,19 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   binders that a chain's step does not have.
 - `achates equiv --only` writes `StreamEquiv/Stated/` as a full run
   does (`Sides::write_stated`), for every goal, not only the one named.
+- The modules every attempt imports (`project::LIBRARY`: `Contracts`,
+  `Lemmas`, `Tactic` and the rest) and all they import are in every
+  theorem's cache key (`cache::global_key`). A definition added to one,
+  even one no proof uses, searches every theorem of both selections
+  again. The misc5 round added `vsnprintf`'s clause on the `va_list`s
+  to `Equiv/Contracts.lean` first, then moved it to `Equiv/Printf.lean`
+  and let a statement whose binders name it import that module
+  (`sides/modules.rs`, `NAMED_MODULES`).
+- The port does not call every function C calls: the printf pair is
+  proved, but its callers in `misc/` and `stream/` (`json.c`,
+  `hash.c`, `network.c`) format with the port's own code
+  (`format_d`, `format_f`, the escapes, `conv_s`), so a C call of the
+  pair has no port call to pair with in them.
 
 ## Open
 
@@ -971,8 +990,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `Equiv/TaLoop.lean` (report, "Status after the growth round").
     `write_json_str` and
     `mp_append_utf8_bstr` have theorems, open: the first scans inside
-    its loop and calls `bstr_xappend_asprintf`, which has no theorem;
-    the second loops in `PUT_UTF8` into a local array and takes a
+    its loop and calls `bstr_xappend_asprintf`, which has a theorem
+    since the misc5 round but no port call to pair with (the port
+    appends the escapes itself: report, "Where `write_json_str`
+    stops"); the second loops in `PUT_UTF8` into a local array and takes a
     contract (`av_log2`), then appends a view of that local, which needs
     `TaApart` for a block of the caller's frame (`taApart_static` takes
     a string literal's). `mp_append_escaped_string` returns a `bool`
@@ -1206,7 +1227,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     "What blocks the rest").
   - `vsnprintf` has a libc contract (`Equiv.Contract.vsnprintf`,
     `ArgsAre` and `VaHolds` relate a `va_list` to the port's argument
-    slice), checked by `docs/research/contract-check/vsnprintf_check.rs`.
+    slice), checked by `docs/research/contract-check/vsnprintf_check.rs`,
+    and a clause on the `va_list`s (`Equiv.Contract.vaKept`, in
+    `Equiv/Printf.lean`, a binder of its own: `src/equiv/links_clause.rs`), checked
+    by `docs/research/contract-check/vsnprintf_va_check.c`.
     A libc contract is offered only where its model is in the
     translation (`Linker::with_rust`), so `stream/` does not get it.
     `errno` still has none: the report's "Why `errno` has no contract"
@@ -1422,6 +1446,22 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   after the one they name. `m_option_parse` has its contract now (the
   third kind, above), and `parse_slice_range` its statement (the args
   round, above).
+- Printf (report, "Status after the misc5 round"): `src/equiv/printf.rs` (a `va_list`
+  or `...` against the port's `&[PrintfArg]`, with `VaHolds` and
+  `ArgsAre`; the C `int` against `Result<i32, PrintfError>`,
+  `PrintfRes`; the hypothesis `h_<args>_modelled`), the template
+  theorems of `Equiv/Printf.lean` and the script of
+  `src/equiv/sides/printf.rs`. The hypothesis is checked at every call
+  of the pair by `docs/research/contract-check/vsnprintf_modelled_check.rs`,
+  which lists the calls: a new call fails it until it is listed and
+  passes. Next, for `write_json_str` and then `json.c`'s writers:
+  lemmas that the port's printf engine gives, for each fixed format and
+  argument they pass, the bytes the port appends itself; a loop
+  template for a scan inside a loop, offered to a statement with
+  contract binders; `TaApart` of a C string argument and the buffer
+  after each growth; then `json_append` by induction over the tree's
+  depth, and a relation for `char **dst` (report, "Where `json_write`,
+  `json_write_pretty` and `json_append_str` stop").
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.

@@ -23,6 +23,224 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
+## Status after the misc5 round: 79 of 92 proved
+
+This round, misc5 (`equiv-misc5`, from 96e766a, with the lists round,
+150318e, merged before its search), worked on `bstr_xappend_asprintf`
+and `bstr_xappend_vasprintf`, then `write_json_str`, then `json.c`'s
+writers (`json_write`, `json_write_pretty`, `json_append_str`). It
+states and proves the two printf functions of `misc/`, through a
+template of their own, a clause of `vsnprintf`'s contract on the
+`va_list`s, and a hypothesis on the port's printf engine, each checked
+by a program that catches a planted bug. The port is unchanged.
+`write_json_str` and the three writers stay open; where each stops is
+below. No theorem proved at the lists round is lost, and no proof
+depends on an axiom other than `propext`, `Classical.choice` and
+`Quot.sound`.
+
+| Selection | Lists round (150318e) | Now |
+| --- | ---: | ---: |
+| `misc/` | 77 of 90 | 79 of 92 |
+| `stream/` | 68 of 111 | 68 of 111 |
+
+| Proved | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `bstr_xappend_vasprintf` | loop (the template's script) | 311 | 2.2 |
+| `bstr_xappend_asprintf` | loop (the template's script) | 316 | 2.3 |
+
+The search took 89 of `misc/`'s 92 theorems and 108 of `stream/`'s 111
+from the cache, and tried the rest: the two new statements,
+`write_json_str`, whose statement has a new binder (below), and the
+three `stream/` theorems whose last tries the watchdog had stopped in
+the lists round (`ring_copy`, `stream_seek_unbuffered`,
+`stream_slice_open2`). It stopped them again, at 3.0, 3.0 and 3.3 GB.
+
+**The two functions.** `bstr_xappend_vasprintf(talloc_ctx, s, fmt, ap)`
+formats with `vsnprintf` into the spare room of the `struct bstr` at
+`s`, through a copy of its `va_list` (`va_copy`, then `va_end`), and
+where the text does not fit, grows the buffer with `resize_append` and
+formats again through the list it was given; it returns the count, or
+`vsnprintf`'s -1 where that fails. `bstr_xappend_asprintf(talloc_ctx,
+s, fmt, ...)` starts a `va_list` on its own arguments and calls it. The port's two functions take the
+arguments as one slice of `PrintfArg` and return `Result<i32,
+PrintfError>` with the vector. Before this round neither was stated:
+the parameter lists differ (C has a `va_list`, or none for `...`).
+
+**What the statements say** (`src/equiv/printf.rs`). The argument
+template binds a `va_list` `ap` to the C side's argument list `va_ap :
+List VArg` and to the port's slice `s_ap`, with `VaHolds m ap va_ap`
+(the list's next arguments are `va_ap`) and `ArgsAre k m va_ap
+s_ap.val` (each one is the port's, by the contract's `ArgIs`: an `int`
+as `Int`, a `long` as `Long`, a `double` as its bits, a C string as its
+bytes). For `...`, the emitted function's `List VArg` is the argument,
+with `ArgsAre`. The result template relates the C `int` to the port's
+`Result<i32, PrintfError>` (`Equiv.PrintfRes`): the count where the
+port returns one, and -1 where it returns an error. The buffer is
+related as `bstr_xappend`'s: `TaBstr` before and after, `TaGrown`,
+`TaFits` and `TaFresh`. The other hypotheses are those of a talloc
+`bstr` (`h_s_fits`, `h_s_short`, `h_s_room`, `h_s_heap`), that the
+format is a C string, that the C strings among the arguments are in
+other blocks than the `struct bstr` and its buffer (`ArgsApart`, as
+Rust's borrows make the `&mut Vec<u8>` and the `&[u8]`s), and the two
+below.
+
+**The proof** (`equiv/Equiv/Printf.lean`, `src/equiv/sides/printf.rs`).
+`vasprintf_template` and `asprintf_template` are proved once, over the
+C bodies with their callees taken as parameters (`vasprintfC`,
+`asprintfC`, `resizeC`) and the port's (`vasprintfR`). They step the
+model's `va_list` operations (`VaList.enter`, `start`, `copy`,
+`passing`, `end`), the two calls of `vsnprintf` through its contract,
+and `resize_append` with the allocation tier's steps; the frame's
+`TaGrown` is carried through the locals. The generated script names
+the emitted functions and the static objects `resize_append` reads,
+shows the emitted bodies are the template's (`rfl`, and a case split of
+the port's `?`), and applies `vasprintf_equal` or `asprintf_equal`.
+The search tries it at the loop tier, as the other templates.
+
+**A clause of `vsnprintf`'s contract: `Contract.vaKept`**
+(`equiv/Equiv/Printf.lean`). In plain words: where libc's `vsnprintf`
+returns, the arguments of every variadic call are still there; every
+`va_list` but the one it was handed is as it was; and that one, though
+its position may have moved, keeps its owner and is not ended. The C
+function goes on to `va_end` its copy and to read the other one, so
+the proof needs this; the contract said nothing of the `va_list`s. It
+is a binder of every theorem that assumes `vsnprintf`'s contract
+(`contract_vsnprintf_va`, `src/equiv/links_clause.rs`). It is defined beside the
+template, not in `Equiv/Contracts.lean`: that module is in every
+theorem's cache key, and a statement that names the clause imports
+`Equiv.Printf` (`sides/modules.rs`). Checked by
+`docs/research/contract-check/vsnprintf_va_check.c`: an outer variadic
+call with a `va_list` of its own live calls an inner one, which copies
+its list twice and hands one copy to glibc's `vsnprintf` with a random
+format (integer, floating and string conversions, flags, widths and
+precisions, with `*`) over 16 integer and 8 `double` slots. It checks
+that the original list and the other copy keep their 24 bytes, and
+that reading all the arguments through them, and through the outer
+list, still gives the values passed. With glibc 2.39: "vsnprintf
+va_lists: 1000000 calls, 0 changed". With `-DPLANT`, the inner call
+hands `vsnprintf` its original list: "1000000 calls, 1555914 changed",
+exit 1.
+
+**A hypothesis: the port models the call's format and arguments**
+(`h_ap_modelled`, `h_args_modelled`). In plain words: the port's
+`cprintf::vsnprintf` formats the format with the arguments, or fails
+where glibc fails (`Failed`); it refuses no conversion as one it does
+not model (`Unsupported`) and no argument as of another kind than its
+conversion reads (`BadArgument`). The contract of `vsnprintf` relates
+glibc to the port only where the port returns the text or `Failed`;
+where the port refuses a call, C still formats it, so without the
+hypothesis the statements are false. A caller discharges it for its own
+format. `docs/research/contract-check/vsnprintf_modelled_check.rs`
+checks it at every call of the two functions in `misc/` and `stream/`:
+seven calls, each listed with its file, line and text (the check fails
+where mpv's source differs, or where a call it does not list appears),
+each run with 100,000 random argument lists of the C types it passes,
+promoted, through the port's `vsnprintf`: "vsnprintf modelled: 7
+calls, 700000 argument lists, 0 refused (0 failed as glibc fails)".
+Built with `--cfg plant`, it adds a call that reads a wide character
+(`%lc`), which the port does not model, and exits 1: "100000 refused".
+
+**`stream/`'s copies are not paired: a fact about the port.** The port's
+`stream` crate never calls `bstr_xappend_asprintf` or
+`bstr_xappend_vasprintf`: `network.rs` formats the two lines that
+`stream/network.c` formats with it itself (lines 162 and 244). So
+Charon leaves the two out of the stream's translation
+(`pilot/stream-lean/translate.sh` keeps the printf engine out of it on
+purpose), and the summary says "not matched: no
+`rmpv_stream.rmpv_misc.bstr.bstr_xappend_asprintf` in the Aeneas
+output". Its C copies have no Rust function to be equal to. `vsnprintf`'s
+contract is not offered to `stream/` for the same reason
+(`Linker::with_rust`).
+
+**Where `write_json_str` stops.** Its statement now has the binder
+`contract_vsnprintf_va` (and imports `Equiv.Printf`); its one try, at
+the allocation tier, stops where it did: `simp` makes no progress, after 1,549,178 of 4M heartbeats (73.9 s). Three things are
+missing, none of them a fact that stops a proof:
+
+* The port does not call `bstr_xappend_asprintf`. Where C appends
+  `"\\%c"` with the escape letter, or `"\\u%04x"` with the byte, the port
+  appends `\` and the letter, or `\u00` and two hex digits, with
+  `bstr_xappend` (`json.rs`, lines 304 to 322). So the C call has no
+  port call to pair with, and a proof needs lemmas about the port: its
+  `cprintf::vsnprintf` gives these bytes for these formats: `"\\%c"`
+  for the five letters of `special_escape`, and `"\\u%04x"` for the
+  other bytes from 1 to 31 (the scan stops only at a byte below 32, at
+  `"` and at `\`). They are about Aeneas's translation of the printf
+  engine on fixed formats; none is written.
+* No loop template takes it. It has two loops: a scan for the next byte
+  to escape, inside a `while (1)` that breaks at the NUL. The loop
+  templates take one loop that counts (`ta_count`, as `add_indent`),
+  and a statement with contract binders gets none of them
+  (`sides.rs`, `LINKED_LOOP`): a callee theorem that assumes a contract
+  is not yet a step of a loop.
+* Each pass appends a view into `str` after the buffer may have grown:
+  `TaApart` of `str`'s block and the new buffer, from `TaApartPtr` at
+  the start and `TaFresh` of each call. No lemma carries it yet.
+
+**Where `json_write`, `json_write_pretty` and `json_append_str` stop.**
+They are not stated: "argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec
+Std.U8`". Each is `json_append` on a `bstr` made from `*dst`, with the
+start written back. A relation for `char **dst` (a pointer to a C
+string in a talloc block, which the call may move, against the port's
+`Vec<u8>`, which the port first truncates at its first NUL) would state
+them, but no proof could follow: `json_append` has no theorem ("a tagged
+tree argument (`Rel_mpv_node`), which only the comparison template
+takes"). `json_append` recurses over the tree, calls `write_json_str`
+(open) for a string when `indent` is not 0, and calls
+`bstr_xappend_asprintf` with `"%" PRId64` and `"%s%f%s"` where the port
+appends `format_d` and `format_f` (`cfloat.rs`) itself. As for
+`write_json_str`, that needs lemmas about the port: its printf engine's
+`%ld` gives `format_d`'s bytes, and its `%f` gives `format_f`'s (both
+come to `cfloat::fixed_text` for a finite `double`, so this one is
+about the sign, `inf` and `nan`, not two algorithms). Its `double` case
+also tests `isfinite` on the C model's `double`, a Lean `Float`, of which
+Lean proves nothing (`lean/Achates/Float.lean`): as the comparisons'
+do, its statement would leave out trees that hold a `double`, unless
+the model gives `double`s facts. With those, the
+order of work is: `write_json_str` (above), then `json_append` by
+induction over the tree's depth (the trees round's `Rel_mpv_node` and
+its induction, with an appending step for each node), then the relation
+of `char **dst` and the three writers. This round wrote none of these.
+
+**What was checked, and how.**
+
+* Both searches, `achates equiv --prove --jobs 1` with the Makefile's
+  selections, each one Lean process under a watchdog that stops it past
+  3 GB of anonymous memory: `misc/` in 103 s, `stream/` in 572 s.
+  The searches started before the misc4 round was merged (`equiv-m4m`),
+  so this round's outputs are from its own base, 150318e.
+* Every proof module builds: the 79 of `misc/` and the 68 of `stream/`,
+  one at a time under the watchdog, and `Equiv.Proved` and
+  `StreamEquiv.Proved`, which import them. Each module checks with
+  `#guard_msgs` that its theorem depends on `propext`,
+  `Classical.choice` and `Quot.sound` alone. Before the search, 142 of
+  the 145 proof modules had to be built (they import modules the lists
+  round changed): 89 minutes one at a time, the heaviest
+  `stream_rebase_position` at 2.92 GB, `mp_split_proto` at 2.89 GB and
+  `stream_drop_buffers` at 2.80 GB.
+* The two statements, as the generator writes them, were first proved
+  in a scratch file with the template's script, and `#print axioms`
+  gave the three axioms. `Equiv/Printf.lean` builds in about 30 s.
+* The two new checkers, built and run, each with its planted bug: each
+  prints what the top of its file says. `vsnprintf_modelled_check.rs`
+  was also run on a copy of mpv's tree with a call of the pair added
+  to `stream/cookies.c`, and with the format of `hash.c`'s call
+  changed: it names both and exits 1.
+* The unit tests of the new code: the argument and result templates
+  (`shape_tests.rs`, `printf.rs`), the variadic parameter of an emitted
+  function (`lean.rs`), the contract's clause as a binder of its own
+  (`links_tests.rs`), and the script (`sides/printf_tests.rs`, on the
+  emitted C and the port's Lean of the two functions,
+  `testdata/printf_c.lean` and `printf_rust.lean`).
+* `./gates code` passes, with `RUST_TEST_THREADS=1`: format, lint, doc,
+  the tests, coverage (96.9% of lines, 97.1% of functions), cognitive
+  and file-length. The pilot tests compare the committed outputs with
+  what the generator writes, and now expect 92 and 111 statements.
+  `./gates hygiene` passes but for the link check, whose only errors are
+  github.com's 403s. The first runs found a function past 100 lines, two
+  past the cognitive limit, two files past 1000 lines and two names the
+  spell check reads as typos; each was split or renamed, not allowed.
+
 ## Status after the misc4 round: 79 of 87 proved
 
 This round, misc4 (`equiv-misc4`, from 54fc242, with the integ2 round
@@ -254,6 +472,7 @@ proofs and the roots) and 20 minutes after it (9).
 The heaviest builds stay under the watchdog's 3 GB:
 `stream_rebase_position` at 2.92 GB, `mp_split_proto` at 2.89 GB and
 `stream_drop_buffers` at 2.83 GB.
+
 
 ## Status after the lists round: 77 of 90 proved
 

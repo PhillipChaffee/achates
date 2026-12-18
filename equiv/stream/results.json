@@ -746,7 +746,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 189.3,
+        "seconds": 185.9,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -792,7 +792,7 @@
         "result": "out of heartbeats at `whnf`"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_create_instance",
@@ -1579,7 +1579,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 147.1,
+        "seconds": 145.8,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -1969,7 +1969,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_file",
@@ -2051,7 +2051,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_print_proto_list",
@@ -2111,7 +2111,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith0",
@@ -3557,7 +3557,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_unsafe_protocols",
@@ -3593,7 +3593,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "normalize_url",
@@ -3799,7 +3799,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_memory_open",
@@ -4203,7 +4203,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open2",
@@ -4317,7 +4317,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 13.2,
+        "seconds": 14.3,
         "result": "stopped: lean exited with exit status: 137 and no report: "
       }
     ],
@@ -4448,7 +4448,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open2",
@@ -4490,7 +4490,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_is_url",
@@ -5100,7 +5100,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_endswith0",
