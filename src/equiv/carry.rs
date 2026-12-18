@@ -88,7 +88,7 @@ pub(crate) fn carry_linked(
             .iter()
             .filter_map(|l| l.split_once(&format!("Ext.{short}.call ")))
             .map(|(_, after)| words(after));
-        for args in calls.collect::<Vec<_>>() {
+        for args in calls {
             for (i, a) in args.iter().enumerate() {
                 let Some(n) = bstrs.iter().find(|n| copy_of(&lines, a, n)) else {
                     continue;

@@ -777,10 +777,10 @@ mod tests {
         };
         // `stream/`'s `mp_split_proto` hands `misc/`'s `bstr_split_tok` its
         // local `r_1`, which it never set, through `Ext.bstr_split_tok`.
-        let proto = "  let path_p ← Mem.alloca 16 8\n  let r_1 ← Mem.alloca 16 8\n  \
-                     let t10 : Bool ← Ext.split_ext.call t6 r_1\n";
-        let caller = def("S.P.mp_split_proto", &["fuel", "path", "out_url"], proto);
-        let callee = def("M.P.split_ext", &["fuel", "path", "root"], "");
+        let body = "  let path_p ← Mem.alloca 16 8\n  let r_1 ← Mem.alloca 16 8\n  \
+                    let t10 : Bool ← Ext.split_ext.call t6 r_1\n";
+        let proto = def("S.P.mp_split_proto", &["fuel", "path", "out_url"], body);
+        let ext = def("M.P.split_ext", &["fuel", "path", "root"], "");
         let slot = Summary {
             binders: split_ext().binders.replace(
                 "(h_root : Equiv.BstrIn m root s_root)",
@@ -788,18 +788,18 @@ mod tests {
             ),
             ..split_ext()
         };
-        let h = at_linked_calls(slot.clone(), &caller, &callee).unwrap();
+        let h = at_linked_calls(slot.clone(), &proto, &ext).unwrap();
         assert_eq!(h.statement, slot.statement);
         assert_eq!(h.imports, [LOCAL_MODULE.0]);
         // A `bstr` the callee may read first, in a local: no step takes it.
-        assert!(at_linked_calls(split_ext(), &caller, &callee).is_none());
+        assert!(at_linked_calls(split_ext(), &proto, &ext).is_none());
         // A caller that makes no such call keeps the theorem as it is.
         let other = def(
             "S.P.other",
             &["fuel", "path"],
             "  let r_1 ← Mem.alloca 16 8\n",
         );
-        let h = at_linked_calls(slot.clone(), &other, &callee).unwrap();
+        let h = at_linked_calls(slot, &other, &ext).unwrap();
         assert!(h.imports.is_empty());
     }
 
