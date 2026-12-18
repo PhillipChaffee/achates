@@ -23,7 +23,8 @@
 //! (`Equiv/Outs.lean`), a C string argument moved by an offset, or NULL,
 //! against an `Option` of the offset (`Equiv/CStrMoved.lean`), and a
 //! struct a call opens on a backend (`Equiv/Open2.lean`, with the
-//! bit-field stores of `Equiv/Bits.lean`). Only the theorems of that
+//! bit-field stores of `Equiv/Bits.lean`), and C string arguments handed
+//! to the outside world (`Equiv/CStrWorld.lean`). Only the theorems of that
 //! shape, or whose callees' scripts use the first three, `Views`,
 //! `CStrViews`, `SlotLoop`, `Measure`, `SlotView`, `NullView`,
 //! `LocalSlot`, `TaLoop` or `CStrMoved`, or whose own script is one of the
@@ -32,7 +33,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Scripted, Sides, cursor_loop, sha256, shape, slotloop};
+use super::{Scripted, Sides, cstr_world, cursor_loop, fill, sha256, shape, slotloop, utf8};
 use crate::equiv::lean::Def;
 use crate::equiv::{blocks, calls, cstr_views, nullbstr, opened, rebuffer, ring, taloop, views};
 
@@ -64,6 +65,10 @@ pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.l
 /// The module of a C string argument moved by an offset, or NULL,
 /// against an `Option` of the offset (`Equiv.CStrMoved`), and its file.
 const MOVED_MODULE: (&str, &str) = ("Equiv.CStrMoved", "Equiv/CStrMoved.lean");
+
+/// The module of the hypothesis that every live talloc allocation's
+/// parent is a block of the memory (`Equiv.ParentsIn`), and its file.
+const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
@@ -128,8 +133,15 @@ impl Sides {
         if st.text.contains("Equiv.OrNull ") {
             self.add_module(OR_NULL_MODULE, imports, sources);
         }
+        if cstr_world::applies(st) {
+            cstr_world::adjust(unfold);
+            self.add_module(cstr_world::MODULE, imports, sources);
+        }
         if st.text.contains("Equiv.MovedBy ") {
             self.add_module(MOVED_MODULE, imports, sources);
+        }
+        if st.text.contains("Equiv.ParentsIn ") {
+            self.add_module(PARENTS_MODULE, imports, sources);
         }
         if shape::truthout::uses(&st.text) {
             self.add_module(TABUF_MODULE, imports, sources);
@@ -181,6 +193,20 @@ impl Sides {
         }
         if imports.contains(cursor_loop::MODULE.0) {
             self.add_module(cursor_loop::MODULE, imports, sources);
+        }
+        // The fill loop's tactics build on its lemmas, whose text enters
+        // the key with theirs.
+        if imports.contains(fill::MODULE.0) {
+            self.add_module(fill::LEMMAS, imports, sources);
+            self.add_module(fill::MODULE, imports, sources);
+        }
+        // The UTF-8 template's tactic builds on the steps of a frame of
+        // locals, whose text enters the key with its own.
+        if imports.contains(utf8::MODULE.0) {
+            for module in utf8::LEMMAS {
+                self.add_module(module, imports, sources);
+            }
+            self.add_module(utf8::MODULE, imports, sources);
         }
     }
 

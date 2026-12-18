@@ -15,6 +15,8 @@ mod bstrref;
 mod byref;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
+#[path = "parents.rs"]
+mod parents;
 #[path = "products.rs"]
 mod products;
 #[path = "short.rs"]
@@ -233,6 +235,11 @@ impl Statement {
             .any(|(_, k)| matches!(k, Passed::Struct | Passed::Cursor))
     }
 
+    /// The theorem takes the outside world (the port's `Host`).
+    pub(crate) fn world(&self) -> bool {
+        self.shape.contains(WORLD)
+    }
+
     /// Some argument is a cursor into a C string (`cursor`).
     pub(crate) fn cursor(&self) -> bool {
         self.passed.iter().any(|(_, k)| *k == Passed::Cursor)
@@ -367,6 +374,9 @@ fn apply(conv: Conv, x: &str) -> String {
 /// The C parameters that name the talloc parent of what the function
 /// allocates, which the port drops: it returns what it allocates.
 pub(crate) const PARENTS: [&str; 2] = ["talloc_ctx", "ta_parent"];
+
+/// The words of a shape whose theorem takes the outside world.
+const WORLD: &str = " and the outside world";
 
 /// How the words of a struct argument's hypothesis go on when it runs on
 /// the theorem's own backend.
@@ -747,6 +757,7 @@ pub(crate) fn statement(
         .into_iter()
         .chain(apartness(params, &sig.back, carried)?)
         .chain(short::sizes(c, params))
+        .chain(parents::held(c, params))
         .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
         .chain(heaps(params, statics))
@@ -763,7 +774,7 @@ pub(crate) fn statement(
     } else {
         kinds.join(" and ")
     };
-    let world = sig.host.as_ref().map_or("", |_| " and the outside world");
+    let world = sig.host.as_ref().map_or("", |_| WORLD);
     let shape = format!("{arg_kinds} arguments{world}, {res_kind}");
     let text = format!(
         "/-- `{}` and `{}`. Shape: {shape}. -/\ntheorem {thm} {binders} :\n    \

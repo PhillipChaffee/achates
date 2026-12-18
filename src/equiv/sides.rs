@@ -23,7 +23,9 @@ use super::{
 };
 
 mod chains;
+mod cstr_world;
 mod cursor_loop;
+mod fill;
 pub(super) mod globals;
 mod handles;
 mod linked;
@@ -31,7 +33,9 @@ mod modules;
 mod pointers;
 mod relations;
 mod slotloop;
+mod transport;
 mod trees;
+mod utf8;
 
 /// Why a loop is left without a template in a theorem whose callees get
 /// values: the loop templates take none, and the contract steps take libc
@@ -118,46 +122,6 @@ pub(super) struct Sides {
 /// The last part of a dotted name.
 pub(super) fn short_name(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name)
-}
-
-/// The proof of a theorem by another selection's theorem of the same
-/// function (`p`): both sides' definitions are rewritten to that
-/// selection's, which they equal by unfolding (the same C emitted twice,
-/// and Aeneas's two translations of the same Rust function), and its
-/// theorem then closes the goal.
-fn transport_script(c: &str, rust: &str, p: &Proof) -> String {
-    format!(
-        "rw [show @{c} = @{} by with_unfolding_all rfl,\n  \
-         show @{rust} = @{} by with_unfolding_all rfl]\napply {} <;> assumption",
-        p.c, p.rust, p.theorem
-    )
-}
-
-/// [`transport_script`] for a statement whose C side gives values to
-/// instance binders (`linked`): the C side is equal to the other
-/// selection's applied to the same arguments (`args`) by unfolding, and
-/// the contracts that name this selection's copy of a Rust function are
-/// rewritten to name the other's, as its theorem states them.
-fn transport_linked(rust: &str, p: &Proof, args: &str, linked: &Linked, r_root: &str) -> String {
-    let mut s = format!(
-        "rw [show @{rust} = @{} by with_unfolding_all rfl]\n",
-        p.rust
-    );
-    for (h, f) in &linked.rust {
-        if let Some(other) = f.strip_prefix(&format!("{r_root}.")) {
-            let _ = writeln!(
-                s,
-                "rw [show @{f} = @{other} by with_unfolding_all rfl] at {h}"
-            );
-        }
-    }
-    let _ = write!(
-        s,
-        "refine Equiv.equal_c_congr (c' := fun fuel => {} fuel{args}) (by with_unfolding_all rfl) ?_\n\
-         apply {} <;> assumption",
-        p.c, p.theorem
-    );
-    s
 }
 
 /// The names the emitted C gives the functions whose address it takes:
@@ -331,25 +295,6 @@ impl Sides {
         });
         let unfold: BTreeSet<String> = c_unfold.chain(r_unfold).cloned().collect();
         unfold.into_iter().collect()
-    }
-
-    /// The first selection's theorem of the C function `c` paired with
-    /// `rust`, if it has one, with the script that proves this
-    /// selection's theorem by it.
-    fn transport(
-        &self,
-        c: &str,
-        rust: &str,
-        linked: &Linked,
-        args: &str,
-    ) -> Option<(String, &Proof)> {
-        let p = self.project.counterpart(&self.proofs, c, rust)?;
-        let script = if linked.head == c && linked.rust.is_empty() {
-            transport_script(c, rust, p)
-        } else {
-            transport_linked(rust, p, args, linked, &self.project.r_root)
-        };
-        Some((script, p))
     }
 
     /// The theorem of the emitted C function `lean_name`, to use as a
@@ -726,12 +671,16 @@ impl Sides {
             return self
                 .steps_script(c_def, rust, &st.passed, row, reach)
                 .map(slotloop::restated)
-                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach));
+                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
+                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach));
         }
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);
         }
         if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
+            return Some(s);
+        }
+        if let Some(s) = self.utf8_script(c_def, rust, &st.passed, linked, reach) {
             return Some(s);
         }
         let s = self.contract_script(c_def, rust, &st.passed, linked, reach);
@@ -1097,9 +1046,10 @@ impl Sides {
 /// The kind of arguments a theorem takes, which the tier it starts at
 /// depends on.
 fn args_of(st: &shape::Statement) -> Args {
-    // The first kind that holds, in this order.
+    // The first kind that holds, in this order. C strings handed to the
+    // outside world start at the struct tier, which has the world's steps.
     [
-        (st.struct_tier(), Args::Struct),
+        (st.struct_tier() || cstr_world::applies(st), Args::Struct),
         (st.alloc(), Args::Alloc),
         (st.bstr_arg, Args::Bstrs),
         (st.cstr_arg, Args::CStrings),

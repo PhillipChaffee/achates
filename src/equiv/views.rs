@@ -67,12 +67,26 @@ pub(crate) fn adjust(
     passed: &[(String, Passed)],
     c_defs: &BTreeMap<String, Def>,
 ) -> String {
+    adjust_linked(script, c, passed, c_defs, &[])
+}
+
+/// [`adjust`], where `c` also calls through instance binders the first
+/// selection's functions `linked`, given their emitted definitions, and
+/// those named so loop (`stream/`'s `mp_split_proto` calls
+/// `Ext.bstr_split_tok.call`).
+pub(crate) fn adjust_linked(
+    script: String,
+    c: &Def,
+    passed: &[(String, Passed)],
+    c_defs: &BTreeMap<String, Def>,
+    linked: &[&str],
+) -> String {
     let script = if stores_len(c, passed) {
         script.replacen(SLOT_RUN, VIEWS_SLOT_RUN, 1)
     } else {
         script
     };
-    let script = if stores_before_loop(c, c_defs) {
+    let script = if stores_before_loop(c, c_defs, linked) {
         script.replacen(EV_RUN, EV_RUN_STORE, 1)
     } else {
         script
@@ -88,7 +102,7 @@ pub(crate) fn adjust(
 /// `mp_is_url` and `bstr_split_tok`. The run stops at a store into memory
 /// a callee left, short of the call that fixes the fuel bound, unless it
 /// stores under the bound.
-fn stores_before_loop(c: &Def, c_defs: &BTreeMap<String, Def>) -> bool {
+fn stores_before_loop(c: &Def, c_defs: &BTreeMap<String, Def>, linked: &[&str]) -> bool {
     let loops = |n: &str| {
         lean::reach(c_defs, n, &[])
             .iter()
@@ -100,7 +114,8 @@ fn stores_before_loop(c: &Def, c_defs: &BTreeMap<String, Def>) -> bool {
     let mut after_loop = false;
     for l in c.body.lines().map(str::trim) {
         let called = calls::called(l, c, c_defs);
-        let loop_call = called.iter().any(|n| loops(n));
+        let loop_call = called.iter().any(|n| loops(n))
+            || linked.iter().any(|n| l.contains(&format!("Ext.{n}.call ")));
         if stored && loop_call {
             return true;
         }
