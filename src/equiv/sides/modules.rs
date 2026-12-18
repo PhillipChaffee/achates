@@ -79,6 +79,14 @@ pub(super) const STR_LIST_MODULE: (&str, &str) = ("Equiv.StrList", "Equiv/StrLis
 /// which `Equiv/Open2.lean` imports, and its file.
 pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
+/// The modules a statement imports where it names a predicate of theirs,
+/// in the order their text enters its sources.
+const NAMED_MODULES: [(&str, (&str, &str)); 3] = [
+    ("Equiv.MovedBy ", MOVED_MODULE),
+    ("Equiv.NewStrList ", STR_LIST_MODULE),
+    ("Equiv.ParentsIn ", PARENTS_MODULE),
+];
+
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
 /// with its module, which a theorem that takes it imports.
 pub(super) const HOST_MODULES: [(&str, (&str, &str)); 2] = [
@@ -162,14 +170,8 @@ impl Sides {
             cstr_world::adjust(unfold);
             self.add_module(cstr_world::MODULE, imports, sources);
         }
-        if st.text.contains("Equiv.MovedBy ") {
-            self.add_module(MOVED_MODULE, imports, sources);
-        }
-        if st.text.contains("Equiv.NewStrList ") {
-            self.add_module(STR_LIST_MODULE, imports, sources);
-        }
-        if st.text.contains("Equiv.ParentsIn ") {
-            self.add_module(PARENTS_MODULE, imports, sources);
+        for (_, module) in NAMED_MODULES.iter().filter(|(p, _)| st.text.contains(p)) {
+            self.add_module(*module, imports, sources);
         }
         if shape::truthout::uses(&st.text) {
             self.add_module(TABUF_MODULE, imports, sources);
