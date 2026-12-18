@@ -1,11 +1,12 @@
 //! The loop tier's script for one theorem: the fuel bound, the loop rule
 //! and its invariant, written from the C function's locals in the order
 //! it allocates them. Three shapes of scan over a `bstr` have a template,
-//! and one count over a C string before an allocation, whose script ends
-//! in the allocation tier's steps; any other C loop has none, and the
-//! reason is reported. A script is
-//! never a guess: every condition a template's invariant relies on is
-//! checked on both sides first.
+//! one count over a C string before an allocation, whose script ends in
+//! the allocation tier's steps, and a counting scan before calls to
+//! functions with theorems, whose rule is one step of the call steps; any
+//! other C loop has none, and the reason is reported. A script is never a
+//! guess: every condition a template's invariant relies on is checked on
+//! both sides first.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -759,7 +760,8 @@ mod tests {
         )
     }
 
-    /// The scripts the checked files under `equiv/wip/loops` hold.
+    /// The scripts the checked files under `equiv/wip/loops` hold, and the
+    /// loop rule of `bstr_split`'s proved attempt.
     const SCRIPTS: &str = include_str!("testdata/loops_scripts.txt");
 
     fn checked(name: &str) -> String {
@@ -801,6 +803,36 @@ mod tests {
         let c = c_defs.get("Misc.Misc.Bstr_c.bstr_lstrip");
         let e = c.map(|c| script(c, "r", &[], Some("static objects"), &c_defs, &r_defs));
         assert_eq!(e, Some(Err("static objects".to_owned())));
+    }
+
+    fn scan_of(name: &str, rust: &str, passed: &[(&str, Passed)]) -> Result<String, String> {
+        let (c_defs, r_defs) = (defs(C), defs(RUST));
+        let passed: Vec<(String, Passed)> =
+            passed.iter().map(|(n, k)| ((*n).to_owned(), *k)).collect();
+        let c = c_defs
+            .get(&format!("Misc.Misc.Bstr_c.{name}"))
+            .ok_or("no C definition")?;
+        scan_rule(c, &format!("rmpv_misc.bstr.{rust}"), &passed, &r_defs)
+    }
+
+    #[test]
+    fn a_scan_before_calls_with_loops_gets_the_loop_rule_as_a_bind() {
+        // The rule `bstr_split`'s proved attempt ran.
+        let split = [
+            ("str", Passed::Bstr),
+            ("sep", Passed::CStr),
+            ("rest", Passed::BstrOut),
+        ];
+        let rule = scan_of("bstr_split", "bstr_split", &split);
+        assert_eq!(rule, Ok(checked("bstr_split")));
+        // A scalar among the scanned arguments.
+        let scalar = [("str", Passed::Bstr), ("sep", Passed::Scalar)];
+        let e = scan_of("bstr_split", "bstr_split", &scalar).unwrap_err();
+        assert!(e.contains("only C strings"), "{e}");
+        // A counter, but the loop also writes the `bstr`.
+        let passed = [("str", Passed::Bstr), ("accept", Passed::CStr)];
+        let e = scan_of("count_and_write", "bstrspn", &passed).unwrap_err();
+        assert!(e.contains("write nothing else"), "{e}");
     }
 
     const ALLOC_C: &str = include_str!("testdata/alloc_loop_c.lean");
