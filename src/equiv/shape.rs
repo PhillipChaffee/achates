@@ -15,6 +15,8 @@ mod bstrref;
 mod byref;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
+#[path = "products.rs"]
+mod products;
 #[path = "short.rs"]
 mod short;
 #[path = "tabuf.rs"]
@@ -23,6 +25,9 @@ mod tabuf;
 pub(crate) mod truthout;
 #[path = "voidarg.rs"]
 mod voidarg;
+
+use products::pair_type;
+pub(crate) use products::{components, unparen};
 
 /// How a C scalar becomes the Rust one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -378,42 +383,6 @@ struct Param<'a> {
     /// For a struct the Rust side reaches a backend's state through: that
     /// backend, the one of the Rust function's module.
     backend: Option<&'a BackendArg>,
-}
-
-/// `A × B` as `A` and `B`: split at the first `×` outside parentheses.
-fn pair_type(t: &str) -> Option<(&str, &str)> {
-    let mut depth = 0usize;
-    for (i, c) in t.char_indices() {
-        match c {
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
-            '×' if depth == 0 => {
-                return Some((t.get(..i)?.trim(), t.get(i + '×'.len_utf8()..)?.trim()));
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// `(t)` as `t`.
-pub(crate) fn unparen(t: &str) -> &str {
-    t.strip_prefix('(')
-        .and_then(|s| s.strip_suffix(')'))
-        .unwrap_or(t)
-}
-
-/// The parts of `t` as a right-nested product: `A × B × C` gives `A`,
-/// `B` and `C`; a part in parentheses stays whole.
-pub(crate) fn components(t: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut rest = t;
-    while let Some((a, b)) = pair_type(rest) {
-        out.push(unparen(a));
-        rest = b;
-    }
-    out.push(unparen(rest));
-    out
 }
 
 /// The parameters and result of a pair, and the parameters the Rust side
