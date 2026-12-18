@@ -13,6 +13,7 @@ import Misc
 import MiscRec
 import Stream
 import StreamRec
+import Equiv.PtrArray
 import Equiv.Ring
 import StreamEquiv.Structs
 

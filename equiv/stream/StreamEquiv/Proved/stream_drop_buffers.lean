@@ -14,6 +14,7 @@ import MiscRec
 import Stream
 import StreamRec
 import Equiv.Host
+import Equiv.PtrArray
 import Equiv.Rebuffer
 import Equiv.Ring
 import Equiv.RingSteps

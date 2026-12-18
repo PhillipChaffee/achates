@@ -14,6 +14,7 @@ import MiscRec
 import Stream
 import StreamRec
 import Equiv.AllocStruct
+import Equiv.PtrArray
 import Equiv.Ring
 import StreamEquiv.Structs
 

@@ -16,6 +16,7 @@ import StreamRec
 import Equiv.Dispatch
 import Equiv.Host
 import Equiv.Locals
+import Equiv.PtrArray
 import Equiv.Ring
 import StreamEquiv.Structs
 import Equiv.Chain
