@@ -230,6 +230,10 @@ pub(crate) struct HostContract {
     pub(crate) words: &'static str,
 }
 
+/// The contract of `getenv` (`Equiv/Env.lean`), which a theorem that
+/// takes it imports.
+pub(crate) const GETENV: &str = "Equiv.Host.getenvWorld";
+
 /// The contract of a list of names the world gives
 /// (`Equiv/StrList.lean`), which a theorem that takes it imports.
 pub(crate) const STR_LIST: &str = "Equiv.Host.strList";
@@ -330,13 +334,14 @@ pub(crate) const HOST: &[HostCall] = &[
     HostCall {
         c: "getenv",
         contracts: &[HostContract {
-            def: "Equiv.Host.getenv",
+            def: GETENV,
             method: "getenv",
             args: "",
             words: "given a name with no NUL byte, returns NULL exactly where the world's `getenv` \
                     finds no variable, and otherwise a pointer to the world's bytes followed by a \
                     NUL; it changes no block of the model's memory, and the string may be in a \
-                    block the model did not hold (the environment)",
+                    block the model did not hold (the environment), which is then the world's: \
+                    no allocation of the program, read-only, with no destructor and no parent",
         }],
         named: false,
     },

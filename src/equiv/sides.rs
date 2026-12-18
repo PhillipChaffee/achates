@@ -706,14 +706,14 @@ impl Sides {
             .iter()
             .filter_map(|n| self.c_defs.get(n))
             .any(|d| world::hands_local(&d.body));
-        let lists = linked.host.iter().any(|(_, def)| def == links::STR_LIST);
-        let modules = [
-            Some(HOST_MODULE),
-            locals.then_some(LOCALS_MODULE),
-            lists.then_some(modules::STR_LIST_MODULE),
-        ];
+        let modules = [Some(HOST_MODULE), locals.then_some(LOCALS_MODULE)];
         for module in modules.into_iter().flatten() {
             self.add_module(module, imports, sources);
+        }
+        for (def, module) in modules::HOST_MODULES {
+            if linked.host.iter().any(|(_, d)| d == def) {
+                self.add_module(module, imports, sources);
+            }
         }
     }
 

@@ -40,7 +40,7 @@ use anyhow::Result;
 use super::{Scripted, Sides, cstr_world, cursor_loop, fill, sha256, shape, slotloop, utf8};
 use crate::equiv::lean::Def;
 use crate::equiv::{
-    asserts, blocks, calls, cstr_views, nullbstr, opened, rebuffer, ring, taloop, views,
+    asserts, blocks, calls, cstr_views, links, nullbstr, opened, rebuffer, ring, taloop, views,
 };
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -73,6 +73,18 @@ pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.l
 /// only allocates and the contract of the world's lists of names, and its
 /// file.
 pub(super) const STR_LIST_MODULE: (&str, &str) = ("Equiv.StrList", "Equiv/StrList.lean");
+
+/// The module of the world's memory a callee of the world returns a
+/// pointer into (`Equiv.WorldBlock`) and of the contract of `getenv`,
+/// which `Equiv/Open2.lean` imports, and its file.
+pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
+
+/// The contracts with the world defined outside `Equiv/Host.lean`, each
+/// with its module, which a theorem that takes it imports.
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 2] = [
+    (links::GETENV, ENV_MODULE),
+    (links::STR_LIST, STR_LIST_MODULE),
+];
 
 /// The module of a C string argument moved by an offset, or NULL,
 /// against an `Option` of the offset (`Equiv.CStrMoved`), and its file.
@@ -140,6 +152,7 @@ impl Sides {
             self.add_module(rebuffer::STEPS, imports, sources);
             self.add_module(ALLOC_STRUCT_MODULE, imports, sources);
             self.add_module(opened::BITS, imports, sources);
+            self.add_module(ENV_MODULE, imports, sources);
             self.add_module(opened::MODULE, imports, sources);
         }
         if st.text.contains("Equiv.OrNull ") {
