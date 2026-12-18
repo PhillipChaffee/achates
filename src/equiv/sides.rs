@@ -417,6 +417,38 @@ impl Sides {
         Some(s)
     }
 
+    /// The script of a scan of the function's own before calls of
+    /// functions that have theorems ([`calls::scan_steps`]): the steps for
+    /// a `bstr` through a pointer and for the caller's blocks below its
+    /// locals (`Equiv.LocalCStr`) imported, and what the port's loop
+    /// reaches unfolded for its passes, though a callee's proof unfolds
+    /// it too.
+    fn scan_steps_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        passed: &[(String, shape::Passed)],
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        if row.adjacency || !reach.axioms.is_empty() {
+            return None;
+        }
+        let summaries = self.summaries(c_def);
+        let script =
+            calls::scan_steps(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs).ok()?;
+        let mut s = Scripted::of(script, &summaries);
+        let pass = lean::reach(
+            &self.r_defs,
+            &format!("{rust}_loop"),
+            &[self.project.r_root.as_str()],
+        );
+        s.folded.retain(|n| !pass.contains(n));
+        s.imports.insert(modules::LOCAL_CSTR_MODULE.0.to_owned());
+        reach.c_loop = CLoop::Template;
+        Some(s)
+    }
+
     /// The static objects `c_def` names itself: the string literals it
     /// passes, which `static_strings` relates to the Rust side's.
     fn statics(&self, c_def: &Def) -> Vec<String> {
@@ -680,7 +712,8 @@ impl Sides {
                 .steps_script(c_def, rust, &st.passed, row, reach)
                 .map(slotloop::restated)
                 .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
-                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach));
+                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach))
+                .or_else(|| self.scan_steps_script(c_def, rust, &st.passed, row, reach));
         }
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);

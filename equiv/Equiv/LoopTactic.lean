@@ -1174,27 +1174,33 @@ macro_rules
               (Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel)
               ?rest)))
 
+/-- One pass of a loop the loop rule takes, from the invariant: `eq`
+unfolds the Rust loop once, and `xs` run the pass. -/
+syntax "loop_pass" "(" &"eq" ":=" term ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| loop_pass (eq := $eq) [$xs,*]) => `(tactic| (
+      intro _ _ s hinv
+      destruct_prod s
+      try simp only [] at hinv
+      casesm* ∃ _, _, _ ∧ _
+      subst_vars
+      rw [$eq:term]
+      simp only [StateT.run_bind, Equiv.except_bind_ok, eq_self, ↓reduceIte, $xs,*]
+      repeat' sym_step_loop
+      all_goals first
+        | pass_leaf
+        -- The C side left the loop where the Rust side takes one more
+        -- turn to return.
+        | (rw [$eq:term]
+           simp (config := { decide := true }) only [↓reduceIte, $xs,*]
+           repeat' sym_step_loop
+           all_goals pass_leaf)))
+
 macro_rules
   | `(tactic| loop_rule (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
       (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
       loop_apply (rf := $rf) (inv := $inv) (post := $post) (measure := $mu) (start := $s0)
-      case step =>
-        intro _ _ s hinv
-        destruct_prod s
-        try simp only [] at hinv
-        casesm* ∃ _, _, _ ∧ _
-        subst_vars
-        rw [$eq:term]
-        simp only [StateT.run_bind, Equiv.except_bind_ok, eq_self, ↓reduceIte, $xs,*]
-        repeat' sym_step_loop
-        all_goals first
-          | pass_leaf
-          -- The C side left the loop where the Rust side takes one more
-          -- turn to return.
-          | (rw [$eq:term]
-             simp (config := { decide := true }) only [↓reduceIte, $xs,*]
-             repeat' sym_step_loop
-             all_goals pass_leaf)
+      case step => loop_pass (eq := $eq) [$xs,*]
       case init => inv_close
       case fuel => loop_arith
       case' rest =>
@@ -1232,6 +1238,32 @@ macro_rules
         rw [$eq:term]
         simp only [StateT.run_bind, Equiv.except_bind_ok, $xs,*]
         loop_run))
+
+/-- The loop rule under the fuel bound (`ev_run`'s), at a loop of the
+function's own that a call of a function with a loop follows: the loop
+runs the same at every larger fuel (`fuel_mono`), so the bound stays open
+for that call (`ev_bind_loop`); one pass is `loop_rule`'s, and the loop
+needs the measure at the start, and one more, as fuel. Leaves the rest of
+the function under the bound, from a state `post` describes. -/
+syntax "ev_loop" "(" &"rf" ":=" term ")" "(" &"inv" ":=" term ")" "(" &"post" ":=" term ")"
+  "(" &"measure" ":=" term ")" "(" &"start" ":=" term ")" "(" &"eq" ":=" term ")"
+  "(" &"out" ":=" ident ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| ev_loop (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
+      (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
+      refine' Equiv.ev_bind_loop (Q := $post) ?mono ($mu $s0 + 1) ?loop ?hk
+      case mono => fuel_mono
+      case loop =>
+        intro _ _
+        refine Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel
+        case step => loop_pass (eq := $eq) [$xs,*]
+        case init => inv_close
+        case fuel => loop_arith
+      case' hk =>
+        intro _ _ $out _ hpost
+        casesm* ∃ _, _, _ ∧ _
+        subst_vars
+        cat_facts))
 
 open Lean Elab Tactic Meta in
 /-- `bstr_cases` on every `IsBstr` hypothesis and `cstr_cases` on every
