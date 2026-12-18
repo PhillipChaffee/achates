@@ -25,6 +25,8 @@ import Equiv.Proved.bstr_case_startswith
 import Equiv.Proved.bstr_case_endswith
 import Equiv.Proved.h_to_i
 import Equiv.Proved.bstr_decode_hex
+import Equiv.Proved.bstr_find_in_list0
+import Equiv.Proved.bstr_in_list0
 import Equiv.Proved.bstr0
 import Equiv.Proved.bstr_cut
 import Equiv.Proved.bstr_endswith

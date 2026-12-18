@@ -65,21 +65,21 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 41
+proved at loop: 45
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 4
 proved at alloc: 3
 proved at chain: 0
-outcomes from the cache, not run again: 89
-tries this run: 3 (3 theorems with one, 0 with two)
+outcomes from the cache, not run again: 90
+tries this run: 2 (2 theorems with one, 0 with two)
 open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
-open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+open:   1  budget: out of heartbeats at the top tier for its shape
+open:   2  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
-open:   3  loop: the script with the template's invariant does not close the theorem
+open:   1  loop: the script with the template's invariant does not close the theorem
 open:   1  struct: what the members' reads leave is not closed by tier 1's steps
-open:   1  tier 2's script does not apply: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
 
 bstrcmp -> rmpv_misc.bstr.bstrcmp: generated, proved at tier 2, 1 try (tier 2), cached
 bstrcasecmp -> rmpv_misc.bstr.bstrcasecmp: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
@@ -90,10 +90,10 @@ bstrspn -> rmpv_misc.bstr.bstrspn: generated, proved at loop, 1 try (loop), cach
 bstr_find -> rmpv_misc.bstr.bstr_find: generated, proved at loop, 1 try (loop), cached
 bstr_lstrip -> rmpv_misc.bstr.bstr_lstrip: generated, proved at loop, 1 try (loop), cached
 bstr_strip -> rmpv_misc.bstr.bstr_strip: generated, proved at loop, 1 try (loop), cached
-bstr_split -> rmpv_misc.bstr.bstr_split: generated, open after 1 try (tier 2), cached: tier 2's script does not apply: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
+bstr_split -> rmpv_misc.bstr.bstr_split: generated, proved at loop, 1 try (loop), cached
 bstr_split_tok -> rmpv_misc.bstr.bstr_split_tok: generated, proved at loop, 1 try (loop), cached
 bstr_splice -> rmpv_misc.bstr.bstr_splice: generated, proved at tier 2m, 1 try (tier 2m), cached
-bstrtoll -> rmpv_misc.bstr.bstrtoll: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_strtoll
+bstrtoll -> rmpv_misc.bstr.bstrtoll: generated, proved at loop, 1 try (loop), cached; assumes contract_strtoll
 bstrtod -> -: not matched: no `rmpv_misc.bstr.bstrtod` in the Aeneas output
 bstr_splitchar -> rmpv_misc.bstr.bstr_splitchar: generated, proved at loop, 1 try (loop), cached
 bstr_strip_linebreaks -> rmpv_misc.bstr.bstr_strip_linebreaks: generated, proved at loop, 1 try (loop), cached
@@ -109,14 +109,14 @@ bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1
 bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
 bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
-bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
-bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: generated, proved at loop, 1 try (loop); assumes contract_vsnprintf, contract_vsnprintf_va
+bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
+bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: generated, proved at loop, 1 try (loop), cached; assumes contract_vsnprintf, contract_vsnprintf_va
 bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 bstr_case_endswith -> rmpv_misc.bstr.bstr_case_endswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 h_to_i -> rmpv_misc.bstr.h_to_i: generated, proved at enum, 1 try (enum), cached
 bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: generated, proved at loop, 1 try (loop), cached
-bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
-bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
+bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp
+bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: generated, proved at loop, 1 try (loop); assumes contract_strncasecmp
 bstr0 -> rmpv_misc.bstr.bstr0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_cut -> rmpv_misc.bstr.bstr_cut: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_endswith -> rmpv_misc.bstr.bstr_endswith: generated, proved at tier 2, 1 try (tier 2), cached
@@ -175,7 +175,7 @@ read_id -> rmpv_misc.json.read_id: no template yet: a tagged tree argument (`Rel
 read_str -> rmpv_misc.json.read_str: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
 json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
-write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf, contract_vsnprintf_va
+write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf, contract_vsnprintf_va
 add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop), cached
 json_append -> rmpv_misc.json.json_append: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 json_append_str -> rmpv_misc.json.json_append_str: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
@@ -256,7 +256,7 @@ mp_cancel_set_cb -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_cb`
 mp_cancel_set_parent -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_parent` in the Aeneas output
 mp_cancel_get_fd -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_get_fd` in the Aeneas output
 mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2
-mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, open after 1 try (loop), cached: loop: the script with the template's invariant does not close the theorem; assumes contract_av_log2, contract_strtoll
+mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, open after 1 try (loop), cached: budget: out of heartbeats at the top tier for its shape; assumes contract_av_log2, contract_strtoll
 mp_append_escaped_string_noalloc -> -: not matched: no `rmpv_misc.common.mp_append_escaped_string_noalloc` in the Aeneas output
 mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2, contract_strtoll
 mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1), cached
@@ -269,6 +269,6 @@ contract_mkdir: `mkdir` (the outside world, `contract_mkdir`, `Equiv.Host.mkdir`
 contract_stat: `stat` (the outside world, `contract_stat`, `Equiv.Host.stat`) given a path with no NUL byte, returns 0 exactly where the world's `stat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_dev` (byte 0), `st_ino` (byte 8) and `st_mode` (byte 24) as the world's `stat` returns them
 contract_strcasecmp: `strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
 contract_strncasecmp: `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)
-contract_strtoll: `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took
+contract_strtoll: `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing
 contract_vsnprintf: `vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed
 contract_vsnprintf_va: `vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner

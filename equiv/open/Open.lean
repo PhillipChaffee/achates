@@ -95,46 +95,6 @@ theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_stati
       (rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
   equiv_alloc [Misc.Common.Common_c.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.bstr.resize_append, rmpv_misc.common.mp_append_utf8_bstr]
 
-/- First error of tier 2:
-Application type mismatch: The argument
-  s_list
-has type
-  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
-but is expected to have type
-  Aeneas.Std.Slice Aeneas.Std.U8
-in the application
-  length_lt s_list
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_c.bstr_find_in_list0` and `rmpv_misc.bstr.bstr_find_in_list0`. Shape: bstr and list of C strings and scalar arguments, scalar result.
-Assumed, each a hypothesis `contract_..`:
-* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
-theorem bstr_find_in_list0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (list : Achates.Ptr) (s_list : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_list : Equiv.StrList m list s_list.val) (case_sensitive : Bool) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
-      (fun fuel => Misc.Misc.Bstr_c.bstr_find_in_list0 fuel str list case_sensitive) m
-      (rmpv_misc.bstr.bstr_find_in_list0 s_str s_list case_sensitive) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find_in_list0, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstrcasecmp0, Misc.Misc.Bstr_h.bstrcmp0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_find_in_list0, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.bstr.bstrcasecmp0, rmpv_misc.bstr.bstrcmp, rmpv_misc.bstr.bstrcmp0, rmpv_misc.clib.cstr, rmpv_misc.clib.cstr_at, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen, rmpv_misc.clib.tolower]
-
-/- First error of tier 2:
-Application type mismatch: The argument
-  s_list
-has type
-  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
-but is expected to have type
-  Aeneas.Std.Slice Aeneas.Std.U8
-in the application
-  length_lt s_list
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_c.bstr_in_list0` and `rmpv_misc.bstr.bstr_in_list0`. Shape: bstr and list of C strings arguments, scalar result.
-Assumed, each a hypothesis `contract_..`:
-* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
-theorem bstr_in_list0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (list : Achates.Ptr) (s_list : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_list : Equiv.StrList m list s_list.val) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
-      (fun fuel => Misc.Misc.Bstr_c.bstr_in_list0 fuel str list) m
-      (rmpv_misc.bstr.bstr_in_list0 s_str s_list) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find_in_list0, Misc.Misc.Bstr_c.bstr_in_list0, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstrcasecmp0, Misc.Misc.Bstr_h.bstrcmp0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_find_in_list0, rmpv_misc.bstr.bstr_in_list0, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.bstr.bstrcasecmp0, rmpv_misc.bstr.bstrcmp, rmpv_misc.bstr.bstrcmp0, rmpv_misc.clib.cstr, rmpv_misc.clib.cstr_at, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen, rmpv_misc.clib.tolower]
-
 /- First error of alloc:
 `simp` made no progress
 -/
@@ -176,14 +136,18 @@ theorem canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Stat
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Language_c.canonicalize, Misc.Misc.Language_c.lang_compare, Misc.Statics.g_Misc_Language_c_langmap, Misc.Sys.Stdlib_bsearch_h.bsearch, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower, rmpv_misc.language.canonicalize, rmpv_misc.language.lang_compare, rmpv_misc.language.tables.LANGMAP]
 
 /- First error of tier 2m:
-Application type mismatch: The argument
-  s_langs
-has type
-  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
-but is expected to have type
-  Aeneas.Std.Slice Aeneas.Std.U8
-in the application
-  length_lt s_langs
+tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  m : Achates.Mem
+  h_statics : StaticsReady Misc.Statics.init m
+  langs : Achates.Ptr
+  s_langs : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+  h_langs : StrList m langs ↑s_langs
+  s_lang : Aeneas.Std.Slice Aeneas.Std.U8
+  h_parents : ParentsIn m
+  inst✝¹ : Misc.Ext.strncasecmp
+  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp
+  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»
+  w✝² : ℕ
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Language_c.mp_match_lang` and `rmpv_misc.language.mp_match_lang`. Shape: C string and list of C strings arguments, scalar result.

@@ -24,7 +24,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 247424,
-        "seconds": 25.8,
+        "seconds": 21.0,
         "result": "proved"
       }
     ],
@@ -55,7 +55,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 535952,
-        "seconds": 36.8,
+        "seconds": 37.3,
         "result": "proved"
       }
     ],
@@ -83,7 +83,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 38018,
-        "seconds": 5.0,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -113,7 +113,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 74046,
-        "seconds": 7.0,
+        "seconds": 7.5,
         "result": "proved"
       }
     ],
@@ -141,8 +141,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 130859,
-        "seconds": 13.1,
+        "heartbeats": 130860,
+        "seconds": 11.4,
         "result": "proved"
       }
     ],
@@ -170,8 +170,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 131000,
-        "seconds": 12.9,
+        "heartbeats": 131001,
+        "seconds": 11.0,
         "result": "proved"
       }
     ],
@@ -201,8 +201,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 547944,
-        "seconds": 47.5,
+        "heartbeats": 547936,
+        "seconds": 41.2,
         "result": "proved"
       }
     ],
@@ -229,8 +229,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 358398,
-        "seconds": 27.9,
+        "heartbeats": 358385,
+        "seconds": 27.3,
         "result": "proved"
       }
     ],
@@ -257,8 +257,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 959252,
-        "seconds": 72.5,
+        "heartbeats": 959290,
+        "seconds": 70.8,
         "result": "proved"
       }
     ],
@@ -282,16 +282,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "tier 2's script does not apply: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  str : Achates.Agg\n  s_str s_sep : Aeneas.Std.Slice Aeneas.Std.U8\n  rest : Achates.Ptr\n  h_rest : BstrSlot m rest\n  h_rest_str : OtherView rest str\n  w✝³ : ℕ\n  w✝² : ℤ\n  w✝¹ : Aeneas.Std.Slice Aeneas.Std.U8\n  h_len✝² : rmpv_misc.clib.strlen_loop s_sep 0#usize = Aeneas.Std.Result.ok w✝¹.len\n  h_cut✝ :\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 183234,
-        "seconds": 12.1,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 965620,
+        "seconds": 72.8,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -328,8 +328,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1326368,
-        "seconds": 118.6,
+        "heartbeats": 1326361,
+        "seconds": 96.0,
         "result": "proved"
       }
     ],
@@ -356,8 +356,8 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316738,
-        "seconds": 30.0,
+        "heartbeats": 316737,
+        "seconds": 27.1,
         "result": "proved"
       }
     ],
@@ -378,19 +378,19 @@
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [
-      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took"
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "unsolved goals\ncase rest\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nh_str_sz : str.bytes.size = 16\nh_str_len : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nh_str_b : ℕ\nh_str_o : ℤ\nh_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_str_b h_str_o)\nh_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 707123,
-        "seconds": 56.3,
-        "result": "unsolved goals"
+        "heartbeats": 852378,
+        "seconds": 62.6,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -436,8 +436,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1616074,
-        "seconds": 115.0,
+        "heartbeats": 1616089,
+        "seconds": 112.4,
         "result": "proved"
       }
     ],
@@ -467,8 +467,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 724351,
-        "seconds": 84.5,
+        "heartbeats": 724352,
+        "seconds": 80.9,
         "result": "proved"
       }
     ],
@@ -499,8 +499,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 279641,
-        "seconds": 26.2,
+        "heartbeats": 279644,
+        "seconds": 24.0,
         "result": "proved"
       }
     ],
@@ -532,7 +532,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 169995,
-        "seconds": 14.9,
+        "seconds": 14.2,
         "result": "proved"
       }
     ],
@@ -597,7 +597,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 67889,
-        "seconds": 8.8,
+        "seconds": 9.0,
         "result": "proved"
       }
     ],
@@ -624,8 +624,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2122102,
-        "seconds": 135.0,
+        "heartbeats": 2122075,
+        "seconds": 136.5,
         "result": "proved"
       }
     ],
@@ -654,8 +654,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2178457,
-        "seconds": 137.7,
+        "heartbeats": 2178360,
+        "seconds": 141.4,
         "result": "proved"
       }
     ],
@@ -701,7 +701,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 12131,
-        "seconds": 3.2,
+        "seconds": 3.0,
         "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -737,7 +737,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 110261,
-        "seconds": 9.8,
+        "seconds": 9.6,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -796,8 +796,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1894225,
-        "seconds": 110.9,
+        "heartbeats": 1894224,
+        "seconds": 111.9,
         "result": "proved"
       }
     ],
@@ -842,11 +842,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 316,
-        "seconds": 2.3,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_xappend_vasprintf",
@@ -891,7 +891,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_case_startswith",
@@ -917,8 +917,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1179674,
-        "seconds": 89.7,
+        "heartbeats": 1179672,
+        "seconds": 77.1,
         "result": "proved"
       }
     ],
@@ -949,7 +949,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1087542,
-        "seconds": 75.2,
+        "seconds": 69.1,
         "result": "proved"
       }
     ],
@@ -975,7 +975,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38201,
-        "seconds": 5.6,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -1011,8 +1011,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 914549,
-        "seconds": 63.9,
+        "heartbeats": 914544,
+        "seconds": 66.4,
         "result": "proved"
       }
     ],
@@ -1037,19 +1037,19 @@
       "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "Application type mismatch: The argument\n  s_list\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_list\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 64,
-        "seconds": 2.6,
-        "result": "script step failed: Application type mismatch: The argument"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1393552,
+        "seconds": 87.3,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_in_list0",
@@ -1070,19 +1070,19 @@
       "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "Application type mismatch: The argument\n  s_list\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_list\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 62,
-        "seconds": 2.4,
-        "result": "script step failed: Application type mismatch: The argument"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1411480,
+        "seconds": 90.5,
+        "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr0",
@@ -1106,7 +1106,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 6471,
-        "seconds": 2.7,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -1133,8 +1133,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196701,
-        "seconds": 20.2,
+        "heartbeats": 196704,
+        "seconds": 18.0,
         "result": "proved"
       }
     ],
@@ -1165,7 +1165,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 52989,
-        "seconds": 7.4,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -1195,8 +1195,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82150,
-        "seconds": 9.4,
+        "heartbeats": 82151,
+        "seconds": 8.7,
         "result": "proved"
       }
     ],
@@ -1227,7 +1227,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 30546,
-        "seconds": 5.1,
+        "seconds": 4.7,
         "result": "proved"
       }
     ],
@@ -1257,8 +1257,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 565847,
-        "seconds": 37.0,
+        "heartbeats": 565848,
+        "seconds": 37.2,
         "result": "proved"
       }
     ],
@@ -1289,7 +1289,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 324095,
-        "seconds": 28.5,
+        "seconds": 25.5,
         "result": "proved"
       }
     ],
@@ -1322,7 +1322,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 6062,
-        "seconds": 2.8,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -1348,7 +1348,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 22497,
-        "seconds": 4.7,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
@@ -1374,7 +1374,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 54294,
-        "seconds": 7.4,
+        "seconds": 7.6,
         "result": "proved"
       }
     ],
@@ -1400,7 +1400,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17201,
-        "seconds": 4.2,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -1448,8 +1448,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 150113,
-        "seconds": 29.5,
+        "heartbeats": 150114,
+        "seconds": 28.4,
         "result": "proved"
       }
     ],
@@ -1479,8 +1479,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1384405,
-        "seconds": 121.4,
+        "heartbeats": 1384408,
+        "seconds": 128.0,
         "result": "proved"
       }
     ],
@@ -1510,8 +1510,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 375288,
-        "seconds": 45.6,
+        "heartbeats": 375289,
+        "seconds": 44.9,
         "result": "proved"
       }
     ],
@@ -1583,7 +1583,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 55263,
-        "seconds": 6.9,
+        "seconds": 6.5,
         "result": "proved"
       }
     ],
@@ -1611,7 +1611,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189116,
-        "seconds": 32.1,
+        "seconds": 29.9,
         "result": "proved"
       }
     ],
@@ -1639,7 +1639,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 62329,
-        "seconds": 9.2,
+        "seconds": 8.7,
         "result": "proved"
       }
     ],
@@ -1665,7 +1665,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 368,
-        "seconds": 2.2,
+        "seconds": 2.3,
         "result": "proved"
       }
     ],
@@ -1719,7 +1719,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 130886,
-        "seconds": 13.2,
+        "seconds": 10.9,
         "result": "proved"
       }
     ],
@@ -1770,8 +1770,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 354111,
-        "seconds": 29.3,
+        "heartbeats": 354112,
+        "seconds": 30.0,
         "result": "proved"
       }
     ],
@@ -2299,7 +2299,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 15932,
-        "seconds": 3.6,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
@@ -2326,8 +2326,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 178271,
-        "seconds": 15.0,
+        "heartbeats": 178270,
+        "seconds": 14.3,
         "result": "proved"
       }
     ],
@@ -2355,7 +2355,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 178271,
-        "seconds": 14.8,
+        "seconds": 14.0,
         "result": "proved"
       }
     ],
@@ -2482,11 +2482,11 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 1549178,
-        "seconds": 73.9,
+        "seconds": 74.4,
         "result": "script step failed: `simp` made no progress"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "add_indent",
@@ -2517,7 +2517,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2215345,
-        "seconds": 160.6,
+        "seconds": 174.2,
         "result": "proved"
       }
     ],
@@ -2627,7 +2627,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38195,
-        "seconds": 7.4,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -2653,7 +2653,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 28069,
-        "seconds": 5.4,
+        "seconds": 5.3,
         "result": "proved"
       }
     ],
@@ -2679,7 +2679,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17365,
-        "seconds": 4.0,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -2705,7 +2705,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16907,
-        "seconds": 4.1,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -2756,7 +2756,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 76899,
-        "seconds": 6.5,
+        "seconds": 6.7,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2789,14 +2789,14 @@
     ],
     "proved": null,
     "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "Application type mismatch: The argument\n  s_langs\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_langs\n",
+    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  langs : Achates.Ptr\n  s_langs : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\n  h_langs : StrList m langs ↑s_langs\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  h_parents : ParentsIn m\n  inst✝¹ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»\n  w✝² : ℕ\n",
     "tries": [
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 101,
-        "seconds": 2.4,
-        "result": "script step failed: Application type mismatch: The argument"
+        "heartbeats": 214216,
+        "seconds": 18.0,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
     "cached": true
@@ -2859,8 +2859,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1683035,
-        "seconds": 117.2,
+        "heartbeats": 1683092,
+        "seconds": 106.2,
         "result": "proved"
       }
     ],
@@ -3079,8 +3079,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1189359,
-        "seconds": 86.3,
+        "heartbeats": 1189357,
+        "seconds": 73.9,
         "result": "proved"
       }
     ],
@@ -3110,8 +3110,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1182428,
-        "seconds": 89.9,
+        "heartbeats": 1182426,
+        "seconds": 73.9,
         "result": "proved"
       }
     ],
@@ -3142,7 +3142,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63048,
-        "seconds": 8.2,
+        "seconds": 7.7,
         "result": "proved"
       }
     ],
@@ -3172,7 +3172,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 61676,
-        "seconds": 8.7,
+        "seconds": 7.6,
         "result": "proved"
       }
     ],
@@ -3202,8 +3202,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154733,
-        "seconds": 75.6,
+        "heartbeats": 1154731,
+        "seconds": 72.5,
         "result": "proved"
       }
     ],
@@ -3233,8 +3233,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854183,
-        "seconds": 64.2,
+        "heartbeats": 854182,
+        "seconds": 56.3,
         "result": "proved"
       }
     ],
@@ -3268,7 +3268,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14567,
-        "seconds": 3.6,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
@@ -3297,8 +3297,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 494553,
-        "seconds": 43.6,
+        "heartbeats": 494550,
+        "seconds": 38.6,
         "result": "proved"
       }
     ],
@@ -3327,8 +3327,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 686031,
-        "seconds": 56.6,
+        "heartbeats": 686030,
+        "seconds": 50.2,
         "result": "proved"
       }
     ],
@@ -3359,8 +3359,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 738341,
-        "seconds": 59.9,
+        "heartbeats": 738335,
+        "seconds": 59.8,
         "result": "script step failed: The main goal is"
       }
     ],
@@ -3388,8 +3388,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 96783,
-        "seconds": 20.1,
+        "heartbeats": 96784,
+        "seconds": 20.3,
         "result": "proved"
       }
     ],
@@ -3422,8 +3422,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1417752,
-        "seconds": 114.9,
+        "heartbeats": 1417774,
+        "seconds": 126.3,
         "result": "proved"
       }
     ],
@@ -3454,8 +3454,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1521339,
-        "seconds": 149.2,
+        "heartbeats": 1521333,
+        "seconds": 139.1,
         "result": "proved"
       }
     ],
@@ -3486,8 +3486,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1183552,
-        "seconds": 126.6,
+        "heartbeats": 1183565,
+        "seconds": 105.3,
         "result": "proved"
       }
     ],
@@ -3516,7 +3516,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 86108,
-        "seconds": 18.6,
+        "seconds": 18.5,
         "result": "proved"
       }
     ],
@@ -3631,7 +3631,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 26153,
-        "seconds": 4.9,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -3661,7 +3661,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 35547,
-        "seconds": 4.7,
+        "seconds": 4.4,
         "result": "proved"
       }
     ],
@@ -3691,8 +3691,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1832099,
-        "seconds": 162.8,
+        "heartbeats": 1832041,
+        "seconds": 178.5,
         "result": "proved"
       }
     ],
@@ -3725,8 +3725,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4014678,
-        "seconds": 335.1,
+        "heartbeats": 4014747,
+        "seconds": 315.3,
         "result": "proved"
       }
     ],
@@ -3761,7 +3761,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 17041,
-        "seconds": 3.7,
+        "seconds": 3.5,
         "result": "unsolved goals"
       }
     ],
@@ -3791,8 +3791,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 564975,
-        "seconds": 43.5,
+        "heartbeats": 564997,
+        "seconds": 43.1,
         "result": "proved"
       }
     ],
@@ -3818,7 +3818,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 40127,
-        "seconds": 5.5,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -3846,7 +3846,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 10279,
-        "seconds": 2.9,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
@@ -4430,8 +4430,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2011364,
-        "seconds": 113.7,
+        "heartbeats": 2011365,
+        "seconds": 122.0,
         "result": "proved"
       }
     ],
@@ -4461,19 +4461,19 @@
     "rust_axioms": [],
     "contracts": [
       "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
-      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took"
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing"
     ],
     "linked": [],
     "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "unsolved goals\ncase rest\nm : Achates.Mem\nstr : Achates.Agg\ns_str : Aeneas.Std.Slice Aeneas.Std.U8\nh_str_sz : str.bytes.size = 16\nh_str_len : Achates.Agg.get Achates.U64 str 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_str).length)\nh_str_b : ℕ\nh_str_o : ℤ\nh_str_start : Achates.Agg.get Achates.Ptr str 0 = Except.ok (Achates.Ptr.obj h_str_b h_str_o)\nh_str_reg : Region m (Achates.Ptr.obj h_str_b h_str_o) ↑s_str\nh_len : (↑s_str).length < 18446744073709551616\n",
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 5068391,
-        "seconds": 275.6,
-        "result": "unsolved goals"
+        "heartbeats": 6004916,
+        "seconds": 344.9,
+        "result": "out of heartbeats at `whnf`"
       }
     ],
     "cached": true
@@ -4524,7 +4524,7 @@
     "rust_axioms": [],
     "contracts": [
       "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing",
-      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, and for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took"
+      "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing"
     ],
     "linked": [],
     "proved": null,
@@ -4534,8 +4534,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 3971796,
-        "seconds": 135.6,
+        "heartbeats": 3971822,
+        "seconds": 135.8,
         "result": "script step failed: `simp` made no progress"
       }
     ],
@@ -4561,7 +4561,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 19424,
-        "seconds": 4.3,
+        "seconds": 3.8,
         "result": "proved"
       }
     ],
@@ -4587,7 +4587,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 615631,
-        "seconds": 43.0,
+        "seconds": 37.9,
         "result": "proved"
       }
     ],
