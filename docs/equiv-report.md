@@ -17,12 +17,267 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/` | The bridge Lake project (`equiv/README.md`): both sides, the correspondence library, the tier scripts and lemmas |
 | `equiv/Equiv/Proved/`, `equiv/Equiv/Proved.lean` | Generated: one module for each theorem some tier proved, with that tier's script and budget, then a check of the proof's axioms; `Proved.lean` imports them all. Built by `make equiv-build`. |
 | `equiv/Equiv/Trees.lean` | Generated: the relations of tagged trees (`struct mpv_node` against `MpvNode`) that the comparisons' theorems take |
-| `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/` and its struct relations in `StreamEquiv/Structs.lean` |
+| `equiv/Equiv/Strings.lean`, `equiv/Equiv/Strings/` | Generated: one `StaticStr` theorem for each string literal a call of `__assert_fail` passes, in parts of at most 8 (`Part<k>.lean`) that `Strings.lean` imports |
+| `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/`, its struct relations in `StreamEquiv/Structs.lean` and its strings in `StreamEquiv/Strings.lean` |
 | `equiv/open/Open.lean` | Generated, not built: every open theorem, stated, with the script of its last try and that try's first error |
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
 ## Status now: 73 of 87 proved
+
+This round, the third ring round (`equiv-ring3`, from 38c595a), went on
+with `stream/`'s ring and the read and seek family. It made the step for
+`__assert_fail`, and a theorem now imports the module of a callee that
+the last search proved, where it proved the theorem as the caller states
+it, in place of proving it again. It merged the indirect round (585222a)
+early. `misc/` is at 73 of 87, as at 38c595a. `stream/` is at 66 of 103.
+It was at 63 of 102 at 38c595a. The indirect round adds `stream_cb.c`'s
+`seek`, `get_size` and `s_close` (one of them a new theorem). This
+round closes none of its target theorems. Its search proves
+`stream_drop_buffers` and `stream_rebase_position` again (below). The
+port is unchanged. There is no new hypothesis, contract or checker.
+
+| Selection | Integ round (38c595a) | Indirect round (merged) | Now |
+| --- | ---: | ---: | ---: |
+| `misc/` | 73 of 87 | 71 of 87 | 73 of 87 |
+| `stream/` | 63 of 102 | 64 of 103 | 66 of 103 |
+
+The indirect round started before the integ round, so its search had
+neither the second ring round's steps nor the locals round's library.
+There `stream_drop_buffers` and `stream_rebase_position` ran out of
+heartbeats (4,013,955 and 4,011,889), and its `tiers.json` records
+them so. This round's search tried both again, with both rounds' steps,
+and proved both. No theorem proved at 38c595a or at 585222a is lost.
+No proof depends on an axiom other than `propext`, `Classical.choice`
+and `Quot.sound`.
+
+| Proved again | Tier | Heartbeats | Seconds | Its module's build |
+| --- | --- | ---: | ---: | --- |
+| `stream_drop_buffers` | struct | 2,607,149 | 203.5 | 206 s, 2.81 GB |
+| `stream_rebase_position` | struct | 2,672,012 | 211.0 | 206 s, 2.89 GB |
+
+Both modules build close to the watchdog's 3 GB. A change that makes
+either proof heavier will stop its build.
+
+The search ran twice. A callee the search proves is a step of its
+callers only in the next search, which reads it from the cache. So the
+second search took `stream_drop_buffers` as a step of
+`stream_seek_unbuffered` and `stream_read_partial`, and tried those two
+again, and `ring_copy`, whose try the watchdog had stopped. It took the
+other 100 theorems from the cache.
+
+**What changed.**
+
+* **The step for `__assert_fail`** (`equiv/Equiv/Assert.lean`). The C
+  model's `__assert_fail` reads its three strings (the condition, the
+  file and the function) with `cstr` before it throws `assertFail`, and
+  `cstr` is `unsupported` on a byte that is no defined byte. So the step
+  needs the three strings at the call. `StaticAt m b` says that block
+  `b` of `m` is live and read-only and holds a C string from its start.
+  It holds in the memory `Statics.init` leaves (`StaticStr.at`), and the
+  struct tier's C side keeps it: a defined write reaches no read-only
+  block (`StaticAt.ne_of_access`), and a block pushed, a block ended
+  that is not `b`, and a call of the world (`Unchanged`) leave it. With
+  the three strings' `StaticAt`, the C side's `__assert_fail` stops with
+  `assertFail` (`run_assert_fail`). `assert_step`, a case of
+  `struct_case`, takes that stop at a call of `__assert_fail` on the C
+  side, and it agrees with exactly the port's failures
+  (`agree_assert_fail`, `agree_assert_ok`).
+* **The selection's strings module** (`src/equiv/asserts.rs`,
+  `equiv/stream/StreamEquiv/Strings.lean`). Following `Statics.init` to
+  one block (`eff_run`) costs about 600,000 heartbeats and 1.1 GB, so a
+  theorem cannot pay it for each string it needs. The generator writes
+  one module for a selection, with one theorem for each string literal
+  that a call of `__assert_fail` passes: `cstr_<b> : Equiv.StaticStr
+  <Statics>.init <b>`, proved once, when the module is built. `stream/`
+  has 34 such strings and `misc/` 79. Each proof keeps its run of `init`
+  in memory until its module is written: `misc/`'s 79 in one module
+  passed the watchdog's 3 GB after 46 s, and `stream/`'s 34 took 1.85 GB.
+  So the generator writes the theorems in parts of at most 8
+  (`Strings/Part<k>.lean`), each built on its own: `misc/`'s 10 parts in
+  19 to 27 s at 0.9 to 2.3 GB, `stream/`'s 5 in 6 to 12 s at 0.3 to 0.6
+  GB. `Strings.lean` imports the parts. A theorem whose unfolded C
+  definitions call `__assert_fail` imports `Equiv.Assert` and the
+  strings module, and their text enters its key. The parser gives a
+  definition written on one line no body, and the generator first read
+  a string's block from the body, so it found no string. It reads the
+  block from the definition's line now (`block_of`), and its test builds
+  the definitions with the parser from the emitter's text.
+* **A callee proved as stated is imported**
+  (`src/equiv/sides/pointers.rs`). A theorem whose C side calls through
+  a member of a struct of function pointers (a dispatch) took the
+  theorems of the member's backends as steps, and its file stated and
+  proved each of them again (`<theorem>.callee_<backend>`). In
+  `stream/`'s open file there were 189 of them, 9 for each of
+  `stream_read_unbuffered` and `stream_seek_unbuffered`. Now, where the
+  last search proved the callee's theorem and its module in `Proved/`
+  states the theorem exactly as the caller's goal states it now
+  (`stated_alike`), the file imports that module and takes the theorem
+  as a step (`have h_<callee> := @<namespace>.<callee>`). The module's
+  text enters the caller's key. The open file now states no callee
+  theorem again. A theorem the chain tier proved is not imported: its
+  module states the chain's goal (`stream_get_size`), not the plain goal
+  a caller takes, so its caller still unfolds it.
+* **A function called by name is a step too.** A theorem with a
+  dispatch also takes as a step each function it calls by name whose
+  module states its theorem as now. `stream_tell` is now a step of
+  `stream_seek`, `stream_seek_skip`, `stream_concat_seek`,
+  `stream_read_complete` and `stream_skip_bom`, and `bstr_startswith0`
+  of `stream_skip_bom`. None of these five callers was proved before,
+  and none is proved now. `stream_drop_buffers` becomes a step of
+  `stream_seek_unbuffered` and `stream_read_partial` only once the cache
+  records it as proved, so only in the search after the one that proves
+  it (the second search, above).
+
+**Open, and why.**
+
+| Target | This round's try | Where it stops, and what blocks it |
+| --- | --- | --- |
+| The step for `__assert_fail` | Made | Done |
+| `stream_resize_buffer` | The search's try. Out of heartbeats at `whnf` (4,006,482 of 4M, 297 s) | `ring_copy`'s body, which it runs inline with any keep (next row). A scratch run with the step for `__assert_fail` was stopped by the watchdog at 3 GB after 705 s |
+| `ring_copy` | Scratch runs, and the search's try. The search's try passes 3 GB (after 201 s, and after 208 s in the second search) | The library's struct tier passes 3 GB. With another split policy (below), memory stays under 1.9 GB and heartbeats stop it. The loop ends at about 3.16M of its 4M, and the 21 false goals left need at least 0.76M more |
+| `stream_seek_unbuffered` | Its callees' theorems imported. First search, out of heartbeats at `whnf` (4,006,274 of 4M, 204 s). Second search, with `stream_drop_buffers` as a step, stopped by the watchdog at 3 GB after 162 s | Heartbeats in the struct tier's loop with `stream_drop_buffers` unfolded, and memory with it as a step (below) |
+| `stream_read_unbuffered` | Its callees' theorems imported. Out of heartbeats at `whnf` (4,016,643 of 4M, 252 s) | Heartbeats in the struct tier's loop. Memory no longer stops it (below) |
+| `stream_concat.c`'s `fill_buffer` | The search's try only | As in "Status after the second ring round", false as stated, since its sub-streams have no relation. Its try no longer passes 3 GB. A `simp` passes its step limit after 257,174 heartbeats (30 s) |
+| `stream_lavf.c`'s `fill_buffer` | Not tried | As before: the statement gives the buffer as a `Region`, and the `avio_read_partial` contract takes its bytes writable. A `Writable` hypothesis in words, with a checker, is not made |
+| `stream_cb.c`'s `fill_buffer` | Not tried | As in "Status after the indirect round": the stream's facts across the client's `read_fn`, which writes the buffer |
+| The read and seek family (10) | The search's tries only | False as stated (reason 8 below). A change to the port alone does not make the statements true |
+
+**`ring_copy`, where it stops.** The search's try passes 3 GB in one
+`bv_close`, on a branch where the port's second `copy_from_slice` fails
+because the lengths of its two slices differ. In this round's scratch
+runs (`Open.lean`'s statement, with the struct tier's script and a
+different `split_refute`), that branch is cheap to refute at the level
+of numbers: `simp` turns the slice lengths and the port's `usize`
+arithmetic into `Nat`, and `omega` closes it, about 20,000 heartbeats
+for each. The policy that does it: a branch where the port does not
+fail is refuted only by a cheap `simp` (at most 20,000 heartbeats), else
+kept for the end. On a branch where the port fails and the C side does
+not, a split on a slice's length is refuted in numbers, and any other
+split by `simp`, `simp_all`, then `bv_close` with at most 150,000
+heartbeats, else kept. Then the loop ends at about 3.16M heartbeats, at
+1.4 to 1.9 GB, with 31 goals. After the frames, 29 are left: 21 `False` goals,
+6 `Region` goals and 2 `UnchangedIn` goals with two writes. The 21 are
+the port's index and slice checks on paths where C's `memcpy` was
+defined. A new step gives the ring's numbers from each defined access
+to it (`RingAt.access_facts`: the offset and the end of the access are
+within the ring, whose length is `mask + 1` and at most 2^29). With
+those facts `bv_close`, at most 300,000 heartbeats each, refutes 13 of
+the 21, for about 0.76M heartbeats in all (9,000 to 176,000 each). The
+other 8, the checks of the second copy, stop at 47,000 to 125,000
+heartbeats each. So the tier's loop and the 13 alone take about 3.9M of
+the struct tier's 4M, before the 8, the `Region` goals and the
+`UnchangedIn` goals. The policy is not in the library: it changes every
+struct theorem's splits, and it does not close `ring_copy`. What would:
+a step that copies a slice within a ring at the port's level, as one
+`memcpy` against one `copy_from_slice`, so that the loop does not split
+on each check of each copy.
+
+**`stream_seek_unbuffered` and `stream_read_unbuffered`.** Until this
+round each file proved the theorems of its 9 callees again before its
+own. At 38c595a the watchdog stopped both tries at 3 GB (after 454 s and
+434 s). Now each file imports the 9 modules. The search counts a try's
+heartbeats over all the theorems of its file (`equiv_budget` logs each
+one's), so the indirect round's counts (7.56M of a 4M budget) held the
+callees' proofs too. In this round's first search both tries run out of
+the struct tier's 4M heartbeats at `whnf`, and the watchdog stops
+neither. `stream_read_unbuffered` takes 252 s, not 478 s.
+`stream_seek_unbuffered` takes 204 s, with `stream_drop_buffers`
+unfolded. That search proved `stream_drop_buffers`, so in the second
+search `stream_seek_unbuffered` took it as a step. That try passed 3 GB
+after 162 s. So the step makes the try heavier, not lighter. Why is not
+measured. `stream_drop_buffers` calls `stream_resize_buffer(s, 0, 0)`,
+so with it unfolded the try also runs that body with no keep. Where the
+loop's heartbeats go in either theorem is not measured either. A
+profile of one try is the next step, before another step for them.
+
+The same imports make every try with a dispatch cheaper. The table
+gives the last try of each such open theorem. The indirect round's
+counts hold the callees' proofs, and this round's do not.
+
+| Theorem | Indirect round's search | This round's first search | Second search |
+| --- | --- | --- | --- |
+| `stream_read_unbuffered` | out of heartbeats, 7,562,011 heartbeats, 478 s | out of heartbeats, 4,016,643 heartbeats, 252 s | from the cache |
+| `stream_seek_unbuffered` | out of heartbeats, 7,561,589 heartbeats, 451 s | out of heartbeats, 4,006,274 heartbeats, 204 s | stopped at 3 GB, 162 s |
+| `stream_seek` | out of heartbeats, 7,862,263 heartbeats, 328 s | out of heartbeats, 4,307,401 heartbeats, 109 s | from the cache |
+| `stream_skip_read` | out of heartbeats, 7,559,614 heartbeats, 468 s | out of heartbeats, 4,004,461 heartbeats, 182 s | from the cache |
+| `stream_read_char_fallback` | unsolved goals, 6,778,830 heartbeats, 474 s | unsolved goals, 3,283,977 heartbeats, 220 s | from the cache |
+| `stream_read_more` | unsolved goals, 6,420,226 heartbeats, 403 s | unsolved goals, 2,852,505 heartbeats, 145 s | from the cache |
+| `stream_peek` | unsolved goals, 5,131,380 heartbeats, 370 s | unsolved goals, 1,584,771 heartbeats, 137 s | from the cache |
+| `stream_read` | unsolved goals, 4,913,075 heartbeats, 374 s | unsolved goals, 1,338,953 heartbeats, 117 s | from the cache |
+| `stream_read_peek` | unsolved goals, 4,697,637 heartbeats, 333 s | unsolved goals, 1,138,870 heartbeats, 99 s | from the cache |
+| `stream_write_buffer` | unsolved goals, 4,693,209 heartbeats, 350 s | unsolved goals, 1,148,512 heartbeats, 87 s | from the cache |
+| `stream_read_partial` | out of heartbeats, 7,560,627 heartbeats, 468 s | `simp` step limit, 1,675,801 heartbeats, 53 s | out of heartbeats, 4,005,941 heartbeats, 194 s |
+| `stream_aes_ctr_seek` | `simp` step limit, 3,745,522 heartbeats, 319 s | `simp` step limit, 194,366 heartbeats, 25 s | from the cache |
+| `stream_slice_seek` | `simp` step limit, 3,730,467 heartbeats, 278 s | `simp` step limit, 178,933 heartbeats, 28 s | from the cache |
+| `stream_concat_seek` | `simp` step limit, 3,736,529 heartbeats, 269 s | `simp` step limit, 186,063 heartbeats, 29 s | from the cache |
+| `stream_skip_bom` | `simp` step limit, 3,704,662 heartbeats, 268 s | `simp` step limit, 153,445 heartbeats, 20 s | from the cache |
+| `stream_seek_skip` | `simp` step limit, 3,708,384 heartbeats, 243 s | `simp` step limit, 156,213 heartbeats, 16 s | from the cache |
+| `stream_read_complete` | `simp` step limit, 3,615,052 heartbeats, 234 s | `simp` step limit, 59,423 heartbeats, 9 s | from the cache |
+| `stream_slice_fill_buffer` | `simp` step limit, 3,621,903 heartbeats, 224 s | `simp` step limit, 66,415 heartbeats, 8 s | from the cache |
+| `stream_concat_fill_buffer` | stopped at 3 GB, 1,880,739 heartbeats, 262 s | `simp` step limit, 257,174 heartbeats, 30 s | from the cache |
+
+"`simp` step limit" is the error ``simp` failed: maximum number of steps
+exceeded`` from a step of the script that is not under `try`. The 7
+that stopped so before stop so again, now within 30 s. Which `simp` of
+the struct tier it is was not measured. The two `simp only` steps
+before its loop are the ones not under `try`. With `stream_drop_buffers`
+as a step, `stream_read_partial` gets past it and runs out of heartbeats.
+
+**The read and seek family, reason 8.** `stream_read_more` reads into
+the stream's own ring: `stream_read_unbuffered(s, &s->buffer[pos],
+read)` (`stream.c` line 584), which calls `s->fill_buffer(s, buf, len)`
+with that pointer. The port cannot lend the stream and a slice of its
+ring at once, so it takes the ring out of the stream
+(`core::mem::replace`), fills a slice of it, and puts it back. The
+statements of `stream_read_unbuffered` and of each backend's
+`fill_buffer` take the stream's relation `Rel_stream m s v_s`, whose
+`RingField` relates the C ring to the port's `buffer`, and
+`Apart_stream m s v_s buf len`, whose `FieldApart` at offset 216 says
+that the buffer `buf` shares no byte with the port's `buffer.len()`
+bytes of the ring. With the port as it is, `Rel_stream` is false at the
+call: the port's stream holds an empty `buffer` there, and `RingAt`
+takes a ring of `mask + 1` bytes. A port that kept the ring in the
+stream (a split borrow of the ring and the stream's other members)
+would make `Rel_stream` hold at the call, but then `Apart_stream` is
+false, since C's `buf` is in the ring. So the change is to the
+statements, not to the port: a relation of a stream without its ring
+(`Rel_stream` without `RingField`, and `Own_stream` and `Apart_stream`
+without the ring's facts), which the callees that do not touch the ring
+take. `stream_read_more` then gives the ring's bytes around the call:
+those outside the buffer are unchanged, by the callee's `UnchangedIn`.
+Each backend's `fill_buffer` reads its own state, not the ring, and its
+frame already names only the stream's struct and the buffer. This is not
+made.
+
+**Checks.** The final `lake build` of the library passes (4227 jobs),
+with both selections' `Proved/` modules and the strings modules and
+their parts. Each `Proved/` module checks its proof's axioms with
+`#guard_msgs`, and `tiers.json` records no axiom for any proof but
+`propext`, `Classical.choice` and `Quot.sound`. No module of the library
+or of the outputs uses `sorry`, `native_decide`, `bv_decide` or `axiom`
+outside a comment. `./gates code` passes (format, lint, doc, tests,
+coverage, cognitive, file-length). `./gates hygiene` passes but for the
+link check, whose only errors are 8 links to github.com that answer 403
+from this machine.
+
+The stream pilot test failed in this round's first run of the gates.
+It wrote the outputs without the selection's own proofs, so its
+`stream_aes_ctr_get_size` stated its callees' theorems again. The pilot
+tests now copy those proofs into their bridge first, as the search reads
+them, and they compare the strings modules and parts too. A line
+planted in a strings part makes the `misc/` test fail. The new unit
+tests are `the_literals_an_assert_passes_by_block` (it fails with the
+old reading of a block from a definition's body),
+`the_module_proves_each_block_once`,
+`a_part_proves_at_most_eight_literals`,
+`a_proof_of_the_same_statement_is_alike` and
+`a_changed_hypothesis_or_another_theorem_is_not`. The move of the
+strings module's methods to `sides/modules.rs` changes no output. The
+binaries before and after it write the same bytes for `stream/` without
+`--prove`.
+
+## Status after the integ round: 73 of 87 proved
 
 This round, integ, merges three rounds that ran side by side and
 searches both selections once with all their changes: the locals round

@@ -37,7 +37,7 @@ back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 four are open ("Status after the outputs round"), as is `stream/`'s copy
 of `bstr_decode_hex`, which the template states too ("Status after the
 statics round"). Each open one has its blocker in the report: in the
-tables "Open, and why" of "Status after the indirect round", "Status
+tables "Open, and why" of "Status now", "Status after the indirect round", "Status
 after the second ring round", "Status after the open2 round", "Status
 after the locals round", "Status after the opens round", "Status after
 the statics round", "Status after the reads round", "Status after the
@@ -54,11 +54,12 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 63 of 102 (report, "Status now", the one search after
-the merge of the locals, open2 and second ring rounds; the indirect
-round, merged since, adds `stream_cb.c`'s `seek`, `get_size` and
-`s_close`, which call a libmpv client's callbacks through pointers the
-client set, report "Status after the indirect round"), among them
+`equiv/stream/`) 66 of 103 (report, "Status now", the third ring
+round's search, after the merges of the locals, open2, second ring and
+indirect rounds; the indirect round added `stream_cb.c`'s `seek`,
+`get_size` and `s_close`, which call a libmpv client's callbacks
+through pointers the client set, report "Status after the indirect
+round"), among them
 `stream_bstr_open2`, which opens a stream on a `bstr`: its frame
 `Opened` keeps the `priv` it allocates under the stream and the data's
 allocation it moves under `priv`, and its claim says the stream then
@@ -652,7 +653,29 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   change of the generator, before a search.
 - A heartbeat counts allocations, not memory: `ring_copy` passes 3 GB
   inside one `bv_close` that `hb_guard` gives 150,000 heartbeats. Only
-  the watchdog bounds the memory.
+  the watchdog bounds the memory. That branch, where the port's
+  `copy_from_slice` finds two slice lengths that differ, costs about
+  20,000 heartbeats at the level of numbers: `simp` with the `Slice`
+  and `usize` lemmas, then `omega` (report, "Status now").
+- A callee the search proves is a step of its callers only in the next
+  search: the statements are written from the cache before the search
+  runs. `stream_drop_buffers` under `stream_seek_unbuffered` needs a
+  second search after the one that proves it.
+- A step can make a try heavier. With `stream_drop_buffers` unfolded,
+  `stream_seek_unbuffered` ran out of heartbeats. With it as a step,
+  the try passed 3 GB. Measure a try with a new step before you count
+  on it.
+- The heartbeats the search records for a try are the sum over the
+  theorems of its file (`equiv_budget` logs each). A file that proves
+  its callees again shows more than its budget (7.56M of 4M). Compare
+  counts only between files with the same callee theorems.
+- `stream_drop_buffers` and `stream_rebase_position` build at 2.81 and
+  2.89 GB, close to the watchdog's 3 GB. Build their modules alone.
+- The statements depend on the `Proved/` modules on disk: a caller
+  imports a callee's module where it states the callee alike. A run
+  that writes the outputs without the selection's proofs states the
+  callee theorems again, and its files differ. The pilot tests copy the
+  committed proofs into their bridge first.
 - A split's refutation pays its budget on each branch that can hold,
   where nothing refutes it: 46 of the 58 tries in a scratch run of
   `ring_copy`. Count the branches that can hold before raising a
@@ -670,11 +693,15 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   as a Lean structure: `isStructure` is false of it, and `v_s.pos` is
   `Stream.pos v_s`, an application. `recordFields?`
   (`Equiv/RingSteps.lean`) reads such a type's fields.
-- The file of a `stream/` try whose callees reach the backends proves
+- The file of a `stream/` try whose callees reach the backends proved
   the theorems of 9 backend functions again, as steps, before its own
   (`stream_read_unbuffered`, `stream_seek_unbuffered`,
-  `stream_skip_read`). They take 3.78M heartbeats and leave 1.6 GB in
-  use, so the theorem's own proof starts there. A probe of such a
+  `stream_skip_read`). They took 3.78M heartbeats and left 1.6 GB in
+  use, so the theorem's own proof started there. Now the file imports
+  each callee's module where the last search proved its theorem as the
+  caller states it (report, "Status now"); a callee the chain tier
+  proved (`stream_get_size`) is still unfolded, since its module states
+  the chain's goal. A probe of such a
   theorem logs a line before each declaration (`#eval` of an `IO`
   action), to tell their cost from its own.
 
@@ -924,6 +951,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   differ. A heartbeat counts allocations, so `hb_guard`'s budget does
   not bound the memory. Next: try only a branch where a side fails,
   and refute the lengths of a `List.slice` in `Nat` before `bv_close`.
+  The third ring round did that in scratch runs: the memory stays under
+  1.9 GB, but the heartbeats pass the tier's 4M (report, "Status now",
+  and the ring list in "Open" below).
   The read and seek round
   measured the rest of this item. With `simp`'s cache kept, its try
   passed 3 GB after 143 s and the watchdog stopped it ("Traps met");
@@ -981,28 +1011,35 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `stream_drop_buffers` and `stream_rebase_position` are proved with
   them, at 2.54M and 2.61M heartbeats; scratch runs of each reach 2.8 to
   2.9 GB, close to the watchdog's 3 GB (report, "Status after the second ring round"). Next, in the order it pays:
-  - The step for `__assert_fail` (report, "Status after the second ring round"). Its model
-    reads three static C strings (`showCStr`), and a byte that is not a
-    byte is `unsupported`, so the step needs their bytes at the call.
-    `static_region` proves one string's bytes at about 600,000
-    heartbeats and 1.1 GB, too much for the 7 strings of
-    `stream_resize_buffer`'s six asserts in one theorem. Prove them once,
-    in a module the generator writes for the selection's static strings
-    (one `IsCStr` theorem from `StaticsReady` for each), and import it
-    where the C side calls `__assert_fail`. Then a lemma like
-    `run_strlen` (`Equiv/CStr.lean`) gives the C side's
-    `.error (.assertFail ..)`, which agrees with the port's `fail`
-    (`Stop`).
-  - `stream_resize_buffer`: the asserts, then `ring_copy`'s body inline
-    with any keep, whose splits pass 3 GB in `ring_copy`'s own theorem
-    (above). On `stream_drop_buffers`, with a keep of 0, they cost
-    little.
+  - The step for `__assert_fail` is made (report, "Status now"):
+    `Equiv/Assert.lean` (`StaticAt`, `run_assert_fail`, `assert_step`
+    as a case of `struct_case`) and the selection's strings module, one
+    `StaticStr` theorem for each literal an `assert` passes, proved once
+    by `eff_run` (`src/equiv/asserts.rs`, `StreamEquiv/Strings.lean`), in
+    parts of at most 8 (`Strings/Part<k>.lean`): each proof keeps its run
+    of `init` in memory until its module is written, and one module of
+    `misc/`'s 79 passes 3 GB.
+  - `ring_copy`: the branch that passes 3 GB is cheap at the level of
+    numbers, and with a `split_refute` that keeps `bv_close` out of the
+    loop the loop ends at about 3.16M heartbeats and 1.9 GB at most. The
+    21 `False` goals it leaves need `RingAt.access_facts` (the ring's
+    numbers from each defined access to it) and then `bv_close`: 13 of
+    them cost about 0.76M, and the 8 checks of the second copy are not
+    refuted. That is over the struct tier's 4M before the `Region`
+    goals (report, "Status now"). Next: a step that takes one copy
+    within a ring as one `memcpy` against one `copy_from_slice`, so that
+    the loop does not split on each of the port's checks. The split
+    policy is not in the library, so the search's try still passes 3 GB.
+  - `stream_resize_buffer`: the asserts have their step; `ring_copy`'s
+    body inline with any keep is left. The search's try runs out of
+    heartbeats at `whnf` (297 s). A scratch run passed 3 GB after 705 s.
   - `stream_seek_unbuffered` and `stream_read_unbuffered`: their files
-    prove 9 callee theorems again (1.6 GB before their own), and
-    `stream_seek_unbuffered` runs `stream_drop_buffers` inline (2.7M
-    heartbeats, 2.8 GB alone). Import a callee's proved module from the
-    same selection in place of proving it again, as `stream/` imports
-    `misc/`'s (`first_proofs`, `src/equiv/project.rs`).
+    import the 9 backends' modules now, and neither try passes 3 GB.
+    Both run out of the struct tier's 4M heartbeats at `whnf` (204 s and
+    252 s). With `stream_drop_buffers` as a step (the second search),
+    `stream_seek_unbuffered`'s try passes 3 GB after 162 s. Next: a
+    profile of one try, to see where the loop's heartbeats go, before
+    another step.
   - The read family (`stream_read_more` and the 9 that reach it) is
     false for reasons 3 and 8 of the read and seek round. Reason 3: the
     world's `read` and `avio_read_partial` now take writable bytes and
@@ -1011,8 +1048,16 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `host_call` has no premise for `Writable` (`premiseAt?` proves only
     a literal's bytes and the variadic arguments), and each backend's
     `fill_buffer` statement still takes `Region m buf s`. Reason 8:
-    each backend's `fill_buffer` needs a form for a stream whose ring
-    the port has taken out (`core::mem::replace`).
+    `stream_read_more` hands `stream_read_unbuffered` a pointer into the
+    stream's own ring, and the port takes the ring out of the stream
+    (`core::mem::replace`) to lend a slice of it. The callee's
+    `Rel_stream` is false at the port's call (its stream has an empty
+    `buffer`), and a port that kept the ring would make `Apart_stream`
+    false instead (the buffer is in the ring). So no change of the port
+    alone makes the statements true. What does: a relation of a stream
+    without its ring, which `stream_read_unbuffered` and each backend's
+    `fill_buffer` take, with `UnchangedIn` giving the ring's other
+    bytes back to `stream_read_more` (report, "Status now").
   - The wrapping backends' `seek`, `fill_buffer` and `s_close`: a
     relation of the inner streams beyond the chain's `get_size`, a frame
     that names an inner stream's ring as one the call may replace, and,
