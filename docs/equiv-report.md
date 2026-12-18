@@ -25,13 +25,52 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 
 ## Status now: 77 of 87 proved
 
-This round, integ2, merges three rounds that ran side by side from the
-integ round: main at the args round (182375b, "Status after the args
-round"), the misc3 round (`equiv-misc3`, 31fa1c8, "Status after the
-misc3 round") and the third ring round (`equiv-ring3`, 1102dfa,
-"Status after the third ring round"). It searches both selections once
-with all their changes. WIP: the search's numbers are to come.
+This round, integ2, merges three rounds that ran side by side and
+searches both selections once with all their changes: main at the args
+round (182375b, "Status after the args round"), the misc3 round
+(`equiv-misc3`, 31fa1c8, "Status after the misc3 round") and the third
+ring round (`equiv-ring3`, 1102dfa, "Status after the third ring
+round"). `misc/` is at 77 of 87, as after the misc3 round. `stream/` is
+at STREAMNOW of 106. No theorem that any of the three proved is lost. The
+port is unchanged, and this round adds no template, hypothesis,
+contract or checker.
 
+| Selection | Args round | Misc3 round | Third ring round | Now |
+| --- | ---: | ---: | ---: | ---: |
+| `misc/` | 73 of 87 | 77 of 87 | 73 of 87 | 77 of 87 |
+| `stream/` | 66 of 106 | 68 of 103 | 66 of 103 | STREAMNOW of 106 |
+
+All three rounds started from the integ round (38c595a) with the
+indirect round merged, so each stated 103 `stream/` theorems, and the
+args round added three. What each round did:
+
+* **The args round** states the arguments of a stream's open (`struct
+  stream_open_args` given back read-only, and `special_arg` through
+  `Special_stream_open_args` and `Equiv.PtrArray`), the values
+  `parse_slice_range` writes into its backend's record, and the memory
+  an open leaves when a callee allocates under the stream. It adds the
+  hypotheses `h_args_special`, `h_args_not_concat` and the three of
+  `stream->priv`, with `special_check.py`, and checks the contracts of
+  `av_aes_alloc`, `av_aes_init` and `av_aes_crypt` (`aes_check.rs`) and
+  which blocks under a stream can have a destructor
+  (`destructor_check.py`). Its three new statements, `stream_memory_open2`,
+  `stream_env_open2` and `parse_slice_range`, are open.
+* **The misc3 round** closes `bstr_decode_hex`, `mp_append_utf8_bstr`,
+  `mp_path_exists` and `mp_path_isdir`, and the `stream/` copies of the
+  first two. It adds the loop template that fills a talloc array
+  (`Equiv/Fill.lean`), a function's locals as a frame above the
+  caller's memory (`Equiv/Framed.lean`), `PUT_UTF8` into a local array
+  (`Equiv/Utf8.lean`), the struct tier's steps for a C string handed to
+  the world (`Equiv/CStrWorld.lean`), and the hypothesis `ParentsIn`
+  (`Equiv/Parents.lean`) with `parents_check.c`.
+* **The third ring round** makes the step for `__assert_fail`
+  (`Equiv/Assert.lean`, with each selection's strings module in parts
+  of at most 8), and imports a callee's module where the last search
+  proved its theorem as the caller states it, in place of proving it
+  again. It closes none of its targets, and shows why the read and seek
+  family is false as stated (its reason 8).
+
+WIP: the `stream/` search's numbers are to come.
 ## Status after the args round: 73 of 87 proved
 
 This round, args, states the arguments of a stream's open (`struct
