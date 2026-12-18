@@ -239,7 +239,10 @@ its checks refuse when one step is changed, and of where the C string
 steps apply (`src/equiv/sides/cstr_world.rs`); by `parents_check.c`
 with and without its planted bug; by a build of every committed proof,
 one module at a time under the watchdog, then of the whole project
-(`lake build`); and by `./gates code` and `./gates hygiene`.
+(`lake build`); and by `./gates code`, its tests with
+`RUST_TEST_THREADS=1` and its coverage step run again with a `target/`
+to write its report into, and `./gates hygiene`, whose link check fails
+only on github.com's 403s.
 
 **Costs.**
 The `misc/` search took 9 minutes, and its peak was 1.31 GB. The
