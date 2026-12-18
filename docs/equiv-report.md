@@ -18,10 +18,370 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/Equiv/Proved/`, `equiv/Equiv/Proved.lean` | Generated: one module for each theorem some tier proved, with that tier's script and budget, then a check of the proof's axioms; `Proved.lean` imports them all. Built by `make equiv-build`. |
 | `equiv/Equiv/Trees.lean` | Generated: the relations of tagged trees (`struct mpv_node` against `MpvNode`) that the comparisons' theorems take |
 | `equiv/Equiv/Strings.lean`, `equiv/Equiv/Strings/` | Generated: one `StaticStr` theorem for each string literal a call of `__assert_fail` passes, in parts of at most 8 (`Part<k>.lean`) that `Strings.lean` imports |
-| `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/`, its struct relations in `StreamEquiv/Structs.lean` and its strings in `StreamEquiv/Strings.lean` |
+| `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/`, its struct relations in `StreamEquiv/Structs.lean`, its strings in `StreamEquiv/Strings.lean`, and in `StreamEquiv/Stated/` the contracts a theorem states for the callees it calls through a pointer, as definitions in a module of its own |
 | `equiv/open/Open.lean` | Generated, not built: every open theorem, stated, with the script of its last try and that try's first error |
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
+
+## Status now: 83 of 92 proved
+
+This round, lists2 (`equiv-lists2`, from 150318e, with main at the misc5
+round and the misc4 round merged before its search: `equiv-m4m`, first
+at fcf2286, then at 348112c), worked on the loops over lists of C
+strings, `add_len_bounds`, the statement of `stream_slice_open2`, the
+`open2` of `stream_env.c` and `stream_memory.c`, `mp_tags_set_bstr`,
+`parse_line` and `mp_url_escape`. It adds a loop template for a search
+of a list of C strings, with the steps it needs (`src/equiv/strloop.rs`,
+`equiv/Equiv/StrListLoop.lean`), fixes `add_len_bounds`, and moves the
+contracts a theorem states as its callees' theorems into definitions in
+a module of their own (`src/equiv/stated.rs`). The port is unchanged,
+and no hypothesis or contract is new. Its search is the first with the
+changes of the lists, misc4 and misc5 rounds together. It proves again
+what those rounds proved, the misc4 round's three (`bstrtoll`,
+`bstr_split` and `stream/`'s `mp_split_proto`, "Status after the misc4
+round") among them, and closes `bstr_find_in_list0` and `bstr_in_list0`,
+so `misc/` is at 83 of 92 and `stream/` at 69 of 111.
+`stream_slice_open2`'s statement now elaborates; where its try stops,
+and where every other target stops, is below. No theorem proved before
+is lost, and no proof depends on an axiom other than `propext`,
+`Classical.choice` and `Quot.sound`.
+
+| Selection | Lists round (150318e) | Misc4 round (8eb353f) | Misc5 round (6c99722) | Now |
+| --- | ---: | ---: | ---: | ---: |
+| `misc/` | 77 of 90 | 79 of 87 | 79 of 92 | 83 of 92 |
+| `stream/` | 68 of 111 | 69 of 106 | 68 of 111 | 69 of 111 |
+
+**What closed.** The heartbeats and seconds are those of this round's
+search (`--prove`, `--jobs 1`); the peak memory is that of the build of
+the theorem's module, one at a time, after the search:
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `bstr_find_in_list0` | loop | 1,393,552, its file's sum (3M each) | 94.8 | 0.79 GB |
+| `bstr_in_list0` | loop | 1,411,480, its file's sum (3M each) | 97.3 | 0.80 GB |
+
+`bstr_find_in_list0`'s file proves the theorems of its callees again as
+it states them (`bstrcmp0`, `bstr0`, `bstrcasecmp`, `bstrcasecmp0`),
+then its own; `bstr_in_list0`'s proves the same four and
+`bstr_find_in_list0`'s again, and takes the last as the step of its one
+call. Both assume `strncasecmp`'s contract, which `bstrcasecmp` takes.
+The misc4 round's three are proved again: `bstrtoll` (loop, 852,378
+heartbeats, 62.6 s), `bstr_split` (loop, 965,620, 72.8 s) and
+`stream/`'s `mp_split_proto` (loop, 2,608,667 heartbeats, its file's
+sum, 199.4 s). `#print axioms` of each proof gives `propext`,
+`Classical.choice` and `Quot.sound`.
+
+**A search of a list of C strings** (`src/equiv/strloop.rs`,
+`equiv/Equiv/StrListLoop.lean`). `bstr_find_in_list0` walks
+`char **list` with an `int` index, from 0 while the list holds a string
+there, calls a callee of the selection on each string (`bstrcmp0` or
+`bstrcasecmp0`), returns the index where the callee says yes, and -1
+after the NULL; `bstr_in_list0` calls it and compares the result with
+-1. The port walks its `&[Vec<u8>]` with an index in `<name>_loop` and
+returns -1 after the last vector. The template checks both shapes (the C
+side's locals are the copies of its `bstr` arguments, written once; the
+index starts at 0 and steps by 1; the Rust loop starts at 0 on the
+function's own arguments and walks the list's slice), and its script is
+the `Count` rule of `src/equiv/calls.rs` over the list's length, with
+the callees' theorems as the steps. Three steps are new, in a module
+that only these theorems import, so no other theorem's script changes:
+
+* the C side's `list + n` and the pointer it loads there, in a memory
+  that keeps the list's blocks (`StrList.add`, `StrList.load`), and the
+  test of that pointer against NULL, which is false before the end
+  (`StrList.bne_null`);
+* the C string at place `n` as a callee's argument (`StrList.cstr`, a
+  `cstr_arg` alternative);
+* the list in a later memory, as a callee's premise, where
+  `bstr_in_list0` hands it to `bstr_find_in_list0` after it pushed its
+  local copies (`StrList.frame`, the new argument step `strlist_arg` of
+  `Equiv/LoopTactic.lean`).
+
+The relation is the lists round's `StrList m list s_list.val`: in plain
+words, `list` points to an array that holds, for each vector of `s_list`
+in order, a pointer to live memory holding its bytes and then a NUL, and
+then NULL.
+
+The template does not take the other targets of this kind. The four
+lists of `stream/` append to a talloc array as they walk, and run an
+inner loop; `mp_match_lang` has three loops of its own (below).
+
+**`add_len_bounds` on a slice of vectors** (`equiv/Equiv/Lemmas.lean`).
+It added a length bound for every slice in scope with a lemma for byte
+slices, and failed on the list's `Slice (Vec U8)`. It now tests the
+element type and passes such a slice by. The two tests are nested `if`s:
+a `←` in the condition of `if a && (← b)` runs before `a` is tested, on
+every hypothesis, and `appArg!` then panics on one that is not an
+application. Every try imports the module, so every theorem's key
+changed, and the search tried everything again.
+
+**Contracts as definitions** (`src/equiv/stated.rs`). A theorem whose C
+side calls a function of the selection through a pointer takes, for each
+such callee, its theorem's statement as a contract
+(`contract_<callee>`). Lean needed more than 3 GB to elaborate such
+binders where there were many (`stream_slice_open2`: 18 of its 42
+contracts are such statements). Now each one is a definition,
+`<theorem>.contract_<callee>`, in a module of the theorem's own,
+`StreamEquiv/Stated/<theorem>.lean`, which the theorem imports; its
+binder names the definition, and every tier's script unfolds the binder
+first. The words of each contract are the same. 23 theorems of `stream/`
+state such contracts, 144 in all; each has its module. The module of
+`stream_slice_open2` builds in 3 seconds at 117 MB, and the theorem's
+statement elaborates. The pass runs on the final goals: a chain's steps
+restate a dispatcher's statement as written and replay its prelude, so
+they keep the contracts inline. A module imports what its theorem does,
+and the module of an open's frame (`Equiv/Open2.lean`) where a contract
+names `Equiv.Opened`: `stream_slice_open2`'s own frame is `Rebuffered`,
+and its contracts for the backends' `open2` name `Opened`. A theorem's
+proved module, where a caller imports it as a callee's step, is compared
+with the statement after the split (`proved_module`).
+
+**Where `stream_slice_open2` stops.** Its statement now elaborates
+(above), and the struct tier tries it. The try stops in 11.6 s, at
+63,576 heartbeats, where a `simp` passes its cap of steps. Run alone,
+the first `simp` of `equiv_struct` passes it too, even on the goal alone
+(10 s, 0.26 GB): it unfolds the 615 definitions that the theorem
+reaches. A callee's theorem is a step at its call where it has one
+(`plan`, `src/equiv/sides/pointers.rs`): here, the 11 functions of the
+backends that the stream's pointers may run. The rest is inlined, and
+the C side reaches every stream type's `open` through
+`stream_create_with_args`, which opens the inner stream.
+`stream_create_with_args` has no theorem (C gives the stream back
+through `struct stream **ret`, and the port returns it: "parameter lists
+differ: C has 2, Rust has 1"), nor has `free_stream`
+(`ptr<struct stream>` against `Option<Stream>`, "no template yet"), and
+`parse_slice_range` is open (below). What it needs, and could be built:
+theorems of those three as steps at their calls; for the first two, a
+shape for a stream given back through a pointer and one for a stream
+pointer that may be NULL, with the relation of a stream of any backend
+(handoff, "The arguments of an open").
+
+**`parse_slice_range`** calls `mp_split_proto`, whose `stream/` copy is
+proved since the misc4 round. This search tried it with that proof in
+place, and the struct tier did not take it as a step: `plan` gives
+callees' theorems as steps only to a theorem whose relations name one of
+the stream's function pointers. So the tier inlines `mp_split_proto`,
+with `mp_is_url`'s loop under it, and `bstr_split_tok`, and a `simp`
+passes its cap of steps (294,291 heartbeats, 34.6 s). What it needs, and
+could be built: the theorems of direct callees as steps in any theorem,
+at calls that hand a callee a local by address (`&proto_with_range`), as
+the env and memory opens need (below).
+
+**Where `stream_env_open2` and `stream_memory_open2` stop.** This
+round's search stops where the lists round's did, with the same
+heartbeats (unsolved goals: `stream_env_open2` at 482,997 in 38.1 s,
+`stream_memory_open2` at 998,531 in 78.0 s): their relations name none
+of the stream's function pointers, so `plan` gives them no callee's
+theorem as a step, and the struct tier inlines every callee. The lists
+round found what they need: their callees' theorems as steps at their
+calls, in place of the callees' bodies. The `stream/` copies of their
+callees are proved (`bstr0`, `bstr_eatstart0`, `bstrdup0`, `bstrdup`,
+`stream_bstr_open2`, and `bstr_decode_hex` for `stream_memory_open2`;
+`bstr_eatstart0` and `bstrdup0` at the transport tier, which carries
+`misc/`'s theorem over to the stream crate's copy), so this round tried
+that by hand: the struct tier's script of each theorem, with those
+theorems as kept steps (`have h_bstr0 := @Equiv.StreamGen.bstr0`, and so
+on, before `keep_rels`, as the generator writes a callee's step) and the
+callees left out of the definitions `equiv_struct` unfolds. Both tries
+stop at the first call, `bstr0(stream->url)`, unsolved: in 11 s at 0.27
+GB (`stream_env_open2`) and in 14 s at 0.32 GB (`stream_memory_open2`).
+The C side pushes its local `data` (16 bytes, its address is taken) and
+calls `bstr0` inside the block of that local
+(`StateT.run (bstr0 fuel url) {blocks := m.blocks.push ..}`), and
+`local_assoc` (`Equiv/Locals.lean`) brings only the world's calls
+(`Ext.*.call`) to the front of a local's block, so `callee_call` never
+sees the call at the head of the goal. To repeat it: in `equiv/`, take
+the theorem's try from `equiv/stream/open/Open.lean`, import the
+callees' modules (`StreamEquiv.Proved.<callee>`), make the changes
+above, and run `lake env lean FILE`.
+
+Past that call, the theorems' premises name facts that the tier does not
+hold as hypotheses, and `callee_call` takes a premise only from a
+hypothesis, up to reducible unfolding (`premiseOf?`,
+`Equiv/Dispatch.lean`). Read from the theorems, not tried:
+
+* `bstr0` takes `IsCStr` of the URL in the memory with `data` pushed;
+  the relation gives it in `m`.
+* `bstr_eatstart0(&data, "env://")` takes `BstrIn` of `data` after the
+  store of `bstr0`'s result (`BstrIn.store`, `Equiv/BstrRef.lean`,
+  builds it, but only the loop tier's `bstr_arg` uses it), `IsCStr` of
+  the literal, and `OtherBlock` of the local and the literal's block.
+* The callees' frames are `UnchangedIn` (`bstr_eatstart0`) and `Grown`
+  (`bstrdup0`, `bstrdup`), and `carry` takes facts across `Unchanged`
+  only.
+* `bstrdup0` and `bstrdup` take a length below `allocBound`. For
+  `stream_env_open2`'s `bstrdup(stream, bstr0(val))` that is the length
+  of `getenv`'s string, which no contract bounds: `Host.getenvWorld`
+  says it is a C string in a block of the world.
+* Where `getenv` returns NULL, `stream_env_open2` prints `data` with
+  `%.*s`, and the model of `mp_msg` takes the pointer of a `%s` argument
+  as a C string (`Host.ArgIs`), so the call needs `IsCStr` at
+  `data.start`. The bytes of `data` end at the URL's NUL, but
+  `bstr_eatstart0`'s theorem gives `BstrIn` of the new view and not
+  where it lies. Stated with where the view lies, as the misc4 round
+  states `bstr_lstrip` and `bstr_cut` again (`Equiv/ViewBlock.lean`), it
+  would give it.
+* `stream_memory_open2` copies a `bstr` through `args->special_arg`
+  where it is set (`Special_stream_open_args`), and hands `&data` to
+  `bstr_decode_hex`, whose theorem takes `BstrSlot` of it, `OtherView`,
+  the length of `bstrdup`'s result below `allocBound`, and `ParentsIn`.
+
+Each of these could be built; none is a fact about C or the port.
+
+**Where the four list functions of `stream/` stop.** As in the lists
+round, the loop tier does not try them ("no invariant template fits the
+C loop: not tried: the loop templates take no callee given its emitted
+definition or a contract, and the contract steps (libc contracts alone)
+do not fit"), and the search's one try stops: at tier 1 for
+`get_safe_protocols`, `get_unsafe_protocols` and `stream_get_proto_list`
+(unsolved goals, 19.6 to 25.7 s), and at the struct tier for
+`stream_has_proto` (unsolved goals, 26.0 s). The search template above
+is the innermost step of what they need, not the template itself. Each
+is a fact about the generator:
+
+* `get_safe_protocols` runs three loops, one inside the other: over
+  FFmpeg's protocols (the world's `strList`), over the static table
+  `safe_protos` (a 2-D array: each row a name and its aliases, NULL at
+  the end) until a row's first name is the protocol (`strcmp`, then
+  `break` out of the table's loop), and over that row's names, each
+  appended (`MP_TARRAY_APPEND`: `ta_get_size`, then
+  `ta_calc_prealloc_elems`, `ta_xrealloc_size` under NULL where the
+  array is full; `ta_xstrdup` under the array). Then a fourth loop over
+  FFmpeg's demuxers appends `"sdp"` and `"udp"` where a demuxer is
+  `sdp`, then the NULL, and it frees the two lists. The port walks
+  FFmpeg's list with an index and calls `append_safe` (itself two loops)
+  for each name, then `get_safe_protocols_loop1` for the demuxers. A
+  proof needs an invariant of the outer walk that relates the talloc
+  array built so far (`NewStrList` of the port's vector, the array's
+  block grown under NULL) and the steps of one append, and the walk of
+  the static table as a step of one pass, by its theorem: a function of
+  three loops at the tier that takes one.
+* `get_unsafe_protocols` calls `get_safe_protocols`, which has no
+  theorem, then walks FFmpeg's list against the safe list.
+* `stream_get_proto_list` walks the static `stream_list` (14 pointers),
+  and for each stream type calls its `get_protocols` through a pointer
+  (`get_safe_protocols` or `get_unsafe_protocols`, open) or reads its
+  static `protocols`, walks that list and appends each name, then frees
+  the list a call returned.
+* `stream_has_proto` walks the same lists with `strcmp` against its
+  argument and returns at the first match; it stops at the same callees.
+  Its outer walk is over 14 constant entries, so it could run whole, and
+  the inner walk of a static list too; the walk of the list a
+  `get_protocols` returns is the search above, inside a function rather
+  than a function of its own.
+
+**Where `mp_match_lang` stops** (`misc/`). The template above does not
+take it ("no invariant template fits the C loop: not tried: the loop
+templates take no callee given its emitted definition or a contract"),
+and the search's one try, at tier 2m, stops at the C side's first loop
+(`forIn`, 214,216 heartbeats, 18.0 s). It has three loops of its own:
+the split of `lang` into parts with `bstr_split`, each appended to a
+talloc array of `struct bstr` under a context it made (`talloc_new`,
+`MP_TARRAY_APPEND`); the walk of `langs`, a `StrList`; and inside it the
+split of each entry, with a `continue` and two `break`s, scoring each
+part against the parts of `lang` with `canonicalize` and `bstrcasecmp`.
+It frees the context at the end. `bstr_split` is proved since the misc4
+round; `canonicalize` is not (a `bsearch` over the static table
+`langmap`, "Status after the misc4 round"). What it needs, and could be
+built: `canonicalize`'s theorem; a relation for a talloc array of
+`struct bstr` against the port's vector of slices; and a template for
+nested loops, where this round's takes one.
+
+**Where `mp_tags_set_bstr` stops.** It is `common/tags.c`'s, outside
+both selections, so its callers (`mp_parse_icy_metadata` and, through
+it, `mp_icy_get_metadata`; `stream_lavf.c`'s `read_icy`) need a contract
+for it. It writes `struct mp_tags` (`char **keys`, `char **values`,
+`int num_keys`): it looks the key up with `bstrcasecmp0`, and either
+replaces that value's C string (freeing the old one) or grows both
+arrays with `MP_RESIZE_ARRAY` and appends two `bstrto0` copies under the
+struct. A contract needs a relation for a counted list of C strings
+(`num_keys` places, no NULL at the end, each string a talloc child of
+the struct) against `MpTags`'s vectors of byte vectors; the lists
+round's `StrList` is the NULL-terminated kind. Not built. With it, the
+callers would still stop at other callees: `mp_parse_icy_metadata` calls
+`bstr_split_tok` and `mp_get_config_group` beside the outside world (no
+contract), and `mp_charset_guess` and `mp_iconv_to_utf8`, which take a
+`struct mp_log` (no template); `read_icy` calls `av_opt_get` and
+`av_free` (FFmpeg's allocations, which the model's memory does not
+hold). `header_to_utf8` has no caller in the emitted C; its own
+parameter lists differ (C 4, Rust 3).
+
+**Where `parse_line` and `mp_url_escape` stop.** `parse_line` takes
+`char **ptr`, a cursor (which has a relation), and `char *cols[7]`,
+which it fills with pointers into the line: `cols[0]` is the start, and
+each next one is just past a tab. The port fills a `[usize; 7]` of
+offsets. A relation would say, of the memory after the call, that each
+`cols[i]` the C side wrote is the line's start plus the port's `i`-th
+offset. It also has two nested loops (the columns, and within each the
+scan for a byte below 32). Not built. `mp_url_escape` takes `ok`, a C
+string or NULL, against `Option<&[u8]>`. The relation can be written
+from existing definitions,
+`Equiv.OrNull Equiv.IsNull (Equiv.IsCStr m) ok s_ok`, with the bytes
+free of NUL as `IsCStr` says. The shape code (`src/equiv/shape.rs`) has
+no argument of that kind: each place that treats a C string argument
+(its length bound, its apartness from the result, its frame) needs the
+`Option` case. Not built. With it, the theorem would be stated and stop
+at its loop: it writes the escaped bytes through a cursor into a buffer
+of `3 * strlen(url) + 1` bytes it allocated, with `strchr` on two
+strings for each byte, which no loop template of the allocation tier
+takes.
+
+**Checks.**
+
+* The round's search ran once, on this branch after the merges of the
+  misc4 round and of main's misc5 round (10823d2; the commits after it
+  change only the docs): `misc/` and then `stream/`, each twice, so that
+  a callee the first run proved is a step of its callers in the second
+  (`--prove`, `--jobs 1`, under the watchdog). The changes to
+  `Equiv/Lemmas.lean` and `Equiv/LoopTactic.lean` enter every theorem's
+  key, so the first runs searched all 92 and all 111 theorems again. The
+  second runs changed no proof. Against the outputs of both rounds it
+  merged (the misc4 round's, 8eb353f, and main's, 6c99722), `misc/`
+  proves `bstr_find_in_list0` and `bstr_in_list0` besides, and no
+  theorem proved in either is open now.
+* Before the search, every module the package's roots import, built one
+  at a time under the watchdog, in the order of their imports: the
+  proofs of all 150 proof modules hold with the changed library and both
+  merges. After it, the 4 modules that changed, built the same way, then
+  `lake build` of the whole package (4329 jobs, nothing left to build).
+  Each of the 152 proof modules ends with `#print axioms` of its theorem
+  under `#guard_msgs`, which gives `propext`, `Classical.choice` and
+  `Quot.sound`. No Lean file of the library or of the outputs uses
+  `sorry`, `admit`, `native_decide`, `bv_decide` or `axiom` outside a
+  comment.
+* A scratch file that imports every module of `Equiv/`, `Equiv`, the 23
+  modules of stated contracts, `StreamEquiv.Structs`,
+  `StreamEquiv.Strings` and `StreamEquiv.Proved` elaborates, before the
+  search and after it, so the round's new modules
+  (`Equiv/StrListLoop.lean`, `StreamEquiv/Stated/`) and the merged
+  rounds' (`Equiv/LocalCStr.lean`, `Equiv/ViewBlock.lean`,
+  `Equiv/Printf.lean`) declare no name twice.
+* The tries by hand above (the env and memory opens with their callees'
+  theorems, the first `simp` of `stream_slice_open2`'s try) ran after
+  the build, each as one Lean process under the watchdog.
+* Once, before the merges, the round ran more than one Lean process at a
+  time. `achates equiv --only stream_slice_open2 --prove` built the
+  imports of every goal with `lake build`, which builds in parallel, and
+  up to four Lean processes ran for 10 minutes (the largest at 1.77 GB,
+  under the watchdog). The round stopped them by the process ids it had
+  recorded, and from then on built every module one at a time before a
+  try (handoff, "Traps met"). Two of the passes of that build were
+  stopped the same way when main moved, so that the merges came first.
+
+**Costs.** The `misc/` search took 75 minutes (its peak 2.85 GB), and
+its second run 27 seconds, all from the cache. The `stream/` search took
+97 minutes, and its second run 11: it took 109 outcomes from the cache
+and tried `ring_copy` and `stream_seek_unbuffered` again, whose tries
+the watchdog stopped in both runs, at 3.01 to 3.08 GB, as in the misc4
+and integ2 rounds. Building every module one at a time before the search
+took three passes, because main moved twice: the last, after both
+merges, built 166 modules in 105 minutes (5,986 s of builds: 4 of the
+library, 136 proof modules, the 23 modules of stated contracts and 3
+roots). After the search, the 4 modules that changed (the two new
+proofs, `Equiv.Proved` and `Equiv`) took 3.5 minutes. The heaviest
+builds stay under the watchdog's 3 GB: `mp_split_proto` at 2.90 GB,
+`stream_rebase_position` at 2.89 GB and `stream_drop_buffers` at 2.79
+GB.
 
 ## Status after the misc5 round: 79 of 92 proved
 

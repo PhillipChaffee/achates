@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 81 of 92 generated theorems proved, three of them at the
+State: `misc/` 83 of 92 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -37,7 +37,9 @@ with their copies in `stream/`, and `mp_path_exists` and
 local `struct stat`, at the struct tier ("Status after the misc3 round"),
 and `bstrtoll`, which hands `strtoll` a C string it copied into a local
 array, and `bstr_split`, a count of its own before callees with a loop
-("Status after the misc4 round").
+("Status after the misc4 round"), and `bstr_find_in_list0`, a walk of a
+list of C strings that returns where a callee first accepts one, with
+`bstr_in_list0`, which takes it as a step ("Status now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -45,13 +47,14 @@ back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 ("Status after the outputs round"); `bstr_decode_hex` and `stream/`'s
 copy of it are proved since the misc3 round, and the other three are
 open. The lists round states three more, which take a list of C strings
-(`bstr_find_in_list0`, `bstr_in_list0`, `mp_match_lang`), all open.
+(`bstr_find_in_list0`, `bstr_in_list0`, `mp_match_lang`); the lists2
+round proves the first two, and `mp_match_lang` is open.
 The misc5 round states and proves `bstr_xappend_vasprintf`, which
 takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
-blocker in the report: the misc5 round's in "Status after the misc5
-round", the lists round's in "Status after the lists round", and the
+blocker in the report: the lists2 round's in "Status now", the misc5
+round's in "Status after the misc5 round", the lists round's in "Status after the lists round", and the
 others in the tables "Open, and why" of "Status after the misc4 round",
 "Status after the integ2 round", "Status after the misc3 round", "Status
 after the third ring round", "Status after the args round", "Status
@@ -71,8 +74,10 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 69 of 111 (report, "Status after the lists round": the
-lists round states five more, all open; "Status after the misc5 round":
+`equiv/stream/`) 69 of 111 (report, "Status now": the lists2 round's
+search, the first after the misc4 and misc5 rounds both, and where its
+targets stop; "Status after the lists round": the lists round states
+five more, all open; "Status after the misc5 round":
 `stream/`'s copies of the printf pair have no Rust function to pair
 with; "Status after the misc4 round": the misc4 round's search after the
 merge of the integ2 round; "Status after the integ2 round": the one
@@ -1365,8 +1370,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     statement assumes since the lists round.
     `parse_slice_range` waited for the `stream/` copy of
     `mp_split_proto`, which the misc4 round proves (report, "Status
-    after the misc4 round"), so a search after both rounds tries it
-    with that theorem.
+    after the misc4 round"). The lists2 round's search, after both
+    rounds, tried it, and the struct tier inlined `mp_split_proto`:
+    `plan` (`src/equiv/sides/pointers.rs`) gives callees' theorems as
+    steps only to a theorem whose relations name one of the stream's
+    function pointers. It needs that for direct calls too, with the
+    local handed by address (`&proto_with_range`), as the env and memory
+    opens do.
   - `stream_env_open2`: since the lists round `getenv`'s string is the
     world's (`Host.getenvWorld`, `WorldBlock`, `Equiv/Env.lean`), which
     `Opened` allows, and the statement assumes `ParentsIn`, so it says
@@ -1438,7 +1448,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `stream_slice_open2`: its statement elaborates since the lists2
     round, its 18 stated contracts being definitions
     (`StreamEquiv/Stated/stream_slice_open2.lean`, `src/equiv/stated.rs`).
-    Where its try stops is in the report ("Status now").
+    Its try stops at the struct tier's first `simp`, which unfolds the
+    615 definitions it reaches and passes its cap of steps: the inner
+    stream's `stream_create_with_args` and `free_stream` have no theorem
+    (their shapes are not built), and `parse_slice_range` is open
+    (report, "Status now").
   - `mp_tags_set_bstr`: a counted sibling of `StrList` (`num_keys`
     places, no NULL at the end), and a contract or a body for it. Its
     callers then stop at other callees (report, "Status now").
