@@ -190,12 +190,12 @@ steps:
 
 | Theorem | Tier | Heartbeats | Time |
 | --- | --- | ---: | ---: |
-| `misc/` `bstr_decode_hex` | loop | 914,540 of 3M | 65.8 s |
-| `misc/` `mp_append_utf8_bstr` | loop | 2,011,365 of 3M | 121.8 s |
+| `misc/` `bstr_decode_hex` | loop | 914,543 of 3M | 72.1 s |
+| `misc/` `mp_append_utf8_bstr` | loop | 2,011,364 of 3M | 127.3 s |
 | `misc/` `mp_path_exists` | struct | 26,153 of 4M | 4.9 s |
 | `misc/` `mp_path_isdir` | struct | 35,547 of 4M | 4.7 s |
-| `stream/` `bstr_decode_hex` | loop | 878,929 of 3M | 59.0 s |
-| `stream/` `mp_append_utf8_bstr` | loop | 2,019,029 of 3M | 114.8 s |
+| `stream/` `bstr_decode_hex` | loop | 878,927 of 3M | 64.4 s |
+| `stream/` `mp_append_utf8_bstr` | loop | 2,019,029 of 3M | 127.4 s |
 
 **Open, and why.** The round's other targets, in the brief's order, then
 `misc/`'s other open theorems:
@@ -223,7 +223,13 @@ the cache and searched 7 theorems again, the 4 that close and
 from the cache and searched 73. The container restarted after 12 of
 `stream/`'s 73 tries; the search, run again, took the 10 that had
 ended from the cache and tried the other 63, among them the 2 that the
-watchdog had stopped. Also by the search of each closed theorem alone
+watchdog had stopped. The spell check then asked for other names of
+four hypotheses in `Equiv/Fill.lean` and `Equiv/Utf8.lean`, which
+changed the keys of the theorems whose files import them. A third run
+tried those again, `bstr_decode_hex` and `mp_append_utf8_bstr` in each
+selection, with the four tries the watchdog stops: the same outcomes,
+within 10 heartbeats. The table "What closed" gives that run's tries.
+Also by the search of each closed theorem alone
 (`--only`, `--prove`, `--jobs 1`), before the merge of the indirect
 round and after it; by `#print axioms` in each proof (`propext`,
 `Classical.choice` and `Quot.sound`, no more); by the unit tests of the
@@ -238,7 +244,8 @@ one module at a time under the watchdog, then of the whole project
 **Costs.**
 The `misc/` search took 9 minutes, and its peak was 1.31 GB. The
 `stream/` search took about 70 minutes before the restart and 95
-after it. The watchdog stopped the same four tries it
+after it. The third run took 4 minutes in `misc/` and 28 in
+`stream/`, 22 of them in the four tries the watchdog stops. The watchdog stopped the same four tries it
 stopped after the integ round, each at 3 GB: `stream_read_unbuffered`,
 `stream_seek_unbuffered`, `stream_concat.c`'s `fill_buffer` and
 `ring_copy`. Alone, `mp_append_utf8_bstr` peaks at 0.94 GB, and the
