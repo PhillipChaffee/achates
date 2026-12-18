@@ -6,8 +6,9 @@
 
    The hypothesis, in plain words: every live talloc allocation names as
    its parent, if it has one, a block the memory holds. The theorem of
-   a function that takes a talloc parent and frees an allocation of its
-   own under it (`bstr_decode_hex`) assumes it: the C model's `ta_free`
+   a function that frees an allocation (`bstr_decode_hex`, `stream_env.c`'s
+   `open2`), or calls by name one that frees an allocation it made
+   (`stream_memory.c`'s `open2`), assumes it: the C model's `ta_free`
    frees every live allocation whose chain of parents reaches the block
    freed, so an allocation that named a block the memory does not hold
    yet would be freed with the new one.

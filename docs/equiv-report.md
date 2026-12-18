@@ -39,9 +39,15 @@ the length of `l`, the pointer at byte `8 * i` of `p` points to a C
 string with the bytes of `l[i]`, and the pointer at byte `8 * l.length`
 is NULL. `NewStrList m m' p l` adds that `p` is the start of a block
 that `m` did not have. `Made m m' ctx` is the frame of a call that
-makes such a list: each block of `m` is in `m'` as it was, and each new
+makes such a list: each block of `m` is in `m'` as it was, but for its
+talloc parent, which may become a block the call made, and each new
 live block is a talloc block without a destructor, whose parent is
-`ctx` or another new block. The generator relates a C result of type
+`ctx` or another new block. The parent may change because the model's
+`ta_realloc_size` gives every block whose parent is the old block the
+new one, live or not: a block of `m` that names, as its parent, a
+number the call's array then takes is moved with it. A C program never
+builds such a block, but `ParentsIn` (below) speaks only of live talloc
+blocks, so the frame allows it. The generator relates a C result of type
 `char **` to a port result of type `Vec<Vec<u8>>` with `NewStrList`,
 and takes `Made` as the frame where nothing else is written.
 
@@ -111,6 +117,55 @@ and a new one, a `getenv` that returns a fresh copy (`-DPLANT_COPY`:
 `Equiv.Host.getenv` in `Host.lean` is now unused. It stays, because an
 edit of `Host.lean` changes the cache key of 46 `stream/` theorems.
 
+**Which theorems assume `ParentsIn`** (`src/equiv/parents.rs`). In
+plain words, `Equiv.ParentsIn m` says: every live talloc allocation
+names as its parent, if it has one, a block the memory holds. The C
+model's `ta_free` frees every live allocation whose chain of parents
+reaches the block freed, and a call's allocation takes the next block
+number. In a memory where a live allocation names a number past the
+end, a call that allocates a block and frees it frees that allocation
+too, and the port touches nothing of the kind. Before this round only a
+function that takes a talloc parent and frees an allocation assumed it
+(`bstr_decode_hex`). That missed `stream_env_open2`, which frees the
+name it looked up and takes no parent: its statement was false. Two
+rules now say where a theorem assumes it:
+
+* a function that calls `ta_free` itself, whatever it frees;
+* a function that calls, by name, one that frees a local it declares:
+  an allocation it made (`stream_memory.c`'s `open2` calls
+  `bstr_decode_hex`). A callee that frees only a pointer it read from
+  memory or was given (`stream_resize_buffer` frees the stream's old
+  ring, `free_stream` the stream it is given) passes nothing on: one
+  such call frees a block the caller's memory had.
+
+The new statements that assume it: `stream_env_open2`,
+`stream_memory_open2`, `stream_slice_open2`, `get_safe_protocols`,
+`get_unsafe_protocols`, `stream_get_proto_list`, `stream_has_proto`,
+`stream_resize_buffer` in `stream/`, and `mp_mkdirp` in `misc/` (the
+misc4 round's target: it frees the copy of the path it made, so its
+statement was false too). No proved theorem's statement changes.
+`stream_resize_buffer` frees only the stream's old ring, so it needs the
+hypothesis less than the rule gives it; it is not proved. The rules do
+not find a caller that makes a block and then frees it through a callee
+that reads it from memory: a call that replaces the stream's ring twice
+(`stream_read` through `stream_read_more`) frees the first new ring. The
+ring functions keep their statements, which the ring rounds work on.
+`docs/research/parents-check/parents_check.c` checks the hypothesis
+against mpv's talloc (no live allocation names a block the allocator
+does not hold after any of 20,000 calls) and catches a planted bug
+(`-DPLANT`: a `ta_free` that keeps the children).
+
+**`stream_has_proto` is still false for some memories.** Its frame is
+`Unchanged`: every block of `m` exactly as it was. It calls
+`get_safe_protocols`, whose `MP_TARRAY_APPEND` reallocates the array,
+and the model's `ta_realloc_size` gives every block whose parent is the
+old array the new one, live or not. A dead block of `m`, or one that is
+not a talloc block, that names the array's number as its parent then
+changes. A C program never builds one, and `ParentsIn` speaks only of
+live talloc blocks. A true statement needs either a frame that lets an
+old block's parent move, as `Made` does, or a hypothesis that every
+block's parent is a block of the memory. Neither is made this round.
+
 **Where `stream_env_open2` stops.** Its statement now says what is
 true, and the struct tier tries it. The args round's try stopped at the
 first step of the inlined `bstr_eatstart0`: `Mem.undefine` of
@@ -160,9 +215,8 @@ its call. Its premises are `IsBstr m hex s_hex` for the value
 local: 16 bytes the callee may write. As for `stream_env_open2`, the
 missing step is a relation for a local struct, built from what the C
 side wrote, that a callee's theorem can take. The theorem also takes
-`ParentsIn m` (each block's parent is a block of the memory), which
-the statement of `stream_memory_open2` does not have. Not built this
-round.
+`ParentsIn m`, which the statement of `stream_memory_open2` now has
+(above). Not built this round.
 
 **`parse_slice_range`** calls `mp_split_proto`. `stream/`'s copy of
 `mp_split_proto` is the misc4 round's target and is not proved in this
