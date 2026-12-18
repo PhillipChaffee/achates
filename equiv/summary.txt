@@ -70,8 +70,8 @@ proved at transport: 0
 proved at struct: 2
 proved at alloc: 3
 proved at chain: 0
-outcomes from the cache, not run again: 87
-tries this run: 0 (0 theorems with one, 0 with two)
+outcomes from the cache, not run again: 77
+tries this run: 10 (10 theorems with one, 0 with two)
 open:   1  allocation: the C side loops, and no loop template of the allocation tier fits
 open:   5  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   2  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
@@ -105,9 +105,9 @@ bstr_decode_partial_utf8 -> rmpv_misc.bstr.bstr_decode_partial_utf8: generated, 
 bstr_decode_utf8 -> rmpv_misc.bstr.bstr_decode_utf8: generated, proved at loop, 1 try (loop), cached
 bstr_split_utf8 -> rmpv_misc.bstr.bstr_split_utf8: no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths, and returns before the store on others
 bstr_validate_utf8 -> rmpv_misc.bstr.bstr_validate_utf8: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
-bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
+bstr_sanitize_utf8_latin1 -> rmpv_misc.bstr.bstr_sanitize_utf8_latin1: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
 resize_append -> rmpv_misc.bstr.resize_append: no template yet: argument `unsigned long:u64` ↔ `Std.Usize`
-bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc), cached
+bstr_xappend -> rmpv_misc.bstr.bstr_xappend: generated, proved at alloc, 1 try (alloc)
 bstr_xappend_asprintf -> rmpv_misc.bstr.bstr_xappend_asprintf: no template yet: parameter lists differ: C has 2, Rust has 3
 bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`
 bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
@@ -174,7 +174,7 @@ read_id -> rmpv_misc.json.read_id: no template yet: a tagged tree argument (`Rel
 read_str -> rmpv_misc.json.read_str: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 read_sub -> rmpv_misc.json.read_sub: not generated: callees with neither a definition nor a contract (__errno_location)
 json_parse -> rmpv_misc.json.json_parse: not generated: callees with neither a definition nor a contract (__errno_location)
-write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf
+write_json_str -> rmpv_misc.json.write_json_str: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_vsnprintf
 add_indent -> rmpv_misc.json.add_indent: generated, proved at loop, 1 try (loop), cached
 json_append -> rmpv_misc.json.json_append: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 json_append_str -> rmpv_misc.json.json_append_str: no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
@@ -185,7 +185,7 @@ mp_isalpha -> rmpv_misc.ctype.mp_isalpha: generated, proved at enum, 1 try (enum
 mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum), cached
 mp_islower -> rmpv_misc.ctype.mp_islower: generated, proved at enum, 1 try (enum), cached
 lang_compare -> rmpv_misc.language.lang_compare: no template yet: argument `ptr<const void>` ↔ `Std.Usize`
-canonicalize -> rmpv_misc.language.canonicalize: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
+canonicalize -> rmpv_misc.language.canonicalize: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
 mp_match_lang -> rmpv_misc.language.mp_match_lang: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: no template yet: parameter lists differ: C has 3, Rust has 1
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
@@ -218,11 +218,11 @@ mp_path_join_bstr -> rmpv_misc.path_utils.mp_path_join_bstr: not generated: call
 mp_path_join -> rmpv_misc.path_utils.mp_path_join: not generated: callees with neither a definition nor a contract (ta_asprintf)
 mp_getcwd -> rmpv_misc.path_utils.mp_getcwd: not generated: callees with neither a definition nor a contract (__errno_location)
 mp_normalize_path -> rmpv_misc.path_utils.mp_normalize_path: not generated: callees with neither a definition nor a contract (__errno_location)
-mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, open after 1 try (tier 2), cached: tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown; assumes contract_stat
-mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, open after 1 try (tier 2), cached: tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown; assumes contract_stat
+mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, open after 1 try (tier 2): tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown; assumes contract_stat
+mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, open after 1 try (tier 2): tier 2's script does not apply: tier 2: symbolic execution stopped at `@Misc.Ext.stat.call` on the C side: no rule applies to it, or its rule's side condition could not be shown; assumes contract_stat
 mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
 mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: generated, proved at loop, 1 try (loop), cached
-mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_mkdir, contract_stat
+mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_mkdir, contract_stat
 bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop), cached
 rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1), cached
 splitmix64 -> rmpv_misc.random.splitmix64: generated, proved at struct, 1 try (struct), cached
@@ -254,10 +254,10 @@ retrigger_locked -> -: not matched: no `rmpv_misc.thread_tools.retrigger_locked`
 mp_cancel_set_cb -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_cb` in the Aeneas output
 mp_cancel_set_parent -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_parent` in the Aeneas output
 mp_cancel_get_fd -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_get_fd` in the Aeneas output
-mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
-mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2, contract_strtoll
+mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2
+mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2, contract_strtoll
 mp_append_escaped_string_noalloc -> -: not matched: no `rmpv_misc.common.mp_append_escaped_string_noalloc` in the Aeneas output
-mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2, contract_strtoll
+mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: generated, open after 1 try (alloc): allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2, contract_strtoll
 mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1), cached
 mp_round_next_power_of_2 -> rmpv_misc.common.mp_round_next_power_of_2: generated, proved at tier 1, 1 try (tier 1), cached
 

@@ -14,12 +14,14 @@ import Equiv.Alloc
 import Equiv.AllocLoop
 import Misc
 import MiscRec
+import Equiv.Assert
 import Equiv.BstrRef
 import Equiv.CStrViews
 import Equiv.Host
 import Equiv.Locals
 import Equiv.OrNull
 import Equiv.Outs
+import Equiv.Strings
 import Equiv.TaBuf
 import Equiv.TaGrow
 import Equiv.Views

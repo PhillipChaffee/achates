@@ -11,6 +11,8 @@ import Equiv.Alloc
 import Equiv.AllocLoop
 import Misc
 import MiscRec
+import Equiv.Assert
+import Equiv.Strings
 import Equiv.TaBuf
 import Equiv.TaGrow
 
