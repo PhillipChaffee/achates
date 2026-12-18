@@ -92,71 +92,104 @@ fn expected(s: &aes::AvAes) -> (Vec<u8>, i32) {
     (out, s.rounds)
 }
 
-fn main() {
-    let size = unsafe { av_aes_size } as usize;
-    println!("av_aes_size {size}");
-    let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
-    let (mut keys, mut key_diffs, mut calls, mut block_diffs, mut stray) = (0, 0, 0, 0, 0);
-    let mut refused_diffs = 0;
+/// What the check counts.
+#[derive(Default)]
+struct Counts {
+    keys: u32,
+    key_diffs: u32,
+    refused_diffs: u32,
+    calls: u32,
+    block_diffs: u32,
+    stray: u32,
+}
+
+/// The lengths FFmpeg refuses: `av_aes_init` must fail exactly where the
+/// port's gives `None`.
+fn refused(rng: &mut Rng, n: &mut Counts) {
     for bits in [64, 127, 129, 0, 512] {
         let a = unsafe { av_aes_alloc() };
         assert!(!a.is_null());
         let key = rng.bytes(64);
         let r = unsafe { av_aes_init(a, key.as_ptr(), bits, 0) };
         if (r < 0) != aes::av_aes_init(&key[..(bits as usize / 8).min(64)], bits).is_none() {
-            refused_diffs += 1;
+            n.refused_diffs += 1;
         }
         unsafe { av_free(a) };
     }
+}
+
+/// One call of `av_aes_crypt` on `count` random blocks against the
+/// port's, with guard bytes around `dst` and the block compared before
+/// and after outside its state.
+fn crypt_once(rng: &mut Rng, n: &mut Counts, a: *mut c_void, s: &aes::AvAes, size: usize) {
+    let count = 1 + (rng.next() % 4) as usize;
+    let src = rng.bytes(16 * count);
+    let mut dst = vec![0xa5_u8; 16 * count + 32];
+    let before = block(a, size);
+    unsafe {
+        av_aes_crypt(
+            a,
+            dst.as_mut_ptr().add(16),
+            src.as_ptr(),
+            count as c_int,
+            std::ptr::null_mut(),
+            0,
+        );
+    }
+    let mut buf = src.clone();
+    aes::av_aes_crypt(s, &mut buf, count as i32);
+    n.calls += 1;
+    if dst[16..16 + 16 * count] != buf[..] {
+        n.block_diffs += 1;
+    }
+    let after = block(a, size);
+    let mut guards = dst[..16].iter().chain(&dst[16 + 16 * count..]);
+    let mut outside_state = (0..size).filter(|i| !(240..272).contains(i));
+    if guards.any(|b| *b != 0xa5) || outside_state.any(|i| before[i] != after[i]) {
+        n.stray += 1;
+    }
+}
+
+/// One random key of `bits`: the block `av_aes_init` leaves against the
+/// port's key schedule, then ten calls of `av_aes_crypt`.
+fn key_once(rng: &mut Rng, n: &mut Counts, bits: c_int, size: usize) {
+    let key = rng.bytes(bits as usize / 8);
+    let a = unsafe { av_aes_alloc() };
+    assert!(!a.is_null());
+    let r = unsafe { av_aes_init(a, key.as_ptr(), bits, 0) };
+    let s = aes::av_aes_init(&key, bits).expect("a length both take");
+    n.keys += 1;
+    let (round_keys, rounds) = expected(&s);
+    let got = block(a, size);
+    let rounds_at = i32::from_ne_bytes(got[272..276].try_into().unwrap());
+    if r != 0 || got[..round_keys.len()] != round_keys[..] || rounds_at != rounds {
+        n.key_diffs += 1;
+    }
+    for _ in 0..10 {
+        crypt_once(rng, n, a, &s, size);
+    }
+    unsafe { av_free(a) };
+}
+
+fn main() {
+    let size = unsafe { av_aes_size } as usize;
+    println!("av_aes_size {size}");
+    let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
+    let mut n = Counts::default();
+    refused(&mut rng, &mut n);
     for bits in [128, 192, 256] {
         for _ in 0..1000 {
-            let key = rng.bytes(bits as usize / 8);
-            let a = unsafe { av_aes_alloc() };
-            assert!(!a.is_null());
-            let r = unsafe { av_aes_init(a, key.as_ptr(), bits, 0) };
-            let s = aes::av_aes_init(&key, bits).expect("a length both take");
-            keys += 1;
-            let (round_keys, rounds) = expected(&s);
-            let got = block(a, size);
-            let rounds_at = i32::from_ne_bytes(got[272..276].try_into().unwrap());
-            if r != 0 || got[..round_keys.len()] != round_keys[..] || rounds_at != rounds {
-                key_diffs += 1;
-            }
-            for _ in 0..10 {
-                let count = 1 + (rng.next() % 4) as usize;
-                let src = rng.bytes(16 * count);
-                let mut dst = vec![0xa5_u8; 16 * count + 32];
-                let before = block(a, size);
-                unsafe {
-                    av_aes_crypt(
-                        a,
-                        dst.as_mut_ptr().add(16),
-                        src.as_ptr(),
-                        count as c_int,
-                        std::ptr::null_mut(),
-                        0,
-                    );
-                }
-                let mut buf = src.clone();
-                aes::av_aes_crypt(&s, &mut buf, count as i32);
-                calls += 1;
-                if dst[16..16 + 16 * count] != buf[..] {
-                    block_diffs += 1;
-                }
-                let after = block(a, size);
-                let guards = dst[..16].iter().chain(&dst[16 + 16 * count..]);
-                let outside_state = (0..size).filter(|i| !(240..272).contains(i));
-                if guards.clone().any(|b| *b != 0xa5)
-                    || outside_state.clone().any(|i| before[i] != after[i])
-                {
-                    stray += 1;
-                }
-            }
-            unsafe { av_free(a) };
+            key_once(&mut rng, &mut n, bits, size);
         }
     }
-    println!("keys: {keys} (1000 of each length), {key_diffs} differ; refused lengths: 5, {refused_diffs} differ");
-    println!("blocks: {calls} calls, {block_diffs} differ, {stray} stray writes");
-    let failed = key_diffs + refused_diffs + block_diffs + stray;
+    println!(
+        "keys: {} (1000 of each length), {} differ; refused lengths: 5, {} differ",
+        n.keys, n.key_diffs, n.refused_diffs
+    );
+    println!(
+        "blocks: {} calls, {} differ, {} stray writes",
+        n.calls, n.block_diffs, n.stray
+    );
+    let failed = n.key_diffs + n.refused_diffs + n.block_diffs + n.stray;
     std::process::exit(i32::from(failed != 0));
 }
