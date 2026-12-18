@@ -26,7 +26,8 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 ## Status now: the misc4 round
 
 This round, misc4 (`equiv-misc4`, from 54fc242), takes `misc/`'s open
-theorems in the order of its brief. `bstrtoll` closes. The round
+theorems in the order of its brief. `bstrtoll` closes, and so does
+`stream/`'s copy of `mp_split_proto`. The round
 changes `strtoll`'s contract, so that a base the function does not take
 writes nothing, and its checker now catches a libc that writes
 `*endptr` for such a base. It adds the steps for a C string in a
@@ -37,16 +38,20 @@ table "Open, and why" below gives where each stops and what blocks it.
 None of them is a "cannot": each stops at a template or a step that
 achates does not have yet.
 
-**What closed.** The search of `bstrtoll` alone (`--only`, `--prove`,
+**What closed.** The search of each alone (`--only`, `--prove`,
 `--jobs 1`):
 
 | Theorem | Tier | Heartbeats | Seconds | Peak memory |
 | --- | --- | ---: | ---: | ---: |
-| `bstrtoll` | loop | 852,395 of 3M, its file's sum | 60.4 | 0.61 GB |
+| `bstrtoll` | loop | 852,395, its file's sum (3M each) | 60.4 | 0.61 GB |
+| `stream/`'s `mp_split_proto` | loop | 2,608,648, its file's sum (3M each) | 170.0 | 1.44 GB |
 
-Its file proves three theorems: `bstr_lstrip`'s, stated again with
-where its view lies (370,744 heartbeats), `bstr_cut`'s (199,773), and
-its own (270,819). `#print axioms` of the proof gives `propext`,
+`bstrtoll`'s file proves three theorems: `bstr_lstrip`'s, stated again
+with where its view lies (370,744 heartbeats), `bstr_cut`'s (199,773),
+and its own (270,819). `stream/`'s `mp_split_proto` file proves the
+theorems of its callees again as it states them: `mp_is_url`'s takes
+2,077,389 heartbeats, `bstr_split_tok`'s 310,136, and its own about
+180,000. `#print axioms` of each proof gives `propext`,
 `Classical.choice` and `Quot.sound`.
 
 **What changed.**
@@ -113,6 +118,32 @@ its own (270,819). `#print axioms` of the proof gives `propext`,
   them (`contract_fuel`). A theorem whose run takes `strtoll`'s contract
   and a `bstr` slot imports `Equiv.LocalCStr`, and the module's text
   enters its key.
+* **`stream/`'s copy of `mp_split_proto`** (`src/equiv/carry.rs`,
+  `src/equiv/blocks.rs`, `src/equiv/sides/linked.rs`,
+  `equiv/Equiv/LoopTactic.lean`). The copy calls `misc/`'s
+  `bstr_split_tok` through an instance binder given its emitted
+  definition (`Ext.bstr_split_tok.call`), and `misc/`'s proof of its own
+  copy did not carry over, for three reasons:
+  * The statement had no bound on `path`. `misc/`'s theorem of
+    `bstr_split_tok` holds for a `str` shorter than 2^31 bytes, and the
+    generator gave a callee's bound to its caller only for a call by
+    name. `carry_linked` reads the bound from the first selection's
+    proved theorem. The statement now has `h_path_short`, as `misc/`'s
+    copy has.
+  * The callee's theorem was not stated for the local `&r` that the
+    caller hands it. `at_linked_calls` does for a call through a binder
+    what `at_calls` does for a call by name, so the file imports
+    `Equiv.LocalSlot`, whose steps give the local's facts at the call.
+  * `ev_call` keeps the fuel bound open after a callee with a loop
+    (`ev_bind_mono`) only where another call with a loop follows, and it
+    looked for one only under the callee's root. The callee of the first
+    selection is under another root (`Misc`, not `Stream`). `ev_call` now
+    also takes a C function of another root (`isCFun`: it takes the fuel
+    and runs in the C model's monad).
+* **`--only` builds what the named theorems import** (`src/equiv/mod.rs`,
+  `src/equiv/prove.rs`). It built the imports of every theorem, so a
+  search of one theorem of `stream/` first built all of
+  `StreamEquiv/Proved/`, with Lake building two modules at a time.
 
 **Open, and why.** The brief's other targets, in its order:
 
@@ -126,7 +157,6 @@ its own (270,819). `#print axioms` of the proof gives `propext`,
 | `bstr_validate_utf8` | Not tried in this round; misc3's try: tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops in sequence in one function: the outer one calls `bstr_decode_utf8` with the address of the local `s`, the inner one checks the bytes of a cut sequence. The port puts the inner loop in a function of its own (`validate_cutoff`). Each loop template takes one loop |
 | `mp_mkdirp` | Not tried in this round; misc3's try: the struct tier, unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 4.0 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn. The struct tier has no loop rule |
 | `canonicalize` | Not tried in this round; misc3's try: tier 2, at `UInt.div` in the C side's `bsearch`; 76,899 of 4M, 7.5 s | `bsearch` over the static table `langmap`, with `lang_compare` as its callback: no loop template takes a bisection, and no relation covers a static table of structs |
-| `stream/`'s `mp_split_proto` | Not tried in this round | As in "Status after the locals round": the generator gives it `misc/`'s `bstr_split_tok` as linked, and the linked path stops at that call. `call_step` takes no callee with a loop, and the linked leaf needs a lemma that a C run that returns at one fuel returns the same at a larger fuel (`ev_bind_mono`) |
 
 ## Status after the third ring round: 73 of 87 proved
 
