@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 77 of 87 generated theorems proved, three of them at the
+State: `misc/` 77 of 90 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -41,7 +41,10 @@ back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 `stream_read_complete`, an allocation beside the outside world
 ("Status after the outputs round"); `bstr_decode_hex` and `stream/`'s
 copy of it are proved since the misc3 round, and the other three are
-open. Each open one has its blocker in the report: in the
+open. The lists round states three more, which take a list of C strings
+(`bstr_find_in_list0`, `bstr_in_list0`, `mp_match_lang`), all open.
+Each open one has its blocker in the report: the lists round's in
+"Status now", and the others in the
 tables "Open, and why" of "Status after the integ2 round", "Status
 after the misc3 round", "Status after the third ring round", "Status after the args
 round", "Status after the indirect round", "Status after the second
@@ -61,8 +64,10 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 68 of 106 (report, "Status after the integ2 round", the one search
-after the merge of the args, misc3 and third ring rounds), among them
+`equiv/stream/`) 68 of 111 (report, "Status now": the lists round
+states five more, all open; "Status after the integ2 round": the one
+search after the merge of the args, misc3 and third ring rounds), among
+them
 the copies of `bstr_decode_hex` and `mp_append_utf8_bstr` ("Status
 after the misc3 round"), `stream_cb.c`'s `seek`, `get_size` and
 `s_close`, which call a libmpv client's callbacks through pointers the
@@ -1347,6 +1352,12 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     takes.
   - `mp_tags_set_bstr`: a counted sibling of `StrList`, and a contract
     or a body for it.
+  - `add_len_bounds` (`Equiv/Lemmas.lean`) applies a lemma for byte
+    slices to every slice in scope, and fails on a list argument's
+    `Slice (Vec U8)` (`bstr_find_in_list0`, `bstr_in_list0`,
+    `mp_match_lang`). Test the element type. Every try imports the
+    module, so the fix changes every theorem's key: make it in a round
+    that searches everything again.
 - `stream/`'s rows with no theorem (report, "Status after the args round": where the
   `open2` family, `parse_slice_range`, `free_stream`, `open_cb` and the
   dispatchers stop after the args round; "Status after the indirect

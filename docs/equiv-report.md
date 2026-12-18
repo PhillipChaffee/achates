@@ -23,17 +23,43 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## The lists round (WIP: the search's numbers are to come)
+## Status now: 77 of 90 proved
 
-This round, lists (`equiv-lists`, from 54fc242), worked on `stream/`'s
-lists of protocols, the `open2` of `stream_env.c` and of
-`stream_memory.c`, and the functions that stop at them. It adds a
-relation between a C array of C strings and the port's `Vec<Vec<u8>>`,
-a contract for the two FFmpeg lists the C side builds such an array
-from, and a contract for `getenv` that says where its string lives. It
-widens the hypothesis `ParentsIn` to every block, and gives it to the
-theorems of functions that call one that frees what it made, and of
-those that make a list. The port is unchanged.
+This round, lists (`equiv-lists`, from 54fc242, with the integ2 round,
+96e766a, merged before its search), worked on `stream/`'s lists of
+protocols, the `open2` of `stream_env.c` and of `stream_memory.c`, and
+the functions that stop at them. It adds a relation between a C array
+of C strings and the port's `Vec<Vec<u8>>`, a contract for the two
+FFmpeg lists the C side builds such an array from, and a contract for
+`getenv` that says where its string lives. It widens the hypothesis
+`ParentsIn` to every block, and gives it to the theorems of functions
+that call one that frees what it made, and of those that make a list.
+The port is unchanged. It closes none of its targets; where each stops
+is below. It states eight theorems that were not, all open, so `misc/`
+is at 77 of 90 and `stream/` at 68 of 111. No theorem proved at the
+integ2 round is lost, and no proof depends on an axiom other than
+`propext`, `Classical.choice` and `Quot.sound`.
+
+| Selection | Integ2 round (96e766a) | Now |
+| --- | ---: | ---: |
+| `misc/` | 77 of 87 | 77 of 90 |
+| `stream/` | 68 of 106 | 68 of 111 |
+
+The search took 85 of `misc/`'s 90 theorems and 97 of `stream/`'s 111
+from the cache, and tried the rest. It proved again the three proved
+theorems whose keys this round changed:
+
+| Proved again | Tier | Heartbeats | Seconds | Its key changed by |
+| --- | --- | ---: | ---: | --- |
+| `bstr_decode_hex` (`misc/`) | loop | 914,549 | 63.9 | `Equiv/Parents.lean` |
+| `bstr_decode_hex` (`stream/`) | loop | 878,941 | 57.0 | `Equiv/Parents.lean` |
+| `stream_bstr_open2` | struct | 691,491 | 45.7 | `Equiv/Open2.lean` |
+
+It also tried `parse_slice_range` (it imports `Equiv/Open2.lean`) and
+`stream_read_complete` (`Equiv/Parents.lean`), which stop where they
+stopped in the integ2 round, and `ring_copy` and
+`stream_seek_unbuffered`, whose last tries the watchdog had stopped; it
+stopped them again, at 3.2 and 3.0 GB.
 
 **A NULL-terminated `char **` against `Vec<Vec<u8>>`**
 (`equiv/Equiv/StrList.lean`). `StrList m p l` says: for each `i` below
@@ -86,7 +112,8 @@ of a block the program had to a new block. A caller whose frame is
 
 With the contract, five theorems are stated that were not:
 `get_safe_protocols`, `get_unsafe_protocols`, `stream_get_proto_list`,
-`stream_has_proto` and `stream_slice.c`'s `open2`. `stream_get_proto_list`
+`stream_has_proto` and `stream_slice.c`'s `open2`, so `stream/` has 111
+statements where it had 106. `stream_get_proto_list`
 and `stream_has_proto` take the binder for every function the
 selection does not define that C calls through a pointer
 (`Stream.Ext.«char**(*)(void)»`); the static `stream_list` there points
@@ -100,16 +127,23 @@ In plain words: `list` points to an array that holds, for each vector of
 `s_list` in order, a pointer to live memory holding its bytes and then a
 NUL, and then NULL. A NULL list, which the C side also accepts, is not
 covered. The three are stated, so `misc/` has 90 statements where it had
-87. Writing them showed a bug of the template: a `_Bool` argument was
+87. Each loops over the list, which no loop template takes (as for the
+four functions below), and its try stops at the first step of its
+script: `add_len_bounds` (`Equiv/Lemmas.lean`) adds a length bound for
+every slice in scope with a lemma for byte slices only, and fails on
+the list's `Slice (Vec U8)`. The fix, a test of the slice's element
+type, changes a module every try imports, so every theorem's cache key;
+it waits for a round that searches everything again. Writing them showed a bug of the template: a `_Bool` argument was
 written `Achates.Bool`, which Lean does not know (`stream_get_proto_list`'s
 `safe_only` and `bstr_find_in_list0`'s `case_sensitive` are the first);
-it is now Lean's `Bool`, which the emitted C takes. This round adds or
-changes twelve statements: eight in `stream/` (each gains `ParentsIn`,
-below, and `stream_get_proto_list` also takes the `Bool`) and four in
-`misc/` (the three above, and `mp_mkdirp`, which gains `ParentsIn`).
-Nothing else in any statement changed. Each elaborates in Lean
-(checked with `sorry` in a scratch file), except `stream_slice_open2`
-(below).
+it is now Lean's `Bool`, which the emitted C takes. Against the integ2
+round's statements, this round states eight new theorems, five in
+`stream/` (above) and these three, and changes four: `stream_env_open2`
+takes `getenvWorld` in place of `getenv` (below), and it,
+`stream_memory_open2`, `stream_resize_buffer` and `misc/`'s
+`mp_mkdirp` gain `ParentsIn` (below). Nothing else in any statement
+changed. Each of the twelve elaborates in Lean (checked with `sorry` in
+a scratch file), except `stream_slice_open2` (below).
 
 The other functions that stopped at `get_safe_protocols` now stop at a
 shape the generator has no template for. Each is a fact about the
@@ -175,12 +209,15 @@ rules now say where a theorem assumes it:
 * a statement whose frame is `Made` (a call that grows a list), whatever
   it frees.
 
-The new statements that assume it: `stream_env_open2`,
-`stream_memory_open2`, `stream_slice_open2`, `get_safe_protocols`,
-`get_unsafe_protocols`, `stream_get_proto_list`, `stream_has_proto`,
-`stream_resize_buffer` in `stream/`, and `mp_mkdirp` in `misc/` (the
-misc4 round's target: it frees the copy of the path it made, so its
-statement was false too). No proved theorem's statement changes.
+Thirteen statements assume it now. Three did before: `bstr_decode_hex`
+in `misc/` and in `stream/`, and `stream_read_complete`; their text is
+the same, and the hypothesis says more. Ten are new here:
+`stream_env_open2`, `stream_memory_open2`, `stream_slice_open2`,
+`get_safe_protocols`, `get_unsafe_protocols`, `stream_get_proto_list`,
+`stream_has_proto` and `stream_resize_buffer` in `stream/`, and
+`mp_match_lang` and `mp_mkdirp` in `misc/` (the misc4 round's target:
+it frees the copy of the path it made, so its statement was false too).
+No proved theorem's statement text changes.
 `stream_resize_buffer` frees only the stream's old ring, so it needs the
 hypothesis less than the rule gives it; it is not proved. The rules do
 not find a caller that makes a block and then frees it through a callee
@@ -208,7 +245,10 @@ templates take no callee given by its emitted definition or by a
 contract, and the contract steps, which know libc's contracts alone, do
 not fit `strcmp`, `talloc_strdup` and `MP_TARRAY_APPEND` over a list
 (`achates equiv --only`: "no invariant template fits the C loop: not
-tried"). The port's loops have another shape too: `get_safe_protocols`
+tried"). The search tries each once, at its first tier, and stops
+there: tier 1 for the first three (unsolved goals, 16 to 22 s) and the
+struct tier for `stream_has_proto` (unsolved goals, 21 s). The port's
+loops have another shape too: `get_safe_protocols`
 walks the FFmpeg list with an index and calls `append_safe` for each
 name, where C runs an inner loop over the static `safe_protos` table and
 breaks out of it. What they need, and could be built: an invariant for a
@@ -236,7 +276,10 @@ it assumes `ParentsIn`.
 **Where `stream_env_open2` stops.** Its statement now says what is
 true, and the struct tier tries it. The args round's try stopped at the
 first step of the inlined `bstr_eatstart0`: `Mem.undefine` of
-`bstr0`'s compound literal, a local of the callee. Four steps written
+`bstr0`'s compound literal, a local of the callee. This round's search
+stops there too (unsolved goals at 482,997 heartbeats, 30.4 s; run
+again alone, its goal's C side starts with that `Mem.undefine` of 16
+bytes). Four steps written
 this round take the try further
 (`docs/research/open2-locals/Steps.lean`): a local a callee declares
 without a value, in a memory the tier writes as a structure;
@@ -274,7 +317,8 @@ local struct through a pointer. Not built this round.
 **Where `stream_memory_open2` stops.** Its body starts as
 `stream_env_open2`'s (`bstr0` of the URL, then `bstr_eatstart0` with
 `"hex://"` and with `"memory://"`), so its try meets the same steps
-and the same budget. Past them, it calls `bstr_decode_hex`, which has a
+and the same budget (this round's search: unsolved goals at 998,531
+heartbeats, 66.4 s, as in the integ2 round). Past them, it calls `bstr_decode_hex`, which has a
 loop, and the struct tier takes loop-free functions only. `stream/`'s
 `bstr_decode_hex` is proved (the misc3 round), so it can be a step at
 its call. Its premises are `IsBstr m hex s_hex` for the value
@@ -294,7 +338,8 @@ the conclusion: the watchdog stops it after 15 seconds. Without the
 contracts the binders take 162 MB; the first 10 contracts, 154 MB; the
 next 11, 162 MB; the first 15, 1.6 GB (6.6 seconds of elaboration; the
 kernel is not the cost); the first 21, more than 3 GB. No single pair
-of contracts is the cause. So a search cannot start a try. What would
+of contracts is the cause. So a search cannot start a try: this
+round's search stopped at 3.05 GB after 13 seconds. What would
 fix it, and could be built: contracts stated once, in a module of their
 own, as a definition the theorem takes as one hypothesis, so that each
 theorem does not elaborate them again.
@@ -321,6 +366,46 @@ contract; `parse_line`: the argument `ptr<ptr<char>>` against `Array
 Usize 7` has no relation; `mp_url_escape`: the argument `ptr<const
 char>` against `Option<Slice<u8>>` (a string that may be NULL) has no
 relation.
+
+**What was checked, and how.**
+
+* Both searches, `achates equiv --prove --jobs 1`, each one Lean process
+  under a watchdog that stops it past 3 GB of anonymous memory: `misc/`
+  in 100 s, `stream/` in 1,110 s. The watchdog stopped three tries:
+  `stream_slice_open2` (its statement, above), `ring_copy` and
+  `stream_seek_unbuffered`.
+* Every proof module builds: the 77 of `misc/`, the 68 of `stream/`,
+  and `Equiv.Proved` and `StreamEquiv.Proved`, which import them. The
+  last build, after the search, one module at a time under the
+  watchdog, rebuilt three of them and found the others up to date. Each
+  module checks with `#guard_msgs` that its theorem depends on
+  `propext`, `Classical.choice` and `Quot.sound` alone. The two proof
+  modules of `bstr_decode_hex` were also built with the wider
+  `ParentsIn` before the search (70 s and 64 s).
+* The twelve new or changed statements, elaborated with `sorry` in
+  scratch files, each with its imports: all but `stream_slice_open2`.
+* The three checkers, built and run again at the end of the round, each
+  with its planted bugs: each prints what the top of its file says.
+  `lavf_list_check.c` finds no difference, and catches `-DPLANT=1`, `2`
+  and `3`; `getenv_check.c` finds no difference over 40 cases, and
+  catches `-DPLANT` and `-DPLANT_COPY`; `parents_check.c` finds no
+  broken parent after 20,000 calls, and catches `-DPLANT` after call 22.
+* `./gates code` passes, with `RUST_TEST_THREADS=1`: format, lint, doc,
+  the tests, coverage (96.9% of lines, 97.2% of functions), cognitive
+  and file-length. The pilot tests compare the committed outputs with
+  what the generator writes, and now expect 90 and 111 statements.
+  `./gates hygiene` passes but for the link check, whose only errors are
+  github.com's 403s.
+
+**Costs.** Before the search, 122 of the 145 proof modules, and
+`Equiv.Proved`, had to be built: this worktree had not built them, or
+they import `Parents.lean` or `Fill.lean`, which this round changed.
+One at a time, that took 85 minutes (5,107 s). The heaviest stay under
+the watchdog's 3 GB: `misc/`'s `mp_split_proto` at 2.89 GB,
+`stream_rebase_position` at 2.88 GB and `stream_drop_buffers` at
+2.80 GB. Run before they were built, a `--only` search ran `lake build`
+on several at once, near 3 GB each, and was stopped (handoff, "Traps
+met").
 
 ## Status after the integ2 round: 77 of 87 proved
 
