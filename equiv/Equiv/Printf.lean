@@ -1281,12 +1281,15 @@ theorem taGrown_blocks {B mc mc' : Mem} {p q : Ptr} (h : mc'.blocks = mc.blocks)
 
 /-! ## The frame of `bstr_xappend_vasprintf` -/
 
-/-- The memory `mc` of `bstr_xappend_vasprintf`'s body: the caller's
-`m` with the two locals pushed, then changed, and the buffer of the
-`struct bstr` at `s` grown since. -/
-def FrameOk (m mc : Mem) (s q : Ptr) : Prop :=
-  ∃ fr : List Block, fr.length = 2 ∧ (∀ (j : Nat) (blk : Block), fr[j]? = some blk → blk.parent = none) ∧
+/-- The memory `mc` of a body with `k` locals: the caller's `m` with
+the locals pushed, then changed, and the buffer of the `struct bstr` at
+`s` grown since. -/
+def FrameOkN (k : Nat) (m mc : Mem) (s q : Ptr) : Prop :=
+  ∃ fr : List Block, fr.length = k ∧ (∀ (j : Nat) (blk : Block), fr[j]? = some blk → blk.parent = none) ∧
     TaGrown (framed m fr) mc s q
+
+/-- `FrameOkN` for `bstr_xappend_vasprintf`'s two locals. -/
+abbrev FrameOk : Mem → Mem → Ptr → Ptr → Prop := FrameOkN 2
 
 theorem frameOk_start (m : Mem) {s q : Ptr} {v : List Aeneas.Std.U8} (hq : TaBuf m q v) :
     FrameOk m (framed m [localBlk 4 4, localBlk 24 8]) s q := by
@@ -1296,15 +1299,15 @@ theorem frameOk_start (m : Mem) {s q : Ptr} {v : List Aeneas.Std.U8} (hq : TaBuf
     | 1, hj => cases hj; rfl
   · exact taBuf_same sameOld_framed hq
 
-theorem frameOk_blocks {m mc mc' : Mem} {s q : Ptr} (h : mc'.blocks = mc.blocks)
-    (hf : FrameOk m mc s q) : FrameOk m mc' s q := by
+theorem frameOk_blocks {k : Nat} {m mc mc' : Mem} {s q : Ptr} (h : mc'.blocks = mc.blocks)
+    (hf : FrameOkN k m mc s q) : FrameOkN k m mc' s q := by
   obtain ⟨fr, hl, hp, hg⟩ := hf
   exact ⟨fr, hl, hp, taGrown_blocks h hg⟩
 
-theorem frameOk_modify {m mc : Mem} {s q : Ptr} (h : FrameOk m mc s q) (hs : InMem m s)
-    (hq : InMem m q) {j : Nat} (hj : j < 2) (f : Block → Block)
+theorem frameOk_modify {k : Nat} {m mc : Mem} {s q : Ptr} (h : FrameOkN k m mc s q) (hs : InMem m s)
+    (hq : InMem m q) {j : Nat} (hj : j < k) (f : Block → Block)
     (hf : ∀ blk, (f blk).parent = blk.parent) :
-    FrameOk m { mc with blocks := mc.blocks.modify (m.blocks.size + j) f } s q := by
+    FrameOkN k m { mc with blocks := mc.blocks.modify (m.blocks.size + j) f } s q := by
   obtain ⟨fr, hl, hp, hg⟩ := h
   obtain ⟨blk, hblk⟩ : ∃ blk, fr[j]? = some blk := ⟨fr[j], List.getElem?_eq_getElem (by omega)⟩
   refine ⟨fr.modify j f, by simp [hl], fun i b hb => ?_,
@@ -1331,16 +1334,16 @@ theorem frameOk_unchangedIn {m mc mc' : Mem} {s q : Ptr} {rs : List (Ptr × Nat)
     rw [framed_size, hl]
     exact h
 
-theorem frameOk_grown {m mc mc' : Mem} {s q : Ptr} (h : FrameOk m mc s q)
-    (hg : TaGrown mc mc' s q) : FrameOk m mc' s q := by
+theorem frameOk_grown {k : Nat} {m mc mc' : Mem} {s q : Ptr} (h : FrameOkN k m mc s q)
+    (hg : TaGrown mc mc' s q) : FrameOkN k m mc' s q := by
   obtain ⟨fr, hl, hp, h1⟩ := h
   exact ⟨fr, hl, hp, taGrown_trans h1 hg (taFresh_self _ q)⟩
 
-theorem frameOk_end {m mc m3 : Mem} {s q q' : Ptr} {w : List Aeneas.Std.U8}
-    (h : FrameOk m mc s q) (hs : InMem m s) (hq : InMem m q)
+theorem frameOk_end {k : Nat} {m mc m3 : Mem} {s q q' : Ptr} {w : List Aeneas.Std.U8}
+    (h : FrameOkN k m mc s q) (hs : InMem m s) (hq : InMem m q)
     (hb : TaBstr mc s q' w) (hf : TaFits mc q' w.length)
-    (hfr : q' = q ∨ ∀ b o, q' = .obj b o → m.blocks.size + 2 ≤ b)
-    (h3 : (Mem.popFrame [.obj m.blocks.size 0, .obj (m.blocks.size + 1) 0]).run mc = .ok ((), m3)) :
+    (hfr : q' = q ∨ ∀ b o, q' = .obj b o → m.blocks.size + k ≤ b)
+    (h3 : (Mem.popFrame (frameOf m.blocks.size k)).run mc = .ok ((), m3)) :
     TaGrown m m3 s q ∧ ∃ q'', TaBstr m3 s q'' w ∧ TaFits m3 q'' w.length ∧ TaFresh m q q'' := by
   obtain ⟨fr, hl, hp, hg⟩ := h
   have h3' : (Mem.popFrame (frameOf m.blocks.size fr.length)).run mc = .ok ((), m3) := by
@@ -2445,5 +2448,124 @@ theorem body2_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I
       h_fmt h_s_fmt h_ap h_s_ap h_args h_s_args h_room h_mod
     rw [sub_ofNat_toNat hle hsize]
     omega
+
+end Equiv.Printf
+
+namespace Equiv.Printf
+open Achates
+
+/-! ## The body, from the frame's push -/
+
+set_option maxHeartbeats 2000000 in
+theorem body_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+    (a1 a2 a3 a4 : Ptr) {vsn : Ptr → U64 → Ptr → Ptr → M I32}
+    {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
+      Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
+    {rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit}
+    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    {m M0 : Mem} {ctx s q fmt ap : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A} (c : Nat)
+    (hF0 : FrameOk m M0 s q) (hs : InMem m s) (hq : InMem m q)
+    (hold : ∀ i, i < m.blocks.size → M0.blocks[i]? = m.blocks[i]?)
+    (hN0 : M0.blocks[m.blocks.size]? = some (localBlk 4 4))
+    (hN1 : M0.blocks[m.blocks.size + 1]? = some (localBlk 24 8))
+    (hM0L : M0.vaLists = m.vaLists) (hM0A : M0.vaArgs = m.vaArgs)
+    (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fits : TaFits m q v.val.length)
+    (h_short : TaRoom v.val)
+    (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
+    (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
+    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args)
+    (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
+    (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
+    Agree (BodyPost m s q)
+      ((bodyC (resizeC a1 a2 a3 a4) vsn ctx s fmt ap (.obj m.blocks.size 0)
+        (.obj (m.blocks.size + 1) 0) c).run M0) (vasprintfR g rr v sf cs) := by
+  have hap := h_ap
+  obtain ⟨n0, l0, a0, hp0, hl0, he0, hsp0, -, -, -⟩ := hap
+  have hpeek : VaList.peek M0 ap = some n0 := peek_ld hp0 (liveData_of_apart hF0 h_s_ap)
+  have hl0' : M0.vaLists[n0]? = some l0 := by rw [hM0L]; exact hl0
+  rw [bodyC_eq]
+  simp only [StateT.run_bind]
+  rw [run_undefine_fresh hN0 rfl rfl rfl]
+  simp only [Equiv.except_bind_ok]
+  rw [run_undefine_fresh hN1 rfl rfl rfl]
+  simp only [Equiv.except_bind_ok]
+  refine agree_okOrUb (run_va_copy hN1 rfl rfl rfl (by decide) hpeek hl0' he0 hsp0) ?_
+  have hget : ∀ i, i < m.blocks.size →
+      (M0.blocks.modify (m.blocks.size + 1) fun blk =>
+        { blk with data := write blk.data 0 (vaBytes M0.vaLists.size) })[i]? = m.blocks[i]? := by
+    intro i hi
+    rw [Array.getElem?_modify, if_neg (by omega), hold i hi]
+  have hcblk : (M0.blocks.modify (m.blocks.size + 1) fun blk =>
+        { blk with data := write blk.data 0 (vaBytes M0.vaLists.size) })[m.blocks.size + 1]? =
+      some { localBlk 24 8 with data := vaBytes m.vaLists.size } := by
+    rw [Array.getElem?_modify, if_pos rfl, hN1, hM0L]
+    show some { localBlk 24 8 with data := write (localBlk 24 8).data 0 (vaBytes m.vaLists.size) } = _
+    rw [Loop.write_all _ _ (by simp [vaBytes, localBlk, VaList.size])]
+  have hzblk : (M0.blocks.modify (m.blocks.size + 1) fun blk =>
+        { blk with data := write blk.data 0 (vaBytes M0.vaLists.size) })[m.blocks.size]? =
+      some (localBlk 4 4) := by
+    rw [Array.getElem?_modify, if_neg (by omega), hN0]
+  dsimp only
+  exact body2_spec a1 a2 a3 a4 contract contract_va
+    (frameOk_blocks rfl (frameOk_modify hF0 hs hq (j := 1) (by decide) _ fun _ => rfl))
+    hs hq h_ctx (taBstr_on h_s (fun b o he => hget b (hs b o he)) (fun b o he => hget b (hq b o he)))
+    (taFits_on h_fits fun b o he => hget b (hq b o he)) h_short hzblk rfl rfl rfl rfl hcblk rfl rfl rfl
+    (by simp [localBlk]) hp0 hl0 (by rw [hM0L]) hM0A h_fmt h_s_fmt h_ap h_s_ap h_args h_s_args h_room h_mod
+
+/-! ## `bstr_xappend_vasprintf` -/
+
+set_option maxHeartbeats 2000000 in
+/-- The template: the emitted `bstr_xappend_vasprintf`, its callees taken
+as parameters (`resize_append`'s body at the four strings of its
+assertion, and libc's `vsnprintf` with its contract), against the port's
+body with its callees as parameters (`cprintf::vsnprintf` and
+`resize_append`). -/
+theorem vasprintf_template {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.I32 → E)
+    (a1 a2 a3 a4 : Ptr) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
+      Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E))
+    (rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit)
+    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    {m : Mem} {ctx s q fmt ap : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
+    (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
+    (h_ap : Contract.VaHolds m ap args) (h_args : Contract.ArgsAre k m args cs.val)
+    (h_s_fmt : TaApartPtr s q fmt) (h_s_ap : TaApartPtr s q ap) (h_s_args : ArgsApart s q args)
+    (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
+    (h_room : ∃ y, vasprintfR g rr v sf cs = .ok y ∧ TaRoom y.2.val)
+    (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
+    Agree (fun r m' y => PrintfRes r y.1 ∧ TaGrown m m' s q ∧
+        ∃ q', TaBstr m' s q' y.2.val ∧ TaFits m' q' y.2.val.length ∧ TaFresh m q q')
+      ((vasprintfC (resizeC a1 a2 a3 a4) vsn ctx s fmt ap).run m) (vasprintfR g rr v sf cs) := by
+  obtain ⟨hs, hq⟩ := inMem_of_taBstr h_s
+  have hbuf : TaBuf m q v.val := h_s.2.2.2.1
+  rw [vasprintfC_eq]
+  unfold vasprintfC'
+  simp only [StateT.run_bind]
+  rw [run_va_call]
+  simp only [Equiv.except_bind_ok]
+  rw [Equiv.s_alloca_first _ _ (by decide)]
+  simp only [Equiv.except_bind_ok]
+  rw [Equiv.s_alloca_framed _ _ (by decide)]
+  simp only [Equiv.except_bind_ok, List.length_cons, List.length_nil, List.cons_append,
+    List.nil_append]
+  have hN0 := framed_new (m := { m with vaCalls := m.vaCalls + 1 }) (fr := [localBlk 4 4, localBlk 24 8]) 0
+  have hN1 := framed_new (m := { m with vaCalls := m.vaCalls + 1 }) (fr := [localBlk 4 4, localBlk 24 8]) 1
+  simp only [Nat.add_zero, List.getElem?_cons_zero, List.getElem?_cons_succ] at hN0 hN1
+  refine agree_bind_left (body_spec (m := { m with vaCalls := m.vaCalls + 1 }) a1 a2 a3 a4 contract
+    contract_va m.vaCalls (frameOk_start _ hbuf) hs hq (fun i hi => framed_old hi) hN0 hN1 rfl rfl
+    h_ctx (taBstr_on h_s (fun _ _ _ => rfl) (fun _ _ _ => rfl)) h_fits h_short h_fmt h_s_fmt h_ap h_s_ap
+    (argsAre_ld h_args fun _ _ _ _ _ _ _ _ => liveData_of_eq rfl) h_s_args h_room h_mod) ?_
+  intro r M' y hpost
+  obtain ⟨hres, hF, q', hb', hf', hfr⟩ := hpost
+  have h3 := s_popFrame [.obj m.blocks.size 0, .obj (m.blocks.size + 1) 0] M'
+  obtain ⟨hg, q'', hb3, hf3, hfr3⟩ := frameOk_end (m := { m with vaCalls := m.vaCalls + 1 }) hF hs hq
+    hb' hf' hfr h3
+  dsimp only
+  rw [h3]
+  simp only [Equiv.except_bind_ok]
+  refine agree_okOrUb (run_checkEnded _ _) ?_
+  exact Or.inl ⟨r, _, rfl, y, rfl, hres, hg, q'', hb3, hf3, hfr3⟩
 
 end Equiv.Printf
