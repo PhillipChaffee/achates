@@ -1407,3 +1407,388 @@ theorem vaHolds_copy {m M : Mem} {ap cp : Ptr} {args : List VArg} {n : Nat} {l :
     by rw [hA]; exact ha', hlive, hd⟩
 
 end Equiv.Printf
+
+namespace Equiv.Printf
+open Achates
+
+/-! ## Steps of the body -/
+
+/-- A run that agrees with a port's run that did not return: the C side
+is undefined, or stops where the port fails. -/
+theorem agree_bind_notok {α α' β β' : Type} {Q : α → Mem → β → Prop} {R : α' → Mem → β' → Prop}
+    {x : Except Err (α × Mem)} {f : α × Mem → Except Err (α' × Mem)} {r : Aeneas.Std.Result β}
+    {r' : Aeneas.Std.Result β'} (h : Agree Q x r) (hr : ∀ b, r ≠ .ok b)
+    (hf : ∀ e, r = .fail e → ∃ e', r' = .fail e') : Agree R (x >>= f) r' := by
+  rcases h with ⟨a, m', rfl, y, hy, -⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', hf'⟩
+  · exact absurd hy (hr y)
+  · exact .inr (.inl ⟨e, rfl, hu⟩)
+  · obtain ⟨e', he'⟩ := hf f' hf'
+    exact .inr (.inr ⟨e, rfl, he, e', he'⟩)
+
+theorem ofNat_add_toU {a n : Nat} {r : I32} (hr : SInt.toInt r = n) :
+    UInt.ofNat 64 a + SInt.toU 64 r = UInt.ofNat 64 (a + n) := by
+  show (⟨BitVec.ofNat 64 a + BitVec.ofInt 64 (SInt.toInt r)⟩ : UInt 64) = ⟨BitVec.ofNat 64 (a + n)⟩
+  rw [hr, BitVec.ofInt_natCast]
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.add_mod]
+
+/-- The local `int` at `p` holds `r`. -/
+def Holds32 (M : Mem) (p : Ptr) (r : I32) : Prop :=
+  ∃ b blk, p = .obj b 0 ∧ M.blocks[b]? = some blk ∧ blk.live = true ∧ blk.data = CVal.encode r ∧
+    blk.align = 4
+
+theorem run_load32 {M : Mem} {p : Ptr} {r : I32} (h : Holds32 M p r) :
+    (Mem.load I32 p).run M = .ok (r, M) := by
+  obtain ⟨b, blk, rfl, hb, hl, hd, ha⟩ := h
+  have hacc : AccessOk M b 0 (CVal.size I32) (CVal.align I32) false := by
+    unfold AccessOk
+    rw [hb]
+    refine ⟨hl, le_refl _, ?_, (fun h => by cases h), .inr ⟨by decide, by rw [ha]; decide⟩⟩
+    rw [hd, Loop.size_encode_sint]
+    try decide
+  rw [s_load hacc, blockOf_eq hb, hd]
+  have : CVal.decode (α := I32) ((CVal.encode r).extract (Int.toNat 0) (Int.toNat 0 + CVal.size I32)) =
+      .ok r := Loop.load_encode_i32 r
+  rw [this]
+
+theorem holds32_other {M M' : Mem} {p : Ptr} {r : I32} (h : Holds32 M p r)
+    (he : ∀ b o, p = .obj b o → M'.blocks[b]? = M.blocks[b]?) : Holds32 M' p r := by
+  obtain ⟨b, blk, rfl, hb, rest⟩ := h
+  exact ⟨b, blk, rfl, by rw [he b 0 rfl]; exact hb, rest⟩
+
+/-- The store of `r` into a local `int` of 4 bytes. -/
+theorem run_store32 {M : Mem} {b : Nat} {blk : Block} (hb : M.blocks[b]? = some blk)
+    (hl : blk.live = true) (hs : blk.data.size = 4) (hro : blk.readonly = false) (ha : blk.align = 4)
+    (r : I32) :
+    (Mem.store (.obj b 0) r).run M = .ok ((), { M with blocks := M.blocks.modify b fun blk =>
+      { blk with data := write blk.data 0 (CVal.encode r) } }) := by
+  rw [Loop.store_sint]
+  apply s_storeBytes
+  unfold AccessOk
+  rw [hb]
+  refine ⟨hl, le_refl _, ?_, fun _ => hro, .inr ⟨by decide, by rw [ha]; try decide⟩⟩
+  rw [Loop.size_encode_sint, hs]
+  try decide
+
+theorem holds32_store {M : Mem} {b : Nat} {blk : Block} (hb : M.blocks[b]? = some blk)
+    (hl : blk.live = true) (hs : blk.data.size = 4) (ha : blk.align = 4) (r : I32) :
+    Holds32 { M with blocks := M.blocks.modify b fun blk =>
+      { blk with data := write blk.data 0 (CVal.encode r) } } (.obj b 0) r := by
+  refine ⟨b, { blk with data := write blk.data 0 (CVal.encode r) }, rfl, ?_, hl,
+    Loop.write_all _ _ (by rw [Loop.size_encode_sint, hs]), ha⟩
+  rw [Array.getElem?_modify, if_pos rfl, hb]
+  rfl
+
+/-! ## `finishC`: the new length stored -/
+
+theorem finish_spec {M : Mem} {s size_1 : Ptr} {qb : Nat} {v t : List Aeneas.Std.U8} {r : I32}
+    (hb : TaBstr M s (.obj qb 0) v) (ht : Region M (.obj qb v.length) t)
+    (hz : Holds32 M size_1 r) (hzs : ∀ b o, size_1 = .obj b o → ∀ o', s ≠ .obj b o')
+    (hr : SInt.toInt r = t.length) {q0 : Ptr}
+    (hq0 : ∀ i, parentOf q0 = some i → i < M.blocks.size ∧ TaOwned M.blocks i) :
+    ∃ M', (finishC s size_1).run M = .ok (r, M') ∧ TaBstr M' s (.obj qb 0) (v ++ t) ∧
+      TaGrown M M' s q0 ∧ (∀ i, (∀ o, s ≠ .obj i o) → M'.blocks[i]? = M.blocks[i]?) := by
+  have hb0 := hb
+  obtain ⟨sb, so, blk, rfl, hsb, hlt, hl, h0, h16, hro, hal, hbal, hd0, hd8, hbuf, hob⟩ := TaBstr.elim hb
+  obtain ⟨-, -, ⟨q8, hadd, hld⟩, -, -⟩ := hb0
+  obtain ⟨b8, o8, he8, rfl, hok⟩ := run_add_ok_obj hadd
+  cases he8
+  have hne : sb ≠ qb := hob _ _ _ _ rfl rfl
+  have hoff : so + 8 * ((1 : Nat) : Int) = so + 8 := by simp
+  rw [hoff] at hadd hld
+  -- the memory after the store
+  let w : UInt 64 := UInt.ofNat 64 (v.length + t.length)
+  let M' : Mem := { M with blocks := M.blocks.modify sb fun blk =>
+    { blk with data := write blk.data (so + 8).toNat (CVal.encode w) } }
+  have hget : ∀ i, i ≠ sb → M'.blocks[i]? = M.blocks[i]? := by
+    intro i hi
+    show (M.blocks.modify sb _)[i]? = _
+    rw [Array.getElem?_modify, if_neg (Ne.symm hi)]
+  have hgets : M'.blocks[sb]? = some { blk with data := write blk.data (so + 8).toNat (CVal.encode w) } := by
+    show (M.blocks.modify sb _)[sb]? = _
+    rw [Array.getElem?_modify, if_pos rfl, hsb]
+    rfl
+  have hacc : AccessOk M sb (so + 8) (CVal.encode w).size (64 / 8) true := by
+    unfold AccessOk
+    rw [hsb]
+    refine ⟨hl, by omega, ?_, fun _ => hro, .inr ⟨?_, ?_⟩⟩
+    · rw [Loop.size_encode_uint]; simp only [Nat.reduceDiv]; push_cast; omega
+    · simp only [Nat.reduceDiv]; omega
+    · simp only [Nat.reduceDiv]; omega
+  obtain ⟨zb, zblk, rfl, hzb, hzl, hzd, hza⟩ := hz
+  have hzne : zb ≠ sb := fun h => hzs zb 0 rfl so (by rw [h])
+  have hz' : Holds32 M' (.obj zb 0) r := ⟨zb, zblk, rfl, by rw [hget zb hzne]; exact hzb, hzl, hzd, hza⟩
+  refine ⟨M', ?_, ?_, ?_, ?_⟩
+  · unfold finishC
+    simp only [StateT.run_bind]
+    rw [hadd]
+    simp only [Equiv.except_bind_ok]
+    rw [hld]
+    simp only [Equiv.except_bind_ok]
+    rw [run_load32 ⟨zb, zblk, rfl, hzb, hzl, hzd, hza⟩]
+    simp only [Equiv.except_bind_ok]
+    rw [ofNat_add_toU hr, Loop.store_uint, s_storeBytes hacc]
+    simp only [Equiv.except_bind_ok]
+    rw [run_load32 hz']
+    try rfl
+  · apply taBstr_of
+    · unfold AccessOk
+      rw [hgets]
+      refine ⟨hl, h0, ?_, fun _ => hro, .inr ⟨hal, hbal⟩⟩
+      simp only [Loop.size_write]
+      exact h16
+    · rw [blockOf_eq hgets]
+      simp only
+      rw [Loop.extract_write_other _ _ _ _ _ (.inl (by omega))]
+      exact hd0
+    · rw [blockOf_eq hgets]
+      simp only
+      rw [Loop.extract_write_same _ _ _ _ (by rw [Loop.size_encode_uint]) (by omega),
+        Loop.decode_encode_uint (by decide), List.length_append]
+    · rcases hbuf with ⟨he, -⟩ | ⟨⟨b, blkq, he, hqb, hql, hqk, hqro⟩, hreg⟩
+      · cases he
+      · cases he
+        refine .inr ⟨⟨qb, blkq, rfl, by rw [hget qb (Ne.symm hne)]; exact hqb, hql, hqk, hqro⟩, ?_⟩
+        exact region_ld (region_append hreg ht) fun b o he => by
+          cases he
+          exact liveData_of_eq (hget qb (Ne.symm hne))
+    · exact hob
+  · exact taGrown_of_tafr (tafr_slot (tafr_refl (.obj sb so) q0 M.blocks hq0)
+      (so + 8).toNat (CVal.encode w) hlt (by omega)
+      (by rw [Loop.size_encode_uint]; omega)) rfl
+  · intro i hi
+    exact hget i fun h => hi so (by rw [h])
+
+end Equiv.Printf
+
+namespace Equiv.Printf
+open Achates
+
+theorem owned_of_frameOk {m M : Mem} {s q : Ptr} (hF : FrameOk m M s q) (hq : InMem m q) :
+    ∀ i, parentOf q = some i → i < M.blocks.size ∧ TaOwned M.blocks i := by
+  intro i hi
+  obtain ⟨fr, hl, -, hg⟩ := hF
+  have hlt : i < m.blocks.size := by
+    cases q with
+    | obj b o =>
+      simp only [parentOf, Option.some.injEq] at hi
+      subst hi
+      exact hq _ _ rfl
+    | _ => simp [parentOf] at hi
+  have hsz := hg.1
+  rw [framed_size] at hsz
+  have hi' : i < M.blocks.size := by omega
+  refine ⟨hi', fun blk hb hl' => ?_⟩
+  have e : M.blocks[i] = blk := Option.some.inj (by rw [← Array.getElem?_eq_getElem hi']; exact hb)
+  have := hg.2.2 i hi' (.inr hi) (by rw [e]; exact hl')
+  rw [e] at this
+  exact this
+
+theorem tallocParent_frameOk {m M : Mem} {ctx s q : Ptr} {v : List Aeneas.Std.U8}
+    (h : TallocParent m ctx) (hF : FrameOk m M s q) (hb : TaBuf M q v) : TallocParent M ctx := by
+  obtain ⟨fr, -, -, hg⟩ := hF
+  refine tallocParent_taGrown ?_ hg hb
+  rcases h with h | ⟨b, blk, rfl, hb0, hl, hk⟩
+  · exact .inl h
+  · exact .inr ⟨b, blk, rfl, by rw [framed_old (Array.getElem?_eq_some_iff.mp hb0).1]; exact hb0, hl, hk⟩
+
+theorem region_prefix {m : Mem} {p : Ptr} {a b : List Aeneas.Std.U8} (h : Region m p (a ++ b)) :
+    Region m p a := by
+  obtain ⟨bk, off, blk, rfl, hb, hl, h0, hsz, hd⟩ := h
+  refine ⟨bk, off, blk, rfl, hb, hl, h0, ?_, fun i hi => ?_⟩
+  · simp only [List.length_append] at hsz
+    push_cast at hsz
+    omega
+  · have := hd i (by simp only [List.length_append]; omega)
+    rwa [List.getElem_append_left hi] at this
+
+theorem printfRes_ok {E : Type} {r : I32} {tv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    (hr : SInt.toInt r = tv.val.length) (hn : tv.val.length < 2 ^ 31) :
+    PrintfRes (E := E) r (.Ok (Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.alloc.vec.Vec.len tv))) := by
+  show Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.alloc.vec.Vec.len tv) = i32 r
+  have hlen : (Aeneas.Std.alloc.vec.Vec.len tv).bv.toNat = tv.val.length := by simp
+  show (⟨(Aeneas.Std.alloc.vec.Vec.len tv).bv.setWidth 32⟩ : Aeneas.Std.I32) = ⟨r.bv⟩
+  congr 1
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_setWidth, hlen, Nat.mod_eq_of_lt (by omega)]
+  have hc := BitVec.toInt_eq_toNat_cond r.bv
+  have hlt := r.bv.isLt
+  change r.bv.toInt = _ at hr
+  split at hc <;> omega
+
+theorem toInt_one32 : SInt.toInt (1 : I32) = 1 := by decide
+
+theorem add_one_ok {r : I32} {n : Nat} (hr : SInt.toInt r = n) (hn : n + 1 < 2 ^ 31) :
+    SInt.add r (1 : I32) = .ok (SInt.ofInt 32 ((n + 1 : Nat) : Int)) := by
+  unfold SInt.add SInt.checked
+  rw [hr, toInt_one32, if_pos]
+  · push_cast
+    rfl
+  · constructor
+    · simp only [Nat.reduceSub]
+      omega
+    · simp only [Nat.reduceSub]
+      push_cast
+      omega
+
+theorem toU64_ofInt32 {n : Nat} (hn : n < 2 ^ 31) :
+    SInt.toU 64 (SInt.ofInt 32 (n : Int)) = UInt.ofNat 64 n := by
+  show UInt.ofInt 64 (SInt.ofInt 32 (n : Int)).toInt = _
+  rw [i32_toInt_ofInt (by omega) (by exact_mod_cast hn)]
+  show (⟨BitVec.ofInt 64 (n : Int)⟩ : UInt 64) = ⟨BitVec.ofNat 64 n⟩
+  rw [BitVec.ofInt_natCast]
+
+theorem toInt_ofInt32 {n : Nat} (hn : n < 2 ^ 31) : SInt.toInt (SInt.ofInt 32 (n : Int)) = n :=
+  i32_toInt_ofInt (by omega) (by exact_mod_cast hn)
+
+/-- What the body of `bstr_xappend_vasprintf` leaves, from the caller's
+`m` (before the frame): the count `r` against the port's, the frame
+over the grown buffer (`FrameOk`), and the `struct bstr` holding the
+port's vector in a buffer that fits it and is the one before or a block
+the call made. -/
+def BodyPost {E : Type} (m : Mem) (s q : Ptr) (r : I32) (mc : Mem)
+    (y : Aeneas.Std.core.result.Result Aeneas.Std.I32 E × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) :
+    Prop :=
+  PrintfRes r y.1 ∧ FrameOk m mc s q ∧ ∃ q', TaBstr mc s q' y.2.val ∧ TaFits mc q' y.2.val.length ∧
+    (q' = q ∨ ∀ b o, q' = .obj b o → m.blocks.size + 2 ≤ b)
+
+/-! ## The second `vsnprintf`, into the grown buffer -/
+
+set_option maxHeartbeats 1000000 in
+theorem grow2_spec {A E : Type} {k : Contract.ArgCtors A} {failed : Aeneas.Std.I32 → E}
+    {vsn : Ptr → U64 → Ptr → Ptr → M I32}
+    {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
+      Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
+    (contract : Contract.vsnprintf k failed vsn g)
+    {m Mb : Mem} {s q q' fmt ap : Ptr} {v : List Aeneas.Std.U8}
+    {tv : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A} {r : I32}
+    {y : Aeneas.Std.core.result.Result Aeneas.Std.I32 E × Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    (hF : FrameOk m Mb s q) (hs : InMem m s) (hq : InMem m q)
+    (hb : TaBstr Mb s q' v) (hf : TaFits Mb q' (v.length + tv.val.length))
+    (hroom : Room Mb q' (v.length + tv.val.length + 1))
+    (hfr : q' = q ∨ ∀ b o, q' = .obj b o → m.blocks.size + 2 ≤ b)
+    (hz : Holds32 Mb (.obj m.blocks.size 0) r) (hr : SInt.toInt r = tv.val.length)
+    (hlen : v.length + tv.val.length < 2 ^ 21)
+    (hg : g sf cs = .ok (.Ok tv))
+    (hy : PrintfRes r y.1 ∧ y.2.val = v ++ tv.val)
+    (h_fmt : IsCStr m fmt sf) (h_s_fmt : TaApartPtr s q fmt)
+    (h_ap : Contract.VaHolds m ap args) (h_s_ap : TaApartPtr s q ap)
+    (h_args : Contract.ArgsAre k m args cs.val) (h_s_args : ArgsApart s q args)
+    (hva : ∀ n, VaList.peek m ap = some n → Mb.vaLists[n]? = m.vaLists[n]?)
+    (hA : ∀ i, i < m.vaArgs.size → Mb.vaArgs[i]? = m.vaArgs[i]?) :
+    Agree (BodyPost m s q) ((grow2C vsn s fmt ap (.obj m.blocks.size 0)).run Mb) (.ok y) := by
+  obtain ⟨qb', blkq, rfl, hqb, hql, hqk, hqro, hqsz⟩ := hroom
+  have hb0 := hb
+  obtain ⟨sb, so, blk, rfl, hsb, hlt, hl, h0, h16, hro, hal, hbal, hd0, hd8, hbuf, hob⟩ := TaBstr.elim hb
+  obtain ⟨-, hf0, ⟨q8, hadd, hld⟩, -, -⟩ := hb0
+  obtain ⟨-, hld0⟩ := fieldIs_zero.mp hf0
+  obtain ⟨b8, o8, he8, rfl, hok⟩ := run_add_ok_obj hadd
+  cases he8
+  have hsbN : sb < m.blocks.size := hs _ _ rfl
+  have hne : sb ≠ qb' := hob _ _ _ _ rfl rfl
+  have hqb'N : qb' ≠ m.blocks.size := by
+    rcases hfr with he | he
+    · subst he; have := hq _ _ rfl; omega
+    · have := he _ _ rfl; omega
+  -- the text's destination
+  have haddq : AddOk Mb qb' 0 1 (UInt.toInt (UInt.ofNat 64 v.length)) := by
+    unfold AddOk
+    rw [hqb]
+    have hv : UInt.toInt (UInt.ofNat 64 v.length) = (v.length : Int) := by
+      simp only [UInt.toInt, UInt.ofNat, BitVec.toNat_ofNat]
+      rw [Nat.mod_eq_of_lt (by omega)]
+    rw [hv]
+    refine ⟨hql, by omega, by omega⟩
+  have hdest : (0 : Int) + UInt.toInt (UInt.ofNat 64 v.length) * ((1 : Nat) : Int) = v.length := by
+    simp only [UInt.toInt, UInt.ofNat, BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt (by omega)]
+    simp
+  have hsize : (SInt.toU 64 (SInt.ofInt 32 ((tv.val.length + 1 : Nat) : Int))).toNat = tv.val.length + 1 := by
+    rw [toU64_ofInt32 (by omega)]
+    exact uofNat_toNat_lt (by omega)
+  -- the contract's call
+  have hIs : IsCStr Mb fmt sf := isCStr_frameOk hF h_s_fmt h_fmt
+  have hVa : Contract.VaHolds Mb ap args := vaHolds_frameOk hF h_s_ap h_ap hva hA
+  have hAr : Contract.ArgsAre k Mb args cs.val := argsAre_frameOk hF h_s_args h_args
+  have hacc : (SInt.toU 64 (SInt.ofInt 32 ((tv.val.length + 1 : Nat) : Int))).toNat = 0 ∨
+      ∃ b off, Ptr.obj qb' (v.length : Int) = .obj b off ∧
+        AccessOk Mb b off (SInt.toU 64 (SInt.ofInt 32 ((tv.val.length + 1 : Nat) : Int))).toNat 1 true := by
+    right
+    refine ⟨qb', _, rfl, ?_⟩
+    unfold AccessOk
+    rw [hqb, hsize]
+    exact ⟨hql, by omega, by omega, fun _ => hqro, .inl (le_refl _)⟩
+  obtain ⟨n2, hn2⟩ := contract Mb (.obj qb' v.length) (SInt.toU 64 (SInt.ofInt 32 ((tv.val.length + 1 : Nat) : Int)))
+    fmt ap sf args cs hIs hVa hAr hacc
+  have hag := hn2 n2 (le_refl _)
+  -- the run
+  unfold grow2C
+  simp only [StateT.run_bind]
+  rw [hld0]
+  simp only [Equiv.except_bind_ok]
+  rw [hadd]
+  simp only [Equiv.except_bind_ok]
+  rw [hld]
+  simp only [Equiv.except_bind_ok]
+  rw [s_add haddq]
+  simp only [Equiv.except_bind_ok]
+  rw [run_load32 hz]
+  simp only [Equiv.except_bind_ok]
+  rw [s_lift, add_one_ok hr (by omega)]
+  simp only [Equiv.except_bind_ok]
+  rw [hdest, run_passing, bind_assoc]
+  refine agree_call hag hg fun r2 Mc hP => ?_
+  simp only [Equiv.except_bind_ok]
+  -- what the call wrote
+  obtain ⟨hr2, -, hpos⟩ := hP
+  obtain ⟨hu, hreg⟩ := hpos (by rw [hsize]; omega)
+  rw [hsize] at hu hreg
+  simp only [Nat.add_sub_cancel, Nat.min_self, List.take_length] at hu hreg
+  -- the memory after the call
+  generalize hB : ((VaList.peek Mb ap).bind fun n => Mb.vaLists[n]?.map fun l => (n, l.pos)) = B
+  have hbl : (spentIf B Mc).blocks = Mc.blocks := spentIf_blocks B Mc
+  have hrs : ∀ x ∈ [(Ptr.obj qb' (v.length : Int), tv.val.length + 1)], ∀ b o, x.1 = .obj b o →
+      qb' = b ∧ (v.length : Int) ≤ o := by
+    intro x hx b o he
+    simp only [List.mem_singleton] at hx
+    subst hx
+    simp only [Ptr.obj.injEq] at he
+    exact ⟨he.1, by omega⟩
+  have hbC : TaBstr (spentIf B Mc) (.obj sb so) (.obj qb' 0) v := by
+    refine taBstr_on (taBstr_unchangedIn hb hu fun x hx b o he => ?_) (fun _ _ _ => by rw [hbl])
+      (fun _ _ _ => by rw [hbl])
+    obtain ⟨h1, h2⟩ := hrs x hx b o he
+    exact ⟨by rw [h1], h2⟩
+  have hregC : Region (spentIf B Mc) (.obj qb' v.length) tv.val :=
+    region_ld (region_prefix hreg) fun _ _ _ => liveData_of_eq (by rw [hbl])
+  have hzC : Holds32 (spentIf B Mc) (.obj m.blocks.size 0) r := by
+    obtain ⟨zb, zblk, he, hzb, rest⟩ := hz
+    cases he
+    refine ⟨_, zblk, rfl, ?_, rest⟩
+    rw [hbl]
+    refine unchangedIn_get hu hzb fun x hx j => ?_
+    simp only [List.mem_singleton] at hx
+    subst hx
+    simp only [ApartAt]
+    left
+    exact Ne.symm hqb'N
+  have hFC : FrameOk m (spentIf B Mc) (.obj sb so) q := by
+    refine frameOk_blocks hbl (frameOk_unchangedIn hF hu fun x hx b o he => ?_)
+    obtain ⟨h1, -⟩ := hrs x hx b o he
+    subst h1
+    rcases hfr with he' | he'
+    · subst he'; exact .inl rfl
+    · exact .inr (he' _ _ rfl)
+  have hfC : TaFits (spentIf B Mc) (.obj qb' 0) (v.length + tv.val.length) :=
+    taFits_on (taFits_unchangedIn hf (fun _ _ he => by cases he; exact (Array.getElem?_eq_some_iff.mp hqb).1) hu)
+      fun _ _ _ => by rw [hbl]
+  obtain ⟨M', hrun, hbM, hgM, hoth⟩ := finish_spec (q0 := q) hbC hregC hzC
+    (fun b o he o' hs' => by cases he; cases hs'; omega) hr (owned_of_frameOk hFC hq)
+  rw [hrun]
+  refine Or.inl ⟨r, M', rfl, y, rfl, hy.1, frameOk_grown hFC hgM, .obj qb' 0, by rw [hy.2]; exact hbM, ?_, hfr⟩
+  rw [hy.2, List.length_append]
+  exact taFits_on hfC fun b o he => by cases he; exact hoth qb' fun o' h => hne (by cases h; rfl)
+
+end Equiv.Printf
