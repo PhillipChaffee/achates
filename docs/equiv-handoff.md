@@ -98,7 +98,7 @@ the stream's `log` holds a pointer (`Handle_stream_log`; report,
 struct tier, which reads after a call of the world and steps a ring's
 replacement (report, "Status after the second ring round");
 `stream_resize_buffer` is not (where it stops, the same section).
-18 of the 35 open ones are still false as stated: the backends'
+18 of the 38 open ones are still false as stated: the backends'
 `fill_buffer` take a buffer of defined bytes (the world's `read` and
 `avio_read_partial` no longer do), the port takes the ring out of
 the stream while a backend fills it, the wrapping backends' inner
@@ -205,6 +205,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   global key already). To see which theorems a change will search
   again, compute each key (`cache::key`, after `Sides::load` as the
   pilot tests do) and compare it with the committed `tiers.json`.
+- A merge of rounds takes one side's `tiers.json`, and so drops the
+  other rounds' entries. Merge the caches entry by entry before the
+  search: for each theorem, take the entry of the round whose key
+  differs from the others' (it changed the statement), else any. The
+  search takes an entry only where its key is the merged statement's,
+  so a wrong pick costs a try, not a result. The integ2 round took 85
+  of `misc/`'s 87 and 76 of `stream/`'s 106 from the cache that way.
 - A tactic declared with `macro` or `syntax` takes more alternatives with
   `macro_rules` in a later file (`leaf_any`, `bstr_arg` in
   `Equiv/CallSteps.lean`). Lean tries the newest first and goes on to the
@@ -1268,10 +1275,13 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   that C writes into its backend's record are claimed where the status
   is `STREAM_OK` (`src/equiv/privout.rs`, `parse_slice_range`). Next,
   in the order it pays:
-  - `stream_memory_open2` and `parse_slice_range` wait for the
-    `stream/` copies of `bstr_decode_hex` and `mp_split_proto` (the
-    misc3 round's targets); with them, the struct tier needs their
-    theorems as steps.
+  - `stream_memory_open2` stops at its local `data`, which it hands to
+    `bstr_eatstart0` before the call of `bstr_decode_hex`; the `stream/`
+    copy of `bstr_decode_hex` is proved since the misc3 round, so past
+    the local the struct tier needs its theorem as a step.
+    `parse_slice_range` waits for the `stream/` copy of
+    `mp_split_proto`, which since the misc3 round stops at its call of
+    `bstr_split_tok` (report, "Status after the misc3 round").
   - `stream_env_open2`: `Opened` must allow the world's new blocks
     that are not talloc blocks (the string `getenv` returns), or the
     contract `Host.getenv` must say which kind its block is; the

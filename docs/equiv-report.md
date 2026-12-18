@@ -70,7 +70,117 @@ args round added three. What each round did:
   again. It closes none of its targets, and shows why the read and seek
   family is false as stated (its reason 8).
 
-WIP: the `stream/` search's numbers are to come.
+**The merges.** The code conflicts were in `src/equiv/shape.rs`,
+`src/equiv/sides.rs` and `src/equiv/sides/modules.rs`, and each kept
+both sides: the misc3 round's `parents` and `transport` modules beside
+the args round's `relations`, and the third ring round's `asserts`
+beside the misc3 round's `cstr_world`, `fill` and `utf8`. The other
+conflicts were in the docs and in the generated outputs, which this
+round's search wrote again. In this report, each round's "Status now"
+is now its own section, and its mentions of "Status now" name it. With
+all three rounds, the gate on file length passes, `SHAPE_MODULES`
+has no entry twice, and one scratch file that imports every module of
+`Equiv/`, `Equiv.Strings`, `StreamEquiv.Structs` and
+`StreamEquiv.Strings` elaborates, so no two rounds declare one name.
+
+**The searches.** The tier caches (`tiers.json`) were merged entry by
+entry before the search: where one round's key differed from the other
+two's, that round had changed the statement and its entry was taken,
+else main's. The search takes an entry only where its key equals the
+key of the merged statement, so a wrong pick costs a try, never a
+result. `misc/` took 85 outcomes from the cache and searched 2 again:
+`mp_append_utf8_bstr`, proved as in the misc3 round (2,011,364 of 3M
+heartbeats, 114 s), and `mp_parse_escape`, open where it stopped there
+(5,068,391 heartbeats over its file, 276 s). `stream/` took 76 from the
+cache and searched 30 (63 minutes at `--jobs 1`). Among them
+`stream_drop_buffers` and `stream_rebase_position` close as in the
+third ring round (2,607,146 and 2,672,012 of 4M heartbeats), the three
+`get_size` of the chain tier close as before, and `stream/`'s copy of
+`mp_append_utf8_bstr` closes as in the misc3 round (2,019,028 of 3M).
+Each search ran a second time, as the third ring round's did, so that
+a callee the first one proved is a step of its callers. `misc/`'s took
+all 87 from the cache. `stream/`'s took 104 and tried again the two
+whose tries the watchdog had stopped, which a stopped try's entry
+never spares: both passed 3 GB again.
+
+The watchdog stopped two tries at 3 GB, in both searches:
+`ring_copy` and `stream_seek_unbuffered`. The other two of the four
+that passed 3 GB in the args and misc3 rounds, `stream_read_unbuffered`
+and `stream_concat.c`'s `fill_buffer`, stop under it, as in the third
+ring round: the first runs out of heartbeats at `whnf` (4,016,643 of
+4M, 259 s) now that it imports its callees' modules, the second at
+`simp`'s cap of steps (257,174 heartbeats, 29 s).
+
+**What closed.** Nothing new: this round's searches prove again what
+the three rounds proved. Against each round's outputs, the theorems
+proved now:
+
+| Selection | Proved in the args round and not now | Proved now and not in the args round |
+| --- | --- | --- |
+| `misc/` | none | `bstr_decode_hex`, `mp_append_utf8_bstr`, `mp_path_exists`, `mp_path_isdir` (the misc3 round's) |
+| `stream/` | none | the copies of `bstr_decode_hex` and `mp_append_utf8_bstr` (the misc3 round's) |
+
+Neither the misc3 round nor the third ring round proved a theorem that
+is open now.
+
+**Open, and why.** Every open theorem stops where it stopped in the
+round that last changed it, with the same error and, within 150, the
+same heartbeats:
+
+* the 10 open `misc/` theorems, as in "Status after the misc3 round"
+  ("Open, and why");
+* `stream_memory_open2`, `stream_env_open2` and `parse_slice_range`,
+  as in "Status after the args round" ("Where each target stops");
+  their keys are the args round's, so the search took them from the
+  cache. `stream_memory_open2` still stops at its local
+  (`bstr_eatstart0(&data, "hex://")`), before its call of
+  `bstr_decode_hex`, whose `stream/` copy is now proved;
+  `parse_slice_range` still unfolds the `stream/` copy of
+  `mp_split_proto`, which stays open (below);
+* the ring, the read and seek family and `stream_resize_buffer`, as in
+  "Status after the third ring round" ("Open, and why", and the table
+  of each try with a dispatch);
+* `stream/`'s copies of `mp_split_proto` and
+  `bstr_sanitize_utf8_latin1`, as in "Status after the misc3 round";
+* the rest of the 38 open `stream/` theorems, as in the first `stream/`
+  table ("stream/, and theorems about a struct in memory") and the
+  sections it names.
+
+**Checks.**
+
+* Before the search, `cargo clippy --all-targets -D warnings` and
+  `./gates code` on the merged code: format, lint, doc, cognitive
+  complexity and file length pass. The only failing tests were the two
+  pilot tests that compare the committed outputs with what the
+  generator writes, as the outputs were then one side's; they pass
+  after the search.
+* After the searches, every module the two selections import, built
+  one at a time under the watchdog, then `lake build` of the whole
+  package (4257 jobs). Each module of `Equiv/Proved/` (77) and
+  `StreamEquiv/Proved/` (68) ends with `#print axioms` under
+  `#guard_msgs`. A scratch file with `#print axioms` of each of the 145
+  proved theorems gives `propext`, `Classical.choice` and `Quot.sound`
+  for each, and no other axiom. No Lean file of the library or of the
+  outputs uses `sorry`, `native_decide`, `bv_decide` or `axiom` outside
+  a comment.
+* A scratch file that imports every module of `Equiv/`, `Equiv`,
+  `Equiv.Strings`, `StreamEquiv.Structs`, `StreamEquiv.Strings` and
+  `StreamEquiv.Proved` elaborates.
+* `./gates code` passes with `RUST_TEST_THREADS=1`. Its coverage step
+  was run again by itself with a `target/` in the checkout to write its
+  report to, as in the args round: 96.92% of lines and 97.15% of
+  functions. `./gates hygiene` passes but for the link check, whose
+  only errors are 8 links to github.com that answer 403 from this
+  machine.
+
+**Costs.** The `misc/` search took 7 minutes (its peak 1.27 GB), and
+its 77 proof modules 58 minutes, built one at a time. The `stream/`
+search took 63 minutes and its second one 9. The heaviest module
+builds stay under the watchdog's 3 GB: `mp_split_proto` at 2.91 GB
+(2.89 to 2.92 GB in earlier rounds), `stream_rebase_position` at 2.90
+GB and `stream_drop_buffers`, built alone, at 2.80 GB (2.89 and 2.81 GB
+in the third ring round).
+
 ## Status after the args round: 73 of 87 proved
 
 This round, args, states the arguments of a stream's open (`struct
@@ -5455,8 +5565,10 @@ another, through the theorems of the `get_size` the other backends run
 (chain tier, "Calls through a function pointer", "A stream that wraps
 another"). Every proof has only Lean's three axioms.
 
-**Why each open theorem is open.** Each of the 35 open theorems is in
-one row below. 18 of them are false as stated. Before the ring round
+**Why each open theorem is open.** Each of the 38 open theorems is in
+one row below, but the three the args round stated
+(`stream_memory_open2`, `stream_env_open2`, `parse_slice_range`), which
+are in "Status after the args round". 18 of them are false as stated. Before the ring round
 ("Status after the ring round") 22 were: the C call can make a block
 or free one, and every struct template
 claimed that it does not (`UnchangedIn`: each
