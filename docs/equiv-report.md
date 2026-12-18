@@ -32,8 +32,8 @@ relation between a C array of C strings and the port's `Vec<Vec<u8>>`,
 a contract for the two FFmpeg lists the C side builds such an array
 from, and a contract for `getenv` that says where its string lives. It
 widens the hypothesis `ParentsIn` to every block, and gives it to the
-theorems of functions that call one that frees what it made. The port
-is unchanged.
+theorems of functions that call one that frees what it made, and of
+those that make a list. The port is unchanged.
 
 **A NULL-terminated `char **` against `Vec<Vec<u8>>`**
 (`equiv/Equiv/StrList.lean`). `StrList m p l` says: for each `i` below
@@ -48,7 +48,8 @@ block the call makes as its parent: the model's `ta_realloc_size` gives
 every block whose parent is the old array the new one, live or freed,
 so a block of `m` that named a number the array then takes would move
 with it. Each theorem with this frame assumes `ParentsIn` (below), which
-says no block does. The generator relates a C result of type `char **`
+says no block does: the generator gives it to every statement with this
+frame. The generator relates a C result of type `char **`
 to a port result of type `Vec<Vec<u8>>` with `NewStrList`, and takes
 `Made` as the frame where nothing else is written.
 
@@ -161,7 +162,7 @@ block that names a number past the end changes too (below). Until this
 round the hypothesis spoke only of live talloc allocations, and only a
 function that takes a talloc parent and frees an allocation assumed it
 (`bstr_decode_hex`). That missed `stream_env_open2`, which frees the
-name it looked up and takes no parent: its statement was false. Two
+name it looked up and takes no parent: its statement was false. Three
 rules now say where a theorem assumes it:
 
 * a function that calls `ta_free` itself, whatever it frees;
@@ -170,7 +171,9 @@ rules now say where a theorem assumes it:
   `bstr_decode_hex`). A callee that frees only a pointer it read from
   memory or was given (`stream_resize_buffer` frees the stream's old
   ring, `free_stream` the stream it is given) passes nothing on: one
-  such call frees a block the caller's memory had.
+  such call frees a block the caller's memory had;
+* a statement whose frame is `Made` (a call that grows a list), whatever
+  it frees.
 
 The new statements that assume it: `stream_env_open2`,
 `stream_memory_open2`, `stream_slice_open2`, `get_safe_protocols`,

@@ -28,6 +28,12 @@
 //! call frees a block of the caller's memory, which no number past the
 //! end reaches. A caller that makes a block and then frees it through
 //! such a callee (a second ring in one call) is not found by this rule.
+//!
+//! A statement whose frame is `Equiv.Made` (a call that makes a list of C
+//! strings, growing its array) takes the hypothesis too, whatever it
+//! frees: the model's `ta_realloc_size` gives the children of the array
+//! it moves the new block, live or freed, so only the hypothesis keeps
+//! every block of the caller's memory as it was.
 
 use std::collections::BTreeMap;
 
@@ -48,6 +54,9 @@ const WHY: &str = "every block, live or freed, names as its parent, if it has on
 /// Where the statement's binders end.
 const BINDERS_END: &str = " :\n    Equiv.Equal";
 
+/// The frame of a call that grows a list (`src/equiv/shape.rs`).
+const MADE: &str = "Equiv.Made m m' ";
+
 /// The binder and the precondition in words, for `c`, where it calls
 /// `ta_free` itself.
 pub(super) fn held(c: &Def) -> Vec<(String, String)> {
@@ -59,15 +68,17 @@ pub(super) fn held(c: &Def) -> Vec<(String, String)> {
 
 /// `st`, the statement of `c`, with the hypothesis where `c` does not
 /// call `ta_free` itself but a function of `c_defs` it reaches by name
-/// frees one of its own locals: an allocation that function made.
+/// frees one of its own locals (an allocation that function made), or
+/// where the frame of `st` is `Made`.
 pub(crate) fn reached(st: &mut Statement, c: &Def, c_defs: &BTreeMap<String, Def>) {
     if c.body.contains(FREE) {
         return;
     }
-    let frees = lean::reach(c_defs, &c.name, &[])
-        .iter()
-        .filter_map(|n| c_defs.get(n))
-        .any(frees_local);
+    let frees = st.text.contains(MADE)
+        || lean::reach(c_defs, &c.name, &[])
+            .iter()
+            .filter_map(|n| c_defs.get(n))
+            .any(frees_local);
     if !frees {
         return;
     }
@@ -205,5 +216,20 @@ mod tests {
             assert!(!st.text.contains(BINDER), "{f}");
             assert!(st.preconditions.is_empty(), "{f}");
         }
+    }
+
+    #[test]
+    fn a_call_that_grows_a_list_assumes_the_parents_are_held() {
+        let defs = defs();
+        let mut st = statement();
+        st.text = st
+            .text
+            .replace(" R)", &format!(" {MADE}Achates.Ptr.null ∧ R)"));
+        reached(&mut st, &defs["M.B.fill_buffer"], &defs);
+        assert!(
+            st.text
+                .contains(&format!("(m : Achates.Mem) {BINDER}{BINDERS_END}"))
+        );
+        assert_eq!(st.preconditions, vec![WHY.to_owned()]);
     }
 }
