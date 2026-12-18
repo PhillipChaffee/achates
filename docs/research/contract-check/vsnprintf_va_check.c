@@ -69,7 +69,7 @@ static void format(char *fmt, size_t cap) {
     static const char *ints_conv[] = {"d", "i", "u", "x", "X", "o", "c", "ld", "lu", "lx",
                                       "zu", "hhd", "hd", "lld", "jd"};
     static const char *dbl_conv[] = {"f", "e", "g", "a", "E", "G", "A", "F"};
-    unsigned ni = 0, nd = 0;
+    unsigned nints = 0, ndoubles = 0;
     size_t len = 0;
     unsigned convs = below(6);
     fmt[0] = 0;
@@ -83,19 +83,19 @@ static void format(char *fmt, size_t cap) {
         if (kind == 3) {
             snprintf(conv, sizeof conv, "%%%%");
         } else {
-            if (ni + stars + (kind != 1) > INTS || (kind == 1 && nd >= DOUBLES))
+            if (nints + stars + (kind != 1) > INTS || (kind == 1 && ndoubles >= DOUBLES))
                 continue;
             /* The slots of `*` come first, then the value's. */
             for (unsigned s = 0; s < stars; s++)
-                ints[ni++] = (long)below(40) - 5;
+                ints[nints++] = (long)below(40) - 5;
             snprintf(conv, sizeof conv, "%%%s%s%s%s", kind == 2 ? flags[below(2)] : flags[below(8)],
                      w, p, c);
             if (kind == 1)
-                nd++;
+                ndoubles++;
             else if (kind == 2)
-                ints[ni++] = (long)(intptr_t)strings[below(6)];
+                ints[nints++] = (long)(intptr_t)strings[below(6)];
             else
-                ni++;
+                nints++;
         }
         if (len + strlen(conv) + 4 >= cap)
             break;

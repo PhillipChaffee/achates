@@ -602,8 +602,8 @@ def vasprintfC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → 
   VaList.checkEnded «va call»
   pure result
 
-/-- `bstr_xappend_asprintf`'s body: `vas` is `bstr_xappend_vasprintf`. -/
-def asprintfC (vas : Ptr → Ptr → Ptr → Ptr → M I32) (talloc_ctx : Ptr) (s : Ptr) (fmt : Ptr)
+/-- `bstr_xappend_asprintf`'s body: `inner` is `bstr_xappend_vasprintf`. -/
+def asprintfC (inner : Ptr → Ptr → Ptr → Ptr → M I32) (talloc_ctx : Ptr) (s : Ptr) (fmt : Ptr)
     («variadic args» : List VArg) : M I32 := do
   let «va args» ← VaList.enter «variadic args»
   let «va call» ← VaList.call
@@ -614,7 +614,7 @@ def asprintfC (vas : Ptr → Ptr → Ptr → Ptr → M I32) (talloc_ctx : Ptr) (
     let mut fmt_v : Ptr := fmt
     Mem.undefine ap_1 24
     VaList.start ap_1 «va args» «va call»
-    let t1 : I32 ← VaList.passing ap_1 (vas talloc_ctx_v s_v fmt_v ap_1)
+    let t1 : I32 ← VaList.passing ap_1 (inner talloc_ctx_v s_v fmt_v ap_1)
     let mut ret_2 : I32 := t1
     VaList.end ap_1 «va call»
     return ret_2
@@ -2639,28 +2639,28 @@ theorem liveData_of_old {m M : Mem} (h : ∀ i, i < m.blocks.size → M.blocks[i
 
 /-- The body of `bstr_xappend_asprintf` between the frame's push and its
 pop. -/
-def asBodyC (vas : Ptr → Ptr → Ptr → Ptr → M I32) (talloc_ctx s fmt ap_1 : Ptr) (va_args c : Nat) :
+def asBodyC (inner : Ptr → Ptr → Ptr → Ptr → M I32) (talloc_ctx s fmt ap_1 : Ptr) (va_args c : Nat) :
     M I32 := do
   Mem.undefine ap_1 24
   VaList.start ap_1 va_args c
-  let t1 : I32 ← VaList.passing ap_1 (vas talloc_ctx s fmt ap_1)
+  let t1 : I32 ← VaList.passing ap_1 (inner talloc_ctx s fmt ap_1)
   VaList.end ap_1 c
   pure t1
 
 /-- `asprintfC` with its body named. -/
-def asprintfC' (vas : Ptr → Ptr → Ptr → Ptr → M I32) (talloc_ctx : Ptr) (s : Ptr) (fmt : Ptr)
+def asprintfC' (inner : Ptr → Ptr → Ptr → Ptr → M I32) (talloc_ctx : Ptr) (s : Ptr) (fmt : Ptr)
     («variadic args» : List VArg) : M I32 := do
   let «va args» ← VaList.enter «variadic args»
   let «va call» ← VaList.call
   let ap_1 ← Mem.alloca 24 8
-  let result : I32 ← asBodyC vas talloc_ctx s fmt ap_1 «va args» «va call»
+  let result : I32 ← asBodyC inner talloc_ctx s fmt ap_1 «va args» «va call»
   Mem.popFrame [ap_1]
   VaList.checkEnded «va call»
   VaList.leave «va args»
   pure result
 
-theorem asprintfC_eq (vas) (talloc_ctx s fmt : Ptr) (args : List VArg) :
-    asprintfC vas talloc_ctx s fmt args = asprintfC' vas talloc_ctx s fmt args := rfl
+theorem asprintfC_eq (inner) (talloc_ctx s fmt : Ptr) (args : List VArg) :
+    asprintfC inner talloc_ctx s fmt args = asprintfC' inner talloc_ctx s fmt args := rfl
 
 set_option maxHeartbeats 4000000 in
 theorem asBody_spec {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.I32 → E)
