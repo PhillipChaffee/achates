@@ -91,9 +91,13 @@ covered. The three are stated, so `misc/` has 90 statements where it had
 87. Writing them showed a bug of the template: a `_Bool` argument was
 written `Achates.Bool`, which Lean does not know (`stream_get_proto_list`'s
 `safe_only` and `bstr_find_in_list0`'s `case_sensitive` are the first);
-it is now Lean's `Bool`, which the emitted C takes. All ten statements
-this round adds or changes elaborate in Lean (checked with `sorry` in a
-scratch file), except `stream_slice_open2` (below).
+it is now Lean's `Bool`, which the emitted C takes. This round adds or
+changes twelve statements: eight in `stream/` (each gains `ParentsIn`,
+below, and `stream_get_proto_list` also takes the `Bool`) and four in
+`misc/` (the three above, and `mp_mkdirp`, which gains `ParentsIn`).
+Nothing else in any statement changed. Each elaborates in Lean
+(checked with `sorry` in a scratch file), except `stream_slice_open2`
+(below).
 
 The other functions that stopped at `get_safe_protocols` now stop at a
 shape the generator has no template for. Each is a fact about the
