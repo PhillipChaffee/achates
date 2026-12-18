@@ -742,8 +742,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   even `--only`, build every proof module one at a time. The lists2
   round met it again: after an edit of `Equiv/Lemmas.lean`, which every
   module imports, one `--only` run started four Lean processes at once
-  for ten minutes. Build in dependency order with one `lake build M`
-  for each module (a topological sort of the imports), then search.
+  for ten minutes. Since the misc4 round, `--only` builds only what the
+  named theorems import, but Lake still builds those several at a
+  time. Build in dependency order with one `lake build M` for each
+  module (a topological sort of the imports), then search.
 - In a Lean `do` block, `if a && (← b) then` runs `b` before `a` is
   tested: the `←` is lifted out of the whole `if`. `add_len_bounds`
   called `appArg!` that way on every hypothesis, and Lean panicked on
