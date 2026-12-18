@@ -362,7 +362,8 @@ pub(crate) fn run(
     // result that may be `(bstr){0}` (`Equiv/NullView.lean`): their run and
     // their leaves.
     if slots || s.contains("Equiv.SameBlockOrNull") {
-        s.push_str("ev_run [UNFOLD] 0\nslot_run\nall_goals first | slot_leaf | loop_leaf");
+        s.push_str("ev_run [UNFOLD] 0\nslot_run\n");
+        s.push_str(SLOT_LEAVES);
     } else {
         s.push_str("ev_run [UNFOLD] 0\ncalls_run");
     }
@@ -398,6 +399,9 @@ fn stepped(
     Ok(called)
 }
 
+/// The leaves of the slot run ([`run`]).
+const SLOT_LEAVES: &str = "all_goals first | slot_leaf | loop_leaf";
+
 /// The script of a function without a loop that calls a callee taken as
 /// a parameter, with a contract that the caller's theorem assumes (the
 /// hypotheses `contracts`, each with the definition of its contract):
@@ -421,6 +425,11 @@ pub(crate) fn contract_steps(
         let _ = writeln!(s, "have h_{name} := {h}\nunfold {contract} at h_{name}");
     }
     s.push_str(&run(summaries, passed, statics, rust));
+    // A leaf of the slot run is closed by its rules; the fuel a contract's
+    // call leaves among the leaves is any.
+    if s.ends_with(SLOT_LEAVES) {
+        s.push_str(" | contract_fuel");
+    }
     s.push_str("\ncontract_fuel");
     Ok(s)
 }
@@ -1052,6 +1061,16 @@ mod tests {
             .expect("a script");
         assert!(s.contains("static_strings [Misc.Statics.str_19, r]\nbstr_cases h_str"));
         assert!(contract_steps(c, "r", &passed, &[], &[], &contracts, &c_defs).is_err());
+        // With a `bstr` through a pointer, the fuel is closed among the
+        // slot run's leaves, where it is left.
+        let slot = [
+            ("str".to_owned(), Passed::Bstr),
+            ("rest".to_owned(), Passed::BstrOut),
+        ];
+        let s = contract_steps(c, "r", &slot, &splice, &[], &contracts, &c_defs).expect("a script");
+        assert!(s.ends_with(
+            "slot_run\nall_goals first | slot_leaf | loop_leaf | contract_fuel\ncontract_fuel"
+        ));
     }
 
     #[test]

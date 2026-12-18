@@ -5243,10 +5243,11 @@ where `p` holds the C string `s` and `e` is 8 writable bytes,
 base of 0 or 2 to 36 leaves there `p` moved by the bytes the number took
 (the port's `consumed`). mpv's build calls glibc's `__isoc23_strtoll`
 (`nm` on `misc/bstr.c`'s object), C23's `strtoll`, which also takes a
-`0b` prefix; the port models that one. C leaves open what `*endptr`
-holds for a base it does not take (glibc leaves it as it was), and the
-contract says nothing of it; the `errno` set on overflow is not in the
-model's memory. The port's `Strtoll` is a struct of each selection's copy
+`0b` prefix; the port models that one. C11 leaves open what `*endptr`
+holds for a base it does not take. glibc returns before it writes it,
+and the contract says so: for such a base the call writes no byte at
+all (`Unchanged`). The `errno` set on overflow or for such a base is not
+in the model's memory. The port's `Strtoll` is a struct of each selection's copy
 of the port, so the contract takes its two fields as arguments
 (`Libc::args` in `links.rs`, with `{misc}` for the crate).
 `docs/research/contract-check/strtoll_check.c` calls `__isoc23_strtoll`
@@ -5255,7 +5256,9 @@ limits of `long long` and one past them) and 60000 random strings of
 digits, letters, signs and prefixes, each with 13 bases (some invalid):
 1635647 cases, none differs in the value, the end pointer or the bytes
 around it, in the C locale and in `C.UTF-8`. A planted change (no `0b`
-prefix, as before C23) differs on 42. `bstrtoll` now gets past it and
+prefix, as before C23) differs on 42, and a planted libc that stores
+`p` at `e` for a base it does not take differs on 503276, in each
+locale. `bstrtoll` now gets past it and
 stops at a difference of shape: C writes the rest through
 `struct bstr *rest`, the port returns it (3 parameters against 2).
 

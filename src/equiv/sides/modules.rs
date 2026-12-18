@@ -26,10 +26,12 @@
 //! bit-field stores of `Equiv/Bits.lean`), C string arguments handed
 //! to the outside world (`Equiv/CStrWorld.lean`), and a failed `assert`
 //! (`Equiv/Assert.lean`, with the selection's module of the string
-//! literals the `assert`s pass, which the generator writes). Only the theorems of that
+//! literals the `assert`s pass, which the generator writes), and a C
+//! string built in a local from a view for `strtoll`, with a local for
+//! its end (`Equiv/LocalCStr.lean`). Only the theorems of that
 //! shape, or whose callees' scripts use the first three, `Views`,
 //! `CStrViews`, `SlotLoop`, `Measure`, `SlotView`, `NullView`,
-//! `LocalSlot`, `TaLoop` or `CStrMoved`, or whose own script is one of the
+//! `LocalSlot`, `TaLoop`, `CStrMoved` or `LocalCStr`, or whose own script is one of the
 //! loops, import them, and their text enters only those theorems' cache
 //! keys.
 
@@ -72,13 +74,21 @@ pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.l
 /// against an `Option` of the offset (`Equiv.CStrMoved`), and its file.
 const MOVED_MODULE: (&str, &str) = ("Equiv.CStrMoved", "Equiv/CStrMoved.lean");
 
+/// The module of the steps for a C string a function builds in a local
+/// from a view and passes to `strtoll`, with a local `char *` for its end,
+/// and its file.
+pub(super) const LOCAL_CSTR_MODULE: (&str, &str) = ("Equiv.LocalCStr", "Equiv/LocalCStr.lean");
+
+/// The contract of `strtoll`.
+pub(super) const STRTOLL: &str = "Equiv.Contract.strtoll";
+
 /// The module of the hypothesis that every live talloc allocation's
 /// parent is a block of the memory (`Equiv.ParentsIn`), and its file.
 const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 12] = [
+pub(super) const SHAPE_MODULES: [&str; 13] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -91,6 +101,7 @@ pub(super) const SHAPE_MODULES: [&str; 12] = [
     views::MEASURE.0,
     taloop::MODULE.0,
     MOVED_MODULE.0,
+    LOCAL_CSTR_MODULE.0,
 ];
 
 impl Sides {
@@ -184,6 +195,11 @@ impl Sides {
             self.add_module(nullbstr::MODULE, imports, sources);
             self.add_module(views::MEASURE, imports, sources);
         }
+        // `LocalCStr` builds on `BstrRef`, whose text enters the key with
+        // its own.
+        if imports.contains(LOCAL_CSTR_MODULE.0) {
+            self.add_module(SLOT_MODULE, imports, sources);
+        }
         // A script that uses their steps, or a callee's that does, imports
         // them already: their text enters the key.
         for module in [
@@ -192,6 +208,8 @@ impl Sides {
             blocks::MODULE,
             taloop::MODULE,
             MOVED_MODULE,
+            LOCAL_CSTR_MODULE,
+            blocks::VIEW_BLOCK_MODULE,
         ] {
             if imports.contains(module.0) {
                 self.add_module(module, imports, sources);

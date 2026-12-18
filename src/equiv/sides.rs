@@ -460,6 +460,14 @@ impl Sides {
         reach.c_loop = CLoop::Template;
         let mut s = self.adjusted(script, c_def, passed, &summaries);
         s.folded.extend(statics);
+        // A `bstr` through a pointer and `strtoll`: the steps for the C
+        // string `bstrtoll` builds in a local for it.
+        let slots = passed
+            .iter()
+            .any(|(_, k)| matches!(k, shape::Passed::BstrRef | shape::Passed::BstrOut));
+        if slots && linked.libc.iter().any(|(_, c)| c == modules::STRTOLL) {
+            s.imports.insert(modules::LOCAL_CSTR_MODULE.0.to_owned());
+        }
         Some(s)
     }
 
