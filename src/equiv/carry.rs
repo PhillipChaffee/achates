@@ -44,33 +44,80 @@ pub(crate) fn carry_short(
     c_defs: &BTreeMap<String, Def>,
     bounds_of: &dyn Fn(&str) -> Vec<String>,
 ) {
-    let bstrs: Vec<&str> = st
+    let bstrs: Vec<String> = st
         .passed
         .iter()
         .filter(|(_, k)| *k == Passed::Bstr)
-        .map(|(n, _)| n.as_str())
+        .map(|(n, _)| n.clone())
         .collect();
+    let bstrs: Vec<&str> = bstrs.iter().map(String::as_str).collect();
     for (callee, n, param) in passed_on(c, c_defs, &bstrs) {
         let Some(d) = c_defs.get(&callee) else {
             continue;
         };
         let at = d.params.get(param).map(|(p, _)| p.as_str());
-        if !at.is_some_and(|p| bounds_of(&callee).iter().any(|b| b == p)) {
-            continue;
+        if at.is_some_and(|p| bounds_of(&callee).iter().any(|b| b == p)) {
+            add_bound(st, n, &callee);
         }
-        let b = binder(n);
-        if st.text.contains(&b) || !st.text.contains(BINDERS_END) {
-            continue;
-        }
-        st.text = st
-            .text
-            .replacen(BINDERS_END, &format!(" {b}{BINDERS_END}"), 1);
-        let short = callee.rsplit('.').next().unwrap_or(&callee);
-        st.preconditions.push(format!(
-            "`s_{n}` is shorter than 2^31 bytes, as the theorem of `{short}`, which it is \
-             passed to, needs of it"
-        ));
     }
+}
+
+/// [`carry_short`] for the calls `c` makes through an instance binder
+/// given an emitted definition of the first selection (`Ext.<name>.call`,
+/// which takes no fuel): `stream/`'s `mp_split_proto` hands its `path` to
+/// `misc/`'s `bstr_split_tok`. `linked` holds those callees' definitions;
+/// `bounds_of` gives the bounded parameters of the first selection's
+/// theorem of one, by its Lean name.
+pub(crate) fn carry_linked(
+    st: &mut Statement,
+    c: &Def,
+    linked: &[&Def],
+    bounds_of: &dyn Fn(&str) -> Vec<String>,
+) {
+    let bstrs: Vec<String> = st
+        .passed
+        .iter()
+        .filter(|(_, k)| *k == Passed::Bstr)
+        .map(|(n, _)| n.clone())
+        .collect();
+    let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
+    for d in linked {
+        let bounded = bounds_of(&d.name);
+        let short = d.name.rsplit('.').next().unwrap_or(&d.name);
+        let calls = lines
+            .iter()
+            .filter_map(|l| l.split_once(&format!("Ext.{short}.call ")))
+            .map(|(_, after)| words(after));
+        for args in calls {
+            for (i, a) in args.iter().enumerate() {
+                let Some(n) = bstrs.iter().find(|n| copy_of(&lines, a, n)) else {
+                    continue;
+                };
+                // The definition's parameters start with `fuel`.
+                let at = d.params.get(i + 1).map(|(p, _)| p.as_str());
+                if at.is_some_and(|p| bounded.iter().any(|b| b == p)) {
+                    add_bound(st, n, &d.name);
+                }
+            }
+        }
+    }
+}
+
+/// `st` with the bound of its `struct bstr` parameter `n`, which it passes
+/// to `callee`, once.
+fn add_bound(st: &mut Statement, n: &str, callee: &str) {
+    let b = binder(n);
+    if st.text.contains(&b) || !st.text.contains(BINDERS_END) {
+        return;
+    }
+    st.text = st
+        .text
+        .replacen(BINDERS_END, &format!(" {b}{BINDERS_END}"), 1);
+    let short = callee.rsplit('.').next().unwrap_or(callee);
+    st.preconditions.push(format!(
+        "`s_{n}` is shorter than 2^31 bytes, as the theorem of `{short}`, which it is \
+         passed to, needs of it"
+    ));
 }
 
 /// The parameter of `c` among `bstrs` and the index of the callee's
@@ -108,6 +155,12 @@ fn passed_on<'a>(
 pub(crate) fn call_args(l: &str, callee: &str) -> Option<Vec<String>> {
     let short = callee.rsplit('.').next().unwrap_or(callee);
     let (_, after) = l.split_once(&format!("{short} fuel"))?;
+    Some(words(after))
+}
+
+/// The arguments at the start of `after`, each a word or a parenthesized
+/// term, up to a closing bracket.
+pub(crate) fn words(after: &str) -> Vec<String> {
     let mut args = Vec::new();
     let mut depth = 0usize;
     let mut cur = String::new();
@@ -129,7 +182,7 @@ pub(crate) fn call_args(l: &str, callee: &str) -> Option<Vec<String>> {
     if !cur.is_empty() {
         args.push(cur);
     }
-    Some(args)
+    args
 }
 
 /// Whether the argument `a` of a call is the parameter `n`, or a load of
@@ -229,6 +282,42 @@ mod tests {
             vec!["path".to_owned()]
         });
         assert_eq!(again.text, st.text);
+    }
+
+    #[test]
+    fn a_bstr_passed_through_a_binder_to_the_first_selection_is_bounded() {
+        let body = "    let path_p ← Mem.alloca 16 8\n    Mem.storeAgg path_p path 8\n    \
+            let t6 : Agg ← Mem.loadAgg path_p 16 8\n    \
+            let t10 : Bool ← Ext.bstr_split_tok.call t6 Statics.str_156 r_1 t9\n";
+        let c = def("S.P.mp_split_proto", &["path", "out_url"], body);
+        let tok = def(
+            "M.B.bstr_split_tok",
+            &["str", "tok", "out_left", "out_right"],
+            "",
+        );
+        let bounds = |n: &str| {
+            if n == "M.B.bstr_split_tok" {
+                vec!["str".to_owned()]
+            } else {
+                Vec::new()
+            }
+        };
+        let mut st = statement();
+        carry_linked(&mut st, &c, &[&tok], &bounds);
+        assert_eq!(bounded(&st.text), ["path"]);
+        assert!(
+            st.preconditions
+                .iter()
+                .all(|p| p.contains("`bstr_split_tok`"))
+        );
+        // A bound on another parameter, or another callee, adds none.
+        let mut st = statement();
+        carry_linked(&mut st, &c, &[&tok], &|_: &str| vec!["tok".to_owned()]);
+        assert!(bounded(&st.text).is_empty());
+        let other = def("M.B.bstr_find", &["str"], "");
+        let mut st = statement();
+        carry_linked(&mut st, &c, &[&other], &|_: &str| vec!["str".to_owned()]);
+        assert!(bounded(&st.text).is_empty());
     }
 
     #[test]

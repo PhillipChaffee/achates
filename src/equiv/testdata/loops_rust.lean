@@ -86,4 +86,34 @@ def bstr.bstr_strip (s : Slice Std.U8) : Result (Slice Std.U8) := do
   core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice
     Std.U8) s1 { «end» := len1 }
 
+def bstr.bstr_split_loop
+  (s : Slice Std.U8) (sep : Slice Std.U8) (start : Std.I32) :
+  Result Std.I32
+  := do
+  let i ← lift (IScalar.hcast .Usize start)
+  let i1 := Slice.len s
+  if i < i1
+  then
+    let i2 ← lift (IScalar.hcast .Usize start)
+    let i3 ← Slice.index_usize s i2
+    let o ← clib.strchr sep i3
+    let b := core.option.Option.is_none o
+    if b
+    then ok start
+    else let start1 ← start + 1#i32
+         bstr.bstr_split_loop s sep start1
+  else ok start
+partial_fixpoint
+
+def bstr.bstr_split
+  (s : Slice Std.U8) (sep : Slice Std.U8) :
+  Result ((Slice Std.U8) × (Slice Std.U8))
+  := do
+  let start ← bstr.bstr_split_loop s sep 0#i32
+  let s1 ← bstr.bstr_cut s start
+  let «end» ← bstr.bstrcspn s1 sep
+  let rest ← bstr.bstr_cut s1 «end»
+  let s2 ← bstr.bstr_splice s1 0#i32 «end»
+  ok (s2, rest)
+
 end rmpv_misc

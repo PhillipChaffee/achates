@@ -127,15 +127,17 @@ the port's model of it, `g` (`clib::strtoll`), whose result's value and
 count of bytes taken are `value` and `consumed` (the struct `Strtoll` of
 each selection's copy of the port): from a memory where `p` holds the C
 string `s` and `e` is 8 writable bytes, `f p e base` returns the port's
-value, writes no byte but the 8 at `e`, and for a base that `strtoll`
-takes (`BaseOk`) leaves there `p` moved by the bytes the number took.
+value, writes no byte but the 8 at `e`, for a base that `strtoll` takes
+(`BaseOk`) leaves there `p` moved by the bytes the number took, and for
+any other base writes no byte at all.
 
 mpv's build calls glibc's `__isoc23_strtoll` (C23's `strtoll`: it also
 takes a `0b` prefix), which the port models. C fixes all of this but two
-points: what `*endptr` holds for a base it does not take (glibc leaves it
-as it was, and the contract says nothing of it), and the `isspace` of the
-locale (the port's is the C locale's, and C.UTF-8 has the same). The
-`errno` it sets on overflow is not in the model's memory. Checked
+points: what `*endptr` holds for a base it does not take (C11 says
+nothing; glibc returns before it writes `*endptr`, so the bytes stay as
+they were), and the `isspace` of the locale (the port's is the C
+locale's, and C.UTF-8 has the same). The `errno` it sets on overflow or
+for a base it does not take is not in the model's memory. Checked
 against glibc on x86-64 by `docs/research/contract-check/strtoll_check.c`. -/
 def strtoll {S : Type} (value : S → Aeneas.Std.I64) (consumed : S → Aeneas.Std.Usize)
     (f : Ptr → Ptr → I32 → M I64)
@@ -143,7 +145,8 @@ def strtoll {S : Type} (value : S → Aeneas.Std.I64) (consumed : S → Aeneas.S
   ∀ (m : Mem) (p e : Ptr) (base : I32) (s : Aeneas.Std.Slice Aeneas.Std.U8),
     IsCStr m p s → (∃ b off, e = .obj b off ∧ AccessOk m b off 8 8 true) →
     Equal (fun r m' y => UnchangedIn m m' [(e, 8)] ∧ value y = i64 r ∧
-        (BaseOk base → FieldIs m' e 0 Ptr (found p (some (consumed y)))))
+        (BaseOk base → FieldIs m' e 0 Ptr (found p (some (consumed y)))) ∧
+        (¬ BaseOk base → Unchanged m m'))
       (fun _ => f p e base) m (g s (i32 base))
 
 /-- The contract of FFmpeg's `av_log2`, taken as the parameter `f`,

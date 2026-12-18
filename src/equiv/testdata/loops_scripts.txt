@@ -46,3 +46,9 @@ loop_rule (rf := fun i => rmpv_misc.bstr.bstrcspn_loop s_str s_reject i)
   (measure := fun i => s_str.val.length - i.val.toNat) (start := 0#i32)
   (eq := rmpv_misc.bstr.bstrcspn_loop.eq_1) (out := y) [UNFOLD]
 loop_run
+== bstr_split
+ev_loop (rf := fun i => rmpv_misc.bstr.bstr_split_loop s_str s_sep i)
+  (inv := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d1, m' = { m with blocks := (m.blocks.push { data := str.bytes, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+  (post := fun (_ : PUnit) m' (i : Aeneas.Std.I32) => ∃ d1, m' = { m with blocks := (m.blocks.push { data := str.bytes, align := 8, kind := .stack }).push { data := d1, align := 4, kind := .stack } } ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ s_str.val.length)
+  (measure := fun i => s_str.val.length - i.val.toNat) (start := 0#i32)
+  (eq := rmpv_misc.bstr.bstr_split_loop.eq_1) (out := y) [UNFOLD]

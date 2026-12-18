@@ -417,6 +417,38 @@ impl Sides {
         Some(s)
     }
 
+    /// The script of a scan of the function's own before calls of
+    /// functions that have theorems ([`loops::scan_steps`]): the steps for
+    /// a `bstr` through a pointer and for the caller's blocks below its
+    /// locals (`Equiv.LocalCStr`) imported, and what the port's loop
+    /// reaches unfolded for its passes, though a callee's proof unfolds
+    /// it too.
+    fn scan_steps_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        passed: &[(String, shape::Passed)],
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        if row.adjacency || !reach.axioms.is_empty() {
+            return None;
+        }
+        let summaries = self.summaries(c_def);
+        let script =
+            loops::scan_steps(c_def, rust, passed, &summaries, &self.c_defs, &self.r_defs).ok()?;
+        let mut s = Scripted::of(script, &summaries);
+        let pass = lean::reach(
+            &self.r_defs,
+            &format!("{rust}_loop"),
+            &[self.project.r_root.as_str()],
+        );
+        s.folded.retain(|n| !pass.contains(n));
+        s.imports.insert(modules::LOCAL_CSTR_MODULE.0.to_owned());
+        reach.c_loop = CLoop::Template;
+        Some(s)
+    }
+
     /// The static objects `c_def` names itself: the string literals it
     /// passes, which `static_strings` relates to the Rust side's.
     fn statics(&self, c_def: &Def) -> Vec<String> {
@@ -460,6 +492,14 @@ impl Sides {
         reach.c_loop = CLoop::Template;
         let mut s = self.adjusted(script, c_def, passed, &summaries);
         s.folded.extend(statics);
+        // A `bstr` through a pointer and `strtoll`: the steps for the C
+        // string `bstrtoll` builds in a local for it.
+        let slots = passed
+            .iter()
+            .any(|(_, k)| matches!(k, shape::Passed::BstrRef | shape::Passed::BstrOut));
+        if slots && linked.libc.iter().any(|(_, c)| c == modules::STRTOLL) {
+            s.imports.insert(modules::LOCAL_CSTR_MODULE.0.to_owned());
+        }
         Some(s)
     }
 
@@ -672,7 +712,8 @@ impl Sides {
                 .steps_script(c_def, rust, &st.passed, row, reach)
                 .map(slotloop::restated)
                 .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
-                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach));
+                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach))
+                .or_else(|| self.scan_steps_script(c_def, rust, &st.passed, row, reach));
         }
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);
@@ -778,6 +819,14 @@ impl Sides {
         }
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
+        if let Some(other) = &self.other {
+            let defs: Vec<&Def> = linked
+                .emitted
+                .iter()
+                .filter_map(|n| other.defs.get(n))
+                .collect();
+            super::carry::carry_linked(&mut st, c_def, &defs, &|n| self.linked_bounds(n));
+        }
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
         shape::parents::reached(&mut st, c_def, &self.c_defs);
         super::opened::open(
@@ -1017,6 +1066,22 @@ impl Sides {
     fn bounds_of(&self, lean_name: &str) -> Vec<String> {
         self.stated(lean_name)
             .map(|s| super::carry::bounded(&s.binders))
+            .unwrap_or_default()
+    }
+
+    /// The parameters of the first selection's C function `lean_name`
+    /// whose length its proved theorem bounds: the theorem a call through
+    /// an instance binder takes as a step ([`Sides::linked_summary`]).
+    fn linked_bounds(&self, lean_name: &str) -> Vec<String> {
+        self.proofs
+            .iter()
+            .find(|p| p.c == lean_name)
+            .and_then(|p| {
+                let start = format!("\ntheorem {} ", short_name(&p.theorem));
+                let (_, after) = p.text.split_once(&start)?;
+                let (binders, _) = after.split_once(" :\n    Equiv.Equal")?;
+                Some(super::carry::bounded(binders))
+            })
             .unwrap_or_default()
     }
 

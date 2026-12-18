@@ -11,6 +11,7 @@
 use std::collections::BTreeSet;
 
 use super::{Reach, Scripted, Sides, modules, short_name};
+use crate::equiv::blocks;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::lean;
 use crate::equiv::links::Linked;
@@ -143,7 +144,12 @@ impl Sides {
         let mut summaries = self.summaries(c_def);
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
         for name in &linked.emitted {
-            summaries.push(self.linked_summary(name)?);
+            let d = self.other.as_ref()?.defs.get(name)?;
+            summaries.push(blocks::at_linked_calls(
+                self.linked_summary(name)?,
+                c_def,
+                d,
+            )?);
         }
         let statics = self.statics(c_def);
         let script = calls::run(&summaries, passed, &statics, rust);
