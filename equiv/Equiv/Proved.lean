@@ -20,6 +20,7 @@ import Equiv.Proved.bstr_xappend
 import Equiv.Proved.bstr_case_startswith
 import Equiv.Proved.bstr_case_endswith
 import Equiv.Proved.h_to_i
+import Equiv.Proved.bstr_decode_hex
 import Equiv.Proved.bstr0
 import Equiv.Proved.bstr_cut
 import Equiv.Proved.bstr_endswith
@@ -64,11 +65,14 @@ import Equiv.Proved.split_ext
 import Equiv.Proved.mp_strip_ext
 import Equiv.Proved.mp_get_ext
 import Equiv.Proved.mp_path_is_absolute
+import Equiv.Proved.mp_path_exists
+import Equiv.Proved.mp_path_isdir
 import Equiv.Proved.mp_is_url
 import Equiv.Proved.mp_split_proto
 import Equiv.Proved.bstr_find0
 import Equiv.Proved.rotl_u64
 import Equiv.Proved.splitmix64
+import Equiv.Proved.mp_append_utf8_bstr
 import Equiv.Proved.mp_log2
 import Equiv.Proved.mp_round_next_power_of_2
 
