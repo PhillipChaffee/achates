@@ -80,9 +80,9 @@ generator, and each could be built:
 
 | Function | Where it stops now |
 | --- | --- |
-| `stream_create_instance` | "parameter lists differ: C has 3, Rust has 2": C writes the new stream through `struct stream **ret`, the port returns it |
+| `stream_create_instance` | "parameter lists differ: C has 3, Rust has 2": C writes the new stream through `struct stream **ret`, the port returns it with the code, as `(i32, Option<Stream>)` |
 | `stream_create_with_args` | "parameter lists differ: C has 2, Rust has 1": the same, through `struct stream **ret` |
-| `stream_concat_open` | "parameter lists differ: C has 4, Rust has 3": the same |
+| `stream_concat_open` | "parameter lists differ: C has 4, Rust has 3": C takes the streams as a `struct stream **` and its count, the port as one `Vec<Stream>` |
 | `stream_create` | the argument `ptr<struct mp_cancel>` against `cancel.Cancel` has no relation |
 | `open_output_stream`, `stream_read_file`, `stream_read_file2`, `stream_memory_open` | the argument `ptr<struct mpv_global>` against `global.MpvGlobal` has no relation |
 | `load_cookies_from`, `stream_print_proto_list` | "logger: the C side takes a `struct mp_log`, which the port drops" |
