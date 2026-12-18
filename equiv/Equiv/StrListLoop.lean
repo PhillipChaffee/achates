@@ -158,7 +158,7 @@ theorem StrList.load {m m' : Mem} {b : Nat} {o : Int} {l : List (Aeneas.Std.allo
     (k : Int) (h0 : 0 ≤ k) (h1 : k ≤ l.length) :
     (Mem.load Ptr (.obj b (o + k * 8))).run m' = .ok (strAt m (.obj b o) k.toNat, m') := by
   have hfi : FieldIs m (.obj b o) ((8 * k.toNat : Nat) : Int) Ptr (strAt m (.obj b o) k.toNat) := by
-    rcases Nat.lt_or_ge k.toNat l.length with hlt | hge
+    rcases Nat.lt_or_ge k.toNat l.length with hlt | h_ge
     · exact (h.at k.toNat hlt).1
     · have he : k.toNat = l.length := by omega
       rw [he, h.last]
@@ -172,7 +172,7 @@ theorem StrList.load {m m' : Mem} {b : Nat} {o : Int} {l : List (Aeneas.Std.allo
 theorem StrList.bne_null {m : Mem} {p : Ptr} {l : List (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
     (h : StrList m p l) (i : Nat) (hi : i ≤ l.length) :
     (strAt m p i != Ptr.null) = decide (i < l.length) := by
-  rcases Nat.lt_or_ge i l.length with hlt | hge
+  rcases Nat.lt_or_ge i l.length with hlt | h_ge
   · obtain ⟨-, hc⟩ := h.at i hlt
     obtain ⟨b, o, he⟩ := region_obj hc
     rw [he]
