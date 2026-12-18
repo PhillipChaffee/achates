@@ -80,6 +80,21 @@ selection does not define that C calls through a pointer
 (`Stream.Ext.«char**(*)(void)»`); the static `stream_list` there points
 only at `get_safe_protocols` and `get_unsafe_protocols`.
 
+**A list of C strings as an argument** (`src/equiv/strlist.rs`). Three
+`misc/` functions read such a list where the port takes `&[Vec<u8>]`:
+`bstr_find_in_list0`, `bstr_in_list0` and `mp_match_lang`. The argument
+now has a template with the same relation: `StrList m list s_list.val`.
+In plain words: `list` points to an array that holds, for each vector of
+`s_list` in order, a pointer to live memory holding its bytes and then a
+NUL, and then NULL. A NULL list, which the C side also accepts, is not
+covered. The three are stated, so `misc/` has 90 statements where it had
+87. Writing them showed a bug of the template: a `_Bool` argument was
+written `Achates.Bool`, which Lean does not know (`stream_get_proto_list`'s
+`safe_only` and `bstr_find_in_list0`'s `case_sensitive` are the first);
+it is now Lean's `Bool`, which the emitted C takes. All ten statements
+this round adds or changes elaborate in Lean (checked with `sorry` in a
+scratch file), except `stream_slice_open2` (below).
+
 The other functions that stopped at `get_safe_protocols` now stop at a
 shape the generator has no template for. Each is a fact about the
 generator, and each could be built:
@@ -165,6 +180,9 @@ changes. A C program never builds one, and `ParentsIn` speaks only of
 live talloc blocks. A true statement needs either a frame that lets an
 old block's parent move, as `Made` does, or a hypothesis that every
 block's parent is a block of the memory. Neither is made this round.
+`mp_match_lang` has the same flaw: it grows its array of language parts
+with `MP_TARRAY_APPEND` under a context it made, and its frame is
+`Unchanged`.
 
 **Where `stream_env_open2` stops.** Its statement now says what is
 true, and the struct tier tries it. The args round's try stopped at the
@@ -217,6 +235,20 @@ missing step is a relation for a local struct, built from what the C
 side wrote, that a callee's theorem can take. The theorem also takes
 `ParentsIn m`, which the statement of `stream_memory_open2` now has
 (above). Not built this round.
+
+**Where `stream_slice_open2` stops.** Its statement is too large to
+elaborate. It takes 42 contracts: the backends' functions it may call
+through the stream's pointers, the `open` functions of every stream type
+it may reach through `stream_create`, and the world's calls. Lean needs
+more than 3 GB to elaborate the binders alone, with `True` in place of
+the conclusion: the watchdog stops it after 15 seconds. Without the
+contracts the binders take 162 MB; the first 10 contracts, 154 MB; the
+next 11, 162 MB; the first 15, 1.6 GB (6.6 seconds of elaboration; the
+kernel is not the cost); the first 21, more than 3 GB. No single pair
+of contracts is the cause. So a search cannot start a try. What would
+fix it, and could be built: contracts stated once, in a module of their
+own, as a definition the theorem takes as one hypothesis, so that each
+theorem does not elaborate them again.
 
 **`parse_slice_range`** calls `mp_split_proto`. `stream/`'s copy of
 `mp_split_proto` is the misc4 round's target and is not proved in this
