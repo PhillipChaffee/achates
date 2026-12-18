@@ -10,7 +10,13 @@
    under the array, with no destructor. The names are the ones the
    world's method of the same name returns, in the same order. The call
    allocates nothing else that stays live, and changes no allocation it
-   did not make.
+   did not make. In the model this holds where the call starts in a
+   memory whose every block names as its parent, if any, a block of the
+   memory (`Equiv.ParentsIn`, which the contract takes): the model's
+   `ta_realloc_size` gives every block that names the array as its
+   parent the array's new block, so a block that named a number the
+   array takes would change. Then every block's parent is in the memory
+   after the call too: the array has none, the strings name the array.
 
    The world's method, in the port: `rmpv_stream::real::avio` asks the
    libavformat the embedding program installs (`AvFormat::protocols`,
@@ -52,6 +58,11 @@
    prints
      protocols: 40 names, 0 differ, string 0: parent is not the array
      demuxers: 354 names, 0 differ, string 0: parent is not the array
+   and exits with 1. Built with -DPLANT=3, a planted bug in the C side:
+   with each string it allocates a copy under NULL that nothing frees.
+   Then it prints
+     protocols: 40 names, 0 differ, the call left 81 new blocks, not 41
+     demuxers: 354 names, 0 differ, the call left 709 new blocks, not 355
    and exits with 1. */
 #include "ta/ta.c"
 #include "ta/ta_talloc.h"
@@ -101,13 +112,18 @@ void __wrap_free(void *ptr)
 /* The planted bug of the C side: each string under NULL. */
 #undef talloc_strdup
 #define talloc_strdup(ctx, s) ta_xstrdup(NULL, s)
+#elif defined(PLANT) && PLANT == 3
+/* The planted bug of the C side: with each string, a copy under NULL
+   that nothing frees. */
+#undef talloc_strdup
+#define talloc_strdup(ctx, s) (ta_xstrdup(NULL, s), ta_xstrdup(ctx, s))
 #endif
 
 /* mpv's mp_get_lavf_demuxers and mp_get_lavf_protocols, cut out of
    common/av_common.c by the build. */
 #include "lavf_lists.inc"
 
-#if defined(PLANT) && PLANT == 2
+#if defined(PLANT) && (PLANT == 2 || PLANT == 3)
 #undef talloc_strdup
 #define talloc_strdup ta_xstrdup
 #endif

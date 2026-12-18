@@ -1,8 +1,8 @@
 //! A hypothesis for a function that frees an allocation itself
 //! (`bstr_decode_hex`'s `talloc_free(arr)` where a byte is not a hex
 //! digit, `stream_env.c`'s `open2` freeing the name it looked up): every
-//! live talloc allocation of the memory names as its parent, if it has
-//! one, a block the memory holds (`Equiv.ParentsIn`,
+//! block of the memory, live or freed, of any kind, names as its parent,
+//! if it has one, a block the memory holds (`Equiv.ParentsIn`,
 //! `equiv/Equiv/Parents.lean`).
 //!
 //! The C model's `ta_free` frees the allocation and every live allocation
@@ -10,10 +10,13 @@
 //! block number, so in a memory where a live allocation names a parent
 //! number past the end, freeing the call's allocation would free that one
 //! too, which the port never touches. That holds whether the allocation
-//! freed is under a parent the function takes or not. No C program builds
-//! such a memory: talloc sets a parent only from a live allocation, and
-//! frees an allocation's children with it. `docs/research/parents-check`
-//! runs mpv's talloc to check this.
+//! freed is under a parent the function takes or not. The model's
+//! `ta_realloc_size` gives every block whose parent is the allocation it
+//! moves the new block as its parent, live or not, so a block that names
+//! a number past the end would change too. No C program builds such a
+//! memory: talloc sets a parent only from a live allocation, a moved
+//! allocation's children follow it, and a freed block keeps its parent.
+//! `docs/research/parents-check` runs mpv's talloc to check this.
 //!
 //! A function that frees nothing itself takes the hypothesis too where it
 //! calls, by name, one that frees an allocation it made, held in a local
@@ -38,9 +41,9 @@ const FREE: &str = "Talloc.ta_free ";
 const BINDER: &str = "(h_parents : Equiv.ParentsIn m)";
 
 /// The hypothesis in words.
-const WHY: &str = "every live talloc allocation names as its parent, if it has one, a block the \
-                   memory holds: talloc sets a parent only from a live allocation and frees an \
-                   allocation's children with it";
+const WHY: &str = "every block, live or freed, names as its parent, if it has one, a block the \
+                   memory holds: talloc sets a parent only from a live allocation, a moved \
+                   allocation's children follow it, and a freed block keeps its parent";
 
 /// Where the statement's binders end.
 const BINDERS_END: &str = " :\n    Equiv.Equal";
@@ -122,7 +125,8 @@ mod tests {
         );
         assert!(
             out.iter()
-                .all(|(_, w)| w.contains("frees an allocation's children"))
+                .all(|(_, w)| w.starts_with("every block, live or freed")
+                    && w.contains("a freed block keeps its parent"))
         );
         // No `ta_free`: nothing to assume.
         assert!(held(&def("  pure true\n")).is_empty());

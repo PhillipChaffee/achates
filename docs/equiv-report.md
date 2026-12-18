@@ -30,8 +30,10 @@ lists of protocols, the `open2` of `stream_env.c` and of
 `stream_memory.c`, and the functions that stop at them. It adds a
 relation between a C array of C strings and the port's `Vec<Vec<u8>>`,
 a contract for the two FFmpeg lists the C side builds such an array
-from, and a contract for `getenv` that says where its string lives. The
-port is unchanged.
+from, and a contract for `getenv` that says where its string lives. It
+widens the hypothesis `ParentsIn` to every block, and gives it to the
+theorems of functions that call one that frees what it made. The port
+is unchanged.
 
 **A NULL-terminated `char **` against `Vec<Vec<u8>>`**
 (`equiv/Equiv/StrList.lean`). `StrList m p l` says: for each `i` below
@@ -39,17 +41,16 @@ the length of `l`, the pointer at byte `8 * i` of `p` points to a C
 string with the bytes of `l[i]`, and the pointer at byte `8 * l.length`
 is NULL. `NewStrList m m' p l` adds that `p` is the start of a block
 that `m` did not have. `Made m m' ctx` is the frame of a call that
-makes such a list: each block of `m` is in `m'` as it was, but for its
-talloc parent, which may become a block the call made, and each new
+makes such a list: each block of `m` is in `m'` as it was, and each new
 live block is a talloc block without a destructor, whose parent is
-`ctx` or another new block. The parent may change because the model's
-`ta_realloc_size` gives every block whose parent is the old block the
-new one, live or not: a block of `m` that names, as its parent, a
-number the call's array then takes is moved with it. A C program never
-builds such a block, but `ParentsIn` (below) speaks only of live talloc
-blocks, so the frame allows it. The generator relates a C result of type
-`char **` to a port result of type `Vec<Vec<u8>>` with `NewStrList`,
-and takes `Made` as the frame where nothing else is written.
+`ctx` or another new block. It holds only where no block of `m` names a
+block the call makes as its parent: the model's `ta_realloc_size` gives
+every block whose parent is the old array the new one, live or freed,
+so a block of `m` that named a number the array then takes would move
+with it. Each theorem with this frame assumes `ParentsIn` (below), which
+says no block does. The generator relates a C result of type `char **`
+to a port result of type `Vec<Vec<u8>>` with `NewStrList`, and takes
+`Made` as the frame where nothing else is written.
 
 **The contract `Equiv.Host.strList`**, for `mp_get_lavf_protocols` and
 `mp_get_lavf_demuxers` (`common/av_common.c`, outside both selections).
@@ -57,9 +58,14 @@ In plain words: the call returns a new talloc array with no parent and
 no destructor. The array holds one C string for each name in the
 world's list, in the world's order, and a NULL after the last. Each
 string is a talloc child of the array, without a destructor. The call
-changes no block the program had. No name has a NUL byte. The port's
-method of `Host` with the same name returns the same names as a
-`Vec<Vec<u8>>`. `docs/research/contract-check/lavf_list_check.c`
+leaves live nothing else it made, changes no block the program had, and
+leaves every block's parent in the memory. No name has a NUL byte. The
+port's method of `Host` with the same name returns the same names as a
+`Vec<Vec<u8>>`. In Lean the call's frame is `ListOnly m m' list`:
+`Made` under NULL, where the new live blocks are the array, with no
+parent, and allocations under it, and `ParentsIn m'`. The contract
+assumes `ParentsIn m` where the call starts, for the reason `Made`
+needs it. `docs/research/contract-check/lavf_list_check.c`
 checks it. It runs mpv's two functions, cut out of `av_common.c`,
 against the compiled FFmpeg, with talloc's allocations counted, and
 compares them with the world's lists that it walks itself
@@ -67,10 +73,15 @@ compares them with the world's lists that it walks itself
 order, the NULL, each block's parent and destructor, the blocks the
 call makes, and that freeing the array frees them all. With
 libavformat 60.16.100 it finds 40 protocols and 354 demuxers, and no
-difference. It catches two planted bugs: a world that lists the output
-protocols (`-DPLANT=1`: 40 differ) and strings allocated without the
-array as parent (`-DPLANT=2`). Build and run lines are at the top of
-the file.
+difference. It catches three planted bugs: a world that lists the
+output protocols (`-DPLANT=1`: 40 differ), strings allocated without
+the array as parent (`-DPLANT=2`), and a copy of each string allocated
+under NULL and never freed (`-DPLANT=3`: "the call left 81 new blocks,
+not 41"). Build and run lines are at the top of the file. Until late in
+this round the contract's Lean frame was weaker than these words and
+the check: it let the call leave other blocks live and move the parent
+of a block the program had to a new block. A caller whose frame is
+`Unchanged` (`stream_has_proto`, below) could not hold under it.
 
 With the contract, five theorems are stated that were not:
 `get_safe_protocols`, `get_unsafe_protocols`, `stream_get_proto_list`,
@@ -137,13 +148,17 @@ and a new one, a `getenv` that returns a fresh copy (`-DPLANT_COPY`:
 edit of `Host.lean` changes the cache key of 46 `stream/` theorems.
 
 **Which theorems assume `ParentsIn`** (`src/equiv/parents.rs`). In
-plain words, `Equiv.ParentsIn m` says: every live talloc allocation
-names as its parent, if it has one, a block the memory holds. The C
-model's `ta_free` frees every live allocation whose chain of parents
-reaches the block freed, and a call's allocation takes the next block
-number. In a memory where a live allocation names a number past the
-end, a call that allocates a block and frees it frees that allocation
-too, and the port touches nothing of the kind. Before this round only a
+plain words, `Equiv.ParentsIn m` says: every block, live or freed, of
+any kind, names as its parent, if it has one, a block the memory holds.
+The C model's `ta_free` frees every live allocation whose chain of
+parents reaches the block freed, and a call's allocation takes the next
+block number. In a memory where a live allocation names a number past
+the end, a call that allocates a block and frees it frees that
+allocation too, and the port touches nothing of the kind. The model's
+`ta_realloc_size` gives every block whose parent is the allocation it
+moves the new block as its parent, live or freed, of any kind, so a
+block that names a number past the end changes too (below). Until this
+round the hypothesis spoke only of live talloc allocations, and only a
 function that takes a talloc parent and frees an allocation assumed it
 (`bstr_decode_hex`). That missed `stream_env_open2`, which frees the
 name it looked up and takes no parent: its statement was false. Two
@@ -172,21 +187,48 @@ ring functions keep their statements, which the ring rounds work on.
 `docs/research/parents-check/parents_check.c` checks the hypothesis
 against mpv's talloc (no live allocation names a block the allocator
 does not hold after any of 20,000 calls) and catches a planted bug
-(`-DPLANT`: a `ta_free` that keeps the children).
+(`-DPLANT`: a `ta_free` that keeps the children). For a freed block, or
+one that is not talloc's, which C does not have, it is a fact of the
+model: a new block has no parent (`Mem.alloc`), a parent is set only
+from a live talloc allocation (`Talloc.setParent` of `Talloc.block`) or,
+where `ta_realloc_size` moves an allocation, to the new block, and
+freeing a block keeps its parent. The two proved theorems that assume
+it, `bstr_decode_hex` in `misc/` and in `stream/`, check with the wider
+hypothesis: their modules build (70 s and 64 s).
 
-**`stream_has_proto` is still false for some memories.** Its frame is
-`Unchanged`: every block of `m` exactly as it was. It calls
-`get_safe_protocols`, whose `MP_TARRAY_APPEND` reallocates the array,
-and the model's `ta_realloc_size` gives every block whose parent is the
-old array the new one, live or not. A dead block of `m`, or one that is
-not a talloc block, that names the array's number as its parent then
-changes. A C program never builds one, and `ParentsIn` speaks only of
-live talloc blocks. A true statement needs either a frame that lets an
-old block's parent move, as `Made` does, or a hypothesis that every
-block's parent is a block of the memory. Neither is made this round.
-`mp_match_lang` has the same flaw: it grows its array of language parts
-with `MP_TARRAY_APPEND` under a context it made, and its frame is
-`Unchanged`.
+**Where the four list functions stop.** `get_safe_protocols`,
+`get_unsafe_protocols`, `stream_get_proto_list` and `stream_has_proto`
+each loop over a list of C strings: the FFmpeg lists, or the stream
+types' lists (the static `stream_list`, and each type's `protocols` or
+`get_protocols()`). The loop tier does not try them: its invariant
+templates take no callee given by its emitted definition or by a
+contract, and the contract steps, which know libc's contracts alone, do
+not fit `strcmp`, `talloc_strdup` and `MP_TARRAY_APPEND` over a list
+(`achates equiv --only`: "no invariant template fits the C loop: not
+tried"). The port's loops have another shape too: `get_safe_protocols`
+walks the FFmpeg list with an index and calls `append_safe` for each
+name, where C runs an inner loop over the static `safe_protos` table and
+breaks out of it. What they need, and could be built: an invariant for a
+walk of a `StrList` with an index, in which each pass may append to a
+talloc array under NULL, and the inner walk of a static table as a step.
+
+**Why `ParentsIn` speaks of every block: `stream_has_proto`.** Its
+frame is `Unchanged`: every block of `m` exactly as it was, and every
+new block freed. It calls `get_safe_protocols` through the stream types'
+`get_protocols`, whose `MP_TARRAY_APPEND` reallocates the array, and the
+model's `ta_realloc_size` gives every block whose parent is the old
+array the new one, live or not. Two things made the statement false.
+With the hypothesis on live talloc allocations only, a freed block of
+`m`, or one that is not a talloc block, that named the array's number
+as its parent then changed. And the contract of the FFmpeg lists let the
+call leave other blocks live, which nothing frees. Now the hypothesis
+speaks of every block, and the contract says what its words and its
+check say. So the statement is true: no block of `m` changes, and
+freeing the lists frees all they made. It is not proved (above).
+`mp_match_lang` had the first flaw, and is true now in the same way: it
+grows its array of language parts with `MP_TARRAY_APPEND` under a
+context it made, its frame is `Unchanged`, and it frees what it made, so
+it assumes `ParentsIn`.
 
 **Where `stream_env_open2` stops.** Its statement now says what is
 true, and the struct tier tries it. The args round's try stopped at the

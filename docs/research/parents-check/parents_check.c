@@ -4,14 +4,17 @@
    includes them, and the link wraps malloc, calloc, realloc and free to
    keep the set of blocks the allocator holds.
 
-   The hypothesis, in plain words: every live talloc allocation names as
-   its parent, if it has one, a block the memory holds. The theorem of
-   a function that frees an allocation (`bstr_decode_hex`, `stream_env.c`'s
-   `open2`), or calls by name one that frees an allocation it made
-   (`stream_memory.c`'s `open2`), assumes it: the C model's `ta_free`
-   frees every live allocation whose chain of parents reaches the block
-   freed, so an allocation that named a block the memory does not hold
-   yet would be freed with the new one.
+   The hypothesis, in plain words: every block, live or freed, of any
+   kind, names as its parent, if it has one, a block the memory holds.
+   The theorem of a function that frees an allocation (`bstr_decode_hex`,
+   `stream_env.c`'s `open2`), or calls by name one that frees an
+   allocation it made (`stream_memory.c`'s `open2`), assumes it: the C
+   model's `ta_free` frees every live allocation whose chain of parents
+   reaches the block freed, so an allocation that named a block the
+   memory does not hold yet would be freed with the new one; and the
+   model's `ta_realloc_size` gives every block whose parent is the
+   allocation it moves the new block as its parent, so a block that
+   named that number would change with it.
 
    Why it holds: talloc sets a parent only to a live allocation
    (`ta_alloc_size`, `ta_set_parent`), and `ta_free` frees an
@@ -29,7 +32,13 @@
    realloc and not freed: talloc's headers) has as its parent, read the
    way talloc keeps it (on the first of a list of siblings), no block or
    a block the allocator holds. The model's `q < m.blocks.size` follows:
-   its array of blocks only grows, and holds every block allocated.
+   its array of blocks only grows, and holds every block allocated. A
+   freed block, or one that is not talloc's, has no counterpart here: in
+   the model a new block has no parent (`Mem.alloc`), a parent is set
+   only from a live talloc allocation (`Talloc.setParent` of
+   `Talloc.block`) or, where `ta_realloc_size` moves an allocation, to
+   the new block, and freeing keeps the parent, so its parent is in the
+   memory too.
 
    Build and run, from the achates repository, next to rmpv:
      M=../rmpv/formal/.mpv B=../rmpv/formal/.mpv-build
