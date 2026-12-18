@@ -54,8 +54,8 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 106 theorems (the count proved: report, "Status now",
-the args round's search after the merge of main 38c595a), among them
+`equiv/stream/`) 66 of 106 (report, "Status now", the args round's
+search after the merge of main 38c595a), among them
 `stream_cb.c`'s `seek`, `get_size` and `s_close`, which call a libmpv
 client's callbacks through pointers the client set (report, "Status
 after the indirect round"), `stream_bstr_open2`, which opens a stream

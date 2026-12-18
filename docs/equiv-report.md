@@ -32,15 +32,26 @@ which backend sees which `special_arg` and which blocks under a stream
 can have a destructor, and checks against the compiled FFmpeg the
 contracts of `av_aes_alloc`, `av_aes_init` and `av_aes_crypt`. It
 starts from the indirect round and merges main at 38c595a (the integ
-round). `misc/` is at 73 of 87, as in main. `stream/` is at
-(counted when the final search ends) of 106. Three theorems are new, and none of them is
-proved: `stream_memory_open2`, `stream_env_open2` and
-`parse_slice_range`. The port is unchanged.
+round). `misc/` is at 73 of 87, as in main. `stream/` is at 66 of
+106: main's 63 and the indirect round's three of `stream_cb.c`
+(`seek`, `get_size` and `s_close`). Three theorems are new, and none
+of them is proved: `stream_memory_open2`, `stream_env_open2` and
+`parse_slice_range`. No theorem proved in main or in the indirect
+round is open now. The port is unchanged.
 
 | Selection | Indirect round | Integ round (main 38c595a) | Now |
 | --- | ---: | ---: | ---: |
 | `misc/` | 71 of 87 | 73 of 87 | 73 of 87 |
-| `stream/` | 64 of 103 | 63 of 102 | (final search running) |
+| `stream/` | 64 of 103 | 63 of 102 | 66 of 106 |
+
+| Theorem | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `stream_cb_seek` | struct | 85,232 of 4,000,000 | 7.8 |
+| `stream_cb_get_size` | struct | 96,057 of 4,000,000 | 8.7 |
+| `stream_cb_s_close` | struct | 62,217 of 4,000,000 | 7.2 |
+| `stream_memory_open2` (open) | struct | 995,353 of 4,000,000 | 64.8 |
+| `stream_env_open2` (open) | struct | 481,772 of 4,000,000 | 31.5 |
+| `parse_slice_range` (open) | struct | 294,290 of 4,000,000 | 28.3 |
 
 **The merge.** The conflicts were in `equiv/Equiv/Host.lean` (both
 sides kept: main's contracts of the world's reads, and the indirect
@@ -264,7 +275,34 @@ round.
 * The three new statements, each searched alone (`--only stream_env_open2` and so on) before the final search, and the first error of each read from its try with `lake env lean`: the numbers and goals in the table above.
 * `special_check.py`, `aes_check.rs` and `destructor_check.py`, each on the real sources and with each of its planted bugs, as above.
 * The tests of `src/equiv/`, among them those of the arguments given back read-only (`shape.rs`), of `special_arg` (`special_tests.rs`), of the values written into the backend's record (`privout_tests.rs`) and of the callees that allocate under the stream (`opened_tests.rs`); `cargo clippy --all-targets -D warnings`; the cognitive complexity of every function (at most 15).
-* The final searches of both selections, and the build of every proof module with its axioms: running when this was written.
+* The final searches, one Lean process at a time (`--jobs 1`):
+  `misc/` 87 theorems, 83 from the cache and 4 searched again
+  (`canonicalize`, `mp_path_exists`, `mp_mkdirp`, `mp_path_isdir`),
+  each open as before; `stream/` 106 theorems, 30 from the cache and 76
+  searched. The container restarted 72 minutes into that search, after
+  16 of the 76. Each theorem's entry is saved in the cache when its
+  search ends, so the next run took the 14 that had ended whole from
+  the cache and searched the other 62 (5640 s). 66 are proved, and no
+  theorem proved in main or in the indirect round is open now. Four
+  tries passed the 3 GB that the watchdog allows and were stopped, the
+  same four as in the integ round (`ring_copy`,
+  `stream_concat_fill_buffer`, `stream_read_unbuffered`,
+  `stream_seek_unbuffered`). Every other open theorem stops where it
+  stopped in main's outputs, but `stream_read_partial`: its `simp`
+  passes its cap of steps, as in the locals round, where main's run
+  went out of heartbeats at `whnf`.
+* Every module of `Equiv/Proved/` (73) and `StreamEquiv/Proved/` (66)
+  built after the searches, one at a time. Each ends with `#print
+  axioms` under `#guard_msgs`, which fails the build unless the theorem
+  depends on exactly `propext`, `Classical.choice` and `Quot.sound`.
+* `./gates code` passes with `RUST_TEST_THREADS=1`: the load-sensitive
+  timing test (`many_calls_do_not_make_the_model_quadratic`) failed
+  once while the searches ran and passes with the tests one at a time.
+  The coverage step was run again by itself, because with the cargo
+  target directory outside the checkout the gate had no `target/` to
+  write its report to: 96.94% of lines, 96.09% of regions and 97.12% of
+  functions. `./gates hygiene` passes, but for the link check, which
+  the sandbox's proxy answers with 403 for github.com.
 
 ## Status after the integ round: 73 of 87 proved
 
