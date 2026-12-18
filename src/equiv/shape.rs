@@ -764,7 +764,7 @@ pub(crate) fn statement(
         .into_iter()
         .chain(apartness(params, &sig.back, carried)?)
         .chain(short::sizes(c, params))
-        .chain(parents::held(c, params))
+        .chain(parents::held(c))
         .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
         .chain(heaps(params, statics))

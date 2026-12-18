@@ -13,10 +13,13 @@ without the NULL at the end of the list.
 * `NewStrList m m' p l`: `p` is also the first byte of a block that is
   not in `m`, as a list a call allocated starts.
 * `Made m m' ctx`: the memory after a call that only allocated: every
-  block of `m` is in `m'` as it was, and each later block that is live is
-  a talloc allocation with no destructor, under `ctx`'s block (none for
+  block of `m` is in `m'` as it was but for its talloc parent, which is
+  the same or a later block, and each later block that is live is a
+  talloc allocation with no destructor, under `ctx`'s block (none for
   NULL) or under another later block (a list's strings are children of
-  the array).
+  the array). The model's `ta_realloc_size` moves an allocation to a new
+  block and gives it the children of the old one: every block, live or
+  not, that names the old block as its parent names the new one after.
 * `Host.strList`: the contract of `common/av_common.c`'s
   `mp_get_lavf_protocols` and `mp_get_lavf_demuxers` against the world's
   methods of those names.
@@ -46,19 +49,23 @@ def NoNul (l : List (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) : Prop :=
   ∀ s ∈ l, ∀ x ∈ s.val, x ≠ ⟨0⟩
 
 /-- `m'` is `m` after a call that only allocated: every block of `m` is
-in `m'` as it was; every block after them that is live is a talloc
+in `m'` as it was, but for its talloc parent, which is the same or a
+block after them; every block after them that is live is a talloc
 allocation with no destructor, whose parent is `ctx`'s block (none for
 NULL) or another block after them. -/
 def Made (m m' : Mem) (ctx : Ptr) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧
-  (∀ i (h : i < m.blocks.size), m'.blocks[i]? = some m.blocks[i]) ∧
+  (∀ i (h : i < m.blocks.size), ∃ blk', m'.blocks[i]? = some blk' ∧
+    { blk' with parent := m.blocks[i].parent } = m.blocks[i] ∧
+    (blk'.parent = m.blocks[i].parent ∨ ∃ j, blk'.parent = some j ∧ m.blocks.size ≤ j)) ∧
   (∀ i (h : i < m'.blocks.size), m.blocks.size ≤ i → m'.blocks[i].live = true →
     m'.blocks[i].kind = .talloc ∧ m'.blocks[i].dtor = none ∧
     (m'.blocks[i].parent = parentOf ctx ∨
       ∃ j, m'.blocks[i].parent = some j ∧ m.blocks.size ≤ j))
 
 theorem made_refl (m : Mem) (ctx : Ptr) : Made m m ctx :=
-  ⟨Nat.le_refl _, fun i h => by simp [h], fun i h hle _ => absurd h (Nat.not_lt.mpr hle)⟩
+  ⟨Nat.le_refl _, fun i h => ⟨m.blocks[i], by simp [h], rfl, .inl rfl⟩,
+    fun i h hle _ => absurd h (Nat.not_lt.mpr hle)⟩
 
 namespace Host
 
@@ -68,7 +75,8 @@ it: `mp_get_lavf_protocols` and `mp_get_lavf_demuxers` of
 calls. The C callee returns a new talloc array under NULL that holds the
 world's names as C strings and ends with NULL (its strings are talloc
 allocations under the array); it changes no block of the model's memory
-it did not make, and no name holds a NUL byte (each is the name of an
+it did not make (`Made` allows the parent of one to become a block the
+call made, which this call does not do), and no name holds a NUL byte (each is the name of an
 `FFmpeg` object, a C string). The world's method returns the names
 without the NULL, in the same order. The port's world asks the
 libavformat the embedding program installs, in its order
