@@ -22,18 +22,19 @@ emit them, with their callees taken as parameters (`resizeC`,
 theorem shows the emitted functions are these (`rfl`, and a case split
 of the port's `?`), then applies the template.
 
-* `VaKept`, `Contract.vaKept`: the clause of `vsnprintf`'s contract that
-  says it changes no `va_list` but the one it is handed.
-* `Contract.Modelled`: the port's `vsnprintf` returns the text, or the
-  error glibc returns; not one of its own errors for what it does not
-  model.
-* `Contract.ArgsApart`: the C strings among the arguments are in other
-  blocks than the `struct bstr` and its buffer.
 * `PrintfRes`: the C `int` against the port's `Result<i32, PrintfError>`.
+* `ArgsApart`: the C strings among the arguments are in other blocks
+  than the `struct bstr` and its buffer.
 * `resizeC_spec`: `resize_append`, run by the allocation tier's steps.
-* `vasprintf_template`, `asprintf_template`: the two theorems.
+* `vasprintf_template`, `asprintf_template`: the two theorems, from the
+  contract of `vsnprintf` and its clause on the `va_list`s
+  (`Contract.vaKept`, `Equiv/Contracts.lean`), and the hypothesis that
+  the port's `vsnprintf` gives the text or glibc's error (`h_mod`).
+* `vasprintf_equal`, `asprintf_equal`: the same, as the generator states
+  them.
 
-Only the theorems of this template import this module.
+Only the theorems of this template, and those that name `PrintfRes` or
+`ArgsApart`, import this module.
 -/
 namespace Equiv
 open Achates
@@ -819,24 +820,6 @@ Rust's borrow rules make the `&mut Vec<u8>` and the `&[u8]` an argument
 holds. -/
 def ArgsApart (p q : Ptr) (args : List VArg) : Prop :=
   ∀ x ∈ args, ∀ t r, x = .ptr t r → TaApartPtr p q r
-
-namespace Contract
-
-/-- The clause of `vsnprintf`'s contract on the `va_list`s, about libc's
-`f`: where `f buf size fmt ap` returns, the arguments of every variadic
-call are still there, every `va_list` but the one it is handed is as it
-was, and that one, though its position may move, keeps its owner and is
-not ended. glibc's `vsnprintf` reads its arguments through the list it is
-handed and touches no other. Checked against glibc on x86-64 by
-`docs/research/contract-check/vsnprintf_va_check.c`. -/
-def vaKept (f : Ptr → U64 → Ptr → Ptr → M I32) : Prop :=
-  ∀ (m : Mem) (buf : Ptr) (size : U64) (fmt ap : Ptr) (x : I32) (m' : Mem),
-    (f buf size fmt ap).run m = .ok (x, m') →
-    (∀ i, i < m.vaArgs.size → m'.vaArgs[i]? = m.vaArgs[i]?) ∧
-    ∀ i l, m.vaLists[i]? = some l → ∃ l', m'.vaLists[i]? = some l' ∧
-      l'.owner = l.owner ∧ l'.ended = l.ended ∧ (VaList.peek m ap ≠ some i → l' = l)
-
-end Contract
 
 end Equiv
 
@@ -2834,5 +2817,80 @@ theorem asprintf_template {A E : Type} (k : Contract.ArgCtors A) (failed : Aenea
   simp only [Equiv.except_bind_ok, run_va_leave]
   exact Or.inl ⟨r, _, rfl, y, rfl, hres, hg, q'', taBstr_on hb3 (fun _ _ _ => rfl) (fun _ _ _ => rfl),
     taFits_on hf3 (fun _ _ _ => rfl), hfr3⟩
+
+
+/-! ## The theorems as the generator states them
+
+A generated theorem names the emitted C function and the port's
+function; after the contract, which fixes `vsnprintf` on both sides,
+`hc` says the first is the template's C body at every fuel (`rfl`), and
+`hp` that the second is its Rust body (a case split of the port's `?`). The relation lists the frame first, as the generator writes
+it (`src/equiv/sides/printf.rs`). -/
+
+/-- `vasprintf_template` as a generated theorem states it. -/
+theorem vasprintf_equal {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.I32 → E)
+    {a1 a2 a3 a4 : Ptr} {vsn : Ptr → U64 → Ptr → Ptr → M I32}
+    {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
+      Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
+    {rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit}
+    {c : Nat → Ptr → Ptr → Ptr → Ptr → M I32}
+    {p : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Slice A → Aeneas.Std.Result (Aeneas.Std.core.result.Result Aeneas.Std.I32 E ×
+        Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
+    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    (hc : ∀ fuel, c fuel = vasprintfC (resizeC a1 a2 a3 a4) vsn)
+    (hp : ∀ v sf cs, p v sf cs = vasprintfR g rr v sf cs)
+    {m : Mem} {ctx s q fmt ap : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
+    (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
+    (h_ap : Contract.VaHolds m ap args) (h_args : Contract.ArgsAre k m args cs.val)
+    (h_s_fmt : TaApartPtr s q fmt) (h_s_ap : TaApartPtr s q ap ∧ ArgsApart s q args)
+    (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
+    (h_room : ∃ y, p v sf cs = .ok y ∧ TaRoom y.2.val)
+    (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
+    Equal (fun r m' y => TaGrown m m' s q ∧ PrintfRes r y.1 ∧
+        ∃ q', TaBstr m' s q' y.2.val ∧ TaFits m' q' y.2.val.length ∧ TaFresh m q q')
+      (fun fuel => c fuel ctx s fmt ap) m (p v sf cs) := by
+  rw [hp] at h_room ⊢
+  refine ⟨0, fun fuel _ => ?_⟩
+  dsimp only
+  rw [hc fuel]
+  exact agree_mono (vasprintf_template k failed a1 a2 a3 a4 vsn g rr contract contract_va h_ctx h_s
+    h_fmt h_ap h_args h_s_fmt h_s_ap.1 h_s_ap.2 h_fits h_short h_room h_mod)
+    fun _ _ _ h => ⟨h.2.1, h.1, h.2.2⟩
+
+/-- `asprintf_template` as a generated theorem states it: `hc` says the
+emitted function is the template's body around the emitted
+`bstr_xappend_vasprintf`, itself the template's. -/
+theorem asprintf_equal {A E : Type} (k : Contract.ArgCtors A) (failed : Aeneas.Std.I32 → E)
+    {a1 a2 a3 a4 : Ptr} {vsn : Ptr → U64 → Ptr → Ptr → M I32}
+    {g : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Slice A →
+      Aeneas.Std.Result (Aeneas.Std.core.result.Result (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) E)}
+    {rr : Aeneas.Std.Usize → Aeneas.Std.Result Unit}
+    {c : Nat → Ptr → Ptr → Ptr → List VArg → M I32}
+    {p : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8 → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Slice A → Aeneas.Std.Result (Aeneas.Std.core.result.Result Aeneas.Std.I32 E ×
+        Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
+    (contract : Contract.vsnprintf k failed vsn g) (contract_va : Contract.vaKept vsn)
+    (hc : ∀ fuel, c fuel = asprintfC (vasprintfC (resizeC a1 a2 a3 a4) vsn))
+    (hp : ∀ v sf cs, p v sf cs = vasprintfR g rr v sf cs)
+    {m : Mem} {ctx s q fmt : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8}
+    {sf : Aeneas.Std.Slice Aeneas.Std.U8} {args : List VArg} {cs : Aeneas.Std.Slice A}
+    (h_ctx : TallocParent m ctx) (h_s : TaBstr m s q v.val) (h_fmt : IsCStr m fmt sf)
+    (h_args : Contract.ArgsAre k m args cs.val)
+    (h_s_fmt : TaApartPtr s q fmt) (h_s_args : ArgsApart s q args)
+    (h_fits : TaFits m q v.val.length) (h_short : TaRoom v.val)
+    (h_room : ∃ y, p v sf cs = .ok y ∧ TaRoom y.2.val)
+    (h_mod : ∀ e, g sf cs = .ok (.Err e) → ∃ c, e = failed c) :
+    Equal (fun r m' y => TaGrown m m' s q ∧ PrintfRes r y.1 ∧
+        ∃ q', TaBstr m' s q' y.2.val ∧ TaFits m' q' y.2.val.length ∧ TaFresh m q q')
+      (fun fuel => c fuel ctx s fmt args) m (p v sf cs) := by
+  rw [hp] at h_room ⊢
+  refine ⟨0, fun fuel _ => ?_⟩
+  dsimp only
+  rw [hc fuel]
+  exact agree_mono (asprintf_template k failed a1 a2 a3 a4 vsn g rr contract contract_va h_ctx h_s
+    h_fmt h_args h_s_fmt h_s_args h_fits h_short h_room h_mod)
+    fun _ _ _ h => ⟨h.2.1, h.1, h.2.2⟩
 
 end Equiv.Printf

@@ -247,6 +247,20 @@ def vsnprintf {A E : Type} (k : ArgCtors A) (failed : Aeneas.Std.I32 → E)
     Equal (fun r m' y => Printed failed m m' buf size.toNat r y)
       (fun _ => f buf size fmt ap) m (g s cs)
 
+/-- The clause of `vsnprintf`'s contract on the `va_list`s, about libc's
+`f`: where `f buf size fmt ap` returns, the arguments of every variadic
+call are still there, every `va_list` but the one it is handed is as it
+was, and that one, though its position may move, keeps its owner and is
+not ended. glibc's `vsnprintf` reads its arguments through the list it is
+handed and touches no other. Checked against glibc on x86-64 by
+`docs/research/contract-check/vsnprintf_va_check.c`. -/
+def vaKept (f : Ptr → U64 → Ptr → Ptr → M I32) : Prop :=
+  ∀ (m : Mem) (buf : Ptr) (size : U64) (fmt ap : Ptr) (x : I32) (m' : Mem),
+    (f buf size fmt ap).run m = .ok (x, m') →
+    (∀ i, i < m.vaArgs.size → m'.vaArgs[i]? = m.vaArgs[i]?) ∧
+    ∀ i l, m.vaLists[i]? = some l → ∃ l', m'.vaLists[i]? = some l' ∧
+      l'.owner = l.owner ∧ l'.ended = l.ended ∧ (VaList.peek m ap ≠ some i → l' = l)
+
 /-! ## Proofs that use a contract
 
 A proof calls a callee taken as a parameter as it calls a function that

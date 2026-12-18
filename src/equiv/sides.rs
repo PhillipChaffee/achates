@@ -31,6 +31,7 @@ mod handles;
 mod linked;
 mod modules;
 mod pointers;
+mod printf;
 mod relations;
 mod slotloop;
 mod transport;
@@ -676,6 +677,15 @@ impl Sides {
         }
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);
+        }
+        if printf::takes(&st.passed) {
+            return match self.printf_script(c_def, rust, &st.passed, linked, reach) {
+                Ok(s) => Some(s),
+                Err(why) => {
+                    reach.c_loop = CLoop::NoTemplate(why);
+                    None
+                }
+            };
         }
         if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
             return Some(s);

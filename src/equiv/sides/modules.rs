@@ -37,7 +37,9 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 
-use super::{Scripted, Sides, cstr_world, cursor_loop, fill, sha256, shape, slotloop, utf8};
+use super::{
+    Scripted, Sides, cstr_world, cursor_loop, fill, printf, sha256, shape, slotloop, utf8,
+};
 use crate::equiv::lean::Def;
 use crate::equiv::{
     asserts, blocks, calls, cstr_views, links, nullbstr, opened, rebuffer, ring, taloop, views,
@@ -81,11 +83,14 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 3] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 5] = [
     ("Equiv.MovedBy ", MOVED_MODULE),
     // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
     ("StrList m ", STR_LIST_MODULE),
     ("Equiv.ParentsIn ", PARENTS_MODULE),
+    // A printf-style count and the arguments apart from a buffer.
+    ("Equiv.PrintfRes ", printf::MODULE),
+    ("Equiv.ArgsApart ", printf::MODULE),
 ];
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
@@ -238,6 +243,13 @@ impl Sides {
                 self.add_module(module, imports, sources);
             }
             self.add_module(utf8::MODULE, imports, sources);
+        }
+        // So do the printf template's theorems.
+        if imports.contains(printf::MODULE.0) {
+            for module in printf::LEMMAS {
+                self.add_module(module, imports, sources);
+            }
+            self.add_module(printf::MODULE, imports, sources);
         }
     }
 

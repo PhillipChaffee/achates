@@ -45,7 +45,7 @@ pub(super) fn takes(string: &str, position: &str) -> bool {
 /// bytes and the position, where the port has them, a talloc parent
 /// none, and any other parameter one. Another `char **`, such as a string
 /// the C side appends to or a list of strings, is no cursor.
-pub(super) fn count(c: &[(&(String, String), &String)], r: &[(String, String)]) -> usize {
+pub(super) fn count(c: &[(&(String, String), &str)], r: &[(String, String)]) -> usize {
     let (mut cursors, mut k) = (0, 0);
     for ((name, lean), ir) in c {
         if super::PARENTS.contains(&name.as_str()) {
@@ -272,7 +272,7 @@ mod tests {
                 .collect()
         };
         let n = |c: &[((String, String), String)], r: &[(String, String)]| {
-            count(&c.iter().map(|(p, ir)| (p, ir)).collect::<Vec<_>>(), r)
+            count(&c.iter().map(|(p, ir)| (p, ir.as_str())).collect::<Vec<_>>(), r)
         };
         let cursor = ("s", "Ptr", "ptr<ptr<char:i8>>");
         // `eat_c (char **s, char c)`, and after a talloc parent.

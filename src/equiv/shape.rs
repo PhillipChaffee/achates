@@ -19,6 +19,8 @@ pub(crate) mod cursor;
 mod lengths;
 #[path = "parents.rs"]
 pub(crate) mod parents;
+#[path = "printf.rs"]
+pub(crate) mod printf;
 #[path = "products.rs"]
 mod products;
 #[path = "short.rs"]
@@ -82,6 +84,13 @@ enum Arg<'a> {
     /// A NULL-terminated array of C strings the C side reads; Rust takes
     /// the strings' bytes as a slice of vectors (`strlist`).
     StrList,
+    /// A pointer to a `va_list`; Rust takes the arguments it has not read
+    /// yet as a slice of its printf arguments, of the crate it names
+    /// (`printf`).
+    VaList(&'a str),
+    /// The variadic arguments; Rust takes them as a slice of its printf
+    /// arguments, of the crate it names (`printf`).
+    VaArgs(&'a str),
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -153,6 +162,10 @@ pub(crate) enum Passed {
     Cursor,
     /// A NULL-terminated array of C strings (`Equiv.StrList`).
     StrList,
+    /// A `va_list` (`Equiv.Contract.VaHolds`).
+    VaList,
+    /// The variadic arguments (`Equiv.Contract.ArgsAre`).
+    VaArgs,
 }
 
 /// How the result corresponds.
@@ -196,6 +209,9 @@ enum Res<'a> {
     /// A NULL-terminated array of C strings the C side allocates, and the
     /// port's vector of the strings' bytes (`Equiv.NewStrList`).
     StrList,
+    /// A printf-style count of bytes, and the port's `Result` of it
+    /// (`Equiv.PrintfRes`, `printf`).
+    Printf,
 }
 
 /// A pair the templates cover.
@@ -361,6 +377,9 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
             .map(Res::Struct)
             .map_err(|why| format!("result `{ir}` ↔ `{rust}`: {why}"));
     }
+    if printf::counts(c_lean, rust) {
+        return Ok(Res::Printf);
+    }
     match (c_lean, rust) {
         ("I32", "Bool") => Ok(Res::Truth),
         ("Agg", "Slice Std.U8") if ir == "struct bstr" => Ok(Res::Bstr),
@@ -440,19 +459,27 @@ fn signature<'a>(
     rust: &'a Def,
     structs: &'a StructArgs,
 ) -> Result<Signature<'a>, String> {
-    let c_params: Vec<(&(String, String), &String)> = c
-        .params
+    let own: Vec<&(String, String)> = c.params.iter().filter(|(n, _)| n != "fuel").collect();
+    let mut c_params: Vec<(&(String, String), &str)> = own
         .iter()
-        .filter(|(n, _)| n != "fuel")
-        .zip(&proto.params)
+        .copied()
+        .zip(proto.params.iter().map(String::as_str))
         .collect();
+    // The variadic arguments, which the prototype does not list: the
+    // emitted function's last parameter.
+    if let Some(&last) = own.last()
+        && last.1 == printf::VARIADIC
+        && own.len() == proto.params.len() + 1
+    {
+        c_params.push((last, printf::VARIADIC_IR));
+    }
     if c_params.iter().any(|((n, _), _)| n == "log") {
         return Err("logger: the C side takes a `struct mp_log`, which the port drops".to_owned());
     }
     let is_parent = |n: &str| PARENTS.contains(&n);
     let parents = c_params.iter().filter(|((n, _), _)| is_parent(n)).count();
     let (host, r_params) = host_params(rust);
-    let irs: Vec<&str> = c_params.iter().map(|(_, ir)| ir.as_str()).collect();
+    let irs: Vec<&str> = c_params.iter().map(|(_, ir)| *ir).collect();
     let cursors = cursor::count(&c_params, r_params);
     let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + parents);
     let outs = bstrref::outputs(&irs, extra).unwrap_or_default();
@@ -464,6 +491,7 @@ fn signature<'a>(
         ));
     }
     let module = rust.name.rsplit('.').nth(1).unwrap_or_default();
+    let root = rust.name.split('.').next().unwrap_or_default();
     let mut params = Vec::new();
     let mut r_iter = r_params.iter();
     for (k, ((n, ct), ir)) in c_params.iter().enumerate() {
@@ -486,7 +514,7 @@ fn signature<'a>(
         let Some((rn, rt)) = r_iter.next() else {
             break;
         };
-        let (rt, arg) = rust_arg((ct, ir), rt, &mut r_iter, structs)?;
+        let (rt, arg) = rust_arg((ct, ir), (rt, root), &mut r_iter, structs)?;
         // The Rust side matches on the field that holds the backend's
         // state, itself or through a function of its module that does:
         // the C side then reads the backend's own record.
@@ -499,8 +527,13 @@ fn signature<'a>(
             }),
             _ => None,
         };
+        let name = if matches!(arg, Arg::VaArgs(_)) {
+            printf::VARIADIC_NAME
+        } else {
+            n
+        };
         params.push(Param {
-            name: n,
+            name,
             lean: ct,
             ir,
             rust: rt,
@@ -647,10 +680,13 @@ fn check_alloc(result: Res<'_>, parent: bool) -> Result<(), String> {
 /// after the bytes, which it takes from `rest`.
 fn rust_arg<'a>(
     (ct, ir): (&'a str, &'a str),
-    rt: &'a str,
+    (rt, root): (&'a str, &'a str),
     rest: &mut std::slice::Iter<'a, (String, String)>,
     structs: &'a StructArgs,
 ) -> Result<(&'a str, Arg<'a>), String> {
+    if let Some(a) = printf::arg(ct, ir, rt, root) {
+        return Ok((rt, a));
+    }
     match cursor::position(ct, ir, rt, rest) {
         Some(pos) => Ok((pos?, Arg::Cursor)),
         None => Ok((rt, arg(ct, ir, rt, structs)?)),
@@ -774,6 +810,7 @@ pub(crate) fn statement(
         .chain(parents::held(c))
         .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
+        .chain(printf::modelled(params)?)
         .chain(heaps(params, statics))
         .chain(truthout::held(params, &sig.back, sig.carried))
     {
@@ -841,6 +878,8 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::Cursor => Passed::Cursor,
         Arg::TaBstr => Passed::TaBstr,
         Arg::StrList => Passed::StrList,
+        Arg::VaList(_) => Passed::VaList,
+        Arg::VaArgs(_) => Passed::VaArgs,
     };
     (p.name.to_owned(), how)
 }
@@ -941,6 +980,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::Cursor => cursor::param_text(p),
         Arg::TaBstr => tabuf::param_text(p),
         Arg::StrList => strlist::param_text(p),
+        Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
     }
 }
 
@@ -1058,6 +1098,7 @@ fn apartness(
             let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
                 _ if let Some(f) = bstrref::apart(gp, o) => f,
                 _ if let Some(f) = tabuf::apart(gp, o) => f,
+                _ if let Some(f) = printf::apart(gp, o) => f,
                 // The struct the C side reads lies, with what its members
                 // point to, apart from the one it writes.
                 (Arg::Struct(s), Arg::Struct(t), _, _) => {
@@ -1157,6 +1198,7 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
             Some(format!("Equiv.NewStrList m m' r {y}.val")),
             "list of C strings",
         ),
+        Res::Printf => (Some(printf::relation(y)), "printf count"),
     }
 }
 
