@@ -735,7 +735,34 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `Parents.lean`) leaves those modules out of date, and the search's
   `lake build` of every goal's imports (`prove::build_imports`) then
   builds them several at a time, near 3 GB each. Before any search,
-  even `--only`, build every proof module one at a time.
+  even `--only`, build every proof module one at a time. The lists2
+  round met it again: after an edit of `Equiv/Lemmas.lean`, which every
+  module imports, one `--only` run started four Lean processes at once
+  for ten minutes. Build in dependency order with one `lake build M`
+  for each module (a topological sort of the imports), then search.
+- In a Lean `do` block, `if a && (← b) then` runs `b` before `a` is
+  tested: the `←` is lifted out of the whole `if`. `add_len_bounds`
+  called `appArg!` that way on every hypothesis, and Lean panicked on
+  the first that was not an application. Nest the two `if`s.
+- Inside a macro's quotation, `rfl` as an `rcases` or `obtain` pattern
+  is renamed by hygiene and becomes a plain name. Name the equation and
+  `subst` it (`strlist_cases` in `Equiv/StrListLoop.lean`).
+- A `macro_rules` alternative reaches every module that imports its
+  file, however indirectly. `Equiv/StrListLoop.lean` first imported
+  `Equiv/FrameSteps.lean`, and with it that file's alternatives for
+  other loops; it now restates the one lemma it needed
+  (`strList_fieldIs_on`).
+- A theorem whose statement states callees' theorems as contracts
+  imports `StreamEquiv.Stated.<theorem>` (`src/equiv/stated.rs`), and
+  each tier's tactic first unfolds its binders
+  (`unfold <theorem>.contract_X at contract_X`). A chain's steps
+  (`Equiv/Chain.lean`) restate the dispatcher's statement as written
+  and replay its prelude, so the split runs on the final goals
+  (`Sides::state_contracts`), after the chains have taken a goal's
+  prelude. Run on the goals before that, it left `unfold` lines for
+  binders that a chain's step does not have.
+- `achates equiv --only` writes `StreamEquiv/Stated/` as a full run
+  does (`Sides::write_stated`), for every goal, not only the one named.
 
 ## Open
 
