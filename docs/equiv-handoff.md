@@ -793,6 +793,17 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `hash.c`, `network.c`) format with the port's own code
   (`format_d`, `format_f`, the escapes, `conv_s`), so a C call of the
   pair has no port call to pair with in them.
+- Two rounds that each keep a file under the file-length gate's 1000
+  effective lines can merge past it: after the merges of the misc4 and
+  misc5 rounds, `src/equiv/calls.rs` and `src/equiv/sides.rs` had 1003
+  and 1008, and the lists2 round moved code to `calls/count.rs` and
+  `sides/strlist.rs`. Run `./gates code` after a merge, before the
+  search, so that such a move is checked by the pilot tests with the
+  rest.
+- Other rounds run scripts of the same names in their own scratch
+  directories (`regen.sh`, `w.sh`, `lean1.sh`). Record a process id
+  where you start the process (`$!`), and check a process's command
+  path before you act on it; `pgrep -f regen.sh` finds theirs too.
 
 ## Open
 

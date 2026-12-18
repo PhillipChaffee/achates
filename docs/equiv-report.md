@@ -57,8 +57,8 @@ the theorem's module, one at a time, after the search:
 
 | Theorem | Tier | Heartbeats | Seconds | Peak memory |
 | --- | --- | ---: | ---: | ---: |
-| `bstr_find_in_list0` | loop | 1,393,552, its file's sum (3M each) | 94.8 | 0.79 GB |
-| `bstr_in_list0` | loop | 1,411,480, its file's sum (3M each) | 97.3 | 0.80 GB |
+| `bstr_find_in_list0` | loop | 1,393,552, its file's sum (3M each) | 87.3 | 0.81 GB |
+| `bstr_in_list0` | loop | 1,411,480, its file's sum (3M each) | 90.5 | 0.80 GB |
 
 `bstr_find_in_list0`'s file proves the theorems of its callees again as
 it states them (`bstrcmp0`, `bstr0`, `bstrcasecmp`, `bstrcasecmp0`),
@@ -330,12 +330,18 @@ takes.
 
 * The round's search ran once, on this branch after the merges of the
   misc4 round and of main's misc5 round (10823d2; the commits after it
-  change only the docs): `misc/` and then `stream/`, each twice, so that
+  change the docs, move code of the generator between files, and rename
+  a hypothesis, below): `misc/` and then `stream/`, each twice, so that
   a callee the first run proved is a step of its callers in the second
   (`--prove`, `--jobs 1`, under the watchdog). The changes to
   `Equiv/Lemmas.lean` and `Equiv/LoopTactic.lean` enter every theorem's
   key, so the first runs searched all 92 and all 111 theorems again. The
-  second runs changed no proof. Against the outputs of both rounds it
+  second runs changed no proof. The hygiene gate's spell check then
+  flagged the name of a hypothesis in `Equiv/StrListLoop.lean` (now
+  `h_ge`); the round built that module and the modules that import it
+  again, one at a time, and ran the `misc/` search a third time, which
+  took 90 outcomes from the cache and proved again, with the same
+  heartbeats, the two theorems that import it. Against the outputs of both rounds it
   merged (the misc4 round's, 8eb353f, and main's, 6c99722), `misc/`
   proves `bstr_find_in_list0` and `bstr_in_list0` besides, and no
   theorem proved in either is open now.
@@ -359,6 +365,22 @@ takes.
 * The tries by hand above (the env and memory opens with their callees'
   theorems, the first `simp` of `stream_slice_open2`'s try) ran after
   the build, each as one Lean process under the watchdog.
+* `./gates code` passes: format, lint, doc, tests (with the two pilot
+  tests that compare the committed outputs with what the generator
+  writes, run again on the final outputs), coverage (about 96.9% of
+  lines and 97.1% of functions), cognitive complexity and file length,
+  with the tests on one thread (`RUST_TEST_THREADS=1`): on four, the
+  timing test `many_calls_do_not_make_the_model_quadratic` took 10.8 s
+  beside the coverage run and other rounds' Lean processes. It failed at
+  first on two counts, both fixed. The merges took `src/equiv/calls.rs`
+  and `src/equiv/sides.rs` past the file-length gate's 1000 effective
+  lines (1003 and 1008), so the search's loop rule (`Count`) moved,
+  unchanged, to `src/equiv/calls/count.rs`, and the list search's
+  script to `src/equiv/sides/strlist.rs`; and a doc link this round
+  wrote did not resolve. `./gates hygiene` passes but for the link
+  check, whose only errors are 8 links to github.com that answer 403
+  from this machine. It failed at first on the spelling above and on a
+  double blank line that the merge of the docs left.
 * Once, before the merges, the round ran more than one Lean process at a
   time. `achates equiv --only stream_slice_open2 --prove` built the
   imports of every goal with `lake build`, which builds in parallel, and
@@ -378,7 +400,9 @@ took three passes, because main moved twice: the last, after both
 merges, built 166 modules in 105 minutes (5,986 s of builds: 4 of the
 library, 136 proof modules, the 23 modules of stated contracts and 3
 roots). After the search, the 4 modules that changed (the two new
-proofs, `Equiv.Proved` and `Equiv`) took 3.5 minutes. The heaviest
+proofs, `Equiv.Proved` and `Equiv`) took 3.5 minutes, and the same with
+`Equiv/StrListLoop.lean` after the spelling fix; the third `misc/` run
+took 3.4 minutes. The heaviest
 builds stay under the watchdog's 3 GB: `mp_split_proto` at 2.90 GB,
 `stream_rebase_position` at 2.89 GB and `stream_drop_buffers` at 2.79
 GB.
@@ -832,7 +856,6 @@ proofs and the roots) and 20 minutes after it (9).
 The heaviest builds stay under the watchdog's 3 GB:
 `stream_rebase_position` at 2.92 GB, `mp_split_proto` at 2.89 GB and
 `stream_drop_buffers` at 2.83 GB.
-
 
 ## Status after the lists round: 77 of 90 proved
 
