@@ -9,6 +9,7 @@
 //! there, as the port's conventions say. A function the rule does not find
 //! is reported, never guessed.
 
+mod asserts;
 mod blocks;
 mod cache;
 mod callbacks;
@@ -294,6 +295,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
     // The attempts of struct theorems import it.
     sides.write_structs()?;
     sides.write_trees()?;
+    sides.write_strings()?;
     let mut rows = Vec::new();
     let mut goals = Vec::new();
     let mut reach = Vec::new();

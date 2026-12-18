@@ -17,248 +17,265 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/` | The bridge Lake project (`equiv/README.md`): both sides, the correspondence library, the tier scripts and lemmas |
 | `equiv/Equiv/Proved/`, `equiv/Equiv/Proved.lean` | Generated: one module for each theorem some tier proved, with that tier's script and budget, then a check of the proof's axioms; `Proved.lean` imports them all. Built by `make equiv-build`. |
 | `equiv/Equiv/Trees.lean` | Generated: the relations of tagged trees (`struct mpv_node` against `MpvNode`) that the comparisons' theorems take |
-| `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/` and its struct relations in `StreamEquiv/Structs.lean` |
+| `equiv/Equiv/Strings.lean`, `equiv/Equiv/Strings/` | Generated: one `StaticStr` theorem for each string literal a call of `__assert_fail` passes, in parts of at most 8 (`Part<k>.lean`) that `Strings.lean` imports |
+| `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/`, its struct relations in `StreamEquiv/Structs.lean` and its strings in `StreamEquiv/Strings.lean` |
 | `equiv/open/Open.lean` | Generated, not built: every open theorem, stated, with the script of its last try and that try's first error |
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 77 of 87 proved
+## Status now: 73 of 87 proved
 
-This round, misc3, takes `misc/`'s open theorems in the order of its
-brief. Four of them close: `bstr_decode_hex`, `mp_append_utf8_bstr`,
-`mp_path_exists` and `mp_path_isdir`, and so do the copies of the first
-two in `stream/`. The round adds two loop templates, the steps of a
-function's own locals, the struct tier's steps for a C string handed to
-the outside world, and one hypothesis, `ParentsIn`, with a program that
-checks it. It adds no contract. Before its search it merges main
-after the integ round (38c595a) and the indirect round
-(`equiv-indirect`, 2966406). `misc/` is at 77 of 87 (73 before), and
-`stream/` at 68 of 103. The port is unchanged. The other targets stay
-open; the table "Open, and why" below gives where each stops and what
-blocks it. None of them is a "cannot": each stops at a template or a
-step that achates does not have yet.
+This round, the third ring round (`equiv-ring3`, from 38c595a), went on
+with `stream/`'s ring and the read and seek family. It made the step for
+`__assert_fail`, and a theorem now imports the module of a callee that
+the last search proved, where it proved the theorem as the caller states
+it, in place of proving it again. It merged the indirect round (585222a)
+early. `misc/` is at 73 of 87, as at 38c595a. `stream/` is at 66 of 103.
+It was at 63 of 102 at 38c595a. The indirect round adds `stream_cb.c`'s
+`seek`, `get_size` and `s_close` (one of them a new theorem). This
+round closes none of its target theorems. Its search proves
+`stream_drop_buffers` and `stream_rebase_position` again (below). The
+port is unchanged. There is no new hypothesis, contract or checker.
 
-| Selection | Integ round | Indirect round | Now |
+| Selection | Integ round (38c595a) | Indirect round (merged) | Now |
 | --- | ---: | ---: | ---: |
-| `misc/` | 73 of 87 | 71 of 87 | 77 of 87 |
-| `stream/` | 63 of 102 | 64 of 103 | 68 of 103 |
+| `misc/` | 73 of 87 | 71 of 87 | 73 of 87 |
+| `stream/` | 63 of 102 | 64 of 103 | 66 of 103 |
 
-`stream/`'s 68 are the integ round's 63, the indirect round's three of
-`stream_cb.c` (`seek`, `get_size`, and `s_close`, which that round made
-a theorem), and the copies of `bstr_decode_hex` and
-`mp_append_utf8_bstr`. No theorem that either merged round proved is
-lost, in either selection.
+The indirect round started before the integ round, so its search had
+neither the second ring round's steps nor the locals round's library.
+There `stream_drop_buffers` and `stream_rebase_position` ran out of
+heartbeats (4,013,955 and 4,011,889), and its `tiers.json` records
+them so. This round's search tried both again, with both rounds' steps,
+and proved both. No theorem proved at 38c595a or at 585222a is lost.
+No proof depends on an axiom other than `propext`, `Classical.choice`
+and `Quot.sound`.
 
-**The merges.** Each conflict was in the docs or in the generated
-outputs, which this round's search wrote again. The tier caches
-(`tiers.json`) were merged entry by entry: an entry that one side
-changed took that side's, and an entry that both changed (4 of
-`misc/`, 72 of `stream/`) was searched again, as its key differs from
-both. The indirect round's section of this report came in under the
-open2 round's heading; it is "Status after the indirect round" now, and
-its mentions of "Status now" name it. The code merged without
-conflicts. The indirect round's additions to `Equiv/Host.lean` (the
-client's callbacks, `Foreign`, `run_ub`) reach this round's steps
-through `Equiv/Locals.lean`. Searched alone after that merge,
-`mp_path_exists`, `mp_path_isdir`, `bstr_decode_hex` and
-`mp_append_utf8_bstr` used the heartbeats they used before it, within
-10. With both rounds' changes, `src/equiv/shape.rs` and
-`src/equiv/sides.rs` passed the limit of 1000 lines: the helpers of the
-Rust side's product types moved to `src/equiv/products.rs` (the file
-main's args round made, with its text), and the proof by another
-selection's theorem to `src/equiv/sides/transport.rs`.
-The generator's tests, the pilot tests among them, show that it writes
-the same outputs.
+| Proved again | Tier | Heartbeats | Seconds | Its module's build |
+| --- | --- | ---: | ---: | --- |
+| `stream_drop_buffers` | struct | 2,607,149 | 203.5 | 206 s, 2.81 GB |
+| `stream_rebase_position` | struct | 2,672,012 | 211.0 | 206 s, 2.89 GB |
 
-**A loop that fills a talloc array it allocated before**
-(`src/equiv/sides/fill.rs`, `equiv/Equiv/Fill.lean`,
-`equiv/Equiv/FillTactic.lean`). `bstr_decode_hex` allocates
-`talloc_array(ctx, char, hex.len / 2)`, decodes each pair of hex digits
-with `h_to_i`, stores the byte and counts it, and frees the array at a
-byte that is not a hex digit. The port reserves a vector of the same
-capacity, pushes the same bytes in a recursive loop over the slice left,
-and returns `None` or `Some` of the vector. The template's invariant
-(`Equiv.FillInv`): the memory is the caller's with the C side's three
-blocks (`Equiv.fillMem`), the copy of the argument holds a view of the
-bytes left, the array holds the port's vector, and the count is its
-length. The theorem of `bstr_splice` is stated again with where its view
-lies (`SameBlock [str] r ∧ TailAt str s_str r y ..`), so that a pass
-knows the view left is the tail of the argument. The script is the
-callees' theorems and seven lines of the tactics of `FillTactic`.
+Both modules build close to the watchdog's 3 GB. A change that makes
+either proof heavier will stop its build.
 
-**Every live talloc allocation's parent is held** (`Equiv.ParentsIn`,
-`equiv/Equiv/Parents.lean`, `src/equiv/parents.rs`). This is the round's
-new hypothesis. In plain words: every live talloc allocation names as
-its parent, if it has one, a block the memory holds. The C model's
-`ta_free` frees every live allocation whose chain of parents reaches the
-block it frees, and a new allocation takes the next block number. In a
-memory where a live allocation named a parent past the end,
-`bstr_decode_hex`'s `talloc_free(arr)` would free that allocation too,
-which the port never touches. No C program builds such a memory: talloc
-sets a parent only from a live allocation, and frees an allocation's
-children with it. The statement of a function that takes a talloc
-parent and calls `ta_free` itself assumes it: `bstr_decode_hex` in
-`misc/` and `stream/`, and `stream/`'s `stream_read_complete`.
-The checker, `docs/research/parents-check/parents_check.c`, compiles
-mpv's own `ta/ta.c` and `misc/bstr.c` and wraps `malloc`, `calloc`,
-`realloc` and `free`. It makes a seeded random walk of 20,000 calls
-(allocations under a member of a pool or under none, `ta_set_parent`,
-`ta_realloc_size`, `ta_free`, and `bstr_decode_hex` on valid and bad hex
-text) and after each call checks that every parent link of every block
-the allocator holds names a held block or none. It checks 69,439 links,
-finds none broken, and exits 0. Built with `-DPLANT`, where `ta_free`
-leaves its children's links to the freed block, it reports a broken link
-after call 22 and exits 1.
+The search ran twice. A callee the search proves is a step of its
+callers only in the next search, which reads it from the cache. So the
+second search took `stream_drop_buffers` as a step of
+`stream_seek_unbuffered` and `stream_read_partial`, and tried those two
+again, and `ring_copy`, whose try the watchdog had stopped. It took the
+other 100 theorems from the cache.
 
-**A function's locals as a frame above the caller's memory**
-(`equiv/Equiv/Framed.lean`, `equiv/Equiv/FrameSteps.lean`,
-`equiv/Equiv/FrameTactic.lean`). The memory of a function's body is now
-`framed m fr`: the caller's memory `m` with the list `fr` of its locals'
-blocks after it, in the order the function makes them. A store into a
-local changes one element of `fr` (`framed_store`, and `framed_store_pass`
-in a pass of a loop), and a load reads one. The caller's blocks stay as
-they were (`sameOld_framed`), so what the statement says of them holds in
-the frame: the static objects, the talloc parent and a talloc `bstr`
-(`staticsReady_framed`, `tallocParent_framed`, `taBstr_framed`,
-`taFits_framed`). A `bstr` built over a local array is a view of the
-port's slice of it (`isBstr_view`, `framed_region_fill`). Where the frame
-ends after a callee grew a talloc buffer of the caller, the memory is the
-one the caller's statement gives (`frame_end`). C's arithmetic on `int`
-either is undefined or has the value of the mathematical operation
-(`sadd32_ok` and the others, `op_err`), and a step that can only fail
-undefined hands its value on (`agree_lift`, `pass_lift`). The tactics
-`frame_load`, `frame_store`, `frame_add`, `frame_diff`, `frame_loadAgg`
-and `c_op` each take one operation of the C side.
+**What changed.**
 
-**`PUT_UTF8` into a local array, then appended** (`src/equiv/sides/utf8.rs`,
-`equiv/Equiv/Utf8.lean`). `mp_append_utf8_bstr` writes a code point's
-UTF-8 bytes into `char data[8]` with libavutil's `PUT_UTF8`: one byte
-below 128; otherwise a first byte from `av_log2`, whose contract gives
-the port's `mp_log2`, and a loop that writes the rest six bits at a time.
-It then appends `(bstr){data, p - data}` with `bstr_xappend`. The port
-fills an array of eight bytes the same way in a recursive loop and
-appends the slice it filled. The template checks the shape: the sizes of
-the five locals, what the C side does before, in and after its loop, the
-one callee `bstr_xappend`, the one contract, and the port's loop. The
-script is the callee's theorem, `loop_intro`, and `utf8_append` with the
-names. The loop's invariant: the C side's output pointer is `data + n`,
-the port's loop from the current state returns the final array and
-count, the C side's `shift` holds the port's, and the memory is the
-frame with the port's first `n` bytes in `data` (`fillBytes`). The
-measure is `shift / 6`.
+* **The step for `__assert_fail`** (`equiv/Equiv/Assert.lean`). The C
+  model's `__assert_fail` reads its three strings (the condition, the
+  file and the function) with `cstr` before it throws `assertFail`, and
+  `cstr` is `unsupported` on a byte that is no defined byte. So the step
+  needs the three strings at the call. `StaticAt m b` says that block
+  `b` of `m` is live and read-only and holds a C string from its start.
+  It holds in the memory `Statics.init` leaves (`StaticStr.at`), and the
+  struct tier's C side keeps it: a defined write reaches no read-only
+  block (`StaticAt.ne_of_access`), and a block pushed, a block ended
+  that is not `b`, and a call of the world (`Unchanged`) leave it. With
+  the three strings' `StaticAt`, the C side's `__assert_fail` stops with
+  `assertFail` (`run_assert_fail`). `assert_step`, a case of
+  `struct_case`, takes that stop at a call of `__assert_fail` on the C
+  side, and it agrees with exactly the port's failures
+  (`agree_assert_fail`, `agree_assert_ok`).
+* **The selection's strings module** (`src/equiv/asserts.rs`,
+  `equiv/stream/StreamEquiv/Strings.lean`). Following `Statics.init` to
+  one block (`eff_run`) costs about 600,000 heartbeats and 1.1 GB, so a
+  theorem cannot pay it for each string it needs. The generator writes
+  one module for a selection, with one theorem for each string literal
+  that a call of `__assert_fail` passes: `cstr_<b> : Equiv.StaticStr
+  <Statics>.init <b>`, proved once, when the module is built. `stream/`
+  has 34 such strings and `misc/` 79. Each proof keeps its run of `init`
+  in memory until its module is written: `misc/`'s 79 in one module
+  passed the watchdog's 3 GB after 46 s, and `stream/`'s 34 took 1.85 GB.
+  So the generator writes the theorems in parts of at most 8
+  (`Strings/Part<k>.lean`), each built on its own: `misc/`'s 10 parts in
+  19 to 27 s at 0.9 to 2.3 GB, `stream/`'s 5 in 6 to 12 s at 0.3 to 0.6
+  GB. `Strings.lean` imports the parts. A theorem whose unfolded C
+  definitions call `__assert_fail` imports `Equiv.Assert` and the
+  strings module, and their text enters its key. The parser gives a
+  definition written on one line no body, and the generator first read
+  a string's block from the body, so it found no string. It reads the
+  block from the definition's line now (`block_of`), and its test builds
+  the definitions with the parser from the emitter's text.
+* **A callee proved as stated is imported**
+  (`src/equiv/sides/pointers.rs`). A theorem whose C side calls through
+  a member of a struct of function pointers (a dispatch) took the
+  theorems of the member's backends as steps, and its file stated and
+  proved each of them again (`<theorem>.callee_<backend>`). In
+  `stream/`'s open file there were 189 of them, 9 for each of
+  `stream_read_unbuffered` and `stream_seek_unbuffered`. Now, where the
+  last search proved the callee's theorem and its module in `Proved/`
+  states the theorem exactly as the caller's goal states it now
+  (`stated_alike`), the file imports that module and takes the theorem
+  as a step (`have h_<callee> := @<namespace>.<callee>`). The module's
+  text enters the caller's key. The open file now states no callee
+  theorem again. A theorem the chain tier proved is not imported: its
+  module states the chain's goal (`stream_get_size`), not the plain goal
+  a caller takes, so its caller still unfolds it.
+* **A function called by name is a step too.** A theorem with a
+  dispatch also takes as a step each function it calls by name whose
+  module states its theorem as now. `stream_tell` is now a step of
+  `stream_seek`, `stream_seek_skip`, `stream_concat_seek`,
+  `stream_read_complete` and `stream_skip_bom`, and `bstr_startswith0`
+  of `stream_skip_bom`. None of these five callers was proved before,
+  and none is proved now. `stream_drop_buffers` becomes a step of
+  `stream_seek_unbuffered` and `stream_read_partial` only once the cache
+  records it as proved, so only in the search after the one that proves
+  it (the second search, above).
 
-**A C string handed to the outside world**
-(`src/equiv/sides/cstr_world.rs`, `equiv/Equiv/CStrWorld.lean`).
-`mp_path_exists` and `mp_path_isdir` hand their C string argument to
-the world's `stat`, with a local `struct stat` (144 bytes) for the
-answer, and `mp_path_isdir` then reads `st_mode` at byte 24. The port
-calls the world's `stat` on `cstr` of its slice. Their shape started at
-tier 2, which has no step for a call of the world. A statement that
-takes a C string, no `bstr`, the world and no allocation now starts at
-the struct tier, whose `host_call` takes the call through the contract
-(`Equiv.Host.stat`). The struct tier gets five steps for it. The
-generator puts `isCStr_world` in the theorem's list: `IsCStr` is the
-bytes with their NUL, a pointer that is not NULL, and the port's `cstr`
-of the bytes, which is their content before the first NUL, held as a C
-string, with no NUL byte in it. The port's `cstr` stays folded, so that
-this fact rewrites the port's call. `local_cstr` gives `IsCStr` of the
-content at the memory of the call, past the local the function pushed,
-as the contract takes it. `local_unwrap` and `local_map` bring the C
-side's `return stat (..) == 0`, a call whose answer is mapped before the
-rest, to the form `host_call` takes. `local_iff` puts the contract's
-`y.1.1 = true ↔ r = 0` as the test of the answer's bits, where the goal
-compares it with what the C side returns. `local_unchanged` shows that
-the memory at the end is the caller's: only the local changed, and it
-ended.
+**Open, and why.**
 
-**`stream/`'s `mp_split_proto` runs to its last call, and stops there**
-(`src/equiv/sides/linked.rs`, `src/equiv/views.rs`). The linked path took
-no C side that reaches a loop. It now takes one whose loops are all in
-callees of the first selection, with each callee's theorem as its step,
-and the run up to a linked call that loops takes the store form, as for
-a callee of the same selection (`views::adjust_linked`). The script runs
-to the leaf of the call of `bstr_split_tok` and stops there: `call_step`
-refuses the callee, "`Misc.Misc.Bstr_c.bstr_split_tok` has a loop: its C
-side is not the same at every fuel" (2,507,870 of 3M heartbeats,
-176 s). The leaf needs the bind under a fuel bound (`ev_bind_mono`) that
-`misc/`'s copy gets from `ev_call` on the loop path; the linked path's
-leaves have no such step yet.
-
-**What closed.** Each with the try that proved it (`--jobs 1`). A
-theorem's count is its file's sum, which proves its callees again as
-steps:
-
-| Theorem | Tier | Heartbeats | Time |
-| --- | --- | ---: | ---: |
-| `misc/` `bstr_decode_hex` | loop | 914,543 of 3M | 72.1 s |
-| `misc/` `mp_append_utf8_bstr` | loop | 2,011,364 of 3M | 127.3 s |
-| `misc/` `mp_path_exists` | struct | 26,153 of 4M | 4.9 s |
-| `misc/` `mp_path_isdir` | struct | 35,547 of 4M | 4.7 s |
-| `stream/` `bstr_decode_hex` | loop | 878,927 of 3M | 64.4 s |
-| `stream/` `mp_append_utf8_bstr` | loop | 2,019,029 of 3M | 127.4 s |
-
-**Open, and why.** The round's other targets, in the brief's order, then
-`misc/`'s other open theorems:
-
-| Theorem | Where it stops | What blocks it |
+| Target | This round's try | Where it stops, and what blocks it |
 | --- | --- | --- |
-| `write_json_str` | The allocation tier: `simp` makes no progress; 1,547,580 of 4M heartbeats, 82 s | Two loops, one inside the other; the outer one calls `bstr_xappend` and `bstr_xappend_asprintf`. `bstr_xappend_asprintf` has no theorem (below), so the escapes `\%c` and `\u%04x` have no step, and as the C side reaches `vsnprintf`'s contract, no loop template is tried |
-| `bstrtoll` | The loop tier: its file states `bstr_lstrip`'s theorem again with where its view lies (`SameBlock [str] r`), and that proof's leaf leaves the `SameBlock` unproved; 707,123 of 3M, 56 s. Its own run then stops at the C side's `memcpy` into its local `buf` | `bstr_lstrip`'s theorem, stated again with where its view lies, needs its loop leaf to show that the view it returns lies in `str`'s block (`SameBlock [str] r`). The run then needs a step for `memcpy` of at most 50 bytes of the view into the local `char buf[51]`, a contract for `strtoll` on that local (with a checker), and `rest` cut at `endptr - buf`. This round's frame steps take the stores into `buf` and the `bstr` built after it, not `memcpy` or `strtoll` |
-| `mp_parse_escape` | The loop tier, its one try in this round's search: its file stops with the same first error as `bstrtoll`'s, in the theorem of `bstr_lstrip` stated again with where its view lies; 5,068,394 heartbeats over the file, 283 s. Before, the allocation tier took the first of the C side's seven locals (`Mem.alloca`) and stopped at the second | Seven locals, and callees that reach `strtoll` (`bstrtoll`, three calls) and `av_log2` (`mp_append_utf8_bstr`). With `mp_append_utf8_bstr` proved, `bstrtoll` is the callee left without a theorem; then each call needs its step at the caller's locals, which the frame steps give for stores and loads only. As the C side reaches contracts, the generator takes the contract path, which tries no loop template |
-| `mp_append_escaped_string` | The allocation tier: `simp` makes no progress, near the end of its budget; 3,971,822 of 4M, 148 s | Its loop, in `mp_append_escaped_string_noalloc`, which the port has no function for, calls `mp_parse_escape`, open above |
-| `mp_dirname` | The loop tier: the script leaves the C side's call of `mp_basename` ("The main goal is .."); 738,341 of 3M, 60 s | The port calls `bstr0(path)` before `mp_basename`, and the C side does not: a step for a call on one side only. Then `mp_basename`'s theorem on the port's slice, the pointer difference from `CTail`, the fact that the length kept is at most the content's (`TailFrom`, `Equiv/Views.lean`), and the `bstr` the C side builds in its local |
-| `bstr_split` | Tier 2, at the C side's loop (`forIn`); 183,234 of 4M, 12 s | Its statement has a slot (`rest`), and for such a statement only callee steps and the slot loop template are tried. It needs a template for its own loop, which counts the leading bytes of `str` that the C string `sep` holds (`strchr`), then `bstrcspn`'s theorem as a step, and the steps `bstr_split_tok` has for its two outputs |
-| `bstr_sanitize_utf8_latin1` | The allocation tier: the run stops at the first store into its locals (`Mem.storeBytes`), before the loop; 110,261 of 4M, 10 s | Its loop grows the local `bstr new` through `bstr_xappend` and `mp_append_utf8_bstr`, and moves the local `left` through `bstr_decode_utf8`. The three now have theorems, and the frame steps of this round take the stores into the locals. What is missing is a loop template for a loop that grows a local talloc `bstr` through callees, against the port's loop over `(new, replaced, first_ok)`. As the C side reaches `av_log2`'s contract, the generator takes the contract path, which tries no loop template |
-| `bstr_validate_utf8` | Tier 2, at the C side's loop (`forIn`); 12,131 of 4M, 3 s | Two loops of its own (the outer one calls `bstr_decode_utf8`, the inner one checks the bytes of a cut sequence), and each loop template takes one loop |
-| `json_write`, `json_write_pretty`, `json_append_str` | Not generated: no template for `char **dst` against `Vec<u8>` | A relation of `char **dst`, a talloc C string that grows, to the port's `Vec<u8>`, whose length the port finds with `strlen`. `json_write` and `json_write_pretty` also need `json_append`'s theorem, and `json_append` takes an `mpv_node` tree, which only the comparison template takes. Not worked on this round |
-| `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` | Not generated: "parameter lists differ", and a `va_list` against a slice | The relations exist (`Equiv.Contract.ArgsAre`, `VaHolds`, used by `vsnprintf`'s checked contract). Missing, as in "Status after the growth round": an argument template that binds `ArgsAre` for C's `...` and `VaHolds` with `ArgsAre` for a `va_list`; a result template for the port's `Result<i32, PrintfError>` against C's `int`; steps for the model's `VaList` operations, which no tier has; and the two calls of `vsnprintf` in `bstr_xappend_vasprintf`, each through the contract. Not worked on this round |
-| `canonicalize` | Tier 2, at `UInt.div` in the C side's `bsearch`; 76,899 of 4M, 7.5 s | `bsearch` over the static table `langmap`, with `lang_compare` as its callback: no loop template takes a bisection, and no relation covers a static table of structs |
-| `mp_mkdirp` | The struct tier, which it now starts at as `mp_path_exists` does: unsolved goals at the C side's inlined call of `mp_path_exists`; 17,027 of 4M, 4.0 s | The call of `stat` sits under a `map` inside a `bind`, which neither `local_assoc` nor `local_map` takes. Past it, the port's `mp_path_exists` takes `cstr` of the content again, which needs `cstr` of a slice with no NUL byte. Then its loop writes into a copy it allocated (`talloc_strdup` with no parent) and calls `strchr` and the world's `mkdir` on each turn: the struct tier has no loop rule, and no loop template writes, allocates or calls the world |
+| The step for `__assert_fail` | Made | Done |
+| `stream_resize_buffer` | The search's try. Out of heartbeats at `whnf` (4,006,482 of 4M, 297 s) | `ring_copy`'s body, which it runs inline with any keep (next row). A scratch run with the step for `__assert_fail` was stopped by the watchdog at 3 GB after 705 s |
+| `ring_copy` | Scratch runs, and the search's try. The search's try passes 3 GB (after 201 s, and after 208 s in the second search) | The library's struct tier passes 3 GB. With another split policy (below), memory stays under 1.9 GB and heartbeats stop it. The loop ends at about 3.16M of its 4M, and the 21 false goals left need at least 0.76M more |
+| `stream_seek_unbuffered` | Its callees' theorems imported. First search, out of heartbeats at `whnf` (4,006,274 of 4M, 204 s). Second search, with `stream_drop_buffers` as a step, stopped by the watchdog at 3 GB after 162 s | Heartbeats in the struct tier's loop with `stream_drop_buffers` unfolded, and memory with it as a step (below) |
+| `stream_read_unbuffered` | Its callees' theorems imported. Out of heartbeats at `whnf` (4,016,643 of 4M, 252 s) | Heartbeats in the struct tier's loop. Memory no longer stops it (below) |
+| `stream_concat.c`'s `fill_buffer` | The search's try only | As in "Status after the second ring round", false as stated, since its sub-streams have no relation. Its try no longer passes 3 GB. A `simp` passes its step limit after 257,174 heartbeats (30 s) |
+| `stream_lavf.c`'s `fill_buffer` | Not tried | As before: the statement gives the buffer as a `Region`, and the `avio_read_partial` contract takes its bytes writable. A `Writable` hypothesis in words, with a checker, is not made |
+| `stream_cb.c`'s `fill_buffer` | Not tried | As in "Status after the indirect round": the stream's facts across the client's `read_fn`, which writes the buffer |
+| The read and seek family (10) | The search's tries only | False as stated (reason 8 below). A change to the port alone does not make the statements true |
 
-**Checked**
-by the round's search of each selection after the merges
-(`achates equiv --prove`, `--jobs 1`): `misc/` took 80 outcomes from
-the cache and searched 7 theorems again, the 4 that close and
-`mp_parse_escape`, `canonicalize` and `mp_mkdirp`; `stream/` took 30
-from the cache and searched 73. The container restarted after 12 of
-`stream/`'s 73 tries; the search, run again, took the 10 that had
-ended from the cache and tried the other 63, among them the 2 that the
-watchdog had stopped. The spell check then asked for other names of
-four hypotheses in `Equiv/Fill.lean` and `Equiv/Utf8.lean`, which
-changed the keys of the theorems whose files import them. A third run
-tried those again, `bstr_decode_hex` and `mp_append_utf8_bstr` in each
-selection, with the four tries the watchdog stops: the same outcomes,
-within 10 heartbeats. The table "What closed" gives that run's tries.
-Also by the search of each closed theorem alone
-(`--only`, `--prove`, `--jobs 1`), before the merge of the indirect
-round and after it; by `#print axioms` in each proof (`propext`,
-`Classical.choice` and `Quot.sound`, no more); by the unit tests of the
-two templates (`src/equiv/sides/fill_tests.rs`,
-`src/equiv/sides/utf8_tests.rs`), each with C and port test data that
-its checks refuse when one step is changed, and of where the C string
-steps apply (`src/equiv/sides/cstr_world.rs`); by `parents_check.c`
-with and without its planted bug; by a build of every committed proof,
-one module at a time under the watchdog, then of the whole project
-(`lake build`); and by `./gates code`, its tests with
-`RUST_TEST_THREADS=1` and its coverage step run again with a `target/`
-to write its report into, and `./gates hygiene`, whose link check fails
-only on github.com's 403s.
+**`ring_copy`, where it stops.** The search's try passes 3 GB in one
+`bv_close`, on a branch where the port's second `copy_from_slice` fails
+because the lengths of its two slices differ. In this round's scratch
+runs (`Open.lean`'s statement, with the struct tier's script and a
+different `split_refute`), that branch is cheap to refute at the level
+of numbers: `simp` turns the slice lengths and the port's `usize`
+arithmetic into `Nat`, and `omega` closes it, about 20,000 heartbeats
+for each. The policy that does it: a branch where the port does not
+fail is refuted only by a cheap `simp` (at most 20,000 heartbeats), else
+kept for the end. On a branch where the port fails and the C side does
+not, a split on a slice's length is refuted in numbers, and any other
+split by `simp`, `simp_all`, then `bv_close` with at most 150,000
+heartbeats, else kept. Then the loop ends at about 3.16M heartbeats, at
+1.4 to 1.9 GB, with 31 goals. After the frames, 29 are left: 21 `False` goals,
+6 `Region` goals and 2 `UnchangedIn` goals with two writes. The 21 are
+the port's index and slice checks on paths where C's `memcpy` was
+defined. A new step gives the ring's numbers from each defined access
+to it (`RingAt.access_facts`: the offset and the end of the access are
+within the ring, whose length is `mask + 1` and at most 2^29). With
+those facts `bv_close`, at most 300,000 heartbeats each, refutes 13 of
+the 21, for about 0.76M heartbeats in all (9,000 to 176,000 each). The
+other 8, the checks of the second copy, stop at 47,000 to 125,000
+heartbeats each. So the tier's loop and the 13 alone take about 3.9M of
+the struct tier's 4M, before the 8, the `Region` goals and the
+`UnchangedIn` goals. The policy is not in the library: it changes every
+struct theorem's splits, and it does not close `ring_copy`. What would:
+a step that copies a slice within a ring at the port's level, as one
+`memcpy` against one `copy_from_slice`, so that the loop does not split
+on each check of each copy.
 
-**Costs.**
-The `misc/` search took 9 minutes, and its peak was 1.31 GB. The
-`stream/` search took about 70 minutes before the restart and 95
-after it. The third run took 4 minutes in `misc/` and 28 in
-`stream/`, 22 of them in the four tries the watchdog stops. The watchdog stopped the same four tries it
-stopped after the integ round, each at 3 GB: `stream_read_unbuffered`,
-`stream_seek_unbuffered`, `stream_concat.c`'s `fill_buffer` and
-`ring_copy`. Alone, `mp_append_utf8_bstr` peaks at 0.94 GB, and the
-library's new modules build in under 10 s each.
+**`stream_seek_unbuffered` and `stream_read_unbuffered`.** Until this
+round each file proved the theorems of its 9 callees again before its
+own. At 38c595a the watchdog stopped both tries at 3 GB (after 454 s and
+434 s). Now each file imports the 9 modules. The search counts a try's
+heartbeats over all the theorems of its file (`equiv_budget` logs each
+one's), so the indirect round's counts (7.56M of a 4M budget) held the
+callees' proofs too. In this round's first search both tries run out of
+the struct tier's 4M heartbeats at `whnf`, and the watchdog stops
+neither. `stream_read_unbuffered` takes 252 s, not 478 s.
+`stream_seek_unbuffered` takes 204 s, with `stream_drop_buffers`
+unfolded. That search proved `stream_drop_buffers`, so in the second
+search `stream_seek_unbuffered` took it as a step. That try passed 3 GB
+after 162 s. So the step makes the try heavier, not lighter. Why is not
+measured. `stream_drop_buffers` calls `stream_resize_buffer(s, 0, 0)`,
+so with it unfolded the try also runs that body with no keep. Where the
+loop's heartbeats go in either theorem is not measured either. A
+profile of one try is the next step, before another step for them.
 
-**`SEARCH_VERSION`** is unchanged. The round adds library files that only
-the new templates' attempts import (`Equiv/Fill.lean`,
-`Equiv/FillTactic.lean`, `Equiv/Parents.lean`, `Equiv/Framed.lean`,
-`Equiv/FrameSteps.lean`, `Equiv/FrameTactic.lean`, `Equiv/Utf8.lean`,
-`Equiv/CStrWorld.lean`), whose text enters those theorems' keys.
+The same imports make every try with a dispatch cheaper. The table
+gives the last try of each such open theorem. The indirect round's
+counts hold the callees' proofs, and this round's do not.
+
+| Theorem | Indirect round's search | This round's first search | Second search |
+| --- | --- | --- | --- |
+| `stream_read_unbuffered` | out of heartbeats, 7,562,011 heartbeats, 478 s | out of heartbeats, 4,016,643 heartbeats, 252 s | from the cache |
+| `stream_seek_unbuffered` | out of heartbeats, 7,561,589 heartbeats, 451 s | out of heartbeats, 4,006,274 heartbeats, 204 s | stopped at 3 GB, 162 s |
+| `stream_seek` | out of heartbeats, 7,862,263 heartbeats, 328 s | out of heartbeats, 4,307,401 heartbeats, 109 s | from the cache |
+| `stream_skip_read` | out of heartbeats, 7,559,614 heartbeats, 468 s | out of heartbeats, 4,004,461 heartbeats, 182 s | from the cache |
+| `stream_read_char_fallback` | unsolved goals, 6,778,830 heartbeats, 474 s | unsolved goals, 3,283,977 heartbeats, 220 s | from the cache |
+| `stream_read_more` | unsolved goals, 6,420,226 heartbeats, 403 s | unsolved goals, 2,852,505 heartbeats, 145 s | from the cache |
+| `stream_peek` | unsolved goals, 5,131,380 heartbeats, 370 s | unsolved goals, 1,584,771 heartbeats, 137 s | from the cache |
+| `stream_read` | unsolved goals, 4,913,075 heartbeats, 374 s | unsolved goals, 1,338,953 heartbeats, 117 s | from the cache |
+| `stream_read_peek` | unsolved goals, 4,697,637 heartbeats, 333 s | unsolved goals, 1,138,870 heartbeats, 99 s | from the cache |
+| `stream_write_buffer` | unsolved goals, 4,693,209 heartbeats, 350 s | unsolved goals, 1,148,512 heartbeats, 87 s | from the cache |
+| `stream_read_partial` | out of heartbeats, 7,560,627 heartbeats, 468 s | `simp` step limit, 1,675,801 heartbeats, 53 s | out of heartbeats, 4,005,941 heartbeats, 194 s |
+| `stream_aes_ctr_seek` | `simp` step limit, 3,745,522 heartbeats, 319 s | `simp` step limit, 194,366 heartbeats, 25 s | from the cache |
+| `stream_slice_seek` | `simp` step limit, 3,730,467 heartbeats, 278 s | `simp` step limit, 178,933 heartbeats, 28 s | from the cache |
+| `stream_concat_seek` | `simp` step limit, 3,736,529 heartbeats, 269 s | `simp` step limit, 186,063 heartbeats, 29 s | from the cache |
+| `stream_skip_bom` | `simp` step limit, 3,704,662 heartbeats, 268 s | `simp` step limit, 153,445 heartbeats, 20 s | from the cache |
+| `stream_seek_skip` | `simp` step limit, 3,708,384 heartbeats, 243 s | `simp` step limit, 156,213 heartbeats, 16 s | from the cache |
+| `stream_read_complete` | `simp` step limit, 3,615,052 heartbeats, 234 s | `simp` step limit, 59,423 heartbeats, 9 s | from the cache |
+| `stream_slice_fill_buffer` | `simp` step limit, 3,621,903 heartbeats, 224 s | `simp` step limit, 66,415 heartbeats, 8 s | from the cache |
+| `stream_concat_fill_buffer` | stopped at 3 GB, 1,880,739 heartbeats, 262 s | `simp` step limit, 257,174 heartbeats, 30 s | from the cache |
+
+"`simp` step limit" is the error ``simp` failed: maximum number of steps
+exceeded`` from a step of the script that is not under `try`. The 7
+that stopped so before stop so again, now within 30 s. Which `simp` of
+the struct tier it is was not measured. The two `simp only` steps
+before its loop are the ones not under `try`. With `stream_drop_buffers`
+as a step, `stream_read_partial` gets past it and runs out of heartbeats.
+
+**The read and seek family, reason 8.** `stream_read_more` reads into
+the stream's own ring: `stream_read_unbuffered(s, &s->buffer[pos],
+read)` (`stream.c` line 584), which calls `s->fill_buffer(s, buf, len)`
+with that pointer. The port cannot lend the stream and a slice of its
+ring at once, so it takes the ring out of the stream
+(`core::mem::replace`), fills a slice of it, and puts it back. The
+statements of `stream_read_unbuffered` and of each backend's
+`fill_buffer` take the stream's relation `Rel_stream m s v_s`, whose
+`RingField` relates the C ring to the port's `buffer`, and
+`Apart_stream m s v_s buf len`, whose `FieldApart` at offset 216 says
+that the buffer `buf` shares no byte with the port's `buffer.len()`
+bytes of the ring. With the port as it is, `Rel_stream` is false at the
+call: the port's stream holds an empty `buffer` there, and `RingAt`
+takes a ring of `mask + 1` bytes. A port that kept the ring in the
+stream (a split borrow of the ring and the stream's other members)
+would make `Rel_stream` hold at the call, but then `Apart_stream` is
+false, since C's `buf` is in the ring. So the change is to the
+statements, not to the port: a relation of a stream without its ring
+(`Rel_stream` without `RingField`, and `Own_stream` and `Apart_stream`
+without the ring's facts), which the callees that do not touch the ring
+take. `stream_read_more` then gives the ring's bytes around the call:
+those outside the buffer are unchanged, by the callee's `UnchangedIn`.
+Each backend's `fill_buffer` reads its own state, not the ring, and its
+frame already names only the stream's struct and the buffer. This is not
+made.
+
+**Checks.** The final `lake build` of the library passes (4227 jobs),
+with both selections' `Proved/` modules and the strings modules and
+their parts. Each `Proved/` module checks its proof's axioms with
+`#guard_msgs`, and `tiers.json` records no axiom for any proof but
+`propext`, `Classical.choice` and `Quot.sound`. No module of the library
+or of the outputs uses `sorry`, `native_decide`, `bv_decide` or `axiom`
+outside a comment. `./gates code` passes (format, lint, doc, tests,
+coverage, cognitive, file-length). `./gates hygiene` passes but for the
+link check, whose only errors are 8 links to github.com that answer 403
+from this machine.
+
+The stream pilot test failed in this round's first run of the gates.
+It wrote the outputs without the selection's own proofs, so its
+`stream_aes_ctr_get_size` stated its callees' theorems again. The pilot
+tests now copy those proofs into their bridge first, as the search reads
+them, and they compare the strings modules and parts too. A line
+planted in a strings part makes the `misc/` test fail. The new unit
+tests are `the_literals_an_assert_passes_by_block` (it fails with the
+old reading of a block from a definition's body),
+`the_module_proves_each_block_once`,
+`a_part_proves_at_most_eight_literals`,
+`a_proof_of_the_same_statement_is_alike` and
+`a_changed_hypothesis_or_another_theorem_is_not`. The move of the
+strings module's methods to `sides/modules.rs` changes no output. The
+binaries before and after it write the same bytes for `stream/` without
+`--prove`.
 
 ## Status after the integ round: 73 of 87 proved
 
@@ -4756,7 +4773,7 @@ main at the opens round and of the reads round, tried all 101 theorems
 again: the 60 proved before are proved again, and each open one stops
 where the last search that tried it stopped it, the reads round's or,
 for the theorems that round did not state, main's. The copy of
-`mp_append_utf8_bstr` stops at its first store, as `misc/`'s did then
+`mp_append_utf8_bstr` stops at its first store, as `misc/`'s does
 ("Status after the locals round").
 
 The opens round states and proves 2 more (58 of 99 before):
@@ -4870,7 +4887,7 @@ another, through the theorems of the `get_size` the other backends run
 (chain tier, "Calls through a function pointer", "A stream that wraps
 another"). Every proof has only Lean's three axioms.
 
-**Why each open theorem is open.** Each of the 35 open theorems is in
+**Why each open theorem is open.** Each of the 41 open theorems is in
 one row below. 18 of them are false as stated. Before the ring round
 ("Status after the ring round") 22 were: the C call can make a block
 or free one, and every struct template
@@ -4905,7 +4922,7 @@ shrinks it into a new block.
 | `check_stream_network` | After `fstatfs`, a loop over a table of file system types; the loop templates take no callee with a contract |
 | `mp_url_unescape_inplace` | A C loop that writes the string in place, which no loop template takes |
 | `mp_url_unescape` | Allocation under a talloc parent, and the C side or a callee loops in a way no loop template of the allocation tier takes, or a callee has no theorem ("Open, and why", above). `normalize_url`, `mp_file_url_to_filename` and `mp_file_get_path` were in this row until they were no longer generated ("Status after the results that are NULL or related round"); the statics round made them again (next row) |
-| `normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename`, and the copies of `bstr_sanitize_utf8_latin1` and `mp_split_proto` | Stated since the statics round, which emits beside `stream/` the `misc/` functions it calls that read `misc/`'s static objects ("Status after the statics round"). The first three call `mp_split_proto`. Its copy takes `misc/`'s `bstr_split_tok` as linked; since the misc3 round the linked path takes it, and it stops at the call of `bstr_split_tok`, a callee with a loop that the linked leaf's `call_step` refuses ("Status now"). The copy of `bstr_sanitize_utf8_latin1` stops where `misc/`'s own theorem stops ("Status now", "Open, and why"). The copies of `bstr_decode_hex` and `mp_append_utf8_bstr` are proved since the misc3 round |
+| `normalize_url`, `mp_file_get_path`, `mp_file_url_to_filename`, and the copies of `bstr_decode_hex`, `bstr_sanitize_utf8_latin1`, `mp_append_utf8_bstr` and `mp_split_proto` | Stated since the statics round, which emits beside `stream/` the `misc/` functions it calls that read `misc/`'s static objects ("Status after the statics round"). The first three call `mp_split_proto`. Its copy takes `misc/`'s `bstr_split_tok` as linked, and the linked path takes no C side with a loop, so the steps that prove `misc/`'s own copy since the locals round are not tried on it ("Status after the locals round"). The other three copies stop where `misc/`'s own theorems stop ("Status after the locals round", "Open, and why") |
 
 The four that set a member (`s_open` sets `s->demuxer = "edl"`) are
 proved with four additions. The members' strings and buffers lie outside
@@ -4974,8 +4991,8 @@ installs them in the stream together with its own `priv`.
 streams against `Vec Stream`) and `num_streams` (the port uses the
 vector's length). `stream_cb.c`'s record holds an `mpv_stream_cb_info`
 and a cancel handle: `Backend_stream_cb cbs m s v` relates the info to
-the client's callbacks the theorem takes (`cbs`, "Status after the indirect round"), and
-leaves the cancel handle out.
+the client's callbacks the theorem takes (`cbs`, "Status after the
+indirect round"), and leaves the cancel handle out.
 
 **Handles.** In the port, `log` is a structure and `global`, `cancel`
 (and, inside `priv`, `StreamCbInfo` and `AvioContext`) are handles, a
@@ -5019,8 +5036,8 @@ the hypothesis is false there); anything for a C length argument longer
 than the slice (the hypothesis excludes it: C could then write past the
 slice inside the same block, where Rust panics); anything about a
 client's callbacks but what their contracts say (`readFn`, `seekFn`,
-`sizeFn`, `closeFn`, "Status after the indirect
-round"). A function that takes
+`sizeFn`, `closeFn`, "Status after the
+indirect round"). A function that takes
 the outside world has the same shapes; its theorem holds for every world,
 and takes a contract for each callee of the world it reaches ("The
 outside world").
@@ -5117,7 +5134,8 @@ This happens for four reasons in `stream/`:
 
 A fifth: a call through a pointer to a function the selection does not
 define, a client's callback, calls a class named after the pointer's C
-type (`[Ext.«long(*)(void*,long)»]`, "Status after the indirect round"). Its value is a
+type (`[Ext.«long(*)(void*,long)»]`, "Status after the
+indirect round"). Its value is a
 variable: with the contract of the client's function where the theorem
 takes the client's callbacks (`cbs`), and with none where the theorem's
 hypotheses rule the call out (a dispatcher, whose backends' maps name

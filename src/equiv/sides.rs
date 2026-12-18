@@ -706,11 +706,8 @@ impl Sides {
             .filter_map(|n| self.c_defs.get(n))
             .any(|d| world::hands_local(&d.body));
         let modules = [Some(HOST_MODULE), locals.then_some(LOCALS_MODULE)];
-        for (module, file) in modules.into_iter().flatten() {
-            let path = self.project.lake_dir.join(file);
-            let text = crate::fsx::read_to_string(&path).unwrap_or_default();
-            imports.insert(module.to_owned());
-            *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        for module in modules.into_iter().flatten() {
+            self.add_module(module, imports, sources);
         }
     }
 
@@ -888,6 +885,7 @@ impl Sides {
                 reach.given = Given::Transport;
                 t
             });
+        self.add_asserts(&unfold, &mut imports, &mut sources);
         let goal = Goal {
             name: thm,
             text: links::apply(&st.text, &c_def.name, linked),

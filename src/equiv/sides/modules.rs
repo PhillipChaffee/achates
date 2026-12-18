@@ -21,10 +21,12 @@
 //! grows a talloc buffer by calls (`Equiv/TaLoop.lean`), a frame that
 //! also names a `struct bstr` written through a pointer
 //! (`Equiv/Outs.lean`), a C string argument moved by an offset, or NULL,
-//! against an `Option` of the offset (`Equiv/CStrMoved.lean`), and a
+//! against an `Option` of the offset (`Equiv/CStrMoved.lean`), a
 //! struct a call opens on a backend (`Equiv/Open2.lean`, with the
-//! bit-field stores of `Equiv/Bits.lean`), and C string arguments handed
-//! to the outside world (`Equiv/CStrWorld.lean`). Only the theorems of that
+//! bit-field stores of `Equiv/Bits.lean`), C string arguments handed
+//! to the outside world (`Equiv/CStrWorld.lean`), and a failed `assert`
+//! (`Equiv/Assert.lean`, with the selection's module of the string
+//! literals the `assert`s pass, which the generator writes). Only the theorems of that
 //! shape, or whose callees' scripts use the first three, `Views`,
 //! `CStrViews`, `SlotLoop`, `Measure`, `SlotView`, `NullView`,
 //! `LocalSlot`, `TaLoop` or `CStrMoved`, or whose own script is one of the
@@ -33,9 +35,13 @@
 
 use std::collections::BTreeSet;
 
+use anyhow::Result;
+
 use super::{Scripted, Sides, cstr_world, cursor_loop, fill, sha256, shape, slotloop, utf8};
 use crate::equiv::lean::Def;
-use crate::equiv::{blocks, calls, cstr_views, nullbstr, opened, rebuffer, ring, taloop, views};
+use crate::equiv::{
+    asserts, blocks, calls, cstr_views, nullbstr, opened, rebuffer, ring, taloop, views,
+};
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
 /// file.
@@ -258,5 +264,73 @@ impl Sides {
             views::adjust(script, c_def, passed, &self.c_defs),
             summaries,
         )
+    }
+
+    /// The strings module of the literals the selection's calls of
+    /// `__assert_fail` pass, if they pass any: the module that imports its
+    /// parts, and the parts by name ([`asserts::module_texts`]).
+    fn strings_texts(&self) -> Option<(String, Vec<(String, String)>)> {
+        let blocks = asserts::strings(&self.c_defs, &self.project.c_root);
+        let lib = self.project.proved_lib();
+        (!blocks.is_empty()).then(|| asserts::module_texts(&lib, &self.project.c_root, &blocks))
+    }
+
+    /// Writes the strings module and its parts (`Strings/Part<k>.lean`),
+    /// and removes a part, or the module, that a run before wrote and that
+    /// is not one now.
+    pub(in crate::equiv) fn write_strings(&self) -> Result<()> {
+        let file = self.project.strings_file();
+        let dir = file.with_extension("");
+        let (main, parts) = self.strings_texts().unwrap_or_default();
+        if dir.is_dir() {
+            for entry in std::fs::read_dir(&dir)? {
+                let path = entry?.path();
+                let name = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or_default();
+                if !parts.iter().any(|(n, _)| n == name) {
+                    std::fs::remove_file(&path)?;
+                }
+            }
+        }
+        if parts.is_empty() {
+            if dir.is_dir() {
+                std::fs::remove_dir(&dir)?;
+            }
+            if file.exists() {
+                std::fs::remove_file(&file)?;
+            }
+            return Ok(());
+        }
+        std::fs::create_dir_all(&dir)?;
+        for (name, text) in &parts {
+            std::fs::write(dir.join(format!("{name}.lean")), text)?;
+        }
+        std::fs::write(&file, main)?;
+        Ok(())
+    }
+
+    /// The step for `__assert_fail` and the module of the literals it
+    /// reads, imported, and their text, in the theorem's sources, when a
+    /// definition the proof unfolds calls `__assert_fail`.
+    pub(super) fn add_asserts(
+        &self,
+        unfold: &[String],
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        let fails = unfold
+            .iter()
+            .filter_map(|n| self.c_defs.get(n))
+            .any(|d| asserts::calls(&d.body));
+        let Some((main, parts)) = fails.then(|| self.strings_texts()).flatten() else {
+            return;
+        };
+        self.add_module(asserts::MODULE, imports, sources);
+        imports.insert(self.project.strings_module());
+        for text in parts.iter().map(|(_, t)| t).chain([&main]) {
+            *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+        }
     }
 }
