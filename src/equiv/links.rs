@@ -230,6 +230,20 @@ pub(crate) struct HostContract {
     pub(crate) words: &'static str,
 }
 
+/// The contract of `getenv` (`Equiv/Env.lean`), which a theorem that
+/// takes it imports.
+pub(crate) const GETENV: &str = "Equiv.Host.getenvWorld";
+
+/// The contract of a list of names the world gives
+/// (`Equiv/StrList.lean`), which a theorem that takes it imports.
+pub(crate) const STR_LIST: &str = "Equiv.Host.strList";
+
+/// What [`STR_LIST`] claims, in words.
+const STR_LIST_WORDS: &str = "returns a new talloc array under NULL that holds the names the \
+                              world's method of the same name returns, in its order, as C \
+                              strings with no NUL byte inside, and then NULL, and changes no \
+                              block of the model's memory it did not make";
+
 /// The binder of the world's names for its objects, which a theorem
 /// takes for every naming.
 pub(crate) const NAMES_BINDER: &str = "(names : Achates.Ptr → Aeneas.Std.U64 → Prop)";
@@ -320,13 +334,14 @@ pub(crate) const HOST: &[HostCall] = &[
     HostCall {
         c: "getenv",
         contracts: &[HostContract {
-            def: "Equiv.Host.getenv",
+            def: GETENV,
             method: "getenv",
             args: "",
             words: "given a name with no NUL byte, returns NULL exactly where the world's `getenv` \
                     finds no variable, and otherwise a pointer to the world's bytes followed by a \
                     NUL; it changes no block of the model's memory, and the string may be in a \
-                    block the model did not hold (the environment)",
+                    block the model did not hold (the environment), which is then the world's: \
+                    no allocation of the program, read-only, with no destructor and no parent",
         }],
         named: false,
     },
@@ -519,6 +534,26 @@ pub(crate) const HOST: &[HostCall] = &[
             words: "returns whenever the world's `mp_log_new` returns, given the bytes of the \
                     name, and writes no byte of the model's memory; the C logger and the port's \
                     are not related",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_get_lavf_protocols",
+        contracts: &[HostContract {
+            def: STR_LIST,
+            method: "mp_get_lavf_protocols",
+            args: "",
+            words: STR_LIST_WORDS,
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_get_lavf_demuxers",
+        contracts: &[HostContract {
+            def: STR_LIST,
+            method: "mp_get_lavf_demuxers",
+            args: "",
+            words: STR_LIST_WORDS,
         }],
         named: false,
     },
@@ -1161,56 +1196,9 @@ fn applied(name: &str, args: &[String]) -> String {
     }
 }
 
-/// The generated statement `text` of `c` with the values `l` gives its
-/// instance binders: the C side applies `l.head`, the binders end with
-/// the contracts, and the documentation lists them and the callees
-/// linked.
-pub(crate) fn apply(text: &str, c: &str, l: &Linked) -> String {
-    let mut text = text.replacen(
-        &format!("(fun fuel => {c} fuel"),
-        &format!("(fun fuel => {} fuel", l.head),
-        1,
-    );
-    // The world's names and the client's callbacks, where the statement
-    // takes them already (for a backend whose state is an object of the
-    // world, or a client's registration), are bound once.
-    let bound =
-        |b: &str| (b == NAMES_BINDER || b == callbacks::CALLBACKS_BINDER) && text.contains(b);
-    let binders: Vec<&str> = l
-        .binders
-        .iter()
-        .map(String::as_str)
-        .filter(|b| !bound(b))
-        .collect();
-    if !binders.is_empty() {
-        text = text.replacen(
-            " :\n    Equiv.Equal",
-            &format!(" {} :\n    Equiv.Equal", binders.join(" ")),
-            1,
-        );
-    }
-    let mut doc = String::new();
-    if !l.emitted.is_empty() {
-        doc.push_str("\nCallees given their emitted definitions: `");
-        doc.push_str(&l.emitted.join("`, `"));
-        doc.push_str("`.");
-    }
-    if !l.free.is_empty() {
-        doc.push_str(
-            "\nFor every function the selection does not define, called through a pointer of: ",
-        );
-        doc.push_str(&l.free.join(", "));
-        doc.push('.');
-    }
-    if !l.contracts.is_empty() {
-        doc.push_str("\nAssumed, each a hypothesis `contract_..`:");
-        for c in &l.contracts {
-            doc.push_str("\n* ");
-            doc.push_str(c);
-        }
-    }
-    text.replacen(". -/\ntheorem ", &format!(".{doc} -/\ntheorem "), 1)
-}
+#[path = "links_apply.rs"]
+mod apply;
+pub(crate) use apply::apply;
 
 #[cfg(test)]
 #[path = "links_tests.rs"]

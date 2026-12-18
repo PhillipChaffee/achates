@@ -698,6 +698,7 @@ impl Sides {
     fn add_host(
         &self,
         c_reach: &BTreeSet<String>,
+        linked: &Linked,
         imports: &mut BTreeSet<String>,
         sources: &mut String,
     ) {
@@ -708,6 +709,11 @@ impl Sides {
         let modules = [Some(HOST_MODULE), locals.then_some(LOCALS_MODULE)];
         for module in modules.into_iter().flatten() {
             self.add_module(module, imports, sources);
+        }
+        for (def, module) in modules::HOST_MODULES {
+            if linked.host.iter().any(|(_, d)| d == def) {
+                self.add_module(module, imports, sources);
+            }
         }
     }
 
@@ -773,6 +779,7 @@ impl Sides {
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
+        shape::parents::reached(&mut st, c_def, &self.c_defs);
         super::opened::open(
             &mut st,
             (c_def, &self.c_defs),
@@ -855,7 +862,7 @@ impl Sides {
         }
         self.add_proofs(&imports, &mut sources);
         if !linked.host.is_empty() {
-            self.add_host(&c_reach, &mut imports, &mut sources);
+            self.add_host(&c_reach, linked, &mut imports, &mut sources);
         }
         let relations: Vec<String> = st
             .relations
@@ -985,6 +992,7 @@ impl Sides {
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
         super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
+        shape::parents::reached(&mut st, c_def, &self.c_defs);
         super::opened::open(
             &mut st,
             (c_def, &self.c_defs),

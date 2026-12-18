@@ -40,7 +40,7 @@ use anyhow::Result;
 use super::{Scripted, Sides, cstr_world, cursor_loop, fill, sha256, shape, slotloop, utf8};
 use crate::equiv::lean::Def;
 use crate::equiv::{
-    asserts, blocks, calls, cstr_views, nullbstr, opened, rebuffer, ring, taloop, views,
+    asserts, blocks, calls, cstr_views, links, nullbstr, opened, rebuffer, ring, taloop, views,
 };
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -67,6 +67,33 @@ const CSTR_BACK_MODULE: (&str, &str) = ("Equiv.CStrBack", "Equiv/CStrBack.lean")
 /// The module of a result that is NULL, or something related, against
 /// an `Option` (`Equiv.OrNull`), and its file.
 pub(super) const OR_NULL_MODULE: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.lean");
+
+/// The module of a NULL-terminated array of C strings against the port's
+/// vector of their bytes (`Equiv.StrList`), with the frame of a call that
+/// only allocates and the contract of the world's lists of names, and its
+/// file.
+pub(super) const STR_LIST_MODULE: (&str, &str) = ("Equiv.StrList", "Equiv/StrList.lean");
+
+/// The module of the world's memory a callee of the world returns a
+/// pointer into (`Equiv.WorldBlock`) and of the contract of `getenv`,
+/// which `Equiv/Open2.lean` imports, and its file.
+pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
+
+/// The modules a statement imports where it names a predicate of theirs,
+/// in the order their text enters its sources.
+const NAMED_MODULES: [(&str, (&str, &str)); 3] = [
+    ("Equiv.MovedBy ", MOVED_MODULE),
+    // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
+    ("StrList m ", STR_LIST_MODULE),
+    ("Equiv.ParentsIn ", PARENTS_MODULE),
+];
+
+/// The contracts with the world defined outside `Equiv/Host.lean`, each
+/// with its module, which a theorem that takes it imports.
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 2] = [
+    (links::GETENV, ENV_MODULE),
+    (links::STR_LIST, STR_LIST_MODULE),
+];
 
 /// The module of a C string argument moved by an offset, or NULL,
 /// against an `Option` of the offset (`Equiv.CStrMoved`), and its file.
@@ -134,6 +161,7 @@ impl Sides {
             self.add_module(rebuffer::STEPS, imports, sources);
             self.add_module(ALLOC_STRUCT_MODULE, imports, sources);
             self.add_module(opened::BITS, imports, sources);
+            self.add_module(ENV_MODULE, imports, sources);
             self.add_module(opened::MODULE, imports, sources);
         }
         if st.text.contains("Equiv.OrNull ") {
@@ -143,11 +171,8 @@ impl Sides {
             cstr_world::adjust(unfold);
             self.add_module(cstr_world::MODULE, imports, sources);
         }
-        if st.text.contains("Equiv.MovedBy ") {
-            self.add_module(MOVED_MODULE, imports, sources);
-        }
-        if st.text.contains("Equiv.ParentsIn ") {
-            self.add_module(PARENTS_MODULE, imports, sources);
+        for (_, module) in NAMED_MODULES.iter().filter(|(p, _)| st.text.contains(p)) {
+            self.add_module(*module, imports, sources);
         }
         if shape::truthout::uses(&st.text) {
             self.add_module(TABUF_MODULE, imports, sources);

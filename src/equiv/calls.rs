@@ -348,7 +348,8 @@ pub(crate) fn run(
             | Passed::Buffer
             | Passed::Parent
             | Passed::Cursor
-            | Passed::TaBstr => continue,
+            | Passed::TaBstr
+            | Passed::StrList => continue,
         };
         let _ = writeln!(s, "{cases} h_{n}");
     }

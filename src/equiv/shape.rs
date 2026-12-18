@@ -15,12 +15,16 @@ mod bstrref;
 mod byref;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
+#[path = "lengths.rs"]
+mod lengths;
 #[path = "parents.rs"]
-mod parents;
+pub(crate) mod parents;
 #[path = "products.rs"]
 mod products;
 #[path = "short.rs"]
 mod short;
+#[path = "strlist.rs"]
+mod strlist;
 #[path = "tabuf.rs"]
 mod tabuf;
 #[path = "truthout.rs"]
@@ -75,6 +79,9 @@ enum Arg<'a> {
     /// Rust takes the string and the position, and gives the position
     /// back (`cursor`).
     Cursor,
+    /// A NULL-terminated array of C strings the C side reads; Rust takes
+    /// the strings' bytes as a slice of vectors (`strlist`).
+    StrList,
 }
 
 /// The relation of a struct argument, as a statement uses it.
@@ -144,6 +151,8 @@ pub(crate) enum Passed {
     TaBstr,
     /// A cursor into a C string (`Equiv.FieldIs` of its pointer).
     Cursor,
+    /// A NULL-terminated array of C strings (`Equiv.StrList`).
+    StrList,
 }
 
 /// How the result corresponds.
@@ -184,6 +193,9 @@ enum Res<'a> {
     /// A truth value, and the port's `Option` or pair that carries what
     /// the C side writes through a pointer (`truthout`).
     Carried,
+    /// A NULL-terminated array of C strings the C side allocates, and the
+    /// port's vector of the strings' bytes (`Equiv.NewStrList`).
+    StrList,
 }
 
 /// A pair the templates cover.
@@ -298,6 +310,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
     if let Some(a) = byref::arg(c_lean, ir, rust)
         .or_else(|| bstrref::arg(c_lean, ir, rust))
         .or_else(|| tabuf::arg(c_lean, ir, rust))
+        .or_else(|| strlist::arg(c_lean, ir, rust))
     {
         return Ok(a);
     }
@@ -353,6 +366,7 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         ("Agg", "Slice Std.U8") if ir == "struct bstr" => Ok(Res::Bstr),
         ("Agg", "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Res::BstrOwned),
         ("Agg", "Option (alloc.vec.Vec Std.U8)") if ir == "struct bstr" => Ok(Res::OptBstr(None)),
+        ("Ptr", "alloc.vec.Vec (alloc.vec.Vec Std.U8)") if ir == strlist::IR => Ok(Res::StrList),
         ("Ptr", "alloc.vec.Vec Std.U8") if is_char_ptr(ir) => Ok(Res::CStr),
         ("Ptr", "Option (alloc.vec.Vec Std.U8)" | "Option (Slice Std.U8)") if is_char_ptr(ir) => {
             Ok(Res::OptCStr)
@@ -753,11 +767,11 @@ pub(crate) fn statement(
     }
     let call = format!("({}{r_args})", rust.name);
     let carried = sig.carried.map(|(k, _)| k);
-    for (binder, why) in lengths(params)?
+    for (binder, why) in lengths::lengths(params)?
         .into_iter()
         .chain(apartness(params, &sig.back, carried)?)
         .chain(short::sizes(c, params))
-        .chain(parents::held(c, params))
+        .chain(parents::held(c))
         .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
         .chain(heaps(params, statics))
@@ -826,6 +840,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::BstrOut => Passed::BstrOut,
         Arg::Cursor => Passed::Cursor,
         Arg::TaBstr => Passed::TaBstr,
+        Arg::StrList => Passed::StrList,
     };
     (p.name.to_owned(), how)
 }
@@ -854,8 +869,13 @@ fn result_relations(result: Res<'_>) -> Vec<String> {
 fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
     let (n, ir) = (p.name, p.ir);
     match p.arg {
+        // The C model's integers are Achates's; its `_Bool` is Lean's.
         Arg::Scalar(conv) => (
-            format!("({n} : Achates.{})", p.lean),
+            if p.lean == "Bool" {
+                format!("({n} : Bool)")
+            } else {
+                format!("({n} : Achates.{})", p.lean)
+            },
             apply(conv, n),
             "scalar",
             None,
@@ -920,6 +940,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
         Arg::Cursor => cursor::param_text(p),
         Arg::TaBstr => tabuf::param_text(p),
+        Arg::StrList => strlist::param_text(p),
     }
 }
 
@@ -999,49 +1020,6 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
         Arg::Cursor => Some("8".to_owned()),
         _ => None,
     }
-}
-
-/// For each buffer, that the integer parameter after it is at most the
-/// length of its slice: the C side may use that many bytes there. A
-/// signed one must also be at least 0: the C side converts it to `size_t`
-/// where it counts bytes, so a negative one counts more than any slice
-/// holds (`bs_fill_buffer` then copies all it has, past the slice).
-/// A buffer with no integer after it has no template.
-fn lengths(params: &[Param<'_>]) -> Result<Vec<(String, String)>, String> {
-    let mut out = Vec::new();
-    for (k, p) in params.iter().enumerate() {
-        if p.arg != Arg::Buffer {
-            continue;
-        }
-        let n = p.name;
-        let len = params
-            .get(k + 1)
-            .filter(|l| matches!(l.arg, Arg::Scalar(Conv::Fn(_))))
-            .ok_or_else(|| {
-                format!(
-                    "buffer `{n}` (`{}`) without a length parameter after it",
-                    p.ir
-                )
-            })?;
-        let l = len.name;
-        let (value, bound) = if len.lean.starts_with('I') {
-            (
-                format!(
-                    "0 ≤ Achates.SInt.toInt {l} ∧ Achates.SInt.toInt {l} ≤ (s_{n}.length : Int)"
-                ),
-                "at least 0 and at most",
-            )
-        } else {
-            (format!("Achates.UInt.toNat {l} ≤ s_{n}.length"), "at most")
-        };
-        out.push((
-            format!("(h_{n}_room : {value})"),
-            format!(
-                "`{l}` is {bound} the length of `s_{n}`: the C side may use that many bytes at `{n}`"
-            ),
-        ));
-    }
-    Ok(out)
 }
 
 /// For each parameter given back, or carried in the port's result
@@ -1175,6 +1153,10 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
         ),
         // `truthout::relation` relates it, with the frame.
         Res::Carried => (None, "truth value"),
+        Res::StrList => (
+            Some(format!("Equiv.NewStrList m m' r {y}.val")),
+            "list of C strings",
+        ),
     }
 }
 
@@ -1246,8 +1228,16 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
         .iter()
         .filter_map(|&k| sig.params.get(k))
         .find(|p| p.arg == Arg::TaBstr);
-    // The frame of a call that also writes the regions `extra`.
+    // The frame of a call that also writes the regions `extra`. A call
+    // that returns a list it allocated also allocates its strings, under
+    // the list.
     let frame = |extra: &[String]| match (buffer, parent) {
+        (None, _) if sig.result == Res::StrList && regions.is_empty() && extra.is_empty() => {
+            format!(
+                "Equiv.Made m m' {}",
+                parent.map_or("Achates.Ptr.null", |p| p.name)
+            )
+        }
         (Some(b), _) if extra.is_empty() => tabuf::frame(b),
         (Some(b), _) => truthout::buffer_frame(b, extra),
         (None, Some(p)) if regions.is_empty() && extra.is_empty() => {

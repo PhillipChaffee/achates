@@ -19,9 +19,9 @@ theorem.
 * `fill_store_hex'`, `fill_store_arr'`: the stores of a pass, into the
   copy of the argument and into the array, keep that form.
 * `fill_free`: on a byte that is not a hex digit the C side frees the
-  array, and that frees it alone (`fillFreed`), where every live talloc
-  allocation of the caller's memory has its parent in that memory
-  (`ParentsIn`, a hypothesis of the theorem, in `Equiv/Parents.lean`).
+  array, and that frees it alone (`fillFreed`), where every block of the
+  caller's memory has its parent, if any, in that memory (`ParentsIn`, a
+  hypothesis of the theorem, in `Equiv/Parents.lean`).
 * `fill_splice`, `fill_byte`, `fill_sadd`, `fill_push`: what a pass needs
   of `bstr_splice`'s theorem, of the byte C computes, of the count and of
   the port's push.
@@ -306,7 +306,7 @@ theorem fill_taLeaf (hU : Unchanged (fillMem m a v cap par) m') (hP : ParentsIn 
       have h' := Loop.unchanged_get hU (by rw [fillMem_old h1, hm])
       rw [Array.getElem?_eq_getElem hi] at h'
       rw [Option.some.inj h'] at hl hk hq
-      have := hP i h1 hl hk q hq
+      have := hP i h1 q hq
       omega
     · by_cases h2 : i < m.blocks.size + 3
       · by_cases h3 : i = m.blocks.size + 1 + 1
@@ -333,7 +333,7 @@ theorem fill_taLeaf (hU : Unchanged (fillMem m a v cap par) m') (hP : ParentsIn 
       have h' := Loop.unchanged_get hU (by rw [fillMem_old h1, hm])
       rw [Array.getElem?_eq_getElem hi] at h'
       rw [Option.some.inj h'] at hl hk hq
-      have := hP i h1 hl hk _ hq
+      have := hP i h1 _ hq
       omega
     · by_cases h2 : i < m.blocks.size + 3
       · by_cases h3 : i = m.blocks.size + 1 + 1

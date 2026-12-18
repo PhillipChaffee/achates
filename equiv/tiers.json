@@ -72,14 +72,14 @@
       "axioms": "'Equiv.Gen.bstr_cut' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_hex": {
-      "key": "8748a28d28581601f17ad6644e04f55bb5c0728507ab958932b8ceca47ad750a",
+      "key": "c10f6646da61935240e594b8654c6d1fb36d51d76912bdf059cdf2ab1025460f",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 914543,
-          "seconds": 72.1,
+          "heartbeats": 914549,
+          "seconds": 63.9,
           "result": "proved"
         }
       ],
@@ -238,6 +238,36 @@
         }
       ],
       "axioms": "'Equiv.Gen.bstr_find0' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "bstr_find_in_list0": {
+      "key": "06c44b3703058d7e80c4668139cfe606d870d266bc1cee0521544e05a6c6d77f",
+      "proved": null,
+      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 64,
+          "seconds": 2.6,
+          "result": "script step failed: Application type mismatch: The argument",
+          "first_error": "Application type mismatch: The argument\n  s_list\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_list\n"
+        }
+      ]
+    },
+    "bstr_in_list0": {
+      "key": "171f740437d891662664c6cc69074f0f238b161942256a45e98b996d8fc5d558",
+      "proved": null,
+      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 2,
+          "budget": 4000000,
+          "heartbeats": 62,
+          "seconds": 2.4,
+          "result": "script step failed: Application type mismatch: The argument",
+          "first_error": "Application type mismatch: The argument\n  s_list\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_list\n"
+        }
+      ]
     },
     "bstr_lstrip": {
       "key": "25e4453200043702e2953c969356bfa8396f25e80b6ea84c1b4c7abae71ff501",
@@ -918,18 +948,33 @@
       ],
       "axioms": "'Equiv.Gen.mp_log2' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "mp_match_lang": {
+      "key": "e826eab5512695f1eca6c622580cbaf5d5cd2aac83e8096bd2a9396e7cb063ce",
+      "proved": null,
+      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "tries": [
+        {
+          "tier": 6,
+          "budget": 4000000,
+          "heartbeats": 101,
+          "seconds": 2.4,
+          "result": "script step failed: Application type mismatch: The argument",
+          "first_error": "Application type mismatch: The argument\n  s_langs\nhas type\n  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)\nbut is expected to have type\n  Aeneas.Std.Slice Aeneas.Std.U8\nin the application\n  length_lt s_langs\n"
+        }
+      ]
+    },
     "mp_mkdirp": {
-      "key": "6caa4d37c2489cb68daf30e68707518620ff689b74d2dc7394ada075b8d01b61",
+      "key": "5d8ce433e13d5f9c614027377e37d105f89fded8a774fee45641d6699d6f6a0a",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 17027,
-          "seconds": 4.0,
+          "heartbeats": 17041,
+          "seconds": 3.7,
           "result": "unsolved goals",
-          "first_error": "unsolved goals\nH : Type\ninst : rmpv_misc.host.Host H\nh : H\nm : Achates.Mem\ns_dir : Aeneas.Std.Slice Aeneas.Std.U8\ninst✝¹ : Misc.Ext.mkdir\ncontract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\ninst✝ : Misc.Ext.stat\ncontract_stat : Host.stat Misc.Ext.stat.call inst.stat\nx✝¹ : ℕ\nx✝ : 0 ≤ x✝¹\n"
+          "first_error": "unsolved goals\nH : Type\ninst : rmpv_misc.host.Host H\nh : H\nm : Achates.Mem\ns_dir : Aeneas.Std.Slice Aeneas.Std.U8\nh_parents : ParentsIn m\ninst✝¹ : Misc.Ext.mkdir\ncontract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\ninst✝ : Misc.Ext.stat\ncontract_stat : Host.stat Misc.Ext.stat.call inst.stat\nx✝¹ : ℕ\n"
         }
       ]
     },

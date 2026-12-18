@@ -292,6 +292,90 @@ fn a_function_of_the_outside_world_holds_for_every_world() {
 }
 
 #[test]
+fn a_list_of_c_strings_the_c_side_allocates_is_the_ports_vector() {
+    let c = def("C.protos", &[("fuel", "Nat")], "M Ptr");
+    let proto = Proto {
+        params: vec![],
+        ret: "ptr<ptr<char:i8>>".into(),
+    };
+    let world = [("hostHostInst", "host.Host H"), ("h", "H")];
+    let r = def(
+        "k.m.protos",
+        &world,
+        "Result ((alloc.vec.Vec (alloc.vec.Vec Std.U8)) × H)",
+    );
+    let st = statement("t", &c, &proto, &r, None, false, &structs()).unwrap();
+    assert!(
+        st.text.contains(
+            "(fun r m' y => Equiv.Made m m' Achates.Ptr.null ∧ Equiv.NewStrList m m' r y.1.val)"
+        ),
+        "{}",
+        st.text
+    );
+    assert_eq!(
+        st.shape,
+        "no arguments and the outside world, list of C strings result"
+    );
+}
+
+#[test]
+fn a_list_of_c_strings_the_c_side_reads_is_the_ports_slice_of_vectors() {
+    // `bstr_in_list0 (struct bstr str, char **list)`.
+    let c = def(
+        "C.in_list",
+        &[("fuel", "Nat"), ("str", "Agg"), ("list", "Ptr")],
+        "M Bool",
+    );
+    let proto = Proto {
+        params: vec!["struct bstr".into(), "ptr<ptr<char:i8>>".into()],
+        ret: "_Bool".into(),
+    };
+    let r = def(
+        "k.m.in_list",
+        &[
+            ("s", "Slice Std.U8"),
+            ("strings", "Slice (alloc.vec.Vec Std.U8)"),
+        ],
+        "Result Bool",
+    );
+    let st = statement("t", &c, &proto, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(
+        st.text
+            .contains("(h_list : Equiv.StrList m list s_list.val)"),
+        "{}",
+        st.text
+    );
+    assert!(
+        st.text.contains("(k.m.in_list s_str s_list)"),
+        "{}",
+        st.text
+    );
+    assert_eq!(
+        st.passed.get(1),
+        Some(&("list".to_owned(), Passed::StrList))
+    );
+    assert!(st.shape.contains("list of C strings"), "{}", st.shape);
+}
+
+#[test]
+fn a_bool_argument_is_leans_bool() {
+    // `bstr_find_in_list0`'s `bool case_sensitive`.
+    let c = def(
+        "C.find",
+        &[("fuel", "Nat"), ("case_sensitive", "Bool")],
+        "M I32",
+    );
+    let proto = Proto {
+        params: vec!["_Bool".into()],
+        ret: "int:i32".into(),
+    };
+    let r = def("k.m.find", &[("case_sensitive", "Bool")], "Result Std.I32");
+    let st = statement("t", &c, &proto, &r, None, false, &StructArgs::new()).unwrap();
+    assert!(st.text.contains("(case_sensitive : Bool)"), "{}", st.text);
+    assert!(!st.text.contains("Achates.Bool"), "{}", st.text);
+}
+
+#[test]
 fn a_tuple_result_has_no_template() {
     let c = def("C.f", &[("fuel", "Nat"), ("a", "Agg")], "M I32");
     let r = def(

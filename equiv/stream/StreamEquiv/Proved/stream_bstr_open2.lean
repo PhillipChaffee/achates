@@ -15,6 +15,7 @@ import Stream
 import StreamRec
 import Equiv.AllocStruct
 import Equiv.Bits
+import Equiv.Env
 import Equiv.Open2
 import Equiv.PtrArray
 import Equiv.Ring

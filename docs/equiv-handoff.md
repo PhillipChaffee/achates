@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 77 of 87 generated theorems proved, three of them at the
+State: `misc/` 77 of 90 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -41,9 +41,12 @@ back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 `stream_read_complete`, an allocation beside the outside world
 ("Status after the outputs round"); `bstr_decode_hex` and `stream/`'s
 copy of it are proved since the misc3 round, and the other three are
-open. Each open one has its blocker in the report: in the
-tables "Open, and why" of "Status now", "Status after the misc3
-round", "Status after the third ring round", "Status after the args
+open. The lists round states three more, which take a list of C strings
+(`bstr_find_in_list0`, `bstr_in_list0`, `mp_match_lang`), all open.
+Each open one has its blocker in the report: the lists round's in
+"Status now", and the others in the
+tables "Open, and why" of "Status after the integ2 round", "Status
+after the misc3 round", "Status after the third ring round", "Status after the args
 round", "Status after the indirect round", "Status after the second
 ring round", "Status after the open2 round", "Status after the locals
 round",
@@ -61,8 +64,10 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 68 of 106 (report, "Status now", the one search
-after the merge of the args, misc3 and third ring rounds), among them
+`equiv/stream/`) 68 of 111 (report, "Status now": the lists round
+states five more, all open; "Status after the integ2 round": the one
+search after the merge of the args, misc3 and third ring rounds), among
+them
 the copies of `bstr_decode_hex` and `mp_append_utf8_bstr` ("Status
 after the misc3 round"), `stream_cb.c`'s `seek`, `get_size` and
 `s_close`, which call a libmpv client's callbacks through pointers the
@@ -718,6 +723,19 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the chain's goal. A probe of such a
   theorem logs a line before each declaration (`#eval` of an `IO`
   action), to tell their cost from its own.
+- A statement that is generated may not elaborate in 3 GB:
+  `stream_slice_open2`'s binders alone do not (report, "Where
+  `stream_slice_open2` stops"). Check each new statement with `sorry`
+  in a scratch file under the watchdog before a search.
+- A contract's Lean definition can say less than its plain words and
+  its checker: until late in the lists round, `Host.strList` let the
+  call leave other blocks live, so no caller with the frame `Unchanged`
+  could hold. Read each conjunct of the definition against the checks.
+- An edit of a library module that proof modules import (`Fill.lean`,
+  `Parents.lean`) leaves those modules out of date, and the search's
+  `lake build` of every goal's imports (`prove::build_imports`) then
+  builds them several at a time, near 3 GB each. Before any search,
+  even `--only`, build every proof module one at a time.
 
 ## Open
 
@@ -1278,21 +1296,31 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `stream_memory_open2` stops at its local `data`, which it hands to
     `bstr_eatstart0` before the call of `bstr_decode_hex`; the `stream/`
     copy of `bstr_decode_hex` is proved since the misc3 round, so past
-    the local the struct tier needs its theorem as a step.
+    the local the struct tier needs its theorem as a step. Since the
+    lists round its statement assumes `ParentsIn`, which that theorem
+    takes, and its try runs out of the struct tier's budget before the
+    call, as `stream_env_open2`'s does (below).
     `parse_slice_range` waits for the `stream/` copy of
     `mp_split_proto`, which since the misc3 round stops at its call of
     `bstr_split_tok` (report, "Status after the misc3 round").
-  - `stream_env_open2`: `Opened` must allow the world's new blocks
-    that are not talloc blocks (the string `getenv` returns), or the
-    contract `Host.getenv` must say which kind its block is; the
-    struct tier then needs steps for `bstrdup0`, `getenv`, `talloc_free`
-    and `bstrdup` in a row.
+  - `stream_env_open2`: since the lists round `getenv`'s string is the
+    world's (`Host.getenvWorld`, `WorldBlock`, `Equiv/Env.lean`), which
+    `Opened` allows, and the statement assumes `ParentsIn`, so it says
+    what is true. The struct tier inlines `bstr_eatstart0`,
+    `bstr_eatstart`, `bstr_startswith`, `bstr_cut`, `bstrdup0`,
+    `bstrdup` and `stream_bstr_open2` into one goal, which does not fit
+    its budget even with the four steps of
+    `docs/research/open2-locals/Steps.lean`. It needs the callees'
+    theorems as steps (`callee_call`), with a step that builds `BstrIn`
+    for its local `data` from what the C side wrote into it (report,
+    "Where `stream_env_open2` stops").
   - `stream_concat.c`'s `open2` and `free_stream` need a relation of a
     stream of any backend (each backend's `Backend_*` under the
     pointers it names), so that a call through a stream's pointer has
-    a theorem; the dispatchers also need `stream_lavf.c`'s
-    `get_safe_protocols`, a `char **` list of C strings against
-    `Vec<Vec<u8>>` (the relation `mp_tags_set_bstr` needs too).
+    a theorem. The dispatchers stop, since the lists round, at the
+    shapes in the report's table after the lists ("Status now"):
+    `get_safe_protocols` is stated with `StrList`, and
+    `mp_tags_set_bstr` needs a counted sibling of it, not this one.
   - The contracts of `av_aes_alloc`, `av_aes_init` and `av_aes_crypt`
     are written and checked (`docs/research/contract-check/aes_check.rs`)
     but not taken: the linker needs a contract with no port function
@@ -1302,6 +1330,34 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   - `free_stream`: in the model, only an `aes_ctr` stream has a block
     with a destructor (`docs/research/destructor-check/destructor_check.py`),
     so its theorem can take that no block under the stream has one.
+- Lists of C strings (report, "Status now"): `Equiv/StrList.lean`
+  (`StrList`, `NewStrList`, `Made`, `ListOnly`, and the contract
+  `Host.strList` of the FFmpeg lists, which
+  `docs/research/contract-check/lavf_list_check.c` checks) and
+  `src/equiv/strlist.rs` (a list the C side reads against the port's
+  `&[Vec<u8>]`; a NULL list is not covered). `ParentsIn`
+  (`Equiv/Parents.lean`, `src/equiv/parents.rs`) speaks of every block,
+  live or freed, and a theorem assumes it where its function frees,
+  calls by name one that frees a local it made, or has the frame
+  `Made`. The rules miss a caller that makes a block and frees it
+  through a callee that reads it from memory (a ring replaced twice in
+  one call). Next:
+  - `get_safe_protocols`, `get_unsafe_protocols`,
+    `stream_get_proto_list`, `stream_has_proto`: no loop template takes
+    them. They need an invariant for a walk of a `StrList` with an
+    index whose pass may append to a talloc array under NULL, and the
+    walk of a static table (`safe_protos`, `stream_list`) as a step.
+  - `stream_slice_open2`: its 42 contract binders alone take more than
+    3 GB to elaborate. State them once, as one definition the theorem
+    takes.
+  - `mp_tags_set_bstr`: a counted sibling of `StrList`, and a contract
+    or a body for it.
+  - `add_len_bounds` (`Equiv/Lemmas.lean`) applies a lemma for byte
+    slices to every slice in scope, and fails on a list argument's
+    `Slice (Vec U8)` (`bstr_find_in_list0`, `bstr_in_list0`,
+    `mp_match_lang`). Test the element type. Every try imports the
+    module, so the fix changes every theorem's key: make it in a round
+    that searches everything again.
 - `stream/`'s rows with no theorem (report, "Status after the args round": where the
   `open2` family, `parse_slice_range`, `free_stream`, `open_cb` and the
   dispatchers stop after the args round; "Status after the indirect

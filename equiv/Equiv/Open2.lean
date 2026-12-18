@@ -3,6 +3,7 @@ import Equiv.Alloc
 import Equiv.Copy
 import Equiv.RingSteps
 import Equiv.AllocStruct
+import Equiv.Env
 /-!
 # A struct a call opens: what it allocates and keeps under it
 
@@ -17,7 +18,8 @@ struct given back, says the call keeps no block, which is false of that.
   bytes in the regions `rs` and its talloc parent, which may be a block
   the call made; every block after them that is live is a talloc
   allocation with no destructor, under `s`'s block or under another block
-  the call made.
+  the call made, or the world's memory a callee of the world returned a
+  pointer into (`WorldBlock`, `Equiv/Env.lean`: `stream_env.c`'s `getenv`).
 * `ViewApart`: the bytes a `struct bstr` argument views are apart from a
   struct and what its members point to (Rust's borrow rules give an owned
   `Vec` next to a `&mut` struct that).
@@ -37,7 +39,7 @@ allocated under the talloc block `s`: every block of `m` is in `m'`, the
 same but for its bytes in `rs` and its talloc parent, which is the same
 or a block the call made; every block after them that is live is a
 talloc allocation with no destructor, whose parent is `s`'s block or
-another block the call made. -/
+another block the call made, or the world's memory (`WorldBlock`). -/
 def Opened (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧
   (∀ i (h : i < m.blocks.size), ∃ blk', m'.blocks[i]? = some blk' ∧
@@ -46,8 +48,9 @@ def Opened (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
     (blk'.parent = m.blocks[i].parent ∨ ∃ j, blk'.parent = some j ∧ m.blocks.size ≤ j) ∧
     ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → blk'.data[j]? = m.blocks[i].data[j]?) ∧
   (∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
-    blk.kind = .talloc ∧ blk.dtor = none ∧
-    (blk.parent = parentOf s ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j))
+    (blk.kind = .talloc ∧ blk.dtor = none ∧
+      (blk.parent = parentOf s ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j)) ∨
+    WorldBlock blk)
 
 /-! ## `ta_set_parent`: a block's parent changed -/
 
@@ -327,8 +330,9 @@ def OpenedExcept (m M : Mem) (s : Ptr) (rs : List (Ptr × Nat)) (ks : List Nat) 
     (blk'.parent = m.blocks[i].parent ∨ ∃ j, blk'.parent = some j ∧ m.blocks.size ≤ j) ∧
     ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → blk'.data[j]? = m.blocks[i].data[j]?) ∧
   (∀ i blk, m.blocks.size ≤ i → i ∉ ks → M.blocks[i]? = some blk → blk.live = true →
-    blk.kind = .talloc ∧ blk.dtor = none ∧
-    (blk.parent = parentOf s ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j)) ∧
+    (blk.kind = .talloc ∧ blk.dtor = none ∧
+      (blk.parent = parentOf s ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j)) ∨
+    WorldBlock blk) ∧
   (∀ k ∈ ks, m.blocks.size ≤ k)
 
 theorem opened_of_except {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)}
@@ -371,7 +375,7 @@ theorem opened_push_kept {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : Li
   · rw [Array.getElem?_push] at hb
     split at hb
     · cases hb
-      exact hx hl
+      exact .inl (hx hl)
     · exact hd i b hi hn hb hl
 
 theorem opened_wr_in {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {b : Nat}
@@ -475,9 +479,30 @@ theorem opened_reparent {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : Lis
         rw [hm] at hb
         simp only [Option.map_some, Option.some.injEq] at hb
         subst hb
-        obtain ⟨hk1, hk2, -⟩ := hd i blk0 hi hn hm hl
-        exact ⟨hk1, hk2, .inr hp⟩
+        rcases hd i blk0 hi hn hm hl with ⟨hk1, hk2, -⟩ | ⟨hw1, hw2, hw3⟩
+        · exact .inl ⟨hk1, hk2, .inr hp⟩
+        · exact .inr ⟨hw1, hw2, hw3⟩
     · exact hd i blk hi hn hb hl
+
+/-- A call of the world that keeps every block and may add blocks of the
+world's memory (`getenv`, `Equiv.Host.getenvWorld`). -/
+theorem opened_world {m M M' : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat}
+    (h : OpenedExcept m M s rs ks) (hs : M.blocks.size ≤ M'.blocks.size)
+    (hk : ∀ i (hi : i < M.blocks.size), M'.blocks[i]? = some M.blocks[i])
+    (hw : ∀ i blk, M.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true →
+      WorldBlock blk ∧ blk.parent = none) :
+    OpenedExcept m M' s rs ks := by
+  obtain ⟨hs0, hk0, hd, hks⟩ := h
+  refine ⟨by omega, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
+  · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk0 i hi
+    have hiM : i < M.blocks.size := by omega
+    refine ⟨blk', ?_, he, hsz, hp, hj⟩
+    rw [hk i hiM, ← hb', Array.getElem?_eq_getElem hiM]
+  · by_cases hiM : i < M.blocks.size
+    · rw [hk i hiM] at hb
+      cases hb
+      exact hd i _ hi hn (Array.getElem?_eq_getElem hiM) hl
+    · exact .inr (hw i blk (by omega) hb hl).1
 
 /-! ## A ring through a parent changed -/
 

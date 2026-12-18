@@ -26,7 +26,9 @@ import Equiv.NullBstr
 import Equiv.NullView
 import Equiv.OrNull
 import Equiv.Outs
+import Equiv.Parents
 import Equiv.SlotView
+import Equiv.StrList
 import Equiv.Strings
 import Equiv.TaBuf
 import Equiv.TaGrow
@@ -165,6 +167,46 @@ theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_stati
       (rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
   equiv_alloc [Misc.Common.Common_c.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.bstr.resize_append, rmpv_misc.common.mp_append_utf8_bstr]
 
+/- First error of tier 2:
+Application type mismatch: The argument
+  s_list
+has type
+  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+but is expected to have type
+  Aeneas.Std.Slice Aeneas.Std.U8
+in the application
+  length_lt s_list
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_c.bstr_find_in_list0` and `rmpv_misc.bstr.bstr_find_in_list0`. Shape: bstr and list of C strings and scalar arguments, scalar result.
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem bstr_find_in_list0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (list : Achates.Ptr) (s_list : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_list : Equiv.StrList m list s_list.val) (case_sensitive : Bool) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => Misc.Misc.Bstr_c.bstr_find_in_list0 fuel str list case_sensitive) m
+      (rmpv_misc.bstr.bstr_find_in_list0 s_str s_list case_sensitive) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find_in_list0, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstrcasecmp0, Misc.Misc.Bstr_h.bstrcmp0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_find_in_list0, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.bstr.bstrcasecmp0, rmpv_misc.bstr.bstrcmp, rmpv_misc.bstr.bstrcmp0, rmpv_misc.clib.cstr, rmpv_misc.clib.cstr_at, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen, rmpv_misc.clib.tolower]
+
+/- First error of tier 2:
+Application type mismatch: The argument
+  s_list
+has type
+  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+but is expected to have type
+  Aeneas.Std.Slice Aeneas.Std.U8
+in the application
+  length_lt s_list
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Bstr_c.bstr_in_list0` and `rmpv_misc.bstr.bstr_in_list0`. Shape: bstr and list of C strings arguments, scalar result.
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem bstr_in_list0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (list : Achates.Ptr) (s_list : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_list : Equiv.StrList m list s_list.val) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r)
+      (fun fuel => Misc.Misc.Bstr_c.bstr_in_list0 fuel str list) m
+      (rmpv_misc.bstr.bstr_in_list0 s_str s_list) := by
+  equiv_tier2 [Misc.Misc.Bstr_c.bstr_find_in_list0, Misc.Misc.Bstr_c.bstr_in_list0, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstrcasecmp0, Misc.Misc.Bstr_h.bstrcmp0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_find_in_list0, rmpv_misc.bstr.bstr_in_list0, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.bstr.bstrcasecmp0, rmpv_misc.bstr.bstrcmp, rmpv_misc.bstr.bstrcmp0, rmpv_misc.clib.cstr, rmpv_misc.clib.cstr_at, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen, rmpv_misc.clib.tolower]
+
 /- First error of alloc:
 `simp` made no progress
 -/
@@ -203,6 +245,28 @@ theorem canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Stat
       (fun fuel => @Misc.Misc.Language_c.canonicalize ⟨Misc.Misc.Language_c.lang_compare fuel⟩ _ fuel lang) m
       (rmpv_misc.language.canonicalize s_lang) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Language_c.canonicalize, Misc.Misc.Language_c.lang_compare, Misc.Statics.g_Misc_Language_c_langmap, Misc.Sys.Stdlib_bsearch_h.bsearch, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower, rmpv_misc.language.canonicalize, rmpv_misc.language.lang_compare, rmpv_misc.language.tables.LANGMAP]
+
+/- First error of tier 2m:
+Application type mismatch: The argument
+  s_langs
+has type
+  Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+but is expected to have type
+  Aeneas.Std.Slice Aeneas.Std.U8
+in the application
+  length_lt s_langs
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Misc.Misc.Language_c.mp_match_lang` and `rmpv_misc.language.mp_match_lang`. Shape: C string and list of C strings arguments, scalar result.
+Callees given their emitted definitions: `Misc.Misc.Language_c.lang_compare`.
+For every function the selection does not define, called through a pointer of: `int(*)(const_void*,const_void*)` (`Misc.Ext.«int(*)(const_void*,const_void*)»`).
+Assumed, each a hypothesis `contract_..`:
+* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
+theorem mp_match_lang (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (langs : Achates.Ptr) (s_langs : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_langs : Equiv.StrList m langs s_langs.val) (lang : Achates.Ptr) (s_lang : Aeneas.Std.Slice Aeneas.Std.U8) (h_lang : Equiv.IsCStr m lang s_lang) (h_parents : Equiv.ParentsIn m) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) [Misc.Ext.«int(*)(const_void*,const_void*)»] :
+    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
+      (fun fuel => @Misc.Misc.Language_c.mp_match_lang ⟨Misc.Misc.Language_c.lang_compare fuel⟩ _ _ fuel langs lang) m
+      (rmpv_misc.language.mp_match_lang s_langs s_lang) := by
+  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstrcspn, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Language_c.canonicalize, Misc.Misc.Language_c.lang_compare, Misc.Misc.Language_c.mp_match_lang, Misc.Statics.g_Misc_Language_c_langmap, Misc.Statics.str_105, Misc.Statics.str_106, Misc.Sys.Stdlib_bsearch_h.bsearch, Misc.Ta.Ta_h.ta_oom_p, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_cut, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_split, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.bstr.bstrcspn, rmpv_misc.clib.cstr, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.clib.tolower, rmpv_misc.language.canonicalize, rmpv_misc.language.first_part_matches, rmpv_misc.language.lang_compare, rmpv_misc.language.lang_part, rmpv_misc.language.match_one, rmpv_misc.language.mp_match_lang, rmpv_misc.language.part_penalty, rmpv_misc.language.tables.LANGMAP]
 
 /- First error of loop:
 The main goal is
@@ -299,19 +363,19 @@ inst : rmpv_misc.host.Host H
 h : H
 m : Achates.Mem
 s_dir : Aeneas.Std.Slice Aeneas.Std.U8
+h_parents : ParentsIn m
 inst✝¹ : Misc.Ext.mkdir
 contract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir
 inst✝ : Misc.Ext.stat
 contract_stat : Host.stat Misc.Ext.stat.call inst.stat
 x✝¹ : ℕ
-x✝ : 0 ≤ x✝¹
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Path_utils_c.mp_mkdirp` and `rmpv_misc.path_utils.mp_mkdirp`. Shape: C string arguments and the outside world, no result.
 Assumed, each a hypothesis `contract_..`:
 * `mkdir` (the outside world, `contract_mkdir`, `Equiv.Host.mkdir`) given a path with no NUL byte, returns what the world's `mkdir` returns for the same mode, and writes no byte of the model's memory
 * `stat` (the outside world, `contract_stat`, `Equiv.Host.stat`) given a path with no NUL byte, returns 0 exactly where the world's `stat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_dev` (byte 0), `st_ino` (byte 8) and `st_mode` (byte 24) as the world's `stat` returns them -/
-theorem mp_mkdirp (H : Type) (inst : rmpv_misc.host.Host H) (h : H) (m : Achates.Mem) (dir : Achates.Ptr) (s_dir : Aeneas.Std.Slice Aeneas.Std.U8) (h_dir : Equiv.IsCStr m dir s_dir) [Misc.Ext.mkdir] (contract_mkdir : Equiv.Host.mkdir Misc.Ext.mkdir.call inst.mkdir) [Misc.Ext.stat] (contract_stat : Equiv.Host.stat Misc.Ext.stat.call inst.stat) :
+theorem mp_mkdirp (H : Type) (inst : rmpv_misc.host.Host H) (h : H) (m : Achates.Mem) (dir : Achates.Ptr) (s_dir : Aeneas.Std.Slice Aeneas.Std.U8) (h_dir : Equiv.IsCStr m dir s_dir) (h_parents : Equiv.ParentsIn m) [Misc.Ext.mkdir] (contract_mkdir : Equiv.Host.mkdir Misc.Ext.mkdir.call inst.mkdir) [Misc.Ext.stat] (contract_stat : Equiv.Host.stat Misc.Ext.stat.call inst.stat) :
     Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
       (fun fuel => Misc.Misc.Path_utils_c.mp_mkdirp fuel dir) m
       (rmpv_misc.path_utils.mp_mkdirp inst h s_dir) := by

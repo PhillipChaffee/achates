@@ -1,13 +1,14 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 87
+theorems generated: 90
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 6 (bstr_sanitize_utf8_latin1, node_map_get, node_map_bget, bstr_equals0, bstr_equals, mp_append_escaped_string)
-theorems with callees given their emitted definitions: 1
-theorems that assume contracts about callees: 23
+theorems with callees given their emitted definitions: 2
+theorems that assume contracts about callees: 26
     1  generated: C string and bstr and bstr output arguments, bstr view result, bstr given back
     1  generated: C string and bstr and bstr output arguments, scalar result, bstr given back
     8  generated: C string and bstr arguments, scalar result
     1  generated: C string and bstr pointer arguments, scalar result, bstr given back
+    1  generated: C string and list of C strings arguments, scalar result
     1  generated: C string and talloc buffer arguments, no result, talloc buffer given back
     1  generated: C string arguments and the outside world, no result
     2  generated: C string arguments and the outside world, scalar result
@@ -21,6 +22,8 @@ theorems that assume contracts about callees: 23
     1  generated: bstr and bstr output arguments, scalar result, bstr given back
     2  generated: bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back
     2  generated: bstr and bstr pointer arguments, scalar result, bstr given back
+    1  generated: bstr and list of C strings and scalar arguments, scalar result
+    1  generated: bstr and list of C strings arguments, scalar result
     2  generated: bstr and scalar arguments, bstr view result
     2  generated: bstr and scalar arguments, scalar result
     1  generated: bstr and talloc buffer and talloc parent arguments, no result, talloc buffer given back
@@ -44,7 +47,6 @@ theorems that assume contracts about callees: 23
     2  generated: tagged tree arguments, truth value result
    12  no template yet: a tagged tree argument
     1  no template yet: argument `ptr<const void>` ↔ `Std.Usize`
-    3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
     1  no template yet: argument `ptr<ptr<const unsigned char:u8>>` ↔ `Std.Usize`
     1  no template yet: argument `ptr<struct __va_list_tag>` ↔ `Slice cprintf.PrintfArg`
@@ -70,10 +72,10 @@ proved at transport: 0
 proved at struct: 4
 proved at alloc: 3
 proved at chain: 0
-outcomes from the cache, not run again: 87
-tries this run: 0 (0 theorems with one, 0 with two)
+outcomes from the cache, not run again: 85
+tries this run: 5 (5 theorems with one, 0 with two)
 open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
-open:   1  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
+open:   4  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one
 open:   3  loop: the script with the template's invariant does not close the theorem
 open:   1  struct: what the members' reads leave is not closed by tier 1's steps
@@ -112,9 +114,9 @@ bstr_xappend_vasprintf -> rmpv_misc.bstr.bstr_xappend_vasprintf: no template yet
 bstr_case_startswith -> rmpv_misc.bstr.bstr_case_startswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 bstr_case_endswith -> rmpv_misc.bstr.bstr_case_endswith: generated, proved at loop, 1 try (loop), cached; assumes contract_strncasecmp
 h_to_i -> rmpv_misc.bstr.h_to_i: generated, proved at enum, 1 try (enum), cached
-bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: generated, proved at loop, 1 try (loop), cached
-bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
-bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
+bstr_decode_hex -> rmpv_misc.bstr.bstr_decode_hex: generated, proved at loop, 1 try (loop)
+bstr_find_in_list0 -> rmpv_misc.bstr.bstr_find_in_list0: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
+bstr_in_list0 -> rmpv_misc.bstr.bstr_in_list0: generated, open after 1 try (tier 2): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
 bstr0 -> rmpv_misc.bstr.bstr0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_cut -> rmpv_misc.bstr.bstr_cut: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_endswith -> rmpv_misc.bstr.bstr_endswith: generated, proved at tier 2, 1 try (tier 2), cached
@@ -185,7 +187,7 @@ mp_isdigit -> rmpv_misc.ctype.mp_isdigit: generated, proved at enum, 1 try (enum
 mp_islower -> rmpv_misc.ctype.mp_islower: generated, proved at enum, 1 try (enum), cached
 lang_compare -> rmpv_misc.language.lang_compare: no template yet: argument `ptr<const void>` ↔ `Std.Usize`
 canonicalize -> rmpv_misc.language.canonicalize: generated, open after 1 try (tier 2), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
-mp_match_lang -> rmpv_misc.language.mp_match_lang: no template yet: argument `ptr<ptr<char:i8>>` ↔ `Slice (alloc.vec.Vec Std.U8)`
+mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, open after 1 try (tier 2m): loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_strncasecmp
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: no template yet: parameter lists differ: C has 3, Rust has 1
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
@@ -221,7 +223,7 @@ mp_path_exists -> rmpv_misc.path_utils.mp_path_exists: generated, proved at stru
 mp_path_isdir -> rmpv_misc.path_utils.mp_path_isdir: generated, proved at struct, 1 try (struct), cached; assumes contract_stat
 mp_is_url -> rmpv_misc.path_utils.mp_is_url: generated, proved at loop, 1 try (loop), cached
 mp_split_proto -> rmpv_misc.path_utils.mp_split_proto: generated, proved at loop, 1 try (loop), cached
-mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, open after 1 try (struct), cached: struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_mkdir, contract_stat
+mp_mkdirp -> rmpv_misc.path_utils.mp_mkdirp: generated, open after 1 try (struct): struct: what the members' reads leave is not closed by tier 1's steps; assumes contract_mkdir, contract_stat
 bstr_find0 -> rmpv_misc.bstr.bstr_find0: generated, proved at loop, 1 try (loop), cached
 rotl_u64 -> rmpv_misc.random.rotl_u64: generated, proved at tier 1, 1 try (tier 1), cached
 splitmix64 -> rmpv_misc.random.splitmix64: generated, proved at struct, 1 try (struct), cached
