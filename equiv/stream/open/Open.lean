@@ -16,21 +16,34 @@ import Misc
 import MiscRec
 import Stream
 import StreamRec
+import Equiv.AllocStruct
 import Equiv.Assert
+import Equiv.Bits
 import Equiv.BstrRef
 import Equiv.CStrBack
 import Equiv.Dispatch
 import Equiv.Host
 import Equiv.Locals
+import Equiv.Measure
 import Equiv.NullBstr
+import Equiv.Open2
 import Equiv.OrNull
-import Equiv.Outs
+import Equiv.Parents
+import Equiv.Proved.bstr0
+import Equiv.Proved.bstr_find
+import Equiv.Proved.bstr_find0
+import Equiv.Proved.bstr_splice
+import Equiv.Proved.bstr_split_tok
+import Equiv.Proved.bstr_startswith
+import Equiv.Proved.mp_isalnum
+import Equiv.Proved.mp_isalpha
+import Equiv.PtrArray
 import Equiv.Rebuffer
 import Equiv.Ring
 import Equiv.RingSteps
 import Equiv.Round
-import Equiv.TaBuf
-import Equiv.TaGrow
+import Equiv.SlotView
+import Equiv.Views
 import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_get_size
 import StreamEquiv.Proved.bs_seek
@@ -823,7 +836,7 @@ Assumed, each a hypothesis `contract_..`:
 * `fill_buffer` (stream_slice.c) (`contract_Stream_Stream_slice_c_fill_buffer`) agrees with `rmpv_stream.stream_slice.fill_buffer` as its own theorem would state
 * `get_size` (stream_slice.c) (`contract_Stream_Stream_slice_c_get_size`) agrees with `rmpv_stream.stream_slice.get_size` as its own theorem would state
 * `mp_cancel_test` (the outside world, `contract_mp_cancel_test`, `Equiv.Host.cancelTest`) answers as the world's `mp_cancel_test` does for the object the pointer and the port's handle name (both NULL, or `names` relates them), and writes no byte of the model's memory -/
-theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backends_write_buffer : Equiv.StreamGen.Backends_stream_write_buffer names m s v_s) (h_s_backends_seek : Equiv.StreamGen.Backends_stream_seek names m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_backends_fill_buffer : Equiv.StreamGen.Backends_stream_fill_buffer names m s v_s) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (max_size : Achates.I32) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_max_size_ask : (Equiv.i32 max_size).val ≤ Equiv.ringBound) [Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer] (contract_Stream_Stream_aes_ctr_c_fill_buffer : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backends_write_buffer : Equiv.StreamGen.Backends_stream_write_buffer names m s v_s) (h_s_backends_seek : Equiv.StreamGen.Backends_stream_seek names m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_backends_fill_buffer : Equiv.StreamGen.Backends_stream_fill_buffer names m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_len_ask : (Equiv.i32 len).val ≤ Equiv.ringBound), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2.1 ∧ Equiv.Region m' buffer y.2.2.2.val) (fun _ => Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer.call s buffer len) m (rmpv_stream.stream_aes_ctr.fill_buffer inst h v_s s_buffer (Equiv.i32 len))) [Stream.Ext.Stream_Stream_aes_ctr_c_get_size] (contract_Stream_Stream_aes_ctr_c_get_size : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s), Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun _ => Stream.Ext.Stream_Stream_aes_ctr_c_get_size.call s) m (rmpv_stream.stream_aes_ctr.get_size inst h v_s)) [Stream.Ext.«long(*)(void*,char*,unsigned_long)»] [Stream.Ext.«long(*)(void*)»] [Stream.Ext.Stream_Stream_concat_c_fill_buffer] (contract_Stream_Stream_concat_c_fill_buffer : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_concat m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_len_ask : (Equiv.i32 len).val ≤ Equiv.ringBound), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2.1 ∧ Equiv.Region m' buffer y.2.2.2.val) (fun _ => Stream.Ext.Stream_Stream_concat_c_fill_buffer.call s buffer len) m (rmpv_stream.stream_concat.fill_buffer inst h v_s s_buffer (Equiv.i32 len))) [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.mp_cancel_get_fd] (contract_mp_cancel_get_fd : Equiv.Host.cancelGetFd names Stream.Ext.mp_cancel_get_fd.call inst.mp_cancel_get_fd) [Stream.Ext.mp_cancel_wait] (contract_mp_cancel_wait : Equiv.Host.cancelWait names Stream.Ext.mp_cancel_wait.call inst.mp_cancel_wait) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.poll] (contract_poll : Equiv.Host.poll Stream.Ext.poll.call inst.poll_in) [Stream.Ext.read] (contract_read : Equiv.Host.read Stream.Ext.read.call inst.read) [Stream.Ext.write] (contract_write : Equiv.Host.write Stream.Ext.write.call inst.write) [Stream.Ext.avio_read_partial] (contract_avio_read_partial : Equiv.Host.avioReadPartial names Stream.Ext.avio_read_partial.call inst.avio_read_partial) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) [Stream.Ext.Stream_Stream_lavf_c_write_buffer] (contract_Stream_Stream_lavf_c_write_buffer : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_lavf names m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length), Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun _ => Stream.Ext.Stream_Stream_lavf_c_write_buffer.call s buffer len) m (rmpv_stream.stream_lavf.write_buffer inst h v_s s_buffer (Equiv.i32 len))) [Stream.Ext.Stream_Stream_slice_c_fill_buffer] (contract_Stream_Stream_slice_c_fill_buffer : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_slice m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_len_ask : (Equiv.i32 len).val ≤ Equiv.ringBound), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2.1 ∧ Equiv.Region m' buffer y.2.2.2.val) (fun _ => Stream.Ext.Stream_Stream_slice_c_fill_buffer.call s buffer len) m (rmpv_stream.stream_slice.fill_buffer inst h v_s s_buffer (Equiv.i32 len))) [Stream.Ext.Stream_Stream_slice_c_get_size] (contract_Stream_Stream_slice_c_get_size : ∀ (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_slice m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s), Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun _ => Stream.Ext.Stream_Stream_slice_c_get_size.call s) m (rmpv_stream.stream_slice.get_size inst h v_s)) [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.«long(*)(struct_stream*)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) :
+theorem stream_read_complete (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backends_write_buffer : Equiv.StreamGen.Backends_stream_write_buffer names m s v_s) (h_s_backends_seek : Equiv.StreamGen.Backends_stream_seek names m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_backends_fill_buffer : Equiv.StreamGen.Backends_stream_fill_buffer names m s v_s) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (max_size : Achates.I32) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_parents : Equiv.ParentsIn m) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_max_size_ask : (Equiv.i32 max_size).val ≤ Equiv.ringBound) [Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer] (contract_Stream_Stream_aes_ctr_c_fill_buffer : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backends_write_buffer : Equiv.StreamGen.Backends_stream_write_buffer names m s v_s) (h_s_backends_seek : Equiv.StreamGen.Backends_stream_seek names m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_backends_fill_buffer : Equiv.StreamGen.Backends_stream_fill_buffer names m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_len_ask : (Equiv.i32 len).val ≤ Equiv.ringBound), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2.1 ∧ Equiv.Region m' buffer y.2.2.2.val) (fun _ => Stream.Ext.Stream_Stream_aes_ctr_c_fill_buffer.call s buffer len) m (rmpv_stream.stream_aes_ctr.fill_buffer inst h v_s s_buffer (Equiv.i32 len))) [Stream.Ext.Stream_Stream_aes_ctr_c_get_size] (contract_Stream_Stream_aes_ctr_c_get_size : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backends_get_size : Equiv.StreamGen.Backends_stream_get_size names m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s), Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun _ => Stream.Ext.Stream_Stream_aes_ctr_c_get_size.call s) m (rmpv_stream.stream_aes_ctr.get_size inst h v_s)) [Stream.Ext.«long(*)(void*,char*,unsigned_long)»] [Stream.Ext.«long(*)(void*)»] [Stream.Ext.Stream_Stream_concat_c_fill_buffer] (contract_Stream_Stream_concat_c_fill_buffer : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_concat m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_len_ask : (Equiv.i32 len).val ≤ Equiv.ringBound), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2.1 ∧ Equiv.Region m' buffer y.2.2.2.val) (fun _ => Stream.Ext.Stream_Stream_concat_c_fill_buffer.call s buffer len) m (rmpv_stream.stream_concat.fill_buffer inst h v_s s_buffer (Equiv.i32 len))) [Stream.Ext.fstat] (contract_fstat : Equiv.Host.fstat Stream.Ext.fstat.call inst.fstat) [Stream.Ext.mp_cancel_get_fd] (contract_mp_cancel_get_fd : Equiv.Host.cancelGetFd names Stream.Ext.mp_cancel_get_fd.call inst.mp_cancel_get_fd) [Stream.Ext.mp_cancel_wait] (contract_mp_cancel_wait : Equiv.Host.cancelWait names Stream.Ext.mp_cancel_wait.call inst.mp_cancel_wait) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) [Stream.Ext.poll] (contract_poll : Equiv.Host.poll Stream.Ext.poll.call inst.poll_in) [Stream.Ext.read] (contract_read : Equiv.Host.read Stream.Ext.read.call inst.read) [Stream.Ext.write] (contract_write : Equiv.Host.write Stream.Ext.write.call inst.write) [Stream.Ext.avio_read_partial] (contract_avio_read_partial : Equiv.Host.avioReadPartial names Stream.Ext.avio_read_partial.call inst.avio_read_partial) [Stream.Ext.avio_size] (contract_avio_size : Equiv.Host.avioSize names Stream.Ext.avio_size.call inst.avio_size) [Stream.Ext.Stream_Stream_lavf_c_write_buffer] (contract_Stream_Stream_lavf_c_write_buffer : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_lavf names m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length), Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun _ => Stream.Ext.Stream_Stream_lavf_c_write_buffer.call s buffer len) m (rmpv_stream.stream_lavf.write_buffer inst h v_s s_buffer (Equiv.i32 len))) [Stream.Ext.Stream_Stream_slice_c_fill_buffer] (contract_Stream_Stream_slice_c_fill_buffer : ∀ (h : H) (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_log : Equiv.StreamGen.Handle_stream_log m s v_s) (h_s_cancel : Equiv.StreamGen.Handle_stream_cancel names m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_slice m s v_s) (buffer : Achates.Ptr) (s_buffer : Aeneas.Std.Slice Aeneas.Std.U8) (h_buffer : Equiv.Region m buffer s_buffer.val) (len : Achates.I32) (h_buffer_room : 0 ≤ Achates.SInt.toInt len ∧ Achates.SInt.toInt len ≤ (s_buffer.length : Int)) (h_s_own : Equiv.StreamGen.Own_stream m s v_s) (h_s_buffer : Equiv.StreamGen.Apart_stream m s v_s buffer s_buffer.length) (h_s_ask : Equiv.RingAsk v_s.requested_buffer_size.val) (h_len_ask : (Equiv.i32 len).val ≤ Equiv.ringBound), Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224), (buffer, s_buffer.length)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2.1 ∧ Equiv.Region m' buffer y.2.2.2.val) (fun _ => Stream.Ext.Stream_Stream_slice_c_fill_buffer.call s buffer len) m (rmpv_stream.stream_slice.fill_buffer inst h v_s s_buffer (Equiv.i32 len))) [Stream.Ext.Stream_Stream_slice_c_get_size] (contract_Stream_Stream_slice_c_get_size : ∀ (h : H) (m : Achates.Mem) (s : Achates.Ptr) (v_s : rmpv_stream.stream_h.Stream) (h_s : Equiv.StreamGen.Rel_stream m s v_s) (h_s_backend : Equiv.StreamGen.Backend_stream_slice m s v_s) (h_s_own : Equiv.StreamGen.Own_stream m s v_s), Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 224)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.StreamGen.Rel_stream m' s y.2.2) (fun _ => Stream.Ext.Stream_Stream_slice_c_get_size.call s) m (rmpv_stream.stream_slice.get_size inst h v_s)) [Stream.Ext.«int(*)(struct_stream*,void*,int)»] [Stream.Ext.«long(*)(struct_stream*)»] [Stream.Ext.mp_cancel_test] (contract_mp_cancel_test : Equiv.Host.cancelTest names Stream.Ext.mp_cancel_test.call inst.mp_cancel_test) :
     Equiv.Equal (fun r m' y => Equiv.Rebuffered m m' [(s, 216)] [(s, 224)] ∧ Equiv.OrNull Equiv.IsNullBstr (fun r v => Equiv.IsBstrOrNull m' r v.slice) r y.1 ∧ Equiv.StreamGen.Rel_stream m' s y.2.2)
       (fun fuel => @Stream.Stream.Stream_c.stream_read_complete _ _ ⟨Stream.Stream.Stream_bstr_c.bs_fill_buffer fuel⟩ ⟨Stream.Stream.Stream_bstr_c.bs_get_size fuel⟩ ⟨Stream.Stream.Stream_cb_c.fill_buffer fuel⟩ ⟨Stream.Stream.Stream_cb_c.get_size fuel⟩ _ ⟨Stream.Stream.Stream_concat_c.get_size fuel⟩ ⟨Stream.Stream.Stream_file_c.fill_buffer fuel⟩ ⟨Stream.Stream.Stream_file_c.get_size fuel⟩ ⟨Stream.Stream.Stream_file_c.write_buffer fuel⟩ ⟨Stream.Stream.Stream_lavf_c.fill_buffer fuel⟩ ⟨Stream.Stream.Stream_lavf_c.get_size fuel⟩ _ _ _ _ _ _ _ ⟨Misc.Common.Common_c.mp_round_next_power_of_2 fuel⟩ fuel s talloc_ctx max_size) m
       (rmpv_stream.stream.stream_read_complete inst h v_s (Equiv.i32 max_size)) := by
@@ -1235,6 +1248,31 @@ theorem normalize_url [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.S
   equiv_alloc [Stream.Misc.Bstr_c.bstr_find, Stream.Misc.Bstr_c.bstr_splice, Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstr_equals, Stream.Misc.Bstr_h.bstr_equals0, Stream.Misc.Bstr_h.bstr_find0, Stream.Misc.Bstr_h.bstr_startswith, Stream.Misc.Ctype_h.mp_isalnum, Stream.Misc.Ctype_h.mp_isalpha, Stream.Misc.Ctype_h.mp_isdigit, Stream.Misc.Ctype_h.mp_islower, Stream.Misc.Ctype_h.mp_isupper, Stream.Misc.Path_utils_c.mp_is_url, Stream.Misc.Path_utils_c.mp_split_proto, Stream.Statics.g_Stream_Stream_c_hex_digits, Stream.Statics.g_Stream_Stream_c_url_default_ok, Stream.Statics.g_Stream_Stream_lavf_c_http_like, Stream.Statics.str_155, Stream.Statics.str_156, Stream.Statics.str_270, Stream.Stream.Stream_c.mp_url_escape, Stream.Stream.Stream_lavf_c.normalize_url, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_equals, rmpv_stream.rmpv_misc.bstr.bstr_equals0, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrcmp, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strchr, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, rmpv_stream.stream.HEX_DIGITS, rmpv_stream.stream.URL_DEFAULT_OK, rmpv_stream.stream.mp_url_escape, rmpv_stream.stream.url_escape_as_is, rmpv_stream.stream_lavf.http_like, rmpv_stream.stream_lavf.is_http_like, rmpv_stream.stream_lavf.normalize_url, rmpv_stream.stream_lavf.proto, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_startswith, Misc.Misc.Bstr_c.bstrcmp]
 
 /- First error of struct:
+unsolved goals
+case h_1
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_stream : rmpv_stream.stream_h.Stream
+v_args : rmpv_stream.stream_h.StreamOpenArgs
+h_args_not_concat :
+  ∀ (x : Aeneas.Std.alloc.vec.Vec rmpv_stream.stream_h.Stream),
+    v_args.special_arg ≠ rmpv_stream.backend.SpecialArg.Concat x
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Stream.Stream_memory_c.open2` and `rmpv_stream.stream_memory.open2`. Shape: struct pointer arguments and the outside world, scalar result, struct given back, read-only struct given back.
+Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_eatstart`.
+Assumed, each a hypothesis `contract_..`:
+* `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related -/
+theorem stream_memory_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) (h_stream_log : Equiv.StreamGen.Handle_stream_log m stream v_stream) (args : Achates.Ptr) (v_args : rmpv_stream.stream_h.StreamOpenArgs) (h_args : Equiv.StreamGen.Rel_stream_open_args m args v_args) (h_stream_own : Equiv.StreamGen.Own_stream m stream v_stream) (h_stream_args : Equiv.StreamGen.Apart_stream_open_args m args v_args stream 224) (h_args_special : Equiv.StreamGen.Special_stream_open_args m args v_args.special_arg) (h_args_not_concat : ∀ x, v_args.special_arg ≠ rmpv_stream.backend.SpecialArg.Concat x) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
+    Equiv.Equal (fun r m' y => Equiv.Opened m m' stream [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2.2.1 ∧ Equiv.StreamGen.Rel_stream_open_args m' args y.2.2.2)
+      (fun fuel => @Stream.Stream.Stream_memory_c.open2 ⟨Misc.Misc.Bstr_c.bstr_eatstart fuel⟩ _ fuel stream args) m
+      (rmpv_stream.stream_memory.open2 inst h v_stream v_args) := by
+  equiv_struct [Stream.Misc.Bstr_c.bstr_decode_hex, Stream.Misc.Bstr_c.bstr_splice, Stream.Misc.Bstr_c.h_to_i, Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstr_eatstart0, Stream.Misc.Bstr_h.bstrdup, Stream.Statics.str_293, Stream.Statics.str_294, Stream.Statics.str_295, Stream.Statics.str_298, Stream.Statics.str_310, Stream.Statics.str_324, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_bstr_c.stream_bstr_open2, Stream.Stream.Stream_memory_c.open2, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.msg.MSGL_FATAL, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_decode_hex, rmpv_stream.rmpv_misc.bstr.bstr_eatstart, rmpv_stream.rmpv_misc.bstr.bstr_eatstart0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrdup, rmpv_stream.rmpv_misc.bstr.h_to_i, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.stream_bstr.stream_bstr_open2, rmpv_stream.stream_h.STREAM_ERROR, rmpv_stream.stream_h.STREAM_OK, rmpv_stream.stream_memory.open2, Equiv.IsBstr, Equiv.ViewApart, Equiv.run_loadBits_wr_val_other, Equiv.run_loadBits_wr_val_same, Equiv.setVal_ok, Equiv.setVal_error, Equiv.run_add_reparent, Equiv.run_load_reparent, Equiv.run_loadBits_reparent, Equiv.accessOk_reparent, Equiv.addOk_reparent, Equiv.bytesAt_reparent, Equiv.wr_reparent, Equiv.kill_reparent, Equiv.reparentOf, Equiv.parentOf, Equiv.obj_bne_null, Equiv.run_load_wr_agg, Equiv.decode_bstr_start, Equiv.decode_bstr_len, Equiv.bytesAt_wr_push_new, true_implies, Int.reduceSub, Int.reduceToNat, Nat.reduceAdd, Aeneas.Std.alloc.vec.Vec.length, Misc.Misc.Bstr_c.bstr_eatstart, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_startswith, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream_open_args, Equiv.StreamGen.Apart_stream_open_args, Equiv.StreamGen.Handle_stream_log, Equiv.StreamGen.Special_stream_open_args, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
+
+/- First error of struct:
 `simp` failed: maximum number of steps exceeded
 -/
 set_option maxHeartbeats 4000000 in
@@ -1371,28 +1409,135 @@ theorem stream_slice_s_close (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   try unfold rmpv_stream.backend.call_close
   equiv_struct [Stream.Stream.Stream_aes_ctr_c.priv_destructor, Stream.Stream.Stream_aes_ctr_c.s_close, Stream.Stream.Stream_c.free_stream, Stream.Stream.Stream_cb_c.s_close, Stream.Stream.Stream_concat_c.s_close, Stream.Stream.Stream_slice_c.s_close, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Backends_stream_close, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
 
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady Stream.Statics.init m
-  path : Achates.Agg
-  s_path : Aeneas.Std.Slice Aeneas.Std.U8
-  out_url : Achates.Ptr
-  s_out_url : Aeneas.Std.Slice Aeneas.Std.U8
-  h_out_url : BstrIn m out_url s_out_url
-  h_out_url_path : OtherView out_url path
-  left✝² : path.bytes.size = 16
-  w✝ : Achates.Ptr
-  left✝¹ : Achates.Agg.get Achates.Ptr path 0 = Except.ok w✝
+/- First error of struct:
+`simp` failed: maximum number of steps exceeded
 -/
 set_option maxHeartbeats 4000000 in
+/-- `Stream.Stream.Stream_slice_c.parse_slice_range` and `rmpv_stream.stream_slice.parse_slice_range`. Shape: struct pointer arguments and the outside world, scalar result, struct given back.
+Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`.
+Assumed, each a hypothesis `contract_..`:
+* `m_option_parse` (a function of the port that takes the world, `contract_m_option_parse`, `Equiv.Host.optionParseByteSize`) called with an option whose `type` is `&m_option_type_byte_size` and whose `flags`, `validate` and `help` are 0 or NULL, `struct bstr`s that hold the port's name and text, and a pointer to an `int64_t` that holds the port's `dst`, returns what the port's `parse_byte_size` returns, writes no byte of the model's memory but the 8 at `dst`, and leaves there the value the port returns; the C logger and the port's are not related
+* `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related -/
+theorem parse_slice_range (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) (h_stream_log : Equiv.StreamGen.Handle_stream_log m stream v_stream) (h_stream_own : Equiv.StreamGen.Own_stream m stream v_stream) (stream_priv : Achates.Ptr) (h_stream_priv : Equiv.FieldIs m stream 80 Achates.Ptr stream_priv) (h_stream_priv_zero : Equiv.FieldIs m stream_priv 0 Achates.I64 ⟨0⟩ ∧ Equiv.FieldIs m stream_priv 8 Achates.I64 ⟨0⟩) (h_stream_priv_apart : Equiv.StreamGen.Apart_stream m stream v_stream stream_priv 24) [Stream.Ext.m_option_parse] (contract_m_option_parse : Equiv.Host.optionParseByteSize Stream.Statics.x_m_option_type_byte_size Stream.Ext.m_option_parse.call (rmpv_stream.m_option.parse_byte_size inst)) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
+    Equiv.Equal (fun r m' y => Equiv.Opened m m' stream [(stream, 224), (stream_priv, 24)] ∧ y.1.1 = (Equiv.i32 r) ∧ (y.1.1 = rmpv_stream.stream_h.STREAM_OK → Equiv.FieldIs m' stream_priv 0 Achates.I64 ⟨y.1.2.1.bv⟩ ∧ Equiv.FieldIs m' stream_priv 8 Achates.I64 ⟨y.1.2.2.bv⟩) ∧ Equiv.StreamGen.Rel_stream m' stream y.2.2)
+      (fun fuel => @Stream.Stream.Stream_slice_c.parse_slice_range ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ _ _ fuel stream) m
+      (rmpv_stream.stream_slice.parse_slice_range inst h v_stream) := by
+  equiv_struct [Stream.Misc.Bstr_c.bstr_find, Stream.Misc.Bstr_c.bstr_splice, Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstr_find0, Stream.Misc.Bstr_h.bstr_startswith, Stream.Misc.Bstr_h.bstr_startswith0, Stream.Misc.Bstr_h.bstrdup0, Stream.Misc.Bstr_h.bstrto0, Stream.Misc.Ctype_h.mp_isalnum, Stream.Misc.Ctype_h.mp_isalpha, Stream.Misc.Ctype_h.mp_isdigit, Stream.Misc.Ctype_h.mp_islower, Stream.Misc.Ctype_h.mp_isupper, Stream.Misc.Path_utils_c.mp_is_url, Stream.Misc.Path_utils_c.mp_split_proto, Stream.Statics.str_156, Stream.Statics.str_215, Stream.Statics.str_237, Stream.Statics.str_299, Stream.Statics.str_300, Stream.Statics.str_301, Stream.Statics.str_302, Stream.Statics.str_303, Stream.Statics.str_304, Stream.Statics.str_305, Stream.Statics.str_306, Stream.Statics.str_307, Stream.Statics.str_62, Stream.Statics.x_m_option_type_byte_size, Stream.Stream.Stream_slice_c.parse_slice_range, rmpv_stream.m_option.M_OPT_INVALID, rmpv_stream.m_option.M_OPT_MISSING_PARAM, rmpv_stream.m_option.M_OPT_OUT_OF_RANGE, rmpv_stream.m_option.byte_size_unit, rmpv_stream.m_option.is_unit, rmpv_stream.msg.MSGL_ERR, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_lstrip, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstr_startswith0, rmpv_stream.rmpv_misc.bstr.bstrcasecmp, rmpv_stream.rmpv_misc.bstr.bstrcasecmp0, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.bstr.bstrto0, rmpv_stream.rmpv_misc.bstr.bstrtoll, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.cstr_at, rmpv_stream.rmpv_misc.clib.digit_value, rmpv_stream.rmpv_misc.clib.is_prefix, rmpv_stream.rmpv_misc.clib.isspace, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.scan_base_prefix, rmpv_stream.rmpv_misc.clib.scan_digits, rmpv_stream.rmpv_misc.clib.scan_integer, rmpv_stream.rmpv_misc.clib.scan_sign, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.clib.strncasecmp, rmpv_stream.rmpv_misc.clib.strndup, rmpv_stream.rmpv_misc.clib.strtoll, rmpv_stream.rmpv_misc.clib.tolower, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isspace, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, rmpv_stream.stream_h.STREAM_ERROR, rmpv_stream.stream_h.STREAM_OK, rmpv_stream.stream_slice.parse_slice_range, rmpv_stream.stream_slice.range_error, rmpv_stream.stream_slice.split_slice_range, Equiv.IsBstr, Equiv.ViewApart, Equiv.run_loadBits_wr_val_other, Equiv.run_loadBits_wr_val_same, Equiv.setVal_ok, Equiv.setVal_error, Equiv.run_add_reparent, Equiv.run_load_reparent, Equiv.run_loadBits_reparent, Equiv.accessOk_reparent, Equiv.addOk_reparent, Equiv.bytesAt_reparent, Equiv.wr_reparent, Equiv.kill_reparent, Equiv.reparentOf, Equiv.parentOf, Equiv.obj_bne_null, Equiv.run_load_wr_agg, Equiv.decode_bstr_start, Equiv.decode_bstr_len, Equiv.bytesAt_wr_push_new, true_implies, Int.reduceSub, Int.reduceToNat, Nat.reduceAdd, Aeneas.Std.alloc.vec.Vec.length, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_startswith, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Handle_stream_log, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
+
+/- First error of struct:
+unsolved goals
+case isFalse.isFalse
+H : Type
+inst : rmpv_stream.host.Host H
+h : H
+m : Achates.Mem
+h_statics : StaticsReady Stream.Statics.init m
+v_stream : rmpv_stream.stream_h.Stream
+v_args : rmpv_stream.stream_h.StreamOpenArgs
+inst✝¹ : Stream.Ext.getenv
+contract_getenv : Host.getenv Stream.Ext.getenv.call inst.getenv
+inst✝ : Stream.Ext.mp_msg
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Stream.Stream_env_c.open2` and `rmpv_stream.stream_env.open2`. Shape: struct pointer arguments and the outside world, scalar result, struct given back, read-only struct given back.
+Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_eatstart`.
+Assumed, each a hypothesis `contract_..`:
+* `getenv` (the outside world, `contract_getenv`, `Equiv.Host.getenv`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL; it changes no block of the model's memory, and the string may be in a block the model did not hold (the environment)
+* `mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related -/
+theorem stream_env_open2 (H : Type) (inst : rmpv_stream.host.Host H) (h : H) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (stream : Achates.Ptr) (v_stream : rmpv_stream.stream_h.Stream) (h_stream : Equiv.StreamGen.Rel_stream m stream v_stream) (h_stream_log : Equiv.StreamGen.Handle_stream_log m stream v_stream) (args : Achates.Ptr) (v_args : rmpv_stream.stream_h.StreamOpenArgs) (h_args : Equiv.StreamGen.Rel_stream_open_args m args v_args) (h_stream_own : Equiv.StreamGen.Own_stream m stream v_stream) (h_stream_args : Equiv.StreamGen.Apart_stream_open_args m args v_args stream 224) [Stream.Ext.getenv] (contract_getenv : Equiv.Host.getenv Stream.Ext.getenv.call inst.getenv) [Stream.Ext.mp_msg] (contract_mp_msg : Equiv.Host.mpMsg Stream.Ext.mp_msg.call inst.mp_msg) :
+    Equiv.Equal (fun r m' y => Equiv.Opened m m' stream [(stream, 224)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.StreamGen.Rel_stream m' stream y.2.2.1 ∧ Equiv.StreamGen.Rel_stream_open_args m' args y.2.2.2)
+      (fun fuel => @Stream.Stream.Stream_env_c.open2 ⟨Misc.Misc.Bstr_c.bstr_eatstart fuel⟩ _ _ fuel stream args) m
+      (rmpv_stream.stream_env.open2 inst h v_stream v_args) := by
+  equiv_struct [Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstr_eatstart0, Stream.Misc.Bstr_h.bstrdup, Stream.Misc.Bstr_h.bstrdup0, Stream.Statics.str_298, Stream.Statics.str_310, Stream.Statics.str_311, Stream.Statics.str_312, Stream.Statics.str_62, Stream.Stream.Stream_bstr_c.bs_fill_buffer, Stream.Stream.Stream_bstr_c.bs_get_size, Stream.Stream.Stream_bstr_c.bs_seek, Stream.Stream.Stream_bstr_c.stream_bstr_open2, Stream.Stream.Stream_env_c.open2, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.msg.MSGL_FATAL, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_eatstart, rmpv_stream.rmpv_misc.bstr.bstr_eatstart0, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.bstr.bstrdup, rmpv_stream.rmpv_misc.bstr.bstrdup0, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.clib.strndup, rmpv_stream.stream_bstr.stream_bstr_open2, rmpv_stream.stream_env.open2, rmpv_stream.stream_h.STREAM_ERROR, rmpv_stream.stream_h.STREAM_OK, Equiv.IsBstr, Equiv.ViewApart, Equiv.run_loadBits_wr_val_other, Equiv.run_loadBits_wr_val_same, Equiv.setVal_ok, Equiv.setVal_error, Equiv.run_add_reparent, Equiv.run_load_reparent, Equiv.run_loadBits_reparent, Equiv.accessOk_reparent, Equiv.addOk_reparent, Equiv.bytesAt_reparent, Equiv.wr_reparent, Equiv.kill_reparent, Equiv.reparentOf, Equiv.parentOf, Equiv.obj_bne_null, Equiv.run_load_wr_agg, Equiv.decode_bstr_start, Equiv.decode_bstr_len, Equiv.bytesAt_wr_push_new, true_implies, Int.reduceSub, Int.reduceToNat, Nat.reduceAdd, Aeneas.Std.alloc.vec.Vec.length, Misc.Misc.Bstr_c.bstr_eatstart, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_startswith, Equiv.StreamGen.Rel_stream, Equiv.StreamGen.Apart_stream, Equiv.StreamGen.Rel_stream_open_args, Equiv.StreamGen.Apart_stream_open_args, Equiv.StreamGen.Handle_stream_log, Equiv.StreamGen.fn_backend_CloseFn, Equiv.StreamGen.fn_backend_ControlFn, Equiv.StreamGen.fn_backend_FillBufferFn, Equiv.StreamGen.fn_backend_GetSizeFn, Equiv.StreamGen.fn_backend_SeekFn, Equiv.StreamGen.fn_backend_WriteBufferFn, Equiv.RingField]
+
+/- First error of loop:
+`simp` made no progress
+-/
+set_option Elab.async false in
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_find0`, for the proof of `mp_split_proto`. -/
+theorem mp_split_proto.callee_bstr_find0 (m : Achates.Mem) (haystack : Achates.Agg) (s_haystack : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_haystack : Equiv.IsBstr m haystack s_haystack) (needle : Achates.Ptr) (s_needle : Aeneas.Std.Slice Aeneas.Std.U8) (h_needle : Equiv.IsCStr m needle s_needle) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Stream.Misc.Bstr_h.bstr_find0 fuel haystack needle) m (rmpv_stream.rmpv_misc.bstr.bstr_find0 s_haystack s_needle) := by
+  rw [show @Stream.Misc.Bstr_h.bstr_find0 = @Misc.Misc.Bstr_h.bstr_find0 by with_unfolding_all rfl,
+    show @rmpv_stream.rmpv_misc.bstr.bstr_find0 = @rmpv_misc.bstr.bstr_find0 by with_unfolding_all rfl]
+  apply Equiv.Gen.bstr_find0 <;> assumption
+
+set_option Elab.async false in
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_isalpha`, for the proof of `mp_split_proto`. -/
+theorem mp_split_proto.callee_mp_isalpha (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalpha fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalpha (Equiv.charU8 c)) := by
+  rw [show @Stream.Misc.Ctype_h.mp_isalpha = @Misc.Misc.Ctype_h.mp_isalpha by with_unfolding_all rfl,
+    show @rmpv_stream.rmpv_misc.ctype.mp_isalpha = @rmpv_misc.ctype.mp_isalpha by with_unfolding_all rfl]
+  apply Equiv.Gen.mp_isalpha <;> assumption
+
+set_option Elab.async false in
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_isalnum`, for the proof of `mp_split_proto`. -/
+theorem mp_split_proto.callee_mp_isalnum (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ r = Equiv.ofBool y) (fun fuel => Stream.Misc.Ctype_h.mp_isalnum fuel c) m (rmpv_stream.rmpv_misc.ctype.mp_isalnum (Equiv.charU8 c)) := by
+  rw [show @Stream.Misc.Ctype_h.mp_isalnum = @Misc.Misc.Ctype_h.mp_isalnum by with_unfolding_all rfl,
+    show @rmpv_stream.rmpv_misc.ctype.mp_isalnum = @rmpv_misc.ctype.mp_isalnum by with_unfolding_all rfl]
+  apply Equiv.Gen.mp_isalnum <;> assumption
+
+set_option Elab.async false in
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `mp_is_url`, for the proof of `mp_split_proto`. -/
+theorem mp_split_proto.callee_mp_is_url (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Stream.Misc.Path_utils_c.mp_is_url fuel path) m (rmpv_stream.rmpv_misc.path_utils.mp_is_url s_path) := by
+  have h_bstr_find0 := @mp_split_proto.callee_bstr_find0
+  have h_mp_isalpha := @mp_split_proto.callee_mp_isalpha
+  have h_mp_isalnum := @mp_split_proto.callee_mp_isalnum
+  have h_count (s n : Aeneas.Std.Slice Aeneas.Std.U8) : ∀ (i : Aeneas.Std.I32), 0 ≤ i.val → ∀ p, rmpv_stream.rmpv_misc.bstr.bstr_find_loop s n i = .ok p → p.val < s.val.length := by
+    rust_count_below (rf := fun i => rmpv_stream.rmpv_misc.bstr.bstr_find_loop s n i) (len := s.val.length) (eq := rmpv_stream.rmpv_misc.bstr.bstr_find_loop.eq_1)
+  have h_below (s n : Aeneas.Std.Slice Aeneas.Std.U8) (p : Aeneas.Std.I32) (h : rmpv_stream.rmpv_misc.bstr.bstr_find0 s n = .ok p) : p.val < s.val.length := by
+    rust_last_call h [rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_find]
+    exact h_count _ _ _ (by decide) _ h
+  have h_literal : Equiv.IsCStr m Stream.Statics.str_156 (Aeneas.Std.Array.to_slice (Aeneas.Std.Array.make 3#usize [ 58#u8, 47#u8, 47#u8 ])) := by
+    static_region h_statics
+  bstr_cases h_path
+  ev_run [Stream.Misc.Path_utils_c.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_is_url] (s_path.val.length + 1)
+  have h_top := h_below _ _ _ (by assumption)
+  loop_run
+  rust_i32 r_bstr_find0 as top
+  loop_rule (rf := fun (i : Aeneas.Std.I32) => rmpv_stream.rmpv_misc.path_utils.mp_is_url_loop s_path top i)
+    (inv := fun (b : Option Bool × Achates.I32) m' (i : Aeneas.Std.I32) => ∃ d0, Equiv.Unchanged { m with blocks := m.blocks.push { data := d0, align := 8, kind := .stack } } m' ∧ d0.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d0⟩ 0 = .ok (.obj h_path_b h_path_o) ∧ Achates.Agg.get Achates.U64 ⟨d0⟩ 8 = .ok (Achates.UInt.ofNat 64 s_path.val.length) ∧ b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ top.val)
+    (post := fun (b : Option Bool × Achates.I32) m' (y : Bool) => ∃ (d0 : Array Achates.MByte) (r : Option Bool) (i : Aeneas.Std.I32), Equiv.Unchanged { m with blocks := m.blocks.push { data := d0, align := 8, kind := .stack } } m' ∧ b = (r, Equiv.Loop.cI32 i) ∧ (r = some y ∨ (r = none ∧ y = true)))
+    (measure := fun i => (top.val - i.val).toNat) (start := 0#i32)
+    (eq := rmpv_stream.rmpv_misc.path_utils.mp_is_url_loop.eq_1) (out := y) [Stream.Misc.Path_utils_c.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_is_url]
+  loop_run
+
+set_option Elab.async false in
+set_option maxHeartbeats 3000000 in
+/-- The theorem of `bstr_split_tok`, for the proof of `mp_split_proto`. -/
+theorem mp_split_proto.callee_bstr_split_tok (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (tok : Achates.Ptr) (s_tok : Aeneas.Std.Slice Aeneas.Std.U8) (h_tok : Equiv.IsCStr m tok s_tok) (out_left : Achates.Ptr) (h_out_left : Equiv.BstrSlot m out_left) (out_right : Achates.Ptr) (h_out_right : Equiv.BstrSlot m out_right) (h_out_left_str : Equiv.OtherView out_left str) (h_out_left_tok : Equiv.OtherBlock out_left tok) (h_out_left_out_right : Equiv.ApartAt out_left 16 out_right 16) (h_out_right_str : Equiv.OtherView out_right str) (h_out_right_tok : Equiv.OtherBlock out_right tok) (h_str_short : s_str.length < 2 ^ 31) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_left, 16), (out_right, 16)] ∧ y.1 = r ∧ Equiv.BstrIn m' out_left y.2.1 ∧ Equiv.SlotView m' out_left [str] ∧ Equiv.BstrIn m' out_right y.2.2 ∧ Equiv.SlotView m' out_right [str]) (fun fuel => Misc.Misc.Bstr_c.bstr_split_tok fuel str tok out_left out_right) m (rmpv_stream.rmpv_misc.bstr.bstr_split_tok s_str s_tok) := by
+  rw [show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl]
+  have h_bstr0 := @Equiv.Gen.bstr_split_tok.callee_bstr0
+  have h_bstr_find := @Equiv.Gen.bstr_split_tok.callee_bstr_find
+  have h_bstr_splice := @Equiv.Gen.bstr_split_tok.callee_bstr_splice'
+  have h_bstr_cut := @Equiv.Gen.bstr_split_tok.callee_bstr_cut
+  bstr_cases h_str
+  cstr_cases h_tok
+  slot_cases h_out_left
+  slot_cases h_out_right
+  other_facts
+  ev_run_store [Misc.Misc.Bstr_c.bstr_split_tok, rmpv_misc.bstr.bstr_split_tok] 0
+  slot_run
+  all_goals first | slot_leaf | loop_leaf
+
+set_option Elab.async false in
+set_option maxHeartbeats 3000000 in
 /-- `Stream.Misc.Path_utils_c.mp_split_proto` and `rmpv_stream.rmpv_misc.path_utils.mp_split_proto`. Shape: bstr and bstr pointer arguments, bstr view or `(bstr){0}` result, bstr given back.
 Callees given their emitted definitions: `Misc.Misc.Bstr_c.bstr_split_tok`. -/
 theorem mp_split_proto (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (out_url : Achates.Ptr) (s_out_url : Aeneas.Std.Slice Aeneas.Std.U8) (h_out_url : Equiv.BstrIn m out_url s_out_url) (h_out_url_path : Equiv.OtherView out_url path) :
     Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_url, 16)] ∧ Equiv.IsBstrOrNull m' r y.1 ∧ Equiv.BstrIn m' out_url y.2)
       (fun fuel => @Stream.Misc.Path_utils_c.mp_split_proto ⟨Misc.Misc.Bstr_c.bstr_split_tok fuel⟩ fuel path out_url) m
       (rmpv_stream.rmpv_misc.path_utils.mp_split_proto s_path s_out_url) := by
-  equiv_tier2 [Stream.Misc.Bstr_c.bstr_find, Stream.Misc.Bstr_c.bstr_splice, Stream.Misc.Bstr_h.bstr0, Stream.Misc.Bstr_h.bstr_find0, Stream.Misc.Bstr_h.bstr_startswith, Stream.Misc.Ctype_h.mp_isalnum, Stream.Misc.Ctype_h.mp_isalpha, Stream.Misc.Ctype_h.mp_isdigit, Stream.Misc.Ctype_h.mp_islower, Stream.Misc.Ctype_h.mp_isupper, Stream.Misc.Path_utils_c.mp_is_url, Stream.Misc.Path_utils_c.mp_split_proto, Stream.Statics.str_156, rmpv_stream.rmpv_misc.bstr.bstr0, rmpv_stream.rmpv_misc.bstr.bstr_cut, rmpv_stream.rmpv_misc.bstr.bstr_find, rmpv_stream.rmpv_misc.bstr.bstr_find0, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.bstr_split_tok, rmpv_stream.rmpv_misc.bstr.bstr_startswith, rmpv_stream.rmpv_misc.clib.cstr, rmpv_stream.rmpv_misc.clib.memcmp, rmpv_stream.rmpv_misc.clib.strlen, rmpv_stream.rmpv_misc.ctype.mp_isalnum, rmpv_stream.rmpv_misc.ctype.mp_isalpha, rmpv_stream.rmpv_misc.ctype.mp_isdigit, rmpv_stream.rmpv_misc.ctype.mp_islower, rmpv_stream.rmpv_misc.ctype.mp_isupper, rmpv_stream.rmpv_misc.path_utils.mp_is_url, rmpv_stream.rmpv_misc.path_utils.mp_split_proto, Misc.Misc.Bstr_c.bstr_find, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_split_tok, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_cut, Misc.Misc.Bstr_h.bstr_startswith]
+  have h_mp_is_url := @mp_split_proto.callee_mp_is_url
+  have h_bstr_split_tok := @mp_split_proto.callee_bstr_split_tok
+  static_strings [Stream.Statics.str_156, rmpv_stream.rmpv_misc.path_utils.mp_split_proto]
+  bstr_cases h_path
+  bstr_in_cases h_out_url
+  other_facts
+  ev_run_store [Stream.Misc.Path_utils_c.mp_split_proto, rmpv_stream.rmpv_misc.path_utils.mp_split_proto] 0
+  slot_run
+  all_goals first | slot_leaf | loop_leaf
 
 /- First error of alloc:
 tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
@@ -1418,51 +1563,5 @@ theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_stati
       (fun fuel => @Stream.Misc.Bstr_c.bstr_sanitize_utf8_latin1 _ _ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ fuel talloc_ctx s) m
       (rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
   equiv_alloc [Stream.Common.Common_c.mp_append_utf8_bstr, Stream.Misc.Bstr_c.bstr_decode_partial_utf8, Stream.Misc.Bstr_c.bstr_decode_utf8, Stream.Misc.Bstr_c.bstr_parse_utf8_code_length, Stream.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_stream.rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_stream.rmpv_misc.bstr.bstr_decode_utf8, rmpv_stream.rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.check_decoded_utf8, rmpv_stream.rmpv_misc.bstr.decode_utf8_sequence, rmpv_stream.rmpv_misc.bstr.resize_append, rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2]
-
-/- First error of alloc:
-tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady Stream.Statics.init m
-  talloc_ctx : Achates.Ptr
-  h_talloc_ctx : TallocParent m talloc_ctx
-  hex : Achates.Agg
-  s_hex : Aeneas.Std.Slice Aeneas.Std.U8
-  out : Achates.Ptr
-  h_out : BstrSlot m out
-  h_out_hex : OtherView out hex
-  h_hex_small : (↑s_hex).length < allocBound
-  left✝² : hex.bytes.size = 16
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Misc.Bstr_c.bstr_decode_hex` and `rmpv_stream.rmpv_misc.bstr.bstr_decode_hex`. Shape: bstr and bstr output and talloc parent arguments, truth value result, bstr written where true. -/
-theorem bstr_decode_hex (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (hex : Achates.Agg) (s_hex : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_hex : Equiv.IsBstr m hex s_hex) (out : Achates.Ptr) (h_out : Equiv.BstrSlot m out) (h_out_hex : Equiv.OtherView out hex) (h_hex_small : s_hex.length < Equiv.allocBound) :
-    Equiv.Equal (fun r m' y => Equiv.OrNull (fun r => r = false ∧ Equiv.Grown m m' talloc_ctx) (fun r v => r = true ∧ Equiv.GrownIn m m' talloc_ctx [(out, 16)] ∧ Equiv.BstrIn m' out v.slice) r y)
-      (fun fuel => Stream.Misc.Bstr_c.bstr_decode_hex fuel talloc_ctx hex out) m
-      (rmpv_stream.rmpv_misc.bstr.bstr_decode_hex s_hex) := by
-  equiv_alloc [Stream.Misc.Bstr_c.bstr_decode_hex, Stream.Misc.Bstr_c.bstr_splice, Stream.Misc.Bstr_c.h_to_i, Stream.Statics.str_324, Stream.Ta.Ta_h.ta_oom_p, rmpv_stream.rmpv_misc.bstr.bstr_decode_hex, rmpv_stream.rmpv_misc.bstr.bstr_splice, rmpv_stream.rmpv_misc.bstr.h_to_i]
-
-/- First error of alloc:
-tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  case zero
-  m : Achates.Mem
-  h_statics : StaticsReady Stream.Statics.init m
-  talloc_ctx : Achates.Ptr
-  h_talloc_ctx : TallocParent m talloc_ctx
-  q_buf : Achates.Ptr
-  v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8
-  codepoint : Achates.U32
-  h_buf_fits : TaFits m q_buf (↑v_buf).length
-  h_buf_short : (↑v_buf).length < 2 * 1048576
-  inst✝ : Stream.Ext.av_log2
--/
-set_option maxHeartbeats 4000000 in
-/-- `Stream.Common.Common_c.mp_append_utf8_bstr` and `rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr`. Shape: scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back.
-Assumed, each a hypothesis `contract_..`:
-* `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing -/
-theorem mp_append_utf8_bstr (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (buf : Achates.Ptr) (q_buf : Achates.Ptr) (v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_buf : Equiv.TaBstr m buf q_buf v_buf.val) (codepoint : Achates.U32) (h_buf_fits : Equiv.TaFits m q_buf v_buf.val.length) (h_buf_short : Equiv.TaRoom v_buf.val) (h_buf_room : ∃ y, (rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) = .ok y ∧ Equiv.TaRoom y.val) (h_buf_heap : Equiv.NotStatic Stream.Statics.init buf) [Stream.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) :
-    Equiv.Equal (fun r m' y => Equiv.TaGrown m m' buf q_buf ∧ ∃ q', Equiv.TaBstr m' buf q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_buf q')
-      (fun fuel => Stream.Common.Common_c.mp_append_utf8_bstr fuel talloc_ctx buf codepoint) m
-      (rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) := by
-  equiv_alloc [Stream.Common.Common_c.mp_append_utf8_bstr, Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.resize_append, rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr]
 
 end Equiv.StreamGen
