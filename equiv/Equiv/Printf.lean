@@ -839,3 +839,310 @@ def vaKept (f : Ptr → U64 → Ptr → Ptr → M I32) : Prop :=
 end Contract
 
 end Equiv
+
+/-! ## The C body in named pieces -/
+
+namespace Equiv.Printf
+open Achates
+
+/-- The end of `bstr_xappend_vasprintf` once the text is in the buffer. -/
+def finishC (s size_1 : Ptr) : M I32 := do
+  let t26 : Ptr ← Ptr.add s 1 8
+  let t27 : U64 ← Mem.load U64 t26
+  let t28 : I32 ← Mem.load I32 size_1
+  let t29 : U64 := (t27 + (SInt.toU 64 t28))
+  Mem.store t26 t29
+  let t30 : I32 ← Mem.load I32 size_1
+  return t30
+
+/-- The buffer grown, the text formatted into it, and `finishC`. -/
+def growC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx s fmt ap size_1 : Ptr) : M I32 := do
+  let t17 : I32 ← Mem.load I32 size_1
+  let t18 : I32 ← SInt.add t17 (1 : I32)
+  resize talloc_ctx s (SInt.toU 64 t18)
+  let t19 : Ptr ← Mem.load Ptr s
+  let t20 : Ptr ← Ptr.add s 1 8
+  let t21 : U64 ← Mem.load U64 t20
+  let t22 : Ptr ← Ptr.add t19 1 (UInt.toInt t21)
+  let t23 : I32 ← Mem.load I32 size_1
+  let t24 : I32 ← SInt.add t23 (1 : I32)
+  let _ ← VaList.passing ap (vsn t22 (SInt.toU 64 t24) fmt ap)
+  let t26 : Ptr ← Ptr.add s 1 8
+  let t27 : U64 ← Mem.load U64 t26
+  let t28 : I32 ← Mem.load I32 size_1
+  let t29 : U64 := (t27 + (SInt.toU 64 t28))
+  Mem.store t26 t29
+  let t30 : I32 ← Mem.load I32 size_1
+  return t30
+
+/-- From the first `vsnprintf` on, into `dest` with `avail` bytes. -/
+def tailC (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx s fmt ap size_1 copy_2 : Ptr) (c : Nat) (avail_3 : U64) (dest_4 : Ptr) : M I32 := do
+  let t11 : I32 ← VaList.passing copy_2 (vsn dest_4 avail_3 fmt copy_2)
+  Mem.store size_1 t11
+  VaList.end copy_2 c
+  let t12 : I32 ← Mem.load I32 size_1
+  if decide (t12 < (0 : I32)) = true then Mem.load I32 size_1
+  else if (!decide (avail_3 < SInt.toU 64 (1 : I32))) = true then do
+      let t14 : I32 ← Mem.load I32 size_1
+      let t15 : I32 ← liftM (SInt.add t14 (1 : I32))
+      if decide (SInt.toU 64 t15 > avail_3) = true then growC resize vsn talloc_ctx s fmt ap size_1
+      else finishC s size_1
+    else if True then growC resize vsn talloc_ctx s fmt ap size_1 else finishC s size_1
+
+/-- `vasprintfC` with its shared tail named once. -/
+def vasprintfC' (resize : Ptr → Ptr → U64 → M Unit) (vsn : Ptr → U64 → Ptr → Ptr → M I32)
+    (talloc_ctx : Ptr) (s : Ptr) (fmt : Ptr) (ap : Ptr) : M I32 := do
+  let «va call» ← VaList.call
+  let size_1 ← Mem.alloca 4 4
+  let copy_2 ← Mem.alloca 24 8
+  let result : I32 ← (do
+    Mem.undefine size_1 4
+    Mem.undefine copy_2 24
+    VaList.copy copy_2 ap «va call»
+    let t1 : Ptr ← Mem.load Ptr s
+    let t2 : U64 ← Talloc.ta_get_size t1
+    let t3 : Ptr ← Ptr.add s 1 8
+    let t4 : U64 ← Mem.load U64 t3
+    let t5 : Ptr ← Mem.load Ptr s
+    if (t5 != Ptr.null) = true then do
+      let t6 : Ptr ← Mem.load Ptr s
+      let t7 : Ptr ← Ptr.add s 1 8
+      let t8 : U64 ← Mem.load U64 t7
+      let t9 : Ptr ← Ptr.add t6 1 (UInt.toInt t8)
+      tailC resize vsn talloc_ctx s fmt ap size_1 copy_2 «va call» (t2 - t4) t9
+    else tailC resize vsn talloc_ctx s fmt ap size_1 copy_2 «va call» (t2 - t4) Ptr.null
+    : M I32)
+  Mem.popFrame [size_1, copy_2]
+  VaList.checkEnded «va call»
+  pure result
+
+theorem vasprintfC_eq (resize vsn) : vasprintfC resize vsn = vasprintfC' resize vsn := rfl
+
+
+/-! ## Facts across a call that writes only given regions
+
+Copies of the lemmas of `Equiv/Chain.lean` this template needs: that
+module imports the outside world of `stream/`, which the theorems of
+`misc/` do not. -/
+
+theorem extract_same {a a' : Array MByte} (hs : a'.size = a.size) {lo hi : Nat}
+    (h : ∀ j, lo ≤ j → j < hi → a'[j]? = a[j]?) : a'.extract lo hi = a.extract lo hi := by
+  apply Array.ext_getElem?
+  intro i
+  simp only [Array.getElem?_extract, hs]
+  split
+  · exact h _ (by omega) (by omega)
+  · rfl
+
+theorem unchangedIn_some {m m' : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs)
+    {b : Nat} {blk : Block} (hb : m.blocks[b]? = some blk) :
+    ∃ blk', m'.blocks[b]? = some blk' ∧ { blk' with data := blk.data } = blk ∧
+      blk'.data.size = blk.data.size ∧
+      ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj b j) 1 r.1 r.2) → blk'.data[j]? = blk.data[j]? := by
+  have hlt : b < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
+  have hmb : m.blocks[b] = blk := by
+    rw [Array.getElem?_eq_getElem hlt] at hb; exact Option.some.inj hb
+  obtain ⟨blk', h1, h2, h3, h4⟩ := hu.2.1 b hlt
+  rw [hmb] at h2 h3 h4
+  exact ⟨blk', h1, h2, h3, h4⟩
+
+theorem block_with_data {blk blk' : Block} {d : Array MByte} (he : { blk' with data := d } = blk) :
+    blk'.live = blk.live ∧ blk'.readonly = blk.readonly ∧ blk'.align = blk.align ∧
+      blk'.kind = blk.kind := by
+  subst he; exact ⟨rfl, rfl, rfl, rfl⟩
+
+theorem apartAt_byte {b : Nat} {off : Int} {n : Nat} {q : Ptr} {k : Nat}
+    (h : ApartAt (.obj b off) n q k) {j : Nat} (h0 : 0 ≤ off) (h1 : off.toNat ≤ j)
+    (h2 : j < off.toNat + n) : ApartAt (.obj b j) 1 q k := by
+  have he : (off.toNat : Int) = off := Int.toNat_of_nonneg h0
+  cases q <;> simp only [ApartAt] at h ⊢
+  omega
+
+theorem apartAt_sub {b : Nat} {off o : Int} {n k : Nat} {q : Ptr} {kq : Nat}
+    (h : ApartAt (.obj b off) n q kq) (h0 : 0 ≤ o) (hn : o + k ≤ n) :
+    ApartAt (.obj b (off + o)) k q kq := by
+  cases q <;> simp only [ApartAt] at h ⊢
+  omega
+
+theorem accessOk_past {m m' : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs) {b : Nat}
+    {off : Int} {n al : Nat} {w : Bool} (h : AccessOk m b off n al w) :
+    AccessOk m' b off n al w := by
+  unfold AccessOk at h ⊢
+  split at h
+  · rename_i blk hb
+    obtain ⟨blk', hb', he, hs, -⟩ := unchangedIn_some hu hb
+    obtain ⟨hl, hr, ha, -⟩ := block_with_data he
+    simp only [hb', hl, hr, ha, hs]; exact h
+  · exact h.elim
+
+theorem addOk_past {m m' : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs) {b : Nat}
+    {off : Int} {es : Nat} {i : Int} (h : AddOk m b off es i) : AddOk m' b off es i := by
+  unfold AddOk at h ⊢
+  split at h
+  · rename_i blk hb
+    obtain ⟨blk', hb', he, hs, -⟩ := unchangedIn_some hu hb
+    obtain ⟨hl, -, -⟩ := block_with_data he
+    simp only [hb', hl, hs]; exact h
+  · exact h.elim
+
+theorem add_past {m m' m0 : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs) {p q : Ptr}
+    {es : Nat} {i : Int} (h : (Ptr.add p es i).run m = .ok (q, m0)) :
+    (Ptr.add p es i).run m' = .ok (q, m') := by
+  obtain ⟨b, off, rfl, rfl, hok⟩ := run_add_ok_obj h
+  exact s_add (addOk_past hu hok)
+
+theorem loadBytes_past {m m' m0 : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs)
+    {b : Nat} {off : Int} {n al : Nat} (ha : ∀ r ∈ rs, ApartAt (.obj b off) n r.1 r.2)
+    {bs : Array MByte} (h : (Mem.loadBytes (.obj b off) n al).run m = .ok (bs, m0)) :
+    (Mem.loadBytes (.obj b off) n al).run m' = .ok (bs, m') := by
+  rw [run_loadBytes_if] at h
+  split at h
+  · rename_i hok
+    simp only [Except.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, -⟩ := h
+    simp only [run_loadBytes_if, accessOk_past hu hok, ↓reduceIte]
+    unfold bytesAt
+    unfold AccessOk at hok
+    split at hok
+    · rename_i blk hb
+      obtain ⟨-, h0, -⟩ := hok
+      obtain ⟨blk', hb', -, hs, hd⟩ := unchangedIn_some hu hb
+      rw [blockOf_eq hb, blockOf_eq hb', extract_same hs fun j h1 h2 =>
+        hd j fun r hr => apartAt_byte (ha r hr) h0 h1 h2]
+    · exact hok.elim
+  · cases h
+
+theorem load_past {α : Type} [CVal α] {m m' m0 : Mem} {rs : List (Ptr × Nat)}
+    (hu : UnchangedIn m m' rs) {b : Nat} {off : Int} {x : α}
+    (ha : ∀ r ∈ rs, ApartAt (.obj b off) (CVal.size α) r.1 r.2)
+    (h : (Mem.load α (.obj b off)).run m = .ok (x, m0)) :
+    (Mem.load α (.obj b off)).run m' = .ok (x, m') := by
+  unfold Mem.load at h ⊢
+  simp only [StateT.run, bind, StateT.bind] at h ⊢
+  cases hb : (Mem.loadBytes (.obj b off) (CVal.size α) (CVal.align α)) m with
+  | error e => rw [hb] at h; cases h
+  | ok r =>
+    obtain ⟨bs, m1⟩ := r
+    have hc := loadBytes_past hu ha (show (Mem.loadBytes _ _ _).run m = _ from hb)
+    simp only [StateT.run] at hc
+    rw [hb] at h
+    rw [hc]
+    simp only [Except.bind, MonadLift.monadLift, liftM, monadLift] at h ⊢
+    revert h
+    cases CVal.decode (α := α) bs <;>
+      simp (config := { contextual := true }) [StateT.lift, bind, Except.bind, pure, Except.pure]
+
+theorem region_past {m m' : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs) {p : Ptr}
+    {bs : List Aeneas.Std.U8} (ha : ∀ r ∈ rs, ApartAt p bs.length r.1 r.2) (h : Region m p bs) :
+    Region m' p bs := by
+  obtain ⟨b, off, blk, rfl, hb, hl, h0, hsz, hd⟩ := h
+  obtain ⟨blk', hb', he, hs, hdd⟩ := unchangedIn_some hu hb
+  have he' : (off.toNat : Int) = off := Int.toNat_of_nonneg h0
+  refine ⟨b, off, blk', rfl, hb', (block_with_data he).1.trans hl, h0, by omega, fun i hi => ?_⟩
+  rw [hdd _ (fun r hr => apartAt_byte (ha r hr) h0 (by omega) (by omega))]
+  exact hd i hi
+
+theorem fieldIs_past {α : Type} [CVal α] {m m' : Mem} {rs : List (Ptr × Nat)}
+    (hu : UnchangedIn m m' rs) {p : Ptr} {n : Nat} (ha : ∀ r ∈ rs, ApartAt p n r.1 r.2) {o : Int}
+    (h0 : 0 ≤ o) (hn : o + CVal.size α ≤ n) {x : α} (h : FieldIs m p o α x) : FieldIs m' p o α x := by
+  obtain ⟨q, hq, hl⟩ := h
+  obtain ⟨b, off, rfl, rfl, -⟩ := run_add_ok_obj hq
+  refine ⟨_, add_past hu hq, load_past hu (fun r hr => ?_) hl⟩
+  simpa only [Nat.cast_one, Int.mul_one] using apartAt_sub (ha r hr) h0 hn
+
+/-! ## Blocks that keep their liveness, kind and bytes -/
+
+/-- Block `i` of `m'` is live, of the kind and with the bytes block `i` of
+`m` has, if `m` has one. -/
+def LiveData (m m' : Mem) (i : Nat) : Prop :=
+  ∀ blk, m.blocks[i]? = some blk → ∃ blk', m'.blocks[i]? = some blk' ∧ blk'.live = blk.live ∧
+    blk'.kind = blk.kind ∧ blk'.data = blk.data
+
+theorem liveData_trans {m1 m2 m3 : Mem} {i : Nat} (h1 : LiveData m1 m2 i) (h2 : LiveData m2 m3 i) :
+    LiveData m1 m3 i := by
+  intro blk hb
+  obtain ⟨blk2, hb2, l2, k2, d2⟩ := h1 blk hb
+  obtain ⟨blk3, hb3, l3, k3, d3⟩ := h2 blk2 hb2
+  exact ⟨blk3, hb3, l3.trans l2, k3.trans k2, d3.trans d2⟩
+
+theorem liveData_of_eq {m m' : Mem} {i : Nat} (h : m'.blocks[i]? = m.blocks[i]?) : LiveData m m' i :=
+  fun blk hb => ⟨blk, h.trans hb, rfl, rfl, rfl⟩
+
+theorem liveData_of_taGrown {B mc : Mem} {s q : Ptr} {i : Nat} (hg : TaGrown B mc s q)
+    (hi : i < B.blocks.size) (hq : parentOf q ≠ some i) (hs : ∀ o, s ≠ .obj i o) :
+    LiveData B mc i := by
+  intro blk hb
+  have e : B.blocks[i] = blk := Option.some.inj (by rw [← Array.getElem?_eq_getElem hi]; exact hb)
+  obtain ⟨blk', hb', l, -, -, k, -, -, x, -⟩ := hg.2.1 i hi hq
+  rw [e] at l k x
+  refine ⟨blk', hb', l, k, Array.ext_getElem? fun j => x j ?_⟩
+  cases s with
+  | obj sb so =>
+    simp only [ApartAt]
+    left
+    intro h
+    exact hs so (by rw [h])
+  | _ => simp [ApartAt]
+
+theorem liveData_of_unchangedIn {m m' : Mem} {rs : List (Ptr × Nat)} (hu : UnchangedIn m m' rs)
+    {i : Nat} (ha : ∀ r ∈ rs, ∀ j : Nat, ApartAt (.obj i j) 1 r.1 r.2) : LiveData m m' i :=
+  fun blk hb => ⟨blk, unchangedIn_get hu hb ha, rfl, rfl, rfl⟩
+
+theorem region_ld {m m' : Mem} {p : Ptr} {bs : List Aeneas.Std.U8} (h : Region m p bs)
+    (hl : ∀ b o, p = .obj b o → LiveData m m' b) : Region m' p bs := by
+  obtain ⟨b, off, blk, rfl, hb, hlive, h0, hsz, hd⟩ := h
+  obtain ⟨blk', hb', l, -, d⟩ := hl b off rfl blk hb
+  exact ⟨b, off, blk', rfl, hb', l.trans hlive, h0, by rw [d]; exact hsz, fun i hi => by rw [d]; exact hd i hi⟩
+
+theorem peek_ld {m m' : Mem} {p : Ptr} {n : Nat} (h : VaList.peek m p = some n)
+    (hl : ∀ b o, p = .obj b o → LiveData m m' b) : VaList.peek m' p = some n := by
+  cases p with
+  | obj b o =>
+    simp only [VaList.peek] at h ⊢
+    split at h
+    · rename_i blk hb
+      obtain ⟨blk', hb', l, -, d⟩ := hl b o rfl blk hb
+      simp only [hb']
+      rw [l, d]
+      exact h
+    · cases h
+  | _ => simp [VaList.peek] at h
+
+theorem argsAre_ld {A : Type} {k : Contract.ArgCtors A} {m m' : Mem} {args : List VArg} {cs : List A}
+    (h : Contract.ArgsAre k m args cs)
+    (hl : ∀ x ∈ args, ∀ t p, x = .ptr t p → ∀ b o, p = .obj b o → LiveData m m' b) :
+    Contract.ArgsAre k m' args cs := by
+  induction args generalizing cs with
+  | nil => cases cs <;> simp_all [Contract.ArgsAre]
+  | cons a xs ih =>
+    cases cs with
+    | nil => simp [Contract.ArgsAre] at h
+    | cons c cs =>
+      obtain ⟨ha, hr⟩ := h
+      refine ⟨?_, ih hr fun x hx => hl x (List.mem_cons_of_mem _ hx)⟩
+      cases a with
+      | ptr t p =>
+        rcases ha with h1 | ⟨s, hc, hs⟩
+        · exact .inl h1
+        · exact .inr ⟨s, hc, region_ld hs (hl _ List.mem_cons_self t p rfl)⟩
+      | _ => exact ha
+
+theorem tallocParent_taGrown {B mc : Mem} {ctx s q : Ptr} {v : List Aeneas.Std.U8}
+    (h : TallocParent B ctx) (hg : TaGrown B mc s q) (hb : TaBuf mc q v) : TallocParent mc ctx := by
+  rcases h with h | ⟨b, blk, rfl, hb0, hl, hk⟩
+  · exact .inl h
+  · have hi : b < B.blocks.size := (Array.getElem?_eq_some_iff.mp hb0).1
+    by_cases hq : parentOf q = some b
+    · rcases hb with ⟨rfl, -⟩ | ⟨⟨b', blk', rfl, hb', hl', hk', -⟩, -⟩
+      · cases hq
+      · simp only [parentOf, Option.some.injEq] at hq
+        subst hq
+        exact .inr ⟨b', blk', rfl, hb', hl', hk'⟩
+    · have e : B.blocks[b] = blk := Option.some.inj (by rw [← Array.getElem?_eq_getElem hi]; exact hb0)
+      obtain ⟨blk', hb', l, -, -, k, -⟩ := hg.2.1 b hi hq
+      rw [e] at l k
+      exact .inr ⟨b, blk', rfl, hb', l.trans hl, k.trans hk⟩
+
+end Equiv.Printf
