@@ -23,18 +23,23 @@ end Equiv
 
 open Lean Elab Tactic Meta in
 /-- Adds `s.val.length < 2 ^ 64` for every byte slice `s` in the context:
-`omega` relates C `size_t` lengths to slice lengths only with it. -/
+`omega` relates C `size_t` lengths to slice lengths only with it. A slice
+of another element type (a list of C strings, `Slice (Vec U8)`) is left
+alone: `length_lt` is about bytes. -/
 elab "add_len_bounds" : tactic => withMainContext do
   let lctx ← getLCtx
   for d in lctx do
     if d.isImplementationDetail then continue
     let ty ← whnfR (← instantiateMVars d.type)
+    -- Two `if`s: a `←` in the condition of one `if ... && ...` would run
+    -- before the test of the head, on every hypothesis.
     if ty.isAppOfArity ``Aeneas.Std.Slice 1 then
-      let pf ← mkAppM ``Equiv.length_lt #[d.toExpr]
-      liftMetaTactic fun g => do
-        let g ← g.assert `h_len (← inferType pf) pf
-        let (_, g) ← g.intro1P
-        return [g]
+      if (← withReducible (isDefEq ty.appArg! (mkConst ``Aeneas.Std.U8))) then
+        let pf ← mkAppM ``Equiv.length_lt #[d.toExpr]
+        liftMetaTactic fun g => do
+          let g ← g.assert `h_len (← inferType pf) pf
+          let (_, g) ← g.intro1P
+          return [g]
 
 open Lean Elab Tactic Meta in
 /-- Names the block and offset of one region whose pointer is a variable:
