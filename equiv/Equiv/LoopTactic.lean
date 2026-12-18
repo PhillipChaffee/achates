@@ -336,6 +336,10 @@ syntax "cstr_arg" : tactic
 (`Equiv/Contracts.lean`). -/
 syntax "contract_arg" : tactic
 
+/-- An argument of a callee is a list of C strings of the caller's memory
+(`Equiv/StrListLoop.lean`). -/
+syntax "strlist_arg" : tactic
+
 /-- Where a function ends, with any number of locals: the caller's memory
 is `Unchanged` from the memory after the pop (`Equiv/CallSteps.lean`). -/
 syntax "pop_frame" : tactic
@@ -460,7 +464,7 @@ elab "call_step" : tactic => withMainContext do
           try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
           first | done | rfl))
       for nm in names do
-        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg | contract_arg))
+        evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg | contract_arg | strlist_arg))
       evalTactic (← `(tactic| case' hk => intro _ _ _ hreq hq))
     else
       evalTactic (← `(tactic|
@@ -834,7 +838,7 @@ elab "ev_call" n:term : tactic => withMainContext do
         try simp only [Equiv.Loop.i32_cI32, Equiv.Loop.i32_toS_len]
         first | done | rfl))
     for nm in names do
-      evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg | contract_arg))
+      evalTactic (← `(tactic| case $nm:ident => first | assumption | bstr_arg | cstr_arg | contract_arg | strlist_arg))
     -- The C result has a name the script can use: `r_<function>`.
     let res := mkIdent (Name.mkSimple s!"r_{cf.getString!}")
     if any || mono then

@@ -1,7 +1,6 @@
 import Equiv.StrList
 import Equiv.LoopTactic
 import Equiv.Write
-import Equiv.FrameSteps
 /-!
 # A walk over a NULL-terminated array of C strings
 
@@ -97,6 +96,18 @@ theorem StrList.addOk {m : Mem} {b : Nat} {o : Int} {l : List (Aeneas.Std.alloc.
     omega
   · exact hok.elim
 
+/-- The list's array is in a block of the memory. -/
+theorem StrList.block_lt {m : Mem} {b : Nat} {o : Int}
+    {l : List (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)} (h : StrList m (.obj b o) l) :
+    b < m.blocks.size := by
+  obtain ⟨_, hq, -⟩ := h.2
+  obtain ⟨_, _, he, -, hok⟩ := run_add_ok_obj hq
+  cases he
+  unfold AddOk at hok
+  split at hok
+  · rename_i blk hb; exact (Array.getElem?_eq_some_iff.mp hb).1
+  · exact hok.elim
+
 theorem StrList.add {m m' : Mem} {b : Nat} {o : Int} {l : List (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
     (h : StrList m (.obj b o) l) (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?)
     (k : Int) (h0 : 0 ≤ k) (h1 : k ≤ l.length) :
@@ -111,6 +122,37 @@ theorem StrList.add {m m' : Mem} {b : Nat} {o : Int} {l : List (Aeneas.Std.alloc
     exact hok
   · exact hok.elim
 
+/-- A field read in a block the new memory kept as it was
+(`FrameSteps.lean`'s `fieldIs_on`, whose module brings the steps of
+`Fill` and `Measure` to every theorem that imports this one). -/
+theorem strList_fieldIs_on {α : Type} [CVal α] {m m' : Mem} {b : Nat} {o k : Int} {x : α}
+    (h : m'.blocks[b]? = m.blocks[b]?) (hf : FieldIs m (.obj b o) k α x) :
+    FieldIs m' (.obj b o) k α x := by
+  obtain ⟨q, hq, hl⟩ := hf
+  obtain ⟨_, _, he, rfl, hok⟩ := run_add_ok_obj hq
+  cases he
+  have hok' : AddOk m' b o 1 k := by
+    unfold AddOk at hok ⊢
+    rw [h]
+    exact hok
+  refine ⟨_, s_add hok', ?_⟩
+  rw [run_load_if] at hl ⊢
+  split at hl
+  · rename_i ha
+    have ha' : AccessOk m' b (o + k * ((1 : Nat) : Int)) (CVal.size α) (CVal.align α) false := by
+      unfold AccessOk at ha ⊢
+      rw [h]
+      exact ha
+    have hbo : bytesAt m' b (o + k * ((1 : Nat) : Int)) (CVal.size α) =
+        bytesAt m b (o + k * ((1 : Nat) : Int)) (CVal.size α) := by
+      simp only [bytesAt, blockOf, h]
+    simp only [ha', ↓reduceIte, hbo]
+    split at hl
+    · cases hl
+      rfl
+    · cases hl
+  · cases hl
+
 theorem StrList.load {m m' : Mem} {b : Nat} {o : Int} {l : List (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
     (h : StrList m (.obj b o) l) (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?)
     (k : Int) (h0 : 0 ≤ k) (h1 : k ≤ l.length) :
@@ -121,15 +163,7 @@ theorem StrList.load {m m' : Mem} {b : Nat} {o : Int} {l : List (Aeneas.Std.allo
     · have he : k.toNat = l.length := by omega
       rw [he, h.last]
       exact h.2
-  have hblk : b < m.blocks.size := by
-    obtain ⟨_, hq, -⟩ := hfi
-    obtain ⟨_, _, he, -, hok⟩ := run_add_ok_obj hq
-    cases he
-    unfold AddOk at hok
-    split at hok
-    · rename_i blk hb; exact (Array.getElem?_eq_some_iff.mp hb).1
-    · exact hok.elim
-  have hfi' := fieldIs_on (hf b hblk) hfi
+  have hfi' := strList_fieldIs_on (hf b h.block_lt) hfi
   rw [strList_fieldIs_iff] at hfi'
   have hk : (((8 * k.toNat : Nat) : Int)) = k * 8 := by omega
   rw [hk] at hfi'
@@ -162,6 +196,19 @@ theorem StrList.cstr {m m' : Mem} {p : Ptr} {l : List (Aeneas.Std.alloc.vec.Vec 
   have hc := (h.at i hj).2
   unfold IsCStr at hc ⊢
   rw [vec_deref_val]
+  exact region_frame hc hf
+
+/-- The list in a memory that kept the blocks of `m`: as a callee's
+argument, where the caller has pushed its locals. -/
+theorem StrList.frame {m m' : Mem} {p : Ptr} {l : List (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)}
+    (h : StrList m p l) (hf : ∀ i, i < m.blocks.size → m'.blocks[i]? = m.blocks[i]?) :
+    StrList m' p l := by
+  obtain ⟨b, o, rfl⟩ := h.obj
+  have hb := h.block_lt
+  refine ⟨fun i hi => ?_, strList_fieldIs_on (hf b hb) h.2⟩
+  obtain ⟨q, hq, hc⟩ := h.1 i hi
+  refine ⟨q, strList_fieldIs_on (hf b hb) hq, ?_⟩
+  unfold IsCStr at hc ⊢
   exact region_frame hc hf
 
 open Lean Elab Tactic Meta in
@@ -210,5 +257,13 @@ macro_rules
       refine Equiv.StrList.cstr (by assumption) ?f _ _ ?hij ?hj
       case f => loop_frame
       all_goals loop_arith))
+
+/-- The caller's list as a callee's argument (`bstr_in_list0` passes its
+list to `bstr_find_in_list0`). -/
+macro_rules
+  | `(tactic| strlist_arg) => `(tactic| (
+      strlist_in_scope
+      refine Equiv.StrList.frame (by assumption) ?_
+      loop_frame))
 
 end Equiv

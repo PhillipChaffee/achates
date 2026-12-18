@@ -39,8 +39,10 @@ use anyhow::Result;
 
 use super::{Scripted, Sides, cstr_world, cursor_loop, fill, sha256, shape, slotloop, utf8};
 use crate::equiv::lean::Def;
+use crate::equiv::prove::Goal;
 use crate::equiv::{
-    asserts, blocks, calls, cstr_views, links, nullbstr, opened, rebuffer, ring, taloop, views,
+    asserts, blocks, calls, cstr_views, links, nullbstr, opened, rebuffer, ring, stated, strloop,
+    taloop, views,
 };
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -105,7 +107,7 @@ const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 12] = [
+pub(super) const SHAPE_MODULES: [&str; 13] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -118,6 +120,7 @@ pub(super) const SHAPE_MODULES: [&str; 12] = [
     views::MEASURE.0,
     taloop::MODULE.0,
     MOVED_MODULE.0,
+    strloop::MODULE.0,
 ];
 
 impl Sides {
@@ -217,6 +220,7 @@ impl Sides {
             blocks::MODULE,
             taloop::MODULE,
             MOVED_MODULE,
+            strloop::MODULE,
         ] {
             if imports.contains(module.0) {
                 self.add_module(module, imports, sources);
@@ -333,6 +337,70 @@ impl Sides {
             std::fs::write(dir.join(format!("{name}.lean")), text)?;
         }
         std::fs::write(&file, main)?;
+        Ok(())
+    }
+
+    /// Moves the contracts each goal states as its callees' theorems into
+    /// definitions of a module of their own ([`stated`]), which the goal
+    /// imports and unfolds first. Done on the final goals: a chain's steps
+    /// restate a dispatcher's statement as written, and reuse its prelude.
+    pub(in crate::equiv) fn state_contracts(&self, goals: &mut [Goal]) {
+        for g in goals {
+            let Some((text, defs, unfolds)) = stated::split(&g.name, &g.text) else {
+                continue;
+            };
+            // The definitions' module imports what the theorem does.
+            let module_text = format!(
+                "{}/-! The contracts `{}` states as its callees' theorems, as the \
+                 definitions its statement names. -/\n\n{defs}end {}\n",
+                self.project.header(&g.imports),
+                g.name,
+                self.project.namespace()
+            );
+            g.sources = sha256::hex(format!("{}\n{module_text}", g.sources).as_bytes());
+            g.imports.push(self.project.stated_module(&g.name));
+            g.prelude = Some(match g.prelude.take() {
+                Some(p) => format!("{unfolds}\n{p}"),
+                None => unfolds,
+            });
+            g.text = text;
+            self.stated_modules
+                .borrow_mut()
+                .insert(g.name.clone(), module_text);
+        }
+    }
+
+    /// Writes the module of each theorem's stated contracts that a goal
+    /// made (`Stated/<theorem>.lean`), and removes one that a run before
+    /// wrote and that is not one now.
+    pub(in crate::equiv) fn write_stated(&self) -> Result<()> {
+        let dir = self.project.stated_dir();
+        let modules = self.stated_modules.borrow();
+        if dir.is_dir() {
+            for entry in std::fs::read_dir(&dir)? {
+                let path = entry?.path();
+                let name = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or_default();
+                if !modules.contains_key(name) {
+                    std::fs::remove_file(&path)?;
+                }
+            }
+        }
+        if modules.is_empty() {
+            if dir.is_dir() {
+                std::fs::remove_dir(&dir)?;
+            }
+            return Ok(());
+        }
+        std::fs::create_dir_all(&dir)?;
+        for (thm, text) in modules.iter() {
+            let path = dir.join(format!("{thm}.lean"));
+            if crate::fsx::read_to_string(&path).ok().as_deref() != Some(text.as_str()) {
+                std::fs::write(&path, text)?;
+            }
+        }
         Ok(())
     }
 

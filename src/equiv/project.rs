@@ -245,6 +245,17 @@ impl Project {
         self.out.join(self.proved_lib()).join("Strings.lean")
     }
 
+    /// The module of the contracts the theorem `thm` states as its callees'
+    /// theorems ([`super::stated`]).
+    pub(crate) fn stated_module(&self, thm: &str) -> String {
+        format!("{}.Stated.{thm}", self.proved_lib())
+    }
+
+    /// The directory of the modules of [`Self::stated_module`].
+    pub(crate) fn stated_dir(&self) -> PathBuf {
+        self.out.join(self.proved_lib()).join("Stated")
+    }
+
     /// The module of the relations between the C tagged trees and the Rust
     /// enums the theorems take ([`super::tree`]).
     pub(crate) fn trees_module(&self) -> String {

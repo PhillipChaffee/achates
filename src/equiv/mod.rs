@@ -36,6 +36,8 @@ mod sha256;
 mod shape;
 mod sides;
 mod special;
+mod stated;
+mod strloop;
 mod structs;
 mod tabloop;
 mod taloop;
@@ -307,6 +309,9 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
             reach.push(r);
         }
     }
+    // The attempts of the theorems that state contracts import them.
+    sides.state_contracts(&mut goals);
+    sides.write_stated()?;
     let tiers = search::tiers();
     if !opts.only.is_empty() {
         return search_only(opts, &sides.project, &goals, &reach, &tiers);

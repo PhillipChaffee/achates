@@ -253,7 +253,20 @@ pub(crate) fn count(
     for h in summaries {
         s.push_str(&h.have(passed));
     }
-    s.push_str(&count_rule(first, passed, &r_loop));
+    let names: Vec<&str> = passed.iter().map(|(n, _)| n.as_str()).collect();
+    let cases = names.iter().fold(String::new(), |mut c, n| {
+        let _ = writeln!(c, "bstr_cases h_{n}");
+        c
+    });
+    let slices: Vec<String> = names.iter().map(|n| format!("s_{n}")).collect();
+    let count = Count {
+        cases: &cases,
+        bstrs: &names,
+        len: &format!("s_{first}.val.length"),
+        args: &slices.join(" "),
+        r_loop: &r_loop,
+    };
+    s.push_str(&count.rule());
     Ok(s)
 }
 
@@ -714,40 +727,58 @@ fn scan_rule(p: &str, callee: &str, r_loop: &str) -> String {
 
 /// The script of [`count`] after the callee theorems: the loop rule with
 /// its invariant.
-fn count_rule(first: &str, passed: &[(String, Passed)], r_loop: &str) -> String {
-    let mut s = String::new();
-    for (n, _) in passed {
-        let _ = writeln!(s, "bstr_cases h_{n}");
+/// The loop of a search by calls: an `int` counts from 0 by 1 up to
+/// `len`, the locals are the copies of the `bstr` arguments `bstrs`
+/// (never written), and the Rust loop is `r_loop` on `args` and the
+/// count.
+pub(crate) struct Count<'a> {
+    /// The lines that name what the arguments' hypotheses hold.
+    pub(crate) cases: &'a str,
+    pub(crate) bstrs: &'a [&'a str],
+    pub(crate) len: &'a str,
+    pub(crate) args: &'a str,
+    pub(crate) r_loop: &'a str,
+}
+
+impl Count<'_> {
+    /// The script from the start: the cases, both sides run to the loop,
+    /// the loop rule, and the rest.
+    pub(crate) fn rule(&self) -> String {
+        let Self {
+            cases,
+            bstrs,
+            len,
+            args,
+            r_loop,
+        } = self;
+        let mut s = (*cases).to_owned();
+        let _ = writeln!(s, "loop_intro [UNFOLD] ({len} + 1)\nloop_run");
+        let data: Vec<String> = (0..bstrs.len()).map(|i| format!("d{i}")).collect();
+        let sizes: Vec<String> = data.iter().map(|d| format!("{d}.size = 16")).collect();
+        let locals: Vec<String> = bstrs
+            .iter()
+            .zip(&data)
+            .map(|(n, d)| bstr_local(d, n, &format!("h_{n}_o"), &format!("s_{n}.val.length")))
+            .collect();
+        let state = "(b : Option Achates.I32 × Achates.I32) m'";
+        let start = format!("Equiv.Unchanged {} m'", start_memory(bstrs.len()));
+        let _ = write!(
+            s,
+            "loop_rule (rf := fun (i : Aeneas.Std.I32) => {r_loop} {args} i)\n  \
+             (inv := fun {state} (i : Aeneas.Std.I32) => ∃ {}, {start} ∧ {} ∧ {} ∧ \
+             b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ {len})\n  \
+             (post := fun {state} (y : Aeneas.Std.I32) => ∃ ({} : Array Achates.MByte) \
+             (r : Option Achates.I32) (i : Aeneas.Std.I32), {start} ∧ b = (r, Equiv.Loop.cI32 i) ∧ \
+             (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (-1)#i32)))\n  \
+             (measure := fun i => {len} - i.val.toNat) (start := 0#i32)\n  \
+             (eq := {r_loop}.eq_1) (out := y) [UNFOLD]\nloop_run",
+            data.join(" "),
+            sizes.join(" ∧ "),
+            locals.join(" ∧ "),
+            data.join(" "),
+        );
+        s
     }
-    let len = format!("s_{first}.val.length");
-    let _ = writeln!(s, "loop_intro [UNFOLD] ({len} + 1)\nloop_run");
-    let data: Vec<String> = (0..passed.len()).map(|i| format!("d{i}")).collect();
-    let sizes: Vec<String> = data.iter().map(|d| format!("{d}.size = 16")).collect();
-    let locals: Vec<String> = passed
-        .iter()
-        .zip(&data)
-        .map(|((n, _), d)| bstr_local(d, n, &format!("h_{n}_o"), &format!("s_{n}.val.length")))
-        .collect();
-    let slices: Vec<String> = passed.iter().map(|(n, _)| format!("s_{n}")).collect();
-    let state = "(b : Option Achates.I32 × Achates.I32) m'";
-    let start = format!("Equiv.Unchanged {} m'", start_memory(passed.len()));
-    let _ = write!(
-        s,
-        "loop_rule (rf := fun (i : Aeneas.Std.I32) => {r_loop} {} i)\n  \
-         (inv := fun {state} (i : Aeneas.Std.I32) => ∃ {}, {start} ∧ {} ∧ {} ∧ \
-         b = (none, Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ {len})\n  \
-         (post := fun {state} (y : Aeneas.Std.I32) => ∃ ({} : Array Achates.MByte) \
-         (r : Option Achates.I32) (i : Aeneas.Std.I32), {start} ∧ b = (r, Equiv.Loop.cI32 i) ∧ \
-         (r = some (Equiv.Loop.cI32 y) ∨ (r = none ∧ y = (-1)#i32)))\n  \
-         (measure := fun i => {len} - i.val.toNat) (start := 0#i32)\n  \
-         (eq := {r_loop}.eq_1) (out := y) [UNFOLD]\nloop_run",
-        slices.join(" "),
-        data.join(" "),
-        sizes.join(" ∧ "),
-        locals.join(" ∧ "),
-        data.join(" "),
-    );
-    s
 }
 
 #[cfg(test)]

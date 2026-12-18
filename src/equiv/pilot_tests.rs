@@ -116,6 +116,24 @@ fn names(dir: &Path) -> Vec<String> {
     v
 }
 
+/// Compares the modules the generator writes beside the proofs in the
+/// library's directory `out` with the committed ones in `kept`.
+fn same_modules(out: &Path, kept: &Path) {
+    same(&out.join("Proved.lean"), &kept.join("Proved.lean"));
+    for module in ["Structs.lean", "Trees.lean", "Strings.lean"] {
+        assert_eq!(out.join(module).exists(), kept.join(module).exists());
+        if kept.join(module).exists() {
+            same(&out.join(module), &kept.join(module));
+        }
+    }
+    for dir in ["Strings", "Stated"] {
+        assert_eq!(names(&out.join(dir)), names(&kept.join(dir)));
+        for n in names(&kept.join(dir)) {
+            same(&out.join(dir).join(&n), &kept.join(dir).join(&n));
+        }
+    }
+}
+
 /// Writes the outputs of `pilot` with the tiers its committed cache
 /// records, in a copy of the bridge that holds what it reads (the Lake
 /// configuration, the first selection's proofs, and the selection's own,
@@ -179,6 +197,8 @@ fn check(pilot: &Pilot) {
         rows.push(row);
         goals.extend(goal.map(|(g, _)| g));
     }
+    sides.state_contracts(&mut goals);
+    sides.write_stated().unwrap();
     let cached = cache::load(&out.join("tiers.json"));
     let outcomes: Vec<Outcome> = goals
         .iter()
@@ -201,20 +221,7 @@ fn check(pilot: &Pilot) {
     for n in names(&kept.join(&proved)) {
         same(&out.join(&proved).join(&n), &kept.join(&proved).join(&n));
     }
-    let all = Path::new(&lib).join("Proved.lean");
-    same(&out.join(&all), &kept.join(&all));
-    for module in ["Structs.lean", "Trees.lean", "Strings.lean"] {
-        let file = Path::new(&lib).join(module);
-        assert_eq!(out.join(&file).exists(), kept.join(&file).exists());
-        if kept.join(&file).exists() {
-            same(&out.join(&file), &kept.join(&file));
-        }
-    }
-    let parts = Path::new(&lib).join("Strings");
-    assert_eq!(names(&out.join(&parts)), names(&kept.join(&parts)));
-    for n in names(&kept.join(&parts)) {
-        same(&out.join(&parts).join(&n), &kept.join(&parts).join(&n));
-    }
+    same_modules(&out.join(&lib), &kept.join(&lib));
     same(&out.join("open/Open.lean"), &kept.join("open/Open.lean"));
     let summary = super::summary(&rows, &tiers);
     assert!(

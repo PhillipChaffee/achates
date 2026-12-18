@@ -19,7 +19,7 @@ use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
     Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops,
-    sha256, taloop, views, walks,
+    sha256, strloop, taloop, views, walks,
 };
 
 mod chains;
@@ -109,6 +109,9 @@ pub(super) struct Sides {
     /// dispatcher's Lean name.
     cycles: Vec<chain::Cycle>,
     chains: RefCell<BTreeMap<String, chain::Chain>>,
+    /// The module of each theorem's stated contracts ([`stated`]), by the
+    /// theorem's name, once its goal made it.
+    stated_modules: RefCell<BTreeMap<String, String>>,
     /// A callee's goal is being made for its caller's script.
     in_callee: Cell<bool>,
     /// The selection's emitted C as theorems link it, and the first
@@ -194,6 +197,7 @@ impl Sides {
             specials: Vec::new(),
             cycles: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
+            stated_modules: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
             c_objects,
         };
@@ -463,6 +467,51 @@ impl Sides {
         Some(s)
     }
 
+    /// The script of a search of a list of C strings by calls
+    /// ([`strloop::script`]): libc's contracts reach only the callees'
+    /// theorems, which take them as arguments. Where it does not fit, why
+    /// is the loop's reason, unless a later template fits.
+    fn strlist_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        st: &shape::Statement,
+        linked: &Linked,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        let own_loop = c_def.recursive() || c_def.body.contains("Fuel.mk");
+        let given = !linked.emitted.is_empty() || linked.stated || !linked.host.is_empty();
+        if !own_loop || given || !reach.axioms.is_empty() {
+            return None;
+        }
+        let summaries = self.summaries(c_def);
+        let script = strloop::rust_args(&st.text, rust)
+            .ok_or_else(|| "the statement's Rust call has no arguments to read".to_owned())
+            .and_then(|args| {
+                strloop::script(
+                    c_def,
+                    rust,
+                    &st.passed,
+                    &args,
+                    &summaries,
+                    &self.c_defs,
+                    &self.r_defs,
+                )
+            });
+        match script {
+            Ok(script) => {
+                reach.c_loop = CLoop::Template;
+                let mut s = Scripted::of(script, &summaries);
+                s.imports.insert(strloop::MODULE.0.to_owned());
+                Some(s)
+            }
+            Err(why) => {
+                reach.c_loop = CLoop::NoTemplate(format!("a walk of a list of C strings: {why}"));
+                None
+            }
+        }
+    }
+
     /// The proof of a scalar function's theorem by the theorems of the
     /// functions it calls, if it calls any and each has one: far fewer
     /// cases than unfolding them all (`mp_isalnum`: 59 thousand heartbeats
@@ -666,6 +715,11 @@ impl Sides {
         row: &Row,
         reach: &mut Reach,
     ) -> Option<Scripted> {
+        if st.passed.iter().any(|(_, k)| *k == shape::Passed::StrList)
+            && let Some(s) = self.strlist_script(c_def, rust, st, linked, reach)
+        {
+            return Some(s);
+        }
         let plain = linked.binders.is_empty() && linked.emitted.is_empty();
         if plain && st.bstr_slots() {
             return self
@@ -893,9 +947,10 @@ impl Sides {
                 t
             });
         self.add_asserts(&unfold, &mut imports, &mut sources);
+        let text = links::apply(&st.text, &c_def.name, linked);
         let goal = Goal {
             name: thm,
-            text: links::apply(&st.text, &c_def.name, linked),
+            text,
             unfold,
             sources,
             script,
