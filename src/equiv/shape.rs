@@ -8,6 +8,7 @@ use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
 use crate::equiv::world::{Takes, calls_with, head_binders, host_params};
+use products::{components, pair_type, unparen};
 
 #[path = "bstrref.rs"]
 mod bstrref;
@@ -17,6 +18,8 @@ mod byref;
 pub(crate) mod cursor;
 #[path = "parents.rs"]
 mod parents;
+#[path = "products.rs"]
+mod products;
 #[path = "short.rs"]
 mod short;
 #[path = "tabuf.rs"]
@@ -377,42 +380,6 @@ struct Param<'a> {
     /// For a struct the Rust side reaches a backend's state through: that
     /// backend, the one of the Rust function's module.
     backend: Option<&'a BackendArg>,
-}
-
-/// `A × B` as `A` and `B`: split at the first `×` outside parentheses.
-fn pair_type(t: &str) -> Option<(&str, &str)> {
-    let mut depth = 0usize;
-    for (i, c) in t.char_indices() {
-        match c {
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
-            '×' if depth == 0 => {
-                return Some((t.get(..i)?.trim(), t.get(i + '×'.len_utf8()..)?.trim()));
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// `(t)` as `t`.
-fn unparen(t: &str) -> &str {
-    t.strip_prefix('(')
-        .and_then(|s| s.strip_suffix(')'))
-        .unwrap_or(t)
-}
-
-/// The parts of `t` as a right-nested product: `A × B × C` gives `A`,
-/// `B` and `C`; a part in parentheses stays whole.
-fn components(t: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut rest = t;
-    while let Some((a, b)) = pair_type(rest) {
-        out.push(unparen(a));
-        rest = b;
-    }
-    out.push(unparen(rest));
-    out
 }
 
 /// The parameters and result of a pair, and the parameters the Rust side
