@@ -7,8 +7,10 @@ import Equiv.Proved.bstrspn
 import Equiv.Proved.bstr_find
 import Equiv.Proved.bstr_lstrip
 import Equiv.Proved.bstr_strip
+import Equiv.Proved.bstr_split
 import Equiv.Proved.bstr_split_tok
 import Equiv.Proved.bstr_splice
+import Equiv.Proved.bstrtoll
 import Equiv.Proved.bstr_splitchar
 import Equiv.Proved.bstr_strip_linebreaks
 import Equiv.Proved.bstr_eatstart

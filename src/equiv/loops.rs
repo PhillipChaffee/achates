@@ -1,15 +1,18 @@
 //! The loop tier's script for one theorem: the fuel bound, the loop rule
 //! and its invariant, written from the C function's locals in the order
 //! it allocates them. Three shapes of scan over a `bstr` have a template,
-//! and one count over a C string before an allocation, whose script ends
-//! in the allocation tier's steps; any other C loop has none, and the
-//! reason is reported. A script is
-//! never a guess: every condition a template's invariant relies on is
-//! checked on both sides first.
+//! one count over a C string before an allocation, whose script ends in
+//! the allocation tier's steps, and a counting scan before calls to
+//! functions with theorems, whose rule is one step of the call steps; any
+//! other C loop has none, and the reason is reported. A script is never a
+//! guess: every condition a template's invariant relies on is checked on
+//! both sides first.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use crate::equiv::blocks::with_block;
+use crate::equiv::calls;
 use crate::equiv::lean::Def;
 use crate::equiv::shape::Passed;
 
@@ -181,6 +184,12 @@ impl Rule<'_> {
     /// The rule, where the C loop's state is `c_state` and a pass is run
     /// with the simp set `simp`.
     fn apply(&self, c_state: &str, simp: &str) -> String {
+        self.apply_as("loop_rule", c_state, simp)
+    }
+
+    /// [`Rule::apply`] as the tactic `tactic`, which takes the same
+    /// arguments (`ev_loop`).
+    fn apply_as(&self, tactic: &str, c_state: &str, simp: &str) -> String {
         let Self {
             rf,
             state,
@@ -193,7 +202,7 @@ impl Rule<'_> {
         } = self;
         let rel = format!("fun ({c_state}) m' ({state} : Aeneas.Std.{ty}) => {inv}");
         format!(
-            "loop_rule (rf := fun {state} => {rf} {state})\n  \
+            "{tactic} (rf := fun {state} => {rf} {state})\n  \
              (inv := {rel})\n  (post := {rel})\n  \
              (measure := fun {state} => {measure}) (start := {start})\n  \
              (eq := {eq}.eq_1) (out := {out}) [{simp}]"
@@ -344,6 +353,40 @@ fn count(
     }) else {
         return Err("a counting scan takes a `bstr` and then only C strings".to_owned());
     };
+    let r_loop = counted(cut, p, rust, passed.len(), r_defs)?;
+    let slices: Vec<String> = passed.iter().map(|(n, _)| format!("s_{n}")).collect();
+    let len = format!("s_{p}.val.length");
+    let rule = Rule {
+        rf: format!("{r_loop} {}", slices.join(" ")),
+        state: "i",
+        ty: "I32",
+        inv: format!(
+            "∃ d0 d1, {} ∧ d0.size = 16 ∧ {} ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ \
+             0 ≤ i.val ∧ i.val ≤ {len}",
+            frames(&[block("d0", 8), block("d1", 4)]),
+            bstr_local("d0", p, &format!("h_{p}_o"), &len),
+        ),
+        measure: format!("{len} - i.val.toNat"),
+        start: "0#i32".to_owned(),
+        eq: &r_loop,
+        out: "y",
+    };
+    let _ = c;
+    Ok(intro(p, &cstrs) + &rule.text())
+}
+
+/// The checks of a counting scan (`bstrspn`'s loop) on both sides: the
+/// locals are the copy of the `bstr` argument `p`, never written, and an
+/// `int` counter from 0 that each pass adds 1 to; the Rust function starts
+/// its loop, which takes `slices` byte slices and an `i32`, at 0 on its
+/// arguments. The Rust loop if so.
+fn counted(
+    cut: &Cut<'_>,
+    p: &str,
+    rust: &str,
+    slices: usize,
+    r_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
     let (local, counter) = match cut.allocas.as_slice() {
         [a, b] if a.name == format!("{p}_p") && (b.size, b.align) == (4, 4) => (&a.name, &b.name),
         _ => return Err("the locals are not a `bstr` copy and an `int` counter".to_owned()),
@@ -365,7 +408,7 @@ fn count(
             "the loop does not count an `int` from 0 by 1 and write nothing else".to_owned(),
         );
     }
-    let r_loop = rust_loop(r_defs, rust, passed.len(), "Std.I32")?;
+    let r_loop = rust_loop(r_defs, rust, slices, "Std.I32")?;
     let starts = r_defs.get(rust).is_some_and(|d| {
         let names: Vec<&str> = d.params.iter().map(|(n, _)| n.as_str()).collect();
         d.body
@@ -376,25 +419,92 @@ fn count(
             "`{rust}` does not start `{r_loop}` on its arguments at 0"
         ));
     }
-    let slices: Vec<String> = passed.iter().map(|(n, _)| format!("s_{n}")).collect();
+    Ok(r_loop)
+}
+
+/// A counting scan (`bstrspn`'s loop) that the function runs before it
+/// calls functions that have theorems (`bstr_split`): the checks of
+/// [`count`] on the `bstr` argument it scans and the C strings, with
+/// `bstr`s through pointers besides, which the Rust loop does not take;
+/// the loop's rule under the fuel bound (`ev_loop`), which leaves the
+/// bound open for a callee with a loop. The pass calls nothing at the fuel.
+/// The invariant names the copy's bytes, the argument's own, so that a
+/// view a callee makes of the copy after the loop is a view of the
+/// argument.
+pub(crate) fn scan_rule(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    r_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
+    let cut = cut(c)?;
+    let scanned: Vec<&(String, Passed)> = passed
+        .iter()
+        .filter(|(_, k)| !matches!(k, Passed::BstrRef | Passed::BstrOut))
+        .collect();
+    let Some(((p, first), others)) = scanned.split_first() else {
+        return Err("a counting scan takes a `bstr`".to_owned());
+    };
+    if *first != Passed::Bstr || others.iter().any(|(_, k)| *k != Passed::CStr) {
+        return Err("a counting scan takes a `bstr` and then only C strings".to_owned());
+    }
+    if has(&cut.body, " fuel ") {
+        return Err("a pass of the scan calls a function with a loop".to_owned());
+    }
+    let r_loop = counted(&cut, p, rust, scanned.len(), r_defs)?;
+    let slices: Vec<String> = scanned.iter().map(|(n, _)| format!("s_{n}")).collect();
     let len = format!("s_{p}.val.length");
     let rule = Rule {
         rf: format!("{r_loop} {}", slices.join(" ")),
         state: "i",
         ty: "I32",
         inv: format!(
-            "∃ d0 d1, {} ∧ d0.size = 16 ∧ {} ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ \
-             0 ≤ i.val ∧ i.val ≤ {len}",
-            frames(&[block("d0", 8), block("d1", 4)]),
-            bstr_local("d0", p, &format!("h_{p}_o"), &len),
+            "∃ d1, {} ∧ d1 = Achates.CVal.encode (Equiv.Loop.cI32 i) ∧ 0 ≤ i.val ∧ i.val ≤ {len}",
+            frames(&[block(&format!("{p}.bytes"), 8), block("d1", 4)]),
         ),
         measure: format!("{len} - i.val.toNat"),
         start: "0#i32".to_owned(),
         eq: &r_loop,
         out: "y",
     };
-    let _ = c;
-    Ok(intro(p, &cstrs) + &rule.text())
+    Ok(rule.apply_as("ev_loop", "_ : PUnit", "UNFOLD"))
+}
+
+/// The script of a function that scans its `bstr` argument by a count
+/// of its own (`bstrspn`'s loop, [`scan_rule`]) and then calls
+/// functions that have theorems (`summaries`), one of them with a loop,
+/// and gives back `bstr`s through pointers (`bstr_split`). The scan runs
+/// under the fuel bound (`ev_loop`), so that the fuel is chosen at the
+/// callee with a loop, as in [`calls::run`]; a store into one of the caller's
+/// blocks moves below its locals (`pushed_lt_facts`), so that the leaf
+/// finds the caller's memory with the stores.
+pub(crate) fn scan_steps(
+    c: &Def,
+    rust: &str,
+    passed: &[(String, Passed)],
+    summaries: &[calls::Summary],
+    c_defs: &BTreeMap<String, Def>,
+    r_defs: &BTreeMap<String, Def>,
+) -> Result<String, String> {
+    if !passed.iter().any(|(_, k)| *k == Passed::BstrOut) {
+        return Err("the scan gives back no `bstr` through a pointer".to_owned());
+    }
+    calls::all_have_theorems(c, summaries, c_defs, Some("the function calls no function"))?;
+    let rule = scan_rule(c, rust, passed, r_defs)?;
+    let mut s = String::new();
+    for h in summaries {
+        s.push_str(&with_block(h).have(passed));
+    }
+    s.push_str(&calls::cases(passed));
+    let _ = write!(
+        s,
+        "other_facts\npushed_lt_facts\nev_intro [UNFOLD]\nev_steps\n{rule}\n\
+         repeat' (ev_steps; first | ev_call 0 | ev_split | ((repeat call_facts); store_under) | \
+         fail \"no step\")\n\
+         all_goals try (refine ⟨0, fun fuel hfuel => ?_⟩)\nslot_run\n{}",
+        calls::SLOT_LEAVES
+    );
+    Ok(s)
 }
 
 /// A shrinking scan after an advancing one (`bstr_strip`): the only local
@@ -689,7 +799,8 @@ mod tests {
         )
     }
 
-    /// The scripts the checked files under `equiv/wip/loops` hold.
+    /// The scripts the checked files under `equiv/wip/loops` hold, and the
+    /// loop rule of `bstr_split`'s proved attempt.
     const SCRIPTS: &str = include_str!("testdata/loops_scripts.txt");
 
     fn checked(name: &str) -> String {
@@ -731,6 +842,36 @@ mod tests {
         let c = c_defs.get("Misc.Misc.Bstr_c.bstr_lstrip");
         let e = c.map(|c| script(c, "r", &[], Some("static objects"), &c_defs, &r_defs));
         assert_eq!(e, Some(Err("static objects".to_owned())));
+    }
+
+    fn scan_of(name: &str, rust: &str, passed: &[(&str, Passed)]) -> Result<String, String> {
+        let (c_defs, r_defs) = (defs(C), defs(RUST));
+        let passed: Vec<(String, Passed)> =
+            passed.iter().map(|(n, k)| ((*n).to_owned(), *k)).collect();
+        let c = c_defs
+            .get(&format!("Misc.Misc.Bstr_c.{name}"))
+            .ok_or("no C definition")?;
+        scan_rule(c, &format!("rmpv_misc.bstr.{rust}"), &passed, &r_defs)
+    }
+
+    #[test]
+    fn a_scan_before_calls_with_loops_gets_the_loop_rule_as_a_bind() {
+        // The rule `bstr_split`'s proved attempt ran.
+        let split = [
+            ("str", Passed::Bstr),
+            ("sep", Passed::CStr),
+            ("rest", Passed::BstrOut),
+        ];
+        let rule = scan_of("bstr_split", "bstr_split", &split);
+        assert_eq!(rule, Ok(checked("bstr_split")));
+        // A scalar among the scanned arguments.
+        let scalar = [("str", Passed::Bstr), ("sep", Passed::Scalar)];
+        let e = scan_of("bstr_split", "bstr_split", &scalar).unwrap_err();
+        assert!(e.contains("only C strings"), "{e}");
+        // A counter, but the loop also writes the `bstr`.
+        let passed = [("str", Passed::Bstr), ("accept", Passed::CStr)];
+        let e = scan_of("count_and_write", "bstrspn", &passed).unwrap_err();
+        assert!(e.contains("write nothing else"), "{e}");
     }
 
     const ALLOC_C: &str = include_str!("testdata/alloc_loop_c.lean");

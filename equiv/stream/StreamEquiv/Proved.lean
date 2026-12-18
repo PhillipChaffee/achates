@@ -46,6 +46,7 @@ import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.bs_get_size
 import StreamEquiv.Proved.stream_bstr_open2
 import StreamEquiv.Proved.mp_is_url
+import StreamEquiv.Proved.mp_split_proto
 import StreamEquiv.Proved.bstr_find0
 import StreamEquiv.Proved.mp_isalnum
 import StreamEquiv.Proved.mp_isalpha

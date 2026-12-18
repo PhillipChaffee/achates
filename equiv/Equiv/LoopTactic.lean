@@ -360,6 +360,21 @@ partial def Equiv.Loop.hasLoop (n : Name) : MetaM Bool := do
   return false
 
 open Lean Meta in
+/-- Whether `n` is a C function as emitted: it takes the fuel and runs in
+the C model's monad. A caller in one selection reaches the first
+selection's functions through instance binders given their emitted
+definitions (`stream/`'s `mp_split_proto` calls `bstr_split_tok`), and
+those are under another root. -/
+def Equiv.Loop.isCFun (n : Name) : MetaM Bool := do
+  let some ci := (← getEnv).find? n | return false
+  let mut t := ci.type
+  let mut fuel := false
+  while t.isForall do
+    if t.bindingName! == `fuel && t.bindingDomain!.isConstOf ``Nat then fuel := true
+    t := t.bindingBody!
+  return fuel && t.getAppFn.isConstOf ``Achates.M
+
+open Lean Meta in
 /-- Fails where the C function `cf` has a loop. A theorem about such a
 function holds above a fuel bound only, so `equal_any_fuel`'s
 `∀ f g, c f = c g` is false, and `rfl` unfolds the loops before it fails:
@@ -759,9 +774,10 @@ open Lean Elab Tactic Meta in
 theorem in the context. A callee without a loop leaves the goal under the
 bound; one with a loop fixes the bound (its own, and `N` for the rest of
 the caller) and leaves the rest of the function at a fuel `fuel ≥ N`.
-Where another call of a function with a loop follows, the callee's run is
-the same at every larger fuel (`fuel_mono`), and the goal stays under the
-bound (`ev_bind_mono`). -/
+Where another call of a function with a loop follows, of this selection
+or of the first one through an instance binder (`isCFun`), the callee's
+run is the same at every larger fuel (`fuel_mono`), and the goal stays
+under the bound (`ev_bind_mono`). -/
 elab "ev_call" n:term : tactic => withMainContext do
   let goal := (← instantiateMVars (← getMainTarget)).consumeMData
   -- ∃ n, ∀ fuel, n ≤ fuel → Agree R (C fuel) r
@@ -808,7 +824,7 @@ elab "ev_call" n:term : tactic => withMainContext do
     if !any then
       for k in rest do
         for u in k.getUsedConstants do
-          if !mono && u.getRoot == cf.getRoot then
+          if !mono && (u.getRoot == cf.getRoot || (← Equiv.Loop.isCFun u)) then
             mono ← Equiv.Loop.hasLoop u
     if mono then
       if left then
@@ -1158,27 +1174,33 @@ macro_rules
               (Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel)
               ?rest)))
 
+/-- One pass of a loop the loop rule takes, from the invariant: `eq`
+unfolds the Rust loop once, and `xs` run the pass. -/
+syntax "loop_pass" "(" &"eq" ":=" term ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| loop_pass (eq := $eq) [$xs,*]) => `(tactic| (
+      intro _ _ s hinv
+      destruct_prod s
+      try simp only [] at hinv
+      casesm* ∃ _, _, _ ∧ _
+      subst_vars
+      rw [$eq:term]
+      simp only [StateT.run_bind, Equiv.except_bind_ok, eq_self, ↓reduceIte, $xs,*]
+      repeat' sym_step_loop
+      all_goals first
+        | pass_leaf
+        -- The C side left the loop where the Rust side takes one more
+        -- turn to return.
+        | (rw [$eq:term]
+           simp (config := { decide := true }) only [↓reduceIte, $xs,*]
+           repeat' sym_step_loop
+           all_goals pass_leaf)))
+
 macro_rules
   | `(tactic| loop_rule (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
       (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
       loop_apply (rf := $rf) (inv := $inv) (post := $post) (measure := $mu) (start := $s0)
-      case step =>
-        intro _ _ s hinv
-        destruct_prod s
-        try simp only [] at hinv
-        casesm* ∃ _, _, _ ∧ _
-        subst_vars
-        rw [$eq:term]
-        simp only [StateT.run_bind, Equiv.except_bind_ok, eq_self, ↓reduceIte, $xs,*]
-        repeat' sym_step_loop
-        all_goals first
-          | pass_leaf
-          -- The C side left the loop where the Rust side takes one more
-          -- turn to return.
-          | (rw [$eq:term]
-             simp (config := { decide := true }) only [↓reduceIte, $xs,*]
-             repeat' sym_step_loop
-             all_goals pass_leaf)
+      case step => loop_pass (eq := $eq) [$xs,*]
       case init => inv_close
       case fuel => loop_arith
       case' rest =>
@@ -1216,6 +1238,32 @@ macro_rules
         rw [$eq:term]
         simp only [StateT.run_bind, Equiv.except_bind_ok, $xs,*]
         loop_run))
+
+/-- The loop rule under the fuel bound (`ev_run`'s), at a loop of the
+function's own that a call of a function with a loop follows: the loop
+runs the same at every larger fuel (`fuel_mono`), so the bound stays open
+for that call (`ev_bind_loop`); one pass is `loop_rule`'s, and the loop
+needs the measure at the start, and one more, as fuel. Leaves the rest of
+the function under the bound, from a state `post` describes. -/
+syntax "ev_loop" "(" &"rf" ":=" term ")" "(" &"inv" ":=" term ")" "(" &"post" ":=" term ")"
+  "(" &"measure" ":=" term ")" "(" &"start" ":=" term ")" "(" &"eq" ":=" term ")"
+  "(" &"out" ":=" ident ")" "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| ev_loop (rf := $rf) (inv := $inv) (post := $post) (measure := $mu)
+      (start := $s0) (eq := $eq) (out := $out) [$xs,*]) => `(tactic| (
+      refine' Equiv.ev_bind_loop (Q := $post) ?mono ($mu $s0 + 1) ?loop ?hk
+      case mono => fuel_mono
+      case loop =>
+        intro _ _
+        refine Equiv.forIn_agree (rf := $rf) (Inv := $inv) (μ := $mu) _ ?step _ _ _ $s0 ?init ?fuel
+        case step => loop_pass (eq := $eq) [$xs,*]
+        case init => inv_close
+        case fuel => loop_arith
+      case' hk =>
+        intro _ _ $out _ hpost
+        casesm* ∃ _, _, _ ∧ _
+        subst_vars
+        cat_facts))
 
 open Lean Elab Tactic Meta in
 /-- `bstr_cases` on every `IsBstr` hypothesis and `cstr_cases` on every

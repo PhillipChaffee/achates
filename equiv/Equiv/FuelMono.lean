@@ -201,5 +201,18 @@ theorem ev_bind_mono_left {α α' β : Type} {Q : α → Mem → β → Prop} {R
   have h' := ev_bind_mono (g := Aeneas.Std.Result.ok) hc he h hk
   rwa [show (r >>= Aeneas.Std.Result.ok) = r from bind_pure r] at h'
 
+/-- A loop of the caller's own that a call of a function with a loop
+follows (`bstr_split`'s scan before `bstrcspn`): the loop agrees at every
+fuel from `N` on, and runs the same at every larger fuel, so the bound
+stays open for the rest of the caller (`ev_bind_mono`). -/
+theorem ev_bind_loop {α α' β β' : Type} {Q : α → Mem → β → Prop} {R : α' → Mem → β' → Prop}
+    {c : Nat → M α} {m₁ : Mem} {f : Nat → α × Mem → Except Err (α' × Mem)}
+    {r : Aeneas.Std.Result β} {g : β → Aeneas.Std.Result β'}
+    (hc : FuelMono c) (N : Nat) (h : ∀ fuel, N ≤ fuel → Agree Q ((c fuel).run m₁) r)
+    (hk : ∀ a m' y, r = .ok y → Q a m' y →
+      ∃ n, ∀ fuel, n ≤ fuel → Agree R (f fuel (a, m')) (g y)) :
+    ∃ n, ∀ fuel, n ≤ fuel → Agree R ((c fuel).run m₁ >>= f fuel) (r >>= g) :=
+  ev_bind_mono hc rfl ⟨N, h⟩ hk
+
 end Equiv
 

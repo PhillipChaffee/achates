@@ -92,7 +92,7 @@ theorem split_ext (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics
   other_facts
   ev_run_store [Misc.Misc.Path_utils_c.split_ext, rmpv_misc.path_utils.split_ext] 0
   slot_run
-  all_goals first | slot_leaf | loop_leaf
+  all_goals first | slot_leaf | loop_leaf | contract_fuel
   contract_fuel
 
 /-- info: 'Equiv.Gen.split_ext' depends on axioms: [propext, Classical.choice, Quot.sound] -/
