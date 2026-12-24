@@ -127,6 +127,13 @@ impl Sides {
         {
             imports.push(crate::equiv::special::MODULE.0.to_owned());
         }
+        if self
+            .relations
+            .iter()
+            .any(|r| crate::equiv::arrays::named(&r.text))
+        {
+            imports.push(crate::equiv::arrays::MODULE.0.to_owned());
+        }
         Some(structs::module(
             &imports,
             &self.project.namespace(),

@@ -12,11 +12,13 @@ use crate::equiv::world::{Takes, calls_with, head_binders, host_params};
 #[path = "apart.rs"]
 mod apart;
 #[path = "bstrref.rs"]
-mod bstrref;
+pub(crate) mod bstrref;
 #[path = "byref.rs"]
 mod byref;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
+#[path = "dropped.rs"]
+mod dropped;
 #[path = "inplace.rs"]
 mod inplace;
 #[path = "lengths.rs"]
@@ -93,6 +95,9 @@ enum Arg<'a> {
     TaRoom,
     /// A `size_t`; Rust takes the same number as a `usize` (`taroom`).
     Size,
+    /// A logger the C side never reads; Rust takes nothing for it
+    /// (`dropped`).
+    Dropped,
     /// A pointer to a `char *` into a C string, which the C side may move;
     /// Rust takes the string and the position, and gives the position
     /// back (`cursor`).
@@ -186,6 +191,8 @@ pub(crate) enum Passed {
     Size,
     /// A `struct bstr` whose bytes the C side writes.
     BstrBytes,
+    /// A pointer the C side never reads.
+    Dropped,
 }
 
 /// How the result corresponds.
@@ -262,12 +269,13 @@ pub(crate) struct Statement {
 }
 
 impl Statement {
-    /// The C side takes a talloc parent or a talloc buffer: it
-    /// allocates.
+    /// The C side takes a talloc parent or a talloc buffer, or returns
+    /// memory it allocates without a parent: it allocates.
     pub(crate) fn alloc(&self) -> bool {
         self.passed
             .iter()
             .any(|(_, k)| matches!(k, Passed::Parent | Passed::TaBstr))
+            || self.text.contains(results::ORPHANS)
     }
 
     /// Some argument is a `struct bstr` with a talloc buffer (`tabuf`).
@@ -470,13 +478,22 @@ struct Signature<'a> {
     /// Where the Rust result holds the world after the call, among its
     /// parts: no part of the C side's result.
     world: Option<usize>,
-    /// For an output the C side writes only where its result is not
-    /// negative ([`bstrref::check_outputs`]): the slice the port gives
-    /// back in its place where it is negative.
-    when_ok: Option<(usize, String)>,
+    /// An output the C side does not write in every call
+    /// ([`bstrref::check_outputs`]).
+    sometimes: Option<bstrref::Sometimes>,
     /// The parameter whose value the port returns in the first part of
     /// its result, with the C side's truth value, and how (`truthout`).
     carried: Carried,
+}
+
+/// The kind of the C parameter `(n, ir)` the Rust side takes nothing for
+/// and the C side does not write: a talloc parent, or a logger the C side
+/// never reads.
+fn untaken(c: &Def, (n, ir): (&str, &str)) -> Option<Arg<'static>> {
+    if PARENTS.contains(&n) {
+        return Some(Arg::Parent);
+    }
+    dropped::unread(c, n, ir).then_some(Arg::Dropped)
 }
 
 /// The parameters and result of a pair, or why no template takes them.
@@ -487,20 +504,22 @@ fn signature<'a>(
     structs: &'a StructArgs,
 ) -> Result<Signature<'a>, String> {
     let c_params = printf::c_params(&c.params, &proto.params);
-    if c_params.iter().any(|((n, _), _)| n == "log") {
-        return Err("logger: the C side takes a `struct mp_log`, which the port drops".to_owned());
-    }
-    let is_parent = |n: &str| PARENTS.contains(&n);
-    let parents = c_params.iter().filter(|((n, _), _)| is_parent(n)).count();
+    let named: Vec<(&str, &str)> = c_params
+        .iter()
+        .map(|((n, _), ir)| (n.as_str(), *ir))
+        .collect();
+    dropped::check(c, &named)?;
+    let parents = named.iter().filter(|(n, _)| PARENTS.contains(n)).count();
+    let missing = named.iter().filter(|p| untaken(c, **p).is_some()).count();
     let (host, r_params) = host_params(rust);
     let irs: Vec<&str> = c_params.iter().map(|(_, ir)| *ir).collect();
     let cursors = cursor::count(&c_params, r_params);
-    let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + parents);
+    let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + missing);
     let outs = bstrref::outputs(&irs, extra).unwrap_or_default();
-    if c_params.len() + cursors != r_params.len() + parents + outs.len() {
+    if c_params.len() + cursors != r_params.len() + missing + outs.len() {
         return Err(format!(
             "parameter lists differ: C has {}, Rust has {}",
-            c_params.len() - parents,
+            c_params.len() - missing,
             r_params.len()
         ));
     }
@@ -509,18 +528,15 @@ fn signature<'a>(
     let mut params = Vec::new();
     let mut r_iter = r_params.iter();
     for (k, ((n, ct), ir)) in c_params.iter().enumerate() {
-        // An output the C side only writes, a buffer it makes room in, or a
-        // parent: no Rust parameter.
-        let fixed = outs
-            .contains(&k)
-            .then(|| {
-                if taroom::makes_room(c, n) {
-                    Arg::TaRoom
-                } else {
-                    Arg::BstrOut
-                }
+        let fixed = if outs.contains(&k) {
+            Some(if taroom::makes_room(c, n) {
+                Arg::TaRoom
+            } else {
+                Arg::BstrOut
             })
-            .or_else(|| is_parent(n).then_some(Arg::Parent));
+        } else {
+            untaken(c, (n, ir))
+        };
         if let Some(arg) = fixed {
             params.push(Param {
                 name: n,
@@ -575,7 +591,7 @@ fn signature<'a>(
         cstr_views::one_string(params.iter().map(|p| p.arg == Arg::CStr))?;
     }
     let checked = check_back(c, &params, &back, parts.carried.map(|(k, _)| k))?;
-    let when_ok = bstrref::when_ok(&checked, &params, result)?;
+    let sometimes = bstrref::sometimes(&checked, &params, result)?;
     check_alloc(result, parents > 0)
         .map_err(|why| why.replace("RESULT", &format!("`{}` ↔ `{r_ret}`", proto.ret)))?;
     Ok(Signature {
@@ -585,7 +601,7 @@ fn signature<'a>(
         back,
         host,
         world: parts.world,
-        when_ok,
+        sometimes,
         carried: parts.carried,
     })
 }
@@ -719,7 +735,7 @@ fn check_back(
     params: &[Param<'_>],
     back: &[usize],
     carried: Option<usize>,
-) -> Result<Vec<usize>, String> {
+) -> Result<Vec<(usize, bstrref::When)>, String> {
     byref::check_given_back(params, back)?;
     let given: Vec<usize> = back.iter().copied().chain(carried).collect();
     bstrref::check_given_back(params, &given)?;
@@ -826,7 +842,7 @@ pub(crate) fn statement(
     for (binder, why) in lengths::lengths(params)?
         .into_iter()
         .chain(apart::apartness(params, &sig.back, carried)?)
-        .chain(short::sizes(c, params))
+        .chain(short::sizes(c, params, sig.result))
         .chain(parents::held(c))
         .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
@@ -904,6 +920,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::StrList => Passed::StrList,
         Arg::VaList(_) => Passed::VaList,
         Arg::VaArgs(_) => Passed::VaArgs,
+        Arg::Dropped => Passed::Dropped,
     };
     (p.name.to_owned(), how)
 }
@@ -1005,6 +1022,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::TaBstr => tabuf::param_text(p),
         Arg::BstrBytes => inplace::param_text(p),
         Arg::TaRoom | Arg::Size => taroom::param_text(p),
+        Arg::Dropped => dropped::param_text(p),
         Arg::StrList => strlist::param_text(p),
         Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
     }
@@ -1012,16 +1030,19 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
 
 /// For a function that allocates, that each slice is shorter than
 /// `Equiv.allocBound`: the C model refuses an allocation of 64 MiB or
-/// more, which no Rust result agrees with.
-fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
-    if !params
+/// more, which no Rust result agrees with. Where only its result says that
+/// it does (`results::owned`), a slice the C side never reads has no
+/// bound.
+fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)> {
+    let allocates = params
         .iter()
-        .any(|p| matches!(p.arg, Arg::Parent | Arg::TaBstr))
-    {
+        .any(|p| matches!(p.arg, Arg::Parent | Arg::TaBstr));
+    if !allocates && !results::owned(result) {
         return Vec::new();
     }
     params
         .iter()
+        .filter(|p| allocates || !dropped::copied_only(c, p.name))
         .filter_map(|p| match p.arg {
             Arg::TaBstr => Some(tabuf::small(p)),
             Arg::TaRoom | Arg::Size => Some(taroom::small(p)),

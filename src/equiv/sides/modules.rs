@@ -87,7 +87,9 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 7] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 8] = [
+    // A view returned and the rest written, or `(bstr){0}` and no write.
+    (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),
     // Room made in a talloc buffer the port does not take.
     (shape::taroom::SPACE, shape::taroom::MODULE),
     ("Equiv.MovedBy ", MOVED_MODULE),
@@ -323,6 +325,9 @@ impl Sides {
         }
         if text.contains(super::super::special::ARRAY) {
             self.add_module(super::super::special::MODULE, imports, sources);
+        }
+        if super::super::arrays::named(text) {
+            self.add_module(super::super::arrays::MODULE, imports, sources);
         }
     }
 

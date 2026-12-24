@@ -24,8 +24,8 @@ use crate::equiv::views::measures_view;
 
 /// The bounds on the arguments' sizes: `small`'s, for what the C model
 /// allocates, and then `short`'s.
-pub(super) fn sizes(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
-    let mut out = super::small(params);
+pub(super) fn sizes(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)> {
+    let mut out = super::small(c, params, result);
     out.extend(short(c, params));
     out
 }

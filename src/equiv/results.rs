@@ -31,12 +31,30 @@ pub(super) fn back_part(sig: &Signature<'_>, j: usize) -> String {
     proj(i + usize::from(sig.world.is_some_and(|w| w <= i)), n)
 }
 
+/// The frame of a call that allocates without a talloc parent.
+pub(super) const ORPHANS: &str = "Equiv.Grown m m' Achates.Ptr.null";
+
+/// Whether the result may be a `struct bstr` the C side allocates. (A
+/// `char *` result without a parent is a string literal.)
+pub(super) const fn owned(result: Res<'_>) -> bool {
+    matches!(result, Res::BstrOwned | Res::OptBstr(_))
+}
+
+/// Whether the C side writes an output only where it returns a view.
+fn on_view(sig: &Signature<'_>) -> bool {
+    sig.sometimes
+        .as_ref()
+        .is_some_and(|s| s.when == bstrref::When::View)
+}
+
 /// The relation of the result `r` (the port's `y`), if it has one, and
 /// its kind in words.
 fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
     match sig.result {
         Res::Scalar(conv) => (Some(format!("{y} = {}", apply(conv, "r"))), "scalar"),
         Res::Truth => (Some(format!("r = Equiv.ofBool {y}")), "truth value"),
+        // The output's relation says what the result is, too.
+        Res::Bstr if on_view(sig) => (None, "bstr view or `(bstr){0}`"),
         Res::Bstr => (Some(format!("Equiv.IsBstr m' r {y}")), "bstr view"),
         Res::Unit => (None, "no"),
         Res::CStr => (Some(format!("Equiv.IsCStr m' r {y}.slice")), "C string"),
@@ -84,13 +102,13 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
 }
 
 /// What the parameter `p`, the `k`-th, is after the call, where the port
-/// gives it back as `yk`: the region of it the C side may write, if the
+/// gives it back as `yk`, next to its result `y`: the region of it the C side may write, if the
 /// frame names one, its relation to `yk`, and its kind for the shape.
 fn given_back(
     sig: &Signature<'_>,
     p: &Param<'_>,
     k: usize,
-    yk: &str,
+    (y, yk): (&str, &str),
 ) -> (Option<String>, String, &'static str) {
     let name = p.name;
     let written = |(region, held): (String, String), kind| (Some(region), held, kind);
@@ -109,9 +127,10 @@ fn given_back(
             "buffer",
         ),
         Arg::ScalarRef(ty) => written(byref::back_text(p, ty, yk), "integer"),
-        Arg::BstrRef | Arg::BstrOut => {
-            written(bstrref::back_text(p, yk, sig.when_ok.as_ref(), k), "bstr")
-        }
+        Arg::BstrRef | Arg::BstrOut => written(
+            bstrref::back_text(p, (y, yk), sig.sometimes.as_ref(), k),
+            "bstr",
+        ),
         Arg::Cursor => written(cursor::back_text(p, yk), "cursor"),
         Arg::TaBstr => (None, tabuf::back_text(p, yk), "talloc buffer"),
         Arg::BstrBytes => written(inplace::back_text(p, yk), "bstr's bytes"),
@@ -140,7 +159,7 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
     let mut backs = Vec::new();
     for (j, &k) in sig.back.iter().enumerate() {
         let Some(p) = sig.params.get(k) else { continue };
-        let (region, held, kind) = given_back(sig, p, k, &back_part(sig, j));
+        let (region, held, kind) = given_back(sig, p, k, (&y, &back_part(sig, j)));
         regions.extend(region);
         after.push(held);
         backs.push(kind);
@@ -170,6 +189,10 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
             format!("Equiv.Grown m m' {}", p.name)
         }
         (None, Some(p)) => truthout::parent_frame(p, &[&regions[..], extra].concat()),
+        // What it allocates has no parent.
+        (None, None) if owned(sig.result) && regions.is_empty() && extra.is_empty() => {
+            ORPHANS.to_owned()
+        }
         (None, None) if regions.is_empty() && extra.is_empty() => "Equiv.Unchanged m m'".to_owned(),
         (None, None) => format!(
             "Equiv.UnchangedIn m m' [{}]",
