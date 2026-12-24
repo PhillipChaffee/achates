@@ -85,6 +85,10 @@ pub(super) const STR_LIST_MODULE: (&str, &str) = ("Equiv.StrList", "Equiv/StrLis
 /// which `Equiv/Open2.lean` imports, and its file.
 pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
+/// The module of the contracts of `av_random_bytes` and of mpv's raw
+/// clock, and its file.
+const ENTROPY_MODULE: (&str, &str) = ("Equiv.Entropy", "Equiv/Entropy.lean");
+
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
 const NAMED_MODULES: [(&str, (&str, &str)); 10] = [
@@ -113,8 +117,10 @@ const NAMED_MODULES: [(&str, (&str, &str)); 10] = [
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
 /// with its module, which a theorem that takes it imports.
-pub(super) const HOST_MODULES: [(&str, (&str, &str)); 2] = [
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 4] = [
     (links::GETENV, ENV_MODULE),
+    (links::RANDOM_BYTES, ENTROPY_MODULE),
+    (links::RAW_TIME, ENTROPY_MODULE),
     (links::STR_LIST, STR_LIST_MODULE),
 ];
 
@@ -335,6 +341,9 @@ impl Sides {
         }
         if super::super::arrays::named(text) {
             self.add_module(super::super::arrays::MODULE, imports, sources);
+        }
+        if super::super::byvalue::named(text) {
+            self.add_module(super::super::byvalue::MODULE, imports, sources);
         }
     }
 

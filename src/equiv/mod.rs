@@ -12,6 +12,7 @@
 mod arrays;
 mod asserts;
 mod blocks;
+mod byvalue;
 mod cache;
 mod callbacks;
 mod calls;

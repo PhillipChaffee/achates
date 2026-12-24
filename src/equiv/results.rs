@@ -91,6 +91,7 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
             )),
             "allocated struct",
         ),
+        Res::Value(s) => (Some(format!("{} r {y}", s.rel)), "struct by value"),
         // `truthout::relation` relates it, with the frame.
         Res::Carried => (None, "truth value"),
         Res::StrList => (

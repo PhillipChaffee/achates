@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use crate::equiv::byvalue;
 use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
@@ -17,6 +18,8 @@ pub(crate) mod bstrref;
 mod byref;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
+#[path = "draws.rs"]
+mod draws;
 #[path = "dropped.rs"]
 mod dropped;
 #[path = "inplace.rs"]
@@ -238,6 +241,9 @@ enum Res<'a> {
     /// parent, and the struct the port returns by value: the relation
     /// relates them in the memory after.
     Struct(&'a StructArg),
+    /// A struct the C side returns by value, its bytes, and the struct the
+    /// port returns (`byvalue`).
+    Value(&'a StructArg),
     /// A truth value, and the port's `Option` or pair that carries what
     /// the C side writes through a pointer (`truthout`).
     Carried,
@@ -418,6 +424,14 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         return found
             .as_ref()
             .map(Res::Struct)
+            .map_err(|why| format!("result `{ir}` ↔ `{rust}`: {why}"));
+    }
+    if let (Some(tag), "Agg") = (byvalue::tag(ir), c_lean)
+        && let Some(found) = structs.get(&(byvalue::key(tag), rust.to_owned()))
+    {
+        return found
+            .as_ref()
+            .map(Res::Value)
             .map_err(|why| format!("result `{ir}` ↔ `{rust}`: {why}"));
     }
     if printf::counts(c_lean, rust) {
@@ -870,6 +884,7 @@ pub(crate) fn statement(
         .chain(parents::held(c))
         .chain(short::moved(c, sig.result))
         .chain(rooms(&sig, &call))
+        .chain(draws::held(c, params, &call))
         .chain(printf::modelled(params)?)
         .chain(heaps(params, statics))
         .chain(truthout::held(params, &sig.back, sig.carried))
@@ -958,13 +973,14 @@ fn result_struct(result: Res<'_>) -> Option<String> {
     }
 }
 
-/// The relations of a struct result the C side allocates, its own
-/// apartness among them: none for any other result.
+/// The relations of a struct result: of one the C side allocates, its own
+/// apartness among them, or of one it returns by value.
 fn result_relations(result: Res<'_>) -> Vec<String> {
     match result {
         Res::Struct(s) => std::iter::once(s.rel.clone())
             .chain(s.own.clone())
             .collect(),
+        Res::Value(s) => vec![s.rel.clone()],
         _ => Vec::new(),
     }
 }

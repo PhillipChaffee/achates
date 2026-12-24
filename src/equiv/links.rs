@@ -156,6 +156,11 @@ const STR_LIST_WORDS: &str = "returns a new talloc array under NULL that holds t
                               strings with no NUL byte inside, and then NULL, and changes no \
                               block of the model's memory it did not make";
 
+/// The contracts of `av_random_bytes` and of mpv's raw clock
+/// (`Equiv/Entropy.lean`), which a theorem that takes them imports.
+pub(crate) const RANDOM_BYTES: &str = "Equiv.Host.randomBytes";
+pub(crate) const RAW_TIME: &str = "Equiv.Host.rawTime";
+
 /// The binder of the world's names for its objects, which a theorem
 /// takes for every naming.
 pub(crate) const NAMES_BINDER: &str = "(names : Achates.Ptr → Aeneas.Std.U64 → Prop)";
@@ -478,6 +483,30 @@ pub(crate) const HOST: &[HostCall] = &[
             words: "returns whenever the world's `mp_msg_set_max_level` returns, given the same \
                     level, and writes no byte of the model's memory; the C logger and the port's \
                     are not related",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "av_random_bytes",
+        contracts: &[HostContract {
+            def: RANDOM_BYTES,
+            method: "av_random_bytes",
+            args: "",
+            words: "asked for 32 bytes, returns 0 exactly where the world's `av_random_bytes` gives \
+                    four words, writes no byte of the model's memory but the 32 it is handed, and \
+                    leaves the words there, each as the 64-bit integer at its place, where it \
+                    returns 0",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_raw_time_ns",
+        contracts: &[HostContract {
+            def: RAW_TIME,
+            method: "mp_raw_time_ns",
+            args: "",
+            words: "returns what the world's `mp_raw_time_ns` returns, and writes no byte of the \
+                    model's memory",
         }],
         named: false,
     },
