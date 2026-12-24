@@ -202,8 +202,9 @@ impl Sides {
     }
 
     /// The values of the instance binders of the C function `lean_name`,
-    /// as its own theorem links them, and their classes.
-    fn linked_of(&self, lean_name: &str) -> Option<chain::LinkedOf> {
+    /// as its own theorem links them, and their classes; `callbacks`: its
+    /// statement takes the clients' callbacks.
+    pub(super) fn linked_as(&self, lean_name: &str, callbacks: bool) -> Option<chain::LinkedOf> {
         let def = self.c_defs.get(lean_name)?;
         let (_, _, rust) = self.names_of(self.emitted.get(lean_name)?)?;
         let r_def = self.r_defs.get(&rust)?;
@@ -211,7 +212,7 @@ impl Sides {
         let world = world::takes_world(r_def)
             .then(|| world::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
         let mut linked = self.link(def, world).ok()?;
-        super::super::callbacks::settle(&mut linked, false).ok()?;
+        super::super::callbacks::settle(&mut linked, callbacks).ok()?;
         Some((linked, links::binders(def)))
     }
 
@@ -251,7 +252,7 @@ impl Sides {
         } else {
             format!("{prelude}\n{tactic}")
         };
-        let heads = chain::link_heads(c, &|w| self.linked_of(w))?;
+        let heads = chain::link_heads(c, &|w| self.linked_as(w, false))?;
         let classes = links::binders(c_def);
         let mut ch = Chain::new(c, &st.text, linked, &classes, &heads, leaf, once)?;
         ch.imports.clone_from(&g.imports);
@@ -376,7 +377,7 @@ impl Sides {
 }
 
 /// The types of a C definition's parameters past the fuel.
-fn params(d: &Def) -> Vec<String> {
+pub(super) fn params(d: &Def) -> Vec<String> {
     d.params
         .iter()
         .filter(|(n, _)| n != "fuel")

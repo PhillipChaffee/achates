@@ -120,6 +120,19 @@ fn field_of<'a>(rel: &'a str, map: &str) -> Option<&'a str> {
         .filter(|f| !f.is_empty())
 }
 
+/// The map of function pointers the relation `rel` applies to the Rust
+/// field `field`, and the byte of the member that holds the pointer.
+pub(crate) fn map_at(rel: &Relation, field: &str) -> Option<(String, u64)> {
+    let map = rel
+        .maps
+        .keys()
+        .find(|m| field_of(&rel.text, m) == Some(field))?;
+    let (before, _) = rel.text.split_once(&format!("({map} v.{field})"))?;
+    let (_, at) = before.rsplit_once("Equiv.FieldIs m p ")?;
+    let byte = at.split_whitespace().next()?.parse().ok()?;
+    Some((map.clone(), byte))
+}
+
 /// What the variants of one member say: the conjuncts of its predicate,
 /// the C functions they stand for, the callees whose theorems a proof
 /// takes, and whether a predicate among them takes the world's names.

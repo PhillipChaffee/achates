@@ -13,6 +13,8 @@ the record's member `aes` (byte 8) points to.
 * `NewDtor m i blk`: the block `i` of `m` has no destructor, or that one,
   with what it frees in its byte 8 (`AesHeld`): NULL, or FFmpeg's AES state,
   which is no block of the model's memory (`Outside`).
+* `Host.avFree`: the contract of FFmpeg's `av_free`, which that destructor
+  calls.
 * `OpenedInner m m' s rs`: the frame of a call that may open another stream
   than `s` on any backend (`stream_slice.c`'s and `stream_aes_ctr.c`'s
   `open2`, `stream_create` and what calls it): as `Opened`
@@ -40,6 +42,21 @@ def aesPrivDtor : Ptr := .fn "Stream.Stream_aes_ctr_c.priv_destructor"
 /-- `p` points to no block of the model's memory: it is NULL, or an address
 the outside world gave the program. -/
 def Outside (p : Ptr) : Prop := ∀ b off, p ≠ .obj b off
+
+/-- What a call run from `m` gives when it returns and writes no byte of `m`,
+or its C is undefined (the outcome `x`). -/
+def Quiet (m : Mem) (x : Except Err (Unit × Mem)) : Prop :=
+  (∃ m', x = .ok ((), m') ∧ Unchanged m m') ∨ ∃ e, x = .error e ∧ Undefined e
+
+/-- `av_free (p)`, on NULL or a pointer to no block of the model's memory
+(`Outside`): it returns and writes no byte of the model's memory, or `p` is
+nothing FFmpeg allocated and the C is undefined. What it frees is FFmpeg's own
+allocation, which the model does not hold.
+`docs/research/contract-check/av_free_check.c` checks it on the FFmpeg the
+build links, and `docs/research/destructor-check/destructor_check.py` that the
+emitted C calls it on what `av_aes_alloc` returned alone. -/
+def Host.avFree (f : Ptr → M Unit) : Prop :=
+  ∀ (m : Mem) (p : Ptr), Outside p → Quiet m ((f p).run m)
 
 /-- The record at the start of the block `i` holds in its byte 8 (`aes`) what
 `priv_destructor` frees: NULL, or the AES state `av_aes_alloc` made, which is

@@ -17,22 +17,12 @@ on those. Each stream is the root of a talloc tree of its own.
   of `free_stream`, of the three closing functions and of the destructor, with
   the functions they call left open; each emitted function is one of them by
   `rfl`. The lemmas named `.._agree` run them against the port's.
-* `Host.avFree`: the contract of FFmpeg's `av_free`, which
-  `stream_aes_ctr.c`'s destructor calls.
 
 Only the proofs of the functions that free a stream import this module.
 -/
 
 namespace Equiv
 open Achates
-
-/-- `av_free (p)`, on NULL or a pointer to no block of the model's memory
-(`Outside`): it returns, and writes no byte of the model's memory. What it
-frees is FFmpeg's own allocation, which the model does not hold.
-`docs/research/destructor-check/destructor_check.py` checks that the emitted
-C calls it on what `av_aes_alloc` returned alone. -/
-def Host.avFree (f : Ptr → M Unit) : Prop :=
-  ∀ (m : Mem) (p : Ptr), Outside p → ∃ m', (f p).run m = .ok ((), m') ∧ Unchanged m m'
 
 /-- `stream_aes_ctr.c`'s `priv_destructor`: `av_free` on the pointer member at
 byte `byte` of the record it is given. -/
@@ -45,14 +35,16 @@ def freeField (byte : Int) (free : Ptr → M Unit) (ptr : Ptr) : M Unit := do
   pure ()
 
 theorem run_freeField {free : Ptr → M Unit} {byte : Int} {M : Mem} {p : Ptr} (hf : Host.avFree free)
-    (h : ∃ x, FieldIs M p byte Ptr x ∧ Outside x) :
-    ∃ M', (freeField byte free p).run M = .ok ((), M') ∧ Unchanged M M' := by
+    (h : ∃ x, FieldIs M p byte Ptr x ∧ Outside x) : Quiet M ((freeField byte free p).run M) := by
   obtain ⟨x, ⟨q, hq, hl⟩, hout⟩ := h
-  obtain ⟨M', hM', hu⟩ := hf M x hout
-  refine ⟨M', ?_, hu⟩
-  unfold freeField
-  simp only [StateT.run_bind, hq, hl, hM', except_bind_ok]
-  rfl
+  have hrun : (freeField byte free p).run M =
+      (free x).run M >>= fun r => (pure () : M Unit).run r.2 := by
+    unfold freeField
+    simp only [StateT.run_bind, hq, hl, except_bind_ok]
+  rw [hrun]
+  rcases hf M x hout with ⟨M', hM', hu⟩ | ⟨e, he, hue⟩
+  · exact .inl ⟨M', by rw [hM']; rfl, hu⟩
+  · exact .inr ⟨e, by rw [he]; rfl, hue⟩
 
 /-! ## A stream and the streams it keeps -/
 
@@ -235,8 +227,7 @@ theorem freeStruct_agree {β : Type} {byte : Int} {call run : Ptr → Ptr → M 
     {m : Mem} {f : Ptr} {rs : List Nat} {r : Aeneas.Std.Result β}
     (hf : FieldIs m (.obj b 0) byte Ptr f) (ht : TaTree m b)
     (hd : ∀ i, InTree m b i → ∀ r ∈ rs, ¬ InTree m r i)
-    (hrun : ∀ M i, AesHeld M i →
-      ∃ M', (run aesPrivDtor (.obj i 0)).run M = .ok ((), M') ∧ Unchanged M M')
+    (hrun : ∀ M i, AesHeld M i → Quiet M ((run aesPrivDtor (.obj i 0)).run M))
     (hcall : (f = .null ∧ rs = [] ∧ ∃ y, r = .ok y) ∨
       (f ≠ .null ∧ Agree (fun _ m1 _ => Closed m m1 b rs) ((call f (.obj b 0)).run m) r)) :
     Agree (fun _ m' _ => Freed m m' (b :: rs)) ((freeStruct byte call run (.obj b 0)).run m) r := by
@@ -244,10 +235,13 @@ theorem freeStruct_agree {β : Type} {byte : Int} {call run : Ptr → Ptr → M 
   have hrest : ∀ m1, Closed m m1 b rs → ∀ y : β, Agree (fun _ m' _ => Freed m m' (b :: rs))
       ((do Talloc.ta_free_run run (.obj b 0); pure () : M Unit).run m1) (.ok y) := by
     intro m1 hc y
-    obtain ⟨m', hm', hF⟩ := run_free_closed ht hc hd hrun
-    refine .inl ⟨(), m', ?_, y, rfl, hF⟩
-    rw [StateT.run_bind, hm']
-    rfl
+    rcases run_free_closed ht hc hd hrun with ⟨m', hm', hF⟩ | ⟨e, he, hue⟩
+    · refine .inl ⟨(), m', ?_, y, rfl, hF⟩
+      rw [StateT.run_bind, hm']
+      rfl
+    · refine .inr (.inl ⟨e, ?_, hue⟩)
+      rw [StateT.run_bind, he]
+      rfl
   rcases hcall with ⟨rfl, rfl, y, rfl⟩ | ⟨hne, hc⟩
   · have h : (freeStruct byte call run (.obj b 0)).run m =
         (do Talloc.ta_free_run run (.obj b 0); pure () : M Unit).run m := by

@@ -209,7 +209,7 @@ impl Sides {
     /// imports it uses the theorem without proving it again. The module
     /// states the contracts `g` states as its callees' theorems by their
     /// definitions ([`stated`]).
-    fn proved_module(&self, g: &Goal) -> Option<String> {
+    pub(super) fn proved_module(&self, g: &Goal) -> Option<String> {
         let path = self.project.proved_dir().join(format!("{}.lean", g.name));
         let proved = std::fs::read_to_string(path).ok()?;
         let text = stated::split(&g.name, &g.text).map_or_else(|| g.text.clone(), |s| s.0);
@@ -218,7 +218,7 @@ impl Sides {
 
     /// The theorem whose module `module` is, if it is one of this
     /// selection's proved modules.
-    fn proved_name<'a>(&self, module: &'a str) -> Option<&'a str> {
+    pub(super) fn proved_name<'a>(&self, module: &'a str) -> Option<&'a str> {
         module.strip_prefix(&format!("{}.Proved.", self.project.proved_lib()))
     }
 

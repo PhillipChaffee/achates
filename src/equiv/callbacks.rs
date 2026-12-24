@@ -267,7 +267,7 @@ mod tests {
     use crate::equiv::structs::Member;
 
     const EXTERNALS: &str = "namespace S\n\n\
-        /-- C function `av_free`. -/\nclass Ext.av_free where\n  call : Ptr → M Unit\n\n\
+        /-- C function `lib_free`. -/\nclass Ext.lib_free where\n  call : Ptr → M Unit\n\n\
         /-- Calls through a pointer of C type `void(*)(void*)` to a function the selection does \
         not define: the pointer, then the call's arguments. -/\n\
         class Ext.«void(*)(void*)» where\n  call : Ptr → Ptr → M Unit\n\n\
@@ -277,10 +277,10 @@ mod tests {
 
     fn own() -> Library {
         let text = "namespace S.S_d_c\n\n\
-            def dtor [Ext.av_free] (fuel : Nat) (p : Ptr) : M Unit := do\n  \
-            Ext.av_free.call p\n\n\
+            def dtor [Ext.lib_free] (fuel : Nat) (p : Ptr) : M Unit := do\n  \
+            Ext.lib_free.call p\n\n\
             end S.S_d_c\n\nnamespace S.S_cb_c\n\n\
-            def s_close [Ext.av_free] [Ext.«void(*)(void*)»] (fuel : Nat) (s : Ptr) : M Unit := do\n  \
+            def s_close [Ext.lib_free] [Ext.«void(*)(void*)»] (fuel : Nat) (s : Ptr) : M Unit := do\n  \
             let t4 : Ptr ← Mem.load Ptr s\n  \
             (match t4 with\n    \
             | Ptr.fn \"S.S_d_c.dtor\" => S.S_d_c.dtor fuel s\n    \
@@ -291,7 +291,7 @@ mod tests {
             (match t4 with\n    \
             | Ptr.null => ub \"call through a null pointer\"\n    \
             | _ => Ext.«long(*)(void*)».call t4 s)\n\n\
-            def frees [Ext.av_free] [Ext.«void(*)(void*)»] (fuel : Nat) (s : Ptr) : M Unit := do\n  \
+            def frees [Ext.lib_free] [Ext.«void(*)(void*)»] (fuel : Nat) (s : Ptr) : M Unit := do\n  \
             S.S_d_c.dtor fuel s\n\n\
             end S.S_cb_c\n";
         let defs = lean::parse(text)
@@ -360,15 +360,15 @@ mod tests {
     fn a_callee_only_the_selections_arms_reach_waits_for_the_statement() {
         let own = own();
         let mut l = link(&own, "S.S_cb_c.s_close", &["close_fn"]).expect("linked");
-        assert_eq!(l.binders, ["[S.Ext.av_free]", "[S.Ext.«void(*)(void*)»]"]);
+        assert_eq!(l.binders, ["[S.Ext.lib_free]", "[S.Ext.«void(*)(void*)»]"]);
         assert_eq!(l.unreached.len(), 1);
         settle(&mut l, true).expect("the statement rules the arm out");
         let mut l = link(&own, "S.S_cb_c.s_close", &["close_fn"]).expect("linked");
         let why = settle(&mut l, false).expect_err("nothing rules the arm out");
-        assert!(why.contains("av_free"), "{why}");
+        assert!(why.contains("lib_free"), "{why}");
         // Called outside an arm, the callee leaves the theorem without one.
         let why = link(&own, "S.S_cb_c.frees", &[]).expect_err("no value");
-        assert!(why.contains("av_free"), "{why}");
+        assert!(why.contains("lib_free"), "{why}");
     }
 
     #[test]

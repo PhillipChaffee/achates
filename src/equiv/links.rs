@@ -29,7 +29,7 @@ use anyhow::Result;
 
 use super::callbacks::{self, Callback};
 use super::lean::Def;
-use super::worldfn;
+use super::{calleefn, worldfn};
 use crate::emit::project::{POINTER_DOC, is_pointer_class};
 
 /// A selection's emitted C as theorems link it.
@@ -677,6 +677,14 @@ enum Leaf {
         root: String,
         idx: usize,
     },
+    /// A function that no call of the port stands for (an index into
+    /// [`calleefn::CALLEE_FNS`]).
+    Callee {
+        class: String,
+        binder: String,
+        root: String,
+        idx: usize,
+    },
     /// The class of calls through a pointer of the C type `key`.
     Pointer { class: String, key: String },
     /// A callee only the arms of a call through a pointer for functions of
@@ -700,6 +708,11 @@ impl Value {
             term: "_".to_owned(),
             ..Self::default()
         }
+    }
+
+    /// A variable with a contract on the C callee alone.
+    fn is_callee(&self) -> bool {
+        self.term == "_" && matches!(self.leaves.as_slice(), [Leaf::Callee { .. }])
     }
 
     fn add(&mut self, v: &Self) {
@@ -790,20 +803,17 @@ impl<'a> Linker<'a> {
         let mut args = Vec::new();
         let mut arm_only = None;
         for b in binders(def) {
-            let v = match self.value(&b, self.own) {
-                Ok(v) => v,
-                Err(why) => {
+            let v = match (self.value(&b, self.own), &b) {
+                (Ok(v), _) if !v.is_callee() => v,
+                (got, b) => {
+                    // Where the statement rules the arms out, the theorem
+                    // assumes nothing of what only they call.
                     let arm_only =
                         arm_only.get_or_insert_with(|| callbacks::arm_only(def, self.own));
-                    if !arm_only.contains(&b) {
-                        return Err(why);
-                    }
-                    Value {
-                        leaves: vec![Leaf::Unreached {
-                            class: format!("{}.{b}", self.own.root),
-                            why,
-                        }],
-                        ..Value::hole()
+                    if arm_only.contains(b) {
+                        self.unreached(b, got.err())
+                    } else {
+                        got?
                     }
                 }
             };
@@ -824,6 +834,19 @@ impl<'a> Linker<'a> {
             self.assume(leaf, &mut out)?;
         }
         Ok(out)
+    }
+
+    /// The value of the binder `b` that only the arms of a call through a
+    /// pointer reach, which has none for `why`, or needs none there.
+    fn unreached(&self, b: &str, why: Option<String>) -> Value {
+        let class = format!("{}.{b}", self.own.root);
+        let why = why.unwrap_or_else(|| {
+            format!("`{class}` is called where a pointer holds a function of the selection")
+        });
+        Value {
+            leaves: vec![Leaf::Unreached { class, why }],
+            ..Value::hole()
+        }
     }
 
     /// The value of the binder `binder` of a definition of `lib`: `_`
@@ -868,6 +891,14 @@ impl<'a> Linker<'a> {
         }
         if let Some(idx) = self.world_fn(c_name) {
             return Ok(leaf(Leaf::WorldFn {
+                class,
+                binder: binder.to_owned(),
+                root: lib.root.clone(),
+                idx,
+            }));
+        }
+        if let Some(idx) = calleefn::find(c_name) {
+            return Ok(leaf(Leaf::Callee {
                 class,
                 binder: binder.to_owned(),
                 root: lib.root.clone(),
@@ -1100,6 +1131,16 @@ impl<'a> Linker<'a> {
                 if let (Some(w), Some(port)) = (worldfn::WORLD_FNS.get(*idx), &self.port) {
                     let h = self.name(binder, root);
                     worldfn::assume(w, class, root, port, &h, out);
+                }
+            }
+            Leaf::Callee {
+                class,
+                binder,
+                root,
+                idx,
+            } => {
+                if let Some(w) = calleefn::CALLEE_FNS.get(*idx) {
+                    calleefn::assume(w, class, &self.name(binder, root), out);
                 }
             }
             Leaf::Pointer { class, key } => {

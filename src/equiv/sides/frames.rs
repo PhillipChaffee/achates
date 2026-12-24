@@ -1,10 +1,11 @@
 //! The memory after a call, as a theorem's statement says it, where the
 //! template's frame is false: a call that may replace a ring buffer
 //! ([`rebuffer`]), one that opens a struct on a backend ([`opened`]), and
-//! one that may open another inside ([`inner`]).
+//! one that may open another inside ([`inner`]). And a callee's whole
+//! statement, for the contract of a caller.
 
-use super::{Def, Sides, shape};
-use crate::equiv::{inner, opened, rebuffer};
+use super::{Def, Proto, Sides, shape};
+use crate::equiv::{carry, inner, nullbstr, opened, rebuffer, special};
 
 impl Sides {
     /// `st`, the statement of `c_def` and the port's `r_def`, with the
@@ -24,5 +25,31 @@ impl Sides {
         if inside {
             inner::frame(st);
         }
+    }
+    /// The statement of the theorem of the C function `c_def` and the
+    /// port's `r_def`, named `name`, for the contract of a caller, with the
+    /// relations it takes; or why there is none.
+    pub(super) fn stated_text(
+        &self,
+        name: &str,
+        (c_def, proto, r_def): (&Def, &Proto, &Def),
+        adjacency: bool,
+    ) -> Result<(String, Vec<String>), String> {
+        let statics = self
+            .reached(&c_def.name, &r_def.name)
+            .reach
+            .reads_statics
+            .then(|| self.project.statics_init());
+        let mut st = self
+            .statement(name, (c_def, proto, r_def), statics.as_deref(), adjacency)
+            .map_err(|why| format!("no template yet: {why}"))?;
+        self.require_backends(&mut st, c_def);
+        self.require_handles(&mut st, c_def);
+        special::admit(&mut st, (c_def, &self.c_defs), r_def, &self.specials)
+            .map_err(|why| format!("no template yet: {why}"))?;
+        nullbstr::admit_null(&mut st, c_def, &self.c_defs);
+        carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
+        self.frame(&mut st, c_def, r_def);
+        Ok((st.text, st.relations))
     }
 }

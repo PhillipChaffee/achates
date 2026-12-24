@@ -190,6 +190,7 @@ fn check(pilot: &Pilot) {
     copy_dir(&kept.join(&proved), &out.join(&proved));
     sides.write_structs().unwrap();
     sides.write_trees().unwrap();
+    sides.write_closings().unwrap();
     sides.write_strings().unwrap();
     let (mut rows, mut goals) = (Vec::new(), Vec::new());
     for e in &status {

@@ -333,14 +333,16 @@ theorem destructors_fst (m : Mem) (bs : List Nat) :
     | some d => simpa only [hd, Option.map_some, List.map_cons] using ih.cons_cons b
 
 /-- `Talloc.ta_free_run` of a tree at most one of whose blocks has a
-destructor, which returns and writes no byte: the tree is freed. -/
+destructor, which returns and writes no byte: the tree is freed. Where the
+destructor's C is undefined, so is the call's. -/
 theorem run_ta_free_run {m : Mem} {b : Nat} {run : Ptr → Ptr → M Unit}
     (hr : ∃ blk, m.blocks[b]? = some blk ∧ blk.live = true ∧ blk.kind = .talloc)
     (h1 : ∀ i j bi bj, InTree m b i → InTree m b j → m.blocks[i]? = some bi →
       m.blocks[j]? = some bj → bi.dtor.isSome = true → bj.dtor.isSome = true → i = j)
     (hrun : ∀ i blk d, InTree m b i → m.blocks[i]? = some blk → blk.dtor = some d →
-      ∃ m', (run d (.obj i 0)).run m = .ok ((), m') ∧ Unchanged m m') :
-    ∃ m', (Talloc.ta_free_run run (.obj b 0)).run m = .ok ((), m') ∧ Freed m m' [b] := by
+      Quiet m ((run d (.obj i 0)).run m)) :
+    (∃ m', (Talloc.ta_free_run run (.obj b 0)).run m = .ok ((), m') ∧ Freed m m' [b]) ∨
+      ∃ e, (Talloc.ta_free_run run (.obj b 0)).run m = .error e ∧ Undefined e := by
   obtain ⟨blk, hb, hl, hk⟩ := id hr
   have hlt : b < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
   have hblock : (Talloc.block "ta_free" (.obj b 0)).run m = .ok (some b, m) :=
@@ -368,7 +370,8 @@ theorem run_ta_free_run {m : Mem} {b : Nat} {run : Ptr → Ptr → M Unit}
         have := mem_destructors.mpr ⟨hi, x, hx, hd⟩
         rw [hds] at this
         cases this
-    refine ⟨_, run_freeBlocks _ hno, by rw [killAll_size], fun i hi hn => ?_, fun i x hx hc => ?_⟩
+    refine .inl ⟨_, run_freeBlocks _ hno, by rw [killAll_size], fun i hi hn => ?_,
+      fun i x hx hc => ?_⟩
     · rw [killAll_get, if_neg]
       exact fun h => hn b (List.mem_singleton.mpr rfl) ((hmem i).mp h)
     · rw [killAll_get] at hx
@@ -391,7 +394,19 @@ theorem run_ta_free_run {m : Mem} {b : Nat} {run : Ptr → Ptr → M Unit}
       rw [hds]; exact List.mem_singleton.mpr rfl
     obtain ⟨hi, bi, hbi, hdi⟩ := mem_destructors.mp hid
     have hti := (hmem i).mp hi
-    obtain ⟨m1, hm1, hu⟩ := hrun i bi d hti hbi hdi
+    have hcode : ∀ x, (run d (.obj i 0)).run m = x →
+        (do
+          run d (.obj i 0)
+          Talloc.ta_set_destructor (.obj i 0) .null
+          Talloc.freeBlocks "ta_free" (Talloc.descendants (← get) b) : M Unit).run m =
+        x >>= fun r => (Talloc.ta_set_destructor (.obj i 0) .null >>= fun _ =>
+          (get : M Mem) >>= fun M =>
+            Talloc.freeBlocks "ta_free" (Talloc.descendants M b) : M Unit).run r.2 := by
+      rintro _ rfl
+      rfl
+    rcases hrun i bi d hti hbi hdi with ⟨m1, hm1, hu⟩ | ⟨e, he, hue⟩
+    swap
+    · exact .inr ⟨e, (hcode _ he).trans rfl, hue⟩
     have hilt : i < m.blocks.size := (Array.getElem?_eq_some_iff.mp hbi).1
     have hsame : ∀ j, j < m.blocks.size → m1.blocks[j]? = m.blocks[j]? := fun j hj => by
       rw [hu.2.1 j hj, Array.getElem?_eq_getElem hj]
@@ -456,11 +471,10 @@ theorem run_ta_free_run {m : Mem} {b : Nat} {run : Ptr → Ptr → M Unit}
         | none => rfl
         | some e =>
           exact absurd (h1 i j bi x hti htj hbi hx (by rw [hdi]; rfl) (by rw [hd]; rfl)) hij
-    refine ⟨killAll m2 (Talloc.descendants m2 b), ?_, ?_, fun j hj hn => ?_, fun j x hx hc => ?_⟩
-    · change ((run d (.obj i 0)) >>= fun _ => Talloc.ta_set_destructor (.obj i 0) .null >>= fun _ =>
-        (get : M Mem) >>= fun M => Talloc.freeBlocks "ta_free" (Talloc.descendants M b) : M Unit).run
-          m = _
-      rw [StateT.run_bind, hm1, except_bind_ok, StateT.run_bind, hset, except_bind_ok]
+    refine .inl ⟨killAll m2 (Talloc.descendants m2 b), ?_, ?_, fun j hj hn => ?_,
+      fun j x hx hc => ?_⟩
+    · refine (hcode _ hm1).trans ?_
+      rw [except_bind_ok, StateT.run_bind, hset, except_bind_ok]
       exact run_freeBlocks _ hno
     · rw [killAll_size, hsize]; exact hu.1
     · have hnt : ¬ InTree m b j := hn b (List.mem_singleton.mpr rfl)
@@ -556,13 +570,14 @@ theorem closed_of_freed {m m1 : Mem} {b : Nat} {rs : List Nat} (h : Freed m m1 r
   exact ⟨m.blocks[b], m.blocks[b], Array.getElem?_eq_getElem hb, he, rfl, rfl, rfl, rfl⟩
 
 /-- `talloc_free` of `b` after its closing function: the trees that function
-freed and `b`'s own are freed, and nothing else changes. -/
+freed and `b`'s own are freed, and nothing else changes; or the destructor's C
+is undefined. -/
 theorem run_free_closed {m m1 : Mem} {b : Nat} {rs : List Nat} {run : Ptr → Ptr → M Unit}
     (ht : TaTree m b) (hc : Closed m m1 b rs)
     (hd : ∀ i, InTree m b i → ∀ r ∈ rs, ¬ InTree m r i)
-    (hrun : ∀ M i, AesHeld M i →
-      ∃ M', (run aesPrivDtor (.obj i 0)).run M = .ok ((), M') ∧ Unchanged M M') :
-    ∃ m', (Talloc.ta_free_run run (.obj b 0)).run m1 = .ok ((), m') ∧ Freed m m' (b :: rs) := by
+    (hrun : ∀ M i, AesHeld M i → Quiet M ((run aesPrivDtor (.obj i 0)).run M)) :
+    (∃ m', (Talloc.ta_free_run run (.obj b 0)).run m1 = .ok ((), m') ∧ Freed m m' (b :: rs)) ∨
+      ∃ e, (Talloc.ta_free_run run (.obj b 0)).run m1 = .error e ∧ Undefined e := by
   obtain ⟨⟨blk, hb, hl, hk⟩, h1, h2⟩ := ht
   obtain ⟨hs, hsame, ⟨blk0, blk1, hb0, hb1, hl1, hk1, hp1, hd1⟩, hdead⟩ := hc
   cases hb.symm.trans hb0
@@ -607,7 +622,7 @@ theorem run_free_closed {m m1 : Mem} {b : Nat} {rs : List Nat} {run : Ptr → Pt
     obtain ⟨y', hy', -, -, -, hd', he⟩ := hmeta i x ((htree i).mp hi) hx
     cases hy.symm.trans hy'
     exact ⟨x, hx, hd', he⟩
-  obtain ⟨m', hm', hf⟩ := run_ta_free_run (m := m1) (b := b) (run := run)
+  refine (run_ta_free_run (m := m1) (b := b) (run := run)
     ⟨blk1, hb1, hl1.trans hl, hk1.trans hk⟩
     (by
       intro i j bi bj hi hj hbi hbj hdi hdj
@@ -623,7 +638,8 @@ theorem run_free_closed {m m1 : Mem} {b : Nat} {rs : List Nat} {run : Ptr → Pt
       obtain ⟨b', off, hbo, rfl, -⟩ := run_add_ok_obj hq
       cases hbo
       have hloc := he hib
-      exact ⟨_, by rw [run_add_local hloc, hq]; rfl, by rw [run_load_local hloc, hl']; rfl⟩)
+      exact ⟨_, by rw [run_add_local hloc, hq]; rfl, by rw [run_load_local hloc, hl']; rfl⟩)).imp_left ?_
+  rintro ⟨m', hm', hf⟩
   refine ⟨m', hm', Nat.le_trans hs hf.1, fun i hi hn => ?_, fun i x hx hc => ?_⟩
   · have hib : i ≠ b := fun h => hn b (List.mem_cons_self ..) (h ▸ .root)
     have hnb : ¬ InTree m1 b i := fun h => hn b (List.mem_cons_self ..) ((htree i).mp h)

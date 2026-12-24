@@ -46,8 +46,8 @@ use super::{
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
 use crate::equiv::{
-    asserts, blocks, calls, cstr_views, inner, links, nullbstr, opened, rebuffer, ring, stated,
-    strloop, taloop, views,
+    asserts, blocks, calleefn, calls, cstr_views, inner, links, nullbstr, opened, rebuffer, ring,
+    stated, strloop, taloop, views,
 };
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -103,9 +103,10 @@ const NAMED_MODULES: [(&str, (&str, &str)); 6] = [
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
 /// with its module, which a theorem that takes it imports.
-pub(super) const HOST_MODULES: [(&str, (&str, &str)); 2] = [
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 3] = [
     (links::GETENV, ENV_MODULE),
     (links::STR_LIST, STR_LIST_MODULE),
+    (calleefn::AV_FREE, inner::MODULE),
 ];
 
 /// The module of a C string argument moved by an offset, or NULL,
@@ -235,6 +236,7 @@ impl Sides {
         for (_, module) in NAMED_MODULES.iter().filter(|(p, _)| text.contains(p)) {
             self.add_module(*module, imports, sources);
         }
+        self.add_closings(text, imports, sources);
     }
 
     /// The text of the modules of this kind that a script imports, its own

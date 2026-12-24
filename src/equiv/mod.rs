@@ -13,9 +13,11 @@ mod asserts;
 mod blocks;
 mod cache;
 mod callbacks;
+mod calleefn;
 mod calls;
 mod carry;
 mod chain;
+mod closing;
 mod cstr_views;
 mod dispatch;
 mod handles;
@@ -298,6 +300,7 @@ pub(crate) fn run(entries: &[&Entry], opts: &Options) -> Result<String> {
     // The attempts of struct theorems import it.
     sides.write_structs()?;
     sides.write_trees()?;
+    sides.write_closings()?;
     sides.write_strings()?;
     let mut rows = Vec::new();
     let mut goals = Vec::new();
