@@ -92,7 +92,7 @@ const ENTROPY_MODULE: (&str, &str) = ("Equiv.Entropy", "Equiv/Entropy.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 17] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 18] = [
     // `errno`'s word, and the contracts of the callees that may set it,
     // which build on those of the world's other callees.
     (errno::RELATION, super::HOST_MODULE),
@@ -109,6 +109,7 @@ const NAMED_MODULES: [(&str, (&str, &str)); 17] = [
     ),
     // Integers the C side only writes, through pointers that may be NULL.
     (shape::intout::SLOT, shape::intout::MODULE),
+    (shape::viewpos::SLOT, shape::viewpos::MODULE),
     // A view returned and the rest written, or `(bstr){0}` and no write.
     (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),
     // Room made in a talloc buffer the port does not take.

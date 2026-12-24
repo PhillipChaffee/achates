@@ -2,7 +2,9 @@
 //! hypotheses Rust's borrow rules give for a parameter the port gives back,
 //! or carries in its result, and every other pointer parameter.
 
-use super::{Arg, Param, Signature, StructArg, bstrref, byref, intout, printf, read_only, tabuf};
+use super::{
+    Arg, Param, Signature, StructArg, bstrref, byref, intout, printf, read_only, tabuf, viewpos,
+};
 use crate::equiv::errno;
 use crate::equiv::lean::Def;
 
@@ -84,6 +86,7 @@ pub(super) fn apartness(
                 _ if let Some(f) = tabuf::apart(gp, o) => f,
                 _ if let Some(f) = intout::apart(gp, o) => f,
                 _ if let Some(f) = printf::apart(gp, o) => f,
+                _ if let Some(f) = viewpos::apart(gp, o) => f,
                 // The struct the C side reads lies, with what its members
                 // point to, apart from the one it writes.
                 (Arg::Struct(s), Arg::Struct(t), _, _) => {

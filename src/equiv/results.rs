@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use super::{
     Arg, Conv, Param, Res, Signature, apply, bstrref, byref, cursor, inplace, intout, printf,
-    read_only, tabuf, taroom, truthout,
+    read_only, tabuf, taroom, truthout, viewpos,
 };
 use crate::equiv::{cstr_views, errno};
 
@@ -147,6 +147,7 @@ fn given_back(
         Arg::TaBstr => (None, tabuf::back_text(p, yk), "talloc buffer"),
         Arg::BstrBytes => written(inplace::back_text(p, yk), "bstr's bytes"),
         Arg::IntOut(ty) => written(intout::back_text(p, ty, yk), "integer"),
+        Arg::ViewPos => written(viewpos::back_text(&sig.params, p, yk), "position"),
         _ => (
             Some(format!("({name}, s_{name}.length + 1)")),
             format!("Equiv.IsCStr m' {name} {yk}"),
