@@ -146,7 +146,8 @@ callee of the theorem `hf`) and returns what comes after it (the callee of
 hypothesis, `s` the port's slice, `r` the port's function. Its callers
 state the theorem with where the view lies, each as it needs it: a leaf
 has all of these facts. -/
-macro "sim_after_last " h:ident s:ident " find " hf:ident " cut " hc:ident " port " r:ident : tactic =>
+macro "sim_after_last " h:ident s:ident &" find " hf:ident &" cut " hc:ident &" port " r:ident :
+    tactic =>
   `(tactic| (
     refine Equiv.Sim.equal ?_
     have hview := $h
@@ -196,7 +197,7 @@ set_option hygiene false in
 `hv`), hands it to a callee that returns a view inside it (`he`), and
 returns where that starts. `h` is the argument's hypothesis, `r` the
 port's function. -/
-macro "sim_start_of " h:ident " view " hv:ident " tail " he:ident " port " r:ident : tactic =>
+macro "sim_start_of " h:ident &" view " hv:ident &" tail " he:ident &" port " r:ident : tactic =>
   `(tactic| (
     refine Equiv.Sim.equal ?_
     sim_unfold
@@ -222,8 +223,8 @@ it, or the literal of the static object `h_static_0` where there are none
 (the callee of `hv` makes a `bstr` of it). `h` is the argument's
 hypothesis, `hl` that it is shorter than 2^31 bytes, `s` the port's slice,
 `r` the port's function and `lit` its literal. -/
-macro "sim_measured " h:ident s:ident hl:ident " tail " ht:ident " view " hv:ident " port " r:ident
-    " literal " lit:ident : tactic =>
+macro "sim_measured " h:ident s:ident hl:ident &" tail " ht:ident &" view " hv:ident
+    &" port " r:ident &" literal " lit:ident : tactic =>
   `(tactic| (
     refine Equiv.Sim.equal ?_
     obtain ⟨y1, hy1, hc1⟩ := Equiv.bstr0_ok $s

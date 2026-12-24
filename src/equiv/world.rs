@@ -163,6 +163,22 @@ pub(crate) fn shared_world(binders: &str) -> &str {
         .map_or(binders, |(_, rest)| rest)
 }
 
+/// The binders of the world's type and instance that the theorem `text`
+/// starts with, where it takes the world.
+pub(crate) fn world_binders(text: &str) -> Option<&str> {
+    let (_, from) = text.split_at(text.find("(H : Type) (inst : ")?);
+    from.get(..from.find(" H) ")? + " H)".len())
+}
+
+/// Whether `statement` names the world's type or its instance and binds
+/// neither ([`shared_world`]).
+pub(crate) fn in_callers_world(statement: &str) -> bool {
+    world_binders(statement).is_none()
+        && statement
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .any(|w| w == "H" || w == "inst")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -210,6 +226,19 @@ mod tests {
             "(h : H) (m : Achates.Mem)"
         );
         assert_eq!(shared_world("(m : Achates.Mem)"), "(m : Achates.Mem)");
+        // The caller's binders, and the statements that need them.
+        let caller = "theorem f (H : Type) (inst : k.host.Host H) (h : H) (m : Achates.Mem) :";
+        assert_eq!(
+            world_binders(caller),
+            Some("(H : Type) (inst : k.host.Host H)")
+        );
+        assert_eq!(world_binders("theorem f (m : Achates.Mem) :"), None);
+        assert!(in_callers_world("(h : H) (m : Achates.Mem) : P m"));
+        assert!(in_callers_world("(m : Achates.Mem) : P (k.f inst.stat m)"));
+        assert!(!in_callers_world(
+            "(m : Achates.Mem) (inst_stat : k.stat) : P m"
+        ));
+        assert!(!in_callers_world(caller));
         // Methods of the instance each definition takes, and no other.
         let d = def(
             "k.m.f",

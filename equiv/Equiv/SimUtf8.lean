@@ -167,8 +167,8 @@ the argument's hypothesis and `s` the port's slice; `hd` is the theorem of
 the decoder, which moves the function's local on, `hl` that of the length
 its first byte gives a sequence. `r` is the port's loop and `rc` the loop
 of the port's function for the way out. -/
-macro "sim_validate " h:ident s:ident " decode " hd:ident " length " hl:ident " port " r:ident
-    " cutoff " rc:ident : tactic => do
+macro "sim_validate " h:ident s:ident &" decode " hd:ident &" length " hl:ident
+    &" port " r:ident &" cutoff " rc:ident : tactic => do
   let r1 := mkIdent (r.getId ++ `eq_1)
   let c1 := mkIdent (rc.getId ++ `eq_1)
   `(tactic| (

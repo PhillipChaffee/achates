@@ -22,12 +22,39 @@ use super::{Arg, Param, Res};
 use crate::equiv::lean::Def;
 use crate::equiv::views::measures_view;
 
-/// The bounds on the arguments' sizes: `small`'s, for what the C model
-/// allocates, and then `short`'s.
+/// The bounds on the arguments' sizes: `small`'s or `copied`'s, for what
+/// the C model allocates, and then `short`'s.
 pub(super) fn sizes(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
     let mut out = super::small(params);
+    if out.is_empty() {
+        out = copied(c, params);
+    }
     out.extend(short(c, params));
     out
+}
+
+/// For each C string parameter that `c` copies into an allocation that no
+/// caller sees (`talloc_strdup(NULL, dir)`: `mp_mkdirp`), what `small` asks
+/// of the arguments of a function that gives its allocation back: the C
+/// model refuses the copy of a string of 64 MiB, and the port, which
+/// copies nothing, has a result for it.
+fn copied(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
+    let copies: Vec<&str> = c
+        .body
+        .lines()
+        .filter_map(|l| l.split_once("← Talloc.ta_xstrdup ")?.1.split_once(' '))
+        .map(|(_, of)| of.trim())
+        .collect();
+    params
+        .iter()
+        .filter(|p| {
+            p.arg == Arg::CStr
+                && copies
+                    .iter()
+                    .any(|of| of.strip_suffix("_v").unwrap_or(of) == p.name)
+        })
+        .map(|p| super::small_slice(p.name))
+        .collect()
 }
 
 /// For each `struct bstr` parameter of `c` from whose start `c` measures a
@@ -236,6 +263,37 @@ mod tests {
         assert!(moved(&def(&constant), Res::OptMoved(Some("url"))).is_none());
         assert!(moved(&def(body), Res::OptMoved(Some("proto"))).is_none());
         assert!(moved(&def(body), Res::CTail).is_none());
+    }
+
+    #[test]
+    fn a_c_string_that_the_function_copies_for_itself_is_small() {
+        // `mp_mkdirp`: `char *path = talloc_strdup(NULL, dir)`.
+        let body = "    let mut dir_v : Ptr := dir\n    \
+            let t2 : Ptr ← Talloc.ta_xstrdup Ptr.null dir_v\n    Talloc.ta_free t2\n";
+        let path = |name| Param {
+            ir: "ptr<const char:i8>",
+            lean: "Ptr",
+            ..param(name, Arg::CStr)
+        };
+        let params = [path("dir"), path("other")];
+        let out = sizes(&def(body), &params);
+        assert_eq!(out.len(), 1);
+        assert_eq!(
+            out.first().map(|(b, _)| b.as_str()),
+            Some("(h_dir_small : s_dir.length < Equiv.allocBound)")
+        );
+        assert!(out.iter().all(|(_, w)| w.contains("shorter than 1 MiB")));
+        // Of a function whose caller gets the allocation, every slice is
+        // small already.
+        let parent = Param {
+            arg: Arg::Parent,
+            ..path("talloc_ctx")
+        };
+        let [dir, other] = params;
+        assert_eq!(sizes(&def(body), &[parent, dir, other]).len(), 2);
+        // A copy of another string.
+        let literal = body.replace("null dir_v", "null Statics.str_97");
+        assert!(sizes(&def(&literal), &[path("dir")]).is_empty());
     }
 
     #[test]

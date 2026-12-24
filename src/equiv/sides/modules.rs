@@ -126,7 +126,7 @@ const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 17] = [
+pub(super) const SHAPE_MODULES: [&str; 18] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -143,6 +143,7 @@ pub(super) const SHAPE_MODULES: [&str; 17] = [
     LOCAL_CSTR_MODULE.0,
     sims::PATHS,
     sims::UTF8,
+    sims::COPY,
     sims::rows::MODULE.0,
 ];
 

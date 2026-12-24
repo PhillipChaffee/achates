@@ -481,7 +481,8 @@ elab "tr_rule" : tactic => withMainContext do
     evalTactic (← `(tactic| exact Equiv.Tr.of_eff fun pre => Equiv.Eff.pure _ _ pre))
   else if f.isAppOfArity ``Achates.Mem.allocStatic 3 then
     pick (f.getArg! 0) (← `(tactic| exact Equiv.Tr.new _ _ _))
-      (← `(tactic| exact Equiv.Tr.of_eff fun pre => Equiv.Eff.allocStatic_other _ _ pre (by decide)))
+      (← `(tactic| exact Equiv.Tr.of_eff fun pre =>
+        Equiv.Eff.allocStatic_other _ _ pre (by decide)))
   else if f.isAppOfArity ``Achates.Mem.allocString 3 && !(← same (f.getArg! 0)) then
     evalTactic (← `(tactic|
       exact Equiv.Tr.of_eff fun pre => Equiv.Eff.allocString_other _ _ pre (by decide)))
@@ -529,8 +530,8 @@ first argument (`hk`) with the string that the record behind its second
 holds (`hl`), by the callee of `hc`. `hr` relates the table to the port's,
 `ht` says where in a record the string is, and `r` is the port's
 function. -/
-macro "sim_row_compare " hk:ident hl:ident " rows " hr:ident " text " ht:ident " compare " hc:ident
-    " port " r:ident : tactic =>
+macro "sim_row_compare " hk:ident hl:ident &" rows " hr:ident &" text " ht:ident
+    &" compare " hc:ident &" port " r:ident : tactic =>
   `(tactic| (
     refine Equiv.Sim.equal ?_
     obtain ⟨_, _, x, rfl, hx, hxm, hx_len, hx_reg⟩ := ($hr).entry $hl
@@ -557,8 +558,8 @@ with the comparison of `hc` for its last argument, against the port's loop
 to the port's, `ht` says where in a record the string is that the port
 returns, and `found` is the relation (`Equiv.Found`) up to its last two
 arguments. -/
-macro "sim_bsearch " hk:ident s:ident " rows " hr:ident size:num n:num " text " ht:ident
-    " compare " hc:ident " found " "(" found:term ")" " port " r:ident : tactic => do
+macro "sim_bsearch " hk:ident s:ident &" rows " hr:ident size:num n:num &" text " ht:ident
+    &" compare " hc:ident &" found " "(" found:term ")" &" port " r:ident : tactic => do
   let r1 := mkIdent (r.getId ++ `eq_1)
   `(tactic| (
     refine Equiv.Sim.equal ?_
@@ -633,8 +634,8 @@ set_option hygiene false in
 records (`hr`) by `hb`, the theorem of `bsearch`, and returns the string
 the record found holds, at the place `ht` says, or its argument. `r` is
 the port's function. -/
-macro "sim_find_row " h:ident " rows " hr:ident size:num n:num " text " ht:ident " search " hb:ident
-    " port " r:ident : tactic => do
+macro "sim_find_row " h:ident &" rows " hr:ident size:num n:num &" text " ht:ident
+    &" search " hb:ident &" port " r:ident : tactic => do
   -- `MP_ARRAY_SIZE (table)`.
   let total := Syntax.mkNatLit (size.getNat * n.getNat)
   `(tactic| (

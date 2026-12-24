@@ -65,6 +65,7 @@ fn of(c: &Def, rust: &str, passed: &[(&str, Passed)], callee: Summary) -> Option
         r_defs: &r_defs,
         tables: &[("lang".to_owned(), table())].into(),
         init: INIT,
+        host: &[],
     };
     script(template(c, &passed)?, &site, &[])
 }

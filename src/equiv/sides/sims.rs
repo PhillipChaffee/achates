@@ -35,6 +35,9 @@ pub(super) const PATHS: &str = "Equiv.SimCStr";
 /// character.
 pub(super) const UTF8: &str = "Equiv.SimUtf8";
 
+/// The module of the template that cuts a copy of a C string in place.
+pub(super) const COPY: &str = "Equiv.SimCopy";
+
 /// A template: the functions it takes, and how its tactic is called.
 struct Template {
     module: &'static str,
@@ -47,7 +50,7 @@ struct Template {
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 6] = [
+const TEMPLATES: [Template; 7] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -80,6 +83,14 @@ const TEMPLATES: [Template; 6] = [
         tactic: validated,
     },
     Template {
+        module: COPY,
+        passed: &[Passed::CStr],
+        ops: "let call if return Talloc.ta_xstrdup let Ptr.add let loop break-if!= Libc.strchr \
+              set if!= let Mem.store Ext.mkdir.call if!= let Ptr.add set let Mem.store \
+              Talloc.ta_free pure",
+        tactic: directories,
+    },
+    Template {
         module: rows::MODULE.0,
         passed: &[Passed::BstrRead, Passed::Entry],
         ops: rows::COMPARE,
@@ -107,6 +118,9 @@ struct Site<'a> {
     tables: &'a BTreeMap<String, RowTable>,
     /// The definition that builds the static objects.
     init: &'a str,
+    /// The hypotheses of the contracts with the outside world, each with
+    /// the definition of its contract.
+    host: &'a [(String, String)],
 }
 
 impl Site<'_> {
@@ -206,6 +220,24 @@ fn validated(s: &Site<'_>) -> Option<String> {
     ))
 }
 
+/// A directory made for each part of the path that a C string argument is,
+/// unless the callee finds the path there. The C side cuts a copy of the
+/// path in place, and frees the copy.
+fn directories(s: &Site<'_>) -> Option<String> {
+    let p = s.param(0)?;
+    let r_loop = format!("{}_loop", s.rust);
+    let (mkdir, _) = s.host.iter().find(|(_, of)| of == "Equiv.Host.mkdir")?;
+    if !s.r_defs.contains_key(&r_loop) {
+        return None;
+    }
+    Some(format!(
+        "sim_mkdirs h_{p} s_{p} short h_{p}_small parents h_parents exists {} mkdir {mkdir} \
+         port {} loop {r_loop}",
+        s.callee(0)?,
+        s.rust
+    ))
+}
+
 impl Sides {
     /// The script of the first template that takes `c_def`, with the
     /// theorems of the functions it calls, each stated with where the view
@@ -236,6 +268,7 @@ impl Sides {
             r_defs: &self.r_defs,
             tables,
             init: &self.project.statics_init(),
+            host: &linked.host,
         };
         let script = script(t, &site, &statics)?;
         let mut s = Scripted::of(script, &summaries);
@@ -276,7 +309,7 @@ impl Sides {
     /// sources.
     pub(super) fn add_sim_modules(&self, imports: &BTreeSet<String>, sources: &mut String) {
         let (dir, lib) = self.project.library();
-        let modules = [PATHS, UTF8, rows::MODULE.0];
+        let modules = [PATHS, UTF8, COPY, rows::MODULE.0];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
             for file in files {

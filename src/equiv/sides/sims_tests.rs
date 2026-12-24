@@ -84,6 +84,18 @@ const MEASURED: Case = Case {
     ],
     statics: &["Misc.Statics.str_136"],
 };
+const DIRECTORIES: Case = Case {
+    c_text: PATH_C,
+    c: "Misc.Misc.Path_utils_c.mp_mkdirp",
+    rust: "rmpv_misc.path_utils.mp_mkdirp",
+    passed: ("dir", Passed::CStr),
+    callees: &[(
+        "mp_path_exists",
+        "(path : Achates.Ptr) (s_path : T) (h_path : Equiv.IsCStr m path s_path)",
+        "y.1 = r",
+    )],
+    statics: &[],
+};
 const VALIDATED: Case = Case {
     c_text: BSTR_C,
     c: "Misc.Misc.Bstr_c.bstr_validate_utf8",
@@ -130,6 +142,7 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
         init: "Misc.Statics.init",
+        host: &[("contract_mkdir".to_owned(), "Equiv.Host.mkdir".to_owned())],
     };
     script(t, &site, &statics)
 }
@@ -164,6 +177,12 @@ fn each_template_takes_the_function_it_was_written_for() {
             "static_strings [Misc.Statics.str_136, rmpv_misc.path_utils.mp_dirname]\n\
              sim_measured h_path s_path h_path_short tail h_mp_basename view h_bstr0 port \
              rmpv_misc.path_utils.mp_dirname literal rmpv_misc.path_utils.DOT",
+        ),
+        (
+            &DIRECTORIES,
+            "sim_mkdirs h_dir s_dir short h_dir_small parents h_parents exists h_mp_path_exists \
+             mkdir contract_mkdir port rmpv_misc.path_utils.mp_mkdirp \
+             loop rmpv_misc.path_utils.mp_mkdirp_loop",
         ),
         (
             &VALIDATED,
@@ -209,6 +228,9 @@ fn a_c_side_with_another_operation_is_no_template_s() {
         (&AFTER_LAST, "(decide (t3 < (0", "(decide (t3 > (0"),
         (&START_OF, "Agg.get Ptr t2 0", "Mem.load Ptr path_v"),
         (&MEASURED, "Ptr.diff t1 path_v 1", "Ptr.add t1 path_v 1"),
+        // The `/` not written back; the copy not freed.
+        (&DIRECTORIES, "      Mem.store t7 t9\n", ""),
+        (&DIRECTORIES, "  Talloc.ta_free path_1\n", ""),
         (
             &VALIDATED,
             "(decide (n_3 < bytes_2))",
@@ -231,6 +253,11 @@ fn a_c_side_with_another_operation_is_no_template_s() {
 fn a_port_without_the_part_a_template_names_is_no_template_s() {
     let cases = [
         (&MEASURED, "def path_utils.DOT :", "def path_utils.DASH :"),
+        (
+            &DIRECTORIES,
+            "def path_utils.mp_mkdirp_loop",
+            "def path_utils.mp_mkdirp_loop2",
+        ),
         (
             &VALIDATED,
             "def bstr.validate_cutoff_loop",

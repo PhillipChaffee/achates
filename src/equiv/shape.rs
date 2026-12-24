@@ -1010,18 +1010,21 @@ fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
         .iter()
         .filter(|p| matches!(p.arg, Arg::Bstr | Arg::CStr | Arg::Buffer | Arg::TaBstr))
         .map(|p| {
-            let n = p.name;
             if p.arg == Arg::TaBstr {
                 return tabuf::small(p);
             }
-            (
-                format!("(h_{n}_small : s_{n}.length < Equiv.allocBound)"),
-                format!(
-                    "`s_{n}` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
-                ),
-            )
+            small_slice(p.name)
         })
         .collect()
+}
+
+/// That the slice of the parameter `n` is shorter than
+/// `Equiv.allocBound`: the binder and the precondition in words.
+fn small_slice(n: &str) -> (String, String) {
+    (
+        format!("(h_{n}_small : s_{n}.length < Equiv.allocBound)"),
+        format!("`s_{n}` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"),
+    )
 }
 
 /// For each talloc buffer, where the C side reads static objects, that

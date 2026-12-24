@@ -18,6 +18,7 @@ use serde_json::Value;
 
 use crate::equiv::project::Project;
 use crate::equiv::search::Failure;
+use crate::equiv::world;
 
 /// One theorem to prove: its name, and its statement up to `:= by`.
 #[derive(Debug, Clone)]
@@ -101,11 +102,15 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
     let text = goal.text.replace("TACTIC", &tac);
     let lines: Vec<&str> = text.lines().collect();
     let mut callees = Vec::new();
+    let main = Main {
+        name: &goal.name,
+        world: world::world_binders(&goal.text),
+    };
     let aux = goal.aux.as_deref().map(|a| {
         let lines: Vec<&str> = a.lines().collect();
-        hoist(&lines, &goal.name, &mut callees).join("\n")
+        hoist(&lines, &main, &mut callees).join("\n")
     });
-    let own = hoist(&lines, &goal.name, &mut callees);
+    let own = hoist(&lines, &main, &mut callees);
     let mut out = String::new();
     for Hoisted { name, theorem, .. } in &callees {
         let _ = writeln!(
@@ -119,6 +124,14 @@ pub(crate) fn proof(goal: &Goal, tier: &Tier, budget: &str) -> String {
     }
     let _ = writeln!(out, "{budget}{}", own.join("\n"));
     out
+}
+
+/// The theorem whose script [`hoist`] moves callees' theorems out of.
+struct Main<'a> {
+    name: &'a str,
+    /// Its binders of the world's type and instance, if it takes the
+    /// world.
+    world: Option<&'a str>,
 }
 
 /// One callee's theorem, as [`hoist`] moves it out.
@@ -148,7 +161,11 @@ struct Hoisted {
 /// `bstr_find`, and with the block of its result under `bstr_split_tok`,
 /// which stores the result) gets a theorem for each, the second named
 /// with a prime.
-fn hoist(lines: &[&str], main: &str, callees: &mut Vec<Hoisted>) -> Vec<String> {
+///
+/// A callee's theorem in a script is about the caller's outside world
+/// (`world::shared_world`). Moved out, it binds that world itself, and the
+/// script applies it to the caller's.
+fn hoist(lines: &[&str], main: &Main<'_>, callees: &mut Vec<Hoisted>) -> Vec<String> {
     let indent = |l: &str| l.len() - l.trim_start().len();
     let mut out = Vec::new();
     let mut i = 0;
@@ -187,6 +204,10 @@ fn hoist(lines: &[&str], main: &str, callees: &mut Vec<Hoisted>) -> Vec<String> 
             .collect();
         i += under;
         let body = hoist(&block, main, callees);
+        let (bound, applied) = match main.world {
+            Some(w) if world::in_callers_world(statement) => (format!("{w} "), " H inst"),
+            _ => (String::new(), ""),
+        };
         let found = callees
             .iter()
             .find(|c| c.name == name && c.statement == statement)
@@ -199,15 +220,17 @@ fn hoist(lines: &[&str], main: &str, callees: &mut Vec<Hoisted>) -> Vec<String> 
                 id: id.clone(),
                 statement: statement.to_owned(),
                 theorem: format!(
-                    "theorem {main}.callee_{id} {statement}:= by\n{}\n",
+                    "theorem {}.callee_{id} {bound}{statement}:= by\n{}\n",
+                    main.name,
                     body.join("\n")
                 ),
             });
             id
         });
         out.push(format!(
-            "{}have h_{name} := @{main}.callee_{id}",
-            " ".repeat(k)
+            "{}have h_{name} := @{}.callee_{id}{applied}",
+            " ".repeat(k),
+            main.name
         ));
     }
     out
@@ -674,7 +697,11 @@ mod tests {
             "run [f]",
         ];
         let mut callees = Vec::new();
-        let script = hoist(&lines, "f", &mut callees);
+        let main = Main {
+            name: "f",
+            world: None,
+        };
+        let script = hoist(&lines, &main, &mut callees);
         assert_eq!(
             script,
             [
@@ -695,6 +722,42 @@ mod tests {
                 "theorem f.callee_k2 (m : M) : Equiv.Equal (R) (k2) := by\n  \
                  have h_k := @f.callee_k\n  run [k2]\n",
             ]
+        );
+    }
+
+    #[test]
+    fn a_callee_theorem_about_the_callers_world_binds_it() {
+        let goal = Goal {
+            name: "f".into(),
+            text: "/-- doc -/\ntheorem f (H : Type) (inst : k.Host H) (h : H) : True := by\n  \
+                   TACTIC\n"
+                .into(),
+            unfold: Vec::new(),
+            sources: String::new(),
+            script: Some(
+                "have h_g (h : H) (m : M) : Equiv.Equal (R) (g inst) := by\n  tier [g]\n\
+                 have h_k (m : M) : Equiv.Equal (R) (k) := by\n  tier [k]\nrun [f]"
+                    .into(),
+            ),
+            transport: None,
+            imports: Vec::new(),
+            prelude: None,
+            aux: None,
+        };
+        let own = Tier {
+            label: "loop".into(),
+            tactic: "SCRIPT".into(),
+            budget: 7,
+        };
+        assert_eq!(
+            proof(&goal, &own, ""),
+            "/-- The theorem of `g`, for the proof of `f`. -/\n\
+             theorem f.callee_g (H : Type) (inst : k.Host H) (h : H) (m : M) : \
+             Equiv.Equal (R) (g inst) := by\n  tier [g]\n\n\
+             /-- The theorem of `k`, for the proof of `f`. -/\n\
+             theorem f.callee_k (m : M) : Equiv.Equal (R) (k) := by\n  tier [k]\n\n\
+             /-- doc -/\ntheorem f (H : Type) (inst : k.Host H) (h : H) : True := by\n  \
+             have h_g := @f.callee_g H inst\n  have h_k := @f.callee_k\n  run [f]\n"
         );
     }
 
