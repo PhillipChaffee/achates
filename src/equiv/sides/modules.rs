@@ -90,19 +90,29 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 /// clock, and its file.
 const ENTROPY_MODULE: (&str, &str) = ("Equiv.Entropy", "Equiv/Entropy.lean");
 
+/// The module of the struct tier's steps for a function with several
+/// locals, some left undefined, and its file. The functions of the only
+/// struct with an array of integers (`mp_rand_state`) have them.
+const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
+
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 18] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 21] = [
     // `errno`'s word, and the contracts of the callees that may set it,
     // which build on those of the world's other callees.
     (errno::RELATION, super::HOST_MODULE),
     (errno::RELATION, super::LOCALS_MODULE),
     (errno::RELATION, arrays::MODULE),
     (errno::RELATION, ENV_MODULE),
+    (errno::RELATION, SEVERAL_MODULE),
     (errno::RELATION, ENTROPY_MODULE),
     (errno::RELATION, errno::MODULE),
     (errno::GROWN_WORLD, errno::GROWN_WORLD_MODULE),
-    // The contract of `ta_asprintf`, a binder of the theorems that take it.
+    // The contract of `ta_asprintf`, a binder of the theorems that take it,
+    // with the steps for a string joined with it, which build on those of
+    // a talloc buffer that grows.
+    ("Equiv.Contract.taAsprintf ", TABUF_MODULE),
+    ("Equiv.Contract.taAsprintf ", TAGROW_MODULE),
     (
         "Equiv.Contract.taAsprintf ",
         ("Equiv.Asprintf", "Equiv/Asprintf.lean"),
@@ -368,6 +378,7 @@ impl Sides {
             self.add_module(super::HOST_MODULE, imports, sources);
             self.add_module(super::LOCALS_MODULE, imports, sources);
             self.add_module(arrays::MODULE, imports, sources);
+            self.add_module(SEVERAL_MODULE, imports, sources);
         }
         if byvalue::named(text) {
             self.add_module(byvalue::MODULE, imports, sources);

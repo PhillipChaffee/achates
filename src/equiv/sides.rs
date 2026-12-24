@@ -22,6 +22,7 @@ use super::{
     loops, sha256, taloop, views, walks,
 };
 
+mod asprintf;
 mod chains;
 mod cstr_world;
 mod cursor_loop;
@@ -745,6 +746,9 @@ impl Sides {
             };
         }
         if let Some(s) = self.passes_script(c_def, rust, reach) {
+            return Some(s);
+        }
+        if let Some(s) = self.asprintf_script(c_def, linked, reach) {
             return Some(s);
         }
         if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
