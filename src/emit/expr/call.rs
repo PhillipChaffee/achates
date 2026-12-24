@@ -3,6 +3,8 @@
 
 use std::fmt::Write as _;
 
+use crate::emit::destructors;
+use crate::emit::world::DESTRUCTOR;
 use crate::types::FnType;
 
 use super::{
@@ -13,6 +15,10 @@ use super::{
 /// The last arm of a call through a pointer whose C type has no class: a
 /// function type the selection cannot declare.
 const UNKNOWN_POINTER: &str = "unsupported \"call through a pointer to a function the selection does not know with this type\"";
+
+/// The last arm of the function that runs a freed tree's destructor.
+const UNKNOWN_DESTRUCTOR: &str =
+    "unsupported \"a destructor that no function of the selection sets on such a tree\"";
 
 impl FnEmitter<'_> {
     fn builtin(&mut self, e: &Expr, name: &str, args: &[Expr]) -> String {
@@ -169,6 +175,57 @@ impl FnEmitter<'_> {
         }
     }
 
+    /// The Lean application for a call of the function whose address is
+    /// `Ptr.fn "<id>"`.
+    fn known_text(&mut self, id: &str, sig: &Sig) -> Option<String> {
+        // A key names a selection function; anything else is a C name.
+        let by_key = self
+            .w
+            .fns
+            .get(id)
+            .map(|m| (m.key.clone(), m.module.clone(), m.name.clone()));
+        match by_key {
+            Some((key, module, fname))
+                if !self.w.refused.contains(&key) && self.w.importable(&self.key, &key) =>
+            {
+                self.res.callees.insert(key);
+                Some(format!("{module}.{} fuel", names::ident(&fname)))
+            }
+            Some((key, ..)) => self.w.ext(&key, sig).ok().map(|c| {
+                self.res.exts.insert(key);
+                format!("{c}.call")
+            }),
+            None => self.callee_text(id, sig),
+        }
+    }
+
+    /// The head of a `ta_free` whose argument points to a struct that may
+    /// have a destructor in its tree: the runtime's `ta_free_run` with
+    /// what it runs, a function of the destructor and its allocation.
+    fn free_run(&mut self, name: &str, args: &[Expr]) -> Option<String> {
+        if name != "ta_free" {
+            return None;
+        }
+        let root = args.first().and_then(destructors::pointee)?;
+        let known = self.w.destructors.get(root)?.clone();
+        let sig = Sig {
+            params: vec!["Ptr".to_owned()],
+            ret: "Unit".to_owned(),
+            variadic: false,
+        };
+        let pad = "  ".repeat(self.ind);
+        let mut text = "Talloc.ta_free_run (fun d p => match d with".to_owned();
+        for id in known {
+            if let Some(app) = self.known_text(&id, &sig) {
+                let _ = write!(text, "\n{pad}  | Ptr.fn \"{id}\" => {app} p");
+            }
+        }
+        let _ = write!(text, "\n{pad}  | _ => {UNKNOWN_DESTRUCTOR}) ARGS");
+        self.res.models.insert(name.to_owned());
+        self.res.assumptions.insert(DESTRUCTOR.to_owned());
+        Some(text)
+    }
+
     fn indirect(&mut self, callee: &Expr, ft: &FnType, sig: &Sig) -> String {
         let p = self.rv(callee);
         let cands: Vec<String> = self
@@ -187,25 +244,7 @@ impl FnEmitter<'_> {
             .collect();
         let mut text = format!("(match {p} with");
         for id in cands {
-            // A key names a selection function; anything else is a C name.
-            let by_key = self
-                .w
-                .fns
-                .get(&id)
-                .map(|m| (m.key.clone(), m.module.clone(), m.name.clone()));
-            let app = match by_key {
-                Some((key, module, fname))
-                    if !self.w.refused.contains(&key) && self.w.importable(&self.key, &key) =>
-                {
-                    self.res.callees.insert(key);
-                    Some(format!("{module}.{} fuel", names::ident(&fname)))
-                }
-                Some((key, ..)) => self.w.ext(&key, sig).ok().map(|c| {
-                    self.res.exts.insert(key);
-                    format!("{c}.call")
-                }),
-                None => self.callee_text(&id, sig),
-            };
+            let app = self.known_text(&id, sig);
             if let Some(app) = app {
                 let _ = write!(
                     text,
@@ -290,7 +329,9 @@ impl FnEmitter<'_> {
         // arguments left to right; `check_order` has refused the cases
         // where another order could give another result.
         let head = match direct {
-            Some(name) => self.callee_text(name, &sig).map(|h| format!("{h} ARGS")),
+            Some(name) => self
+                .free_run(name, args)
+                .or_else(|| self.callee_text(name, &sig).map(|h| format!("{h} ARGS"))),
             None => Some(self.indirect(callee, &ft, &sig)),
         };
         let (fixed, values) = self.arguments(args, &sig);

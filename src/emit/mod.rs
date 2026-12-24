@@ -1,6 +1,7 @@
 //! `achates emit`: Lean definitions for the selected C functions, as a
 //! Lake project, with the status of every function.
 
+mod destructors;
 pub(crate) mod expr;
 mod func;
 mod graph;
@@ -12,6 +13,8 @@ pub(crate) mod world;
 
 #[cfg(test)]
 mod constructs_tests;
+#[cfg(test)]
+mod destructors_tests;
 #[cfg(test)]
 mod tests;
 
@@ -288,6 +291,11 @@ fn prepare(sel: &Selection) -> World {
             .cloned()
     };
     place(sel, &mut w, &resolve);
+    for o in &sel.owned {
+        let Some(f) = sel.function(o) else { continue };
+        let key = |n: &str| resolve(o.tu, n).unwrap_or_else(|| n.to_owned());
+        destructors::owners(f, &key, &mut w.destructors);
+    }
     w.addr_taken = addresses(sel, &w);
     w.summaries = summaries(sel, &w);
     w

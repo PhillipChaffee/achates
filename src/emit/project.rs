@@ -109,7 +109,14 @@ fn module_text(root: &str, all: &[Row], rows: &[&Row]) -> String {
             imports.insert(callee.lean_file.clone());
         }
     }
-    let mut s = format!("import Achates\nimport {root}.Statics\nimport {root}.Externals\n");
+    // The runtime's root module does not import what only a function that
+    // frees a tree with a destructor calls.
+    let run = if body.contains("Talloc.ta_free_run ") {
+        "import Achates.Destructor\n"
+    } else {
+        ""
+    };
+    let mut s = format!("import Achates\n{run}import {root}.Statics\nimport {root}.Externals\n");
     for m in imports {
         let _ = writeln!(s, "import {root}.{m}");
     }
