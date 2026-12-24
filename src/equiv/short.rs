@@ -17,6 +17,10 @@
 //! bits: the cast back undoes the wrap. The theorems hold for both widths
 //! of `usize`, so this one is stated for an argument shorter than 2^31
 //! bytes too.
+//!
+//! `mp_guess_lang_from_filename` walks its name backwards from the `int`
+//! `name.len - 1`. At 2^31 bytes the port casts the length to `i32` before
+//! it subtracts, which overflows, and from there on C's `int` wraps.
 
 use super::{Arg, Param, Res};
 use crate::equiv::lean::Def;
@@ -31,16 +35,20 @@ pub(super) fn sizes(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(Stri
 }
 
 /// For each `struct bstr` parameter of `c` from whose start `c` measures a
-/// view a callee returned (`measures_view`) or whose length it compares
-/// with an `int` it kept the length in (`int_length_compared`), and each C
-/// string parameter from which it measures a pointer a callee returned
-/// (`measures_pointer`), that its bytes are shorter than 2^31: the binder
-/// and the precondition in words.
+/// view a callee returned (`measures_view`), whose length it compares with
+/// an `int` it kept the length in (`int_length_compared`) or whose bytes it
+/// indexes by an `int` that starts from the length (`int_position`), and
+/// each C string parameter from which it measures a pointer a callee
+/// returned (`measures_pointer`), that its bytes are shorter than 2^31: the
+/// binder and the precondition in words.
 fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
     params
         .iter()
         .filter(|p| {
-            (p.arg == Arg::Bstr && (measures_view(c, p.name) || int_length_compared(c, p.name)))
+            (p.arg == Arg::Bstr
+                && (measures_view(c, p.name)
+                    || int_length_compared(c, p.name)
+                    || int_position(c, p.name)))
                 || (p.arg == Arg::CStr && measures_pointer(c, p.name))
         })
         .map(|p| {
@@ -94,20 +102,7 @@ pub(super) fn moved(c: &Def, result: Res<'_>) -> Option<(String, String)> {
 /// (`SInt.toU 64 pos_2 != t15`): `bstr_split_tok`.
 fn int_length_compared(c: &Def, n: &str) -> bool {
     let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
-    let member = format!(" : Ptr ← Ptr.add {n}_p 1 8");
-    let members: Vec<&str> = lines
-        .iter()
-        .filter_map(|l| l.strip_prefix("let ")?.strip_suffix(&member))
-        .collect();
-    let lengths: Vec<&str> = lines
-        .iter()
-        .filter_map(|l| {
-            let (var, from) = l
-                .strip_prefix("let ")?
-                .split_once(" : U64 ← Mem.load U64 ")?;
-            members.contains(&from).then_some(var)
-        })
-        .collect();
+    let lengths = lengths(&lines, n);
     lines
         .iter()
         .any(|l| followed_by(l, "UInt.toS 32 ", &lengths))
@@ -115,6 +110,48 @@ fn int_length_compared(c: &Def, n: &str) -> bool {
             .iter()
             .filter(|l| l.contains("SInt.toU 64 "))
             .any(|l| followed_by(l, " != ", &lengths) || followed_by(l, " == ", &lengths))
+}
+
+/// The temporaries of `lines` that hold the length of the `struct bstr`
+/// parameter `n` (`t12`, loaded from `Ptr.add n_p 1 8`).
+fn lengths<'a>(lines: &[&'a str], n: &str) -> Vec<&'a str> {
+    let member = format!(" : Ptr ← Ptr.add {n}_p 1 8");
+    let members: Vec<&str> = lines
+        .iter()
+        .filter_map(|l| l.strip_prefix("let ")?.strip_suffix(&member))
+        .collect();
+    lines
+        .iter()
+        .filter_map(|l| {
+            let (var, from) = l
+                .strip_prefix("let ")?
+                .split_once(" : U64 ← Mem.load U64 ")?;
+            members.contains(&from).then_some(var)
+        })
+        .collect()
+}
+
+/// Whether `c` starts an `int` at one less than the length of its
+/// `struct bstr` parameter `n` (`let mut i_2 : I32 := (UInt.toS 32 (t12 -
+/// ..))`) and moves a pointer by it: `mp_guess_lang_from_filename`.
+fn int_position(c: &Def, n: &str) -> bool {
+    let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
+    let lengths = lengths(&lines, n);
+    lines
+        .iter()
+        .filter_map(|l| {
+            let (var, value) = l
+                .strip_prefix("let mut ")?
+                .split_once(" : I32 := (UInt.toS 32 (")?;
+            lengths
+                .contains(&value.split(' ').next()?)
+                .then(|| format!(" 1 (SInt.toInt {var})"))
+        })
+        .any(|index| {
+            lines
+                .iter()
+                .any(|l| l.contains("← Ptr.add ") && l.ends_with(&index))
+        })
 }
 
 /// Whether some `pat` in `line` is followed by one of the names `words`.

@@ -21,6 +21,8 @@ pub(crate) mod cursor;
 mod dropped;
 #[path = "inplace.rs"]
 mod inplace;
+#[path = "intout.rs"]
+pub(crate) mod intout;
 #[path = "lengths.rs"]
 mod lengths;
 #[path = "parents.rs"]
@@ -98,6 +100,10 @@ enum Arg<'a> {
     /// A logger the C side never reads; Rust takes nothing for it
     /// (`dropped`).
     Dropped,
+    /// A pointer, or NULL, to an integer of this Achates type the C side
+    /// only writes; Rust takes nothing for it and returns the integer
+    /// (`intout`).
+    IntOut(&'static str),
     /// A pointer to a `char *` into a C string, which the C side may move;
     /// Rust takes the string and the position, and gives the position
     /// back (`cursor`).
@@ -193,6 +199,8 @@ pub(crate) enum Passed {
     BstrBytes,
     /// A pointer the C side never reads.
     Dropped,
+    /// A pointer to an integer the C side only writes (`Equiv.IntSlot`).
+    IntOut,
 }
 
 /// How the result corresponds.
@@ -496,6 +504,28 @@ fn untaken(c: &Def, (n, ir): (&str, &str)) -> Option<Arg<'static>> {
     dropped::unread(c, n, ir).then_some(Arg::Dropped)
 }
 
+/// The parameters `named` (names and C types) the Rust side takes nothing
+/// for and the C side writes, by their indices, where the C side has
+/// `extra` more than the port: a `struct bstr` or a talloc buffer through
+/// a pointer, or integers.
+fn outputs(c: &Def, named: &[(&str, &str)], extra: usize) -> Vec<(usize, Arg<'static>)> {
+    let irs: Vec<&str> = named.iter().map(|(_, ir)| *ir).collect();
+    let room = |k: usize| {
+        named
+            .get(k)
+            .is_some_and(|(n, _)| taroom::makes_room(c, n))
+            .then_some(Arg::TaRoom)
+    };
+    bstrref::outputs(&irs, extra)
+        .map(|outs| {
+            outs.into_iter()
+                .map(|k| (k, room(k).unwrap_or(Arg::BstrOut)))
+                .collect()
+        })
+        .or_else(|| intout::outputs(c, named, extra))
+        .unwrap_or_default()
+}
+
 /// The parameters and result of a pair, or why no template takes them.
 fn signature<'a>(
     c: &'a Def,
@@ -512,10 +542,9 @@ fn signature<'a>(
     let parents = named.iter().filter(|(n, _)| PARENTS.contains(n)).count();
     let missing = named.iter().filter(|p| untaken(c, **p).is_some()).count();
     let (host, r_params) = host_params(rust);
-    let irs: Vec<&str> = c_params.iter().map(|(_, ir)| *ir).collect();
     let cursors = cursor::count(&c_params, r_params);
     let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + missing);
-    let outs = bstrref::outputs(&irs, extra).unwrap_or_default();
+    let outs = outputs(c, &named, extra);
     if c_params.len() + cursors != r_params.len() + missing + outs.len() {
         return Err(format!(
             "parameter lists differ: C has {}, Rust has {}",
@@ -528,15 +557,8 @@ fn signature<'a>(
     let mut params = Vec::new();
     let mut r_iter = r_params.iter();
     for (k, ((n, ct), ir)) in c_params.iter().enumerate() {
-        let fixed = if outs.contains(&k) {
-            Some(if taroom::makes_room(c, n) {
-                Arg::TaRoom
-            } else {
-                Arg::BstrOut
-            })
-        } else {
-            untaken(c, (n, ir))
-        };
+        let out = outs.iter().find(|(o, _)| *o == k).map(|(_, arg)| *arg);
+        let fixed = out.or_else(|| untaken(c, (n, ir)));
         if let Some(arg) = fixed {
             params.push(Param {
                 name: n,
@@ -742,6 +764,7 @@ fn check_back(
     cursor::check_given_back(params, back)?;
     tabuf::check_given_back(params, back)?;
     inplace::check_given_back(params, back)?;
+    intout::check_given_back(params, back)?;
     if let Some(out) = carried
         .and_then(|k| params.get(k))
         .filter(|p| p.arg == Arg::BstrOut)
@@ -765,6 +788,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             || cursor::back_type(p) == Some(ty)
             || tabuf::back_type(p) == Some(ty)
             || inplace::back_type(p) == Some(ty)
+            || intout::comes_back_as(p, ty)
             || (read_only(p) && p.rust == ty)
     };
     let mut out = Vec::new();
@@ -921,6 +945,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::VaList(_) => Passed::VaList,
         Arg::VaArgs(_) => Passed::VaArgs,
         Arg::Dropped => Passed::Dropped,
+        Arg::IntOut(_) => Passed::IntOut,
     };
     (p.name.to_owned(), how)
 }
@@ -1023,6 +1048,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::BstrBytes => inplace::param_text(p),
         Arg::TaRoom | Arg::Size => taroom::param_text(p),
         Arg::Dropped => dropped::param_text(p),
+        Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::StrList => strlist::param_text(p),
         Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
     }

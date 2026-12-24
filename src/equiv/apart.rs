@@ -2,7 +2,7 @@
 //! hypotheses Rust's borrow rules give for a parameter the port gives back,
 //! or carries in its result, and every other pointer parameter.
 
-use super::{Arg, Param, StructArg, bstrref, byref, printf, read_only, tabuf};
+use super::{Arg, Param, StructArg, bstrref, byref, intout, printf, read_only, tabuf};
 
 /// The number of bytes at a pointer parameter's address that its Rust
 /// value stands for, as Lean text: none for a struct, whose bytes its
@@ -53,6 +53,7 @@ pub(super) fn apartness(
             let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
                 _ if let Some(f) = bstrref::apart(gp, o) => f,
                 _ if let Some(f) = tabuf::apart(gp, o) => f,
+                _ if let Some(f) = intout::apart(gp, o) => f,
                 _ if let Some(f) = printf::apart(gp, o) => f,
                 // The struct the C side reads lies, with what its members
                 // point to, apart from the one it writes.

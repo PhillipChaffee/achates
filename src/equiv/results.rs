@@ -4,8 +4,8 @@
 use std::fmt::Write as _;
 
 use super::{
-    Arg, Param, Res, Signature, apply, bstrref, byref, cursor, inplace, printf, read_only, tabuf,
-    taroom, truthout,
+    Arg, Param, Res, Signature, apply, bstrref, byref, cursor, inplace, intout, printf, read_only,
+    tabuf, taroom, truthout,
 };
 use crate::equiv::cstr_views;
 
@@ -102,8 +102,9 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
 }
 
 /// What the parameter `p`, the `k`-th, is after the call, where the port
-/// gives it back as `yk`, next to its result `y`: the region of it the C side may write, if the
-/// frame names one, its relation to `yk`, and its kind for the shape.
+/// gives it back as `yk`, next to its result `y`: the region of it the C
+/// side may write, if the frame names one, its relation to `yk`, and its
+/// kind for the shape.
 fn given_back(
     sig: &Signature<'_>,
     p: &Param<'_>,
@@ -134,6 +135,7 @@ fn given_back(
         Arg::Cursor => written(cursor::back_text(p, yk), "cursor"),
         Arg::TaBstr => (None, tabuf::back_text(p, yk), "talloc buffer"),
         Arg::BstrBytes => written(inplace::back_text(p, yk), "bstr's bytes"),
+        Arg::IntOut(ty) => written(intout::back_text(p, ty, yk), "integer"),
         _ => (
             Some(format!("({name}, s_{name}.length + 1)")),
             format!("Equiv.IsCStr m' {name} {yk}"),

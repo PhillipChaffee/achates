@@ -87,7 +87,9 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 8] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 9] = [
+    // Integers the C side only writes, through pointers that may be NULL.
+    (shape::intout::SLOT, shape::intout::MODULE),
     // A view returned and the rest written, or `(bstr){0}` and no write.
     (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),
     // Room made in a talloc buffer the port does not take.
