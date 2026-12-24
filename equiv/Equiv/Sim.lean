@@ -177,6 +177,24 @@ theorem Sim.call_ok {R : β → Mem → δ → Prop} {c : Nat → M β} {k : Nat
     exact ⟨e, run_bind_of_err h1, h2⟩
   · simp at he
 
+/-- `Sim.call`, where the port's call is the theorem's once its arguments
+are rewritten (`he`). -/
+theorem Sim.call_eq {R : β → Mem → δ → Prop} {c : Nat → M β} {k : Nat → β → M α}
+    {rc rc' : Aeneas.Std.Result δ} {rk : δ → Aeneas.Std.Result γ} (h : Equal R c m rc)
+    (hc : FuelMono c) (he : rc' = rc)
+    (hk : ∀ a m' y, rc = .ok y → R a m' y → Sim P (fun f => k f a) m' (rk y)) :
+    Sim P (fun f => c f >>= k f) m (rc' >>= rk) := by
+  subst he
+  exact Sim.call h hc hk
+
+/-- `Sim.call_eq` where the port ends with the call. -/
+theorem Sim.call_end {R : β → Mem → γ → Prop} {c : Nat → M β} {k : Nat → β → M α}
+    {rc rc' : Aeneas.Std.Result γ} (h : Equal R c m rc) (hc : FuelMono c) (he : rc' = rc)
+    (hk : ∀ a m' y, rc = .ok y → R a m' y → Sim P (fun f => k f a) m' (.ok y)) :
+    Sim P (fun f => c f >>= k f) m rc' := by
+  subst he
+  exact Sim.both_end (Sim.of_equal hc h) hk
+
 /-- One step of the C side, whose run is known. -/
 theorem Sim.step {x : M β} {k : Nat → β → M α} {a : β} {m' : Mem} (hx : x.run m = .ok (a, m'))
     (hk : Sim P (fun f => k f a) m' r) : Sim P (fun f => x >>= k f) m r := by
@@ -198,6 +216,26 @@ theorem Sim.step_or {x : M β} {k : Nat → β → M α} {Q : β → Mem → Pro
 theorem Sim.undef {x : M β} {k : Nat → β → M α} {e : Err} (hx : x.run m = .error e)
     (hu : Undefined e) : Sim P (fun f => x >>= k f) m r :=
   Or.inr (Or.inl ⟨0, fun _ _ => ⟨e, run_bind_of_err hx, hu⟩⟩)
+
+/-- One step of the C side, known by what it leaves. -/
+theorem Sim.step_ex {x : M β} {k : Nat → β → M α} {a : β} {Q : Mem → Prop}
+    (hx : ∃ m', x.run m = .ok (a, m') ∧ Q m') (hk : ∀ m', Q m' → Sim P (fun f => k f a) m' r) :
+    Sim P (fun f => x >>= k f) m r := by
+  obtain ⟨m', h1, h2⟩ := hx
+  exact Sim.step h1 (hk m' h2)
+
+/-- The same for a step whose value is known by what it gives too. -/
+theorem Sim.step_ex2 {x : M β} {k : Nat → β → M α} {Q : β → Mem → Prop}
+    (hx : ∃ a m', x.run m = .ok (a, m') ∧ Q a m')
+    (hk : ∀ a m', Q a m' → Sim P (fun f => k f a) m' r) : Sim P (fun f => x >>= k f) m r := by
+  obtain ⟨a, m', h1, h2⟩ := hx
+  exact Sim.step h1 (hk a m' h2)
+
+/-- A value the C side reads from one it holds, known to be there. -/
+theorem Sim.lift_ok {x : Except Err β} {k : Nat → β → M α} {a : β} (hx : x = .ok a)
+    (hk : Sim P (fun f => k f a) m r) : Sim P (fun f => (liftM x : M β) >>= k f) m r := by
+  subst hx
+  exact Sim.step rfl hk
 
 /-- An arithmetic step of the C side, which can only fail undefined. -/
 theorem Sim.lift {x : Except Err β} {k : Nat → β → M α} (hx : ∀ e, x = .error e → Undefined e)
@@ -250,7 +288,7 @@ theorem Sim.ite_bind {p : Prop} [Decidable p] {a b : Nat → M β} {k : Nat → 
 /-! ## Blocks run once -/
 
 /-- The state a round of a loop leaves, whether the loop goes on or not. -/
-def roundVal : ForInStep β → β
+@[reducible] def roundVal : ForInStep β → β
   | .done b => b
   | .yield b => b
 

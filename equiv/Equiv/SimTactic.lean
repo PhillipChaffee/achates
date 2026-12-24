@@ -59,6 +59,26 @@ theorem ssub_int {a b c : I32} (h : SInt.sub a b = .ok c) :
     c.toInt = a.toInt - b.toInt ∧ -(2 ^ 31 : Int) ≤ a.toInt - b.toInt ∧
       a.toInt - b.toInt < 2 ^ 31 := checked_int h
 
+/-- The same `int` addition in the port. -/
+theorem i32_add {a b c : I32} (h : SInt.add a b = .ok c) :
+    (i32 a + i32 b : Aeneas.Std.Result Aeneas.Std.I32) = .ok (i32 c) := by
+  rw [c_sadd] at h
+  split at h
+  · cases h
+  · rename_i hn
+    cases h
+    rw [r_iadd]
+    exact if_neg hn
+
+/-- An `int` test against 0, in C and in the port. -/
+theorem i32_neg_iff (a : I32) : i32 a < 0#i32 ↔ a < (0 : I32) := by
+  rw [r_ilt, c_slt]
+  exact Iff.rfl
+
+theorem List.getElem?_set_some {α : Type _} {l : List α} {j : Nat} {a b : α} (h : l[j]? = some a) :
+    (l.set j b)[j]? = some b := by
+  rw [List.getElem?_set, if_pos rfl, if_pos (List.getElem?_eq_some_iff.mp h).1]
+
 end Equiv
 
 namespace Equiv.SimTactic
@@ -175,11 +195,20 @@ def nextOp : TacticM (Option Expr) := do
   if b.isAppOfArity ``Bind.bind 6 then return some (b.getArg! 4).consumeMData
   return none
 
-/-- The fact that a stored pointer reads back as itself. -/
-macro "sim_ptr_back" : tactic => `(tactic| first
+/-- The fact that a stored value reads back as itself. -/
+macro "sim_back" : tactic => `(tactic| first
   | exact Equiv.CStr.decode_encode_obj _ _
   | exact Equiv.decode_encode_null
+  | exact Equiv.CStr.decode_encode_u64 _
+  | exact Equiv.Loop.decode_encode_sint (by decide) _
+  | exact Equiv.Loop.decode_encode_uint (by decide) _
   | assumption)
+
+/-- The number of bytes a stored value has. -/
+macro "sim_size" : tactic => `(tactic| first
+  | exact Equiv.CStr.size_encode_ptr _
+  | exact Equiv.CStr.size_encode_uint _
+  | exact Equiv.CStr.size_encode_sint _)
 
 /-- One step on a local, or on the caller's bytes through a view: `op`'s
 rules, by the slot of the local. -/
@@ -191,6 +220,8 @@ def memStep (op : Name) (hS : Term) : TacticM Bool := do
     evalTactic (← `(tactic| first
       | refine Equiv.Sim.step (Equiv.St.add8 $hS rfl) ?_
       | refine Equiv.Sim.step (Equiv.St.add_view $hS (by assumption) ?_ ?_) ?_))
+  | ``Achates.Ptr.diff => keep do
+    evalTactic (← `(tactic| refine Equiv.Sim.step (Equiv.St.diff_view $hS (by assumption) ?_) ?_))
   | ``Achates.Mem.load => keep do
     evalTactic (← `(tactic| first
       | refine Equiv.Sim.step (Equiv.St.load_ptr $hS rfl) ?_
@@ -217,15 +248,19 @@ def memStep (op : Name) (hS : Term) : TacticM Bool := do
   | ``Achates.Mem.store => store do
     evalTactic (← `(tactic| first
       | refine Equiv.Sim.step_ex (Equiv.St.store_len $hS rfl) (fun $newM $newS => ?_)
-      | refine Equiv.Sim.step_ex (Equiv.St.store_ptr $hS rfl (by sim_ptr_back)) (fun $newM $newS => ?_)
+      | refine Equiv.Sim.step_ex (Equiv.St.store_ptr $hS rfl (by sim_back)) (fun $newM $newS => ?_)
+      | refine Equiv.Sim.step_ex (Equiv.St.store_val $hS rfl rfl (by sim_size) (by sim_back))
+          (fun $newM $newS => ?_)
+      | refine Equiv.Sim.step_ex (Equiv.St.store_val (Equiv.St.raw_val _ $hS rfl)
+          (Equiv.List.getElem?_set_some rfl) rfl (by sim_size) (by sim_back)) (fun $newM $newS => ?_)
       | refine Equiv.Sim.step_ex (Equiv.St.store_len (Equiv.St.open_agg $hS rfl (by assumption)
           (by assumption)) rfl) (fun $newM $newS => ?_)
       | refine Equiv.Sim.step_ex (Equiv.St.store_ptr (Equiv.St.open_agg $hS rfl (by assumption)
-          (by assumption)) rfl (by sim_ptr_back)) (fun $newM $newS => ?_)
+          (by assumption)) rfl (by sim_back)) (fun $newM $newS => ?_)
       | refine Equiv.Sim.step_ex (Equiv.St.store_len (Equiv.St.raw_bstr $hS rfl) rfl)
           (fun $newM $newS => ?_)
       | refine Equiv.Sim.step_ex (Equiv.St.store_ptr (Equiv.St.raw_bstr $hS rfl) rfl
-          (by sim_ptr_back)) (fun $newM $newS => ?_)))
+          (by sim_back)) (fun $newM $newS => ?_)))
   | ``Achates.Mem.zero => store do
     evalTactic (← `(tactic|
       refine Equiv.Sim.step_ex (Equiv.St.zero_len $hS rfl) (fun $newM $newS => ?_)))
@@ -234,8 +269,9 @@ def memStep (op : Name) (hS : Term) : TacticM Bool := do
       refine Equiv.Sim.step_ex (Equiv.St.undefine $hS rfl) (fun $newM $newS => ?_)))
   | _ => return false
 
-/-- An `int` operation: undefined, or `x` with the value `hx` says. -/
-def arithStep (e : Expr) : TacticM Unit := do
+/-- A step that touches no memory: an `int` operation, undefined or `x`
+with the value `hx` says, or a member of a struct value. -/
+def pureStep (e : Expr) : TacticM Unit := do
   let some op := e.getAppFn.constName? | throwError "sim_step: no rule for{indentExpr e}"
   let (x, hx) := (mkIdent `x, mkIdent `hx)
   match op with
@@ -243,7 +279,9 @@ def arithStep (e : Expr) : TacticM Unit := do
       refine Equiv.Sim.lift Equiv.sadd_undef (fun $x $hx => ?_)))
   | ``Achates.SInt.sub => evalTactic (← `(tactic|
       refine Equiv.Sim.lift Equiv.ssub_undef (fun $x $hx => ?_)))
-  | _ => throwError "sim_step: no rule for the arithmetic step{indentExpr e}"
+  | ``Achates.Agg.get => evalTactic (← `(tactic|
+      refine Equiv.Sim.lift_ok (by assumption) ?_))
+  | _ => throwError "sim_step: no rule for the step{indentExpr e}"
 
 /-- One operation of the C side. -/
 def simStep : TacticM Unit := do
@@ -269,7 +307,7 @@ def simStep : TacticM Unit := do
         evalTactic (← `(tactic| refine Equiv.Sim.once ?_))
       else throwError "sim_step: a loop, which the script gives a rule"
     | ``liftM | ``monadLift | ``MonadLift.monadLift | ``MonadLiftT.monadLift =>
-      arithStep x.appArg!.consumeMData
+      pureStep x.appArg!.consumeMData
     | _ =>
       let d ← stateHyp ``Equiv.St
       let hS ← Term.exprToSyntax d.toExpr
@@ -284,7 +322,16 @@ elab "sim_norm" : tactic => simNorm
 /-- As many operations of the C side as have a rule, down each branch. -/
 syntax "sim_steps" : tactic
 macro_rules
-  | `(tactic| sim_steps) => `(tactic| repeat sim_step)
+  | `(tactic| sim_steps) => `(tactic| repeat' sim_step)
+
+/-- The C function of the goal, `fun fuel => f fuel ..`, by its body. -/
+elab "sim_unfold" : tactic => withMainContext do
+  let args ← goalArgs
+  let c' ← lambdaBoundedTelescope (← etaExpand args[3]!) 1 fun xs b => do
+    let some b' ← delta? b | throwError "sim_unfold: no definition at the head of{indentExpr b}"
+    mkLambdaFVars xs (← bodyNorm b'.headBeta)
+  let g ← getMainGoal
+  replaceMainGoal [← g.replaceTargetDefEq (mkAppN (mkConst ``Equiv.Sim) (args.set! 3 c'))]
 
 /-- The locals made at the start of a function called at the goal's memory:
 the state after them is `hS`, and the goal is the function's body. -/
@@ -307,5 +354,54 @@ elab "sim_begin" : tactic => do
   evalTactic (← `(tactic| (
     replace $hB := Equiv.Begin.st $hB (n := $n) rfl
     try refine Equiv.Sim.body ?_)))
+
+/-- The port's side of the goal, simplified with the rules given. -/
+macro "sim_port" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| conv => arg 4; simp only [$xs,*])
+
+/-- The callee the C side calls next, by its theorem `h`. The port's side
+is a call of the function `h` is about, alone or with the rest of the port
+after it. What `h` asks of the arguments is taken from the context: a
+`struct bstr` value the caller holds is a view of the caller's memory `m`,
+so it is one of the memory now (`St.bstr`). The goals are what the context
+does not hold, then that the port's arguments are the theorem's, where it
+is not plain, then the rest of the function, for any value `a` and memory
+`M'` that the theorem's relation holds of. -/
+elab "sim_call " h:term : tactic => do
+  simNorm
+  let d ← stateHyp ``Equiv.St
+  let g ← getMainGoal
+  let rest := (← getGoals).drop 1
+  let gs ← withMainContext do
+    let hS ← Term.exprToSyntax d.toExpr
+    setGoals [g]
+    evalTactic (← `(tactic| first
+      | refine' Equiv.Sim.call_eq ($h ..) ?hc ?he ?hk
+      | refine' Equiv.Sim.call_end ($h ..) ?hc ?he ?hk))
+    let mut open_ : List MVarId := []
+    let mut last : List MVarId := []
+    for g in ← getGoals do
+      if ← g.isAssigned then continue
+      let tag := (← g.getTag).eraseMacroScopes
+      if tag == `hk then last := last ++ [g]
+      else if tag == `hc then
+        setGoals [g]
+        evalTactic (← `(tactic| fuel_mono))
+      else
+        setGoals [g]
+        let s ← saveState
+        try
+          if tag == `he then
+            Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| rfl))
+          else Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| first
+            | assumption
+            | exact Equiv.St.bstr $hS (by assumption)
+            | exact Equiv.St.cstr $hS (by assumption)))
+        catch e =>
+          if e.isRuntime then throw e
+          s.restore
+          open_ := open_ ++ [g]
+    pure (open_ ++ last)
+  setGoals ((← gs.filterM fun g => return !(← g.isAssigned)) ++ rest)
 
 end Equiv.SimTactic

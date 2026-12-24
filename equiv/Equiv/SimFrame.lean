@@ -1,5 +1,5 @@
 import Equiv.Sim
-import Equiv.BstrRef
+import Equiv.Offsets
 
 /-!
 # A C function's locals, by what a read of each gives
@@ -264,12 +264,11 @@ theorem St.zero_len {p : Option Ptr} {n : Option U64} (hS : St W k fr M)
   rw [extract_write_same _ _ _ 8 (by simp) (by omega)]
   rfl
 
-theorem St.undefine {Q : Array MByte → Prop} (hS : St W k fr M)
-    (hj : fr[j]? = some (slotS 16 8 Q)) :
-    ∃ M', (Mem.undefine (.obj (k + j) 0) 16).run M = .ok ((), M') ∧
-      St W k (fr.set j (bstrS none none)) M' :=
-  hS.store hj (le_refl _) (by simp) (Or.inl (le_refl _)) fun _ _ _ =>
-    ⟨fun _ h => by cases h, fun _ h => by cases h⟩
+theorem St.undefine {n al : Nat} {Q : Array MByte → Prop} (hS : St W k fr M)
+    (hj : fr[j]? = some (slotS n al Q)) :
+    ∃ M', (Mem.undefine (.obj (k + j) 0) n).run M = .ok ((), M') ∧
+      St W k (fr.set j (rawS n al)) M' :=
+  hS.store hj (le_refl _) (by simp) (Or.inl (le_refl _)) fun _ _ _ => trivial
 
 /-- A local nothing was stored in yet, as a `struct bstr`. -/
 theorem St.raw_bstr {Q : Array MByte → Prop} (hS : St W k fr M)
@@ -485,23 +484,6 @@ theorem St.pop {m M : Mem} {n : Nat} {fr : List Slot} (hS : St (Still m n) m.blo
 section
 variable {α γ : Type}
 
-/-- One step of the C side, known by what it leaves. -/
-theorem Sim.step_ex {β : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {M : Mem}
-    {r : Aeneas.Std.Result γ} {x : M β} {k : Nat → β → M α} {a : β} {Q : Mem → Prop}
-    (hx : ∃ M', x.run M = .ok (a, M') ∧ Q M') (hk : ∀ M', Q M' → Sim P (fun f => k f a) M' r) :
-    Sim P (fun f => x >>= k f) M r := by
-  obtain ⟨M', h1, h2⟩ := hx
-  exact Sim.step h1 (hk M' h2)
-
-/-- The same for a step whose value is known by what it gives too. -/
-theorem Sim.step_ex2 {β : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {M : Mem}
-    {r : Aeneas.Std.Result γ} {x : M β} {k : Nat → β → M α} {Q : β → Mem → Prop}
-    (hx : ∃ a M', x.run M = .ok (a, M') ∧ Q a M')
-    (hk : ∀ a M', Q a M' → Sim P (fun f => k f a) M' r) :
-    Sim P (fun f => x >>= k f) M r := by
-  obtain ⟨a, M', h1, h2⟩ := hx
-  exact Sim.step h1 (hk a M' h2)
-
 /-- What the body of a function has to leave: the port has returned, and
 once the locals `ps` have ended, `R` holds. -/
 def Left (ps : List Ptr) (R : α → Mem → γ → Prop) (a : α) (M : Mem) (r : Aeneas.Std.Result γ) :
@@ -515,6 +497,35 @@ theorem Sim.body {R : α → Mem → γ → Prop} {ps : List Ptr} {c : Nat → M
   rintro a M' ⟨y, hy, M'', hrun, hR⟩
   exact Sim.step hrun (Sim.leaf ⟨y, hy, hR⟩)
 
+/-- The end of a function's body: its locals end, and what it leaves is
+what the caller's memory holds. -/
+theorem St.left {R : α → Mem → γ → Prop} {m M : Mem} {n : Nat} {fr : List Slot} {ps : List Ptr}
+    {a : α} {r : Aeneas.Std.Result γ} {y : γ} (hS : St (Still m n) m.blocks.size fr M)
+    (hps : ps = localsOf m.blocks.size n) (hr : r = .ok y)
+    (h : ∀ M', Unchanged m M' → R a M' y) : Left ps R a M r := by
+  subst hps
+  obtain ⟨M', hrun, hU⟩ := hS.pop
+  exact ⟨y, hr, M', hrun, h M' hU⟩
+
+/-- The end of a function with no locals. -/
+theorem St.ret {R : α → Mem → γ → Prop} {m M : Mem} {fr : List Slot} {a : α}
+    {r : Aeneas.Std.Result γ} {y : γ} (hS : St (Still m 0) m.blocks.size fr M) (hr : r = .ok y)
+    (h : Unchanged m M → R a M y) : Ret R a M r := by
+  refine ⟨y, hr, h ⟨hS.world.size, fun i hi => ?_, fun i hi hk => ?_⟩⟩
+  · rw [hS.world.old i hi, Array.getElem?_eq_getElem hi]
+  · exact hS.world.dead i _ hk (Array.getElem?_eq_getElem hi)
+
 end
+
+/-! ## Views of the caller's memory after the function -/
+
+theorem Region.still {m M : Mem} (hU : Unchanged m M) {p : Ptr} {bs : List Aeneas.Std.U8}
+    (h : Region m p bs) : Region M p bs :=
+  region_frame h fun i hi => by rw [hU.2.1 i hi, Array.getElem?_eq_getElem hi]
+
+theorem IsBstr.still {m M : Mem} (hU : Unchanged m M) {v : Agg}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstr m v s) : IsBstr M v s := by
+  obtain ⟨hsz, p, hp, hl, hr⟩ := h
+  exact ⟨hsz, p, hp, hl, hr.still hU⟩
 
 end Equiv
