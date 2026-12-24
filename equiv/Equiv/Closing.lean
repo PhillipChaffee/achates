@@ -265,6 +265,18 @@ theorem freeStruct_agree {β : Type} {byte : Int} {call run : Ptr → Ptr → M 
     rw [h]
     exact agree_bind_left hc fun _ m1 y hc' => hrest m1 hc' y
 
+/-- `free_stream` against the port's, which frees the stream after its closing
+function: where that call returns, the port returns as well. -/
+theorem agree_freed {α β γ : Type} {R : α → Mem → Prop} {x : Except Err (α × Mem)}
+    {r : Aeneas.Std.Result β} {f : β → Aeneas.Std.Result γ}
+    (h : Agree (fun a m' _ => R a m') x r) (hf : ∀ y, r = .ok y → ∃ z, f y = .ok z) :
+    Agree (fun a m' _ => R a m') x (r >>= f) := by
+  rcases h with ⟨a, m', rfl, y, rfl, hq⟩ | ⟨e, rfl, hu⟩ | ⟨e, rfl, he, f', rfl⟩
+  · obtain ⟨z, hz⟩ := hf y rfl
+    exact .inl ⟨a, m', rfl, z, by rw [result_bind_ok]; exact hz, hq⟩
+  · exact .inr (.inl ⟨e, rfl, hu⟩)
+  · exact .inr (.inr ⟨e, rfl, he, f', result_bind_fail _ _⟩)
+
 /-! ## The closing functions of the backends that wrap -/
 
 /-- `stream_slice.c`'s `s_close`: `free` on the struct the record at the
@@ -437,6 +449,50 @@ structure EachLoop {σ P V β γ : Type} (close : σ → V → Aeneas.Std.Result
         ∀ i, n.val < i → (elems (rest y))[i]? = (elems v)[i]?) ∧
       go s v n = (close s ((elems v)[n.val]'h) >>= fun y => go (next y) (rest y) n')
   stop : ∀ s v (n : Aeneas.Std.Usize), ¬ n.val < (elems v).length → ∃ y, go s v n = .ok y ∧ Q y
+
+/-- `&mut v[n]` of the port, below the vector's length: the element, and the
+vector with another in its place. -/
+theorem vec_index_mut {V : Type} (v : Aeneas.Std.alloc.vec.Vec V) (n : Aeneas.Std.Usize)
+    (h : n.val < v.val.length) :
+    Aeneas.Std.alloc.vec.Vec.index_mut (Aeneas.Std.core.slice.index.SliceIndexUsizeSlice V) v n =
+      .ok (v.val[n.val], v.set n) := by
+  rw [Aeneas.Std.alloc.vec.Vec.index_mut_slice_index]
+  unfold Aeneas.Std.alloc.vec.Vec.index_mut_usize Aeneas.Std.alloc.vec.Vec.index_usize
+  rw [Aeneas.Std.alloc.vec.Vec.getElem?_Nat_eq, List.getElem?_eq_getElem h]
+  rfl
+
+/-- The port's loop over the structs of a vector as Aeneas writes it, from its
+equation (`h`): `vec v` is the vector, `put v l` the state with the vector `l`,
+and `out` what the loop returns at its end. -/
+theorem EachLoop.of_eq {σ P V γ : Type} {close : σ → V → Aeneas.Std.Result (σ × V)}
+    {go : σ → P → Aeneas.Std.Usize → Aeneas.Std.Result γ} {vec : P → Aeneas.Std.alloc.vec.Vec V}
+    {put : P → Aeneas.Std.alloc.vec.Vec V → P} {out : σ → P → γ} {Q : γ → Prop}
+    (h : ∀ s v (n : Aeneas.Std.Usize), go s v n =
+      if n < Aeneas.Std.alloc.vec.Vec.len (vec v) then do
+        let (x, back) ← Aeneas.Std.alloc.vec.Vec.index_mut
+          (Aeneas.Std.core.slice.index.SliceIndexUsizeSlice V) (vec v) n
+        let (s1, x1) ← close s x
+        let n1 ← n + 1#usize
+        go s1 (put v (back x1)) n1
+      else .ok (out s v))
+    (hput : ∀ v l, vec (put v l) = l) (hQ : ∀ s v, Q (out s v)) :
+    EachLoop close go (fun v => (vec v).val) Q where
+  step := by
+    intro s v n hn
+    obtain ⟨n', hn', hnv⟩ := succ_ok n (Nat.le_trans hn (vec v).len_ineq)
+    refine ⟨n', Prod.fst, fun y => put v ((vec v).set n y.2), hnv, fun y => ?_, ?_⟩
+    · simp only [hput, Aeneas.Std.alloc.vec.Vec.set_val_eq, List.length_set, true_and]
+      intro i hi
+      rw [List.getElem?_set_ne (Nat.ne_of_lt hi)]
+    · rw [h, if_pos (by
+        rw [Aeneas.Std.UScalar.lt_equiv, Aeneas.Std.alloc.vec.Vec.len_val]; exact hn),
+        vec_index_mut (vec v) n hn, result_bind_ok]
+      simp only [hn', result_bind_ok]
+  stop := by
+    intro s v n hn
+    refine ⟨out s v, ?_, hQ s v⟩
+    rw [h, if_neg (by
+      rw [Aeneas.Std.UScalar.lt_equiv, Aeneas.Std.alloc.vec.Vec.len_val]; exact hn)]
 
 section
 variable {σ P V β γ : Type} {m M : Mem} {own : Nat → Prop} {p q : Ptr} {slot count : Int}

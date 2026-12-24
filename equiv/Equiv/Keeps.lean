@@ -11,7 +11,7 @@ struct holds in `M` when everything it reads is in `U`; that is what
 `Apart_<tag>` says when it holds of every byte of every block outside `U`.
 
 * `fieldIs_keeps` and the lemmas after it carry one member's predicate.
-* `rel_keeps` carries a relation, member by member.
+* `rel_keeps`, `own_keeps` and `rec_keeps` carry a relation, member by member.
 
 Only the proofs of the functions that free a stream import this module.
 -/
@@ -286,5 +286,35 @@ elab_rules : tactic
           let fieldS ← Term.exprToSyntax field
           evalTactic (← `(tactic| exact $lemS $hk $hp $fieldS $factS))
     setGoals []
+
+/-- `Own_<tag> M p v` from `h : Own_<tag> m p v`, when `M` keeps blocks of `m`
+(`hk`): its parts say nothing of a memory in which a pointer is not read. -/
+macro "own_keeps " rel:ident hk:term:max h:term:max : tactic => `(tactic| (
+  have h' := $h
+  simp only [$rel:ident] at h' ⊢
+  casesm* _ ∧ _
+  and_intros
+  all_goals first
+    | exact Equiv.fieldApart_keeps $hk (by assumption)
+    | exact Equiv.ringApart_keeps $hk (by assumption)))
+
+/-- A relation of a record that has only members read in the record itself
+(and facts that read no memory), at the pointer `q` (`hq : PtrIn U q`). -/
+macro "rec_keeps " rel:ident hk:term:max hq:term:max h:term:max : tactic => `(tactic| (
+  have h' := $h
+  simp only [$rel:ident] at h' ⊢
+  casesm* _ ∧ _
+  and_intros
+  all_goals first
+    | assumption
+    | exact Equiv.fieldIs_keeps $hk $hq (by assumption)
+    | exact Equiv.bitsAre_keeps $hk $hq (by assumption)))
+
+/-- One member's fact out of the relation `h`. -/
+macro "rel_get " rel:ident h:term:max : tactic => `(tactic| (
+  have h' := $h
+  simp only [$rel:ident] at h'
+  casesm* _ ∧ _
+  assumption))
 
 end Equiv.KeepsTac
