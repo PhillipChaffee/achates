@@ -10,17 +10,13 @@ import Equiv.Chain
 (`stream_slice.c`, `stream_aes_ctr.c`, `stream_concat.c`) call `free_stream`
 on those. Each stream is the root of a talloc tree of its own.
 
-* `Wraps`: a stream and each stream it keeps, and those they keep: what the
-  closing function of each and `talloc_free` take of it (`Node`), the streams
-  it keeps (`Kids`), and that no tree the closing functions free is read
-  after it is gone.
-* `wraps_agree`: the induction over `Wraps`. A step for one stream, given
-  what the calls on the streams it keeps do (`KidCalls`), gives `free_stream`
-  on all of them, at any fuel above their number.
-* `freeStruct`, `closeAt`, `closeFirst`, `closeEach`: the C code of
-  `free_stream` and of the three closing functions, with the functions they
-  call left open; each emitted function is one of them by `rfl`. The lemmas
-  named `.._agree` run them against the port's.
+* `wraps_agree`: the induction over `Wraps` (`Equiv/Wraps.lean`). A step for
+  one stream, given what the calls on the streams it keeps do (`KidCalls`),
+  gives `free_stream` on all of them, at any fuel above their number.
+* `freeStruct`, `closeAt`, `closeFirst`, `closeEach`, `freeField`: the C code
+  of `free_stream`, of the three closing functions and of the destructor, with
+  the functions they call left open; each emitted function is one of them by
+  `rfl`. The lemmas named `.._agree` run them against the port's.
 * `Host.avFree`: the contract of FFmpeg's `av_free`, which
   `stream_aes_ctr.c`'s destructor calls.
 
@@ -37,27 +33,27 @@ checks that the emitted C calls it on what `av_aes_alloc` returned alone. -/
 def Host.avFree (f : Ptr → M Unit) : Prop :=
   ∀ (m : Mem) (p : Ptr), ∃ m', (f p).run m = .ok ((), m') ∧ Unchanged m m'
 
-/-! ## A stream and the streams it keeps -/
+/-- `stream_aes_ctr.c`'s `priv_destructor`: `av_free` on the pointer member at
+byte `byte` of the record it is given. -/
+def freeField (byte : Int) (free : Ptr → M Unit) (ptr : Ptr) : M Unit := do
+  let mut ptr_v : Ptr := ptr
+  let mut p_1 : Ptr := ptr_v
+  let t1 : Ptr ← Ptr.add p_1 1 byte
+  let t2 : Ptr ← Mem.load Ptr t1
+  free t2
+  pure ()
 
-/-- The struct at the pointer `p` of `m`, against the port's `v`, and each
-struct it keeps and closes with itself. `Node m b v own` says what the closing
-function and `talloc_free` take of the struct at the start of the block `b`,
-all of it in the blocks `own`; `Kids m own p v ks` that it keeps the structs
-`ks`, each a pointer and the port's value, in order. `rs` lists the first
-blocks of all of them, each the root of its own talloc tree, the outermost
-first; `us` holds the blocks they read. No block of a kept struct's trees is
-one that the outer struct reads, or that another struct kept beside it does. -/
-inductive Wraps {V : Type} (Node : Mem → Nat → V → (Nat → Prop) → Prop)
-    (Kids : Mem → (Nat → Prop) → Ptr → V → List (Ptr × V) → Prop) (m : Mem) :
-    Ptr → V → List Nat → (Nat → Prop) → Prop
-  | mk {b : Nat} {v : V} {own us : Nat → Prop} {ks : List (Ptr × V)} {rss : Nat → List Nat}
-      {uss : Nat → Nat → Prop}
-      (hn : Node m b v own) (hk : Kids m own (.obj b 0) v ks)
-      (hw : ∀ k (h : k < ks.length), Wraps Node Kids m (ks[k]'h).1 (ks[k]'h).2 (rss k) (uss k))
-      (hs : ∀ k, k < ks.length → ∀ r ∈ rss k, ∀ i, InTree m r i →
-        ¬ own i ∧ ∀ j, j < ks.length → j ≠ k → ¬ uss j i)
-      (ho : ∀ i, own i → us i) (hu : ∀ k, k < ks.length → ∀ i, uss k i → us i) :
-      Wraps Node Kids m (.obj b 0) v (b :: (List.range ks.length).flatMap rss) us
+theorem run_freeField {free : Ptr → M Unit} {byte : Int} {M : Mem} {p : Ptr} (hf : Host.avFree free)
+    (h : ∃ x, FieldIs M p byte Ptr x) :
+    ∃ M', (freeField byte free p).run M = .ok ((), M') ∧ Unchanged M M' := by
+  obtain ⟨x, q, hq, hl⟩ := h
+  obtain ⟨M', hM', hu⟩ := hf M x
+  refine ⟨M', ?_, hu⟩
+  unfold freeField
+  simp only [StateT.run_bind, hq, hl, hM', except_bind_ok]
+  rfl
+
+/-! ## A stream and the streams it keeps -/
 
 /-- The roots of the structs `ks` before place `k`. -/
 abbrev rootsTo (rss : Nat → List Nat) (k : Nat) : List Nat := (List.range k).flatMap rss
@@ -208,24 +204,6 @@ theorem wraps_closer {free : Nat → Ptr → M Unit} {close : σ → V → Aenea
     exact ⟨hl, hc⟩
 
 end
-
-/-! ## The structs a record keeps -/
-
-/-- The pointer member at byte `byte` of the record at `q` points to the one
-struct the record keeps, `x`: NULL where the port has none. -/
-def OneKid {V : Type} (m : Mem) (q : Ptr) (byte : Int) (x : Option V) (ks : List (Ptr × V)) : Prop :=
-  match x with
-  | none => ks = [] ∧ FieldIs m q byte Ptr .null
-  | some v => ∃ i, ks = [(i, v)] ∧ FieldIs m q byte Ptr i
-
-/-- The pointer member at byte `arr` of the record at `q` points to an array,
-in a block of `own`, of the pointers to the structs the record keeps, `l`, and
-its `int` member at byte `count` holds how many they are. -/
-def ArrayKids {V : Type} (m : Mem) (own : Nat → Prop) (q : Ptr) (arr count : Int) (l : List V)
-    (ks : List (Ptr × V)) : Prop :=
-  ks.map Prod.snd = l ∧ ks.length < 2 ^ 31 ∧ FieldIs m q count I32 (SInt.ofInt 32 ks.length) ∧
-  ∃ a, FieldIs m q arr Ptr a ∧ PtrIn own a ∧
-    ∀ k (h : k < ks.length), FieldIs m a (8 * k) Ptr (ks[k]'h).1
 
 /-! ## `free_stream` -/
 

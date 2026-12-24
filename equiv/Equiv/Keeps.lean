@@ -1,5 +1,4 @@
-import Equiv.Freed
-import Equiv.Struct
+import Equiv.Wraps
 import Equiv.Ring
 /-!
 # What a later memory keeps of the memory before
@@ -11,7 +10,6 @@ and no live block that `m` had not, as it is. What a relation says of a
 struct holds in `M` when everything it reads is in `U`; that is what
 `Apart_<tag>` says when it holds of every byte of every block outside `U`.
 
-* `PtrIn U q`: `q` points into a block of `U`, if it points into one.
 * `fieldIs_keeps` and the lemmas after it carry one member's predicate.
 * `rel_keeps` carries a relation, member by member.
 
@@ -56,9 +54,6 @@ theorem inTree_keeps {m M : Mem} {U : Nat → Prop} (h : Keeps m M U) {r : Nat}
     exact ⟨blk, (h.2.1 j (Array.getElem?_eq_some_iff.mp hb).1 (hU j hj)).trans hb, hl, hk, rfl⟩
 
 /-! ## Members -/
-
-/-- The pointer `q`, if it points into a block, points into one of `U`. -/
-def PtrIn (U : Nat → Prop) (q : Ptr) : Prop := ∀ b off, q = .obj b off → U b
 
 /-- Some byte of a block is not apart from `n` bytes of that block. -/
 theorem ne_of_apart {b i : Nat} {o : Int} {n : Nat}
