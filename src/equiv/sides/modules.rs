@@ -87,7 +87,12 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 9] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 10] = [
+    // The contract of `ta_asprintf`, a binder of the theorems that take it.
+    (
+        "Equiv.Contract.taAsprintf ",
+        ("Equiv.Asprintf", "Equiv/Asprintf.lean"),
+    ),
     // Integers the C side only writes, through pointers that may be NULL.
     (shape::intout::SLOT, shape::intout::MODULE),
     // A view returned and the rest written, or `(bstr){0}` and no write.
