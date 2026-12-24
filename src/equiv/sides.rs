@@ -31,6 +31,7 @@ mod handles;
 mod inplace;
 mod linked;
 mod modules;
+mod passes;
 mod pointers;
 mod printf;
 mod relations;
@@ -741,6 +742,9 @@ impl Sides {
                     None
                 }
             };
+        }
+        if let Some(s) = self.passes_script(c_def, rust, reach) {
+            return Some(s);
         }
         if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
             return Some(s);
