@@ -46,8 +46,8 @@ use super::{
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
 use crate::equiv::{
-    asserts, blocks, calls, cstr_views, links, nullbstr, opened, rebuffer, ring, stated, strloop,
-    taloop, views,
+    arrays, asserts, blocks, byvalue, calls, cstr_views, errno, links, nullbstr, opened, rebuffer,
+    ring, stated, strloop, taloop, views,
 };
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -92,7 +92,16 @@ const ENTROPY_MODULE: (&str, &str) = ("Equiv.Entropy", "Equiv/Entropy.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 10] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 17] = [
+    // `errno`'s word, and the contracts of the callees that may set it,
+    // which build on those of the world's other callees.
+    (errno::RELATION, super::HOST_MODULE),
+    (errno::RELATION, super::LOCALS_MODULE),
+    (errno::RELATION, arrays::MODULE),
+    (errno::RELATION, ENV_MODULE),
+    (errno::RELATION, ENTROPY_MODULE),
+    (errno::RELATION, errno::MODULE),
+    (errno::GROWN_WORLD, errno::GROWN_WORLD_MODULE),
     // The contract of `ta_asprintf`, a binder of the theorems that take it.
     (
         "Equiv.Contract.taAsprintf ",
@@ -345,13 +354,13 @@ impl Sides {
         }
         // `ArrayMember` builds on the steps for locals and those on the
         // contracts with the world, whose text enters the key with its own.
-        if super::super::arrays::named(text) {
+        if arrays::named(text) {
             self.add_module(super::HOST_MODULE, imports, sources);
             self.add_module(super::LOCALS_MODULE, imports, sources);
-            self.add_module(super::super::arrays::MODULE, imports, sources);
+            self.add_module(arrays::MODULE, imports, sources);
         }
-        if super::super::byvalue::named(text) {
-            self.add_module(super::super::byvalue::MODULE, imports, sources);
+        if byvalue::named(text) {
+            self.add_module(byvalue::MODULE, imports, sources);
         }
     }
 

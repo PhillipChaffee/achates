@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 
 use crate::equiv::byvalue;
 use crate::equiv::cstr_views;
+use crate::equiv::errno;
 use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
 use crate::equiv::world::{Takes, calls_with, head_binders, host_params};
@@ -506,6 +507,11 @@ struct Signature<'a> {
     /// The parameter whose value the port returns in the first part of
     /// its result, with the C side's truth value, and how (`truthout`).
     carried: Carried,
+    /// The C side reaches `errno`, which the port keeps in its outside
+    /// world (`errno.rs`).
+    errno: bool,
+    /// The C side is given strings in the world's memory (`getenv`).
+    given_strings: bool,
 }
 
 /// The kind of the C parameter `(n, ir)` the Rust side takes nothing for
@@ -635,6 +641,8 @@ fn signature<'a>(
         result,
         leading_result: parts.leading,
         back,
+        errno: false,
+        given_strings: errno::given_strings(c),
         host,
         world: parts.world,
         sometimes,
@@ -827,16 +835,24 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
     Ok(out)
 }
 
-/// The statement for one pair, or why there is none. Its proof is
-/// `TACTIC`, which the runner replaces.
-///
-/// `statics` is the definition that builds the static objects (the
-/// selection's `Statics.init`), when the C side reads objects with static
-/// storage: the memory must then hold them as it leaves them.
-/// `adjacency` says that the C side takes `[Adjacency]`: the theorem then
-/// takes one too, so it holds for every answer the layout may give.
-/// `structs` relates the C structs the C side takes pointers to and the
-/// Rust structs the Rust side takes.
+/// What the two sides read besides their arguments, of which the statement
+/// assumes something.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Reads<'a> {
+    /// The definition that builds the static objects (the selection's
+    /// `Statics.init`), when the C side reads objects with static storage:
+    /// the memory must then hold them as it leaves them.
+    pub(crate) statics: Option<&'a str>,
+    /// The C side takes `[Adjacency]`: the theorem then takes one too, so
+    /// it holds for every answer the layout may give.
+    pub(crate) adjacency: bool,
+    /// The C side reaches `errno`, which the port keeps in its outside
+    /// world ([`errno::kept`]).
+    pub(crate) errno: bool,
+}
+
+/// The statement for one pair that does not reach `errno`.
+#[cfg(test)]
 pub(crate) fn statement(
     thm: &str,
     c: &Def,
@@ -846,7 +862,30 @@ pub(crate) fn statement(
     adjacency: bool,
     structs: &StructArgs,
 ) -> Result<Statement, String> {
-    let sig = signature(c, proto, rust, structs)?;
+    let reads = Reads {
+        statics,
+        adjacency,
+        errno: false,
+    };
+    statement_of(thm, (c, proto, rust), reads, structs)
+}
+
+/// The statement for one pair, or why there is none. Its proof is
+/// `TACTIC`, which the runner replaces.
+///
+/// `structs` relates the C structs the C side takes pointers to and the
+/// Rust structs the Rust side takes.
+pub(crate) fn statement_of(
+    thm: &str,
+    (c, proto, rust): (&Def, &Proto, &Def),
+    reads: Reads<'_>,
+    structs: &StructArgs,
+) -> Result<Statement, String> {
+    let Reads {
+        statics, adjacency, ..
+    } = reads;
+    let mut sig = signature(c, proto, rust, structs)?;
+    sig.errno = reads.errno;
     let params = &sig.params;
     let takes: Vec<Takes> = params.iter().filter_map(|p| p.backend?.takes).collect();
     let mut binders = head_binders(sig.host.as_deref(), &takes);
@@ -888,6 +927,7 @@ pub(crate) fn statement(
         .chain(printf::modelled(params)?)
         .chain(heaps(params, statics))
         .chain(truthout::held(params, &sig.back, sig.carried))
+        .chain(apart::errno_word(c, &sig, statics)?)
     {
         let _ = write!(binders, " {binder}");
         pre.push(why);

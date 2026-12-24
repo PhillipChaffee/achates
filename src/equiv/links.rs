@@ -29,7 +29,7 @@ use anyhow::Result;
 
 use super::callbacks::{self, Callback};
 use super::lean::Def;
-use super::worldfn;
+use super::{errno, worldfn};
 use crate::emit::project::{POINTER_DOC, is_pointer_class};
 
 /// A selection's emitted C as theorems link it.
@@ -595,7 +595,7 @@ enum Leaf {
         libc: usize,
     },
     /// A function the port calls through its outside world (an index
-    /// into [`HOST`]).
+    /// into [`Linker::host_calls`]).
     Host {
         class: String,
         binder: String,
@@ -684,6 +684,9 @@ pub(crate) struct Linker<'a> {
     /// The port's root namespace, where its functions that take the world
     /// are: none where the theorem offers no such contract.
     port: Option<String>,
+    /// The theorem relates the C side's `errno` to the world's, so the
+    /// contracts with the world say what each callee does to it.
+    errno: bool,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -704,6 +707,7 @@ impl<'a> Linker<'a> {
             world: None,
             rust: None,
             port: None,
+            errno: false,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -713,6 +717,18 @@ impl<'a> Linker<'a> {
     pub(crate) fn in_world(mut self, world: Option<BTreeSet<String>>) -> Self {
         self.world = world;
         self
+    }
+
+    /// The linker for a theorem that relates the two sides' `errno`, or
+    /// not.
+    pub(crate) const fn with_errno(mut self, errno: bool) -> Self {
+        self.errno = errno;
+        self
+    }
+
+    /// The contracts with the outside world a callee may take.
+    const fn host_calls(&self) -> &'static [HostCall] {
+        if self.errno { errno::CALLS } else { HOST }
     }
 
     /// The linker whose Rust side has the definitions `rust` names, under
@@ -819,7 +835,7 @@ impl<'a> Linker<'a> {
         // The world's contract comes before an emitted definition: the
         // world keeps what that definition reads in the model's memory
         // (`mp_cancel_test`'s flag).
-        let host = HOST.iter().position(|h| h.c == c_name);
+        let host = self.host_calls().iter().position(|h| h.c == c_name);
         if let (Some(host), true) = (host, self.world.is_some()) {
             return Ok(leaf(Leaf::Host {
                 class,
@@ -1031,7 +1047,7 @@ impl<'a> Linker<'a> {
                 root,
                 host,
             } => {
-                if let Some(hc) = HOST.get(*host) {
+                if let Some(hc) = self.host_calls().get(*host) {
                     let h = self.name(binder, root);
                     assume_host(hc, class, root, &h, self.world.as_ref(), out);
                 }

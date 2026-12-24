@@ -2,7 +2,9 @@
 //! hypotheses Rust's borrow rules give for a parameter the port gives back,
 //! or carries in its result, and every other pointer parameter.
 
-use super::{Arg, Param, StructArg, bstrref, byref, intout, printf, read_only, tabuf};
+use super::{Arg, Param, Signature, StructArg, bstrref, byref, intout, printf, read_only, tabuf};
+use crate::equiv::errno;
+use crate::equiv::lean::Def;
 
 /// The number of bytes at a pointer parameter's address that its Rust
 /// value stands for, as Lean text: none for a struct, whose bytes its
@@ -15,6 +17,33 @@ fn bytes_of(p: &Param<'_>) -> Option<String> {
         Arg::Cursor => Some("8".to_owned()),
         _ => None,
     }
+}
+
+/// What a statement assumes of `errno`'s word, where the C side `c`
+/// reaches it ([`errno::held`]): among others that it is apart from the
+/// bytes of every pointer argument, or why no predicate says so yet.
+pub(super) fn errno_word(
+    c: &Def,
+    sig: &Signature<'_>,
+    statics: Option<&str>,
+) -> Result<Vec<(String, String)>, String> {
+    if !sig.errno {
+        return Ok(Vec::new());
+    }
+    let mut regions = Vec::new();
+    for p in &sig.params {
+        if matches!(p.arg, Arg::Scalar(_) | Arg::Parent | Arg::Dropped) {
+            continue;
+        }
+        let Some(len) = bytes_of(p) else {
+            return Err(format!(
+                "no apartness yet for `errno` and `{}` (`{}`)",
+                p.name, p.ir
+            ));
+        };
+        regions.push((p.name.to_owned(), format!("{} {len}", p.name)));
+    }
+    Ok(errno::held(c, statics, &regions))
 }
 
 /// For each parameter given back, or carried in the port's result

@@ -4,10 +4,10 @@
 use std::fmt::Write as _;
 
 use super::{
-    Arg, Param, Res, Signature, apply, bstrref, byref, cursor, inplace, intout, printf, read_only,
-    tabuf, taroom, truthout,
+    Arg, Conv, Param, Res, Signature, apply, bstrref, byref, cursor, inplace, intout, printf,
+    read_only, tabuf, taroom, truthout,
 };
-use crate::equiv::cstr_views;
+use crate::equiv::{cstr_views, errno};
 
 /// The projection of the part `i` of `n` parts of a right-nested tuple
 /// `y`.
@@ -45,6 +45,16 @@ fn on_view(sig: &Signature<'_>) -> bool {
     sig.sometimes
         .as_ref()
         .is_some_and(|s| s.when == bstrref::When::View)
+}
+
+/// What the C side returns where it fails and leaves the reason in
+/// `errno`, for a result `r` that can say so: NULL or a negative number.
+fn failed(result: Res<'_>) -> Option<&'static str> {
+    match result {
+        Res::OptCStr => Some("r = Achates.Ptr.null"),
+        Res::Scalar(Conv::Fn("Equiv.i32" | "Equiv.i64")) => Some("Achates.SInt.toInt r < 0"),
+        _ => None,
+    }
 }
 
 /// The relation of the result `r` (the port's `y`), if it has one, and
@@ -169,6 +179,10 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
     }
     let room = taroom::of(&sig.params);
     after.extend(room.map(|(p, need)| taroom::back_text(p, need)));
+    if let (true, Some(w)) = (sig.errno, sig.world) {
+        regions.push(errno::region());
+        after.extend(failed(sig.result).map(|f| errno::after(f, &proj(w, n))));
+    }
     let parent = sig.params.iter().find(|p| p.arg == Arg::Parent);
     let buffer = sig
         .back
@@ -188,6 +202,13 @@ pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
         }
         (Some(b), _) if extra.is_empty() => tabuf::frame(b),
         (Some(b), _) => truthout::buffer_frame(b, extra),
+        // The strings the world gave it stay, too.
+        (None, Some(p)) if sig.given_strings => format!(
+            "{}m m' {} [{}]",
+            errno::GROWN_WORLD,
+            p.name,
+            [&regions[..], extra].concat().join(", ")
+        ),
         (None, Some(p)) if regions.is_empty() && extra.is_empty() => {
             format!("Equiv.Grown m m' {}", p.name)
         }

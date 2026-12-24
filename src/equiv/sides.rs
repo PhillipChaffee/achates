@@ -18,8 +18,8 @@ use super::shape::{self, Proto, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
-    Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops,
-    sha256, taloop, views, walks,
+    Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, errno, lean_files,
+    loops, sha256, taloop, views, walks,
 };
 
 mod chains;
@@ -759,6 +759,13 @@ impl Sides {
         s
     }
 
+    /// The methods of the port's outside world that the definitions
+    /// `reach`, those `r_def` reaches, call, where `r_def` takes it.
+    fn methods(&self, r_def: &Def, reach: &BTreeSet<String>) -> Option<BTreeSet<String>> {
+        world::takes_world(r_def)
+            .then(|| world::world_methods(reach.iter().filter_map(|n| self.r_defs.get(n))))
+    }
+
     /// What the contracts with the port's outside world add to a goal
     /// whose C side reaches `c_reach`: their module, and the one of the
     /// steps for locals where a body it reaches hands a local to a callee
@@ -812,8 +819,8 @@ impl Sides {
             return (row, None);
         };
         let reached = self.reached(&lean_name, &rust);
-        let world = world::takes_world(r_def)
-            .then(|| world::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
+        let world = self.methods(r_def, &reached.r);
+        let errno = errno::kept(world.as_ref(), c_def);
         let mut linked = match self.link(c_def, world) {
             Ok(l) => l,
             Err(why) => {
@@ -831,8 +838,11 @@ impl Sides {
         let mut st = match self.statement(
             &thm,
             (c_def, proto, r_def),
-            reached.reach.reads_statics.then_some(init.as_str()),
-            row.adjacency,
+            shape::Reads {
+                statics: reached.reach.reads_statics.then_some(init.as_str()),
+                adjacency: row.adjacency,
+                errno,
+            },
         ) {
             Err(why) => return self.tree_pair(&thm, c_def, r_def, &reached, row, why),
             Ok(st) => st,
@@ -1000,6 +1010,7 @@ impl Sides {
             self.project.misc_crate(),
             &stated,
         )
+        .with_errno(errno::kept(world.as_ref(), c_def))
         .in_world(world)
         .with_rust(&rust, &self.project.r_root)
         .link(c_def)
@@ -1013,11 +1024,9 @@ impl Sides {
         &self,
         thm: &str,
         (c_def, proto, r_def): (&Def, &Proto, &Def),
-        statics: Option<&str>,
-        adjacency: bool,
+        reads: shape::Reads<'_>,
     ) -> Result<shape::Statement, String> {
-        let state =
-            |r: &Def| shape::statement(thm, c_def, proto, r, statics, adjacency, &self.structs);
+        let state = |r: &Def| shape::statement_of(thm, (c_def, proto, r), reads, &self.structs);
         state(r_def).or_else(|why| {
             let Some((cut, outs)) = super::privout::split(r_def) else {
                 return Err(why);
@@ -1054,17 +1063,15 @@ impl Sides {
             return Err("C definition or prototype not found".to_owned());
         };
         let reached = self.reached(lean_name, &rust);
-        let statics = reached.reach.reads_statics;
         let init = self.project.statics_init();
-        let adjacency = e.get("adjacency").and_then(Value::as_bool) == Some(true);
+        let reads = shape::Reads {
+            statics: reached.reach.reads_statics.then_some(init.as_str()),
+            adjacency: e.get("adjacency").and_then(Value::as_bool) == Some(true),
+            errno: errno::kept(self.methods(r_def, &reached.r).as_ref(), c_def),
+        };
         let name = short_name(lean_name);
         let mut st = self
-            .statement(
-                name,
-                (c_def, proto, r_def),
-                statics.then_some(init.as_str()),
-                adjacency,
-            )
+            .statement(name, (c_def, proto, r_def), reads)
             .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);
