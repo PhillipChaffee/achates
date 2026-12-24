@@ -121,9 +121,17 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
     let (c_defs, r_defs) = (defs(&c(case.c_text)), defs(&r(RUST)));
     let passed = [(case.passed.0.to_owned(), case.passed.1)];
     let t = template(c_defs.get(case.c)?, &passed)?;
-    let hs: Vec<Summary> = case.callees.iter().map(summary).collect();
+    let callees: Vec<Summary> = case.callees.iter().map(summary).collect();
     let statics: Vec<String> = case.statics.iter().map(|s| (*s).to_owned()).collect();
-    script(t, case.rust, &passed, &hs, &statics, &r_defs)
+    let site = Site {
+        passed: &passed,
+        callees: &callees,
+        rust: case.rust,
+        r_defs: &r_defs,
+        tables: &BTreeMap::new(),
+        init: "Misc.Statics.init",
+    };
+    script(t, &site, &statics)
 }
 
 fn of(case: &Case) -> String {

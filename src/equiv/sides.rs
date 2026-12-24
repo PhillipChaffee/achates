@@ -206,6 +206,7 @@ impl Sides {
         };
         let text = crate::fsx::read_to_string(&opts.rust_lean)?;
         sides.relate(records, &text);
+        sides.structs.tables = sides.row_tables(records, &text);
         sides.add_trees(trees, &text);
         Ok(sides)
     }
@@ -220,6 +221,22 @@ impl Sides {
             function.to_owned(),
             self.project.rust(file, function),
         ))
+    }
+
+    /// Whether the C function of the Lean name `c` takes a pointer to an
+    /// entry of a static array ([`shape::entry`]): it reads the array
+    /// though its body does not name it.
+    fn takes_entry(&self, c: &str) -> bool {
+        let Some((file, function, _)) = self.emitted.get(c).and_then(|e| self.names_of(e)) else {
+            return false;
+        };
+        let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
+        self.protos.get(&(base, function)).is_some_and(|p| {
+            p.params
+                .iter()
+                .filter_map(|ir| structs::pointee_tag(ir))
+                .any(|tag| self.structs.tables.contains_key(tag))
+        })
     }
 
     /// Why `rust` is not a Rust function to pair with, if it is not.
@@ -255,7 +272,7 @@ impl Sides {
                 CLoop::None
             },
             c_scans: c_bodies().any(|d| search::SCANS.iter().any(|s| d.body.contains(s))),
-            reads_statics: c_bodies().any(|d| d.body.contains("Statics.")),
+            reads_statics: c_bodies().any(|d| d.body.contains("Statics.")) || self.takes_entry(c),
             axioms: r_reach
                 .iter()
                 .filter(|n| self.r_defs.get(*n).is_some_and(|d| d.axiom))
@@ -718,7 +735,7 @@ impl Sides {
         {
             return Some(s);
         }
-        if let Some(s) = self.sim_script(c_def, rust, &st.passed, row, reach) {
+        if let Some(s) = self.sim_script(c_def, rust, (&st.passed, linked), row, reach) {
             return Some(s);
         }
         let plain = linked.binders.is_empty() && linked.emitted.is_empty();

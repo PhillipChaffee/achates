@@ -19,8 +19,13 @@ use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
+use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::shape::Passed;
+use crate::equiv::shape::entry::RowTable;
+
+#[path = "sims_rows.rs"]
+pub(super) mod rows;
 
 /// The module of the templates that look for the parts of a path in
 /// place.
@@ -42,7 +47,7 @@ struct Template {
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 4] = [
+const TEMPLATES: [Template; 6] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -74,18 +79,34 @@ const TEMPLATES: [Template; 4] = [
               pure",
         tactic: validated,
     },
+    Template {
+        module: rows::MODULE.0,
+        passed: &[Passed::BstrRead, Passed::Entry],
+        ops: rows::COMPARE,
+        tactic: rows::compare,
+    },
+    Template {
+        module: rows::MODULE.0,
+        passed: &[Passed::Bstr],
+        ops: rows::LOOKUP,
+        tactic: rows::lookup,
+    },
 ];
 
 /// What a template's tactic is called with.
 struct Site<'a> {
-    /// The names of the function's parameters.
-    params: Vec<&'a str>,
+    /// The function's parameters, and how each passes.
+    passed: &'a [(String, Passed)],
     /// The theorems of the functions it calls, in the order of their
     /// first call.
     callees: &'a [Summary],
     /// The port's function.
     rust: &'a str,
     r_defs: &'a BTreeMap<String, Def>,
+    /// The static arrays of structs, by the struct's tag.
+    tables: &'a BTreeMap<String, RowTable>,
+    /// The definition that builds the static objects.
+    init: &'a str,
 }
 
 impl Site<'_> {
@@ -95,7 +116,7 @@ impl Site<'_> {
     }
 
     fn param(&self, i: usize) -> Option<&str> {
-        self.params.get(i).copied()
+        self.passed.get(i).map(|(n, _)| n.as_str())
     }
 
     /// The crate of the port's function.
@@ -188,12 +209,13 @@ fn validated(s: &Site<'_>) -> Option<String> {
 impl Sides {
     /// The script of the first template that takes `c_def`, with the
     /// theorems of the functions it calls, each stated with where the view
-    /// it returns lies. None where no template does.
+    /// it returns lies. `linked` is what its instance arguments are. None
+    /// where no template does.
     pub(super) fn sim_script(
         &self,
         c_def: &Def,
         rust: &str,
-        passed: &[(String, Passed)],
+        (passed, linked): (&[(String, Passed)], &Linked),
         row: &Row,
         reach: &mut Reach,
     ) -> Option<Scripted> {
@@ -201,10 +223,21 @@ impl Sides {
             return None;
         }
         let t = template(c_def, passed)?;
-        let summaries = self.summaries(c_def);
+        let mut summaries = self.summaries(c_def);
+        summaries.extend(self.search(c_def, rust, linked));
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
-        let statics = self.statics(c_def);
-        let script = script(t, rust, passed, &summaries, &statics, &self.r_defs)?;
+        let tables = &self.structs.tables;
+        let mut statics = self.statics(c_def);
+        statics.retain(|n| !tables.values().any(|t| t.c == *n));
+        let site = Site {
+            passed,
+            callees: &summaries,
+            rust,
+            r_defs: &self.r_defs,
+            tables,
+            init: &self.project.statics_init(),
+        };
+        let script = script(t, &site, &statics)?;
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
@@ -212,12 +245,39 @@ impl Sides {
         Some(s)
     }
 
+    /// The theorem of the search that `c_def` makes with `bsearch` in a
+    /// static array of structs, if it makes one: `linked` gives the
+    /// function that compares, and the port has the search as a loop of
+    /// its function `rust`.
+    fn search(&self, c_def: &Def, rust: &str, linked: &Linked) -> Option<Summary> {
+        let [compare] = linked.emitted.as_slice() else {
+            return None;
+        };
+        let c = calls::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| self.c_defs.get(n))
+            .find(|d| rows::searches(d))?;
+        let port = self.r_defs.get(&format!("{rust}_loop"))?;
+        let tables = self.structs.tables.values();
+        let search = rows::Search {
+            caller: c_def,
+            c: (c, &self.link(c, None).ok()?),
+            table: tables
+                .into_iter()
+                .find(|t| t.text_of(&port.body).is_some())?,
+            compare: &self.summary(compare, false)?,
+            port,
+        };
+        search.theorem(&self.project.statics_init())
+    }
+
     /// The texts of the templates' modules that `imports` names, each with
     /// those of the library's modules it builds on, in the theorem's
     /// sources.
     pub(super) fn add_sim_modules(&self, imports: &BTreeSet<String>, sources: &mut String) {
         let (dir, lib) = self.project.library();
-        for module in [PATHS, UTF8].iter().filter(|m| imports.contains(**m)) {
+        let modules = [PATHS, UTF8, rows::MODULE.0];
+        for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
             for file in files {
                 let text = crate::fsx::read_to_string(&file).unwrap_or_default();
@@ -238,24 +298,11 @@ fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
 
 /// The script of the template `t`: the callees' theorems, the string
 /// literals of both sides, and the tactic.
-fn script(
-    t: &Template,
-    rust: &str,
-    passed: &[(String, Passed)],
-    summaries: &[Summary],
-    statics: &[String],
-    r_defs: &BTreeMap<String, Def>,
-) -> Option<String> {
-    let site = Site {
-        params: passed.iter().map(|(n, _)| n.as_str()).collect(),
-        callees: summaries,
-        rust,
-        r_defs,
-    };
-    let tactic = (t.tactic)(&site)?;
+fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
+    let tactic = (t.tactic)(site)?;
     let mut out = String::new();
-    for h in summaries {
-        let have = with_block(h).have(passed);
+    for h in site.callees {
+        let have = with_block(h).have(site.passed);
         for (i, l) in have.lines().enumerate() {
             // The theorem's own line; those under it are its proof.
             let line = (i == 0).then(|| cstr_views::tail_in_have(l)).flatten();
@@ -264,7 +311,12 @@ fn script(
         }
     }
     if !statics.is_empty() {
-        let _ = writeln!(out, "static_strings [{}, {rust}]", statics.join(", "));
+        let _ = writeln!(
+            out,
+            "static_strings [{}, {}]",
+            statics.join(", "),
+            site.rust
+        );
     }
     out.push_str(&tactic);
     Some(out)

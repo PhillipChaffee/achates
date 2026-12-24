@@ -15,6 +15,8 @@ mod bstrref;
 mod byref;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
+#[path = "entry.rs"]
+pub(crate) mod entry;
 #[path = "lengths.rs"]
 mod lengths;
 #[path = "parents.rs"]
@@ -74,6 +76,12 @@ enum Arg<'a> {
     /// A pointer to a `struct bstr` the C side only writes; Rust takes
     /// nothing for it and returns the slice (`bstrref`).
     BstrOut,
+    /// A pointer to a `struct bstr` the C side only reads; Rust takes the
+    /// slice (`bstrref`).
+    BstrRead,
+    /// A pointer to an entry of a static array of structs; Rust takes the
+    /// index (`entry`).
+    Entry(&'a entry::RowTable),
     /// A pointer to a `struct bstr` whose `start` is a talloc buffer the
     /// C side may grow; Rust takes a vector and gives it back (`tabuf`).
     TaBstr,
@@ -137,9 +145,23 @@ pub(crate) struct BackendArg {
     pub(crate) matchers: Vec<String>,
 }
 
-/// The relation of each C struct and Rust struct, by the C tag and the
-/// Rust type as the Aeneas file names it, or why there is none.
-pub(crate) type StructArgs = BTreeMap<(String, String), Result<StructArg, String>>;
+/// What the port takes for the C side's pointers to structs.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct StructArgs {
+    /// The relation of each C struct and Rust struct, by the C tag and the
+    /// Rust type as the Aeneas file names it, or why there is none.
+    pub(crate) relations: BTreeMap<(String, String), Result<StructArg, String>>,
+    /// The static array of each C struct whose entries the port takes by
+    /// index, by the C tag.
+    pub(crate) tables: BTreeMap<String, entry::RowTable>,
+}
+
+impl StructArgs {
+    /// None related yet.
+    pub(crate) fn new() -> Self {
+        Self::default()
+    }
+}
 
 /// How an argument passes, for the scripts that depend on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -155,6 +177,10 @@ pub(crate) enum Passed {
     BstrRef,
     /// A `struct bstr` the C side only writes (`Equiv.BstrSlot`).
     BstrOut,
+    /// A `struct bstr` the C side only reads (`Equiv.BstrIn`).
+    BstrRead,
+    /// An entry of a static array of structs (`Equiv.Entry`).
+    Entry,
     /// A `struct bstr` whose talloc buffer the C side may grow
     /// (`Equiv.TaBstr`).
     TaBstr,
@@ -287,7 +313,7 @@ impl Statement {
     pub(crate) fn bstr_slots(&self) -> bool {
         self.passed
             .iter()
-            .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut))
+            .any(|(_, k)| matches!(k, Passed::BstrRef | Passed::BstrOut | Passed::BstrRead))
     }
 }
 
@@ -327,11 +353,12 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         .or_else(|| bstrref::arg(c_lean, ir, rust))
         .or_else(|| tabuf::arg(c_lean, ir, rust))
         .or_else(|| strlist::arg(c_lean, ir, rust))
+        .or_else(|| entry::arg(c_lean, ir, rust, structs))
     {
         return Ok(a);
     }
     if let (Some(tag), "Ptr") = (pointee_tag(ir), c_lean)
-        && let Some(found) = structs.get(&(tag.to_owned(), rust.to_owned()))
+        && let Some(found) = structs.relations.get(&(tag.to_owned(), rust.to_owned()))
     {
         return found
             .as_ref()
@@ -370,7 +397,7 @@ fn res<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         return Ok(Res::Scalar(conv));
     }
     if let (Some(tag), "Ptr") = (pointee_tag(ir), c_lean)
-        && let Some(found) = structs.get(&(tag.to_owned(), rust.to_owned()))
+        && let Some(found) = structs.relations.get(&(tag.to_owned(), rust.to_owned()))
     {
         return found
             .as_ref()
@@ -857,6 +884,8 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::Parent => Passed::Parent,
         Arg::BstrRef => Passed::BstrRef,
         Arg::BstrOut => Passed::BstrOut,
+        Arg::BstrRead => Passed::BstrRead,
+        Arg::Entry(_) => Passed::Entry,
         Arg::Cursor => Passed::Cursor,
         Arg::TaBstr => Passed::TaBstr,
         Arg::StrList => Passed::StrList,
@@ -958,7 +987,8 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
             )),
         ),
         Arg::ScalarRef(ty) => byref::param_text(p, ty),
-        Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
+        Arg::BstrRef | Arg::BstrOut | Arg::BstrRead => bstrref::param_text(p),
+        Arg::Entry(t) => entry::param_text(p, t),
         Arg::Cursor => cursor::param_text(p),
         Arg::TaBstr => tabuf::param_text(p),
         Arg::StrList => strlist::param_text(p),

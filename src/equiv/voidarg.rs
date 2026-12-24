@@ -18,6 +18,7 @@ pub(super) fn arg<'a>(
         return None;
     }
     let mut found = structs
+        .relations
         .iter()
         .filter(|((_, r), _)| r == rust)
         .map(|(_, a)| a.as_ref().ok());

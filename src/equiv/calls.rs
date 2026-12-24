@@ -310,7 +310,8 @@ pub(crate) fn chain(
 /// `binders` with each instance binder `[C]` written `(inst_<name> : C)`:
 /// the caller's script gives a callee's theorem one argument for each
 /// binder in turn (`call_step`), and a local of a class type is an
-/// instance all the same.
+/// instance all the same. The class of a function pointer's type is named
+/// by the type, `Ext.«int(*)(void*)»`: the binder keeps its letters.
 fn explicit_instances(binders: &str) -> String {
     let mut out = String::new();
     let mut depth = 0usize;
@@ -319,6 +320,7 @@ fn explicit_instances(binders: &str) -> String {
         match (ch, class.as_mut()) {
             (']', Some(c)) => {
                 let name = c.rsplit('.').next().unwrap_or(c);
+                let name = name.replace(|ch: char| !ch.is_alphanumeric() && ch != '_', "");
                 let _ = write!(out, "(inst_{name} : {c})");
                 class = None;
             }
@@ -380,13 +382,14 @@ pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
         let cases = match k {
             Passed::Bstr => "bstr_cases",
             Passed::CStr => "cstr_cases",
-            Passed::BstrRef => "bstr_in_cases",
+            Passed::BstrRef | Passed::BstrRead => "bstr_in_cases",
             Passed::BstrOut => "slot_cases",
             Passed::Scalar
             | Passed::Struct
             | Passed::Buffer
             | Passed::Parent
             | Passed::Cursor
+            | Passed::Entry
             | Passed::TaBstr
             | Passed::StrList
             | Passed::VaList

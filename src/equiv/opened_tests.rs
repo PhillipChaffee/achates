@@ -39,10 +39,13 @@ fn structs() -> StructArgs {
         own: Some("N.Own_stream".to_owned()),
         backends: BTreeMap::from([("stream_bstr".to_owned(), backend)]),
     };
-    BTreeMap::from([(
-        ("stream".to_owned(), "r.stream_h.Stream".to_owned()),
-        Ok(arg),
-    )])
+    StructArgs {
+        relations: BTreeMap::from([(
+            ("stream".to_owned(), "r.stream_h.Stream".to_owned()),
+            Ok(arg),
+        )]),
+        ..StructArgs::new()
+    }
 }
 
 fn statement() -> Statement {

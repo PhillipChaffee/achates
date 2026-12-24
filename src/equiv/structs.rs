@@ -20,7 +20,8 @@ use super::ring;
 use super::world::Handle;
 use crate::compdb::Entry;
 use crate::emit::layout::{self, FieldAt, Layouts};
-use crate::ir::{RecordDef, TranslationUnit};
+use crate::emit::order::for_each_expr;
+use crate::ir::{CastKind, Expr, ExprKind, Function, RecordDef, TranslationUnit, VarRef};
 use crate::types::{QualType, RecordKind, TagName, Type};
 
 /// A C struct, as clang lays it out.
@@ -81,6 +82,40 @@ pub(crate) fn pointee_tag(ir: &str) -> Option<&str> {
     inner
         .strip_prefix("struct ")
         .filter(|t| !t.contains(['<', ' ']))
+}
+
+/// The type of the pointer to a struct that `f` converts its `i`th
+/// parameter to, where that is a `const void *` it uses in no other way:
+/// what the function reads there. `bsearch` calls `lang_compare(const void
+/// *key, const void *lang)`, which reads a `struct bstr` and a `struct
+/// lang`.
+pub(crate) fn read_as(f: &Function, i: usize) -> Option<String> {
+    fn names(e: &Expr, i: usize) -> bool {
+        match &e.kind {
+            ExprKind::Cast {
+                kind: CastKind::LValueToRValue,
+                operand,
+                ..
+            } => names(operand, i),
+            ExprKind::Var(VarRef::Param { index, .. }) => *index == i,
+            _ => false,
+        }
+    }
+    f.params
+        .get(i)
+        .filter(|p| p.ty.to_string() == "ptr<const void>")?;
+    let (mut uses, mut read) = (0, Vec::new());
+    for_each_expr(&f.body, &mut |e| match &e.kind {
+        ExprKind::Var(VarRef::Param { index, .. }) if *index == i => uses += 1,
+        ExprKind::Cast {
+            kind: CastKind::BitCast,
+            operand,
+            ..
+        } if names(operand, i) => read.push(e.ty.to_string()),
+        _ => {}
+    });
+    let ty = read.first().filter(|t| pointee_tag(t).is_some())?;
+    (read.len() == uses && read.iter().all(|t| t == ty)).then(|| ty.clone())
 }
 
 /// The structs of `tu` named in `tags`, as clang lays them out when it
@@ -818,6 +853,33 @@ mod tests {
         def m.call_odd (r : m.Rec) : Result Std.I32 := do\n  match r.odd with\n  \
         | m.OddFn.Null => fail panic\n  | m.OddFn.Lost =>\n    ok 1#i32\n\n\
         def m.add (x : Std.I32) : Result Std.I32 := do\n  x + 1#i32\n\nend k\n";
+
+    #[test]
+    fn a_const_void_pointer_is_what_the_function_reads_through_it() {
+        let src = "struct key { int n; };\nstruct row { int a, b; };\n\
+            int cmp(const void *k, const void *r) {\n  const struct row *row = r;\n  \
+            return ((const struct key *)k)->n - row->a;\n}\n\
+            int two(const void *p) {\n  \
+            return ((const struct key *)p)->n + ((const struct row *)p)->b;\n}\n\
+            const void *back(const void *p) { return ((const struct key *)p)->n ? p : 0; }\n\
+            int byte(const void *p) { return *(const char *)p; }\n\
+            int out(void *p) { return ((struct key *)p)->n; }\n";
+        let (_dir, entries) = crate::tests::fixture(&[("main.c", src)]);
+        let picked = crate::compdb::select(&entries, "main.c").expect("the file");
+        let first = picked.first().expect("one entry");
+        let tu = crate::frontend::load(first, true).expect("parsed").tu;
+        let read = |name: &str, i: usize| {
+            let f = tu.functions.iter().find(|f| f.name == name);
+            read_as(f.expect("the function"), i)
+        };
+        assert_eq!(read("cmp", 0).as_deref(), Some("ptr<const struct key>"));
+        assert_eq!(read("cmp", 1).as_deref(), Some("ptr<const struct row>"));
+        // Read as two structs, handed on as it came, read as no struct, and
+        // through a pointer it may write through.
+        for name in ["two", "back", "byte", "out"] {
+            assert_eq!(read(name, 0), None, "{name}");
+        }
+    }
 
     fn member(name: &str, ty: &str, byte: u64, bits: Option<(u64, u64)>) -> Member {
         Member {

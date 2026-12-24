@@ -87,7 +87,8 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 6] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 7] = [
+    ("Equiv.Entry ", sims::rows::MODULE),
     ("Equiv.MovedBy ", MOVED_MODULE),
     // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
     ("StrList m ", STR_LIST_MODULE),
@@ -125,7 +126,7 @@ const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 16] = [
+pub(super) const SHAPE_MODULES: [&str; 17] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -142,6 +143,7 @@ pub(super) const SHAPE_MODULES: [&str; 16] = [
     LOCAL_CSTR_MODULE.0,
     sims::PATHS,
     sims::UTF8,
+    sims::rows::MODULE.0,
 ];
 
 impl Sides {

@@ -160,7 +160,7 @@ fn hoist(lines: &[&str], main: &str, callees: &mut Vec<Hoisted>) -> Vec<String> 
             .and_then(|r| r.strip_suffix(":= by"))
             .filter(|r| {
                 r.contains(" : Equiv.Equal (")
-                    || ["StrTable", "IsTable", "IsCStr"]
+                    || ["StrTable", "IsTable", "IsCStr", "IsRows"]
                         .iter()
                         .any(|f| r.contains(&format!(") : Equiv.{f} m ")))
             })

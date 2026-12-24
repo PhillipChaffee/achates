@@ -56,7 +56,7 @@ pub(crate) fn outputs(
         .iter()
         .filter(|(_, how)| *how == Passed::Struct)
         .find_map(|(p, _)| {
-            structs.values().flatten().find_map(|a| {
+            structs.relations.values().flatten().find_map(|a| {
                 let takes = st
                     .text
                     .contains(&format!("(h_{p} : {} m {p} v_{p})", a.rel));

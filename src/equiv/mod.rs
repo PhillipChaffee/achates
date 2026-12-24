@@ -190,8 +190,9 @@ fn defs_of(files: &[PathBuf]) -> Result<BTreeMap<String, Def>> {
 /// The C prototypes of the selection, by (file name, function name).
 type Protos = BTreeMap<(String, String), Proto>;
 
-/// The C side of the selection as the front end reads it: the prototypes,
-/// and the layout of each struct a function takes a pointer to, by its
+/// The C side of the selection as the front end reads it: the prototypes
+/// (a `const void *` as what the function reads through it,
+/// [`structs::read_as`]), and the layout of each struct a function takes a pointer to, by its
 /// tag, from the first file that defines it, and of each file's own
 /// `struct priv`, by `priv_<stem>`; and of those structs, the tagged
 /// trees ([`tree`]), by tag.
@@ -214,7 +215,12 @@ fn c_side(entries: &[&Entry]) -> Result<CSide> {
             let proto = protos
                 .entry((base, f.name.clone()))
                 .or_insert_with(|| Proto {
-                    params: f.params.iter().map(|p| p.ty.to_string()).collect(),
+                    params: f
+                        .params
+                        .iter()
+                        .enumerate()
+                        .map(|(i, p)| structs::read_as(f, i).unwrap_or_else(|| p.ty.to_string()))
+                        .collect(),
                     ret: f.ret.to_string(),
                 });
             tags.extend(
