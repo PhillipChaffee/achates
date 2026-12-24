@@ -28,6 +28,7 @@ mod cursor_loop;
 mod fill;
 pub(super) mod globals;
 mod handles;
+mod in_range;
 mod inplace;
 mod linked;
 mod modules;
@@ -919,6 +920,7 @@ impl Sides {
         row.preconditions.clone_from(&st.preconditions);
         let scripted = if with_struct {
             self.cursor_loop_script(st, rust, (&c_reach, &r_reach), &mut reach)
+                .or_else(|| self.in_range_script(c_def, rust, st, &mut reach))
         } else {
             self.script_of(c_def, rust, st, linked, row, &mut reach)
         };

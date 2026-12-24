@@ -9,6 +9,8 @@
 //! its buffer, the one before or a block the call made, has room for the
 //! count after them (`Equiv.TaSpace`, `Equiv/TaSpace.lean`) and keeps the
 //! bound of `Equiv/TaBuf.lean` on its size (`Equiv.TaFits`).
+//! `docs/research/tabuf-check/room_check.c` checks that against mpv's own
+//! code.
 //!
 //! A `size_t` against a `usize` is the same number on both sides: the
 //! theorem holds for every pair of them, whatever the width Aeneas gives

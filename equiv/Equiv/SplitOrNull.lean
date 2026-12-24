@@ -1,4 +1,5 @@
 import Equiv.LocalSlot
+import Equiv.NullView
 import Equiv.NullBstr
 /-!
 # A first part returned and the rest written, or `(bstr){0}` and no write
@@ -13,6 +14,10 @@ back the slice it took as the rest where there is no first part.
 from the result's `start` (NULL or not) which of the two cases it is in.
 The generator states it (`src/equiv/bstrref.rs`) where each `return`
 before the store is of `(bstr){0}`, and none after it is.
+
+A leaf of such a function is one of the two cases: `slot_leaf` tries the
+view (`agree_split_view`) and then `(bstr){0}` (`split_null_leaf`) before
+its other alternatives, in the files that import this module.
 -/
 open Achates
 namespace Equiv
@@ -46,3 +51,27 @@ theorem agree_split_null
 end
 
 end Equiv
+
+/-- The leaf where the C side returned `(bstr){0}` and wrote nothing
+through the pointer: a frame that leaves no byte out, the literal the C
+side returns against the port's empty slice, and the port's own slice
+given back. Fails at once where the goal is no `SplitOrNull`. -/
+macro "split_null_leaf" : tactic => `(tactic| (
+  refine Equiv.agree_split_null ?_
+  simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok]
+  refine And.intro ?_ (And.intro ?_ ?_)
+  · first
+    | assumption
+    | slot_pop
+    | loop_frame
+  · exact Equiv.nullBstr_mk (by
+      simp only [Aeneas.Std.Slice.from_val, List.take_zero, List.slice, Nat.sub_zero,
+        List.drop_zero])
+  · first
+    | rfl
+    | assumption))
+
+macro_rules | `(tactic| slot_leaf) => `(tactic| split_null_leaf)
+macro_rules
+  | `(tactic| slot_leaf) => `(tactic| (refine Equiv.agree_split_view ?_
+                                       slot_leaf))

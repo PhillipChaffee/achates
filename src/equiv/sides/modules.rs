@@ -40,8 +40,8 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 
 use super::{
-    Scripted, Sides, cstr_world, cursor_loop, fill, inplace, passes, printf, sha256, shape,
-    slotloop, utf8,
+    Scripted, Sides, cstr_world, cursor_loop, fill, in_range, inplace, passes, printf, sha256,
+    shape, slotloop, utf8,
 };
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
@@ -317,6 +317,15 @@ impl Sides {
         }
         if imports.contains(passes::MODULE.0) {
             self.add_module(passes::MODULE, imports, sources);
+        }
+        // The theorem of a shape that draws until a number is in range
+        // builds on the loop rule and on the lemmas of checked
+        // subtraction, whose text enters the key with its own.
+        if imports.contains(in_range::MODULE.0) {
+            for module in in_range::LEMMAS {
+                self.add_module(module, imports, sources);
+            }
+            self.add_module(in_range::MODULE, imports, sources);
         }
         // The UTF-8 template's tactic builds on the steps of a frame of
         // locals, whose text enters the key with its own.
