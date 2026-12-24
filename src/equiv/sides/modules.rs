@@ -40,7 +40,7 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 
 use super::{
-    Scripted, Sides, cstr_world, cursor_loop, fill, printf, sha256, shape, slotloop, utf8,
+    Scripted, Sides, cstr_world, cursor_loop, fill, printf, sha256, shape, sims, slotloop, utf8,
 };
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
@@ -125,7 +125,7 @@ const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 14] = [
+pub(super) const SHAPE_MODULES: [&str; 16] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -140,6 +140,8 @@ pub(super) const SHAPE_MODULES: [&str; 14] = [
     MOVED_MODULE.0,
     strloop::MODULE.0,
     LOCAL_CSTR_MODULE.0,
+    sims::PATHS,
+    sims::UTF8,
 ];
 
 impl Sides {
@@ -299,6 +301,7 @@ impl Sides {
             }
             self.add_module(printf::MODULE, imports, sources);
         }
+        self.add_sim_modules(imports, sources);
     }
 
     /// Where the module of the relations `text` relates a ring buffer

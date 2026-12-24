@@ -14,6 +14,7 @@ error that names it. The rest of the function stays one term.
   `if` of both sides, on conditions that `h` relates.
 * `sim_port [..]`: the port's side simplified; `sim_call h`: a callee of
   both sides, by its theorem `h`.
+* `sim_facts`: a function's end, from facts in the context.
 
 A step that the script has to choose, a loop or a call, stops
 `sim_steps`. The state is always `hS : St .. M`, and a step that changes
@@ -401,6 +402,11 @@ macro "sim_port" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
       simp -failIfUnchanged only [Aeneas.Std.lift, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
         Aeneas.Std.uncurry_apply_pair, Aeneas.Std.core.slice.Slice.is_empty, decide_eq_true_eq,
         Aeneas.Std.bind_assoc, Equiv.port_ite_bind, $xs,*])
+
+/-- The end of a function whose relation's parts are all in the context. -/
+macro "sim_facts" : tactic => `(tactic| (
+  repeat' with_reducible refine And.intro ?_ ?_
+  all_goals assumption))
 
 open Lean in
 set_option hygiene false in

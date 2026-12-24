@@ -74,6 +74,13 @@ theorem TailIn.self {m : Mem} {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h 
   obtain ⟨b, o, rfl⟩ := region_obj hr
   exact fun _ => ⟨b, o, 0, hp, by simpa using hp, by simp, Nat.zero_le _⟩
 
+/-- What `Tail` says, which leaves out that the end lies inside. -/
+theorem TailIn.tail {a r : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} (h : TailIn a s r y) :
+    Tail a s r y := by
+  intro hs
+  obtain ⟨b, o, k, ha, hr, hy, -⟩ := h hs
+  exact ⟨b, o, k, ha, hr, hy, fun h0 => absurd h0 (by decide)⟩
+
 /-- The end of a view from a position inside it. -/
 theorem TailAt.tailIn {a r : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} {j : Int} {e : I32}
     (h : TailAt a s r y j e) (he : e = UInt.toS 32 (UInt.ofNat 64 s.length)) (h0 : 0 ≤ j)
@@ -172,7 +179,9 @@ set_option hygiene false in
 /-- A function that finds the last of a byte in its `bstr` argument (the
 callee of the theorem `hf`) and returns what comes after it (the callee of
 `hc`), or the argument where the byte is not there. `h` is the argument's
-hypothesis, `s` the port's slice, `r` the port's function. -/
+hypothesis, `s` the port's slice, `r` the port's function. Its callers
+state the theorem with where the view lies, each as it needs it: a leaf
+has all of these facts. -/
 macro "sim_after_last " h:ident s:ident " find " hf:ident " cut " hc:ident " port " r:ident : tactic =>
   `(tactic| (
     refine Equiv.Sim.equal ?_
@@ -187,8 +196,13 @@ macro "sim_after_last " h:ident s:ident " find " hf:ident " cut " hc:ident " por
     rintro sep _ _ hpos ⟨hU, rfl⟩
     replace hS := hS.call hU
     sim_steps
-    · exact hS.left rfl (if_pos ((Equiv.i32_neg_iff _).mpr (of_decide_eq_true hc))) fun M' hU' =>
-        ⟨hU', hview.still hU', Equiv.SameBlock.self hview, Equiv.TailIn.self hview⟩
+    · refine hS.left rfl (if_pos ((Equiv.i32_neg_iff _).mpr (of_decide_eq_true hc)))
+        fun M' hU' => ?_
+      have hB := hview.still hU'
+      have hb := Equiv.SameBlock.self hview
+      have ht := Equiv.TailIn.self hview
+      have ht' := ht.tail
+      sim_facts
     · have hn : ¬ Equiv.i32 sep < 0#i32 := fun hlt =>
         hc (decide_eq_true ((Equiv.i32_neg_iff _).mp hlt))
       have hadd : (Equiv.i32 sep + 1#i32 : Aeneas.Std.Result Aeneas.Std.I32) =
@@ -203,12 +217,14 @@ macro "sim_after_last " h:ident s:ident " find " hf:ident " cut " hc:ident " por
       have hge : ¬ sep.toInt < 0 := fun hlt => hc (decide_eq_true hlt)
       have hval := (Equiv.sadd_int hx).1
       rw [show (1 : Achates.I32).toInt = 1 from rfl] at hval
-      exact hS.left rfl rfl fun M' hU' =>
-        ⟨hU', (hS.view hB hb hview).still hU', hb,
-          ht.tailIn rfl (show (0 : Int) ≤ x.toInt by omega)
-            (show x.toInt ≤ (($s).val.length : Int) by
-              have : (Equiv.i32 sep).val = sep.toInt := rfl
-              omega)⟩))
+      refine hS.left rfl rfl fun M' hU' => ?_
+      replace hB := (hS.view hB hb hview).still hU'
+      replace ht := ht.tailIn rfl (show (0 : Int) ≤ x.toInt by omega)
+        (show x.toInt ≤ (($s).val.length : Int) by
+          have : (Equiv.i32 sep).val = sep.toInt := rfl
+          omega)
+      have ht' := ht.tail
+      sim_facts))
 
 open Lean in
 set_option hygiene false in

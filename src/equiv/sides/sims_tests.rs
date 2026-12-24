@@ -1,0 +1,249 @@
+use std::collections::BTreeMap;
+
+use super::*;
+use crate::equiv::lean;
+
+/// The committed C and port of the functions the templates were written
+/// for.
+const PATH_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Path_utils_c.lean");
+const BSTR_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Bstr_c/Part2.lean");
+const RUST: &str = include_str!("../testdata/MiscRec/RmpvMisc.lean");
+
+fn defs(text: &str) -> BTreeMap<String, Def> {
+    lean::parse(text)
+        .into_iter()
+        .map(|d| (d.name.clone(), d))
+        .collect()
+}
+
+/// A function of the pilot, as a template meets it.
+struct Case {
+    c_text: &'static str,
+    /// The C module and function, and the port's.
+    c: &'static str,
+    rust: &'static str,
+    passed: (&'static str, Passed),
+    /// The functions it calls, in order, each with the binders after `m`
+    /// and the end of the relation of its theorem.
+    callees: &'static [(&'static str, &'static str, &'static str)],
+    statics: &'static [&'static str],
+}
+
+const FIND: (&str, &str, &str) = (
+    "bstrrchr",
+    "(str : Achates.Agg) (s_str : T) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32)",
+    "y = (Equiv.i32 r)",
+);
+const SPLICE: (&str, &str, &str) = (
+    "bstr_splice",
+    "(str : Achates.Agg) (s_str : T) (h_str : Equiv.IsBstr m str s_str) \
+     (start : Achates.I32) (v_end : Achates.I32)",
+    "Equiv.IsBstr m' r y",
+);
+const BSTR0: (&str, &str, &str) = (
+    "bstr0",
+    "(s : Achates.Ptr) (s_s : T) (h_s : Equiv.IsCStr m s s_s)",
+    "Equiv.IsBstr m' r y",
+);
+
+const AFTER_LAST: Case = Case {
+    c_text: PATH_C,
+    c: "Misc.Misc.Path_utils_c.mp_basename_bstr",
+    rust: "rmpv_misc.path_utils.mp_basename_bstr",
+    passed: ("path", Passed::Bstr),
+    callees: &[FIND, SPLICE],
+    statics: &[],
+};
+const START_OF: Case = Case {
+    c_text: PATH_C,
+    c: "Misc.Misc.Path_utils_c.mp_basename",
+    rust: "rmpv_misc.path_utils.mp_basename",
+    passed: ("path", Passed::CStr),
+    callees: &[
+        BSTR0,
+        (
+            "mp_basename_bstr",
+            "(path : Achates.Agg) (s_path : T) (h_path : Equiv.IsBstr m path s_path)",
+            "Equiv.IsBstr m' r y",
+        ),
+    ],
+    statics: &[],
+};
+const MEASURED: Case = Case {
+    c_text: PATH_C,
+    c: "Misc.Misc.Path_utils_c.mp_dirname",
+    rust: "rmpv_misc.path_utils.mp_dirname",
+    passed: ("path", Passed::CStr),
+    callees: &[
+        (
+            "mp_basename",
+            "(path : Achates.Ptr) (s_path : T) (h_path : Equiv.IsCStr m path s_path)",
+            "Equiv.CTail path s_path r y",
+        ),
+        BSTR0,
+    ],
+    statics: &["Misc.Statics.str_136"],
+};
+const VALIDATED: Case = Case {
+    c_text: BSTR_C,
+    c: "Misc.Misc.Bstr_c.bstr_validate_utf8",
+    rust: "rmpv_misc.bstr.bstr_validate_utf8",
+    passed: ("s", Passed::Bstr),
+    callees: &[
+        (
+            "bstr_decode_utf8",
+            "(s : Achates.Agg) (s_s : T) (h_s : Equiv.IsBstr m s s_s) (out_next : Achates.Ptr) \
+             (h_out_next : Equiv.BstrSlot m out_next)",
+            "(0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2)",
+        ),
+        (
+            "bstr_parse_utf8_code_length",
+            "(b : Achates.U8)",
+            "y = i32 r",
+        ),
+    ],
+    statics: &[],
+};
+
+/// The theorem `name`, cut short: the templates pass its arguments by
+/// place.
+fn summary(&(name, binders, relation): &(&str, &str, &str)) -> Summary {
+    let text = format!(
+        "/-- doc -/\ntheorem {name} (m : Achates.Mem) {binders} :\n    Equiv.Equal (fun r m' y => \
+         Equiv.Unchanged m m' ∧ {relation})\n      (fun fuel => C.{name} fuel) m\n      \
+         (R.{name}) := by\n  TACTIC\n"
+    );
+    Summary::of(name, &text, "its_proof".to_owned(), vec![], name).expect("a summary")
+}
+
+/// The script of the case with its C and port edited.
+fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -> Option<String> {
+    let (c_defs, r_defs) = (defs(&c(case.c_text)), defs(&r(RUST)));
+    let passed = [(case.passed.0.to_owned(), case.passed.1)];
+    let t = template(c_defs.get(case.c)?, &passed)?;
+    let hs: Vec<Summary> = case.callees.iter().map(summary).collect();
+    let statics: Vec<String> = case.statics.iter().map(|s| (*s).to_owned()).collect();
+    script(t, case.rust, &passed, &hs, &statics, &r_defs)
+}
+
+fn of(case: &Case) -> String {
+    edited(case, str::to_owned, str::to_owned).expect("a script")
+}
+
+/// `text` with one `from` made `to`.
+fn with(from: &'static str, to: &'static str) -> impl Fn(&str) -> String {
+    move |text| {
+        assert!(text.contains(from), "{from}");
+        text.replace(from, to)
+    }
+}
+
+#[test]
+fn each_template_takes_the_function_it_was_written_for() {
+    let cases = [
+        (
+            &AFTER_LAST,
+            "sim_after_last h_path s_path find h_bstrrchr cut h_bstr_splice port \
+             rmpv_misc.path_utils.mp_basename_bstr",
+        ),
+        (
+            &START_OF,
+            "sim_start_of h_path view h_bstr0 tail h_mp_basename_bstr port \
+             rmpv_misc.path_utils.mp_basename",
+        ),
+        (
+            &MEASURED,
+            "static_strings [Misc.Statics.str_136, rmpv_misc.path_utils.mp_dirname]\n\
+             sim_measured h_path s_path h_path_short tail h_mp_basename view h_bstr0 port \
+             rmpv_misc.path_utils.mp_dirname literal rmpv_misc.path_utils.DOT",
+        ),
+        (
+            &VALIDATED,
+            "sim_validate h_s s_s decode h_bstr_decode_utf8 length h_bstr_parse_utf8_code_length \
+             port rmpv_misc.bstr.bstr_validate_utf8_loop cutoff rmpv_misc.bstr.validate_cutoff_loop",
+        ),
+    ];
+    for (case, end) in cases {
+        let s = of(case);
+        assert!(s.ends_with(&format!("\n{end}")), "{s}");
+        for (name, ..) in case.callees {
+            assert!(s.contains(&format!("have h_{name} ")), "{s}");
+        }
+    }
+}
+
+#[test]
+fn the_callees_theorems_say_where_the_views_they_return_lie() {
+    let cut = of(&AFTER_LAST);
+    assert!(
+        cut.contains(
+            "Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end)"
+        ),
+        "{cut}"
+    );
+    let start = of(&START_OF);
+    assert!(start.contains("Equiv.PtrBlock [s] r)"), "{start}");
+    assert!(
+        start.contains("Equiv.SameBlock [path] r ∧ Equiv.TailIn path s_path r y)"),
+        "{start}"
+    );
+    let next = of(&VALIDATED);
+    assert!(
+        next.contains("Equiv.BstrIn m' out_next y.2 ∧ Equiv.SlotView m' out_next [s])"),
+        "{next}"
+    );
+}
+
+#[test]
+fn a_c_side_with_another_operation_is_no_template_s() {
+    let cases = [
+        (&AFTER_LAST, "SInt.add t6", "SInt.sub t6"),
+        (&AFTER_LAST, "(decide (t3 < (0", "(decide (t3 > (0"),
+        (&START_OF, "Agg.get Ptr t2 0", "Mem.load Ptr path_v"),
+        (&MEASURED, "Ptr.diff t1 path_v 1", "Ptr.add t1 path_v 1"),
+        (
+            &VALIDATED,
+            "(decide (n_3 < bytes_2))",
+            "(decide (n_3 ≤ bytes_2))",
+        ),
+        (&VALIDATED, "if j19 then break", "if j19 then"),
+    ];
+    for (case, from, to) in cases {
+        assert_eq!(edited(case, with(from, to), str::to_owned), None, "{from}");
+    }
+    // The same operations on an argument that passes another way.
+    let other = Case {
+        passed: ("path", Passed::CStr),
+        ..AFTER_LAST
+    };
+    assert_eq!(edited(&other, str::to_owned, str::to_owned), None);
+}
+
+#[test]
+fn a_port_without_the_part_a_template_names_is_no_template_s() {
+    let cases = [
+        (&MEASURED, "def path_utils.DOT :", "def path_utils.DASH :"),
+        (
+            &VALIDATED,
+            "def bstr.validate_cutoff_loop",
+            "def bstr.validate_cutoff_loop2",
+        ),
+    ];
+    for (case, from, to) in cases {
+        assert_eq!(edited(case, str::to_owned, with(from, to)), None, "{from}");
+    }
+}
+
+#[test]
+fn a_body_is_read_as_its_operations_in_order() {
+    let body = "  let p ← Mem.alloca 16 8\n  let r : I32 ← (do\n    let mut n : I32 := (1 : I32)\n    \
+                for _ in Fuel.mk fuel do\n      if !(decide (n < b)) then break\n      \
+                for _ in Once.mk do\n        if (t != 0) then\n          break\n        else\n          \
+                n := t1\n      ok := (decide (t10 ≥ n))\n      let t : I32 ← A.f_c.g fuel n\n      \
+                Mem.store p t\n    return n\n    : M I32)\n  Mem.popFrame [p]\n  pure r\n";
+    assert_eq!(
+        ops(body).join(" "),
+        "Mem.alloca do let loop break-if< once if!= break else set set≥ call Mem.store return \
+         Mem.popFrame pure"
+    );
+}

@@ -6,7 +6,9 @@
 //! theorems: a callee that returns a view of its one C string argument
 //! says the view starts there (`Equiv.StartsAt`, `bstr0`), and a callee
 //! that returns a view of its one `bstr` argument says where in it the
-//! view lies (`Equiv.Tail`, as the views round's callers get it).
+//! view lies (`Equiv.TailIn`, inside it or at its end, which a caller that
+//! measures the pointer needs), or, for a callee given positions in the
+//! `bstr`, how they place it (`Equiv.TailAt`).
 //!
 //! A `const char *` result that is NULL or a pointer moved from one of
 //! the C string arguments, against the port's `Option<usize>` of the
@@ -132,7 +134,7 @@ pub(crate) fn adjust(script: &str) -> String {
         .lines()
         .map(|l| {
             starts_have(l)
-                .or_else(|| views::tail_have(l))
+                .or_else(|| tail_in_have(l))
                 .unwrap_or_else(|| l.to_owned())
         })
         .collect::<Vec<_>>()
@@ -141,6 +143,16 @@ pub(crate) fn adjust(script: &str) -> String {
         out.push('\n');
     }
     out
+}
+
+/// A callee's theorem as a `have` line, with where its view lies in its
+/// one `bstr` argument: as [`views::tail_have`] says it for a callee given
+/// positions, and inside the argument or at its end for one given none.
+/// `bstr_splice` alone promises no such thing, as it takes a start past
+/// the end.
+pub(crate) fn tail_in_have(line: &str) -> Option<String> {
+    let line = views::tail_have(line)?;
+    Some(line.replacen(" ∧ Equiv.Tail ", " ∧ Equiv.TailIn ", 1))
 }
 
 /// A callee's theorem as a `have` line, with where its view starts added
@@ -287,10 +299,16 @@ mod tests {
             "{out}"
         );
         assert!(
-            out.contains("Equiv.SameBlock [path] r ∧ Equiv.Tail path s_path r y)"),
+            out.contains("Equiv.SameBlock [path] r ∧ Equiv.TailIn path s_path r y)"),
             "{out}"
         );
         assert!(out.ends_with("cstr_cases h_path\n"));
+        // A callee given a position: where that puts the view.
+        let cut = BASENAME.replace("path s_path)", "path s_path) (n : Achates.I32)");
+        assert!(
+            adjust(&cut).contains("Equiv.TailAt path s_path r y (Equiv.i32 n).val"),
+            "{cut}"
+        );
         // Two strings: no one start.
         let two = BSTR0.replace("PtrBlock [s]", "PtrBlock [s, t]");
         assert_eq!(adjust(&two), two);

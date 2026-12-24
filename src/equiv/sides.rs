@@ -33,6 +33,7 @@ mod modules;
 mod pointers;
 mod printf;
 mod relations;
+mod sims;
 mod slotloop;
 mod strlist;
 mod transport;
@@ -715,6 +716,9 @@ impl Sides {
         if st.passed.iter().any(|(_, k)| *k == shape::Passed::StrList)
             && let Some(s) = self.strlist_script(c_def, rust, st, linked, reach)
         {
+            return Some(s);
+        }
+        if let Some(s) = self.sim_script(c_def, rust, &st.passed, row, reach) {
             return Some(s);
         }
         let plain = linked.binders.is_empty() && linked.emitted.is_empty();
