@@ -498,7 +498,7 @@ theorem run_ta_free_run {m : Mem} {b : Nat} {run : Ptr → Ptr → M Unit}
 /-- `b` is a live talloc allocation that `talloc_free` frees in the C model
 and in C alike: of the blocks of its tree at most one has a destructor,
 which is `stream_aes_ctr.c`'s `priv_destructor` on a block other than `b`,
-with a pointer in its byte 8 for it to free. A stream's tree has this: only
+with what it frees in its byte 8 (`AesHeld`). A stream's tree has this: only
 the record of `stream_aes_ctr.c` has a destructor, and a stream has one
 record. -/
 def TaTree (m : Mem) (b : Nat) : Prop :=
@@ -506,7 +506,7 @@ def TaTree (m : Mem) (b : Nat) : Prop :=
   (∀ i j bi bj, InTree m b i → InTree m b j → m.blocks[i]? = some bi → m.blocks[j]? = some bj →
     bi.dtor.isSome = true → bj.dtor.isSome = true → i = j) ∧
   (∀ i blk d, InTree m b i → m.blocks[i]? = some blk → blk.dtor = some d →
-    i ≠ b ∧ d = aesPrivDtor ∧ ∃ x, FieldIs m (.obj i 0) 8 Ptr x)
+    i ≠ b ∧ d = aesPrivDtor ∧ AesHeld m i)
 
 theorem taTree_lt {m : Mem} {b : Nat} (h : TaTree m b) : b < m.blocks.size := by
   obtain ⟨⟨blk, hb, -⟩, -⟩ := h
@@ -560,7 +560,7 @@ freed and `b`'s own are freed, and nothing else changes. -/
 theorem run_free_closed {m m1 : Mem} {b : Nat} {rs : List Nat} {run : Ptr → Ptr → M Unit}
     (ht : TaTree m b) (hc : Closed m m1 b rs)
     (hd : ∀ i, InTree m b i → ∀ r ∈ rs, ¬ InTree m r i)
-    (hrun : ∀ M i, (∃ x, FieldIs M (.obj i 0) 8 Ptr x) →
+    (hrun : ∀ M i, AesHeld M i →
       ∃ M', (run aesPrivDtor (.obj i 0)).run M = .ok ((), M') ∧ Unchanged M M') :
     ∃ m', (Talloc.ta_free_run run (.obj b 0)).run m1 = .ok ((), m') ∧ Freed m m' (b :: rs) := by
   obtain ⟨⟨blk, hb, hl, hk⟩, h1, h2⟩ := ht
@@ -617,8 +617,8 @@ theorem run_free_closed {m m1 : Mem} {b : Nat} {rs : List Nat} {run : Ptr → Pt
     (by
       intro i y d hi hy hyd
       obtain ⟨x, hx, hxd, he⟩ := hmeta' i y hi hy
-      obtain ⟨hib, rfl, v, hv⟩ := h2 i x d ((htree i).mp hi) hx (hxd ▸ hyd)
-      refine hrun m1 i ⟨v, ?_⟩
+      obtain ⟨hib, rfl, v, hv, hout⟩ := h2 i x d ((htree i).mp hi) hx (hxd ▸ hyd)
+      refine hrun m1 i ⟨v, ?_, hout⟩
       obtain ⟨q, hq, hl'⟩ := hv
       obtain ⟨b', off, hbo, rfl, -⟩ := run_add_ok_obj hq
       cases hbo

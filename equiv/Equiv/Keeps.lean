@@ -213,8 +213,9 @@ theorem taTree_keeps (h : Keeps m M U) {b : Nat} (hU : ∀ i, InTree m b i → U
   refine ⟨⟨blk, (h.2.1 b (Array.getElem?_eq_some_iff.mp hb).1 (hU b .root)).trans hb, hl, hk⟩,
     fun i j bi bj hi hj hbi hbj => h1 i j bi bj ((htree i).mp hi) ((htree j).mp hj)
       (hget i bi hi hbi) (hget j bj hj hbj), fun i x d hi hx hd => ?_⟩
-  obtain ⟨hne, hdt, v, hv⟩ := h2 i x d ((htree i).mp hi) (hget i x hi hx) hd
-  exact ⟨hne, hdt, v, fieldIs_keeps h (fun b' off he => by cases he; exact hU i ((htree i).mp hi)) hv⟩
+  obtain ⟨hne, hdt, v, hv, hout⟩ := h2 i x d ((htree i).mp hi) (hget i x hi hx) hd
+  exact ⟨hne, hdt, v,
+    fieldIs_keeps h (fun b' off he => by cases he; exact hU i ((htree i).mp hi)) hv, hout⟩
 
 end
 

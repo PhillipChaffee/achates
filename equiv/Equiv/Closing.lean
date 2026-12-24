@@ -26,12 +26,13 @@ Only the proofs of the functions that free a stream import this module.
 namespace Equiv
 open Achates
 
-/-- `av_free (p)`: it returns, for any pointer the C hands it, and writes no
-byte of the model's memory. What it frees is FFmpeg's own allocation, which
-the model does not hold. `docs/research/destructor-check/destructor_check.py`
-checks that the emitted C calls it on what `av_aes_alloc` returned alone. -/
+/-- `av_free (p)`, on NULL or a pointer to no block of the model's memory
+(`Outside`): it returns, and writes no byte of the model's memory. What it
+frees is FFmpeg's own allocation, which the model does not hold.
+`docs/research/destructor-check/destructor_check.py` checks that the emitted
+C calls it on what `av_aes_alloc` returned alone. -/
 def Host.avFree (f : Ptr → M Unit) : Prop :=
-  ∀ (m : Mem) (p : Ptr), ∃ m', (f p).run m = .ok ((), m') ∧ Unchanged m m'
+  ∀ (m : Mem) (p : Ptr), Outside p → ∃ m', (f p).run m = .ok ((), m') ∧ Unchanged m m'
 
 /-- `stream_aes_ctr.c`'s `priv_destructor`: `av_free` on the pointer member at
 byte `byte` of the record it is given. -/
@@ -44,10 +45,10 @@ def freeField (byte : Int) (free : Ptr → M Unit) (ptr : Ptr) : M Unit := do
   pure ()
 
 theorem run_freeField {free : Ptr → M Unit} {byte : Int} {M : Mem} {p : Ptr} (hf : Host.avFree free)
-    (h : ∃ x, FieldIs M p byte Ptr x) :
+    (h : ∃ x, FieldIs M p byte Ptr x ∧ Outside x) :
     ∃ M', (freeField byte free p).run M = .ok ((), M') ∧ Unchanged M M' := by
-  obtain ⟨x, q, hq, hl⟩ := h
-  obtain ⟨M', hM', hu⟩ := hf M x
+  obtain ⟨x, ⟨q, hq, hl⟩, hout⟩ := h
+  obtain ⟨M', hM', hu⟩ := hf M x hout
   refine ⟨M', ?_, hu⟩
   unfold freeField
   simp only [StateT.run_bind, hq, hl, hM', except_bind_ok]
@@ -234,7 +235,7 @@ theorem freeStruct_agree {β : Type} {byte : Int} {call run : Ptr → Ptr → M 
     {m : Mem} {f : Ptr} {rs : List Nat} {r : Aeneas.Std.Result β}
     (hf : FieldIs m (.obj b 0) byte Ptr f) (ht : TaTree m b)
     (hd : ∀ i, InTree m b i → ∀ r ∈ rs, ¬ InTree m r i)
-    (hrun : ∀ M i, (∃ x, FieldIs M (.obj i 0) 8 Ptr x) →
+    (hrun : ∀ M i, AesHeld M i →
       ∃ M', (run aesPrivDtor (.obj i 0)).run M = .ok ((), M') ∧ Unchanged M M')
     (hcall : (f = .null ∧ rs = [] ∧ ∃ y, r = .ok y) ∨
       (f ≠ .null ∧ Agree (fun _ m1 _ => Closed m m1 b rs) ((call f (.obj b 0)).run m) r)) :

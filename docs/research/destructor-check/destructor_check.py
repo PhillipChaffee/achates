@@ -27,7 +27,8 @@ With `--model`, it checks the emitted C of `pilot/stream` against what
      function has just made with `talloc_zero`, large enough that its byte 8
      holds a whole pointer (`NewDtor`);
   4. byte 8 of that record is written only with what `av_aes_alloc`
-     returned, so that it holds a pointer whenever the destructor runs;
+     returned, so that it holds NULL or FFmpeg's pointer whenever the
+     destructor runs (`AesHeld`: no pointer into the model's memory);
   5. the destructor reads that pointer, hands it to `av_free` and does
      nothing else; no other function of its file calls `av_free`, and the
      calls elsewhere are on what FFmpeg returned (`Host.avFree`).

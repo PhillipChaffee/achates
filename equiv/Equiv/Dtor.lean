@@ -11,7 +11,8 @@ allocates under the stream and points `priv` at, which frees the AES state
 the record's member `aes` (byte 8) points to.
 
 * `NewDtor m i blk`: the block `i` of `m` has no destructor, or that one,
-  with a pointer in its byte 8 for it to free.
+  with what it frees in its byte 8 (`AesHeld`): NULL, or FFmpeg's AES state,
+  which is no block of the model's memory (`Outside`).
 * `OpenedInner m m' s rs`: the frame of a call that may open another stream
   than `s` on any backend (`stream_slice.c`'s and `stream_aes_ctr.c`'s
   `open2`, `stream_create` and what calls it): as `Opened`
@@ -36,11 +37,19 @@ open Achates
 gives a talloc allocation. -/
 def aesPrivDtor : Ptr := .fn "Stream.Stream_aes_ctr_c.priv_destructor"
 
+/-- `p` points to no block of the model's memory: it is NULL, or an address
+the outside world gave the program. -/
+def Outside (p : Ptr) : Prop := ∀ b off, p ≠ .obj b off
+
+/-- The record at the start of the block `i` holds in its byte 8 (`aes`) what
+`priv_destructor` frees: NULL, or the AES state `av_aes_alloc` made, which is
+no block of the model's memory. -/
+def AesHeld (m : Mem) (i : Nat) : Prop := ∃ x, FieldIs m (.obj i 0) 8 Ptr x ∧ Outside x
+
 /-- What the block `i` of `m`, one a call kept, has for a destructor: none, or
-`priv_destructor`, which then finds a pointer in the record's byte 8. -/
+`priv_destructor`, with what that frees. -/
 def NewDtor (m : Mem) (i : Nat) (blk : Block) : Prop :=
-  blk.dtor = none ∨
-    (blk.dtor = some aesPrivDtor ∧ ∃ x, FieldIs m (.obj i 0) 8 Ptr x)
+  blk.dtor = none ∨ (blk.dtor = some aesPrivDtor ∧ AesHeld m i)
 
 /-- `m'` is `m` after a call that wrote the bytes `rs`, kept what it
 allocated under the talloc block `s`, and may have opened other streams:
