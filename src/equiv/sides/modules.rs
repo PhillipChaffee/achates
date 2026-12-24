@@ -23,7 +23,8 @@
 //! (`Equiv/Outs.lean`), a C string argument moved by an offset, or NULL,
 //! against an `Option` of the offset (`Equiv/CStrMoved.lean`), a
 //! struct a call opens on a backend (`Equiv/Open2.lean`, with the
-//! bit-field stores of `Equiv/Bits.lean`), C string arguments handed
+//! bit-field stores of `Equiv/Bits.lean`), the frame of a call that may
+//! open another inside (`Equiv/Dtor.lean`), C string arguments handed
 //! to the outside world (`Equiv/CStrWorld.lean`), and a failed `assert`
 //! (`Equiv/Assert.lean`, with the selection's module of the string
 //! literals the `assert`s pass, which the generator writes), and a C
@@ -45,8 +46,8 @@ use super::{
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
 use crate::equiv::{
-    asserts, blocks, calls, cstr_views, links, nullbstr, opened, rebuffer, ring, stated, strloop,
-    taloop, views,
+    asserts, blocks, calls, cstr_views, inner, links, nullbstr, opened, rebuffer, ring, stated,
+    strloop, taloop, views,
 };
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -188,6 +189,9 @@ impl Sides {
             self.add_module(ENV_MODULE, imports, sources);
             self.add_module(opened::MODULE, imports, sources);
         }
+        if st.text.contains(inner::OPENED) {
+            self.add_module(inner::MODULE, imports, sources);
+        }
         if st.text.contains("Equiv.OrNull ") {
             self.add_module(OR_NULL_MODULE, imports, sources);
         }
@@ -224,6 +228,9 @@ impl Sides {
     ) {
         if text.contains("Equiv.Opened ") {
             self.add_module(opened::MODULE, imports, sources);
+        }
+        if text.contains(inner::OPENED) {
+            self.add_module(inner::MODULE, imports, sources);
         }
         for (_, module) in NAMED_MODULES.iter().filter(|(p, _)| text.contains(p)) {
             self.add_module(*module, imports, sources);

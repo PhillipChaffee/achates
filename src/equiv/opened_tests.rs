@@ -149,6 +149,18 @@ fn the_code_an_open_returns_is_the_constant_next_to_the_state() {
     let literal = "  ok (1#i32, (backend.Priv.Bstr { data }))\n";
     assert_eq!(returned_with(literal, "backend.Priv.Bstr"), None);
     assert_eq!(returned_with(R_OPEN, "backend.Priv.File"), None);
+    // `stream_slice.c`'s `open2`: a failure returns before the state is
+    // kept, and a seek takes it before the return.
+    let seeks = "  if i != stream_h.STREAM_OK\n  then ok (stream_h.STREAM_ERROR, h4, st1)\n  \
+                 else\n    let (_, h4, st2) ← slice.seek h3 (stream_h.Stream.mk st1.info\n      \
+                 (backend.Priv.Slicing (slice.Priv.mk 0#i64 inner)) st1.url) 0#i64\n    \
+                 ok (stream_h.STREAM_OK, h4, st2)\n";
+    assert_eq!(
+        returned_with(seeks, "backend.Priv.Slicing").as_deref(),
+        Some("stream_h.STREAM_OK")
+    );
+    let both = format!("{R_OPEN}{}", R_OPEN.replace("STREAM_OK", "STREAM_ERROR"));
+    assert_eq!(returned_with(&both, "backend.Priv.Bstr"), None);
 }
 
 /// A C definition with the parameters `params` after its fuel.

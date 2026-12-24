@@ -39,7 +39,7 @@ pub(crate) const BITS: (&str, &str) = ("Equiv.Bits", "Equiv/Bits.lean");
 const FRAME: &str = "Equiv.UnchangedIn m m' [";
 
 /// The frame of a function that opens a struct, before the struct's name.
-const OPENED: &str = "Equiv.Opened m m' ";
+pub(crate) const OPENED: &str = "Equiv.Opened m m' ";
 
 /// The talloc calls that make an allocation under their first argument.
 const ALLOCATORS: [&str; 5] = [
@@ -84,9 +84,10 @@ const UNFOLD: [&str; 26] = [
     "Aeneas.Std.alloc.vec.Vec.length",
 ];
 
-/// Whether the statement `st` is of a function that opens a struct.
+/// Whether the statement `st` is of a function that opens a struct, and
+/// maybe another inside the call.
 pub(crate) fn opens(st: &Statement) -> bool {
-    st.text.contains(OPENED)
+    st.text.contains(OPENED) || st.text.contains(super::inner::OPENED)
 }
 
 /// What the proof of `st`, which opens a struct, unfolds past what it
@@ -258,22 +259,58 @@ fn words(line: &str) -> Vec<&str> {
 
 /// The constant the port's body `body` returns first next to a value it
 /// builds with `variant` (`ok (stream_h.STREAM_OK, … (backend.Priv.Bstr
-/// …) …)`): the last `ok (` before the variant's first use, up to its
-/// first comma. None where the variant is not built there, or the first
-/// value is not a constant's name.
+/// …) …)`), or that it returns after a call it hands the value to. None
+/// where the variant is not built there, where two such returns differ, or
+/// where the first value is not a constant's name.
 fn returned_with(body: &str, variant: &str) -> Option<String> {
-    let at = [format!("({variant} "), format!("{variant} {{")]
+    let uses = [
+        format!("({variant} "),
+        format!("{variant} {{"),
+        format!("({variant}\n"),
+    ];
+    let codes: BTreeSet<Option<String>> = uses
         .iter()
-        .filter_map(|pat| body.find(pat.as_str()))
-        .min()?;
-    let (_, after) = body[..at].rsplit_once("ok (")?;
-    let code = after.split(',').next()?.trim();
+        .flat_map(|pat| body.match_indices(pat.as_str()))
+        .map(|(at, _)| returned_after(body, at))
+        .collect();
+    match codes.into_iter().collect::<Vec<_>>().as_slice() {
+        [code] => code.clone(),
+        _ => None,
+    }
+}
+
+/// The first value of the `ok (…)` that the place `at` of `body` is in, or
+/// of the next one after it, where it is a constant's name.
+fn returned_after(body: &str, at: usize) -> Option<String> {
+    const OK: &str = "ok (";
+    let within = enclosing(body.get(..at)?)
+        .into_iter()
+        .find_map(|open| body.get(..=open)?.ends_with(OK).then_some(open + 1));
+    let from = within.or_else(|| Some(at + body.get(at..)?.find(OK)? + OK.len()))?;
+    let code = body.get(from..)?.split(',').next()?.trim();
     let named = code.contains('.')
         && code
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '.')
         && !code.starts_with(|ch: char| ch.is_ascii_digit());
     named.then(|| code.to_owned())
+}
+
+/// The places of the parentheses that `text` leaves open, the innermost
+/// first.
+fn enclosing(text: &str) -> Vec<usize> {
+    let mut open = Vec::new();
+    for (i, ch) in text.char_indices() {
+        match ch {
+            '(' => open.push(i),
+            ')' => {
+                open.pop();
+            }
+            _ => {}
+        }
+    }
+    open.reverse();
+    open
 }
 
 #[cfg(test)]

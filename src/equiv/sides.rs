@@ -26,6 +26,7 @@ mod chains;
 mod cstr_world;
 mod cursor_loop;
 mod fill;
+mod frames;
 pub(super) mod globals;
 mod handles;
 mod linked;
@@ -847,15 +848,7 @@ impl Sides {
                 .collect();
             super::carry::carry_linked(&mut st, c_def, &defs, &|n| self.linked_bounds(n));
         }
-        super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
-        shape::parents::reached(&mut st, c_def, &self.c_defs);
-        super::opened::open(
-            &mut st,
-            (c_def, &self.c_defs),
-            r_def,
-            &self.structs,
-            &self.project.r_root,
-        );
+        self.frame(&mut st, c_def, r_def);
         let takes_cbs = st.text.contains(super::callbacks::CALLBACKS_BINDER);
         if let Err(why) = super::callbacks::settle(&mut linked, takes_cbs) {
             row.status = format!("not generated: {why}");
@@ -1064,15 +1057,7 @@ impl Sides {
             .map_err(|why| format!("no template yet: {why}"))?;
         super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
         super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
-        super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
-        shape::parents::reached(&mut st, c_def, &self.c_defs);
-        super::opened::open(
-            &mut st,
-            (c_def, &self.c_defs),
-            r_def,
-            &self.structs,
-            &self.project.r_root,
-        );
+        self.frame(&mut st, c_def, r_def);
         let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {
