@@ -25,6 +25,7 @@ mod loops;
 mod nullbstr;
 mod opened;
 mod outputs;
+mod pattern;
 mod privout;
 mod project;
 mod prove;

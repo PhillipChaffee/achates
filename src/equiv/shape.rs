@@ -17,6 +17,8 @@ mod bstrref;
 mod byref;
 #[path = "cursor.rs"]
 pub(crate) mod cursor;
+#[path = "inplace.rs"]
+mod inplace;
 #[path = "lengths.rs"]
 mod lengths;
 #[path = "parents.rs"]
@@ -25,6 +27,8 @@ pub(crate) mod parents;
 pub(crate) mod printf;
 #[path = "products.rs"]
 mod products;
+#[path = "results.rs"]
+mod results;
 #[path = "short.rs"]
 mod short;
 #[path = "strlist.rs"]
@@ -81,6 +85,9 @@ enum Arg<'a> {
     /// A pointer to a `struct bstr` whose `start` is a talloc buffer the
     /// C side may grow; Rust takes a vector and gives it back (`tabuf`).
     TaBstr,
+    /// A `struct bstr` whose bytes the C side writes; Rust takes the slice
+    /// and gives it back (`inplace`).
+    BstrBytes,
     /// A pointer to a `struct bstr` whose `start` is a talloc buffer the
     /// C side makes room in; Rust takes nothing for it (`taroom`).
     TaRoom,
@@ -177,6 +184,8 @@ pub(crate) enum Passed {
     VaArgs,
     /// A `size_t` against a `usize` of the same number.
     Size,
+    /// A `struct bstr` whose bytes the C side writes.
+    BstrBytes,
 }
 
 /// How the result corresponds.
@@ -292,6 +301,12 @@ impl Statement {
                 .get(k)
                 .is_some_and(|(_, how)| *how == Passed::CStr)
         })
+    }
+
+    /// Whether an argument is a `struct bstr` whose bytes the C side
+    /// writes, against a slice the port gives back.
+    pub(crate) fn writes_bytes(&self) -> bool {
+        self.passed.iter().any(|(_, k)| *k == Passed::BstrBytes)
     }
 
     /// Some argument is a `struct bstr` through a pointer (`bstrref`).
@@ -521,6 +536,7 @@ fn signature<'a>(
             break;
         };
         let (rt, arg) = rust_arg((ct, ir), (rt, root), &mut r_iter, structs)?;
+        let arg = inplace::arg(c, n, arg);
         // The Rust side matches on the field that holds the backend's
         // state, itself or through a function of its module that does:
         // the C side then reads the backend's own record.
@@ -709,6 +725,7 @@ fn check_back(
     bstrref::check_given_back(params, &given)?;
     cursor::check_given_back(params, back)?;
     tabuf::check_given_back(params, back)?;
+    inplace::check_given_back(params, back)?;
     if let Some(out) = carried
         .and_then(|k| params.get(k))
         .filter(|p| p.arg == Arg::BstrOut)
@@ -731,6 +748,7 @@ fn given_back(params: &[Param<'_>], backs: &[&str]) -> Result<Vec<usize>, String
             || bstrref::back_type(p) == Some(ty)
             || cursor::back_type(p) == Some(ty)
             || tabuf::back_type(p) == Some(ty)
+            || inplace::back_type(p) == Some(ty)
             || (read_only(p) && p.rust == ty)
     };
     let mut out = Vec::new();
@@ -819,7 +837,7 @@ pub(crate) fn statement(
         let _ = write!(binders, " {binder}");
         pre.push(why);
     }
-    let (rel, res_kind) = result_text(&sig);
+    let (rel, res_kind) = results::text(&sig);
     kinds.sort_unstable();
     kinds.dedup();
     let arg_kinds = if kinds.is_empty() {
@@ -839,7 +857,9 @@ pub(crate) fn statement(
         shape,
         text,
         preconditions: pre,
-        bstr_arg: params.iter().any(|p| p.arg == Arg::Bstr),
+        bstr_arg: params
+            .iter()
+            .any(|p| matches!(p.arg, Arg::Bstr | Arg::BstrBytes)),
         cstr_arg: params.iter().any(|p| p.arg == Arg::CStr),
         byte_arg: matches!(params.as_slice(), [p] if matches!(p.arg, Arg::Scalar(_))
             && matches!(p.lean, "I8" | "U8"))
@@ -871,6 +891,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
     let how = match p.arg {
         Arg::Scalar(_) => Passed::Scalar,
         Arg::Bstr => Passed::Bstr,
+        Arg::BstrBytes => Passed::BstrBytes,
         Arg::CStr => Passed::CStr,
         Arg::Buffer => Passed::Buffer,
         Arg::Struct(_) | Arg::ScalarRef(_) => Passed::Struct,
@@ -982,6 +1003,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
         Arg::Cursor => cursor::param_text(p),
         Arg::TaBstr => tabuf::param_text(p),
+        Arg::BstrBytes => inplace::param_text(p),
         Arg::TaRoom | Arg::Size => taroom::param_text(p),
         Arg::StrList => strlist::param_text(p),
         Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
@@ -1036,7 +1058,7 @@ fn rooms(sig: &Signature<'_>, call: &str) -> Vec<(String, String)> {
         .enumerate()
         .filter_map(|(j, &k)| {
             let p = sig.params.get(k).filter(|p| p.arg == Arg::TaBstr)?;
-            Some(tabuf::room(p, call, &back_part(sig, j)))
+            Some(tabuf::room(p, call, &results::back_part(sig, j)))
         })
         .collect()
 }
@@ -1050,192 +1072,6 @@ fn bstr_binders(n: &str, rust: &str) -> String {
         ("(Aeneas.Std.Slice Aeneas.Std.U8)", "")
     };
     format!("({n} : Achates.Agg) (s_{n} : {ty}) (h_{n} : Equiv.IsBstr m {n} s_{n}{slice})")
-}
-
-/// The projection of the part `i` of `n` parts of a right-nested tuple
-/// `y`.
-fn proj(i: usize, n: usize) -> String {
-    let mut s = String::from("y");
-    for _ in 0..i {
-        s.push_str(".2");
-    }
-    if i + 1 < n {
-        s.push_str(".1");
-    }
-    s
-}
-
-/// The part of the Rust result `y` that the `j`-th parameter given back
-/// comes back as.
-fn back_part(sig: &Signature<'_>, j: usize) -> String {
-    let offset = usize::from(sig.leading_result);
-    let n = offset + sig.back.len() + usize::from(sig.world.is_some());
-    let i = offset + j;
-    proj(i + usize::from(sig.world.is_some_and(|w| w <= i)), n)
-}
-
-/// The relation of the result `r` (the port's `y`), if it has one, and
-/// its kind in words.
-fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
-    match sig.result {
-        Res::Scalar(conv) => (Some(format!("{y} = {}", apply(conv, "r"))), "scalar"),
-        Res::Truth => (Some(format!("r = Equiv.ofBool {y}")), "truth value"),
-        Res::Bstr => (Some(format!("Equiv.IsBstr m' r {y}")), "bstr view"),
-        Res::Unit => (None, "no"),
-        Res::CStr => (Some(format!("Equiv.IsCStr m' r {y}.slice")), "C string"),
-        Res::OptCStr => (
-            Some(format!("Equiv.OptCStr m' r ({y}.map (·.val))")),
-            "optional C string",
-        ),
-        Res::CTail => (
-            sig.params
-                .iter()
-                .find(|p| p.arg == Arg::CStr)
-                .map(|p| cstr_views::relation(p.name, y)),
-            "pointer into a C string argument",
-        ),
-        Res::OptMoved(p) => (
-            p.map(|p| cstr_views::moved_relation(p, y)),
-            "pointer into a C string argument or NULL",
-        ),
-        Res::BstrOwned => (
-            Some(format!("Equiv.IsBstr m' r {y}.slice")),
-            "allocated bstr",
-        ),
-        Res::OptBstr(arg) => (
-            Some(format!(
-                "Equiv.OrNull {} (fun r v => Equiv.IsBstr m' r v.slice) r {y}",
-                arg.map_or_else(|| "Equiv.IsNullBstr".to_owned(), |a| format!("(· = {a})"))
-            )),
-            "allocated bstr or none",
-        ),
-        Res::Struct(s) => (
-            Some(s.own.as_ref().map_or_else(
-                || format!("{} m' r {y}", s.rel),
-                |own| format!("{} m' r {y} ∧ {own} m' r {y}", s.rel),
-            )),
-            "allocated struct",
-        ),
-        // `truthout::relation` relates it, with the frame.
-        Res::Carried => (None, "truth value"),
-        Res::StrList => (
-            Some(format!("Equiv.NewStrList m m' r {y}.val")),
-            "list of C strings",
-        ),
-        Res::Printf => (Some(printf::relation(y)), "printf count"),
-    }
-}
-
-/// The relation of the results and the memory after, and the result's
-/// kind for the shape. Each parameter given back is a region the C side
-/// may write, and nothing else; afterwards it relates to the value given
-/// back.
-fn result_text(sig: &Signature<'_>) -> (String, String) {
-    let offset = usize::from(sig.leading_result);
-    // The parts of the Rust tuple, the world's among them; `at` is where
-    // a part of the C side's result is, past the world's.
-    let n = offset + sig.back.len() + usize::from(sig.world.is_some());
-    let at = |i: usize| i + usize::from(sig.world.is_some_and(|w| w <= i));
-    let y = proj(at(0), n);
-    let (rel, kind) = result_rel(sig, &y);
-    let mut regions = Vec::new();
-    let mut after = Vec::new();
-    let mut backs = Vec::new();
-    for (j, &k) in sig.back.iter().enumerate() {
-        let Some(p) = sig.params.get(k) else { continue };
-        let (name, yk) = (p.name, back_part(sig, j));
-        match p.arg {
-            Arg::Struct(s) if read_only(p) => {
-                after.push(format!("{} m' {name} {yk}", s.rel));
-                backs.push("read-only struct");
-            }
-            Arg::Struct(s) => {
-                regions.push(format!("({name}, {})", s.size));
-                after.push(format!("{} m' {name} {yk}", s.rel));
-                backs.push("struct");
-            }
-            Arg::Buffer => {
-                regions.push(format!("({name}, s_{name}.length)"));
-                after.push(format!("Equiv.Region m' {name} {yk}.val"));
-                backs.push("buffer");
-            }
-            Arg::ScalarRef(ty) => {
-                let (region, held) = byref::back_text(p, ty, &yk);
-                regions.push(region);
-                after.push(held);
-                backs.push("integer");
-            }
-            Arg::BstrRef | Arg::BstrOut => {
-                let (region, held) = bstrref::back_text(p, &yk, sig.when_ok.as_ref(), k);
-                regions.push(region);
-                after.push(held);
-                backs.push("bstr");
-            }
-            Arg::Cursor => {
-                let (region, held) = cursor::back_text(p, &yk);
-                regions.push(region);
-                after.push(held);
-                backs.push("cursor");
-            }
-            Arg::TaBstr => {
-                after.push(tabuf::back_text(p, &yk));
-                backs.push("talloc buffer");
-            }
-            _ => {
-                regions.push(format!("({name}, s_{name}.length + 1)"));
-                after.push(format!("Equiv.IsCStr m' {name} {yk}"));
-                backs.push("C string");
-            }
-        }
-    }
-    let room = taroom::of(&sig.params);
-    after.extend(room.map(|(p, need)| taroom::back_text(p, need)));
-    let parent = sig.params.iter().find(|p| p.arg == Arg::Parent);
-    let buffer = sig
-        .back
-        .iter()
-        .filter_map(|&k| sig.params.get(k))
-        .find(|p| p.arg == Arg::TaBstr)
-        .or_else(|| room.map(|(p, _)| p));
-    // The frame of a call that also writes the regions `extra`. A call
-    // that returns a list it allocated also allocates its strings, under
-    // the list.
-    let frame = |extra: &[String]| match (buffer, parent) {
-        (None, _) if sig.result == Res::StrList && regions.is_empty() && extra.is_empty() => {
-            format!(
-                "Equiv.Made m m' {}",
-                parent.map_or("Achates.Ptr.null", |p| p.name)
-            )
-        }
-        (Some(b), _) if extra.is_empty() => tabuf::frame(b),
-        (Some(b), _) => truthout::buffer_frame(b, extra),
-        (None, Some(p)) if regions.is_empty() && extra.is_empty() => {
-            format!("Equiv.Grown m m' {}", p.name)
-        }
-        (None, Some(p)) => truthout::parent_frame(p, &[&regions[..], extra].concat()),
-        (None, None) if regions.is_empty() && extra.is_empty() => "Equiv.Unchanged m m'".to_owned(),
-        (None, None) => format!(
-            "Equiv.UnchangedIn m m' [{}]",
-            [&regions[..], extra].concat().join(", ")
-        ),
-    };
-    let carried = sig.carried.and_then(|(k, c)| Some((sig.params.get(k)?, c)));
-    let (frame, rel, mut kind) = match carried {
-        Some((p, carry)) => {
-            let (frame, rel, kind) = truthout::relation(p, carry, &y, buffer.is_some(), &frame);
-            (frame, Some(rel), kind.to_owned())
-        }
-        None => (Some(frame(&[])), rel, format!("{kind} result")),
-    };
-    let parts: Vec<String> = frame.into_iter().chain(rel).chain(after).collect();
-    backs.dedup();
-    for b in backs {
-        let _ = write!(kind, ", {b} given back");
-    }
-    if room.is_some() {
-        kind.push_str(", room made in a talloc buffer");
-    }
-    (parts.join(" ∧ "), kind)
 }
 
 #[cfg(test)]

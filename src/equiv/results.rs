@@ -1,0 +1,196 @@
+//! The relation a statement ends with: the memory after the call, the
+//! result, and each parameter the port gives back.
+
+use std::fmt::Write as _;
+
+use super::{
+    Arg, Param, Res, Signature, apply, bstrref, byref, cursor, inplace, printf, read_only, tabuf,
+    taroom, truthout,
+};
+use crate::equiv::cstr_views;
+
+/// The projection of the part `i` of `n` parts of a right-nested tuple
+/// `y`.
+pub(super) fn proj(i: usize, n: usize) -> String {
+    let mut s = String::from("y");
+    for _ in 0..i {
+        s.push_str(".2");
+    }
+    if i + 1 < n {
+        s.push_str(".1");
+    }
+    s
+}
+
+/// The part of the Rust result `y` that the `j`-th parameter given back
+/// comes back as.
+pub(super) fn back_part(sig: &Signature<'_>, j: usize) -> String {
+    let offset = usize::from(sig.leading_result);
+    let n = offset + sig.back.len() + usize::from(sig.world.is_some());
+    let i = offset + j;
+    proj(i + usize::from(sig.world.is_some_and(|w| w <= i)), n)
+}
+
+/// The relation of the result `r` (the port's `y`), if it has one, and
+/// its kind in words.
+fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
+    match sig.result {
+        Res::Scalar(conv) => (Some(format!("{y} = {}", apply(conv, "r"))), "scalar"),
+        Res::Truth => (Some(format!("r = Equiv.ofBool {y}")), "truth value"),
+        Res::Bstr => (Some(format!("Equiv.IsBstr m' r {y}")), "bstr view"),
+        Res::Unit => (None, "no"),
+        Res::CStr => (Some(format!("Equiv.IsCStr m' r {y}.slice")), "C string"),
+        Res::OptCStr => (
+            Some(format!("Equiv.OptCStr m' r ({y}.map (·.val))")),
+            "optional C string",
+        ),
+        Res::CTail => (
+            sig.params
+                .iter()
+                .find(|p| p.arg == Arg::CStr)
+                .map(|p| cstr_views::relation(p.name, y)),
+            "pointer into a C string argument",
+        ),
+        Res::OptMoved(p) => (
+            p.map(|p| cstr_views::moved_relation(p, y)),
+            "pointer into a C string argument or NULL",
+        ),
+        Res::BstrOwned => (
+            Some(format!("Equiv.IsBstr m' r {y}.slice")),
+            "allocated bstr",
+        ),
+        Res::OptBstr(arg) => (
+            Some(format!(
+                "Equiv.OrNull {} (fun r v => Equiv.IsBstr m' r v.slice) r {y}",
+                arg.map_or_else(|| "Equiv.IsNullBstr".to_owned(), |a| format!("(· = {a})"))
+            )),
+            "allocated bstr or none",
+        ),
+        Res::Struct(s) => (
+            Some(s.own.as_ref().map_or_else(
+                || format!("{} m' r {y}", s.rel),
+                |own| format!("{} m' r {y} ∧ {own} m' r {y}", s.rel),
+            )),
+            "allocated struct",
+        ),
+        // `truthout::relation` relates it, with the frame.
+        Res::Carried => (None, "truth value"),
+        Res::StrList => (
+            Some(format!("Equiv.NewStrList m m' r {y}.val")),
+            "list of C strings",
+        ),
+        Res::Printf => (Some(printf::relation(y)), "printf count"),
+    }
+}
+
+/// What the parameter `p`, the `k`-th, is after the call, where the port
+/// gives it back as `yk`: the region of it the C side may write, if the
+/// frame names one, its relation to `yk`, and its kind for the shape.
+fn given_back(
+    sig: &Signature<'_>,
+    p: &Param<'_>,
+    k: usize,
+    yk: &str,
+) -> (Option<String>, String, &'static str) {
+    let name = p.name;
+    let written = |(region, held): (String, String), kind| (Some(region), held, kind);
+    match p.arg {
+        Arg::Struct(s) => {
+            let held = format!("{} m' {name} {yk}", s.rel);
+            if read_only(p) {
+                (None, held, "read-only struct")
+            } else {
+                (Some(format!("({name}, {})", s.size)), held, "struct")
+            }
+        }
+        Arg::Buffer => (
+            Some(format!("({name}, s_{name}.length)")),
+            format!("Equiv.Region m' {name} {yk}.val"),
+            "buffer",
+        ),
+        Arg::ScalarRef(ty) => written(byref::back_text(p, ty, yk), "integer"),
+        Arg::BstrRef | Arg::BstrOut => {
+            written(bstrref::back_text(p, yk, sig.when_ok.as_ref(), k), "bstr")
+        }
+        Arg::Cursor => written(cursor::back_text(p, yk), "cursor"),
+        Arg::TaBstr => (None, tabuf::back_text(p, yk), "talloc buffer"),
+        Arg::BstrBytes => written(inplace::back_text(p, yk), "bstr's bytes"),
+        _ => (
+            Some(format!("({name}, s_{name}.length + 1)")),
+            format!("Equiv.IsCStr m' {name} {yk}"),
+            "C string",
+        ),
+    }
+}
+
+/// The relation of the results and the memory after, and the result's
+/// kind for the shape. Each parameter given back is a region the C side
+/// may write, and nothing else; afterwards it relates to the value given
+/// back.
+pub(super) fn text(sig: &Signature<'_>) -> (String, String) {
+    let offset = usize::from(sig.leading_result);
+    // The parts of the Rust tuple, the world's among them; `at` is where
+    // a part of the C side's result is, past the world's.
+    let n = offset + sig.back.len() + usize::from(sig.world.is_some());
+    let at = |i: usize| i + usize::from(sig.world.is_some_and(|w| w <= i));
+    let y = proj(at(0), n);
+    let (rel, kind) = result_rel(sig, &y);
+    let mut regions = Vec::new();
+    let mut after = Vec::new();
+    let mut backs = Vec::new();
+    for (j, &k) in sig.back.iter().enumerate() {
+        let Some(p) = sig.params.get(k) else { continue };
+        let (region, held, kind) = given_back(sig, p, k, &back_part(sig, j));
+        regions.extend(region);
+        after.push(held);
+        backs.push(kind);
+    }
+    let room = taroom::of(&sig.params);
+    after.extend(room.map(|(p, need)| taroom::back_text(p, need)));
+    let parent = sig.params.iter().find(|p| p.arg == Arg::Parent);
+    let buffer = sig
+        .back
+        .iter()
+        .filter_map(|&k| sig.params.get(k))
+        .find(|p| p.arg == Arg::TaBstr)
+        .or_else(|| room.map(|(p, _)| p));
+    // The frame of a call that also writes the regions `extra`. A call
+    // that returns a list it allocated also allocates its strings, under
+    // the list.
+    let frame = |extra: &[String]| match (buffer, parent) {
+        (None, _) if sig.result == Res::StrList && regions.is_empty() && extra.is_empty() => {
+            format!(
+                "Equiv.Made m m' {}",
+                parent.map_or("Achates.Ptr.null", |p| p.name)
+            )
+        }
+        (Some(b), _) if extra.is_empty() => tabuf::frame(b),
+        (Some(b), _) => truthout::buffer_frame(b, extra),
+        (None, Some(p)) if regions.is_empty() && extra.is_empty() => {
+            format!("Equiv.Grown m m' {}", p.name)
+        }
+        (None, Some(p)) => truthout::parent_frame(p, &[&regions[..], extra].concat()),
+        (None, None) if regions.is_empty() && extra.is_empty() => "Equiv.Unchanged m m'".to_owned(),
+        (None, None) => format!(
+            "Equiv.UnchangedIn m m' [{}]",
+            [&regions[..], extra].concat().join(", ")
+        ),
+    };
+    let carried = sig.carried.and_then(|(k, c)| Some((sig.params.get(k)?, c)));
+    let (frame, rel, mut kind) = match carried {
+        Some((p, carry)) => {
+            let (frame, rel, kind) = truthout::relation(p, carry, &y, buffer.is_some(), &frame);
+            (frame, Some(rel), kind.to_owned())
+        }
+        None => (Some(frame(&[])), rel, format!("{kind} result")),
+    };
+    let parts: Vec<String> = frame.into_iter().chain(rel).chain(after).collect();
+    backs.dedup();
+    for b in backs {
+        let _ = write!(kind, ", {b} given back");
+    }
+    if room.is_some() {
+        kind.push_str(", room made in a talloc buffer");
+    }
+    (parts.join(" ∧ "), kind)
+}

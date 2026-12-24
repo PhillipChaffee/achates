@@ -28,6 +28,7 @@ mod cursor_loop;
 mod fill;
 pub(super) mod globals;
 mod handles;
+mod inplace;
 mod linked;
 mod modules;
 mod pointers;
@@ -725,6 +726,9 @@ impl Sides {
                 .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
                 .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach))
                 .or_else(|| self.scan_steps_script(c_def, rust, &st.passed, row, reach));
+        }
+        if plain && st.writes_bytes() {
+            return self.inplace_script(c_def, rust, &st.passed, row, reach);
         }
         if plain {
             return self.loop_script(c_def, rust, &st.passed, row, reach);

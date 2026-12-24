@@ -40,7 +40,7 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 
 use super::{
-    Scripted, Sides, cstr_world, cursor_loop, fill, printf, sha256, shape, slotloop, utf8,
+    Scripted, Sides, cstr_world, cursor_loop, fill, inplace, printf, sha256, shape, slotloop, utf8,
 };
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
@@ -285,6 +285,9 @@ impl Sides {
         if imports.contains(fill::MODULE.0) {
             self.add_module(fill::LEMMAS, imports, sources);
             self.add_module(fill::MODULE, imports, sources);
+        }
+        if imports.contains(inplace::MODULE.0) {
+            self.add_module(inplace::MODULE, imports, sources);
         }
         // The UTF-8 template's tactic builds on the steps of a frame of
         // locals, whose text enters the key with its own.
