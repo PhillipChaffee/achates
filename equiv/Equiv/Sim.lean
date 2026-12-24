@@ -234,6 +234,14 @@ theorem Sim.step_ex2 {x : M β} {k : Nat → β → M α} {Q : β → Mem → Pr
   obtain ⟨a, m', h1, h2⟩ := hx
   exact Sim.step h1 (hk a m' h2)
 
+/-- A step that leaves the memory as it is, whose value is known by what
+holds of it. -/
+theorem Sim.step_read {x : M β} {k : Nat → β → M α} {Q : β → Prop}
+    (hx : ∃ a, x.run m = .ok (a, m) ∧ Q a) (hk : ∀ a, Q a → Sim P (fun f => k f a) m r) :
+    Sim P (fun f => x >>= k f) m r := by
+  obtain ⟨a, h1, h2⟩ := hx
+  exact Sim.step h1 (hk a h2)
+
 /-- A value the C side reads from one it holds, known to be there. -/
 theorem Sim.lift_ok {x : Except Err β} {k : Nat → β → M α} {a : β} (hx : x = .ok a)
     (hk : Sim P (fun f => k f a) m r) : Sim P (fun f => (liftM x : M β) >>= k f) m r := by

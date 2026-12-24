@@ -1,4 +1,4 @@
-import Equiv.SimTactic
+import Equiv.SimPort
 import Equiv.CStrViews
 import Equiv.Measure
 
@@ -112,18 +112,6 @@ theorem St.view_ptr {m M : Mem} {n : Nat} {fr : List Slot}
   cases he
   exact (Array.getElem?_eq_some_iff.mp hb').1
 
-/-- The value C makes of a pointer to a string and a length, as a view of
-the string's first bytes. -/
-theorem isBstr_prefix {m : Mem} {v : Agg} {p : Ptr} {k : Nat} {bs : List Aeneas.Std.U8}
-    {y : Aeneas.Std.Slice Aeneas.Std.U8} (hsz : v.bytes.size = 16)
-    (hp : Agg.get Ptr v 0 = .ok p) (hn : Agg.get U64 v 8 = .ok (UInt.ofNat 64 k))
-    (hr : Region m p bs) (hk : k ≤ bs.length) (hy : y.val = bs.take k) : IsBstr m v y := by
-  have hl : y.length = k := by
-    simp only [Aeneas.Std.Slice.length, hy, List.length_take]
-    omega
-  obtain ⟨b, o, rfl⟩ := region_obj hr
-  exact ⟨hsz, _, hp, by rw [hl]; exact hn, by rw [hy]; exact Loop.region_take hr k⟩
-
 /-- The port's `bstr0` of a slice with no NUL in it. -/
 theorem bstr0_whole {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : Loop.cnt s.val = s.val) :
     rmpv_misc.bstr.bstr0 s = .ok s := by
@@ -144,30 +132,6 @@ theorem len_sub_end {s y : Aeneas.Std.Slice Aeneas.Std.U8} {k : Nat} (hy : y.val
   refine ⟨_, usub_ok _ _ (by omega), ?_⟩
   show (_ - _ : BitVec _).toNat = k
   rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; omega)]
-  omega
-
-/-- `&s[..d]` with `d` in range. -/
-theorem index_to_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) (d : Aeneas.Std.Usize)
-    (h : d.val ≤ s.val.length) :
-    ∃ y, Aeneas.Std.core.slice.index.Slice.index
-      (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8) s
-      { «end» := d } = .ok y ∧ y.val = s.val.take d.val := by
-  simp only [Aeneas.Std.core.slice.index.Slice.index,
-    Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index]
-  rw [if_pos h]
-  exact ⟨_, rfl, by rw [Aeneas.Std.Slice.from_val]; simp [List.slice]⟩
-
-/-- The C side's test of a length against 0. -/
-theorem len_test {k : Nat} (h : k < 2 ^ 64) :
-    (UInt.ofNat 64 k == SInt.toU 64 (0 : I32)) = decide (k = 0) := by
-  have h0 : SInt.toU 64 (0 : I32) = (⟨0#64⟩ : U64) := by decide
-  rw [h0]
-  show decide ((⟨BitVec.ofNat 64 k⟩ : U64) = ⟨0#64⟩) = decide (k = 0)
-  congr 1
-  rw [c_ueq]
-  refine propext ⟨fun h1 => ?_, fun h1 => by rw [h1]⟩
-  have h2 := congrArg BitVec.toNat h1
-  simp only [BitVec.toNat_ofNat] at h2
   omega
 
 end Equiv

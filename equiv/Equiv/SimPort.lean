@@ -50,6 +50,19 @@ theorem uint64_eq_zero {k : Nat} (h : k < 2 ^ 64) : (UInt.ofNat 64 k != 0) = !de
 theorem len_zero_test {k : Nat} (h : k < 2 ^ 64) : (!(UInt.ofNat 64 k != 0)) = true ↔ k = 0 := by
   rw [uint64_eq_zero h, Bool.not_not, decide_eq_true_iff]
 
+/-- The C side's test of a length against 0. -/
+theorem len_test {k : Nat} (h : k < 2 ^ 64) :
+    (UInt.ofNat 64 k == SInt.toU 64 (0 : I32)) = decide (k = 0) := by
+  have h0 : SInt.toU 64 (0 : I32) = (⟨0#64⟩ : U64) := by decide
+  rw [h0]
+  show decide ((⟨BitVec.ofNat 64 k⟩ : U64) = ⟨0#64⟩) = decide (k = 0)
+  congr 1
+  rw [c_ueq]
+  refine propext ⟨fun h1 => ?_, fun h1 => by rw [h1]⟩
+  have h2 := congrArg BitVec.toNat h1
+  simp only [BitVec.toNat_ofNat] at h2
+  omega
+
 /-- `s.len < c` for a constant `c`. -/
 theorem len_lt_test {s : Aeneas.Std.Slice Aeneas.Std.U8} {c : I32} {u : Aeneas.Std.Usize}
     (h : (SInt.toU 64 c).toNat = u.val) :
@@ -75,6 +88,19 @@ theorem index_ge_test (s : Aeneas.Std.Slice Aeneas.Std.U8) {n : I32} (h : 0 ≤ 
   rw [uint64_toNat (length_lt s), uint64_toNat h3, Aeneas.Std.UScalar.ofNatCore_val_eq,
     Loop.slice_len_val]
   exact Iff.rfl
+
+/-! ## Slices -/
+
+/-- `&s[..d]` with `d` in range. -/
+theorem index_to_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) (d : Aeneas.Std.Usize)
+    (h : d.val ≤ s.val.length) :
+    ∃ y, Aeneas.Std.core.slice.index.Slice.index
+      (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8) s
+      { «end» := d } = .ok y ∧ y.val = s.val.take d.val := by
+  simp only [Aeneas.Std.core.slice.index.Slice.index,
+    Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index]
+  rw [if_pos h]
+  exact ⟨_, rfl, by rw [Aeneas.Std.Slice.from_val]; simp [List.slice]⟩
 
 /-! ## Bytes -/
 

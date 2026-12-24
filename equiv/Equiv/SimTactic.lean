@@ -124,15 +124,41 @@ partial def zeta (e : Expr) : Expr :=
     else if e'.getAppFn.consumeMData.isLambda then zeta e'.headBeta
     else e'
 
+/-- Whether `e` tests a pointer into an object against null, with any number
+of negations: the answer needs no part of the pointer. -/
+partial def nullTest (e : Expr) : Bool :=
+  let e := e.consumeMData
+  let object (a : Expr) := a.consumeMData.isAppOfArity ``Achates.Ptr.obj 2
+  let null (a : Expr) := a.consumeMData.isConstOf ``Achates.Ptr.null
+  if e.isAppOfArity ``Eq 3 then nullTest (e.getArg! 1)
+  else if e.isAppOfArity ``not 1 then nullTest (e.getArg! 0)
+  else if e.isAppOfArity ``bne 4 || e.isAppOfArity ``BEq.beq 4 then
+    let (a, b) := (e.getArg! 2, e.getArg! 3)
+    (object a && null b) || (null a && object b)
+  else false
+
+/-- `f s ..` for the projection `f` of a structure written out as `s`: the
+function a class instance holds for an external function. -/
+def instProj (e : Expr) : MetaM (Option Expr) := do
+  let some f := e.getAppFn.constName? | return none
+  let some info ← getProjectionFnInfo? f | return none
+  let args := e.getAppArgs
+  let some s := args[info.numParams]? | return none
+  let s := s.consumeMData
+  let some c := s.getAppFn.constName? | return none
+  unless (← getEnv).isConstructor c do return none
+  let some v := s.getAppArgs[info.numParams + info.i]? | return none
+  return some (mkAppN v (args.extract (info.numParams + 1) args.size))
+
 /-- `e` evaluated at its head, as far as it takes no operation of the C
 side: bindings, a function applied, a `match` on a constructor (the state
-an early return or a round of a loop leaves), and a test of two known
-truth values. -/
+an early return or a round of a loop leaves), the function an instance
+holds, and a test of two known values. -/
 partial def headNorm (e : Expr) : MetaM Expr := do
   let e := zeta e
   if e.isAppOfArity ``ite 5 then
     let c := e.getArg! 1
-    if c.hasFVar || c.hasMVar || c.hasLooseBVars then return e
+    if (c.hasFVar && !nullTest c) || c.hasMVar || c.hasLooseBVars then return e
     let d ← whnfD (e.getArg! 2)
     if d.isAppOf ``Decidable.isTrue then headNorm (e.getArg! 3)
     else if d.isAppOf ``Decidable.isFalse then headNorm (e.getArg! 4)
@@ -141,6 +167,7 @@ partial def headNorm (e : Expr) : MetaM Expr := do
     match ← reduceMatcher? e with
     | .reduced e' => headNorm e'
     | _ => return e
+  else if let some e' ← instProj e then headNorm e'
   else return e
 
 /-- The body of the C side, `b`, with its next operation at the head of its

@@ -56,6 +56,18 @@ theorem St.diff_view (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int
     (Ptr.diff (.obj b (o + (i : Int))) (.obj b o) 1).run M = .ok (SInt.ofInt 64 (i : Int), M) := by
   rw [Loop.run_diff_rg hr hS.world.old i, if_neg (by omega)]
 
+/-- The value C makes of a pointer to a string and a length, as a view of
+the string's first bytes. -/
+theorem isBstr_prefix {m : Mem} {v : Agg} {p : Ptr} {k : Nat} {bs : List Aeneas.Std.U8}
+    {y : Aeneas.Std.Slice Aeneas.Std.U8} (hsz : v.bytes.size = 16)
+    (hp : Agg.get Ptr v 0 = .ok p) (hn : Agg.get U64 v 8 = .ok (UInt.ofNat 64 k))
+    (hr : Region m p bs) (hk : k ≤ bs.length) (hy : y.val = bs.take k) : IsBstr m v y := by
+  have hl : y.length = k := by
+    simp only [Aeneas.Std.Slice.length, hy, List.length_take]
+    omega
+  obtain ⟨b, o, rfl⟩ := region_obj hr
+  exact ⟨hsz, _, hp, by rw [hl]; exact hn, by rw [hy]; exact Loop.region_take hr k⟩
+
 /-- C's `(size_t)` of a pointer difference that is a count. -/
 theorem toU_diff (k : Nat) : SInt.toU 64 (SInt.ofInt 64 (k : Int)) = UInt.ofNat 64 k := by
   show (⟨BitVec.ofInt 64 (BitVec.ofInt 64 (k : Int)).toInt⟩ : U64) = ⟨BitVec.ofNat 64 k⟩

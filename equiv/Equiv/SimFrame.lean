@@ -276,7 +276,13 @@ theorem St.raw_bstr {Q : Array MByte → Prop} (hS : St W k fr M)
   hS.retype hj fun _ _ ⟨hl, hro, hal, hsz, _⟩ => ⟨hl, hro, hal, hsz,
     fun _ h => by cases h, fun _ h => by cases h⟩
 
-/-- The same as a local of a scalar type. -/
+/-- Any local as one that holds nothing: a loop's next round does not read
+what the last one left there. -/
+theorem St.forget {n al : Nat} {Q : Array MByte → Prop} (hS : St W k fr M)
+    (hj : fr[j]? = some (slotS n al Q)) : St W k (fr.set j (rawS n al)) M :=
+  hS.retype hj fun _ _ ⟨hl, hro, hal, hsz, _⟩ => ⟨hl, hro, hal, hsz, trivial⟩
+
+/-- A local nothing was stored in yet, as one of a scalar type. -/
 theorem St.raw_val (α : Type) [CVal α] {Q : Array MByte → Prop} (hS : St W k fr M)
     (hj : fr[j]? = some (slotS (CVal.size α) (CVal.align α) Q)) :
     St W k (fr.set j (valS α none)) M :=
