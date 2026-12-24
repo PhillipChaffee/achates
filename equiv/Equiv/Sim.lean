@@ -20,6 +20,9 @@ above the bound. The rest of the function can then take its bound from the
 value and the memory the first part left. The theorem of a callee gives
 `Sim` when more fuel does not change the callee's run (`FuelMono`,
 `Sim.of_equal`).
+
+The port's binds are Aeneas's own `Aeneas.Std.bind`, which its `do` blocks
+elaborate to, not `>>=`; the rules match on it.
 -/
 
 namespace Equiv
@@ -132,16 +135,16 @@ the rest of its function after it. -/
 theorem Sim.both {R : β → Mem → δ → Prop} {c : Nat → M β} {k : Nat → β → M α}
     {rc : Aeneas.Std.Result δ} {rk : δ → Aeneas.Std.Result γ} (h : Sim (Ret R) c m rc)
     (hk : ∀ a m' y, rc = .ok y → R a m' y → Sim P (fun f => k f a) m' (rk y)) :
-    Sim P (fun f => c f >>= k f) m (rc >>= rk) := by
+    Sim P (fun f => c f >>= k f) m (Aeneas.Std.bind rc rk) := by
   rcases h with ⟨n, a, m', hr, y, rfl, hR⟩ | ⟨n, hr⟩ | ⟨n, hr, e, rfl⟩
-  · rw [result_bind_ok]
+  · rw [Aeneas.Std.bind_ok]
     refine Sim.cut (Q := fun a2 m2 _ => a2 = a ∧ m2 = m') (Or.inl ⟨n, a, m', hr, rfl, rfl⟩) ?_
     rintro _ _ ⟨rfl, rfl⟩
     exact hk _ _ y rfl hR
   · refine Or.inr (Or.inl ⟨n, fun f hf => ?_⟩)
     obtain ⟨e, h1, h2⟩ := hr f hf
     exact ⟨e, run_bind_of_err h1, h2⟩
-  · refine Or.inr (Or.inr ⟨n, fun f hf => ?_, e, result_bind_fail _ _⟩)
+  · refine Or.inr (Or.inr ⟨n, fun f hf => ?_, e, Aeneas.Std.bind_fail _ _⟩)
     obtain ⟨e, h1, h2⟩ := hr f hf
     exact ⟨e, run_bind_of_err h1, h2⟩
 
@@ -151,7 +154,7 @@ theorem Sim.both_end {R : β → Mem → γ → Prop} {c : Nat → M β} {k : Na
     (hk : ∀ a m' y, r = .ok y → R a m' y → Sim P (fun f => k f a) m' (.ok y)) :
     Sim P (fun f => c f >>= k f) m r := by
   have h' := Sim.both (rk := Aeneas.Std.Result.ok) h hk
-  rwa [show (r >>= Aeneas.Std.Result.ok) = r from bind_pure r] at h'
+  rwa [Aeneas.Std.bind_pure] at h'
 
 /-- A callee of the C side, by its theorem, against the same call of the
 port. -/
@@ -159,7 +162,7 @@ theorem Sim.call {R : β → Mem → δ → Prop} {c : Nat → M β} {k : Nat �
     {rc : Aeneas.Std.Result δ} {rk : δ → Aeneas.Std.Result γ} (h : Equal R c m rc)
     (hc : FuelMono c)
     (hk : ∀ a m' y, rc = .ok y → R a m' y → Sim P (fun f => k f a) m' (rk y)) :
-    Sim P (fun f => c f >>= k f) m (rc >>= rk) :=
+    Sim P (fun f => c f >>= k f) m (Aeneas.Std.bind rc rk) :=
   Sim.both (Sim.of_equal hc h) hk
 
 /-- A callee of the C side alone, by its theorem, where the port's result
@@ -183,7 +186,7 @@ theorem Sim.call_eq {R : β → Mem → δ → Prop} {c : Nat → M β} {k : Nat
     {rc rc' : Aeneas.Std.Result δ} {rk : δ → Aeneas.Std.Result γ} (h : Equal R c m rc)
     (hc : FuelMono c) (he : rc' = rc)
     (hk : ∀ a m' y, rc = .ok y → R a m' y → Sim P (fun f => k f a) m' (rk y)) :
-    Sim P (fun f => c f >>= k f) m (rc' >>= rk) := by
+    Sim P (fun f => c f >>= k f) m (Aeneas.Std.bind rc' rk) := by
   subst he
   exact Sim.call h hc hk
 
@@ -284,6 +287,54 @@ theorem Sim.ite_bind {p : Prop} [Decidable p] {a b : Nat → M β} {k : Nat → 
     exact ht h
   · simp only [if_neg h]
     exact he h
+
+/-- The port's `let x ← if .. ; ..`, as an `if` with the rest in each
+branch. -/
+theorem port_ite_bind {p : Prop} [Decidable p] (x y : Aeneas.Std.Result δ)
+    (f : δ → Aeneas.Std.Result γ) :
+    Aeneas.Std.bind (if p then x else y) f =
+      if p then Aeneas.Std.bind x f else Aeneas.Std.bind y f := by
+  split <;> rfl
+
+/-- An `if` of both sides, on conditions that say the same. -/
+theorem Sim.ite_same {p q : Prop} [Decidable p] [Decidable q] {a b : Nat → M α}
+    {ra rb : Aeneas.Std.Result γ} (h : p ↔ q) (ht : p → q → Sim P a m ra)
+    (he : ¬p → ¬q → Sim P b m rb) :
+    Sim P (fun f => if p then a f else b f) m (if q then ra else rb) := by
+  refine Sim.ite (fun hp => ?_) (fun hp => ?_)
+  · rw [if_pos (h.mp hp)]
+    exact ht hp (h.mp hp)
+  · rw [if_neg (mt h.mpr hp)]
+    exact he hp (mt h.mpr hp)
+
+/-- `Sim.ite_same` with more of the C side after the `if`. -/
+theorem Sim.ite_bind_same {p q : Prop} [Decidable p] [Decidable q] {a b : Nat → M β}
+    {k : Nat → β → M α} {ra rb : Aeneas.Std.Result γ} (h : p ↔ q)
+    (ht : p → q → Sim P (fun f => a f >>= k f) m ra)
+    (he : ¬p → ¬q → Sim P (fun f => b f >>= k f) m rb) :
+    Sim P (fun f => (if p then a f else b f) >>= k f) m (if q then ra else rb) := by
+  refine Sim.ite_bind (fun hp => ?_) (fun hp => ?_)
+  · rw [if_pos (h.mp hp)]
+    exact ht hp (h.mp hp)
+  · rw [if_neg (mt h.mpr hp)]
+    exact he hp (mt h.mpr hp)
+
+/-- An `if` of both sides, where C tests what the port tests negated. -/
+theorem Sim.ite_flip {p q : Prop} [Decidable p] [Decidable q] {a b : Nat → M α}
+    {ra rb : Aeneas.Std.Result γ} (h : p ↔ ¬q) (ht : p → ¬q → Sim P a m rb)
+    (he : ¬p → q → Sim P b m ra) :
+    Sim P (fun f => if p then a f else b f) m (if q then ra else rb) :=
+  Sim.port (ite_not q rb ra).symm
+    (Sim.ite_same h ht fun hp hq => he hp (Decidable.not_not.mp hq))
+
+/-- `Sim.ite_flip` with more of the C side after the `if`. -/
+theorem Sim.ite_bind_flip {p q : Prop} [Decidable p] [Decidable q] {a b : Nat → M β}
+    {k : Nat → β → M α} {ra rb : Aeneas.Std.Result γ} (h : p ↔ ¬q)
+    (ht : p → ¬q → Sim P (fun f => a f >>= k f) m rb)
+    (he : ¬p → q → Sim P (fun f => b f >>= k f) m ra) :
+    Sim P (fun f => (if p then a f else b f) >>= k f) m (if q then ra else rb) :=
+  Sim.port (ite_not q rb ra).symm
+    (Sim.ite_bind_same h ht fun hp hq => he hp (Decidable.not_not.mp hq))
 
 /-! ## Blocks run once -/
 
@@ -422,7 +473,7 @@ theorem Sim.loop_both {σ : Type} {rf : σ → Aeneas.Std.Result δ} {rk : δ �
     (hbody : ∀ b m s, Inv b m s →
       Sim (Round (Ret Q) rf Inv μ (μ s)) (fun f => body f () b) m (rf s))
     (hk : ∀ b m' y, rf s = .ok y → Q b m' y → Sim P (fun f => k f b) m' (rk y)) :
-    Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) m (rf s >>= rk) :=
+    Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) m (Aeneas.Std.bind (rf s) rk) :=
   Sim.both (Sim.loop Inv μ hI hbody) hk
 
 /-- `Sim.loop` with more of the C side after the loop, where the port ends
@@ -436,6 +487,21 @@ theorem Sim.loop_end {σ : Type} {rf : σ → Aeneas.Std.Result γ}
     (hk : ∀ b m', Q b m' (rf s) → Sim P (fun f => k f b) m' (rf s)) :
     Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) m (rf s) :=
   Sim.cut (Sim.loop Inv μ hI hbody) hk
+
+/-- `Sim.loop_end` for a loop that carries nothing of the C side's own from
+one round to the next: all it changes is memory, and only its last round
+leaves another state (the value an early return gave). -/
+theorem Sim.loop_same {σ : Type} {rf : σ → Aeneas.Std.Result γ}
+    (Inv : Mem → σ → Prop) (μ : σ → Nat) (Q : β → Mem → Aeneas.Std.Result γ → Prop)
+    {body : Nat → Unit → β → M (ForInStep β)} {k : Nat → β → M α} {b : β} {s : σ}
+    (hI : Inv m s)
+    (hbody : ∀ m s, Inv m s →
+      Sim (Round Q rf (fun b' m s => b' = b ∧ Inv m s) μ (μ s)) (fun f => body f () b) m (rf s))
+    (hk : ∀ b m', Q b m' (rf s) → Sim P (fun f => k f b) m' (rf s)) :
+    Sim P (fun f => forIn (Fuel.mk f) b (body f) >>= k f) m (rf s) := by
+  refine Sim.loop_end (fun b' m s => b' = b ∧ Inv m s) μ Q ⟨rfl, hI⟩ ?_ hk
+  rintro _ m s ⟨rfl, h⟩
+  exact hbody m s h
 
 /-- A loop of the C side alone: the port is not in a loop, and `Inv` and the
 measure are over a state that only the proof has. -/

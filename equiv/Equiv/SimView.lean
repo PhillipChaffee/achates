@@ -18,17 +18,26 @@ section
 variable {m M M' : Mem} {n j : Nat} {fr : List Slot}
 
 theorem St.load_byte (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
-    {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) {i : Nat} (hi : i < bs.length) :
-    (Mem.load U8 (.obj b (o + (i : Int)))).run M = .ok (Loop.cU8 bs[i], M) := by
-  have h := Loop.rg_load hr hS.world.old (i : Int) (Int.natCast_nonneg i) (by simpa using hi)
-  simpa only [Int.toNat_natCast] using h
+    {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) {i : Int} (h0 : 0 ≤ i)
+    (hi : i.toNat < bs.length) :
+    (Mem.load U8 (.obj b (o + i))).run M = .ok (Loop.cU8 bs[i.toNat], M) :=
+  Loop.rg_load hr hS.world.old i h0 hi
 
 /-- `St.load_byte` at the view's first byte. -/
 theorem St.load_byte0 (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
     {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) (hi : 0 < bs.length) :
     (Mem.load U8 (.obj b o)).run M = .ok (Loop.cU8 bs[0], M) := by
-  have h := hS.load_byte hr hi
-  simpa only [Int.ofNat_zero, Int.natCast_zero, Int.add_zero] using h
+  have h := hS.load_byte hr (Int.le_refl 0) hi
+  simpa only [Int.add_zero, Int.toNat_zero] using h
+
+/-- `&p[0]`. -/
+theorem St.add_view0 (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
+    {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) :
+    (Ptr.add (.obj b o) 1 (SInt.toInt (0 : I32))).run M = .ok (.obj b o, M) := by
+  have h := Loop.rg_add0 hr hS.world.old 1 0 (by omega) (by omega)
+  have h0 : SInt.toInt (0 : I32) = 0 := by decide
+  rw [h0]
+  simpa only [Int.zero_mul, Int.mul_zero, Int.add_zero] using h
 
 theorem St.add_view (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
     {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) {i : Int} (h0 : 0 ≤ i)

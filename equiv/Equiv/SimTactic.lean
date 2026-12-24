@@ -10,7 +10,10 @@ error that names it. The rest of the function stays one term.
 
 * `sim_begin`: the locals made at the function's start, then its body.
 * `sim_step`: one operation; `sim_steps`: as many as have a rule.
-* `sim_pop`: the end of the function's locals.
+* `sim_lines`: as many as have a rule, up to the next `if`; `sim_if h`: an
+  `if` of both sides, on conditions that `h` relates.
+* `sim_port [..]`: the port's side simplified; `sim_call h`: a callee of
+  both sides, by its theorem `h`.
 
 A step that the script has to choose, a loop or a call, stops
 `sim_steps`. The state is always `hS : St .. M`, and a step that changes
@@ -91,13 +94,32 @@ def goalArgs : TacticM (Array Expr) := do
   unless t.isAppOfArity ``Equiv.Sim 6 do throwError "sim: the goal is not a `Sim`{indentExpr t}"
   return t.getAppArgs
 
+/-- `e` with a member of a written-out pair in its place. A loop's state is
+a tuple, taken apart by its members, and `Equiv.roundVal` is the state a
+round left. -/
+partial def proj (e : Expr) : Expr :=
+  let member (i : Nat) (s : Expr) : Expr :=
+    let s := (proj s).consumeMData
+    if s.isAppOfArity ``Prod.mk 4 then proj (s.getArg! (2 + i)) else e
+  match e.consumeMData with
+  | .proj ``Prod i s => member i s
+  | e' =>
+    if e'.isAppOfArity ``Prod.fst 3 then member 0 (e'.getArg! 2)
+    else if e'.isAppOfArity ``Prod.snd 3 then member 1 (e'.getArg! 2)
+    else if e'.isAppOfArity ``Equiv.roundVal 2 then
+      let x := (e'.getArg! 1).consumeMData
+      if x.isAppOfArity ``ForInStep.done 2 || x.isAppOfArity ``ForInStep.yield 2 then
+        proj (x.getArg! 1)
+      else e
+    else e
+
 /-- `e` with its outer `let` and `have` bindings substituted and the
 function at its head applied. -/
 partial def zeta (e : Expr) : Expr :=
   match e.consumeMData with
-  | .letE _ _ v b _ => zeta (b.instantiate1 v)
+  | .letE _ _ v b _ => zeta (b.instantiate1 (proj v))
   | e' =>
-    if e'.isAppOfArity ``letFun 4 then zeta ((e'.getArg! 3).beta #[e'.getArg! 2])
+    if e'.isAppOfArity ``letFun 4 then zeta ((e'.getArg! 3).beta #[proj (e'.getArg! 2)])
     else if e'.getAppFn.consumeMData.isLambda then zeta e'.headBeta
     else e'
 
@@ -219,9 +241,13 @@ def memStep (op : Name) (hS : Term) : TacticM Bool := do
   | ``Achates.Ptr.add => keep do
     evalTactic (← `(tactic| first
       | refine Equiv.Sim.step (Equiv.St.add8 $hS rfl) ?_
+      | refine Equiv.Sim.step (Equiv.St.add_view0 $hS (by assumption)) ?_
+      | refine Equiv.Sim.step (Equiv.St.add_view $hS (by assumption) (by omega) (by omega)) ?_
       | refine Equiv.Sim.step (Equiv.St.add_view $hS (by assumption) ?_ ?_) ?_))
   | ``Achates.Ptr.diff => keep do
-    evalTactic (← `(tactic| refine Equiv.Sim.step (Equiv.St.diff_view $hS (by assumption) ?_) ?_))
+    evalTactic (← `(tactic| first
+      | refine Equiv.Sim.step (Equiv.St.diff_view $hS (by assumption) (by omega)) ?_
+      | refine Equiv.Sim.step (Equiv.St.diff_view $hS (by assumption) ?_) ?_))
   | ``Achates.Mem.load => keep do
     evalTactic (← `(tactic| first
       | refine Equiv.Sim.step (Equiv.St.load_ptr $hS rfl) ?_
@@ -229,7 +255,9 @@ def memStep (op : Name) (hS : Term) : TacticM Bool := do
       | refine Equiv.Sim.step (Equiv.St.load_ptr_agg $hS rfl (by assumption)) ?_
       | refine Equiv.Sim.step (Equiv.St.load_len_agg $hS rfl (by assumption)) ?_
       | refine Equiv.Sim.step (Equiv.St.load_val $hS rfl) ?_
-      | refine Equiv.Sim.step (Equiv.St.load_byte $hS (by assumption) ?_) ?_
+      | refine Equiv.Sim.step (Equiv.St.load_byte0 $hS (by assumption) (by omega)) ?_
+      | refine Equiv.Sim.step (Equiv.St.load_byte $hS (by assumption) (by omega) (by omega)) ?_
+      | refine Equiv.Sim.step (Equiv.St.load_byte $hS (by assumption) ?_ ?_) ?_
       | refine Equiv.Sim.step (Equiv.St.load_byte0 $hS (by assumption) ?_) ?_))
   | ``Achates.Mem.loadAgg =>
     let s ← saveState
@@ -283,10 +311,12 @@ def pureStep (e : Expr) : TacticM Unit := do
       refine Equiv.Sim.lift_ok (by assumption) ?_))
   | _ => throwError "sim_step: no rule for the step{indentExpr e}"
 
-/-- One operation of the C side. -/
-def simStep : TacticM Unit := do
+/-- One operation of the C side. An `if` is one only where `ifs` says so. -/
+def simStep (ifs : Bool) : TacticM Unit := do
   simNorm
   let hc := mkIdent `hc
+  let atIf (t : TacticM Unit) : TacticM Unit :=
+    if ifs then t else throwError "sim_line: an `if`, which the script takes with the port's"
   withMainContext do
     let c := (← goalArgs)[3]!
     let .lam _ _ b _ := c | throwError "sim_step: the C side is not a function of the fuel"
@@ -295,13 +325,14 @@ def simStep : TacticM Unit := do
       | if b.isAppOf ``Pure.pure then
           evalTactic (← `(tactic| refine Equiv.Sim.leaf ?_))
         else if b.isAppOf ``ite then
-          evalTactic (← `(tactic| refine Equiv.Sim.ite (fun $hc => ?_) (fun $hc => ?_)))
+          atIf do evalTactic (← `(tactic| refine Equiv.Sim.ite (fun $hc => ?_) (fun $hc => ?_)))
         else evalTactic (← `(tactic| refine Equiv.Sim.tail ?_))
     let some op := x.getAppFn.constName? | throwError "sim_step: no rule for{indentExpr x}"
     match op with
     | ``Bind.bind => evalTactic (← `(tactic| refine Equiv.Sim.assoc ?_))
     | ``Pure.pure => evalTactic (← `(tactic| refine Equiv.Sim.val ?_))
-    | ``ite => evalTactic (← `(tactic| refine Equiv.Sim.ite_bind (fun $hc => ?_) (fun $hc => ?_)))
+    | ``ite =>
+      atIf do evalTactic (← `(tactic| refine Equiv.Sim.ite_bind (fun $hc => ?_) (fun $hc => ?_)))
     | ``ForIn.forIn =>
       if x.getAppArgs.any (·.consumeMData.isConstOf ``Achates.Once.mk) then
         evalTactic (← `(tactic| refine Equiv.Sim.once ?_))
@@ -314,7 +345,10 @@ def simStep : TacticM Unit := do
       unless ← memStep op hS do throwError "sim_step: no rule for a call of {op}"
 
 /-- One operation of the C side, by the rule for it. -/
-elab "sim_step" : tactic => simStep
+elab "sim_step" : tactic => simStep true
+
+/-- `sim_step` for anything but an `if`. -/
+elab "sim_line" : tactic => simStep false
 
 /-- The C side with its next operation at its head. -/
 elab "sim_norm" : tactic => simNorm
@@ -323,6 +357,9 @@ elab "sim_norm" : tactic => simNorm
 syntax "sim_steps" : tactic
 macro_rules
   | `(tactic| sim_steps) => `(tactic| repeat' sim_step)
+
+/-- As many operations of the C side as have a rule, up to its next `if`. -/
+macro "sim_lines" : tactic => `(tactic| repeat' sim_line)
 
 /-- The C function of the goal, `fun fuel => f fuel ..`, by its body. -/
 elab "sim_unfold" : tactic => withMainContext do
@@ -355,9 +392,44 @@ elab "sim_begin" : tactic => do
     replace $hB := Equiv.Begin.st $hB (n := $n) rfl
     try refine Equiv.Sim.body ?_)))
 
-/-- The port's side of the goal, simplified with the rules given. -/
+/-- The port's side of the goal, simplified with the rules given and with
+its own steps that give a value (`let x ← lift v`, a pair taken apart, a
+test for emptiness), and its first step at the head of its first bind. -/
 macro "sim_port" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
-  `(tactic| conv => arg 4; simp only [$xs,*])
+  `(tactic| conv =>
+      arg 4
+      simp -failIfUnchanged only [Aeneas.Std.lift, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
+        Aeneas.Std.uncurry_apply_pair, Aeneas.Std.core.slice.Slice.is_empty, decide_eq_true_eq,
+        Aeneas.Std.bind_assoc, Equiv.port_ite_bind, $xs,*])
+
+open Lean in
+set_option hygiene false in
+/-- The `if` that both sides do next: `h` says that the C side's condition
+is the port's (`p ↔ q`) or its negation (`p ↔ ¬q`). Each branch has C's
+condition as `hc` and the port's as `hq`. -/
+macro "sim_if " h:term : tactic => `(tactic| (
+  sim_norm
+  first
+    | refine Equiv.Sim.ite_same $h (fun hc hq => ?_) (fun hc hq => ?_)
+    | refine Equiv.Sim.ite_bind_same $h (fun hc hq => ?_) (fun hc hq => ?_)
+    | refine Equiv.Sim.ite_flip $h (fun hc hq => ?_) (fun hc hq => ?_)
+    | refine Equiv.Sim.ite_bind_flip $h (fun hc hq => ?_) (fun hc hq => ?_)))
+
+/-- What a callee's theorem asks of the arguments, from the context and the
+state `hS`. A module that adds a kind of argument adds an alternative. -/
+syntax "sim_arg " term : tactic
+macro_rules
+  | `(tactic| sim_arg $hS) => `(tactic| first
+      | assumption
+      | exact Equiv.St.bstr $hS (by assumption)
+      | exact Equiv.St.cstr $hS (by assumption))
+
+/-- That the port's call is the one the callee's theorem is about: the same
+function, on arguments that are the same by definition. What is not plain
+is left. -/
+macro "sim_same" : tactic => `(tactic| first
+  | with_reducible rfl
+  | (congr 1; all_goals (try rfl)))
 
 /-- The callee the C side calls next, by its theorem `h`. The port's side
 is a call of the function `h` is about, alone or with the rest of the port
@@ -374,33 +446,33 @@ elab "sim_call " h:term : tactic => do
   let rest := (← getGoals).drop 1
   let gs ← withMainContext do
     let hS ← Term.exprToSyntax d.toExpr
+    let r := (← goalArgs)[5]!.consumeMData
     setGoals [g]
-    evalTactic (← `(tactic| first
-      | refine' Equiv.Sim.call_eq ($h ..) ?hc ?he ?hk
-      | refine' Equiv.Sim.call_end ($h ..) ?hc ?he ?hk))
+    -- The port goes on after the call, or ends with it.
+    if r.isAppOfArity ``Aeneas.Std.bind 4 then
+      evalTactic (← `(tactic| refine' Equiv.Sim.call_eq ($h ..) ?hc ?he ?hk))
+    else evalTactic (← `(tactic| refine' Equiv.Sim.call_end ($h ..) ?hc ?he ?hk))
     let mut open_ : List MVarId := []
     let mut last : List MVarId := []
     for g in ← getGoals do
       if ← g.isAssigned then continue
       let tag := (← g.getTag).eraseMacroScopes
-      if tag == `hk then last := last ++ [g]
-      else if tag == `hc then
-        setGoals [g]
+      setGoals [g]
+      if tag == `hk then
+        last := last ++ [g]
+        continue
+      if tag == `hc then
         evalTactic (← `(tactic| fuel_mono))
-      else
-        setGoals [g]
-        let s ← saveState
-        try
-          if tag == `he then
-            Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| rfl))
-          else Term.withoutErrToSorry <| withoutRecover <| evalTactic (← `(tactic| first
-            | assumption
-            | exact Equiv.St.bstr $hS (by assumption)
-            | exact Equiv.St.cstr $hS (by assumption)))
-        catch e =>
-          if e.isRuntime then throw e
-          s.restore
-          open_ := open_ ++ [g]
+        continue
+      let s ← saveState
+      try
+        Term.withoutErrToSorry <| withoutRecover <|
+          evalTactic (← if tag == `he then `(tactic| sim_same) else `(tactic| sim_arg $hS))
+        open_ := open_ ++ (← getGoals)
+      catch e =>
+        if e.isRuntime then throw e
+        s.restore
+        open_ := open_ ++ [g]
     pure (open_ ++ last)
   setGoals ((← gs.filterM fun g => return !(← g.isAssigned)) ++ rest)
 

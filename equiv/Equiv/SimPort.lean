@@ -1,0 +1,156 @@
+import Equiv.SimTactic
+import Equiv.LoopTactic
+
+/-!
+# The port's values and tests next to the C side's
+
+A script takes an `if` of both sides with one rule (`sim_if`), for which
+it needs that the two conditions say the same, and passes a value of the
+port's on as the C side's. The facts are here, each about one test or one
+conversion as the two translators write it, for any value: an `int`
+against another, a `size_t` length against a constant or an index, a byte
+read at an index.
+-/
+
+namespace Equiv
+open Achates
+
+/-! ## Tests on `int`s -/
+
+theorem i32_neg_test (a : I32) : decide (a < (0 : I32)) = true ↔ i32 a < 0#i32 :=
+  decide_eq_true_iff.trans (i32_neg_iff a).symm
+
+theorem i32_lt_test (a b : I32) : decide (a < b) = true ↔ i32 a < i32 b :=
+  decide_eq_true_iff.trans Iff.rfl
+
+theorem i32_gt_test (a b : I32) : decide (a > b) = true ↔ i32 a > i32 b :=
+  decide_eq_true_iff.trans Iff.rfl
+
+theorem i32_le_test (a b : I32) : decide (a ≤ b) = true ↔ i32 a ≤ i32 b :=
+  decide_eq_true_iff.trans Iff.rfl
+
+theorem i32_ge_test (a b : I32) : decide (a ≥ b) = true ↔ i32 a ≥ i32 b :=
+  decide_eq_true_iff.trans Iff.rfl
+
+/-- `while (a < b)`: C leaves the loop on the negated test. -/
+theorem i32_not_lt_test (a b : I32) : (!decide (a < b)) = true ↔ ¬ i32 a < i32 b := by
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
+  exact Iff.rfl
+
+/-! ## Tests on lengths -/
+
+theorem uint64_toNat {k : Nat} (h : k < 2 ^ 64) : (UInt.ofNat 64 k).toNat = k := by
+  show (BitVec.ofNat 64 k).toNat = k
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
+
+theorem uint64_eq_zero {k : Nat} (h : k < 2 ^ 64) : (UInt.ofNat 64 k != 0) = !decide (k = 0) := by
+  rw [uofNat_bne_zero, Nat.mod_eq_of_lt h]
+
+/-- `while (s.len)`: C leaves the loop on the negated test. -/
+theorem len_zero_test {k : Nat} (h : k < 2 ^ 64) : (!(UInt.ofNat 64 k != 0)) = true ↔ k = 0 := by
+  rw [uint64_eq_zero h, Bool.not_not, decide_eq_true_iff]
+
+/-- `s.len < c` for a constant `c`. -/
+theorem len_lt_test {s : Aeneas.Std.Slice Aeneas.Std.U8} {c : I32} {u : Aeneas.Std.Usize}
+    (h : (SInt.toU 64 c).toNat = u.val) :
+    decide (UInt.ofNat 64 s.length < SInt.toU 64 c) = true ↔ Aeneas.Std.Slice.len s < u := by
+  rw [decide_eq_true_iff]
+  show (UInt.ofNat 64 s.length).toNat < (SInt.toU 64 c).toNat ↔ (Aeneas.Std.Slice.len s).val < u.val
+  rw [uint64_toNat (length_lt s), h, Loop.slice_len_val]
+
+/-- `i >= s.len` for an `int` index that is not negative. -/
+theorem index_ge_test (s : Aeneas.Std.Slice Aeneas.Std.U8) {n : I32} (h : 0 ≤ SInt.toInt n) :
+    decide (SInt.toU 64 n ≥ UInt.ofNat 64 s.length) = true ↔
+      Aeneas.Std.IScalar.hcast .Usize (i32 n) ≥ Aeneas.Std.Slice.len s := by
+  have h1 : SInt.toU 64 n = UInt.ofNat 64 (SInt.toInt n).toNat := Loop.toU64_cI32 (i32 n) h
+  have h2 := Loop.hcast_usize (i32 n) h
+  have h3 : (SInt.toInt n).toNat < 2 ^ 64 := by
+    have := (i32 n).hmax
+    have h4 : (i32 n).val = SInt.toInt n := rfl
+    simp only [Aeneas.Std.IScalarTy.numBits] at this
+    omega
+  rw [decide_eq_true_iff, h1, h2]
+  show (UInt.ofNat 64 s.length).toNat ≤ (UInt.ofNat 64 (SInt.toInt n).toNat).toNat ↔
+    (Aeneas.Std.Slice.len s).val ≤ (Aeneas.Std.UScalar.ofNatCore _ _).val
+  rw [uint64_toNat (length_lt s), uint64_toNat h3, Aeneas.Std.UScalar.ofNatCore_val_eq,
+    Loop.slice_len_val]
+  exact Iff.rfl
+
+/-! ## Bytes -/
+
+/-- `s[i]` for an index known to be `k`. -/
+theorem index_at {s : Aeneas.Std.Slice Aeneas.Std.U8} {i : Aeneas.Std.Usize} {k : Nat}
+    (hi : i.val = k) (hk : k < s.val.length) :
+    Aeneas.Std.Slice.index_usize s i = .ok s.val[k] := by
+  subst hi
+  exact index_ok s i hk
+
+/-- The port's index made of an `int` that is not negative. -/
+theorem hcast_index {n : I32} (h : 0 ≤ SInt.toInt n) :
+    (Aeneas.Std.IScalar.hcast .Usize (i32 n)).val = (SInt.toInt n).toNat := by
+  rw [Loop.hcast_usize (i32 n) h, Aeneas.Std.UScalar.ofNatCore_val_eq]
+  rfl
+
+/-- `(b & x) != y` on a byte as an `int`. -/
+theorem band_ne_test (b : Aeneas.Std.U8) (x y : I32) :
+    ((SInt.band (UInt.toS 32 (Loop.cU8 b)) x) != y) = true ↔
+      ((Aeneas.Std.UScalar.hcast .I32 b &&& i32 x) != i32 y) = true := by
+  rw [bne_iff_ne, bne_iff_ne]
+  exact not_congr ⟨fun h => by rw [← h]; rfl, fun h => by
+    have h1 : i32 (SInt.band (UInt.toS 32 (Loop.cU8 b)) x) = i32 y := h
+    have h2 := congrArg Aeneas.Std.IScalar.bv h1
+    cases y
+    exact congrArg SInt.mk h2⟩
+
+/-! ## A length in 32 bits -/
+
+theorem usize_bits : 32 ≤ Aeneas.Std.UScalarTy.numBits .Usize := by
+  show 32 ≤ System.Platform.numBits
+  rcases System.Platform.numBits_eq with h | h <;> omega
+
+theorem setWidth_signExtend_self {w v : Nat} (h : w ≤ v) (x : BitVec w) :
+    (x.signExtend v).setWidth w = x := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  rw [BitVec.getLsbD_setWidth, BitVec.getLsbD_signExtend]
+  simp [hi, show i < v by omega]
+
+/-- `-(b - n)` computed in more than 32 bits, cut to 32. -/
+theorem low_neg_sub {v : Nat} (h : 32 ≤ v) (b : BitVec 32) (n : Nat) :
+    (-(b.signExtend v - BitVec.ofNat v n)).setWidth 32 = -(b - BitVec.ofNat 32 n) := by
+  rw [BitVec.setWidth_neg_of_le h, BitVec.sub_eq_add_neg, BitVec.setWidth_add _ _ h,
+    BitVec.setWidth_neg_of_le h, setWidth_signExtend_self h, BitVec.setWidth_ofNat_of_le h,
+    ← BitVec.sub_eq_add_neg]
+
+/-- `-(b - s.len)` returned as an `int`: C computes it in `size_t`, the port
+in `usize`. -/
+theorem neg_missing (b : I32) (s : Aeneas.Std.Slice Aeneas.Std.U8) :
+    Aeneas.Std.UScalar.hcast .I32 (Aeneas.Std.core.num.Usize.wrapping_sub 0#usize
+        (Aeneas.Std.core.num.Usize.wrapping_sub (Aeneas.Std.IScalar.hcast .Usize (i32 b))
+          (Aeneas.Std.Slice.len s))) =
+      i32 (UInt.toS 32 (UInt.neg (SInt.toU 64 b - UInt.ofNat 64 s.length))) := by
+  have hl : (Aeneas.Std.Slice.len s).bv = BitVec.ofNat _ s.length := by
+    rw [← Aeneas.Std.UScalar.BitVec_ofNat_val, Loop.slice_len_val]
+  show (⟨((0#_ : BitVec _) - (b.bv.signExtend _ - (Aeneas.Std.Slice.len s).bv)).setWidth 32⟩ :
+    Aeneas.Std.I32) = ⟨(-(b.bv.signExtend 64 - BitVec.ofNat 64 s.length)).setWidth 32⟩
+  rw [hl, BitVec.zero_sub]
+  congr 1
+  exact (low_neg_sub usize_bits _ _).trans (low_neg_sub (by decide) _ _).symm
+
+/-- The number of bytes missing is not 0 where an index below `b` is not in
+the slice. -/
+theorem neg_missing_ne {b n : I32} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h0 : 0 ≤ SInt.toInt n)
+    (h1 : s.length ≤ (SInt.toInt n).toNat) (h2 : SInt.toInt n < SInt.toInt b) :
+    i32 (UInt.toS 32 (UInt.neg (SInt.toU 64 b - UInt.ofNat 64 s.length))) ≠ 0#i32 := by
+  intro h
+  have h3 : -(b.bv - BitVec.ofNat 32 s.length) = 0#32 :=
+    (low_neg_sub (v := 64) (by decide) b.bv s.length).symm.trans
+      (congrArg Aeneas.Std.IScalar.bv h)
+  have h4 := congrArg BitVec.toNat h3
+  simp only [BitVec.toNat_neg, BitVec.toNat_sub, BitVec.toNat_ofNat] at h4
+  have hb : SInt.toInt b = if 2 * b.bv.toNat < 2 ^ 32 then (b.bv.toNat : Int)
+      else (b.bv.toNat : Int) - (2 ^ 32 : Nat) := BitVec.toInt_eq_toNat_cond _
+  have := b.bv.isLt
+  split at hb <;> omega
+
+end Equiv

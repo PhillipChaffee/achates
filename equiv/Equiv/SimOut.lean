@@ -1,4 +1,4 @@
-import Equiv.SimView
+import Equiv.SimTactic
 import Equiv.SlotView
 
 /-!
@@ -94,5 +94,8 @@ theorem IsBstr.other_local {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : I
   omega
 
 end
+
+macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.bstrSlot $hS rfl)
+macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.IsBstr.other_local (by assumption))
 
 end Equiv
