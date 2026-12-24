@@ -20,8 +20,8 @@ import Equiv.Tables
   index.
 * `RowStr bs o l a n`: a record's bytes `bs` hold a string as an array and
   a length.
-* `Found ..`: `p` points to a record, and the port returns the string that
-  record holds. What `bsearch` returns.
+* `Found ..`: what `bsearch` returns, null or a pointer to a record, next
+  to the string the port returns then.
 
 The scripts take a step of both sides at a time (`Equiv/SimTactic.lean`):
 `sim_row_compare` for the function that compares a key with a record,
@@ -144,11 +144,37 @@ theorem RowStr.isBstr {m : Mem} {v : Agg} {b : Nat} {k k' : Int}
 
 end
 
-/-- `p` points to one of the `n` records of `size` bytes at `base`, and `y`
-is the string (`a`, of `len` bytes) that the port's record holds. -/
+/-- What a search for `s` in the `n` records of `size` bytes at `base`
+returns: null, and the port `s` itself, or a pointer to a record, and the
+port the string (`a`, of `len` bytes) that its record there holds. -/
 def Found {α : Type} (base : Ptr) (size n : Nat) (l : List α) (a : α → List Aeneas.Std.U8)
-    (len : α → Aeneas.Std.U8) (p : Ptr) (y : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
-  ∃ i x, Entry base size n p i ∧ l[i.val]? = some x ∧ y.val = (a x).take (len x).val
+    (len : α → Aeneas.Std.U8) (s : Aeneas.Std.Slice Aeneas.Std.U8) (p : Ptr)
+    (y : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
+  p = .null ∧ y = s ∨
+    ∃ i x, Entry base size n p i ∧ l[i.val]? = some x ∧ y.val = (a x).take (len x).val
+
+/-- C's offset of record `i`. -/
+theorem entry_offset {i s : Nat} (h : i * s < 2 ^ 64) :
+    UInt.toInt (UInt.ofNat 64 i * UInt.ofNat 64 s) = (s : Int) * i := by
+  show (((BitVec.ofNat 64 i * BitVec.ofNat 64 s).toNat : Nat) : Int) = _
+  rw [← BitVec.ofNat_mul, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h, Int.natCast_mul, Int.mul_comm]
+
+/-- The pointer to record `i`. -/
+theorem St.add_entry {α : Type} {m M : Mem} {n : Nat} {fr : List Slot} {base : Ptr}
+    {size cnt : Nat} {row : α → List Aeneas.Std.U8} {l : List α} {i : Aeneas.Std.Usize} {e : Int}
+    (hS : St (Still m n) m.blocks.size fr M) (h : IsRows m base size cnt row l) (hi : i.val < cnt)
+    (he : e = (size : Int) * i.val) :
+    ∃ b o, (Ptr.add base 1 e).run M = .ok (.obj b o, M) ∧
+      Entry base size cnt (.obj b o) i := by
+  obtain ⟨hl, hlen, hr⟩ := h
+  obtain ⟨b, o, rfl⟩ := region_obj hr
+  subst he
+  refine ⟨b, _, hS.add_view hr ?_ ?_, hi, b, o, rfl, rfl⟩
+  · exact Int.mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)
+  · rw [flatMap_len row size l hlen, hl, Nat.mul_comm cnt size]
+    have h1 : ((size * i.val : Nat) : Int) ≤ ((size * cnt : Nat) : Int) :=
+      Int.ofNat_le.mpr (Nat.mul_le_mul_left size (Nat.le_of_lt hi))
+    rwa [Int.natCast_mul size i.val] at h1
 
 /-! ## The writes an initialiser makes to one block -/
 
@@ -493,3 +519,142 @@ from `h : StaticsReady init m`. -/
 macro "static_rows " h:ident : tactic => `(tactic| (
   refine ⟨by decide +kernel, by decide +kernel, Equiv.Region.of_trace $h (by tr_run) ?_⟩
   decide +kernel))
+
+/-! ## The scripts -/
+
+open Lean in
+set_option hygiene false in
+/-- A function `bsearch` calls: it compares the `struct bstr` behind its
+first argument (`hk`) with the string that the record behind its second
+holds (`hl`), by the callee of `hc`. `hr` relates the table to the port's,
+`ht` says where in a record the string is, and `r` is the port's
+function. -/
+macro "sim_row_compare " hk:ident hl:ident " rows " hr:ident " text " ht:ident " compare " hc:ident
+    " port " r:ident : tactic =>
+  `(tactic| (
+    refine Equiv.Sim.equal ?_
+    obtain ⟨_, _, x, rfl, hx, hxm, hx_len, hx_reg⟩ := ($hr).entry $hl
+    have hstr := $ht x hxm
+    obtain ⟨y, hy, hyv⟩ := Equiv.array_prefix _ _ hstr.2.2
+    sim_unfold
+    sim_begin
+    sim_norm
+    refine Equiv.Sim.step_read (Equiv.St.load_in hS $hk) (fun k hkey => ?_)
+    sim_port [$r:ident, Equiv.array_index_ok hx, hy]
+    sim_lines
+    have hv := hstr.isBstr hx_reg hv_size hv_ptr (by omega) hv_len rfl (by omega) hyv
+    sim_call $hc
+    rintro c _ _ - ⟨hU, rfl⟩
+    replace hS := hS.call hU
+    sim_lines
+    exact hS.left rfl rfl fun M' hU' => ⟨hU', rfl⟩))
+
+open Lean in
+set_option hygiene false in
+/-- glibc's `bsearch` over a static table of `n` records of `size` bytes,
+with the comparison of `hc` for its last argument, against the port's loop
+`r`. `s` is the port's key and `hk` its hypothesis, `hr` relates the table
+to the port's, `ht` says where in a record the string is that the port
+returns, and `found` is the relation (`Equiv.Found`) up to its last two
+arguments. -/
+macro "sim_bsearch " hk:ident s:ident " rows " hr:ident size:num n:num " text " ht:ident
+    " compare " hc:ident " found " "(" found:term ")" " port " r:ident : tactic => do
+  let r1 := mkIdent (r.getId ++ `eq_1)
+  `(tactic| (
+    refine Equiv.Sim.equal ?_
+    sim_unfold
+    sim_begin
+    sim_lines
+    refine Equiv.Sim.loop_same
+      (rf := fun t : Aeneas.Std.Usize × Aeneas.Std.Usize => $r $s t.1 t.2)
+      (s := (0#usize, Aeneas.Std.Usize.ofNat $n (by decide)))
+      (fun M t => t.2.val ≤ $n ∧ Equiv.St (Equiv.Still m 5) m.blocks.size
+        [Equiv.valS Achates.U64 (some (Achates.UInt.ofNat 64 t.1.val)),
+          Equiv.valS Achates.U64 (some (Achates.UInt.ofNat 64 t.2.val)),
+          Equiv.rawS 8 8, Equiv.rawS 8 8, Equiv.rawS 4 4] M)
+      (fun t => t.2.val - t.1.val)
+      (fun b M p => ∃ o u fr y, b = (o, u) ∧ Equiv.St (Equiv.Still m 5) m.blocks.size fr M ∧
+        p = .ok y ∧ $found (o.getD Achates.Ptr.null) y)
+      ⟨Nat.le_refl _, hS⟩ ?_ ?_
+    · rintro M ⟨lo, up⟩ ⟨hup, hS⟩
+      replace hup : up.val ≤ $n := hup
+      dsimp only at hS
+      refine Equiv.Sim.port ($r1 $s lo up) ?_
+      sim_lines
+      sim_if (Equiv.usize_not_lt_test lo up)
+      · -- Nothing is left of the table.
+        sim_lines
+        exact Equiv.Round.done ⟨_, _, _, _, rfl, hS, rfl, Or.inl ⟨rfl, rfl⟩⟩
+      have hlt : lo.val < up.val := hq
+      obtain ⟨i, idx, hadd, hhalf, hlo, hhi, hdiv⟩ := Equiv.mid_ok hlt hup (by decide)
+      sim_port [hadd, hhalf]
+      sim_lines
+      obtain ⟨_, _, hp, hE⟩ := hS.add_entry $hr (i := idx) (by omega)
+        (Equiv.entry_offset (i := idx.val) (s := $size) (by omega))
+      refine Equiv.Sim.step hp ?_
+      sim_lines
+      sim_call $hc
+      rintro c _ _ - ⟨hU, rfl⟩
+      replace hS := hS.call hU
+      sim_port []
+      sim_lines
+      sim_if (Equiv.i32_neg_test _)
+      · -- On with the entries below.
+        sim_lines
+        exact Equiv.Round.yield (lo, idx) rfl ⟨rfl, (show idx.val ≤ $n by omega),
+          ((hS.forget (j := 2) rfl).forget (j := 3) rfl).forget (j := 4) rfl⟩
+          (show idx.val - lo.val < up.val - lo.val by omega)
+      sim_lines
+      sim_if (Equiv.i32_gt_test _ _)
+      · -- On with the entries above.
+        obtain ⟨j, hj, hjv⟩ := Equiv.usize_add (a := idx) (b := 1#usize)
+          (show idx.val + 1 < 2 ^ 32 by omega)
+        replace hjv : j.val = idx.val + 1 := hjv
+        sim_port [hj]
+        sim_lines
+        rw [Equiv.count_succ, ← hjv] at hS
+        exact Equiv.Round.yield (j, up) rfl ⟨rfl, hup,
+          ((hS.forget (j := 2) rfl).forget (j := 3) rfl).forget (j := 4) rfl⟩
+          (show up.val - j.val < up.val - lo.val by omega)
+      -- Found.
+      obtain ⟨_, _, x, -, hx, hxm, -, -⟩ := ($hr).entry hE
+      obtain ⟨y, hy, hyv⟩ := Equiv.array_prefix _ _ ($ht x hxm).2.2
+      sim_port [Equiv.array_index_ok hx, hy]
+      sim_lines
+      exact Equiv.Round.done ⟨_, _, _, _, rfl, hS, rfl, Or.inr ⟨idx, x, hE, hx, hyv⟩⟩
+    · rintro _ M ⟨_ | q, _, _, y, rfl, hS, hr, hF⟩
+      all_goals
+        sim_lines
+        exact hS.left rfl hr fun M' hU => ⟨hU, hF⟩))
+
+open Lean in
+set_option hygiene false in
+/-- A function that looks its `bstr` argument (`h`) up in a table of `n`
+records (`hr`) by `hb`, the theorem of `bsearch`, and returns the string
+the record found holds, at the place `ht` says, or its argument. `r` is
+the port's function. -/
+macro "sim_find_row " h:ident " rows " hr:ident size:num n:num " text " ht:ident " search " hb:ident
+    " port " r:ident : tactic => do
+  -- `MP_ARRAY_SIZE (table)`.
+  let total := Syntax.mkNatLit (size.getNat * n.getNat)
+  `(tactic| (
+    refine Equiv.Sim.equal ?_
+    have hview := $h
+    have hv_size := ($h).1
+    have hcount : Achates.UInt.div ($total : Achates.U64) ($size : Achates.U64) =
+      .ok ($n : Achates.U64) := rfl
+    sim_unfold
+    sim_begin
+    sim_lines
+    sim_port [$r:ident, Equiv.len_to_slice]
+    sim_call $hb
+    rintro p _ y - ⟨hU, ⟨rfl, rfl⟩ | ⟨i, x, hE, hx, hyv⟩⟩
+    · -- Not in the table.
+      replace hS := hS.call hU
+      sim_lines
+      exact hS.left rfl rfl fun M' hU' => ⟨hU', hview.still hU'⟩
+    · replace hS := hS.call hU
+      obtain ⟨_, _, rfl, hxm, hx_len, hx_reg⟩ := ($hr).at hE hx
+      sim_lines
+      exact hS.left rfl rfl fun M' hU' => ⟨hU', (($ht x hxm).isBstr hx_reg hv_size hv_ptr
+        (by omega) hv_len rfl (by omega) hyv).still hU'⟩))

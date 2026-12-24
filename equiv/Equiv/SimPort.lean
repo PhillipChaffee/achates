@@ -8,8 +8,8 @@ A script takes an `if` of both sides with one rule (`sim_if`), for which
 it needs that the two conditions say the same, and passes a value of the
 port's on as the C side's. The facts are here, each about one test or one
 conversion as the two translators write it, for any value: an `int`
-against another, a `size_t` length against a constant or an index, a byte
-read at an index.
+against another, a `size_t` length against a constant or an index, a
+`size_t` sum or half, a byte or a record read at an index.
 -/
 
 namespace Equiv
@@ -89,7 +89,66 @@ theorem index_ge_test (s : Aeneas.Std.Slice Aeneas.Std.U8) {n : I32} (h : 0 ≤ 
     Loop.slice_len_val]
   exact Iff.rfl
 
-/-! ## Slices -/
+/-! ## A `usize` as a `size_t` -/
+
+theorem usize_bits : 32 ≤ Aeneas.Std.UScalarTy.numBits .Usize := by
+  show 32 ≤ System.Platform.numBits
+  rcases System.Platform.numBits_eq with h | h <;> omega
+
+theorem usize_lt (a : Aeneas.Std.Usize) : a.val < 2 ^ 64 := by
+  have h1 : a.val < 2 ^ Aeneas.Std.UScalarTy.numBits .Usize := a.hmax
+  have h2 : Aeneas.Std.UScalarTy.numBits .Usize ≤ 64 := by
+    show System.Platform.numBits ≤ 64
+    rcases System.Platform.numBits_eq with h | h <;> omega
+  exact Nat.lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by decide) h2)
+
+/-- `while (a < b)`: C leaves the loop on the negated test. -/
+theorem usize_not_lt_test (a b : Aeneas.Std.Usize) :
+    (!decide (UInt.ofNat 64 a.val < UInt.ofNat 64 b.val)) = true ↔ ¬ a < b := by
+  rw [Bool.not_eq_true', decide_eq_false_iff_not]
+  show ¬ (UInt.ofNat 64 a.val).toNat < (UInt.ofNat 64 b.val).toNat ↔ ¬ a.val < b.val
+  rw [uint64_toNat (usize_lt a), uint64_toNat (usize_lt b)]
+
+/-- A sum below `2^32` fits a `usize`. -/
+theorem usize_add {a b : Aeneas.Std.Usize} (h : a.val + b.val < 2 ^ 32) :
+    ∃ c : Aeneas.Std.Usize, (a + b : Aeneas.Std.Result Aeneas.Std.Usize) = .ok c ∧
+      c.val = a.val + b.val := by
+  refine spec_exists (Aeneas.Std.UScalar.add_spec ?_)
+  rw [Aeneas.Std.UScalar.max_def]
+  have h1 := Nat.pow_le_pow_right (n := 2) (by decide) usize_bits
+  omega
+
+/-- `n + 1` on a `size_t`, with C's `1` an `int`. -/
+theorem count_succ (k : Nat) : UInt.ofNat 64 k + SInt.toU 64 (1 : I32) = UInt.ofNat 64 (k + 1) := by
+  have h1 : SInt.toU 64 (1 : I32) = UInt.ofNat 64 1 := by decide
+  rw [h1]
+  exact congrArg UInt.mk (BitVec.ofNat_add 64 k 1).symm
+
+theorem uint64_half {k : Nat} (h : k < 2 ^ 64) :
+    UInt.div (UInt.ofNat 64 k) (SInt.toU 64 (2 : I32)) = .ok (UInt.ofNat 64 (k / 2)) := by
+  have h2 : (SInt.toU 64 (2 : I32)).toNat = 2 := by decide
+  unfold UInt.div
+  rw [if_neg (by rw [h2]; decide), uint64_toNat h, h2]
+  rfl
+
+/-- `(lo + up) / 2`, the middle of a range of a table of `c` entries. -/
+theorem mid_ok {lo up : Aeneas.Std.Usize} {c : Nat} (hlt : lo.val < up.val) (hc : up.val ≤ c)
+    (hc' : c < 2 ^ 31) :
+    ∃ i idx : Aeneas.Std.Usize, (lo + up : Aeneas.Std.Result Aeneas.Std.Usize) = .ok i ∧
+      (i / 2#usize : Aeneas.Std.Result Aeneas.Std.Usize) = .ok idx ∧ lo.val ≤ idx.val ∧
+      idx.val < up.val ∧ UInt.div (UInt.ofNat 64 lo.val + UInt.ofNat 64 up.val)
+        (SInt.toU 64 (2 : I32)) = .ok (UInt.ofNat 64 idx.val) := by
+  obtain ⟨i, hi, hiv⟩ := usize_add (a := lo) (b := up) (by omega)
+  obtain ⟨idx, hidx, hv⟩ := Aeneas.Std.UScalar.div_spec i (y := 2#usize) (by decide)
+  have hv' : idx.val = (lo.val + up.val) / 2 := by
+    rw [← hiv]
+    exact hv
+  refine ⟨i, idx, hi, hidx, by omega, by omega, ?_⟩
+  have hadd : UInt.ofNat 64 lo.val + UInt.ofNat 64 up.val = UInt.ofNat 64 (lo.val + up.val) :=
+    congrArg UInt.mk (BitVec.ofNat_add 64 _ _).symm
+  rw [hadd, uint64_half (by omega), hv']
+
+/-! ## Slices and arrays -/
 
 /-- `&s[..d]` with `d` in range. -/
 theorem index_to_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) (d : Aeneas.Std.Usize)
@@ -101,6 +160,28 @@ theorem index_to_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) (d : Aeneas.Std.Usize)
     Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index]
   rw [if_pos h]
   exact ⟨_, rfl, by rw [Aeneas.Std.Slice.from_val]; simp [List.slice]⟩
+
+/-- `a[i]` of an array. -/
+theorem array_index_ok {α : Type} {n i : Aeneas.Std.Usize} {a : Aeneas.Std.Array α n} {x : α}
+    (h : a.val[i.val]? = some x) : Aeneas.Std.Array.index_usize a i = .ok x := by
+  unfold Aeneas.Std.Array.index_usize
+  rw [Aeneas.Std.Array.getElem?_Usize_eq, h]
+
+/-- `&a[..n as usize]` of a byte array, for a byte `n` in range. -/
+theorem array_prefix {k : Aeneas.Std.Usize} (a : Aeneas.Std.Array Aeneas.Std.U8 k)
+    (n : Aeneas.Std.U8) (h : n.val ≤ a.val.length) :
+    ∃ y, Aeneas.Std.core.array.Array.index (Aeneas.Std.core.ops.index.IndexSlice
+      (Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice Aeneas.Std.U8)) a
+      { «end» := Aeneas.Std.UScalar.cast .Usize n } = .ok y ∧ y.val = a.val.take n.val := by
+  have hn : (Aeneas.Std.UScalar.cast .Usize n).val = n.val := Aeneas.Std.U8.cast_Usize_val_eq n
+  obtain ⟨y, hy, hv⟩ := index_to_ok (Aeneas.Std.Array.to_slice a) (Aeneas.Std.UScalar.cast .Usize n)
+    (by rw [hn, Aeneas.Std.Array.val_to_slice]; exact h)
+  exact ⟨y, hy, by rw [hv, hn, Aeneas.Std.Array.val_to_slice]⟩
+
+theorem len_to_slice {α : Type} {n : Aeneas.Std.Usize} (a : Aeneas.Std.Array α n) :
+    Aeneas.Std.Slice.len (Aeneas.Std.Array.to_slice a) = n := by
+  apply Aeneas.Std.UScalar.eq_of_val_eq
+  rw [Loop.slice_len_val, Aeneas.Std.Array.val_to_slice, Aeneas.Std.Array.length_eq]
 
 /-! ## Bytes -/
 
@@ -129,10 +210,6 @@ theorem band_ne_test (b : Aeneas.Std.U8) (x y : I32) :
     exact congrArg SInt.mk h2⟩
 
 /-! ## A length in 32 bits -/
-
-theorem usize_bits : 32 ≤ Aeneas.Std.UScalarTy.numBits .Usize := by
-  show 32 ≤ System.Platform.numBits
-  rcases System.Platform.numBits_eq with h | h <;> omega
 
 theorem setWidth_signExtend_self {w v : Nat} (h : w ≤ v) (x : BitVec w) :
     (x.signExtend v).setWidth w = x := by

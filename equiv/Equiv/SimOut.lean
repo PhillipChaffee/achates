@@ -2,13 +2,18 @@ import Equiv.SimTactic
 import Equiv.SlotView
 
 /-!
-# A callee that leaves a `struct bstr` in a local of its caller
+# A `struct bstr` behind a pointer
 
 `bstr_decode_utf8 (s, &s)` leaves the rest of the string in its caller's
 local. The callee's theorem says that the bytes there are a view into the
 block of one of the `bstr`s it was given (`SlotView`). So the view is one
 of the caller's memory at its own call, like every other view the caller
 holds (`St.call_out`).
+
+A `struct bstr` the function is given by its address is read whole
+(`St.load_in`), and one it holds itself is one it can give a callee so
+(`St.bstrIn_local`). The rules of `sim_arg` below find these for a
+callee's theorem, and the static objects it assumes (`St.statics`).
 -/
 
 namespace Equiv
@@ -82,6 +87,38 @@ theorem St.bstrSlot {Q : Array MByte → Prop} {W : Mem → Prop} {k : Nat} (hS 
     (hj : fr[j]? = some (slotS 16 8 Q)) : BstrSlot M (.obj (k + j) 0) :=
   ⟨_, _, rfl, hS.access hj (le_refl _) (by decide) (Or.inr ⟨rfl, rfl⟩)⟩
 
+/-- A `struct bstr` of the caller's, read through a pointer. -/
+theorem St.load_in (hS : St (Still m n) m.blocks.size fr M) {p : Ptr}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : BstrIn m p s) :
+    ∃ v, (Mem.loadAgg p 16 8).run M = .ok (v, M) ∧ IsBstr m v s := by
+  obtain ⟨b, o, v, rfl, ha, hby, hv, -⟩ := h
+  have hlt : b < m.blocks.size := accessOk_lt ha
+  have hg : m.blocks[b]? = some m.blocks[b] := Array.getElem?_eq_getElem hlt
+  have hM : M.blocks[b]? = some m.blocks[b] := (hS.world.old b hlt).trans hg
+  unfold AccessOk at ha
+  rw [hg] at ha
+  obtain ⟨hl, h0, hsz, -, hal⟩ := ha
+  have ha' : AccessOk M b o 16 8 false := by
+    unfold AccessOk
+    rw [hM]
+    exact ⟨hl, h0, hsz, fun h => by cases h, hal⟩
+  have hd : m.blocks[b].data.extract o.toNat (o.toNat + 16) = v.bytes := by
+    rw [← hby]
+    simp only [bytesAt, blockOf_eq hg]
+  refine ⟨v, ?_, hv⟩
+  rw [s_loadAgg ha', blockOf_eq hM]
+  exact congrArg (fun d => Except.ok (Agg.mk d, M)) hd
+
+/-- The static objects, inside the function. -/
+theorem St.statics (hS : St (Still m n) m.blocks.size fr M) {init : M Unit}
+    (h : StaticsReady init m) : StaticsReady init M := h.frame hS.world.old
+
+/-- A `struct bstr` of the caller's behind a pointer, inside the
+function. -/
+theorem St.bstrIn (hS : St (Still m n) m.blocks.size fr M) {p : Ptr}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : BstrIn m p s) : BstrIn M p s :=
+  h.frame hS.world.old
+
 /-- A view of the caller's memory does not point into a local. -/
 theorem IsBstr.other_local {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstr m v s) :
     OtherView (.obj (m.blocks.size + j) 0) v := by
@@ -93,8 +130,23 @@ theorem IsBstr.other_local {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : I
   have := (Array.getElem?_eq_some_iff.mp hb).1
   omega
 
+/-- A local that holds a view of the caller's memory, as a `struct bstr` a
+callee gets by its address. -/
+theorem St.bstrIn_local (hS : St (Still m n) m.blocks.size fr M) {v : Agg}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} (hj : fr[j]? = some (aggS v)) (hv : IsBstr m v s) :
+    BstrIn M (.obj (m.blocks.size + j) 0) s := by
+  obtain ⟨blk, hb, -, -, -, hsz, hd⟩ := hS.slots _ _ hj
+  refine ⟨_, _, v, rfl, hS.access hj (le_refl _) (by decide) (Or.inr ⟨rfl, rfl⟩), ?_, hS.bstr hv,
+    hv.other_local⟩
+  simp only [bytesAt, blockOf_eq hb]
+  exact (extract_all _ _ hsz).trans hd
+
 end
 
+macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.statics $hS (by assumption))
+macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.bstrIn $hS (by assumption))
+macro_rules | `(tactic| sim_arg $hS) =>
+  `(tactic| exact Equiv.St.bstrIn_local $hS rfl (by assumption))
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.bstrSlot $hS rfl)
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.IsBstr.other_local (by assumption))
 

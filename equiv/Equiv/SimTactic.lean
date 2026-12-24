@@ -326,7 +326,8 @@ def memStep (op : Name) (hS : Term) : TacticM Bool := do
   | _ => return false
 
 /-- A step that touches no memory: an `int` operation, undefined or `x`
-with the value `hx` says, or a member of a struct value. -/
+with the value `hx` says, or a member of a struct value or a quotient that
+a fact in the context gives. -/
 def pureStep (e : Expr) : TacticM Unit := do
   let some op := e.getAppFn.constName? | throwError "sim_step: no rule for{indentExpr e}"
   let (x, hx) := (mkIdent `x, mkIdent `hx)
@@ -335,7 +336,7 @@ def pureStep (e : Expr) : TacticM Unit := do
       refine Equiv.Sim.lift Equiv.sadd_undef (fun $x $hx => ?_)))
   | ``Achates.SInt.sub => evalTactic (← `(tactic|
       refine Equiv.Sim.lift Equiv.ssub_undef (fun $x $hx => ?_)))
-  | ``Achates.Agg.get => evalTactic (← `(tactic|
+  | ``Achates.Agg.get | ``Achates.UInt.div => evalTactic (← `(tactic|
       refine Equiv.Sim.lift_ok (by assumption) ?_))
   | _ => throwError "sim_step: no rule for the step{indentExpr e}"
 
@@ -489,6 +490,10 @@ elab "sim_call " h:term : tactic => do
     let mut last : List MVarId := []
     for g in ← getGoals do
       if ← g.isAssigned then continue
+      -- An argument that is a value: what is asked of it gives it.
+      unless ← isProp (← g.getType) do
+        last := last ++ [g]
+        continue
       let tag := (← g.getTag).eraseMacroScopes
       setGoals [g]
       if tag == `hk then
