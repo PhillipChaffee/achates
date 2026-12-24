@@ -383,6 +383,7 @@ pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
             Passed::BstrRef => "bstr_in_cases",
             Passed::BstrOut => "slot_cases",
             Passed::Scalar
+            | Passed::Size
             | Passed::Struct
             | Passed::Buffer
             | Passed::Parent

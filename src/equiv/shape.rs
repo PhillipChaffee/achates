@@ -9,6 +9,8 @@ use crate::equiv::lean::Def;
 use crate::equiv::structs::pointee_tag;
 use crate::equiv::world::{Takes, calls_with, head_binders, host_params};
 
+#[path = "apart.rs"]
+mod apart;
 #[path = "bstrref.rs"]
 mod bstrref;
 #[path = "byref.rs"]
@@ -29,6 +31,8 @@ mod short;
 mod strlist;
 #[path = "tabuf.rs"]
 mod tabuf;
+#[path = "taroom.rs"]
+pub(crate) mod taroom;
 #[path = "truthout.rs"]
 pub(crate) mod truthout;
 #[path = "voidarg.rs"]
@@ -77,6 +81,11 @@ enum Arg<'a> {
     /// A pointer to a `struct bstr` whose `start` is a talloc buffer the
     /// C side may grow; Rust takes a vector and gives it back (`tabuf`).
     TaBstr,
+    /// A pointer to a `struct bstr` whose `start` is a talloc buffer the
+    /// C side makes room in; Rust takes nothing for it (`taroom`).
+    TaRoom,
+    /// A `size_t`; Rust takes the same number as a `usize` (`taroom`).
+    Size,
     /// A pointer to a `char *` into a C string, which the C side may move;
     /// Rust takes the string and the position, and gives the position
     /// back (`cursor`).
@@ -166,6 +175,8 @@ pub(crate) enum Passed {
     VaList,
     /// The variadic arguments (`Equiv.Contract.ArgsAre`).
     VaArgs,
+    /// A `size_t` against a `usize` of the same number.
+    Size,
 }
 
 /// How the result corresponds.
@@ -327,6 +338,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
         .or_else(|| bstrref::arg(c_lean, ir, rust))
         .or_else(|| tabuf::arg(c_lean, ir, rust))
         .or_else(|| strlist::arg(c_lean, ir, rust))
+        .or_else(|| taroom::arg(c_lean, ir, rust))
     {
         return Ok(a);
     }
@@ -482,10 +494,17 @@ fn signature<'a>(
     let mut params = Vec::new();
     let mut r_iter = r_params.iter();
     for (k, ((n, ct), ir)) in c_params.iter().enumerate() {
-        // An output the C side only writes, or a parent: no Rust parameter.
+        // An output the C side only writes, a buffer it makes room in, or a
+        // parent: no Rust parameter.
         let fixed = outs
             .contains(&k)
-            .then_some(Arg::BstrOut)
+            .then(|| {
+                if taroom::makes_room(c, n) {
+                    Arg::TaRoom
+                } else {
+                    Arg::BstrOut
+                }
+            })
             .or_else(|| is_parent(n).then_some(Arg::Parent));
         if let Some(arg) = fixed {
             params.push(Param {
@@ -523,6 +542,7 @@ fn signature<'a>(
             backend,
         });
     }
+    taroom::check(&params)?;
     let c_ret = c.ret.strip_prefix("M ").unwrap_or(&c.ret);
     let r_ret = unparen(rust.ret.strip_prefix("Result ").unwrap_or(&rust.ret));
     let parts = results((c_ret, &proto.ret), r_ret, host.is_some(), &params, structs)?;
@@ -787,7 +807,7 @@ pub(crate) fn statement(
     let carried = sig.carried.map(|(k, _)| k);
     for (binder, why) in lengths::lengths(params)?
         .into_iter()
-        .chain(apartness(params, &sig.back, carried)?)
+        .chain(apart::apartness(params, &sig.back, carried)?)
         .chain(short::sizes(c, params))
         .chain(parents::held(c))
         .chain(short::moved(c, sig.result))
@@ -858,7 +878,8 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::BstrRef => Passed::BstrRef,
         Arg::BstrOut => Passed::BstrOut,
         Arg::Cursor => Passed::Cursor,
-        Arg::TaBstr => Passed::TaBstr,
+        Arg::TaBstr | Arg::TaRoom => Passed::TaBstr,
+        Arg::Size => Passed::Size,
         Arg::StrList => Passed::StrList,
         Arg::VaList(_) => Passed::VaList,
         Arg::VaArgs(_) => Passed::VaArgs,
@@ -961,6 +982,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::BstrRef | Arg::BstrOut => bstrref::param_text(p),
         Arg::Cursor => cursor::param_text(p),
         Arg::TaBstr => tabuf::param_text(p),
+        Arg::TaRoom | Arg::Size => taroom::param_text(p),
         Arg::StrList => strlist::param_text(p),
         Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
     }
@@ -978,18 +1000,17 @@ fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
     }
     params
         .iter()
-        .filter(|p| matches!(p.arg, Arg::Bstr | Arg::CStr | Arg::Buffer | Arg::TaBstr))
-        .map(|p| {
-            let n = p.name;
-            if p.arg == Arg::TaBstr {
-                return tabuf::small(p);
-            }
-            (
-                format!("(h_{n}_small : s_{n}.length < Equiv.allocBound)"),
+        .filter_map(|p| match p.arg {
+            Arg::TaBstr => Some(tabuf::small(p)),
+            Arg::TaRoom | Arg::Size => Some(taroom::small(p)),
+            Arg::Bstr | Arg::CStr | Arg::Buffer => Some((
+                format!("(h_{0}_small : s_{0}.length < Equiv.allocBound)", p.name),
                 format!(
-                    "`s_{n}` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+                    "`s_{}` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+                    p.name
                 ),
-            )
+            )),
+            _ => None,
         })
         .collect()
 }
@@ -1002,7 +1023,7 @@ fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {
     };
     params
         .iter()
-        .filter(|p| p.arg == Arg::TaBstr)
+        .filter(|p| matches!(p.arg, Arg::TaBstr | Arg::TaRoom))
         .map(|p| tabuf::heap(p, init))
         .collect()
 }
@@ -1029,85 +1050,6 @@ fn bstr_binders(n: &str, rust: &str) -> String {
         ("(Aeneas.Std.Slice Aeneas.Std.U8)", "")
     };
     format!("({n} : Achates.Agg) (s_{n} : {ty}) (h_{n} : Equiv.IsBstr m {n} s_{n}{slice})")
-}
-
-/// The number of bytes at a pointer parameter's address that its Rust
-/// value stands for, as Lean text: none for a struct, whose bytes its
-/// predicates name.
-fn bytes_of(p: &Param<'_>) -> Option<String> {
-    match p.arg {
-        Arg::Buffer => Some(format!("s_{}.length", p.name)),
-        Arg::CStr => Some(format!("(s_{}.length + 1)", p.name)),
-        Arg::ScalarRef(ty) => Some(byref::size(ty).to_string()),
-        Arg::Cursor => Some("8".to_owned()),
-        _ => None,
-    }
-}
-
-/// For each parameter given back, or carried in the port's result
-/// (`carried`), and each other pointer parameter, that their bytes are
-/// apart, as Rust's borrow rules make a `&mut` and any other borrow; or
-/// why no predicate says so yet. A struct given back whose members point
-/// to memory is also apart from what they point to: Rust keeps a member's
-/// bytes in an allocation of their own.
-fn apartness(
-    params: &[Param<'_>],
-    back: &[usize],
-    carried: Option<usize>,
-) -> Result<Vec<(String, String)>, String> {
-    let mut out = Vec::new();
-    for &g in back.iter().chain(&carried) {
-        // A struct the C side does not write needs no apartness of its
-        // own: each one it writes is apart from it already.
-        let Some(gp) = params.get(g).filter(|p| !read_only(p)) else {
-            continue;
-        };
-        if let Arg::Struct(StructArg { own: Some(own), .. }) = gp.arg {
-            let a = gp.name;
-            out.push((
-                format!("(h_{a}_own : {own} m {a} v_{a})"),
-                format!("what the members of `{a}` point to lies outside its bytes"),
-            ));
-        }
-        for (k, o) in params.iter().enumerate() {
-            if k == g
-                || matches!(o.arg, Arg::Scalar(_) | Arg::Parent)
-                || (back.contains(&k) && !read_only(o) && (k < g || carried == Some(g)))
-            {
-                continue;
-            }
-            let (a, b) = (gp.name, o.name);
-            let fact = match (gp.arg, o.arg, bytes_of(gp), bytes_of(o)) {
-                _ if let Some(f) = bstrref::apart(gp, o) => f,
-                _ if let Some(f) = tabuf::apart(gp, o) => f,
-                _ if let Some(f) = printf::apart(gp, o) => f,
-                // The struct the C side reads lies, with what its members
-                // point to, apart from the one it writes.
-                (Arg::Struct(s), Arg::Struct(t), _, _) => {
-                    format!("{} m {b} v_{b} {a} {}", t.apart, s.size)
-                }
-                (Arg::Struct(s), Arg::Bstr, _, _) => {
-                    format!("Equiv.ViewApart ({} m {a} v_{a}) {b} s_{b}.length", s.apart)
-                }
-                (Arg::Struct(s), _, _, Some(len)) => format!("{} m {a} v_{a} {b} {len}", s.apart),
-                (_, Arg::Struct(s), Some(len), _) => format!("{} m {b} v_{b} {a} {len}", s.apart),
-                (_, _, Some(la), Some(lb)) => format!("Equiv.ApartAt {a} {la} {b} {lb}"),
-                _ => {
-                    return Err(format!(
-                        "no apartness yet for `{a}` (`{}`), given back, and `{b}` (`{}`)",
-                        gp.ir, o.ir
-                    ));
-                }
-            };
-            out.push((
-                format!("(h_{a}_{b} : {fact})"),
-                format!(
-                    "the bytes of `{a}` and of `{b}` are apart, as Rust's borrow rules make them"
-                ),
-            ));
-        }
-    }
-    Ok(out)
 }
 
 /// The projection of the part `i` of `n` parts of a right-nested tuple
@@ -1246,12 +1188,15 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
             }
         }
     }
+    let room = taroom::of(&sig.params);
+    after.extend(room.map(|(p, need)| taroom::back_text(p, need)));
     let parent = sig.params.iter().find(|p| p.arg == Arg::Parent);
     let buffer = sig
         .back
         .iter()
         .filter_map(|&k| sig.params.get(k))
-        .find(|p| p.arg == Arg::TaBstr);
+        .find(|p| p.arg == Arg::TaBstr)
+        .or_else(|| room.map(|(p, _)| p));
     // The frame of a call that also writes the regions `extra`. A call
     // that returns a list it allocated also allocates its strings, under
     // the list.
@@ -1286,6 +1231,9 @@ fn result_text(sig: &Signature<'_>) -> (String, String) {
     backs.dedup();
     for b in backs {
         let _ = write!(kind, ", {b} given back");
+    }
+    if room.is_some() {
+        kind.push_str(", room made in a talloc buffer");
     }
     (parts.join(" ∧ "), kind)
 }

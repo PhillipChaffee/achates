@@ -87,7 +87,9 @@ pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 6] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 7] = [
+    // Room made in a talloc buffer the port does not take.
+    (shape::taroom::SPACE, shape::taroom::MODULE),
     ("Equiv.MovedBy ", MOVED_MODULE),
     // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
     ("StrList m ", STR_LIST_MODULE),
