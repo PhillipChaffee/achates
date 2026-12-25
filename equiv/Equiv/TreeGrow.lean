@@ -1,5 +1,6 @@
 import Equiv.TreeBuild
 import Equiv.TaLoop
+import Equiv.Assert
 
 /-!
 # A list of a tagged tree that takes one more element
@@ -867,5 +868,325 @@ theorem Mid.statics {α : Type} {R : Mem → Ptr → α → Prop} {m m1 : Mem} {
   obtain ⟨blk', h1, -, h2⟩ := h.kept i _ (fun e => hstat bl hbl e.symm)
     (fun e => hstat i (hq i e) rfl) hi
   rw [h1, h2 (fun j _ => by rw [(hp i ‹_›).2]; exact fun e => by cases e)]
+
+/-- The memory after the new element was made in `m2` and the count
+stored: what the C side's last steps read, and the node with one more
+element. -/
+theorem tail_done {α : Type} {R : Mem → Ptr → α → Prop} {m m1 m2 : Mem} {bp bl : Nat} {op : Int}
+    {q ctx : Ptr} {xs : List α} {bv1 : Nat} {y : α} {tag : U32}
+    (hmid : Mid R m m1 bp bl q xs bv1) (hne : bp ≠ bl)
+    (htag : FieldIs m1 (.obj bp op) 8 U32 tag) (hlist : FieldIs m1 (.obj bp op) 0 Ptr (.obj bl 0))
+    (hlen : xs.length + 1 < 2 ^ 31)
+    (hg : GrownIn m1 m2 ctx [(.obj bv1 (16 * (xs.length : Int)), 16)])
+    (hap : Apart R 16 8 (fun j => j < m1.blocks.size) m2 (.obj bv1 (16 * (xs.length : Int))) y) :
+    ∃ m3, (Mem.store (.obj bl 0) (SInt.ofInt 32 ((xs.length : Int) + 1))).run m2 = .ok ((), m3) ∧
+      (Mem.load I32 (.obj bl 0)).run m2 = .ok (SInt.ofInt 32 xs.length, m2) ∧
+      (Ptr.add (.obj bl 0) 1 8).run m2 = .ok (.obj bl 8, m2) ∧
+      (Mem.load Ptr (.obj bl 8)).run m2 = .ok (.obj bv1 0, m2) ∧
+      (Ptr.add (.obj bv1 0) 16 (xs.length : Int)).run m3 =
+        .ok (.obj bv1 (16 * (xs.length : Int)), m3) ∧
+      OwnArr R tag m3 (.obj bp op) (xs ++ [y]) ∧
+      FieldIs m3 (.obj bp op) 0 Ptr (.obj bl 0) ∧ FieldIs m3 (.obj bl 0) 8 Ptr (.obj bv1 0) ∧
+      TaBlk m3 bv1 ∧ m1.blocks.size ≤ m3.blocks.size ∧
+      (∀ i blk, i ≠ bl → i ≠ bv1 → m1.blocks[i]? = some blk → m3.blocks[i]? = some blk) ∧
+      (∀ i blk, m1.blocks.size ≤ i → m3.blocks[i]? = some blk → blk.live = true →
+        blk.kind = .talloc) := by
+  obtain ⟨lb, hlb, hll, hlk, hlro, hlal⟩ := hmid.list
+  obtain ⟨vb, hvb, hvl, hvk, hvro, hval⟩ := hmid.blk
+  have hroom := hmid.room
+  rw [blockOf_eq hvb] at hroom
+  have hbl1 : bl < m1.blocks.size := (Array.getElem?_eq_some_iff.mp hlb).1
+  have hbv1 : bv1 < m1.blocks.size := (Array.getElem?_eq_some_iff.mp hvb).1
+  have hnebl := hmid.nebl
+  have hnebp := hmid.nebp
+  -- the list's block and the node's are as they were
+  have hlb2 : m2.blocks[bl]? = some lb := grownIn_other hg hlb (fun e => hnebl e.symm)
+  have hoth : ∀ i blk, i ≠ bv1 → m1.blocks[i]? = some blk → m2.blocks[i]? = some blk :=
+    fun i blk hi hb => grownIn_other hg hb hi
+  have hnum2 : FieldIs m2 (.obj bl 0) 0 I32 (SInt.ofInt 32 xs.length) :=
+    fieldIs_block (fun blk hb => hoth bl blk (fun e => hnebl e.symm) hb) hmid.num
+  have hvals2 : FieldIs m2 (.obj bl 0) 8 Ptr (.obj bv1 0) :=
+    fieldIs_block (fun blk hb => hoth bl blk (fun e => hnebl e.symm) hb) hmid.vals
+  have hkeys2 : FieldIs m2 (.obj bl 0) 16 Ptr .null :=
+    fieldIs_block (fun blk hb => hoth bl blk (fun e => hnebl e.symm) hb) hmid.keys
+  -- the array's block keeps all but the new element's bytes
+  obtain ⟨vb2, hvb2, hve, hvsz, hvby⟩ := grownIn_block hg hvb
+  obtain ⟨v1, v2, v3, v4, v5, -⟩ := block_but_data hve
+  obtain ⟨kb, hkb, -, -, hk3, -, -⟩ := fieldIs_blk.mp hkeys2
+  rw [hlb2] at hkb
+  cases hkb
+  simp only [CVal.size] at hk3
+  have hI32 : CVal.noBytes (SInt.ofInt 32 ((xs.length : Int) + 1)) = none := rfl
+  have hesz : (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))).size = 4 :=
+    Equiv.Loop.size_encode_sint _
+  have hacc : AccessOk m2 bl 0 24 8 true := by
+    unfold AccessOk
+    rw [hlb2]
+    exact ⟨hll, le_refl _, by omega, fun _ => hlro, .inr ⟨rfl, hlal⟩⟩
+  have hacc4 : AccessOk m2 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))).size
+      (CVal.align I32) true := by
+    unfold AccessOk
+    rw [hlb2, hesz]
+    exact ⟨hll, le_refl _, by omega, fun _ => hlro, .inr ⟨rfl, by
+      have : CVal.align I32 = 4 := rfl
+      rw [this]; omega⟩⟩
+  have hget : ∀ i, i ≠ bl →
+      (wr m2 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1)))).blocks[i]? =
+        m2.blocks[i]? := by
+    intro i hi
+    rw [wr_getElem?, if_neg (by omega)]
+  have hgetl : (wr m2 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1)))).blocks[bl]? =
+      some { lb with data := write lb.data 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))) } := by
+    rw [wr_getElem?, if_pos ⟨by decide, rfl⟩, hlb2]
+    rfl
+  have hvb3 : (wr m2 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1)))).blocks[bv1]? =
+      some vb2 := by rw [hget _ hnebl]; exact hvb2
+  have hta3 : TaBlk (wr m2 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1)))) bv1 :=
+    ⟨vb2, hvb3, by rw [v1]; exact hvl, by rw [v4]; exact hvk, by rw [v2]; exact hvro,
+      by rw [v3]; exact hval⟩
+  have hlist3 : FieldIs (wr m2 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))))
+      (.obj bp op) 0 Ptr (.obj bl 0) :=
+    fieldIs_wr_apart (fieldIs_block (fun blk hb => hoth bp blk (fun e => hnebp e.symm) hb)
+      hlist) (.inl (fun e => hne e.symm))
+  have hvals3 : FieldIs (wr m2 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))))
+      (.obj bl 0) 8 Ptr (.obj bv1 0) :=
+    fieldIs_wr_apart hvals2 (.inr (.inr (by rw [hesz]; simp)))
+  refine ⟨_, by rw [run_store_if m2 bl 0 _ hI32, if_pos hacc4], ?_, ?_, ?_, ?_, ?_, hlist3, hvals3,
+    hta3, ?_, ?_, ?_⟩
+  · have := (FieldIs.runs hnum2).2; rwa [Int.zero_add] at this
+  · have := (FieldIs.runs hvals2).1; rwa [Int.zero_add] at this
+  · have := (FieldIs.runs hvals2).2; rwa [Int.zero_add] at this
+  · rw [s_add (by
+      unfold AddOk
+      rw [hvb3]
+      exact ⟨by rw [v1]; exact hvl, by omega, by rw [hvsz]; omega⟩)]
+    have e : (0 : Int) + (xs.length : Int) * ((16 : Nat) : Int) = 16 * (xs.length : Int) := by
+      push_cast; omega
+    rw [e]
+  · refine ⟨bp, op, bl, .obj bv1 0, rfl, hne, ?_, ?_, ?_, ?_,
+      by simp only [List.length_append, List.length_singleton]; exact hlen, ?_, ?_,
+      .inr ⟨bv1, rfl, hnebl, hnebp, hta3, ?_, fun i hi => ?_⟩⟩
+    · exact fieldIs_wr_apart (fieldIs_block (fun blk hb => hoth bp blk (fun e => hnebp e.symm) hb)
+        htag) (.inl (fun e => hne e.symm))
+    · exact hlist3
+    · exact ⟨_, hgetl, hll, hlk, hlro, hlal⟩
+    · have e : (((xs ++ [y]).length : Nat) : Int) = (xs.length : Int) + 1 := by simp
+      rw [e]
+      exact fieldIs_wr_encode (n := 24) (al := 8) hacc rfl (by omega) (by omega)
+        (by simp [CVal.size]) (.inr ⟨by decide, by simp [CVal.align], by simp [CVal.align]⟩)
+        (Equiv.Loop.size_encode_sint _) (Equiv.Loop.decode_encode_sint (by decide) _)
+    · exact hvals3
+    · exact fieldIs_wr_apart hkeys2 (.inr (.inr (by rw [hesz]; simp)))
+    · rw [blockOf_eq hvb3, hvsz]
+      simp only [List.length_append, List.length_singleton]
+      exact hroom
+    · by_cases hi' : i < xs.length
+      · rw [List.getElem_append_left hi']
+        refine (hmid.elems i hi').move (fun j blk hj hb => ?_) ?_ (fun j _ hY => hY)
+        · have hjbl : j ≠ bl := fun e => hj (.inl e)
+          have hjbv : j ≠ bv1 := fun e => hj (.inr e)
+          exact ⟨blk, by rw [hget j hjbl]; exact hoth j blk hjbv hb, rfl⟩
+        · refine ⟨bv1, 16 * (i : Int), vb, bv1, 16 * (i : Int), vb2, rfl, hvb, by omega, by omega,
+            rfl, hvb3, by rw [v1]; exact hvl, by omega, by rw [hvsz]; omega, by omega,
+            by rw [v3]; exact hval, fun k hk => ?_⟩
+          exact hvby _ (.inr (.inl (by omega)))
+      · have hil : i = xs.length := by simp at hi; omega
+        subst hil
+        rw [List.getElem_append_right (Nat.le_refl _)]
+        simp only [Nat.sub_self, List.getElem_cons_zero]
+        refine hap.move (fun j blk hj hb => ?_) ?_ (fun j _ hY => ?_)
+        · exact ⟨blk, by
+            rw [hget j (fun e => hj (by rw [e]; exact hbl1))]; exact hb, rfl⟩
+        · exact ⟨bv1, 16 * (xs.length : Int), vb2, bv1, 16 * (xs.length : Int), vb2, rfl, hvb2,
+            by omega, by rw [hvsz]; omega, rfl, hvb3, by rw [v1]; exact hvl, by omega,
+            by rw [hvsz]; omega, by omega, by rw [v3]; exact hval, fun _ _ => rfl⟩
+        · rcases hY with rfl | rfl
+          · exact hbl1
+          · exact hbv1
+  · simp only [wr_size]; exact hg.1
+  · intro i blk hi hiv hb
+    rw [hget i hi]
+    exact hoth i blk hiv hb
+  · intro i blk hi hb hlive
+    rw [hget i (by omega)] at hb
+    obtain ⟨hlt, heq⟩ := Array.getElem?_eq_some_iff.mp hb
+    have := (hg.2.2 i hlt hi (by rw [heq]; exact hlive)).1
+    rwa [heq] at this
+
+/-! ## The theorem of a function that adds an element -/
+
+theorem parentOf_obj (b : Nat) (o : Int) : parentOf (.obj b o) = some b := rfl
+theorem parentOf_null : parentOf .null = none := rfl
+
+theorem sadd_one (n : Nat) (h : n + 1 < 2 ^ 31) :
+    SInt.add (SInt.ofInt 32 (n : Int)) 1 = .ok (SInt.ofInt 32 ((n : Int) + 1)) := by
+  unfold SInt.add SInt.checked
+  have e1 : (1 : I32).toInt = 1 := by decide
+  rw [toInt_ofInt32 n (by omega), e1, if_pos (by constructor <;> simp <;> omega)]
+  rfl
+
+/-- The node keeps its members when its list's array grows. -/
+theorem Mid.node {α β : Type} [CVal β] {R : Mem → Ptr → α → Prop} {m m1 : Mem} {bp bl : Nat}
+    {op k : Int} {q : Ptr} {xs : List α} {bv1 : Nat} {v : β} (h : Mid R m m1 bp bl q xs bv1)
+    (hne : bp ≠ bl) (hq : parentOf q ≠ some bp) (hf : FieldIs m (.obj bp op) k β v) :
+    FieldIs m1 (.obj bp op) k β v := by
+  obtain ⟨pb, hpb, -⟩ := fieldIs_blk.mp hf
+  obtain ⟨pb', hpb', e, -⟩ := h.kept bp pb hne hq hpb
+  obtain ⟨e1, e2, e3, e4, e5, -⟩ := block_but_parent e
+  exact fieldIs_congr hpb hpb' e1 e2 e4 hf
+
+/-- A function that adds an element to the list of a node (`addC`), on a
+node that owns its array of fewer than `addBound` elements, against a
+port `r` that makes the new node by `rnew` and then cannot fail: the C
+side grows the array where it is full, calls the maker `cinit` on the
+next element, whose theorem is `hinit`, and counts it. `hok` is the
+port's side: what it returns from the node `rnew` made, related by `Q`
+to the address of the new element and the memory, of which the theorem
+says that the node owns the longer list there. -/
+theorem equal_arrayAdd {α β : Type} {R : Mem → Ptr → α → Prop} {Q : Ptr → Mem → β → Prop}
+    {init : M Unit} {cinit : Nat → Ptr → I32 → Ptr → M Unit} {m : Mem} {dst : Ptr} {xs : List α}
+    {tag line format : I32} {tagU : U32} {s1 s2 s3 loc : Ptr} {rnew : Aeneas.Std.Result α}
+    {r : Aeneas.Std.Result β}
+    (hk : Keeps init) (hs : StaticsReady init m) (htagU : SInt.toU 32 tag = tagU)
+    (hown : OwnArr R tagU m dst xs) (hroom : xs.length < addBound)
+    (hinit : ∀ m1 e, StaticsReady init m1 → Host.Writable m1 e 16 8 → OwnArr R tagU m1 dst xs →
+      Equal (fun (_ : Unit) m' y => MadeUnder m1 m' dst [(e, 16)] ∧ R m' e y ∧
+        Apart R 16 8 (fun j => j < m1.blocks.size) m' e y)
+        (fun fuel => cinit fuel e format dst) m1 rnew)
+    (hok : ∀ rp m' y, rnew = .ok y → StaticsReady init m' → ListGrown m m' dst →
+      OwnArr R tagU m' dst (xs ++ [y]) → ElemAt m' dst rp xs.length → ∃ z, r = .ok z ∧ Q rp m' z)
+    (hfail : ∀ f, rnew = .fail f → ∃ f', r = .fail f') :
+    Equal Q (fun fuel => addC cinit tag s1 s2 line s3 loc fuel dst format) m r := by
+  subst htagU
+  obtain ⟨bp, op, bl, q, rfl, hne, htag, hlist, hbl, hnum, hlen31, hvals, hkeys, hv⟩ := hown
+  have hbp : bp < m.blocks.size := by
+    obtain ⟨pb, hpb, -⟩ := fieldIs_blk.mp htag
+    exact (Array.getElem?_eq_some_iff.mp hpb).1
+  have hqbp : parentOf q ≠ some bp := by
+    rcases hv with ⟨rfl, -⟩ | ⟨bv, rfl, -, hvp, -⟩
+    · rw [parentOf_null]; exact fun e => by cases e
+    · rw [parentOf_obj]; exact fun e => hvp (Option.some.inj e)
+  have hqta : ∀ bv, parentOf q = some bv → TaBlk m bv := by
+    rcases hv with ⟨rfl, -⟩ | ⟨bv, rfl, -, -, hvb, -⟩
+    · intro bv h; rw [parentOf_null] at h; cases h
+    · intro bv' h; rw [parentOf_obj] at h; cases h; exact hvb
+  obtain ⟨m1, bv1, hmid, hgrow⟩ := grow_run loc hbp hbl hnum hvals hkeys hv hroom
+  have hs1 := hmid.statics hk hs hbl hqta
+  have hown1 := hmid.own hne hqbp htag hlist hlen31
+  have htag1 := hmid.node hne hqbp htag
+  have hlist1 := hmid.node hne hqbp hlist
+  have hlen : xs.length + 1 < 2 ^ 31 := by unfold addBound at hroom; omega
+  obtain ⟨vb, hvb, hvl, hvk, hvro, hval⟩ := hmid.blk
+  have hroom1 := hmid.room
+  rw [blockOf_eq hvb] at hroom1
+  have hw : Host.Writable m1 (.obj bv1 (16 * (xs.length : Int))) 16 8 :=
+    ⟨bv1, _, rfl, by
+      unfold AccessOk
+      rw [hvb]
+      exact ⟨hvl, by omega, by omega, fun _ => hvro, .inr ⟨by omega, hval⟩⟩⟩
+  obtain ⟨n, hn⟩ := hinit m1 _ hs1 hw hown1
+  refine ⟨n + 1, fun fuel hf => ?_⟩
+  obtain ⟨k, rfl⟩ : ∃ k, fuel = k + 1 := ⟨fuel - 1, by omega⟩
+  have a1 : (Mem.load Ptr (.obj bp op)).run m = .ok (.obj bl 0, m) := by
+    have := (FieldIs.runs hlist).2; rwa [Int.add_zero] at this
+  have a2 : (Ptr.add (.obj bp op) 1 8).run m = .ok (.obj bp (op + 8), m) := (FieldIs.runs htag).1
+  have a3 : (Mem.load U32 (.obj bp (op + 8))).run m = .ok (SInt.toU 32 tag, m) :=
+    (FieldIs.runs htag).2
+  show Agree Q ((addC cinit tag s1 s2 line s3 loc (k + 1) (.obj bp op) format).run m) r
+  rw [run_addC a1 a2 a3 (fun e => by cases e), hgrow k]
+  simp only [except_bind_ok]
+  have t1 : (Ptr.add (.obj bl 0) 1 8).run m1 = .ok (.obj bl 8, m1) := by
+    have := (FieldIs.runs hmid.vals).1; rwa [Int.zero_add] at this
+  have t2 : (Mem.load Ptr (.obj bl 8)).run m1 = .ok (.obj bv1 0, m1) := by
+    have := (FieldIs.runs hmid.vals).2; rwa [Int.zero_add] at this
+  have t3 : (Mem.load I32 (.obj bl 0)).run m1 = .ok (SInt.ofInt 32 xs.length, m1) := by
+    have := (FieldIs.runs hmid.num).2; rwa [Int.zero_add] at this
+  have t4 : (Ptr.add (.obj bv1 0) 16 (SInt.toInt (SInt.ofInt 32 (xs.length : Int)))).run m1 =
+      .ok (.obj bv1 (16 * (xs.length : Int)), m1) := by
+    rw [toInt_ofInt32 _ (by omega), s_add (by
+      unfold AddOk
+      rw [hvb]
+      exact ⟨hvl, by omega, by omega⟩)]
+    have e : (0 : Int) + (xs.length : Int) * ((16 : Nat) : Int) = 16 * (xs.length : Int) := by
+      push_cast; omega
+    rw [e]
+  rcases hn (k + 1) (by omega) with ⟨a, m2, hc, y, hy, ⟨ctx, -, hg⟩, hR, hap⟩ |
+    ⟨e', hc, hu⟩ | ⟨e', hc, hstop, f, hf'⟩
+  · obtain ⟨m3, u1, u2, u3, u4, u5, hown3, hlist3, hvals3, hta3, hsz3, hoth3, hnew3⟩ :=
+      tail_done hmid hne htag1 hlist1 hlen hg hap
+    have u5' : (Ptr.add (.obj bv1 0) 16 (SInt.toInt (SInt.ofInt 32 (xs.length : Int)))).run m3 =
+        .ok (.obj bv1 (16 * (xs.length : Int)), m3) := by
+      rw [toInt_ofInt32 _ (by omega)]; exact u5
+    rw [run_tailC t1 t2 t3 t4 hc u3 u4 u2 (sadd_one _ hlen) u1 u5']
+    have hlb1 : bl < m.blocks.size := by
+      obtain ⟨lb, hlb, -⟩ := hbl
+      exact (Array.getElem?_eq_some_iff.mp hlb).1
+    have hstat3 : StaticsReady init m3 := by
+      obtain ⟨m0, h0, hsz0, hx⟩ := hs1
+      have hp := plain_init hk h0
+      refine ⟨m0, h0, by omega, fun i hi => ?_⟩
+      have hi1 := hx i hi
+      have hstat : ∀ j, TaBlk m1 j → i ≠ j := by
+        rintro j ⟨blk, hb, -, hkind, -⟩ rfl
+        rw [hi1] at hb
+        cases hb
+        rw [(hp i hi).1] at hkind
+        cases hkind
+      exact hoth3 i _ (hstat bl hmid.list) (hstat bv1 hmid.blk) hi1
+    have hgrown3 : ListGrown m m3 (.obj bp op) := by
+      intro l' q' hl' hq'
+      obtain rfl := fieldIs_inj hlist hl'
+      obtain rfl := fieldIs_inj hvals hq'
+      refine ⟨by have := hmid.size_le; omega, fun i blk hil hiq hb => ?_, fun i blk hi hb hlive => ?_⟩
+      · have hibl : i ≠ bl := fun e => hil (by rw [e, parentOf_obj])
+        obtain ⟨blk', h1, h2, h3⟩ := hmid.kept i blk hibl hiq hb
+        have hibv : i ≠ bv1 := by
+          rintro rfl
+          exact hiq (hmid.old (Array.getElem?_eq_some_iff.mp hb).1)
+        exact ⟨blk', hoth3 i blk' hibl hibv h1, h2, h3⟩
+      · by_cases hi1 : i < m1.blocks.size
+        · by_cases hiv : i = bv1
+          · subst hiv
+            obtain ⟨b3, hb3, -, hk3, -⟩ := hta3
+            rw [hb3] at hb
+            cases hb
+            exact hk3
+          · have h1 : m1.blocks[i]? = some m1.blocks[i] := Array.getElem?_eq_getElem hi1
+            have h3 := hoth3 i _ (by omega) hiv h1
+            rw [h3] at hb
+            cases hb
+            exact hmid.fresh i _ hi h1 hlive
+        · exact hnew3 i blk (by omega) hb hlive
+    obtain ⟨z, hz, hQ⟩ := hok _ m3 y hy hstat3 hgrown3 hown3 ⟨_, _, hlist3, hvals3, u5⟩
+    exact .inl ⟨_, m3, rfl, z, hz, hQ⟩
+  · rw [run_tailC_err t1 t2 t3 t4 hc]
+    exact .inr (.inl ⟨e', rfl, hu⟩)
+  · rw [run_tailC_err t1 t2 t3 t4 hc]
+    obtain ⟨f', hf''⟩ := hfail f hf'
+    exact .inr (.inr ⟨e', rfl, hstop, f', hf''⟩)
+
+/-- A function that adds an element to the list of a node (`addC`), on a
+node with another tag or with no list: the C side's assertion stops
+it, and the port fails. -/
+theorem equal_addReject {β : Type} {Q : Ptr → Mem → β → Prop} {init : M Unit}
+    {cinit : Nat → Ptr → I32 → Ptr → M Unit} {m : Mem} {dst l : Ptr} {t : U32}
+    {tag line format : I32} {s1 s2 s3 loc : Ptr} {b1 b2 b3 : Nat} {r : Aeneas.Std.Result β}
+    (hs : StaticsReady init m) (h1 : StaticStr init b1) (h2 : StaticStr init b2)
+    (h3 : StaticStr init b3) (e1 : s1 = .obj b1 0) (e2 : s2 = .obj b2 0) (e3 : s3 = .obj b3 0)
+    (ht : FieldIs m dst 8 U32 t) (hl : FieldIs m dst 0 Ptr l)
+    (hbad : t ≠ SInt.toU 32 tag ∨ l = .null) (hr : ∃ f, r = .fail f) :
+    Equal Q (fun fuel => addC cinit tag s1 s2 line s3 loc fuel dst format) m r := by
+  obtain ⟨b, o, rfl⟩ : ∃ b o, dst = .obj b o := by
+    obtain ⟨q, hq, -⟩ := ht
+    obtain ⟨b, off, rfl, -⟩ := run_add_ok_obj hq
+    exact ⟨b, off, rfl⟩
+  obtain ⟨x, y, z, hf⟩ := run_assert_fail (SInt.toU 32 line) e1 e2 e3 (h1.at hs) (h2.at hs)
+    (h3.at hs)
+  refine ⟨0, fun fuel _ => ?_⟩
+  have a1 : (Mem.load Ptr (.obj b o)).run m = .ok (l, m) := by
+    have := (FieldIs.runs hl).2; rwa [Int.add_zero] at this
+  show Agree Q ((addC cinit tag s1 s2 line s3 loc fuel (.obj b o) format).run m) r
+  rw [run_addC_reject a1 (FieldIs.runs ht).1 (FieldIs.runs ht).2 hbad hf]
+  exact .inr (.inr ⟨_, rfl, trivial, hr⟩)
 
 end Equiv.Tree
