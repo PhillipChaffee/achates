@@ -133,8 +133,14 @@ pub(crate) fn with_new_block(h: &Summary) -> Option<Summary> {
         ".length < Equiv.allocBound)",
     ];
     let binders: Vec<&str> = h.binders.split(") (").collect();
-    let shaped = binders.len() == kinds.len()
-        && binders
+    // The theorem may also take the static objects ready.
+    let own: Vec<&str> = binders
+        .iter()
+        .copied()
+        .filter(|b| !b.contains(" : Equiv.StaticsReady "))
+        .collect();
+    let shaped = own.len() == kinds.len()
+        && own
             .iter()
             .zip(kinds)
             .all(|(b, k)| format!("{b})").contains(k));
@@ -153,6 +159,7 @@ pub(crate) fn with_new_block(h: &Summary) -> Option<Summary> {
 pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
     let (d, k) = (&n.dst, &n.key);
     vec![
+        tree_own::APART_WORDS.to_owned(),
         format!(
             "`{d}` is a node related to depth some `d` (`Equiv.Tree.Holds`); where it has a \
              list with as many keys as elements, it owns the list's two arrays: the list, the \
@@ -199,18 +206,20 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
     Ok(format!(
         "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\
          theorem {thm} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics} m) \
-         ({d} : Achates.Ptr) (v_{d} : {rust}) (h_{d} : {ns}.{own} m {d} v_{d}) \
+         {apart} \
+         ({d} : Achates.Ptr) (v_{d} : {rust}) (h_{d} : {ns}.{own} m {d} v_{d} Z) \
          (h_{d}_keys : ∀ x, v_{d} = .{ctor} x → x.{keys}.val.length = x.{values}.val.length) \
          (h_{d}_room : ∀ x, v_{d} = .{ctor} x → x.{values}.val.length < Equiv.Tree.addBound) \
          ({k} : Achates.Agg) (s_{k} : (Aeneas.Std.Slice Aeneas.Std.U8)) \
          (h_{k} : Equiv.IsBstr m {k} s_{k}) (h_{k}_small : s_{k}.length < Equiv.allocBound) \
          (h_{k}_out : ∀ x, v_{d} = .{ctor} x → Equiv.Tree.BstrOut m {d} {k}) \
          ({f} : Achates.I32) :\n    \
-         Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' {d} ∧ {ns}.{own} m' {d} y.2 ∧ \
+         Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' {d} ∧ {ns}.{own} m' {d} y.2 Z ∧ \
          Equiv.Tree.ElemAt m' {d} r y.1.val ∧ {last})\n      \
          (fun fuel => {c} fuel {d} {k} {f}) m\n      \
          ({r} v_{d} s_{k} (Equiv.i32 {f})) := by\n  TACTIC\n",
         statics = n.statics,
+        apart = tree_own::APART,
         c = n.c_fn,
         r = n.r_fn,
         last = last(tree, ctor, d, &n.rmade)?,
@@ -256,7 +265,7 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
          (Kd := fun m' r y => Equiv.IsCStr m' r y.slice)\n    \
          (rnew := {rnew})\n    \
          (rdup := {rdup})\n    \
-         h_keeps h_statics (by decide) h_own (h_{d}_room x rfl) h_{k} (h_{k}_out x rfl)\n    \
+         h_keeps h_statics (by decide) h_Z h_own (h_{d}_room x rfl) h_{k} (h_{k}_out x rfl)\n    \
          (fun l => by fuel_mono)\n    \
          (fun m1 l hs1 hl1 hk1 => h_{dup} m1 l hl1 {k} s_{k} hk1 h_{k}_small)\n    \
          (by add_rust [{r_dup}, Equiv.strndup_ok, Equiv.strndup_body_ok, Equiv.miscCopy])\n    \
@@ -392,7 +401,7 @@ mod tests {
         let s = statement("badd", &tree(), &names()).expect("a statement");
         assert!(s.starts_with("/-- `M.badd` and `r.badd`. Shape: "), "{s}");
         assert!(
-            s.contains("(v_dst : r.N) (h_dst : Equiv.Gen.Own_n m dst v_dst)"),
+            s.contains("(v_dst : r.N) (h_dst : Equiv.Gen.Own_n m dst v_dst Z)"),
             "{s}"
         );
         assert!(
@@ -414,7 +423,7 @@ mod tests {
         );
         assert!(
             s.contains(
-                "Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_n m' dst y.2 ∧ \
+                "Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_n m' dst y.2 Z ∧ \
                  Equiv.Tree.ElemAt m' dst r y.1.val"
             ),
             "{s}"

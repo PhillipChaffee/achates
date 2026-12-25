@@ -140,14 +140,9 @@ pub(crate) fn c_side(c_def: &Def) -> Result<CSide, String> {
     }
     let body = lines(&c_def.body);
     if body.iter().any(|l| l.contains("← Mem.alloca ")) {
-        // The adder's theorem gives the node owned after its call, and
-        // ownership (`Equiv.Tree.OwnMap`) says that each element depends
-        // on none of the map's three blocks: not that it depends on no
-        // local's block, which the release of the local changes.
         return no(
-            "keeps an argument in a local through the adder's call: the adder's theorem \
-             does not say that the map's elements do not depend on the local's block, so \
-             the node it gives owned cannot be taken past the local's release",
+            "keeps an argument in a local through the adder's call and is no setter to a \
+             copy of a `struct bstr`",
         );
     }
     let copies: Vec<(String, &str)> = params.iter().map(|(n, _)| (format!("{n}_v"), *n)).collect();
@@ -205,8 +200,28 @@ pub(crate) fn c_side(c_def: &Def) -> Result<CSide, String> {
     })
 }
 
-/// The port's side of a setter, or why the template does not take `r_def`.
-pub(crate) fn r_side(r_def: &Def) -> Result<RSide, String> {
+/// The first and the last step of a setter's port: the adder's call and
+/// the store of the element.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Ends<'a> {
+    /// The names the port gives the index and the tree the adder returns.
+    pub(crate) index: &'a str,
+    pub(crate) node: &'a str,
+    /// The port's value.
+    pub(crate) val: &'a str,
+    /// The constant it has its adder give the element, under the root.
+    pub(crate) constant: &'a str,
+    /// The function that sets an element, under the root.
+    pub(crate) setter: &'a str,
+    /// The element it sets.
+    pub(crate) element: &'a str,
+    /// The steps between the two, and the last.
+    pub(crate) between: Vec<&'a str>,
+    pub(crate) last: &'a str,
+}
+
+/// The ends of the port `r_def` of a setter, or why it has other ones.
+pub(crate) fn ends(r_def: &Def) -> Result<Ends<'_>, String> {
     let no = |why: &str| Err(format!("a setter of a map's new element whose port {why}"));
     let [(dst, _), (key, _), (val, _)] = r_def.params.as_slice() else {
         return no("does not take the node, a key and a value");
@@ -232,8 +247,33 @@ pub(crate) fn r_side(r_def: &Def) -> Result<RSide, String> {
     let Some((setter, element)) = last.split_once(&set) else {
         return no("does not end by setting the element at the index the adder returned");
     };
+    Ok(Ends {
+        index,
+        node,
+        val,
+        constant: constant.trim(),
+        setter: setter.trim(),
+        element,
+        between: between.to_vec(),
+        last,
+    })
+}
+
+/// The port's side of a setter, or why the template does not take `r_def`.
+pub(crate) fn r_side(r_def: &Def) -> Result<RSide, String> {
+    let no = |why: &str| Err(format!("a setter of a map's new element whose port {why}"));
+    let Ends {
+        index,
+        node,
+        val,
+        constant,
+        setter,
+        element,
+        between,
+        last,
+    } = ends(r_def)?;
     let mut element = element.to_owned();
-    for l in between {
+    for l in &between {
         let Some((name, e)) = l
             .strip_prefix("let ")
             .and_then(|l| l.split_once(" ← lift "))
@@ -242,15 +282,15 @@ pub(crate) fn r_side(r_def: &Def) -> Result<RSide, String> {
         };
         element = replaced(&element, &[(name, e)]);
     }
-    let given = [(index, "y.1"), (node, "y.2"), (val.as_str(), "VAL")];
+    let given = [(index, "y.1"), (node, "y.2"), (val, "VAL")];
     let tail: Vec<String> = between
         .iter()
-        .chain([last])
+        .chain([&last])
         .map(|l| replaced(l, &given))
         .collect();
     Ok(RSide {
-        constant: constant.trim().to_owned(),
-        setter: setter.trim().to_owned(),
+        constant: constant.to_owned(),
+        setter: setter.to_owned(),
         tail: tail.join("; "),
         element: replaced(&element, &given),
     })
@@ -305,6 +345,7 @@ fn stored(c: &CSide) -> Result<[String; 4], String> {
 pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
     let (d, k, v) = (&n.c.dst, &n.c.key, &n.c.val.0);
     let mut out = vec![
+        tree_own::APART_WORDS.to_owned(),
         format!(
             "`{d}` is a node related to depth some `d` that owns the arrays of its list \
              (`{}.{}`), as the theorem of the adder it calls takes it",
@@ -345,7 +386,8 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
     Ok(format!(
         "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\
          theorem {thm} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics} m) \
-         ({d} : Achates.Ptr) (v_{d} : {rust}) (h_{d} : {ns}.{own} m {d} v_{d}) \
+         {apart} \
+         ({d} : Achates.Ptr) (v_{d} : {rust}) (h_{d} : {ns}.{own} m {d} v_{d} Z) \
          (h_{d}_keys : ∀ x, v_{d} = .{ctor} x → x.{keys}.val.length = x.{values}.val.length) \
          (h_{d}_room : ∀ x, v_{d} = .{ctor} x → x.{values}.val.length < Equiv.Tree.addBound) \
          ({k} : Achates.Ptr) (s_{k} : (Aeneas.Std.Slice Aeneas.Std.U8)) \
@@ -353,10 +395,11 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
          (h_{k}_out : ∀ x, v_{d} = .{ctor} x → Equiv.Tree.MapOut m {d} {k}) \
          {binders} :\n    \
          Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MapGrown m m' {d} ∧ \
-         {ns}.{own} m' {d} y)\n      \
+         {ns}.{own} m' {d} y Z)\n      \
          (fun fuel => {c} fuel {d} {k} {v}) m\n      \
          ({r} v_{d} s_{k} {given}) := by\n  TACTIC\n",
         statics = n.statics,
+        apart = tree_own::APART,
         c = n.c_fn,
         r = n.r_fn,
     ))
@@ -397,8 +440,8 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
          (radd := {r_add} v_{d} s_{k} (Equiv.i32 ({tag} : Achates.I32)))\n  \
          (rset := fun y => {opened} (do {tail}))\n  \
          {wrote} ({opened} {element})\n  \
-         (by fuel_mono)\n  \
-         (h_{add} m h_statics {d} v_{d} h_{d} h_{d}_keys h_{d}_room {k} s_{k} h_{k} h_{k}_small \
+         h_Z (by fuel_mono)\n  \
+         (h_{add} m h_statics Z h_Z {d} v_{d} h_{d} h_{d}_keys h_{d}_room {k} s_{k} h_{k} h_{k}_small \
          h_{k}_out ({tag} : Achates.I32))\n  \
          {has_bytes} {bytes} (by first | rfl | decide) {reads} (by decide) (by decide) \
          (by decide)\n  \
@@ -421,9 +464,10 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
          rfl)\n\
          have h_el := {ns}.{rel}.tag_member (Equiv.Tree.OwnMap.elem_holds h_own he h_lt)\n\
          rw [Equiv.Tree.get_of_get hget, h_tag] at h_el\n\
-         refine ⟨x.{values}.val, x.{keys}.val, y.1.val, hg, h_own, he, h_lt, h_el, \
-         fun m2 hg2 ho2 => ?_⟩\n\
-         obtain ⟨x0, h_mut, h_set⟩ := Equiv.Tree.index_mut_at x.{values} y.1 h_lt\n\
+         subst hv0\n\
+         refine ⟨x0.{values}.val, x0.{keys}.val, x.{values}.val, x.{keys}.val, y.1.val,\n  \
+         h_{d}.2.2 (h_{d}_keys x0 rfl), hg, h_own, he, h_lt, h_el, fun m2 hg2 ho2 => ?_⟩\n\
+         obtain ⟨x1, h_mut, h_set⟩ := Equiv.Tree.index_mut_at x.{values} y.1 h_lt\n\
          rw [← h_set] at ho2\n\
          refine ⟨_, by add_rust [{setter}, hy2, h_mut, Aeneas.Std.lift], hg2, ?_⟩\n\
          exact ⟨{ns}.{of_own} ho2, fun h_none => absurd h_none (Equiv.Tree.keys_ne hlen h_lt),\n  \

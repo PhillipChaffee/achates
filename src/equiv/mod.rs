@@ -57,6 +57,7 @@ mod tree_make;
 mod tree_map_add;
 mod tree_own;
 mod tree_set;
+mod tree_set_bstr;
 mod tree_set_str;
 mod views;
 mod walks;

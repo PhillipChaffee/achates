@@ -21,9 +21,10 @@
 use std::fmt::Write as _;
 
 use super::lean::Def;
+use super::shape::Passed;
 use super::tree::Tree;
 use super::tree_own;
-use super::tree_set::{lines, replaced};
+use super::tree_set::{Ends, ends, lines, replaced};
 
 /// The library module of the script's steps, and its file in the Lake
 /// directory.
@@ -134,25 +135,18 @@ pub(crate) fn r_side(r_def: &Def) -> Result<RSide, String> {
             "a setter of a map's new element to a string whose port {why}"
         ))
     };
-    let [(dst, _), (key, _), (val, _)] = r_def.params.as_slice() else {
-        return no("does not take the node, a key and a string");
-    };
-    let body = lines(&r_def.body);
-    let [first, view, copy, last] = body.as_slice() else {
-        return no("does not call an adder, cut and copy the string, and set the element");
-    };
-    let Some((pair, call)) = first
-        .strip_prefix("let (")
-        .and_then(|l| l.split_once(") ← "))
-    else {
-        return no("does not start with the adder's call");
-    };
-    let Some((index, node)) = pair.split_once(", ") else {
-        return no("does not start with the adder's call");
-    };
-    let args = format!(" {dst} {key} ");
-    let Some((_, constant)) = call.split_once(&args) else {
-        return no("does not pass the adder its node, its key and a tag");
+    let Ends {
+        index,
+        node,
+        val,
+        constant,
+        setter,
+        element,
+        between,
+        last,
+    } = ends(r_def)?;
+    let [view, copy] = between.as_slice() else {
+        return no("does not cut and copy the string between the adder's call and the store");
     };
     let viewed = format!(" {val}");
     let Some((cut, _)) = view
@@ -166,28 +160,33 @@ pub(crate) fn r_side(r_def: &Def) -> Result<RSide, String> {
     else {
         return no("does not copy the bytes it cut");
     };
-    let set = format!(" {node} {index} ");
-    let Some((setter, element)) = last.split_once(&set) else {
-        return no("does not end by setting the element at the index the adder returned");
-    };
-    let given = [(index, "y.1"), (node, "y.2"), (val.as_str(), "VAL")];
-    let tail: Vec<String> = [view, copy, last]
+    let given = [(index, "y.1"), (node, "y.2"), (val, "VAL")];
+    let tail: Vec<String> = [view, copy, &last]
         .iter()
         .map(|l| replaced(l, &given))
         .collect();
     Ok(RSide {
-        constant: constant.trim().to_owned(),
-        setter: setter.trim().to_owned(),
+        constant: constant.to_owned(),
+        setter: setter.to_owned(),
         tail: tail.join("; "),
         copy: replaced(copy_call, &[(cut, "SV")]),
         element: replaced(element, &[(copied, "V0")]),
     })
 }
 
+/// What the C side passes the adder, for the adder's theorem.
+pub(crate) fn passed(n: &Names) -> [(String, Passed); 2] {
+    [
+        (n.c.dst.clone(), Passed::Struct),
+        (n.c.key.clone(), Passed::CStr),
+    ]
+}
+
 /// What the theorem assumes, in words, for the report.
 pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
     let (d, k, v) = (&n.c.dst, &n.c.key, &n.c.val);
     vec![
+        tree_own::APART_WORDS.to_owned(),
         format!(
             "`{d}` is a node related to depth some `d` that owns the arrays of its list \
              (`{}.{}`), as the theorem of the adder it calls takes it",
@@ -226,7 +225,8 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
     Ok(format!(
         "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\
          theorem {thm} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics} m) \
-         ({d} : Achates.Ptr) (v_{d} : {rust}) (h_{d} : {ns}.{own} m {d} v_{d}) \
+         {apart} \
+         ({d} : Achates.Ptr) (v_{d} : {rust}) (h_{d} : {ns}.{own} m {d} v_{d} Z) \
          (h_{d}_keys : ∀ x, v_{d} = .{ctor} x → x.{keys}.val.length = x.{values}.val.length) \
          (h_{d}_room : ∀ x, v_{d} = .{ctor} x → x.{values}.val.length < Equiv.Tree.addBound) \
          ({k} : Achates.Ptr) (s_{k} : (Aeneas.Std.Slice Aeneas.Std.U8)) \
@@ -236,10 +236,11 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
          (h_{v} : Equiv.IsCStr m {v} s_{v}) (h_{v}_small : s_{v}.length < Equiv.allocBound) \
          (h_{v}_out : ∀ x, v_{d} = .{ctor} x → Equiv.Tree.MapOut m {d} {v}) :\n    \
          Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MapGrown m m' {d} ∧ \
-         {ns}.{own} m' {d} y)\n      \
+         {ns}.{own} m' {d} y Z)\n      \
          (fun fuel => {c} fuel {d} {k} {v}) m\n      \
          ({r} v_{d} s_{k} s_{v}) := by\n  TACTIC\n",
         statics = n.statics,
+        apart = tree_own::APART,
         c = n.c_fn,
         r = n.r_fn,
     ))
@@ -280,8 +281,8 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
          (radd := {r_add} v_{d} s_{k} (Equiv.i32 ({tag} : Achates.I32)))\n  \
          (rset := fun y => {opened} (do {tail}))\n  \
          ({opened} {element})\n  \
-         (by fuel_mono)\n  \
-         (h_{add} m h_statics {d} v_{d} h_{d} h_{d}_keys h_{d}_room {k} s_{k} h_{k} h_{k}_small \
+         h_Z (by fuel_mono)\n  \
+         (h_{add} m h_statics Z h_Z {d} v_{d} h_{d} h_{d}_keys h_{d}_room {k} s_{k} h_{k} h_{k}_small \
          h_{k}_out ({tag} : Achates.I32))\n  \
          h_{v} h_{v}_small\n  \
          (fun M q h8 h0 => ⟨1, trivial, h8, by rw [← h_cnt, ← h_v0v] at h0; exact h0⟩)\n  \

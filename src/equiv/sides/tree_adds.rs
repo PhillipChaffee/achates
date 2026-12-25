@@ -16,6 +16,7 @@ use crate::equiv::{opened, tree_add, tree_make, tree_own};
 mod keyed;
 mod map;
 mod set;
+mod set_bstr;
 mod set_str;
 
 impl Sides {

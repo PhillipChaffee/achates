@@ -120,18 +120,21 @@ theorem Rel_mpv_node.kept (P : rmpv_misc.node.MpvNode → Prop) {m m' : Mem} (hk
 /-- `struct mpv_node` against `rmpv_misc.node.MpvNode`, with what a function that adds to a node's list needs
 besides the relation: a list with no keys owns its array of elements (`Equiv.Tree.OwnArr`), a
 list with as many keys as elements owns both arrays (`Equiv.Tree.OwnMap`), and the union
-of a node with no list reads as a pointer. -/
-def Own_mpv_node (m : Mem) (p : Ptr) (v : rmpv_misc.node.MpvNode) : Prop :=
+of a node with no list reads as a pointer. No element or key of the second depends on a
+block of `Z`. -/
+def Own_mpv_node (m : Mem) (p : Ptr) (v : rmpv_misc.node.MpvNode) (Z : Nat → Prop := fun _ => False) :
+    Prop :=
   Equiv.Tree.Holds (Rel_mpv_node (fun _ => True)) m p v ∧
     match v with
     | .NodeArray x => (x.keys.val = [] → OwnArr (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (UInt.ofInt 32 7) m p x.values.val) ∧
-        (x.keys.val.length = x.values.val.length → OwnMap (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 7) m p x.values.val x.keys.val)
+        (x.keys.val.length = x.values.val.length → OwnMap Z (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 7) m p x.values.val x.keys.val)
     | .NodeMap x => (x.keys.val = [] → OwnArr (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (UInt.ofInt 32 8) m p x.values.val) ∧
-        (x.keys.val.length = x.values.val.length → OwnMap (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 8) m p x.values.val x.keys.val)
+        (x.keys.val.length = x.values.val.length → OwnMap Z (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 8) m p x.values.val x.keys.val)
     | _ => ∃ q, FieldIs m p 0 Ptr q
 
 /-- The tag of a node and its union read as a pointer. -/
-theorem Own_mpv_node.fields {m : Mem} {p : Ptr} {v : rmpv_misc.node.MpvNode} (h : Own_mpv_node m p v) :
+theorem Own_mpv_node.fields {m : Mem} {p : Ptr} {v : rmpv_misc.node.MpvNode} {Z : Nat → Prop}
+    (h : Own_mpv_node m p v Z) :
     FieldIs m p 8 U32 (UInt.ofInt 32 (Tag_mpv_node v)) ∧ ∃ q, FieldIs m p 0 Ptr q := by
   obtain ⟨⟨d, hr⟩, ho⟩ := h
   cases d with
@@ -150,13 +153,15 @@ theorem Rel_mpv_node.tag_member {m : Mem} {p : Ptr} {v : rmpv_misc.node.MpvNode}
   | zero => exact hr.elim
   | succ d => cases v <;> simp only [Rel_mpv_node] at hr <;> exact hr.2.1
 
-/-- The node is owned in a memory that keeps every block of the one it was owned in. -/
-theorem Own_mpv_node.kept {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks) {p : Ptr} {v : rmpv_misc.node.MpvNode}
-    (h : Own_mpv_node m p v) : Own_mpv_node m' p v := by
+/-- The node is owned in a memory that keeps every block of the one it was owned in, and its
+elements and keys depend on no block made since. -/
+theorem Own_mpv_node.kept {m m' : Mem} {Z Z' : Nat → Prop} (hk : CStr.Kept m.blocks m'.blocks)
+    (hz : ∀ j, j < m.blocks.size → Z' j → Z j) {p : Ptr} {v : rmpv_misc.node.MpvNode}
+    (h : Own_mpv_node m p v Z) : Own_mpv_node m' p v Z' := by
   obtain ⟨⟨d, hr⟩, ho⟩ := h
   refine ⟨⟨d, Rel_mpv_node.kept _ hk d p v hr⟩, ?_⟩
   cases v <;> first
-    | exact ⟨fun h0 => ownArr_kept hk (ho.1 h0), fun hl => ownMap_kept hk (ho.2 hl)⟩
+    | exact ⟨fun h0 => ownArr_kept hk (ho.1 h0), fun hl => ownMap_kept hk hz (ho.2 hl)⟩
     | exact ho.imp (fun q hq => kept_fieldIs hk hq)
 
 /-- A `NodeArray` with no keys that owns its array is related. -/
@@ -170,8 +175,8 @@ theorem Rel_mpv_node.of_own_NodeArray {m : Mem} {p : Ptr} {x : rmpv_misc.node.Mp
   exact ⟨h1, l, h2, h3, h4, ⟨q, h5, h6⟩, ⟨.null, h7, .inl ⟨rfl, hk⟩⟩⟩
 
 /-- A `NodeArray` that owns both its arrays is related. -/
-theorem Rel_mpv_node.of_ownMap_NodeArray {m : Mem} {p : Ptr} {x : rmpv_misc.node.MpvNodeList}
-    (h : OwnMap (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 7) m p x.values.val x.keys.val) :
+theorem Rel_mpv_node.of_ownMap_NodeArray {m : Mem} {p : Ptr} {x : rmpv_misc.node.MpvNodeList} {Z : Nat → Prop}
+    (h : OwnMap Z (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 7) m p x.values.val x.keys.val) :
     Equiv.Tree.Holds (Rel_mpv_node (fun _ => True)) m p (.NodeArray x) := by
   obtain ⟨d, l, q, k, h1, h2, h3, h4, h5, h6, h7, h8⟩ :=
     OwnMap.parts (R := Rel_mpv_node (fun _ => True)) (fun d d' m p v hd hv => Rel_mpv_node.mono _ hd hv) h
@@ -190,8 +195,8 @@ theorem Rel_mpv_node.of_own_NodeMap {m : Mem} {p : Ptr} {x : rmpv_misc.node.MpvN
   exact ⟨h1, l, h2, h3, h4, ⟨q, h5, h6⟩, ⟨.null, h7, .inl ⟨rfl, hk⟩⟩⟩
 
 /-- A `NodeMap` that owns both its arrays is related. -/
-theorem Rel_mpv_node.of_ownMap_NodeMap {m : Mem} {p : Ptr} {x : rmpv_misc.node.MpvNodeList}
-    (h : OwnMap (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 8) m p x.values.val x.keys.val) :
+theorem Rel_mpv_node.of_ownMap_NodeMap {m : Mem} {p : Ptr} {x : rmpv_misc.node.MpvNodeList} {Z : Nat → Prop}
+    (h : OwnMap Z (Equiv.Tree.Holds (Rel_mpv_node (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 8) m p x.values.val x.keys.val) :
     Equiv.Tree.Holds (Rel_mpv_node (fun _ => True)) m p (.NodeMap x) := by
   obtain ⟨d, l, q, k, h1, h2, h3, h4, h5, h6, h7, h8⟩ :=
     OwnMap.parts (R := Rel_mpv_node (fun _ => True)) (fun d d' m p v hd hv => Rel_mpv_node.mono _ hd hv) h

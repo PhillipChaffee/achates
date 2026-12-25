@@ -139,6 +139,28 @@ theorem mapGrown_drop {α κ : Type} {Z Z' : Nat → Prop} {R : Mem → Ptr → 
       (fieldIs_block (fun b0 hb0 => by rw [hk bl hblk]; exact hb0) hkeys) hk2
     exact gwhere _ _ _ b hlist hvals hkeys (by omega)
 
+/-- The blocks of `Z` and the local's are ones the memory with the local
+has. -/
+theorem with_local {Z : Nat → Prop} {m m1 : Mem} (hZ : ∀ b, Z b → b < m.blocks.size)
+    (hsz : m1.blocks.size = m.blocks.size + 1) {b : Nat} (hb : Z b ∨ b = m.blocks.size) :
+    b < m1.blocks.size := by
+  rcases hb with h | h
+  · have := hZ b h; omega
+  · omega
+
+/-- A pointer outside the map's three blocks is outside them in a memory
+that keeps every block. -/
+theorem mapOut_kept {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop}
+    {K : Mem → Ptr → κ → Prop} {tag : U32} {m m' : Mem} {p s : Ptr} {xs : List α} {ks : List κ}
+    (hown : OwnMap Z R K tag m p xs ks) (hk : CStr.Kept m.blocks m'.blocks)
+    (hout : MapOut m p s) : MapOut m' p s := by
+  obtain ⟨bp, op, bl, q0, k0, rfl, -, -, hlist, -, -, -, -, hvals, hkeys, -⟩ := hown
+  intro l q k b hl hq hkk hsb
+  obtain rfl := fieldIs_inj (kept_fieldIs hk hlist) hl
+  obtain rfl := fieldIs_inj (kept_fieldIs hk hvals) hq
+  obtain rfl := fieldIs_inj (kept_fieldIs hk hkeys) hkk
+  exact hout _ _ _ b hlist hvals hkeys hsb
+
 /-! ## Blocks outside the map, after the adder -/
 
 /-- A block with no talloc parent outside the map's three is as it was
@@ -217,14 +239,14 @@ theorem equal_setBstr {σ ρ α κ τ : Type} {A : Mem → Ptr → Mem → σ �
     (hmono : FuelMono cadd)
     (hadd : ∀ m1, StaticsReady init m1 → CStr.Kept m.blocks m1.blocks →
       m1.blocks.size = m.blocks.size + 1 → Equal (A m1) cadd m1 radd)
-    (hval : IsBstr m val s) (hout : BstrOut m dst val)
+    (hval : IsBstr m val s)
     (hcopy : ∀ m1 l, StaticsReady init m1 → TallocParent m1 l → IsBstr m1 val s →
       Equal (fun r m2 y => Grown m1 m2 l ∧ Region m2 r (sel y ++ [⟨0⟩]) ∧ NewBlk m1 r)
         (fun fuel => ccopy fuel l val) m1 rcopy)
     (hx : ∀ M q c, rcopy = .ok c → FieldIs M q 8 U32 (SInt.toU 32 tg) →
       CStrField M q 0 (sel c) → R M q (mk c))
     (hA : ∀ m1 rp m' y, radd = .ok y → A m1 rp m' y → ∃ xs0 ks0 xs ks i,
-      OwnMap Z R K tag m dst xs0 ks0 ∧ MapGrown m1 m' dst ∧
+      OwnMap Z R K tag m dst xs0 ks0 ∧ BstrOut m dst val ∧ MapGrown m1 m' dst ∧
       OwnMap (fun j => Z j ∨ j = m.blocks.size) R K tag m' dst xs ks ∧ ElemAt m' dst rp i ∧
       i < xs.length ∧
       ∀ c m3, rcopy = .ok c → MapGrown m m3 dst → OwnMap Z R K tag m3 dst (xs.set i (mk c)) ks →
@@ -239,8 +261,8 @@ theorem equal_setBstr {σ ρ α κ τ : Type} {A : Mem → Ptr → Mem → σ �
   have hkB : CStr.Kept m.blocks mB.blocks := fun i hi => by
     rw [hBold i hi]
   have hsB : StaticsReady init mB := by
-    obtain ⟨m0, h0, hsz0, hx⟩ := hs
-    exact ⟨m0, h0, by omega, fun i hi => by rw [hBold i (by omega)]; exact hx i hi⟩
+    obtain ⟨m0, h0, hsz0, hx0⟩ := hs
+    exact ⟨m0, h0, by omega, fun i hi => by rw [hBold i (by omega)]; exact hx0 i hi⟩
   have hld : (Mem.load Ptr (.obj m.blocks.size 0)).run mB = .ok (.obj cb co, mB) :=
     run_load hBkb rfl (Int.le_refl _) (by simp [CVal.size, hvsz]) (.inr ⟨rfl, by simp [CVal.align]⟩)
       hvp
@@ -257,7 +279,7 @@ theorem equal_setBstr {σ ρ α κ τ : Type} {A : Mem → Ptr → Mem → σ �
             ccopy fuel l t) (SInt.toU 32 tg) dst a).run m')
         (rcopy >>= rset y) := by
     intro a m' y hy hq
-    obtain ⟨xs0, ks0, xs, ks, i, hown0, hg, hown, he, hi, hfin⟩ := hA mB a m' y hy hq
+    obtain ⟨xs0, ks0, xs, ks, i, hown0, hout, hg, hown, he, hi, hfin⟩ := hA mB a m' y hy hq
     have hown0B : OwnMap Z R K tag mB dst xs0 ks0 := ownMap_kept hkB (fun _ _ h => h) hown0
     have hdst : parentOf dst ≠ some m.blocks.size := by
       obtain ⟨bp, op, bl, q, k, rfl, -, htag, -⟩ := hown0
@@ -267,13 +289,7 @@ theorem equal_setBstr {σ ρ α κ τ : Type} {A : Mem → Ptr → Mem → σ �
       intro e
       cases e
       omega
-    have houtB : MapOut mB dst (.obj cb co) := by
-      obtain ⟨bp, op, bl, q0, k0, rfl, -, -, hlist, -, -, -, -, hvals, hkeys, -⟩ := hown0
-      intro l q k b hl hq hkk hsb
-      obtain rfl := fieldIs_inj (kept_fieldIs hkB hlist) hl
-      obtain rfl := fieldIs_inj (kept_fieldIs hkB hvals) hq
-      obtain rfl := fieldIs_inj (kept_fieldIs hkB hkeys) hkk
-      exact hout _ hvp _ _ _ b hlist hvals hkeys hsb
+    have houtB : MapOut mB dst (.obj cb co) := mapOut_kept hown0 hkB (hout _ hvp)
     have hregB : Region mB (.obj cb co) s.val :=
       region_blk (fun blk hb => by rw [hBold cb hcblt]; exact hb) hvreg
     have hreg' : Region m' (.obj cb co) s.val := mapGrown_region hown0B hg houtB hregB

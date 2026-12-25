@@ -14,7 +14,7 @@ use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::shape::Passed;
 use crate::equiv::tree::Tree;
 use crate::equiv::{
-    opened, tree_key_add, tree_make, tree_map_add, tree_own, tree_set, tree_set_str,
+    opened, tree_key_add, tree_make, tree_map_add, tree_own, tree_set, tree_set_bstr, tree_set_str,
 };
 
 impl Sides {
@@ -72,6 +72,9 @@ impl Sides {
         }
         if tree_set_str::c_side(c_def).is_ok() {
             return self.set_str_goal(thm, c_def, r_def, t, reached, row);
+        }
+        if tree_set_bstr::c_side(c_def).is_ok() {
+            return self.set_bstr_goal(thm, c_def, r_def, t, reached, row);
         }
         let c = tree_set::c_side(c_def)?;
         let r = tree_set::r_side(r_def)?;

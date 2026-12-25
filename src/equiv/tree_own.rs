@@ -10,7 +10,9 @@
 //! on neither of the two blocks. For a list with as many keys as
 //! elements it says that the node owns both arrays (`Equiv.Tree.OwnMap`,
 //! `Equiv/TreeMap.lean`): the same of the list, the elements' array and
-//! the keys' array, three blocks. For a node with no list it says that
+//! the keys' array, three blocks, and that no element or key depends on
+//! a block of a set the relation names, the empty one unless a theorem
+//! gives another. For a node with no list it says that
 //! the union reads as a pointer, which the C side loads before it tests
 //! the tag.
 //!
@@ -72,11 +74,21 @@ pub(crate) fn of_own_map(t: &Tree, ctor: &str) -> String {
     format!("{}.of_ownMap_{ctor}", t.rel())
 }
 
+/// The binders of a theorem about the map of a node that keeps the
+/// elements and the keys clear of a set `Z` of the caller's blocks: what a
+/// caller with a local of its own needs, whose block ends after the call.
+pub(crate) const APART: &str = "(Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size)";
+
+/// What [`APART`] assumes, in words, for the report.
+pub(crate) const APART_WORDS: &str = "`Z` is any set of blocks the memory has (`h_Z`), none of \
+     which an element or a key of the map depends on; the call leaves that so. The empty set \
+     is always one";
+
 /// `OwnMap` of the elements `xs` and the keys `ks` of a list constructor
-/// with the tag `tag`.
+/// with the tag `tag`, clear of the blocks `Z`.
 fn own_map(t: &Tree, tag: i128, xs: &str, ks: &str) -> String {
     format!(
-        "OwnMap ({}) {KEY} (UInt.ofInt 32 {tag}) m p {xs} {ks}",
+        "OwnMap Z ({}) {KEY} (UInt.ofInt 32 {tag}) m p {xs} {ks}",
         holds(t)
     )
 }
@@ -109,14 +121,15 @@ fn moved(t: &Tree) -> String {
     let _ = write!(
         s,
         "\n/-- The node is owned in a memory that keeps every block of the one it was owned \
-         in. -/\n\
-         theorem {own}.kept {{m m' : Mem}} (hk : CStr.Kept m.blocks m'.blocks) {{p : Ptr}} \
-         {{v : {rust}}}\n    \
-         (h : {own} m p v) : {own} m' p v := by\n  \
+         in, and its\nelements and keys depend on no block made since. -/\n\
+         theorem {own}.kept {{m m' : Mem}} {{Z Z' : Nat → Prop}} (hk : CStr.Kept m.blocks \
+         m'.blocks)\n    \
+         (hz : ∀ j, j < m.blocks.size → Z' j → Z j) {{p : Ptr}} {{v : {rust}}}\n    \
+         (h : {own} m p v Z) : {own} m' p v Z' := by\n  \
          obtain ⟨⟨d, hr⟩, ho⟩ := h\n  \
          refine ⟨⟨d, {rel}.kept _ hk d p v hr⟩, ?_⟩\n  \
          cases v <;> first\n    \
-         | exact ⟨fun h0 => ownArr_kept hk (ho.1 h0), fun hl => ownMap_kept hk (ho.2 hl)⟩\n    \
+         | exact ⟨fun h0 => ownArr_kept hk (ho.1 h0), fun hl => ownMap_kept hk hz (ho.2 hl)⟩\n    \
          | exact ho.imp (fun q hq => kept_fieldIs hk hq)\n"
     );
     s
@@ -138,8 +151,10 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
         "/-- `struct {tag}` against `{rust}`, with what a function that adds to a node's list \
          needs\nbesides the relation: a list with no keys owns its array of elements \
          (`Equiv.Tree.OwnArr`), a\nlist with as many keys as elements owns both arrays \
-         (`Equiv.Tree.OwnMap`), and the union\nof a node with no list reads as a pointer. -/\n\
-         def {own} (m : Mem) (p : Ptr) (v : {rust}) : Prop :=\n  {hold} m p v ∧\n    \
+         (`Equiv.Tree.OwnMap`), and the union\nof a node with no list reads as a pointer. No \
+         element or key of the second depends on a\nblock of `Z`. -/\n\
+         def {own} (m : Mem) (p : Ptr) (v : {rust}) (Z : Nat → Prop := fun _ => False) :\n    \
+         Prop :=\n  {hold} m p v ∧\n    \
          match v with\n",
         tag = t.tag
     );
@@ -162,7 +177,7 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
         s,
         "    | _ => ∃ q, FieldIs m p 0 Ptr q\n\n\
          /-- The tag of a node and its union read as a pointer. -/\n\
-         theorem {own}.fields {{m : Mem}} {{p : Ptr}} {{v : {rust}}} (h : {own} m p v) :\n    \
+         theorem {own}.fields {{m : Mem}} {{p : Ptr}} {{v : {rust}}} {{Z : Nat → Prop}}\n    (h : {own} m p v Z) :\n    \
          FieldIs m p 8 U32 (UInt.ofInt 32 ({tag_fn} v)) ∧ ∃ q, FieldIs m p 0 Ptr q := by\n  \
          obtain ⟨⟨d, hr⟩, ho⟩ := h\n  \
          cases d with\n  \
@@ -187,7 +202,7 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
              simp only [{rel}, Rel_{ltag}, true_and]\n  \
              exact ⟨h1, l, h2, h3, h4, ⟨q, h5, h6⟩, ⟨.null, h7, .inl ⟨rfl, hk⟩⟩⟩\n\
              \n/-- A `{name}` that owns both its arrays is related. -/\n\
-             theorem {map_lemma} {{m : Mem}} {{p : Ptr}} {{x : {list}}}\n    \
+             theorem {map_lemma} {{m : Mem}} {{p : Ptr}} {{x : {list}}} {{Z : Nat → Prop}}\n    \
              (h : {map}) :\n    \
              {hold} m p (.{name} x) := by\n  \
              obtain ⟨d, l, q, k, h1, h2, h3, h4, h5, h6, h7, h8⟩ :=\n    \
@@ -252,7 +267,10 @@ mod tests {
     fn a_list_with_no_keys_owns_its_array_and_another_node_reads_as_a_pointer() {
         let s = text(&tree()).expect("the library's layout");
         assert!(
-            s.contains("def Own_n (m : Mem) (p : Ptr) (v : r.N) : Prop :=\n"),
+            s.contains(
+                "def Own_n (m : Mem) (p : Ptr) (v : r.N) (Z : Nat → Prop := fun _ => False) :\n    \
+                 Prop :=\n"
+            ),
             "{s}"
         );
         assert!(
@@ -264,7 +282,7 @@ mod tests {
         );
         assert!(
             s.contains(
-                "        (x.keys.val.length = x.values.val.length → OwnMap (Equiv.Tree.Holds \
+                "        (x.keys.val.length = x.values.val.length → OwnMap Z (Equiv.Tree.Holds \
                  (Rel_n (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec \
                  Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 8) m p x.values.val \
                  x.keys.val)\n"
@@ -277,7 +295,7 @@ mod tests {
         );
         assert!(s.contains("theorem Rel_n.of_ownMap_Map "), "{s}");
         assert!(
-            s.contains("theorem Own_n.kept {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks)"),
+            s.contains("theorem Own_n.kept {m m' : Mem} {Z Z' : Nat → Prop} (hk : CStr.Kept"),
             "{s}"
         );
         assert!(

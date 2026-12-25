@@ -113,6 +113,7 @@ pub(crate) fn views(c_def: &Def) -> bool {
 pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
     let (d, k) = (&n.dst, &n.key);
     vec![
+        tree_own::APART_WORDS.to_owned(),
         format!(
             "`{d}` is a node related to depth some `d` that owns the arrays of its list \
              (`{}.{}`), as the theorem of the adder it calls takes it",
@@ -148,18 +149,20 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
     Ok(format!(
         "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\
          theorem {thm} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics} m) \
-         ({d} : Achates.Ptr) (v_{d} : {rust}) (h_{d} : {ns}.{own} m {d} v_{d}) \
+         {apart} \
+         ({d} : Achates.Ptr) (v_{d} : {rust}) (h_{d} : {ns}.{own} m {d} v_{d} Z) \
          (h_{d}_keys : ∀ x, v_{d} = .{ctor} x → x.{keys}.val.length = x.{values}.val.length) \
          (h_{d}_room : ∀ x, v_{d} = .{ctor} x → x.{values}.val.length < Equiv.Tree.addBound) \
          ({k} : Achates.Ptr) (s_{k} : (Aeneas.Std.Slice Aeneas.Std.U8)) \
          (h_{k} : Equiv.IsCStr m {k} s_{k}) (h_{k}_small : s_{k}.length < Equiv.allocBound) \
          (h_{k}_out : ∀ x, v_{d} = .{ctor} x → Equiv.Tree.MapOut m {d} {k}) \
          ({f} : Achates.I32) :\n    \
-         Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' {d} ∧ {ns}.{own} m' {d} y.2 ∧ \
+         Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' {d} ∧ {ns}.{own} m' {d} y.2 Z ∧ \
          Equiv.Tree.ElemAt m' {d} r y.1.val ∧ {last})\n      \
          (fun fuel => {c} fuel {d} {k} {f}) m\n      \
          ({r} v_{d} s_{k} (Equiv.i32 {f})) := by\n  TACTIC\n",
         statics = n.statics,
+        apart = tree_own::APART,
         c = n.c_fn,
         r = n.r_fn,
         last = tree_map_add::last(tree, ctor, d, &n.rmade)?,
@@ -183,8 +186,9 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> String {
          (fun a m' y hy hv => ?_) (by simp only [{r_fn}]; rfl)\n\
          obtain ⟨hu, hb, hp⟩ := hv\n\
          have hk := Equiv.Tree.kept_of_unchanged hu\n\
-         have h_add := h_{add} m' (Equiv.staticsReady_unchanged h_statics hu) {d} v_{d}\n  \
-         ({ns}.{own}.kept hk h_{d}) h_{d}_keys h_{d}_room a y hb\n  \
+         have h_add := h_{add} m' (Equiv.staticsReady_unchanged h_statics hu)\n  \
+         Z (fun b hb => Nat.lt_of_lt_of_le (h_Z b hb) hu.1) {d} v_{d}\n  \
+         ({ns}.{own}.kept hk (fun _ _ h => h) h_{d}) h_{d}_keys h_{d}_room a y hb\n  \
          (Equiv.Tree.cnt_small (Equiv.bstr0_cnt hy) h_{k}_small)\n  \
          (fun x hx => by\n    \
          subst hx\n    \
@@ -319,7 +323,7 @@ mod tests {
         );
         assert!(
             s.contains(
-                "Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_n m' dst y.2 ∧ \
+                "Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_n m' dst y.2 Z ∧ \
                  Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .Map x0 ∧ y.2 = .Map x ∧ \
                  x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ \
                  (open r in init N.None (Equiv.i32 format) (some v_dst)) = .ok e)"
@@ -338,7 +342,10 @@ mod tests {
         );
         assert!(s.contains("(h_view0 m key s_key h_key)"), "{s}");
         assert!(s.contains("have h_add := h_badd m' "), "{s}");
-        assert!(s.contains("(Equiv.Gen.Own_n.kept hk h_dst)"), "{s}");
+        assert!(
+            s.contains("(Equiv.Gen.Own_n.kept hk (fun _ _ h => h) h_dst)"),
+            "{s}"
+        );
         // The map's constructor carries what the adder did; the port
         // fails on every other.
         assert!(
@@ -361,8 +368,8 @@ mod tests {
     #[test]
     fn the_report_says_what_the_theorem_assumes() {
         let p = preconditions(&tree(), &names());
-        assert_eq!(p.len(), 4);
-        assert!(p[2].contains("`key` is a C string"), "{p:?}");
-        assert!(p[3].contains("Equiv.Tree.MapOut"), "{p:?}");
+        assert_eq!(p.len(), 5);
+        assert!(p[3].contains("`key` is a C string"), "{p:?}");
+        assert!(p[4].contains("Equiv.Tree.MapOut"), "{p:?}");
     }
 }
