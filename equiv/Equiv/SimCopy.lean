@@ -313,8 +313,8 @@ theorem strchr_both {M : Mem} {b : Nat} {bs : List Aeneas.Std.U8}
       obtain ⟨hlt, hp, -⟩ := List.findIdx?_eq_some_iff_getElem.mp hf
       have hx0 : (0 : UInt8) ≠ toU8 x := fun h => hx (toU8_inj (h.symm.trans Loop.toU8_zero.symm))
       have hdl : d.val < s.val.length := by
-        by_contra hge
-        rw [List.getElem_append_right (by simpa using Nat.le_of_not_lt hge)] at hp
+        by_contra hnonneg
+        rw [List.getElem_append_right (by simpa using Nat.le_of_not_lt hnonneg)] at hp
         simp only [List.getElem_singleton, decide_eq_true_eq] at hp
         exact hx0 hp
       rw [List.getElem_append_left (by simpa using hdl), List.getElem_map, decide_eq_true_eq] at hp

@@ -269,7 +269,7 @@ macro "sim_validate " h:ident s:ident &" decode " hd:ident &" length " hl:ident
         · sim_lines
           exact Equiv.Round.done ⟨v, _, _, rfl, hS, rfl⟩
       · -- A character: on with the rest.
-        have hge : ¬ Achates.SInt.toInt c < 0 := fun h => hc (decide_eq_true h)
+        have hnonneg : ¬ Achates.SInt.toInt c < 0 := fun h => hc (decide_eq_true h)
         obtain ⟨hB, hV⟩ := hok (by omega)
         obtain ⟨v', hS', hv'⟩ := hS.call_out rfl hU hB hV hvv
         sim_lines

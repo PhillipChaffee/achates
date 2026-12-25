@@ -180,8 +180,8 @@ theorem fill_port (s left : Slice Std.U8) (new : alloc.vec.Vec Std.U8) (first_ok
   have hl1 := index_from_ok left 1#usize (show (1#usize : Usize).val ≤ left.val.length by omega)
   have hlv : (left.drop 1#usize).val = left.val.drop 1 := drop_val left 1#usize
   generalize left.drop 1#usize = left1 at hl1 hlv
-  obtain ⟨fo1, hf1, hfv⟩ := usize_add (a := pos) (b := 1#usize) (by omega)
-  exact ⟨pos, s1, new1, new2, left1, fo1, t, hsub, hpv, hr, hrv, hx1, hv1,
+  obtain ⟨pnext, hf1, hfv⟩ := usize_add (a := pos) (b := 1#usize) (by omega)
+  exact ⟨pos, s1, new1, new2, left1, pnext, t, hsub, hpv, hr, hrv, hx1, hv1,
     index_at h0 hpos, hx2, hv2, ht1, ht2, hl1, hlv, hf1, by rw [hfv, h1]⟩
 
 /-- A byte C widens to `uint32_t`, as the port's cast. -/
@@ -385,24 +385,24 @@ macro "sim_fill " h:ident s:ident &" short " hl:ident &" parent " c:ident hc:ide
           Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.Usize =>
         $rl ($s) st.1 st.2.1 st.2.2.1 st.2.2.2)
       (s := (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8, false, ($s), 0#usize))
-      (fun fo M st => ∃ q w,
+      (fun endp M st => ∃ q w,
         Equiv.St (Equiv.Filling (Equiv.parentOf $c) ($m) 5 q st.1.val) ($m).blocks.size
           [Equiv.aggS $a, Equiv.bstrS (some q) (some (Achates.UInt.ofNat 64 st.1.val.length)),
             Equiv.aggS w, Equiv.rawS 16 8, Equiv.rawS 16 8] M ∧
         Equiv.IsBstr ($m) w st.2.2.1 ∧
         Achates.Agg.get Achates.Ptr w 0 =
           .ok (.obj b (o + ((($s).val.length - st.2.2.1.val.length : Nat) : Int))) ∧
-        fo = Achates.Ptr.obj b (o + ((st.2.2.2.val : Nat) : Int)) ∧
+        endp = Achates.Ptr.obj b (o + ((st.2.2.2.val : Nat) : Int)) ∧
         st.2.2.2.val + st.2.2.1.val.length ≤ ($s).val.length ∧
         st.1.val.length ≤ 2 * st.2.2.2.val ∧
         (st.2.1 = true → st.1.val ≠ []) ∧ (st.2.1 = false → q = Achates.Ptr.null))
       (fun st => st.2.2.1.val.length)
-      (fun fo M y => ∃ q w,
+      (fun endp M y => ∃ q w,
         Equiv.St (Equiv.Filling (Equiv.parentOf $c) ($m) 5 q y.1.val) ($m).blocks.size
           [Equiv.aggS $a, Equiv.bstrS (some q) (some (Achates.UInt.ofNat 64 y.1.val.length)),
             Equiv.aggS w, Equiv.rawS 16 8, Equiv.rawS 16 8] M ∧
         Achates.Agg.get Achates.Ptr w 0 = .ok (.obj b (o + ((($s).val.length : Nat) : Int))) ∧
-        fo = Achates.Ptr.obj b (o + ((y.2.2.val : Nat) : Int)) ∧
+        endp = Achates.Ptr.obj b (o + ((y.2.2.val : Nat) : Int)) ∧
         y.2.2.val ≤ ($s).val.length ∧ y.1.val.length ≤ 2 * y.2.2.val ∧
         (y.2.1 = true → y.1.val ≠ []) ∧ (y.2.1 = false → q = Achates.Ptr.null))
       ⟨_, _, hS, hview, Equiv.ptr_start h_ptr _, Equiv.ptr_zero b o, Nat.le_of_eq (Nat.zero_add _),
@@ -513,7 +513,7 @@ macro "sim_fill " h:ident s:ident &" short " hl:ident &" parent " c:ident hc:ide
         · dsimp only
           omega
       · -- A character: on with the rest.
-        have hge : ¬ Achates.SInt.toInt c < 0 := fun h => hc (decide_eq_true h)
+        have hnonneg : ¬ Achates.SInt.toInt c < 0 := fun h => hc (decide_eq_true h)
         obtain ⟨hB, hV, hE⟩ := hok (by omega)
         obtain ⟨v', hS', hv', hvp⟩ := Equiv.St.call_out_ends hS rfl hU hB hV hE hww hwp
         have hlt := Equiv.decode_utf8_lt hdec (show 0 ≤ Achates.SInt.toInt c by omega)
@@ -521,7 +521,7 @@ macro "sim_fill " h:ident s:ident &" short " hl:ident &" parent " c:ident hc:ide
         refine Equiv.Round.yield (new, replaced, t', first_ok) rfl ?_ hlt
         dsimp only
         exact ⟨q, v', hS', hv', Equiv.ptr_eq hvp (by omega), rfl, by omega, hnew, hrep, hnul⟩
-    · rintro fo M ⟨new, replaced, first_ok⟩ - ⟨q, w, hS, hwp, rfl, hle, hnew, hrep, hnul⟩
+    · rintro endp M ⟨new, replaced, first_ok⟩ - ⟨q, w, hS, hwp, rfl, hle, hnew, hrep, hnul⟩
       dsimp only at hS hwp hle hnew hrep hnul ⊢
       sim_line
       cases replaced

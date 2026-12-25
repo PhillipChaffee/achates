@@ -187,7 +187,7 @@ macro "sim_after_last " h:ident s:ident &" find " hf:ident &" cut " hc:ident &" 
       replace hS := hS.call hU
       sim_steps
       have hlt := Equiv.bstrrchr_lt hpos
-      have hge : ¬ sep.toInt < 0 := fun hlt => hc (decide_eq_true hlt)
+      have hnonneg : ¬ sep.toInt < 0 := fun hlt => hc (decide_eq_true hlt)
       have hval := (Equiv.sadd_int hx).1
       rw [show (1 : Achates.I32).toInt = 1 from rfl] at hval
       refine hS.left rfl rfl fun M' hU' => ?_
