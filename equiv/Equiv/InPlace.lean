@@ -266,7 +266,7 @@ theorem place_store_if (h : Region m (.obj b o) s) (hU : Unchanged (placeMem m b
   · exact .inr ⟨_, rfl⟩
 
 /-- The `start` of the argument is one pointer. -/
-theorem start_eq {a : Agg} {p q : Ptr} (h : Agg.get Ptr a 0 = .ok p)
+theorem place_start_eq {a : Agg} {p q : Ptr} (h : Agg.get Ptr a 0 = .ok p)
     (h' : Agg.get Ptr a 0 = .ok q) : p = q := by
   rw [h] at h'
   exact Except.ok.inj h'
@@ -322,8 +322,8 @@ theorem place_end {s y : Aeneas.Std.Slice Aeneas.Std.U8} (h : Region m (.obj b o
       have hi1 : i < (wr m b o (y.val.map byte).toArray).blocks.size := by rw [wr_size]; exact hi
       refine ⟨blk', ?_, he, hsz, hj⟩
       rw [hk1 i hi1, ← Array.getElem?_eq_getElem hi1, hb']
-    · intro i hi hge
-      exact hd1 i hi (by rw [wr_size]; exact hge)
+    · intro i hi h_ge
+      exact hd1 i hi (by rw [wr_size]; exact h_ge)
   · have : y.length = s.val.length := hl
     rw [this]
     exact hlen

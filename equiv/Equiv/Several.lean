@@ -125,7 +125,7 @@ theorem except_parts_kill {m : Mem} {rs : List (Ptr × Nat)} {ks : List Nat} {k 
   except_kill h
 
 /-- `Unchanged` is the frame that names no region. -/
-theorem unchanged_of_except {m m' : Mem} (h : UnchangedExcept m m' [] []) : Unchanged m m' := by
+theorem several_unchanged {m m' : Mem} (h : UnchangedExcept m m' [] []) : Unchanged m m' := by
   obtain ⟨h1, h2, h3, -⟩ := h
   refine ⟨h1, fun i hi => ?_, fun i hi hi' => h3 i hi hi' List.not_mem_nil⟩
   obtain ⟨blk', hb, he, -, hj⟩ := h2 i hi
@@ -195,7 +195,7 @@ macro_rules
 macro "several_frame" : tactic => `(tactic| (
   first
     | (goal_is [Equiv.UnchangedIn]; refine Equiv.unchangedIn_of_except ?_)
-    | (goal_is [Equiv.Unchanged]; refine Equiv.unchanged_of_except ?_)
+    | (goal_is [Equiv.Unchanged]; refine Equiv.several_unchanged ?_)
   repeat (mem_form kill; refine Equiv.except_parts_kill ?_)
   try simp only [Equiv.mem_parts]
   repeat (first

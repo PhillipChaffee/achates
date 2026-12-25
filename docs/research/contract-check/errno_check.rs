@@ -245,22 +245,22 @@ fn left(dir: &Path) -> Vec<(String, u32, u64)> {
 }
 
 fn check_open(s: &mut Sides, tally: &mut [u64; 3], dir: &Path) {
-    let (wronly, rdwr, creat, excl, trunc, append) = (1, 2, 0o100, 0o200, 0o1000, 0o2000);
+    let (write_only, rdwr, creat, excl, trunc, append) = (1, 2, 0o100, 0o200, 0o1000, 0o2000);
     let (directory, nofollow, cloexec) = (0o200_000, 0o400_000, 0o2_000_000);
     let flags = [
         0,
         cloexec,
-        wronly,
+        write_only,
         rdwr | cloexec,
         rdwr | creat | excl | cloexec,
         rdwr | creat | excl,
-        wronly | creat,
-        wronly | creat | trunc | cloexec,
-        wronly | append,
+        write_only | creat,
+        write_only | creat | trunc | cloexec,
+        write_only | append,
         directory,
         directory | rdwr,
         nofollow,
-        wronly | trunc,
+        write_only | trunc,
     ];
     for name in ["file", "new", "sub", "dangling", "file/under"] {
         for f in flags {

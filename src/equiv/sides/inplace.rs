@@ -161,7 +161,7 @@ fn script(
     let _ = write!(
         out,
         "bstr_cases h_{x}\n\
-         obtain rfl := Equiv.start_eq h_{x}_ptr h_{x}_start\n\
+         obtain rfl := Equiv.place_start_eq h_{x}_ptr h_{x}_start\n\
          loop_intro [UNFOLD] (s_{x}.val.length + 1)\n\
          loop_run\n\
          loop_apply (rf := fun (st : Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.I32) => \

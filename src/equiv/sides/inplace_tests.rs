@@ -108,7 +108,7 @@ fn a_loop_that_replaces_each_byte() {
     let h = [callee("R.ctype.mp_tolower")];
     let s = script_of(LOWER, LOOP, Passed::BstrBytes, &h).unwrap();
     assert!(s.starts_with("have h_mp_tolower (m : Achates.Mem) (c : Achates.I8) :"));
-    assert!(s.contains("obtain rfl := Equiv.start_eq h_str_ptr h_str_start\n"));
+    assert!(s.contains("obtain rfl := Equiv.place_start_eq h_str_ptr h_str_start\n"));
     assert!(s.contains("R.bstr.bstr_lower_loop st.1 st.2)"));
     assert!(s.contains("(inv := Equiv.PlaceInv m str h_str_b h_str_o s_str.val.length)"));
     assert!(s.contains("case step => place_pass R.bstr.bstr_lower_loop.eq_1 h_str_reg\n"));
