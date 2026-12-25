@@ -267,6 +267,19 @@ impl Project {
         self.out.join(self.proved_lib()).join("Trees.lean")
     }
 
+    /// The module of what the theorems about freeing a struct with each
+    /// struct its backend keeps take ([`super::closing`]). Its name is not
+    /// the library's `Equiv.Closing`, which the first selection's library
+    /// (`Equiv`) would otherwise write over.
+    pub(crate) fn closing_module(&self) -> String {
+        format!("{}.Closings", self.proved_lib())
+    }
+
+    /// The file of [`Self::closing_module`].
+    pub(crate) fn closing_file(&self) -> PathBuf {
+        self.out.join(self.proved_lib()).join("Closings.lean")
+    }
+
     /// The Lean library of the Aeneas file.
     pub(crate) fn rust_library(&self) -> &str {
         &self.r_lib

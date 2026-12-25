@@ -24,9 +24,11 @@ use super::{
 
 mod asprintf;
 mod chains;
+mod closings;
 mod cstr_world;
 mod cursor_loop;
 mod fill;
+mod frames;
 pub(super) mod globals;
 mod handles;
 mod in_range;
@@ -118,10 +120,15 @@ pub(super) struct Sides {
     /// and the chain of each dispatcher once its goal made it, by the
     /// dispatcher's Lean name.
     cycles: Vec<chain::Cycle>,
+    /// The functions that free such a struct with each struct its backend
+    /// keeps ([`super::closing`]).
+    closings: Vec<super::closing::Closing>,
     chains: RefCell<BTreeMap<String, chain::Chain>>,
     /// The module of each theorem's stated contracts ([`stated`](super::stated)), by the
     /// theorem's name, once its goal made it.
     stated_modules: RefCell<BTreeMap<String, String>>,
+    /// The contract of each callee, by its Lean name, once a caller took it.
+    contracts: RefCell<BTreeMap<String, Result<Stated, String>>>,
     /// A callee's goal is being made for its caller's script.
     in_callee: Cell<bool>,
     /// The selection's emitted C as theorems link it, and the first
@@ -206,8 +213,10 @@ impl Sides {
             dispatch: Vec::new(),
             specials: Vec::new(),
             cycles: Vec::new(),
+            closings: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
             stated_modules: RefCell::new(BTreeMap::new()),
+            contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
             c_objects,
         };
@@ -858,6 +867,10 @@ impl Sides {
             .theorems
             .get(&lean_name)
             .map_or_else(|| short_name(&lean_name).to_owned(), Clone::clone);
+        if self.closes(&lean_name) {
+            let goal = self.closing_pair(&thm, c_def, &reached, &linked, &mut row);
+            return (row, goal);
+        }
         let init = self.project.statics_init();
         let mut st = match self.statement(
             &thm,
@@ -889,15 +902,7 @@ impl Sides {
                 .collect();
             super::carry::carry_linked(&mut st, c_def, &defs, &|n| self.linked_bounds(n));
         }
-        super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
-        shape::parents::reached(&mut st, c_def, &self.c_defs);
-        super::opened::open(
-            &mut st,
-            (c_def, &self.c_defs),
-            r_def,
-            &self.structs,
-            &self.project.r_root,
-        );
+        self.frame(&mut st, c_def, r_def);
         let takes_cbs = st.text.contains(super::callbacks::CALLBACKS_BINDER);
         if let Err(why) = super::callbacks::settle(&mut linked, takes_cbs) {
             row.status = format!("not generated: {why}");
@@ -1068,6 +1073,17 @@ impl Sides {
     /// `lean_name`, for the contract of a caller that takes it as a
     /// parameter; or why there is none.
     fn stated(&self, lean_name: &str) -> Result<Stated, String> {
+        if let Some(known) = self.contracts.borrow().get(lean_name) {
+            return known.clone();
+        }
+        let made = self.stated_anew(lean_name);
+        let mut contracts = self.contracts.borrow_mut();
+        contracts.insert(lean_name.to_owned(), made.clone());
+        made
+    }
+
+    /// [`Self::stated`], from the two sides.
+    fn stated_anew(&self, lean_name: &str) -> Result<Stated, String> {
         let e = self
             .emitted
             .get(lean_name)
@@ -1087,33 +1103,16 @@ impl Sides {
         let (Some(c_def), Some(proto), Some(r_def)) = found else {
             return Err("C definition or prototype not found".to_owned());
         };
-        let reached = self.reached(lean_name, &rust);
-        let init = self.project.statics_init();
-        let reads = shape::Reads {
-            statics: reached.reach.reads_statics.then_some(init.as_str()),
-            adjacency: e.get("adjacency").and_then(Value::as_bool) == Some(true),
-            errno: errno::kept(self.methods(r_def, &reached.r).as_ref(), c_def),
-        };
         let name = short_name(lean_name);
-        let mut st = self
-            .statement(name, (c_def, proto, r_def), reads)
-            .map_err(|why| format!("no template yet: {why}"))?;
-        self.require_backends(&mut st, c_def);
-        self.require_handles(&mut st, c_def);
-        super::special::admit(&mut st, (c_def, &self.c_defs), r_def, &self.specials)
-            .map_err(|why| format!("no template yet: {why}"))?;
-        super::nullbstr::admit_null(&mut st, c_def, &self.c_defs);
-        super::carry::carry_short(&mut st, c_def, &self.c_defs, &|n| self.bounds_of(n));
-        super::rebuffer::rebuffer(&mut st, c_def, &self.c_defs, &self.relations);
-        shape::parents::reached(&mut st, c_def, &self.c_defs);
-        super::opened::open(
-            &mut st,
-            (c_def, &self.c_defs),
-            r_def,
-            &self.structs,
-            &self.project.r_root,
-        );
-        let s = calls::Summary::of(name, &st.text, String::new(), Vec::new(), &rust)
+        let closing = self.closing_stated(lean_name, name);
+        let (text, relations) = closing.map_or_else(
+            || {
+                let adjacency = e.get("adjacency").and_then(Value::as_bool) == Some(true);
+                self.stated_text(name, (c_def, proto, r_def), adjacency)
+            },
+            Ok,
+        )?;
+        let s = calls::Summary::of(name, &text, String::new(), Vec::new(), &rust)
             .ok_or_else(|| "the statement is not read back".to_owned())?;
         Ok(Stated {
             binders: s.binders,
@@ -1121,7 +1120,7 @@ impl Sides {
             c: lean_name.to_owned(),
             rust,
             label: format!("`{c_name}` ({base})"),
-            relations: st.relations,
+            relations,
         })
     }
 

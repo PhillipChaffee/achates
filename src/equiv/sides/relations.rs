@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
 
+use super::closings::{Around, Dispatching};
 use super::{Port, Record, Relation, Sides, addressed, handles, pointers, short_name, structs};
 use crate::equiv::byvalue;
 use crate::equiv::dispatch;
@@ -71,19 +72,28 @@ impl Sides {
                         size,
                     });
                     self.dispatch.push(m.clone());
-                    hosts.push((host, rel.clone(), arg.clone(), tag.clone(), rt.clone(), m));
+                    let arg = StructArg {
+                        backends: backends.clone(),
+                        ..arg.clone()
+                    };
+                    hosts.push(Dispatching {
+                        record: host,
+                        rel: rel.clone(),
+                        arg,
+                        rust: rt.clone(),
+                        member: m,
+                    });
                 }
                 StructArg { backends, ..arg }
             });
             self.structs.relations.insert((tag, rt), arg);
         }
-        let mut cycles = Vec::new();
-        for (host, rel, arg, tag, rt, m) in hosts {
-            let wrappers = self.wrappers(records, host, &rt, &port);
-            let h = self.host(&rel, &arg, &tag);
-            cycles.extend(self.cycles(&m, &h, &wrappers, &targets));
-        }
-        self.cycles = cycles;
+        let around = Around {
+            records,
+            targets: &targets,
+            port: &port,
+        };
+        (self.cycles, self.closings) = self.close_cycles(&hosts, &around);
         let chains = self.chain_relations();
         self.relations.extend(chains);
         for ((tag, rt), arg) in &self.structs.relations {

@@ -298,7 +298,7 @@ fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
     let host = |c: &str| HOST.iter().find(|h| h.c == c).expect(c);
     let set = BTreeSet::from(["lseek_set".to_owned()]);
     let mut one = Linked::default();
-    assume_host(
+    assume::host(
         host("lseek"),
         "S.Ext.lseek",
         "S",
@@ -317,7 +317,7 @@ fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
     // No method of the callee reached: every contract.
     let mut all = Linked::default();
     let none = BTreeSet::new();
-    assume_host(
+    assume::host(
         host("lseek"),
         "S.Ext.lseek",
         "S",
@@ -329,7 +329,7 @@ fn a_callee_the_port_splits_takes_the_contracts_of_the_methods_reached() {
     // Contracts that take the world's names share one binder.
     let mut named = Linked::default();
     for c in ["avio_seek", "avio_size"] {
-        assume_host(
+        assume::host(
             host(c),
             &format!("S.Ext.{c}"),
             "S",
@@ -359,7 +359,7 @@ fn a_contract_takes_the_objects_of_the_emitted_c_it_names() {
         .expect("mp_get_config_group");
     let set = BTreeSet::from(["get_stream_opts".to_owned()]);
     let mut one = Linked::default();
-    assume_host(
+    assume::host(
         host,
         "S.Ext.mp_get_config_group",
         "S",

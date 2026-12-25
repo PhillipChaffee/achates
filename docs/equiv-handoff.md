@@ -109,7 +109,10 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 71 of 113 (report, "Status after the strings round": the strings
+`equiv/stream/`) 75 of 114 (report, "Status now": the handles round
+proves `free_stream` and the three closing functions that call it back,
+and makes the emitted C run a stream's destructor; "Status after the
+strings round": the strings
 round's search; "Status after the nostate round": the nostate round
 adds its copy of `resize_append`; "Status after the lists2 round": the
 lists2 round's
@@ -1031,6 +1034,35 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   under `src/equiv/sides/`. `calls.rs` and `links.rs` are above 940. The
   merge of the nostate and strings rounds took `structs.rs` past the
   limit; its tests are now in `structs_tests.rs`.
+- Met in the handles round. In a file that imports Aeneas, a `do` of
+  type `Result` elaborates to `Aeneas.Std.bind` and
+  `Aeneas.Std.uncurry`, not `>>=`: `Equiv.result_bind_ok` does not
+  fire on it; use `Aeneas.Std.bind_ok`, then `rfl`. `simp only` with
+  no lemmas does not reduce a `match` on a projection of
+  `Stream.mk ..` ("made no progress"): `change` to the callee, `rw`,
+  `rfl` (the `port_*` templates of `closing_proof.rs`). Where a
+  variable `M : Mem` is bound, write the monad as `Achates.M`. Give
+  binder types in `∀ (i : Nat) (blk : Block), M.blocks[i]? = ..`, or
+  Lean reports "Invalid field notation". `omega` takes an abbreviation
+  and its unfolding for different atoms: `change` first. An invariant
+  "an open stores no pointer to an old block" is false: opens store
+  string literals (`stream->demuxer = "mf"`), so `NoNewAlias` excepts
+  static memory.
+- `achates equiv --only NAME --prove` writes no summary and no
+  `Proved/` module, but it does write `Structs.lean`, `Closing.lean`
+  and `Stated/`. A proved callee becomes a step only in the next
+  search, so run each search twice. `lean/Achates/` is in every key of
+  the cache: a new runtime file means a full search of both
+  selections.
+- `cargo test` filters such as `emit::` and `stream` also match tests
+  that run `lake build` (the emitter's fidelity test,
+  `check::stream_tests`): run every `cargo test` under the same guard
+  as Lean.
+- A statement that names a backend's predicate must bind what the
+  predicate takes: `Backend_stream_cb` takes the registrations'
+  callbacks, which the statement of an open does not bind
+  (`src/equiv/opened.rs` skips the claim). Compile a regenerated
+  `Stated/` module before the commit that holds it.
 - `make -n equiv` and `make -n equiv-stream` are no dry runs: the
   recipe names `$(MAKE)`, so make runs the whole line, the search
   included, and the redirect empties the summary first. Read the
@@ -1070,6 +1102,81 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
 
 ## Open
 
+- Freeing streams (report, "Status now"): `src/equiv/closing.rs` finds
+  the function that frees a struct and the closing functions that call
+  it back, `closing_proof.rs` holds the proof templates, and
+  `sides/closings.rs` joins them to the pairing. The generated
+  `StreamEquiv/Closings.lean` holds `Closes_stream`, `Kept_stream` and
+  `Chain_free_stream`. Library: `Equiv/Dtor.lean` (the contract of
+  `av_free`, `OpenedInner`), `Freed.lean` (the frame `Freed m m' rs`),
+  `Wraps.lean` (a stream and those it keeps, by induction),
+  `Keeps.lean` (what a close leaves of the outer stream),
+  `Closing.lean` (the calls and the loop). Not there yet: a caller of
+  `free_stream` (`stream_slice.c`'s `open2`, `stream_create_instance`)
+  holds the three closing functions as contracts, so it needs
+  `free_stream`'s theorem with those three left as hypotheses. The port
+  leaks what a wrapped stream holds in the world (report, "A finding in
+  the port").
+- A tool for straight-line functions with locals and calls
+  (`stream_memory.c`'s and `stream_env.c`'s `open2`,
+  `parse_slice_range`; most wrappers around `stream_create` look the
+  same). Designed in the handles round, not written, and nothing of it
+  was compiled. With each callee's theorem given by hand as a kept
+  step, the struct tier stops at the first call inside a local's block
+  (11 to 14 s), so one big `simp` is the wrong shape. The design:
+  - Keep the goal as `Equal R (fun fuel => body fuel) M r` with `M` a
+    variable. Normalise only the head of both sides (beta, `let`,
+    matcher, projection, as `Equiv.fuelZeta` does; zeta of the whole
+    body doubles each join point per `if`), then apply one lemma: for a
+    call, `Equal Q c M r'` and a continuation for every result give
+    `Equal R (c >>= f) M (r' >>= g)` (from `ev_bind_mono`,
+    `Equiv/FuelMono.lean`); for a step that runs, its result; for
+    `Ptr.add` and a member's load, the value from a `FieldIs`. Also:
+    reassociation, `pure`, undefined steps, `if` (cases on the port's
+    `Bool`, `Option` or `special_arg` first), `Locals.splitProd` for
+    pairs, head lemmas for the port side, a leaf, and a step that moves
+    the final `Mem.popFrame` into the postcondition.
+    `Dispatch.applyCallee` is the model for matching a callee.
+  - Keep each fact at the memory where it was made, and derive it at
+    the current memory backwards through the frames, with one general
+    frame that `Unchanged`, `UnchangedIn`, `Grown`, `GrownIn`, `Opened`
+    and `OpenedInner` all give (sizes grow; each old block keeps its
+    kind and size, and its bytes outside a list of written regions), so
+    that each kind of fact needs one lemma.
+  - Every `Mem.alloca` comes first, so the locals are the blocks from
+    `m.blocks.size` on: state facts with "not one of the locals" built
+    in, and writes to locals need no side condition. The invariant of
+    the whole run is `OpenedExcept` with the locals hidden. After the
+    pop, `Rel_stream` follows member by member, because `NoNewAlias`
+    says no member points at a local.
+  - Library changes it needs first: (1) `Grown` and `GrownIn` say that
+    a new block has no destructor (followers in `Alloc.lean`,
+    `Fill.lean`, `Outs.lean`, `AllocStruct.lean`; `misc/`'s
+    `bstr_decode_hex`, `bstrdup0`, `bstrto0` and `stream/`'s
+    `bstr_decode_hex`, `bstrdup`, `bstrdup0`, `bstrto0`, `col_dup`,
+    `mp_icy_new` must prove again; every module imports `Alloc.lean`,
+    so every key changes); (2) a `ParentsIn` for live blocks only,
+    because no frame speaks of a dead block's parent; (3) the results
+    of `bstrdup`, `bstrdup0` and `bstrto0` stated as new blocks at
+    offset 0 in the caller's file (`blocks::with_block`), and
+    `bstr_decode_hex`'s in its own statement (its proof is near 3 GB
+    and must not run again in a caller's module); (4) `bstr0` with the
+    block of its view, and `bstr_eatstart0` with where its view lies
+    after; (5) `special_arg`'s `Bstr` case with a view that is not NULL
+    (`BstrField` allows a NULL start for an empty string, and `bstrdup`
+    and `stream_bstr_open2` take `IsBstr`), with a checker over mpv's
+    callers of `stream_memory_open` (`demux_lavf.c:451`,
+    `demux_playlist.c:663`, `demux_libarchive.c:58`, `demux.c:3744`;
+    the last was not checked).
+  - Statement changes: the stream as a talloc parent
+    (`TallocParent m stream`); the URL, the special `bstr` and, for
+    `stream_env.c`, the world's `getenv` answer shorter than the
+    model's allocation bound, each a checked hypothesis (the model
+    refuses 2^26 bytes or more as `unsupported`, so the statements are
+    false without them); and `Sides::plan`
+    (`src/equiv/sides/pointers.rs`) must give a proved callee as a step
+    where no relation names a function pointer (the gate
+    `if used.is_empty() { return None; }`).
 - One step of both sides at a time (report, "Status after the strings round"): the program
   logic `Sim` and what holds of the memory between two steps
   (`Equiv/Sim.lean`, `Equiv/SimFrame.lean`, `Equiv/SimView.lean`,
@@ -1834,10 +1941,15 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     but not taken: the linker needs a contract with no port function
     (`av_aes_alloc`) and one with a function of the `stream` crate
     that takes no world (`aes.rs`). `stream_aes_ctr.c`'s `open2` then
-    needs a frame that allows the destructor it sets on its `priv`.
+    needs a frame that allows the destructor it sets on its `priv`
+    (since the handles round there is one, `OpenedInner` of
+    `Equiv/Dtor.lean`, and a contract with no port function,
+    `src/equiv/calleefn.rs`, which `av_free` uses).
   - `free_stream`: in the model, only an `aes_ctr` stream has a block
-    with a destructor (`docs/research/destructor-check/destructor_check.py`),
-    so its theorem can take that no block under the stream has one.
+    with a destructor (`docs/research/destructor-check/destructor_check.py`).
+    Proved in the handles round: the emitted C runs that destructor,
+    and the theorem takes `Equiv.TaTree` (at most that one under each
+    stream), not that no block has one.
 - Lists of C strings (report, "Status after the lists round" and
   "Status after the lists2 round"): `Equiv/StrList.lean` (`StrList`, `NewStrList`, `Made`,
   `ListOnly`, and the contract `Host.strList` of the FFmpeg lists, which
@@ -1894,7 +2006,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   the byte loops `rb64` and `wb64`; `ta_oom_p` and `ta_oom_s` have no
   counterpart, as a Rust allocation that fails aborts in the allocator;
   `stream_aes_ctr.c`'s `priv_destructor` is a talloc destructor, which
-  the model never runs. Most callees with neither take or return
+  the model's `ta_free` never runs (since the handles round the emitted
+  C that frees a stream runs it, `lean/Achates/Destructor.lean`). Most callees with neither take or return
   FFmpeg's objects (`AVAES`, `AVDictionary`, `AVIOContext`'s `error`,
   the strings `av_opt_get` allocates), which the model's memory does
   not hold and the port has as values, so a contract would have no

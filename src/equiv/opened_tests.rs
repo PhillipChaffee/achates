@@ -115,6 +115,28 @@ fn an_open_whose_port_keeps_no_state_claims_only_the_frame() {
 }
 
 #[test]
+fn an_open_on_a_backend_whose_predicate_takes_the_worlds_value_claims_only_the_frame() {
+    let mut st = statement();
+    let (c, r) = (def("S.C.open_cb", C_OPEN), def("r.open_cb", R_OPEN));
+    let mut structs = structs();
+    for arg in structs.relations.values_mut().flatten() {
+        for b in arg.backends.values_mut() {
+            b.takes = Some(crate::equiv::world::Takes::Callbacks);
+        }
+    }
+    open(&mut st, (&c, &BTreeMap::new()), &r, &structs, "r");
+    assert!(
+        st.text.contains(
+            "(fun r m' y => Equiv.Opened m m' s [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ \
+             N.Rel_stream m' s y.2)\n"
+        ),
+        "{}",
+        st.text
+    );
+    assert_eq!(st.relations, ["N.Rel_stream"]);
+}
+
+#[test]
 fn a_call_that_allocates_under_no_argument_keeps_its_frame() {
     let before = statement();
     let mut st = statement();
@@ -152,6 +174,18 @@ fn the_code_an_open_returns_is_the_constant_next_to_the_state() {
     let literal = "  ok (1#i32, (backend.Priv.Bstr { data }))\n";
     assert_eq!(returned_with(literal, "backend.Priv.Bstr"), None);
     assert_eq!(returned_with(R_OPEN, "backend.Priv.File"), None);
+    // `stream_slice.c`'s `open2`: a failure returns before the state is
+    // kept, and a seek takes it before the return.
+    let seeks = "  if i != stream_h.STREAM_OK\n  then ok (stream_h.STREAM_ERROR, h4, st1)\n  \
+                 else\n    let (_, h4, st2) ← slice.seek h3 (stream_h.Stream.mk st1.info\n      \
+                 (backend.Priv.Slicing (slice.Priv.mk 0#i64 inner)) st1.url) 0#i64\n    \
+                 ok (stream_h.STREAM_OK, h4, st2)\n";
+    assert_eq!(
+        returned_with(seeks, "backend.Priv.Slicing").as_deref(),
+        Some("stream_h.STREAM_OK")
+    );
+    let both = format!("{R_OPEN}{}", R_OPEN.replace("STREAM_OK", "STREAM_ERROR"));
+    assert_eq!(returned_with(&both, "backend.Priv.Bstr"), None);
 }
 
 /// A C definition with the parameters `params` after its fuel.

@@ -190,6 +190,7 @@ fn check(pilot: &Pilot) {
     copy_dir(&kept.join(&proved), &out.join(&proved));
     sides.write_structs().unwrap();
     sides.write_trees().unwrap();
+    sides.write_closings().unwrap();
     sides.write_strings().unwrap();
     let (mut rows, mut goals) = (Vec::new(), Vec::new());
     for e in &status {
@@ -257,6 +258,6 @@ fn the_committed_stream_proofs_are_what_the_generator_writes() {
         trees: "[]",
         objects: include_str!("testdata/stream_objects.json"),
         out: "stream",
-        generated: 113,
+        generated: 114,
     });
 }

@@ -760,7 +760,7 @@ fn var(d: &Decl) -> Option<&crate::ir::LocalVar> {
 }
 
 /// Calls `f` on every local variable the statement declares.
-fn for_each_decl(s: &Stmt, f: &mut dyn FnMut(&crate::ir::LocalVar)) {
+pub(crate) fn for_each_decl(s: &Stmt, f: &mut dyn FnMut(&crate::ir::LocalVar)) {
     match s {
         Stmt::Compound(v) => v.iter().for_each(|s| for_each_decl(s, f)),
         Stmt::Decl(ds) => ds.iter().filter_map(var).for_each(f),

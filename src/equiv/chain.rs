@@ -165,7 +165,7 @@ impl Cycle {
     }
 
     /// The dispatcher's name in C, for the documentation.
-    fn c_name(&self) -> &str {
+    pub(crate) fn c_name(&self) -> &str {
         self.dispatcher
             .rsplit('.')
             .next()
@@ -293,7 +293,7 @@ pub(crate) fn binder_groups(s: &str) -> Vec<String> {
 
 /// The name an explicit binder `(x : T)` binds; none for an instance or
 /// an implicit binder.
-fn bound(group: &str) -> Option<&str> {
+pub(crate) fn bound(group: &str) -> Option<&str> {
     let (name, _) = group.strip_prefix('(')?.split_once(" : ")?;
     (!name.contains(' ')).then_some(name)
 }
@@ -329,7 +329,12 @@ fn head_args(head: &str) -> Option<(String, Vec<String>)> {
 /// The head `head` of a definition whose instance binders are `classes`,
 /// with each class of the cycle (`links`) given `⟨(<cyc> fuel)<proj>⟩`,
 /// `cyc` the closure's name.
-fn closed_head(head: &str, classes: &[String], cycle: &Cycle, cyc: &str) -> Option<String> {
+pub(crate) fn closed_head(
+    head: &str,
+    classes: &[String],
+    cycle: &Cycle,
+    cyc: &str,
+) -> Option<String> {
     let (name, mut args) = head_args(head)?;
     if args.len() != classes.len() {
         return None;
@@ -564,54 +569,10 @@ impl Chain {
         rename(&self.parts.rust, &format!("v_{}", self.parts.arg), v)
     }
 
-    /// The closure of the cycle at fuel `n`, as `prefix.cyc`.
-    fn cyc(&self, prefix: &str) -> String {
-        let links = &self.cycle.links;
-        let classes: Vec<&str> = self
-            .world
-            .iter()
-            .filter(|g| g.starts_with('['))
-            .map(String::as_str)
-            .collect();
-        let tys: Vec<String> = links.iter().map(|l| format!("({})", l.ty)).collect();
-        let stop: Vec<String> = links
-            .iter()
-            .map(|l| format!("fun{} => throw .outOfFuel", " _".repeat(l.arity)))
-            .collect();
-        let deeper: Vec<String> = links
-            .iter()
-            .zip(&self.heads)
-            .map(|(l, h)| {
-                let xs: Vec<String> = (1..=l.arity).map(|k| format!("a{k}")).collect();
-                let head = rename(&h.replace("CYC", &format!("{prefix}.cyc")), "fuel", "n");
-                format!("fun {} => {head} n {}", xs.join(" "), xs.join(" "))
-            })
-            .collect();
-        let tuple = |xs: &[String], sep: &str| {
-            if xs.len() == 1 {
-                xs.concat()
-            } else {
-                format!("({})", xs.join(sep))
-            }
-        };
-        format!(
-            "open Achates in\n\
-             /-- The C functions of `{d}`'s cycle, each with its own parameters of the\n\
-             cycle given by this closure one call lower: the C program's recursion, `n`\n\
-             calls deep. -/\n\
-             def {prefix}.cyc {} : Nat → {}\n  | 0 => {}\n  | n + 1 =>\n    {}\n",
-            classes.join(" "),
-            tys.join(" × "),
-            tuple(&stop, ", "),
-            tuple(&deeper, ",\n     "),
-            d = self.cycle.c_name(),
-        )
-    }
-
     /// The declarations the proof of a theorem of the cycle, `prefix`,
     /// starts with, each step under `budget` (a line that sets one).
     pub(crate) fn aux(&self, prefix: &str, budget: &str) -> String {
-        let mut s = self.cyc(prefix);
+        let mut s = closure(&self.cycle, &self.world, &self.heads, prefix);
         s.push('\n');
         s.push_str(&self.leaf_step(prefix, budget));
         for (l, head) in self.cycle.links.iter().zip(&self.heads) {
@@ -883,8 +844,58 @@ impl Chain {
     }
 }
 
+/// The closure of `cycle` at fuel `n`, as `<prefix>.cyc`: `world` holds the
+/// binders of the contracts, whose classes it takes, and `heads` the head of
+/// each link's C function, with `CYC` for the closure's name.
+pub(crate) fn closure(cycle: &Cycle, world: &[String], heads: &[String], prefix: &str) -> String {
+    let links = &cycle.links;
+    let tys: Vec<String> = links.iter().map(|l| format!("({})", l.ty)).collect();
+    let stop: Vec<String> = links
+        .iter()
+        .map(|l| format!("fun{} => throw .outOfFuel", " _".repeat(l.arity)))
+        .collect();
+    let deeper: Vec<String> = links
+        .iter()
+        .zip(heads)
+        .map(|(l, h)| {
+            let xs: Vec<String> = (1..=l.arity).map(|k| format!("a{k}")).collect();
+            let head = rename(&h.replace("CYC", &format!("{prefix}.cyc")), "fuel", "n");
+            format!("fun {} => {head} n {}", xs.join(" "), xs.join(" "))
+        })
+        .collect();
+    let tuple = |xs: &[String], sep: &str| {
+        if xs.len() == 1 {
+            xs.concat()
+        } else {
+            format!("({})", xs.join(sep))
+        }
+    };
+    format!(
+        "open Achates in\n\
+         /-- The C functions of `{d}`'s cycle, each with its own parameters of the\n\
+         cycle given by this closure one call lower: the C program's recursion, `n`\n\
+         calls deep. -/\n\
+         def {prefix}.cyc {} : Nat → {}\n  | 0 => {}\n  | n + 1 =>\n    {}\n",
+        classes(world),
+        tys.join(" × "),
+        tuple(&stop, ", "),
+        tuple(&deeper, ",\n     "),
+        d = cycle.c_name(),
+    )
+}
+
+/// The instance binders among the binder groups `world`.
+pub(crate) fn classes(world: &[String]) -> String {
+    let own: Vec<&str> = world
+        .iter()
+        .filter(|g| g.starts_with('['))
+        .map(String::as_str)
+        .collect();
+    own.join(" ")
+}
+
 /// The binders of the contracts in `linked`, the cycle's left out.
-fn open_binders(linked: &Linked, cycle: &Cycle) -> Vec<String> {
+pub(crate) fn open_binders(linked: &Linked, cycle: &Cycle) -> Vec<String> {
     linked
         .binders
         .iter()

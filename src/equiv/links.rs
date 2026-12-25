@@ -17,7 +17,10 @@
 //!   `Equiv/Contracts.lean`; for a function of the selection, the
 //!   statement of the callee's own theorem.
 //!
-//! A callee that gets neither (a libc or `FFmpeg` function the port reaches
+//! A C callee that no call of the port stands for (`av_free`) gets a
+//! contract about the C side alone ([`super::calleefn`]).
+//!
+//! A callee that gets none of these (a libc or `FFmpeg` function the port reaches
 //! through a module Aeneas left opaque, a function of another selection
 //! that is not emitted) leaves the caller without a theorem, and the row
 //! says which.
@@ -29,7 +32,7 @@ use anyhow::Result;
 
 use super::callbacks::{self, Callback};
 use super::lean::Def;
-use super::{errno, worldfn};
+use super::{calleefn, errno, worldfn};
 use crate::emit::project::{POINTER_DOC, is_pointer_class};
 
 /// A selection's emitted C as theorems link it.
@@ -572,17 +575,6 @@ pub(crate) struct Linked {
     pub(crate) unreached: Vec<String>,
 }
 
-/// A contract's hypothesis: the callee's statement with the callee's
-/// call replaced by the variable's (`call`).
-fn contract_text(h: &str, call: &str, s: &Stated) -> String {
-    let statement = s.statement.replacen(
-        &format!("(fun fuel => {} fuel", s.c),
-        &format!("(fun _ => {call}"),
-        1,
-    );
-    format!("({h} : ∀ {}, {statement})", s.binders)
-}
-
 /// A callee left a variable: the class of the binder (with its library's
 /// root) and where its contract comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -617,6 +609,14 @@ enum Leaf {
         root: String,
         idx: usize,
     },
+    /// A function that no call of the port stands for (an index into
+    /// [`calleefn::CALLEE_FNS`]).
+    Callee {
+        class: String,
+        binder: String,
+        root: String,
+        idx: usize,
+    },
     /// The class of calls through a pointer of the C type `key`.
     Pointer { class: String, key: String },
     /// A callee only the arms of a call through a pointer for functions of
@@ -640,6 +640,11 @@ impl Value {
             term: "_".to_owned(),
             ..Self::default()
         }
+    }
+
+    /// A variable with a contract on the C callee alone.
+    fn is_callee(&self) -> bool {
+        self.term == "_" && matches!(self.leaves.as_slice(), [Leaf::Callee { .. }])
     }
 
     fn add(&mut self, v: &Self) {
@@ -746,20 +751,17 @@ impl<'a> Linker<'a> {
         let mut args = Vec::new();
         let mut arm_only = None;
         for b in binders(def) {
-            let v = match self.value(&b, self.own) {
-                Ok(v) => v,
-                Err(why) => {
+            let v = match (self.value(&b, self.own), &b) {
+                (Ok(v), _) if !v.is_callee() => v,
+                (got, b) => {
+                    // Where the statement rules the arms out, the theorem
+                    // assumes nothing of what only they call.
                     let arm_only =
                         arm_only.get_or_insert_with(|| callbacks::arm_only(def, self.own));
-                    if !arm_only.contains(&b) {
-                        return Err(why);
-                    }
-                    Value {
-                        leaves: vec![Leaf::Unreached {
-                            class: format!("{}.{b}", self.own.root),
-                            why,
-                        }],
-                        ..Value::hole()
+                    if arm_only.contains(b) {
+                        self.unreached(b, got.err())
+                    } else {
+                        got?
                     }
                 }
             };
@@ -780,6 +782,19 @@ impl<'a> Linker<'a> {
             self.assume(leaf, &mut out)?;
         }
         Ok(out)
+    }
+
+    /// The value of the binder `b` that only the arms of a call through a
+    /// pointer reach, which has none for `why`, or needs none there.
+    fn unreached(&self, b: &str, why: Option<String>) -> Value {
+        let class = format!("{}.{b}", self.own.root);
+        let why = why.unwrap_or_else(|| {
+            format!("`{class}` is called where a pointer holds a function of the selection")
+        });
+        Value {
+            leaves: vec![Leaf::Unreached { class, why }],
+            ..Value::hole()
+        }
     }
 
     /// The value of the binder `binder` of a definition of `lib`: `_`
@@ -826,6 +841,14 @@ impl<'a> Linker<'a> {
         }
         if let Some(idx) = self.world_fn(c_name) {
             return Ok(leaf(Leaf::WorldFn {
+                class,
+                binder: binder.to_owned(),
+                root: lib.root.clone(),
+                idx,
+            }));
+        }
+        if let Some(idx) = calleefn::find(c_name) {
+            return Ok(leaf(Leaf::Callee {
                 class,
                 binder: binder.to_owned(),
                 root: lib.root.clone(),
@@ -1016,30 +1039,9 @@ impl<'a> Linker<'a> {
                 root,
                 libc,
             } => {
-                let Some(l) = LIBC.get(*libc) else {
-                    return Ok(());
-                };
-                let h = self.name(binder, root);
-                let rust = l.rust.map(|r| format!("{}.{r}", self.misc_crate));
-                let model = rust
-                    .as_deref()
-                    .map_or_else(String::new, |r| format!(" {r}"));
-                out.binders.push(format!("[{class}]"));
-                let args = l.args.replace("{misc}", &self.misc_crate);
-                let head = if args.is_empty() {
-                    l.contract.to_owned()
-                } else {
-                    format!("{} {args}", l.contract)
-                };
-                out.binders
-                    .push(format!("({h} : {head} {class}.call{model})"));
-                out.contracts.push(format!(
-                    "`{}` ({}, `{h}`, `{}`) {}",
-                    l.c, l.of, l.contract, l.words
-                ));
-                clause::assume(l.c, &h, class, out);
-                out.libc.push((h.clone(), l.contract.to_owned()));
-                out.rust.extend(rust.map(|r| (h, r)));
+                if let Some(l) = LIBC.get(*libc) {
+                    assume::libc(l, class, &self.name(binder, root), &self.misc_crate, out);
+                }
             }
             Leaf::Host {
                 class,
@@ -1049,7 +1051,7 @@ impl<'a> Linker<'a> {
             } => {
                 if let Some(hc) = self.host_calls().get(*host) {
                     let h = self.name(binder, root);
-                    assume_host(hc, class, root, &h, self.world.as_ref(), out);
+                    assume::host(hc, class, root, &h, self.world.as_ref(), out);
                 }
             }
             Leaf::WorldFn {
@@ -1061,6 +1063,16 @@ impl<'a> Linker<'a> {
                 if let (Some(w), Some(port)) = (worldfn::WORLD_FNS.get(*idx), &self.port) {
                     let h = self.name(binder, root);
                     worldfn::assume(w, class, root, port, &h, out);
+                }
+            }
+            Leaf::Callee {
+                class,
+                binder,
+                root,
+                idx,
+            } => {
+                if let Some(w) = calleefn::CALLEE_FNS.get(*idx) {
+                    calleefn::assume(w, class, &self.name(binder, root), out);
                 }
             }
             Leaf::Pointer { class, key } => {
@@ -1083,69 +1095,10 @@ impl<'a> Linker<'a> {
                 let s = (self.stated)(callee).map_err(|why| {
                     format!("a callee left a parameter has no contract ({callee}: {why})")
                 })?;
-                let h = self.name(binder, root);
-                out.binders.push(format!("[{class}]"));
-                out.binders
-                    .push(contract_text(&h, &format!("{class}.call"), &s));
-                out.contracts.push(format!(
-                    "{} (`{h}`) agrees with `{}` as its own theorem would state",
-                    s.label, s.rust
-                ));
-                out.rust.push((h, s.rust.clone()));
-                out.stated = true;
-                for r in &s.relations {
-                    if !out.relations.contains(r) {
-                        out.relations.push(r.clone());
-                    }
-                }
+                assume::stated(&s, class, &self.name(binder, root), out);
             }
         }
         Ok(())
-    }
-}
-
-/// The instance binder and the contracts of a callee the port calls
-/// through its outside world: one hypothesis `h` for each method of the
-/// world the Rust side reaches (`reached`; every method when it reaches
-/// none), named `h_<method>` where the callee has several, after the
-/// world's names where the contract takes them.
-fn assume_host(
-    hc: &HostCall,
-    class: &str,
-    root: &str,
-    h: &str,
-    reached: Option<&BTreeSet<String>>,
-    out: &mut Linked,
-) {
-    out.binders.push(format!("[{class}]"));
-    if hc.named && !out.names {
-        out.binders.push(NAMES_BINDER.to_owned());
-        out.names = true;
-    }
-    let names = if hc.named { " names" } else { "" };
-    let used = |k: &HostContract| reached.is_some_and(|r| r.contains(k.method));
-    let any = hc.contracts.iter().any(used);
-    for k in hc.contracts.iter().filter(|k| !any || used(k)) {
-        let hyp = if hc.contracts.len() > 1 {
-            format!("{h}_{}", k.method)
-        } else {
-            h.to_owned()
-        };
-        let args = k.args.replace("{c_root}", root);
-        let args = if args.is_empty() {
-            args
-        } else {
-            format!(" {args}")
-        };
-        out.binders.push(format!(
-            "({hyp} : {}{args}{names} {class}.call inst.{})",
-            k.def, k.method
-        ));
-        out.host.push((hyp.clone(), k.def.to_owned()));
-        out.contracts.push(format!(
-            "`{}` (the outside world, `{hyp}`, `{}`) {}",
-            hc.c, k.def, k.words
-        ));
     }
 }
 
@@ -1161,6 +1114,8 @@ fn applied(name: &str, args: &[String]) -> String {
 
 #[path = "links_apply.rs"]
 mod apply;
+#[path = "links_assume.rs"]
+mod assume;
 pub(crate) use apply::apply;
 
 #[path = "links_clause.rs"]

@@ -21,13 +21,28 @@ the first two keep the blocks with destructors out of the model's memory
 (`logNew`: "the log it makes is the world's"; `NewCopy`: "what talloc frees
 with it is the world's"); `mp_cancel_new` has no contract yet.
 
+With `--model`, it checks the emitted C of `pilot/stream` against what
+`equiv/Equiv/Dtor.lean` and `equiv/Equiv/Closing.lean` claim of it:
+  3. the emitted C sets one destructor, `aesPrivDtor`'s, on a block the same
+     function has just made with `talloc_zero`, large enough that its byte 8
+     holds a whole pointer (`NewDtor`);
+  4. byte 8 of that record is written only with what `av_aes_alloc`
+     returned, so that it holds NULL or FFmpeg's pointer whenever the
+     destructor runs (`AesHeld`: no pointer into the model's memory);
+  5. the destructor reads that pointer, hands it to `av_free` and does
+     nothing else; no other function of its file calls `av_free`, and the
+     calls elsewhere are on what FFmpeg returned (`Host.avFree`).
+
 Usage: destructor_check.py <mpv tree> <compile_commands.json>
          prints each site and exits 0 when the sets are as above;
        destructor_check.py <mpv tree> <compile_commands.json> --plant P
          checks a copy with a planted bug P (`direct`: stream_memory.c sets
          a destructor on its stream; `callee`: stream_memory.c calls
          `mp_dispatch_create`, which sets one) and exits 0 only if the check
-         fails.
+         fails;
+       destructor_check.py --model <achates tree> [--plant P]
+         the same of the emitted C, with P one of `second`, `name`, `small`,
+         `store`, `body` and `free`.
 """
 
 import json
@@ -169,7 +184,123 @@ PLANTS = {
 }
 
 
+# The emitted C of the stream selection, and the files that state the claims.
+EMITTED = pathlib.Path("pilot/stream/Stream")
+FRAMES = pathlib.Path("equiv/Equiv/Dtor.lean")
+AES = pathlib.Path("Stream/Stream_aes_ctr_c.lean")
+LAVF = pathlib.Path("Stream/Stream_lavf_c.lean")
+# What each call of `av_free` past the destructor frees: FFmpeg's strings.
+FFMPEG_STRINGS = 4
+
+
+def lean_functions(text):
+    """Each `def` of the emitted module `text`: its name and its text."""
+    parts = re.split(r"^def ", text, flags=re.M)[1:]
+    return {re.match(r"[^\s\[(:]+", p).group(0): p.split("\n\n", 1)[0] for p in parts}
+
+
+def bound(body, var):
+    """What `body` binds the local `var` to first."""
+    m = re.search(r"let (?:mut )?" + re.escape(var) + r" : \w+ (?:←|:=) (.*)", body)
+    return m.group(1).strip() if m else ""
+
+
+def allocation(body, var):
+    """The call that made the block `var` holds, through the calls that give
+    their argument back."""
+    for _ in range(8):
+        made = bound(body, var)
+        through = re.match(r"(?:Ta\.Ta_h\.ta_oom_p fuel |Talloc\.ta_dbg_set_loc )?(\w+)", made)
+        if made.startswith("Talloc.ta_zalloc_size") or not through:
+            return made
+        var = through.group(1)
+    return ""
+
+
+def check_model(tree):
+    """The failures of the check of the emitted C under `tree`."""
+    frames = (tree / FRAMES).read_text()
+    name = re.search(r'def aesPrivDtor : Ptr := \.fn "([^"]+)"', frames).group(1)
+    byte = re.search(r"FieldIs m \(\.obj i 0\) (\d+) Ptr x", frames).group(1)
+    modules = {p.relative_to(tree / EMITTED): lean_functions(p.read_text())
+               for p in sorted((tree / EMITTED).rglob("*.lean"))}
+    errors, setters = [], []
+    for path, fns in modules.items():
+        for fname, body in fns.items():
+            for m in re.finditer(r'Talloc\.ta_set_destructor (\S+) (.*)', body):
+                setters.append((path, fname, body, m.group(1), m.group(2)))
+    if len(setters) != 1:
+        errors.append(f"{len(setters)} calls set a destructor, not one")
+    for path, fname, body, var, dtor in setters:
+        if dtor != f'(Ptr.fn "{name}")':
+            errors.append(f"{path}: {fname} sets {dtor}, not {name}")
+        made = re.match(r"Talloc\.ta_zalloc_size (\w+)_v \((\d+) : U64\)", allocation(body, var))
+        if not made or int(made.group(2)) < int(byte) + 8:
+            errors.append(f"{path}: {fname} sets it on a block with no pointer at byte {byte}")
+    aes = modules.get(AES, {})
+    for fname, body in aes.items():
+        for at in re.findall(r"let (\w+) : Ptr ← Ptr\.add p_1 1 " + byte + r"\n", body):
+            for value in re.findall(r"Mem\.store " + at + r" (\w+)", body):
+                if bound(body, value) != "Ext.av_aes_alloc.call":
+                    errors.append(f"{AES}: {fname} writes {bound(body, value)} at byte {byte}")
+    steps = [l.strip() for l in aes.get(name.rsplit(".", 1)[1], "").splitlines()[1:]]
+    if steps != ["let mut ptr_v : Ptr := ptr", "let mut p_1 : Ptr := ptr_v",
+                 f"let t1 : Ptr ← Ptr.add p_1 1 {byte}", "let t2 : Ptr ← Mem.load Ptr t1",
+                 "Ext.av_free.call t2", "pure ()"]:
+        errors.append(f"{AES}: {name} does more than free the pointer at byte {byte}")
+    frees = {}
+    for path, fns in modules.items():
+        for fname, body in fns.items():
+            calls = len(re.findall(r"^\s*Ext\.av_free\.call ", body, flags=re.M))
+            if calls:
+                frees[(path, fname)] = calls
+    frees.pop((AES, name.rsplit(".", 1)[1]), None)
+    if any(path != LAVF for path, _ in frees) or sum(frees.values()) != FFMPEG_STRINGS:
+        errors.append(f"other calls of av_free than stream_lavf.c's {FFMPEG_STRINGS}: {frees}")
+    return errors
+
+
+MODEL_PLANTS = {
+    "second": (pathlib.Path("Stream/Stream_memory_c.lean"), "  let mut stream_v : Ptr := stream\n",
+               '  let mut stream_v : Ptr := stream\n  Talloc.ta_set_destructor stream_v '
+               '(Ptr.fn "Stream.Stream_aes_ctr_c.priv_destructor")\n'),
+    "name": (AES, 'ta_set_destructor p_1 (Ptr.fn "Stream.Stream_aes_ctr_c.priv_destructor")',
+             'ta_set_destructor p_1 (Ptr.fn "Stream.Stream_aes_ctr_c.s_close")'),
+    "small": (AES, "Talloc.ta_zalloc_size stream_v (32 : U64)",
+              "Talloc.ta_zalloc_size stream_v (8 : U64)"),
+    "store": (AES, "Ext.av_aes_alloc.call\n", "Ptr.add p_1 1 16\n"),
+    "body": (AES, "  Ext.av_free.call t2\n", "  Ext.av_free.call t2\n  Mem.store t1 Ptr.null\n"),
+    "free": (AES, "  let mut p_1 : Ptr := t2\n", "  let mut p_1 : Ptr := t2\n  Ext.av_free.call p_1\n"),
+}
+
+
+def model(tree, plant):
+    """`--model`: the check of the emitted C, or of a copy with a bug."""
+    if not plant:
+        errors = check_model(tree)
+        for e in errors:
+            print("FAIL:", e)
+        return 1 if errors else 0
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = pathlib.Path(tmp)
+        shutil.copytree(tree / EMITTED, copy / EMITTED, ignore=shutil.ignore_patterns(".lake"))
+        (copy / FRAMES).parent.mkdir(parents=True)
+        shutil.copy(tree / FRAMES, copy / FRAMES)
+        file, old, new = MODEL_PLANTS[plant]
+        text = (copy / EMITTED / file).read_text()
+        if old not in text:
+            print(f"the plant {plant} finds no place in {file}")
+            return 2
+        (copy / EMITTED / file).write_text(text.replace(old, new, 1))
+        errors = check_model(copy)
+    for e in errors:
+        print("caught:", e)
+    return 0 if errors else 1
+
+
 def main(argv):
+    if argv[1] == "--model":
+        return model(pathlib.Path(argv[2]), argv[4] if argv[3:4] == ["--plant"] else None)
     tree = pathlib.Path(argv[1])
     built = build(tree, pathlib.Path(argv[2]))
     plant = argv[4] if len(argv) > 4 and argv[3] == "--plant" else None
