@@ -10,12 +10,13 @@
 
 use std::collections::BTreeSet;
 
-use super::{Reach, Scripted, Sides, modules, short_name};
+use super::{Reach, Reached, Scripted, Sides, modules, short_name};
 use crate::equiv::blocks;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::lean;
 use crate::equiv::links::Linked;
 use crate::equiv::project::Proof;
+use crate::equiv::prove::Goal;
 use crate::equiv::search::CLoop;
 use crate::equiv::shape::Passed;
 use crate::equiv::views;
@@ -68,6 +69,42 @@ pub(super) fn restated(transport: &str, p: &Proof) -> Option<(String, bool)> {
 }
 
 impl Sides {
+    /// The theorem of `lean_name`, paired with `rust`, that the other
+    /// selection's proof gives (`goal.transport`), as a step of a caller:
+    /// stated again with more facts, it is proved by that selection's own
+    /// script after the same rewrites. None for a goal without a
+    /// transport.
+    pub(super) fn transported(&self, lean_name: &str, rust: &str, goal: Goal) -> Option<Summary> {
+        let t = goal.transport?;
+        let Reached { c, r, .. } = self.reached(lean_name, rust);
+        let restated = self
+            .project
+            .counterpart(&self.proofs, lean_name, rust)
+            .and_then(|p| restated(&t, p));
+        let mut s = Summary::of(&goal.name, &goal.text, t, self.unfold(&c, &r), rust)?;
+        s.imports = goal.imports;
+        if let Some((tactic, merged)) = restated {
+            s.restated = Some(tactic);
+            s.merged = merged;
+        }
+        Some(s)
+    }
+
+    /// [`Sides::summary`] for a callee whose C side gives an instance
+    /// binder a value, where its theorem is the other selection's: the
+    /// rewrite to that selection's C side takes the binder's value with
+    /// it, and the caller's call names the same value. For a script that
+    /// takes a callee by its theorem as stated (`Equiv/Sim.lean`).
+    pub(super) fn linked_summary_of(&self, lean_name: &str) -> Option<Summary> {
+        let (row, goal) = self.pair(self.emitted.get(lean_name)?);
+        let (goal, reach) = goal?;
+        let fits = reach.axioms.is_empty() && !row.adjacency && !row.stated;
+        if !fits || row.linked.is_empty() {
+            return None;
+        }
+        self.transported(lean_name, &row.rust?, goal)
+    }
+
     /// The step of the first selection's function `c`, its emitted C as
     /// a value of an instance binder: its proved theorem, stated over this
     /// selection's copy of the Rust function (see the module). None where

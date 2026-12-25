@@ -9,8 +9,10 @@
 //! there, as the port's conventions say. A function the rule does not find
 //! is reported, never guessed.
 
+mod arrays;
 mod asserts;
 mod blocks;
+mod byvalue;
 mod cache;
 mod callbacks;
 mod calls;
@@ -18,6 +20,7 @@ mod carry;
 mod chain;
 mod cstr_views;
 mod dispatch;
+mod errno;
 mod handles;
 mod lean;
 mod links;
@@ -25,6 +28,7 @@ mod loops;
 mod nullbstr;
 mod opened;
 mod outputs;
+mod pattern;
 mod privout;
 mod project;
 mod prove;

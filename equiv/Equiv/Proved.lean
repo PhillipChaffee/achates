@@ -15,9 +15,11 @@ import Equiv.Proved.bstr_splitchar
 import Equiv.Proved.bstr_strip_linebreaks
 import Equiv.Proved.bstr_eatstart
 import Equiv.Proved.bstr_eatend
+import Equiv.Proved.bstr_lower
 import Equiv.Proved.bstr_parse_utf8_code_length
 import Equiv.Proved.bstr_decode_partial_utf8
 import Equiv.Proved.bstr_decode_utf8
+import Equiv.Proved.resize_append
 import Equiv.Proved.bstr_xappend
 import Equiv.Proved.bstr_xappend_asprintf
 import Equiv.Proved.bstr_xappend_vasprintf
@@ -71,6 +73,9 @@ import Equiv.Proved.split_ext
 import Equiv.Proved.mp_strip_ext
 import Equiv.Proved.mp_get_ext
 import Equiv.Proved.mp_path_is_absolute
+import Equiv.Proved.mp_path_join_bstr
+import Equiv.Proved.mp_path_join
+import Equiv.Proved.mp_getcwd
 import Equiv.Proved.mp_path_exists
 import Equiv.Proved.mp_path_isdir
 import Equiv.Proved.mp_is_url
@@ -78,6 +83,8 @@ import Equiv.Proved.mp_split_proto
 import Equiv.Proved.bstr_find0
 import Equiv.Proved.rotl_u64
 import Equiv.Proved.splitmix64
+import Equiv.Proved.mp_rand_next
+import Equiv.Proved.mp_rand_in_range32
 import Equiv.Proved.mp_append_utf8_bstr
 import Equiv.Proved.mp_log2
 import Equiv.Proved.mp_round_next_power_of_2

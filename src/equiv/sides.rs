@@ -18,24 +18,30 @@ use super::shape::{self, Proto, StructArgs};
 use super::structs::{self, Port, Record, Relation};
 use super::world;
 use super::{
-    Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, lean_files, loops,
-    sha256, taloop, views, walks,
+    Options, Row, blocks, cache, calls, chain, cstr_views, defs_of, dispatch, errno, lean_files,
+    loops, sha256, taloop, views, walks,
 };
 
+mod asprintf;
 mod chains;
 mod cstr_world;
 mod cursor_loop;
 mod fill;
 pub(super) mod globals;
 mod handles;
+mod in_range;
+mod inplace;
 mod linked;
 mod modules;
+mod passes;
 mod pointers;
 mod printf;
+mod regrow;
 mod relations;
 mod sims;
 mod slotloop;
 mod strlist;
+mod tokens;
 mod transport;
 mod trees;
 mod utf8;
@@ -396,42 +402,6 @@ impl Sides {
         Some(s)
     }
 
-    /// The theorem of `lean_name`, paired with `rust`, that the other
-    /// selection's proof gives (`goal.transport`), as a step of a caller:
-    /// stated again with more facts, it is proved by that selection's own
-    /// script after the same rewrites. None for a goal without a
-    /// transport.
-    fn transported(&self, lean_name: &str, rust: &str, goal: Goal) -> Option<calls::Summary> {
-        let t = goal.transport?;
-        let Reached { c, r, .. } = self.reached(lean_name, rust);
-        let restated = self
-            .project
-            .counterpart(&self.proofs, lean_name, rust)
-            .and_then(|p| linked::restated(&t, p));
-        let mut s = calls::Summary::of(&goal.name, &goal.text, t, self.unfold(&c, &r), rust)?;
-        s.imports = goal.imports;
-        if let Some((tactic, merged)) = restated {
-            s.restated = Some(tactic);
-            s.merged = merged;
-        }
-        Some(s)
-    }
-
-    /// [`Sides::summary`] for a callee whose C side gives an instance
-    /// binder a value, where its theorem is the other selection's: the
-    /// rewrite to that selection's C side takes the binder's value with
-    /// it, and the caller's call names the same value. For a script that
-    /// takes a callee by its theorem as stated (`Equiv/Sim.lean`).
-    fn linked_summary_of(&self, lean_name: &str) -> Option<calls::Summary> {
-        let (row, goal) = self.pair(self.emitted.get(lean_name)?);
-        let (goal, reach) = goal?;
-        let fits = reach.axioms.is_empty() && !row.adjacency && !row.stated;
-        if !fits || row.linked.is_empty() {
-            return None;
-        }
-        self.transported(lean_name, &row.rust?, goal)
-    }
-
     /// The theorems of the functions `c_def` calls that have one.
     fn summaries(&self, c_def: &Def) -> Vec<calls::Summary> {
         calls::callees(c_def, &self.c_defs)
@@ -763,17 +733,8 @@ impl Sides {
         if let Some(s) = self.sim_script(c_def, rust, (&st.passed, linked), row, reach) {
             return Some(s);
         }
-        let plain = linked.binders.is_empty() && linked.emitted.is_empty();
-        if plain && st.bstr_slots() {
-            return self
-                .steps_script(c_def, rust, &st.passed, row, reach)
-                .map(slotloop::restated)
-                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
-                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach))
-                .or_else(|| self.scan_steps_script(c_def, rust, &st.passed, row, reach));
-        }
-        if plain {
-            return self.loop_script(c_def, rust, &st.passed, row, reach);
+        if linked.binders.is_empty() && linked.emitted.is_empty() {
+            return self.plain_script(c_def, rust, st, row, reach);
         }
         if printf::takes(&st.passed) {
             return match self.printf_script(c_def, rust, &st.passed, linked, reach) {
@@ -784,17 +745,48 @@ impl Sides {
                 }
             };
         }
-        if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
-            return Some(s);
-        }
-        if let Some(s) = self.utf8_script(c_def, rust, &st.passed, linked, reach) {
-            return Some(s);
-        }
-        let s = self.contract_script(c_def, rust, &st.passed, linked, reach);
+        let s = self
+            .passes_script(c_def, rust, reach)
+            .or_else(|| self.asprintf_script(c_def, rust, linked, reach))
+            .or_else(|| self.regrow_script(c_def, rust, st, linked, reach))
+            .or_else(|| self.linked_script(c_def, rust, &st.passed, linked, reach))
+            .or_else(|| self.utf8_script(c_def, rust, &st.passed, linked, reach))
+            .or_else(|| self.contract_script(c_def, rust, &st.passed, linked, reach));
         if s.is_none() && reach.c_loop == CLoop::Untried {
             reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
         }
         s
+    }
+
+    /// The script where no callee is left a variable or given its
+    /// definition, by what the statement passes.
+    fn plain_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        st: &shape::Statement,
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        if st.bstr_slots() {
+            return self
+                .steps_script(c_def, rust, &st.passed, row, reach)
+                .map(slotloop::restated)
+                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
+                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach))
+                .or_else(|| self.scan_steps_script(c_def, rust, &st.passed, row, reach));
+        }
+        if st.writes_bytes() {
+            return self.inplace_script(c_def, rust, &st.passed, row, reach);
+        }
+        self.loop_script(c_def, rust, &st.passed, row, reach)
+    }
+
+    /// The methods of the port's outside world that the definitions
+    /// `reach`, those `r_def` reaches, call, where `r_def` takes it.
+    fn methods(&self, r_def: &Def, reach: &BTreeSet<String>) -> Option<BTreeSet<String>> {
+        world::takes_world(r_def)
+            .then(|| world::world_methods(reach.iter().filter_map(|n| self.r_defs.get(n))))
     }
 
     /// What the contracts with the port's outside world add to a goal
@@ -850,8 +842,8 @@ impl Sides {
             return (row, None);
         };
         let reached = self.reached(&lean_name, &rust);
-        let world = world::takes_world(r_def)
-            .then(|| world::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
+        let world = self.methods(r_def, &reached.r);
+        let errno = errno::kept(world.as_ref(), c_def);
         let mut linked = match self.link(c_def, world) {
             Ok(l) => l,
             Err(why) => {
@@ -869,8 +861,11 @@ impl Sides {
         let mut st = match self.statement(
             &thm,
             (c_def, proto, r_def),
-            reached.reach.reads_statics.then_some(init.as_str()),
-            row.adjacency,
+            shape::Reads {
+                statics: reached.reach.reads_statics.then_some(init.as_str()),
+                adjacency: row.adjacency,
+                errno,
+            },
         ) {
             Err(why) => return self.tree_pair(&thm, c_def, r_def, &reached, row, why),
             Ok(st) => st,
@@ -947,6 +942,7 @@ impl Sides {
         row.preconditions.clone_from(&st.preconditions);
         let scripted = if with_struct {
             self.cursor_loop_script(st, rust, (&c_reach, &r_reach), &mut reach)
+                .or_else(|| self.in_range_script(c_def, rust, st, &mut reach))
         } else {
             self.script_of(c_def, rust, st, linked, row, &mut reach)
         };
@@ -1012,7 +1008,7 @@ impl Sides {
         if linked.stated {
             self.add_contract_modules(&text, &mut imports, &mut sources);
         }
-        let goal = Goal {
+        let goal = tokens::quoted(Goal {
             name: thm,
             text,
             unfold,
@@ -1022,7 +1018,7 @@ impl Sides {
             imports: imports.into_iter().collect(),
             prelude,
             aux: None,
-        };
+        });
         (goal, reach)
     }
 
@@ -1038,6 +1034,7 @@ impl Sides {
             self.project.misc_crate(),
             &stated,
         )
+        .with_errno(errno::kept(world.as_ref(), c_def))
         .in_world(world)
         .with_rust(&rust, &self.project.r_root)
         .link(c_def)
@@ -1051,11 +1048,9 @@ impl Sides {
         &self,
         thm: &str,
         (c_def, proto, r_def): (&Def, &Proto, &Def),
-        statics: Option<&str>,
-        adjacency: bool,
+        reads: shape::Reads<'_>,
     ) -> Result<shape::Statement, String> {
-        let state =
-            |r: &Def| shape::statement(thm, c_def, proto, r, statics, adjacency, &self.structs);
+        let state = |r: &Def| shape::statement_of(thm, (c_def, proto, r), reads, &self.structs);
         state(r_def).or_else(|why| {
             let Some((cut, outs)) = super::privout::split(r_def) else {
                 return Err(why);
@@ -1092,17 +1087,15 @@ impl Sides {
             return Err("C definition or prototype not found".to_owned());
         };
         let reached = self.reached(lean_name, &rust);
-        let statics = reached.reach.reads_statics;
         let init = self.project.statics_init();
-        let adjacency = e.get("adjacency").and_then(Value::as_bool) == Some(true);
+        let reads = shape::Reads {
+            statics: reached.reach.reads_statics.then_some(init.as_str()),
+            adjacency: e.get("adjacency").and_then(Value::as_bool) == Some(true),
+            errno: errno::kept(self.methods(r_def, &reached.r).as_ref(), c_def),
+        };
         let name = short_name(lean_name);
         let mut st = self
-            .statement(
-                name,
-                (c_def, proto, r_def),
-                statics.then_some(init.as_str()),
-                adjacency,
-            )
+            .statement(name, (c_def, proto, r_def), reads)
             .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);

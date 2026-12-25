@@ -1833,4 +1833,29 @@ theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_stati
       (rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
   equiv_alloc [Stream.Common.Common_c.mp_append_utf8_bstr, Stream.Misc.Bstr_c.bstr_decode_partial_utf8, Stream.Misc.Bstr_c.bstr_decode_utf8, Stream.Misc.Bstr_c.bstr_parse_utf8_code_length, Stream.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_stream.rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_stream.rmpv_misc.bstr.bstr_decode_utf8, rmpv_stream.rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.check_decoded_utf8, rmpv_stream.rmpv_misc.bstr.decode_utf8_sequence, rmpv_stream.rmpv_misc.bstr.resize_append, rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2]
 
+/- First error of alloc:
+tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown
+  inst✝¹ : Achates.Adjacency
+  m : Achates.Mem
+  h_statics : StaticsReady Stream.Statics.init m
+  log : Achates.Ptr
+  buf : Achates.Agg
+  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8
+  flags : Achates.I32
+  h_buf_small : (↑s_buf).length < allocBound
+  inst✝ : Stream.Ext.av_log2
+  contract_av_log2 : Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2
+  w✝⁴ : ℕ
+-/
+set_option maxHeartbeats 4000000 in
+/-- `Stream.Misc.Charset_conv_c.mp_iconv_to_utf8` and `rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8`. Shape: C string and bstr and scalar and unread logger arguments, allocated bstr or none result.
+Callees given their emitted definitions: `Misc.Common.Common_c.mp_log2`.
+Assumed, each a hypothesis `contract_..`:
+* `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing -/
+theorem mp_iconv_to_utf8 [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Stream.Statics.init m) (log : Achates.Ptr) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (flags : Achates.I32) (h_buf_small : s_buf.length < Equiv.allocBound) [Stream.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2) :
+    Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.OrNull (· = buf) (fun r v => Equiv.IsBstr m' r v.slice) r y)
+      (fun fuel => @Stream.Misc.Charset_conv_c.mp_iconv_to_utf8 _ _ ⟨Misc.Common.Common_c.mp_log2 fuel⟩ fuel log buf cp flags) m
+      (rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8 s_buf s_cp (Equiv.i32 flags)) := by
+  equiv_alloc [Stream.Common.Common_c.mp_append_utf8_bstr, Stream.Misc.Bstr_c.bstr_decode_partial_utf8, Stream.Misc.Bstr_c.bstr_decode_utf8, Stream.Misc.Bstr_c.bstr_parse_utf8_code_length, Stream.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Stream.Misc.Bstr_c.bstr_xappend, Stream.Misc.Bstr_c.resize_append, Stream.Misc.Charset_conv_c.mp_iconv_to_utf8, Stream.Statics.str_320, Stream.Statics.str_321, Stream.Statics.str_322, Stream.Statics.str_323, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_stream.rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_stream.rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_stream.rmpv_misc.bstr.bstr_decode_utf8, rmpv_stream.rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_stream.rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_stream.rmpv_misc.bstr.bstr_xappend, rmpv_stream.rmpv_misc.bstr.check_decoded_utf8, rmpv_stream.rmpv_misc.bstr.decode_utf8_sequence, rmpv_stream.rmpv_misc.bstr.resize_append, rmpv_stream.rmpv_misc.charset_conv.MP_NO_LATIN1_FALLBACK, rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8, rmpv_stream.rmpv_misc.common.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2]
+
 end Equiv.StreamGen

@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 83 of 92 generated theorems proved, three of them at the
+State: `misc/` 90 of 104 generated theorems proved, three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -39,7 +39,14 @@ and `bstrtoll`, which hands `strtoll` a C string it copied into a local
 array, and `bstr_split`, a count of its own before callees with a loop
 ("Status after the misc4 round"), and `bstr_find_in_list0`, a walk of a
 list of C strings that returns where a callee first accepts one, with
-`bstr_in_list0`, which takes it as a step ("Status now").
+`bstr_in_list0`, which takes it as a step ("Status after the lists2
+round"), and `mp_rand_next`, a struct whose member is an array of
+integers, `mp_rand_in_range32`, a loop that draws until a number is in
+range, `bstr_lower`, a `bstr` written in place, `resize_append`, room
+made in a talloc buffer the port does not take, `mp_getcwd`, with
+`errno` as a word of the model's memory and a buffer that grows until
+the world's answer fits, and `mp_path_join_bstr` and `mp_path_join`,
+two paths joined with `ta_asprintf` ("Status now": the nostate round).
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -53,7 +60,8 @@ The misc5 round states and proves `bstr_xappend_vasprintf`, which
 takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
-blocker in the report: the lists2 round's in "Status now", the misc5
+blocker in the report: the nostate round's in "Status now", the lists2
+round's in "Status after the lists2 round", the misc5
 round's in "Status after the misc5 round", the lists round's in "Status after the lists round", and the
 others in the tables "Open, and why" of "Status after the misc4 round",
 "Status after the integ2 round", "Status after the misc3 round", "Status
@@ -74,7 +82,9 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 69 of 111 (report, "Status now": the lists2 round's
+`equiv/stream/`) 70 of 113 (report, "Status now": the nostate round
+adds its copy of `resize_append`; "Status after the lists2 round": the
+lists2 round's
 search, the first after the misc4 and misc5 rounds both, and where its
 targets stop; "Status after the lists round": the lists round states
 five more, all open; "Status after the misc5 round":
@@ -174,6 +184,90 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `pilot/misc-lean` over those paths in a private mount namespace
   (`unshare --mount`).
 
+## Rebuild the toolchain in an empty container
+
+The container was replaced once (2026-12-24) and took everything not
+pushed with it. These commands, run as root, brought the toolchain back
+in about 3.5 hours, 3 of them the Lean build. Versions and where they
+come from: `docs/research/aeneas.md`.
+
+mpv and its compile database (installs its own apt packages, 1 min):
+
+```bash
+cd /home/user/rmpv && make mpv-build
+```
+
+Lean, Aeneas and Charon's Rust:
+
+```bash
+mkdir -p /home/user/spike-aeneas/{dl,dist,lean} ~/.local/lean
+cd /home/user/spike-aeneas
+L=https://github.com/leanprover/lean4/releases/download/v4.36.0
+U=https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.11.21-2e3d448
+curl -sSfL -o dl/lean.tar.zst $L/lean-4.36.0-linux.tar.zst
+curl -sSfL -o dl/aeneas.tar.gz $U/aeneas-linux-x86_64.tar.gz
+curl -sSfL -o dl/aeneas-lean.tar.gz $U/lean-build-aeneas-x86_64-unknown-linux-gnu.tar.gz
+apt-get install -y --no-install-recommends zstd
+tar --zstd -xf dl/lean.tar.zst -C ~/.local/lean --strip-components=1
+export PATH=$PATH:$HOME/.local/lean/bin
+tar xzf dl/aeneas.tar.gz -C dist
+mkdir -p dist/backends/lean/.lake/build
+tar xzf dl/aeneas-lean.tar.gz -C dist/backends/lean/.lake/build
+rustup toolchain install nightly-2026-09-17 --profile minimal \
+  -c rustc-dev,llvm-tools,rust-src,miri
+```
+
+The release's prebuilt Aeneas library is accepted by Lake as it is: it
+compiles nothing of it.
+
+The Lean packages, shared by every worktree. Put three files in
+`/home/user/spike-aeneas/lean`: `lean-toolchain`, copied from
+`dist/backends/lean`; `lakefile.toml` with `name = "probes"`,
+`defaultTargets = []` and a `[[require]]` of `aeneas` at path
+`../dist/backends/lean`; and `lake-manifest.json`, a copy of
+`equiv/lake-manifest.json` with the name `probes` and without its
+`achates` entry. Then:
+
+```bash
+G=/home/user/achates/docs/research/toolchain/guarded
+cd /home/user/spike-aeneas/lean
+$G lake env true      # clones at the manifest's revisions
+$G lake exe cache get # Mathlib's prebuilt files
+mkdir -p /home/user/achates/equiv/.lake
+ln -s /home/user/spike-aeneas/lean/.lake/packages \
+  /home/user/achates/equiv/.lake/packages
+```
+
+achates and the built Lean libraries (2.3 GB, about 3 hours; a worktree
+copies `equiv/.lake/build` from here and builds only what it changes):
+
+```bash
+cd /home/user/achates && cargo build --locked
+cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
+```
+
+- `guarded CMD` (`docs/research/toolchain`) runs CMD where `lean` is
+  `lean-guarded`: Lake then starts one Lean process at a time, and one
+  that passes 3 GB of RssAnon is killed. It works in a private mount
+  namespace, so the installed toolchain is not changed. `GUARD_DIR`
+  (default `/tmp/lean-guard`) holds its lock and its log of time and peak
+  memory per module. Commands that share a `GUARD_DIR` take turns: give
+  each agent its own to run them side by side.
+- No module was killed in the clean build, but three came close:
+  `Equiv.Proved.mp_split_proto` (2.91 GB),
+  `StreamEquiv.Proved.stream_rebase_position` (2.89 GB) and
+  `StreamEquiv.Proved.stream_drop_buffers` (2.81 GB).
+- The shell tool stops a background job after 2 hours. The build was cut
+  once that way: started again, it went on from where it was.
+- To check the result: `lean --version`; `RUST_TEST_THREADS=1 cargo test
+  --locked pilot_tests`; `achates equiv ... --only bstrcmp --prove
+  --jobs 1` (tier 2, 30 s); `lake build --no-build` on the six libraries
+  says all is up to date.
+- Push every round's branch after each commit (`git push -f origin
+  HEAD:refs/heads/phillip/equiv-wip-<round>`): local branches and
+  worktrees do not survive a replaced container. Delete the pushed copy
+  once the round is merged.
+
 ## Machine
 
 - 4 cores, 15 GB. The container restarted three times under load. Run one
@@ -191,8 +285,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   every change to `Stream.Statics.init` (`STREAM_WITH`) searches them
   all again. Main's cache entries of these are not this branch's: the
   keys differ.
-- Only the designated branch can be pushed. Agents work in sibling
-  worktrees on local branches and are merged here.
+- Agents work in sibling worktrees on local branches and are merged
+  here. Each pushes its branch as a backup after every commit (see
+  "Rebuild the toolchain in an empty container").
 
 ## What counts
 
@@ -804,9 +899,85 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   directories (`regen.sh`, `w.sh`, `lean1.sh`). Record a process id
   where you start the process (`$!`), and check a process's command
   path before you act on it; `pgrep -f regen.sh` finds theirs too.
+- A rewrite lemma with a bound as a hypothesis (`k < n`) is never used
+  by `simp only`: nothing discharges the bound. State it as an instance,
+  `[NeZero (n - k)]`, which Lean finds for numerals by computing
+  (`Equiv/ArrayMember.lean`'s `index_usize_lit`). It does not compute a
+  power: write `4294967296`, not `2 ^ 32` (`usize_lit_succ`,
+  `Equiv/Passes.lean`).
+- `equiv_unfold` rewrites a literal `k#usize` to its bit-vector form, so
+  a lemma about `UScalar.ofNatCore k hk` must be a pre-lemma (`↓`), or
+  be used in a `simp` without `equiv_unfold`.
+- In this Aeneas version a `do` block of type `Result` is
+  `Aeneas.Std.bind` (and `Aeneas.Std.uncurry`), not `>>=`. Rewrite with
+  `Aeneas.Std.bind_ok` and `uncurry_apply_pair`; `bind_tc_ok` is for
+  `>>=` alone. `mp_rand_in_range32`'s loop equation failed at `rfl`
+  until its `simp` had `bind_ok`.
+- `name` is a token in every file that imports Aeneas
+  (`step_array_spec (name := ..)`), so no binder or variable can be
+  called that. A statement whose C parameter is called `name` writes
+  `«name»` (`src/equiv/sides/tokens.rs`); in a library module, pick
+  another name.
+- `fun h => by cases h, fun ..` reads as `cases` with two targets. Put
+  parentheses around the `by`; the same for `nomatch`. `by decide`
+  fails where the goal has free variables. A memory variable called `M`
+  hides the monad: write `Achates.M`.
+- `casesm* _ ∧ _, ∃ _, _`, the struct tier's second step, fails with
+  "no match" where no hypothesis is a conjunction or an existential. A
+  script for a function with no such hypothesis adds one first
+  (`have h_some : True ∧ True`, `src/equiv/sides/passes.rs`).
+- `Def::recursive` (`src/equiv/lean.rs`) takes a function whose body
+  names itself as recursive, and leaves it out of the unfold set. A C
+  function that takes its own address does (`Ptr.fn "mp_rand_seed"`),
+  so its script names the function itself.
+- `call_step` refuses a callee with a loop ("its C side is not the same
+  at every fuel"). `ev_call n` inside `ev_run [..] n` takes such a
+  call; its premises are tried with `assumption`, `bstr_arg`,
+  `cstr_arg`, `contract_arg` and `strlist_arg`, and where none fits the
+  error names the last: "Tactic `tacticStrlist_arg` has not been
+  implemented" means a premise no alternative shows, not a missing
+  tactic.
+- The error recovery of a `first`'s last alternative (above) also
+  reaches a `case tag => ..` inside it. `access_among`
+  (`Equiv/Several.lean`) and `random_call` (`Equiv/Entropy.lean`)
+  admitted goals that way; each now ends with `| fail ".."`, and uses
+  `case'` for a case that need not close its goal.
+- A Lean process the watchdog or a time limit kills prints nothing, its
+  `trace` output included. To read traces of a try that does not end,
+  keep the budget of the tier: the heartbeat error then prints them.
+- A fact about a string literal's bytes that a script proves inside its
+  theorem (`Region m Statics.str_N ..`) took `mp_getcwd` and the two
+  joins past 3 GB. `prove::hoist` moves such a fact into a theorem of
+  its own, as it does a callee's.
+- A member that is an array of bytes stays out of its struct's relation
+  on purpose (`src/equiv/arrays.rs`): with it, the key of every struct
+  theorem of `stream/` moved. A frame for a NULL talloc parent moved an
+  `OptCStr` statement that existed, so it is limited to where it is
+  needed (`owned`).
+- A module of `src/equiv/sides/modules.rs` whose file is missing counts
+  as empty text, with no error. A new world contract's module also goes
+  in `HOST_MODULES` and in `MODULES` of the test
+  `every_contract_with_the_world_is_defined`
+  (`src/equiv/links_tests.rs`).
+- `src/equiv/sides.rs` has 992 lines that count for the file-length
+  gate (limit 1000); `calls.rs` 964, `structs.rs` 949, `links.rs` 948.
 
 ## Open
 
+- The nostate round's targets that are open (report, "Status now",
+  which has each one's stop in full): `mp_rand_seed` runs to the struct
+  tier's closers, where `value_loaded` (`Equiv/ByValue.lean`) does not
+  read the unrolled loop's stores, whose offsets are not computed;
+  `bstr_split_utf8` takes its call of `bstr_decode_utf8` and needs a
+  step that opens the callee's claim by the sign of its result;
+  `mp_iconv_to_utf8` is stated without its logger and calls
+  `bstr_sanitize_utf8_latin1`; `term_disp_width` and
+  `mp_guess_lang_from_filename` are stated and have nested loops, which
+  no template takes; `mp_hash_to_bstr` needs a contract for the six
+  `av_hash_*` calls; `mp_mkostemps`, `mp_save_to_file` and
+  `mp_normalize_path` are past `errno` and stop at their next callee
+  without a contract (`mp_tprintf_buf`, `close`, `realpath`).
+  `mp_charset_guess` has no theorem while the port does not log.
 - Where a returned view lies (report, "Status after the views round"):
   `Equiv/Views.lean` (`TailFrom`, `Tail`, `TailAt`, `tail_split`,
   `tail_leaf`, `tail_close`), `src/equiv/views.rs` (which callee
@@ -1025,11 +1196,17 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     under it die. `read_id` writes a node or a cursor through a
     pointer, which the port takes as `&mut` or returns, so it stops at
     a difference of shape (the parameter counts).
-    `resize_append` is an `assert` in the port: it takes only the count,
-    so a theorem would need the C's `bstr` related to a vector the port
-    does not take, which the generator does not make.
-  - A logger: the port drops `struct mp_log`, and `mp_charset_guess`
-    calls `mp_msg` through a world its Rust side does not take.
+    `resize_append` is an `assert` in the port: it takes only the count.
+    Its theorem, proved since the nostate round, says what the C side
+    leaves in the buffer the port does not take (`src/equiv/taroom.rs`,
+    `Equiv/TaSpace.lean`; report, "Status now").
+  - A logger: the port drops `struct mp_log`. Where the C side never
+    reads it, the statement leaves it out and holds for every pointer
+    (`src/equiv/dropped.rs`: `mp_iconv_to_utf8`, whose C logs nothing in
+    a build without iconv). Where the C side writes through it, mpv
+    prints lines the port does not: `mp_charset_guess` writes five, so
+    it has no theorem, a fact about the port and not a missing template
+    (report, "Status now").
   - `stream/`'s `bstrto0` is proved: `miscCopy` (`Equiv/MiscCopy.lean`)
     rewrites the port's copies of `misc/`'s `clib` functions to the
     originals, which the lemmas name. It is a `dsimproc` in
@@ -1398,7 +1575,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `docs/research/open2-locals/Steps.lean`. It needs the callees'
     theorems as steps (`callee_call`), and the `stream/` copies of all
     its callees are proved. Tried by hand in the lists2 round (report,
-    "Status now", "Where `stream_env_open2` and `stream_memory_open2`
+    "Status after the lists2 round", "Where `stream_env_open2` and `stream_memory_open2`
     stop"), that stops at the first call, `bstr0(stream->url)`, inside
     the block of its local `data`: `local_assoc` (`Equiv/Locals.lean`)
     brings only the world's calls to the front of a local's block.
@@ -1430,7 +1607,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     with a destructor (`docs/research/destructor-check/destructor_check.py`),
     so its theorem can take that no block under the stream has one.
 - Lists of C strings (report, "Status after the lists round" and
-  "Status now"): `Equiv/StrList.lean` (`StrList`, `NewStrList`, `Made`,
+  "Status after the lists2 round"): `Equiv/StrList.lean` (`StrList`, `NewStrList`, `Made`,
   `ListOnly`, and the contract `Host.strList` of the FFmpeg lists, which
   `docs/research/contract-check/lavf_list_check.c` checks) and
   `src/equiv/strlist.rs` (a list the C side reads against the port's
@@ -1463,10 +1640,11 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     615 definitions it reaches and passes its cap of steps: the inner
     stream's `stream_create_with_args` and `free_stream` have no theorem
     (their shapes are not built), and `parse_slice_range` is open
-    (report, "Status now").
+    (report, "Status after the lists2 round").
   - `mp_tags_set_bstr`: a counted sibling of `StrList` (`num_keys`
     places, no NULL at the end), and a contract or a body for it. Its
-    callers then stop at other callees (report, "Status now").
+    callers then stop at other callees (report, "Status after the
+    lists2 round").
 - `stream/`'s rows with no theorem (report, "Status after the args round": where the
   `open2` family, `parse_slice_range`, `free_stream`, `open_cb` and the
   dispatchers stop after the args round; "Status after the indirect

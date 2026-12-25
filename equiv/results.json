@@ -542,19 +542,29 @@
     "c": "bstr_lower",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_lower",
-    "status": "no template yet: output through a pointer: Rust returns `Slice Std.U8`, which no parameter gives back",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr arguments, no result, bstr's bytes given back",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start, `p_str`, is an object pointer to live memory holding those bytes"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 184046,
+        "seconds": 17.8,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_sscanf",
@@ -665,19 +675,31 @@
     "c": "bstr_split_utf8",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.bstr_split_utf8",
-    "status": "no template yet: output through a pointer: the C side writes `out_next` (`ptr<struct bstr>`) only on some paths, and returns before the store on others",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and bstr output arguments, bstr view or `(bstr){0}` result, bstr given back",
+    "preconditions": [
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`out_next` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
+      "the bytes of `out_next` and of `str` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "loop: the script with the template's invariant does not close the theorem",
+    "first_error": "`simp` made no progress\n\nNote: The target expression is not type-correct under the `implicit` transparency level, which may have triggered the failure. This is usually caused by unfolding of semireducible definitions in prior tactic steps. Use `set_option linter.tacticCheckInstances true` to investigate the source of the issue.\nFull error:\n  Application type mismatch: The argument\n    instDecidableEqBool\n      (decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n        Achates.Ptr.obj h_out_next_b h_out_next_o != Achates.Ptr.null)\n      true\n  has type\n    Decidable\n      ((decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2638429,
+        "seconds": 247.0,
+        "result": "script step failed: `simp` made no progress"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_validate_utf8",
@@ -747,9 +769,17 @@
     "c": "resize_append",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_misc.bstr.resize_append",
-    "status": "no template yet: argument `unsigned long:u64` ↔ `Std.Usize`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "size and talloc buffer the port does not take and talloc parent arguments, no result, room made in a talloc buffer",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_s`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes `b_s` first; its `len` is their number",
+      "the port's `usize` `n_append_min` is the same number as the `size_t` `append_min`: both have 64 bits on the target, so every `size_t` is one",
+      "the allocation at `q_s` holds at most 1 MiB or twice the number of the bytes `b_s` and one byte, whichever is more, and there are fewer than 2 MiB of them: the C model refuses to allocate 64 MiB or more",
+      "`append_min` is at most 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`s` points to a local or an allocation, not to a variable at file scope or a string literal"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -758,11 +788,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "alloc",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 430252,
+        "seconds": 43.0,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_xappend",
@@ -1049,7 +1087,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_in_list0",
@@ -1082,7 +1120,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr0",
@@ -1541,22 +1579,37 @@
     "c": "mp_iconv_to_utf8",
     "file": "../.mpv/misc/charset_conv.c",
     "rust": "rmpv_misc.charset_conv.mp_iconv_to_utf8",
-    "status": "no template yet: logger: the C side takes a `struct mp_log`, which the port drops",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and bstr and scalar and unread logger arguments, allocated bstr or none result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes",
+      "`cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_cp` and then a NUL",
+      "`s_buf` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n  w✝⁴ : ℕ\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 226147,
+        "seconds": 22.3,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_startswith0",
@@ -1729,9 +1782,14 @@
     "c": "term_disp_width",
     "file": "../.mpv/misc/codepoint_width.c",
     "rust": "rmpv_misc.codepoint_width.term_disp_width",
-    "status": "no template yet: argument `ptr<ptr<const unsigned char:u8>>` ↔ `Std.Usize`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and position output and scalar arguments, scalar result, position given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`str` (`struct bstr`) is a view of `s_str`: its start is an object pointer to live memory holding those bytes",
+      "`cut_pos` (`ptr<ptr<const unsigned char:u8>>`) points to 8 bytes the C side may write a pointer into; the position `x_cut_pos` the port takes for it is any number",
+      "the bytes of `cut_pos` and of `str` are apart, as Rust's borrow rules make them"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
@@ -1740,10 +1798,18 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "loop: no invariant template fits the C loop: the C side also reads static objects; growing a talloc buffer by calls: the template takes one talloc buffer; below a search's result: the C function has 3 loops of its own, a template takes one; over tables: a loop over static tables takes only `bstr` arguments",
+    "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  max_width : Achates.I32\n  cut_pos : Achates.Ptr\n  x_cut_pos : Aeneas.Std.Usize\n  h_cut_pos : PtrSlot m cut_pos\n  h_cut_pos_str : OtherView cut_pos str\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n",
+    "tries": [
+      {
+        "tier": 6,
+        "budget": 4000000,
+        "heartbeats": 133922,
+        "seconds": 16.3,
+        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_eatstart0",
@@ -2222,7 +2288,7 @@
     "c": "mp_mkostemps",
     "file": "../.mpv/misc/io_utils.c",
     "rust": "rmpv_misc.io_utils.mp_mkostemps",
-    "status": "not generated: callees with neither a definition nor a contract (__errno_location)",
+    "status": "not generated: callees with neither a definition nor a contract (mp_tprintf_buf)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2242,7 +2308,7 @@
     "c": "mp_save_to_file",
     "file": "../.mpv/misc/io_utils.c",
     "rust": "rmpv_misc.io_utils.mp_save_to_file",
-    "status": "not generated: callees with neither a definition nor a contract (__errno_location)",
+    "status": "not generated: callees with neither a definition nor a contract (close)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -2805,19 +2871,39 @@
     "c": "mp_guess_lang_from_filename",
     "file": "../.mpv/misc/language.c",
     "rust": "rmpv_misc.language.mp_guess_lang_from_filename",
-    "status": "no template yet: parameter lists differ: C has 3, Rust has 1",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and integer output arguments, bstr view or `(bstr){0}` result, integer given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`name` (`struct bstr`) is a view of `s_name`: its start is an object pointer to live memory holding those bytes",
+      "`lang_start` (`ptr<int:i32>`) is NULL or points to 4 bytes the C side may write an integer into",
+      "`flags` (`ptr<enum track_flags>`) is NULL or points to 4 bytes the C side may write an integer into",
+      "the bytes of `lang_start` and of `name` are apart, as Rust's borrow rules make them",
+      "the bytes of `lang_start` and of `flags` are apart, as Rust's borrow rules make them",
+      "the bytes of `flags` and of `name` are apart, as Rust's borrow rules make them",
+      "`s_name` is shorter than 2^31 bytes, so that C's `int` positions in it are exact"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing",
+      "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  name : Achates.Agg\n  s_name : Aeneas.Std.Slice Aeneas.Std.U8\n  lang_start : Achates.Ptr\n  h_lang_start : IntSlot m lang_start 4\n  flags : Achates.Ptr\n  h_flags : IntSlot m flags 4\n  h_lang_start_name : OtherView lang_start «name»\n  h_lang_start_flags : ApartAt lang_start 4 flags 4\n  h_flags_name : OtherView flags «name»\n",
+    "tries": [
+      {
+        "tier": 6,
+        "budget": 4000000,
+        "heartbeats": 275616,
+        "seconds": 32.1,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bsearch",
@@ -3526,70 +3612,125 @@
     "c": "mp_path_join_bstr",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_path_join_bstr",
-    "status": "not generated: callees with neither a definition nor a contract (ta_asprintf)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr and talloc parent arguments, C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`p1` (`struct bstr`) is a view of `s_p1`: its start is an object pointer to live memory holding those bytes",
+      "`p2` (`struct bstr`) is a view of `s_p2`: its start is an object pointer to live memory holding those bytes",
+      "`s_p1` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`s_p2` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`ta_asprintf` (mpv's `ta/`, `contract_ta_asprintf`, `Equiv.Contract.taAsprintf`) given a talloc parent, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take (a C string; a precision of 0 or more and a pointer to at least that many bytes), allocates under the parent a block that holds just the text and a NUL, returns its start and writes nothing else, for a text of less than 64 MiB: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2174002,
+        "seconds": 104.3,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_path_join",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_path_join",
-    "status": "not generated: callees with neither a definition nor a contract (ta_asprintf)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and talloc parent arguments, C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`p1` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_p1` and then a NUL",
+      "`p2` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_p2` and then a NUL",
+      "`s_p1` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`s_p2` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`ta_asprintf` (mpv's `ta/`, `contract_ta_asprintf`, `Equiv.Contract.taAsprintf`) given a talloc parent, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take (a C string; a precision of 0 or more and a pointer to at least that many bytes), allocates under the parent a block that holds just the text and a NUL, returns its start and writes nothing else, for a text of less than 64 MiB: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2237970,
+        "seconds": 114.8,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_getcwd",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_getcwd",
-    "status": "not generated: callees with neither a definition nor a contract (__errno_location)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "talloc parent arguments and the outside world, optional C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent",
+      "`p_errno` is the address of the C side's `errno`, which the program may write",
+      "`errno` is none of the static objects of the translation",
+      "the path of the working directory fits in 1 MiB: the world's `getcwd` does not fail with `ERANGE` for a buffer of that size or more",
+      "a string of the environment is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`__errno_location` (the outside world, `contract___errno_location_errno`, `Equiv.Host.errnoLocation`) returns the same address every time, the one of the word that holds the C side's `errno`, and writes nothing; the world's `errno` always answers, and leaves the world as it was",
+      "`getcwd` (the outside world, `contract_getcwd`, `Equiv.Host.WithErrno.getcwd`) handed `n` writable bytes, at least one, returns NULL exactly where the world's `getcwd` gives no path for the size `n`, and otherwise the pointer it was handed, where it leaves the world's path, of fewer than `n` bytes, and a NUL; writes no byte of the model's memory but those `n` and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives",
+      "`getenv` (the outside world, `contract_getenv`, `Equiv.Host.WithErrno.getenv`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL, apart from `errno`; it changes no block of the model's memory, `errno`'s word among them, and the string may be in a block the model did not hold (the environment), which is then the world's: no allocation of the program, read-only, with no destructor and no parent",
+      "`stat` (the outside world, `contract_stat`, `Equiv.Host.WithErrno.stat`) given a path with no NUL byte in it, returns 0 exactly where the world's `stat` succeeds, and on success leaves in its `struct stat` the world's `st_dev`, `st_ino` and `st_mode`; writes no byte of the model's memory but the 144 of the `struct stat` and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 160910,
+        "seconds": 31.6,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_normalize_path",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_normalize_path",
-    "status": "not generated: callees with neither a definition nor a contract (__errno_location)",
+    "status": "not generated: callees with neither a definition nor a contract (realpath)",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3856,37 +3997,60 @@
     "c": "mp_rand_seed",
     "file": "../.mpv/misc/random.c",
     "rust": "rmpv_misc.random.mp_rand_seed",
-    "status": "not generated: callees with neither a definition nor a contract (av_random_bytes)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar arguments and the outside world, struct by value result",
+    "preconditions": [
+      "where `seed` is 0, the system has random bytes to give (where it has none, the C side mixes the addresses of the function and of a local into the clock's value, which no port can compute)"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_random_bytes` (the outside world, `contract_av_random_bytes`, `Equiv.Host.randomBytes`) asked for 32 bytes, returns 0 exactly where the world's `av_random_bytes` gives four words, writes no byte of the model's memory but the 32 it is handed, and leaves the words there, each as the 64-bit integer at its place, where it returns 0",
+      "`mp_raw_time_ns` (the outside world, `contract_mp_raw_time_ns`, `Equiv.Host.rawTime`) returns what the world's `mp_raw_time_ns` returns, and writes no byte of the model's memory"
+    ],
     "linked": [],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "budget: out of heartbeats at the top tier for its shape",
+    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3000700,
+        "seconds": 160.2,
+        "result": "out of heartbeats at `whnf`"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_rand_next",
     "file": "../.mpv/misc/random.c",
     "rust": "rmpv_misc.random.mp_rand_next",
-    "status": "no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v` (`array<unsigned long:u64; 4>` ↔ `Array Std.U64 4#usize`)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "`s` (`ptr<struct mp_rand_state>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.Gen.Rel_mp_rand_state` relates them"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "struct",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 9,
+        "budget": 4000000,
+        "heartbeats": 354910,
+        "seconds": 24.8,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_rand_next_double",
@@ -3912,19 +4076,31 @@
     "c": "mp_rand_in_range32",
     "file": "../.mpv/misc/random.c",
     "rust": "rmpv_misc.random.mp_rand_in_range32",
-    "status": "no template yet: argument `ptr<struct mp_rand_state>` ↔ `random.MpRandState`: no member relates: `v` (`array<unsigned long:u64; 4>` ↔ `Array Std.U64 4#usize`)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "scalar and struct pointer arguments, scalar result, struct given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`s` (`ptr<struct mp_rand_state>`) points to a struct whose members hold the fields of `v_s`, as `Equiv.Gen.Rel_mp_rand_state` relates them",
+      "the port's call ends: its loop, which draws random numbers until one is in range, gets one after some number of draws"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 964306,
+        "seconds": 65.1,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_rendezvous",

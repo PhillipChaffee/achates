@@ -40,13 +40,14 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 
 use super::{
-    Scripted, Sides, cstr_world, cursor_loop, fill, printf, sha256, shape, sims, slotloop, utf8,
+    Scripted, Sides, cstr_world, cursor_loop, fill, in_range, inplace, passes, printf, regrow,
+    sha256, shape, sims, slotloop, utf8,
 };
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
 use crate::equiv::{
-    asserts, blocks, calls, cstr_views, links, nullbstr, opened, rebuffer, ring, stated, strloop,
-    taloop, views,
+    arrays, asserts, blocks, byvalue, calls, cstr_views, errno, links, nullbstr, opened, rebuffer,
+    ring, stated, strloop, taloop, views,
 };
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -85,10 +86,45 @@ pub(super) const STR_LIST_MODULE: (&str, &str) = ("Equiv.StrList", "Equiv/StrLis
 /// which `Equiv/Open2.lean` imports, and its file.
 pub(super) const ENV_MODULE: (&str, &str) = ("Equiv.Env", "Equiv/Env.lean");
 
+/// The module of the contracts of `av_random_bytes` and of mpv's raw
+/// clock, and its file.
+const ENTROPY_MODULE: (&str, &str) = ("Equiv.Entropy", "Equiv/Entropy.lean");
+
+/// The module of the struct tier's steps for a function with several
+/// locals, some left undefined, and its file. The functions of the only
+/// struct with an array of integers (`mp_rand_state`) have them.
+const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
+
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 7] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 22] = [
     ("Equiv.Entry ", sims::rows::MODULE),
+    // `errno`'s word, and the contracts of the callees that may set it,
+    // which build on those of the world's other callees.
+    (errno::RELATION, super::HOST_MODULE),
+    (errno::RELATION, super::LOCALS_MODULE),
+    (errno::RELATION, arrays::MODULE),
+    (errno::RELATION, ENV_MODULE),
+    (errno::RELATION, SEVERAL_MODULE),
+    (errno::RELATION, ENTROPY_MODULE),
+    (errno::RELATION, errno::MODULE),
+    (errno::GROWN_WORLD, errno::GROWN_WORLD_MODULE),
+    // The contract of `ta_asprintf`, a binder of the theorems that take it,
+    // with the steps for a string joined with it, which build on those of
+    // a talloc buffer that grows.
+    ("Equiv.Contract.taAsprintf ", TABUF_MODULE),
+    ("Equiv.Contract.taAsprintf ", TAGROW_MODULE),
+    (
+        "Equiv.Contract.taAsprintf ",
+        ("Equiv.Asprintf", "Equiv/Asprintf.lean"),
+    ),
+    // Integers the C side only writes, through pointers that may be NULL.
+    (shape::intout::SLOT, shape::intout::MODULE),
+    (shape::viewpos::SLOT, shape::viewpos::MODULE),
+    // A view returned and the rest written, or `(bstr){0}` and no write.
+    (shape::bstrref::SPLIT, shape::bstrref::SPLIT_MODULE),
+    // Room made in a talloc buffer the port does not take.
+    (shape::taroom::SPACE, shape::taroom::MODULE),
     ("Equiv.MovedBy ", MOVED_MODULE),
     // `Equiv.NewStrList m ..` and `Equiv.StrList m ..`.
     ("StrList m ", STR_LIST_MODULE),
@@ -103,8 +139,10 @@ const NAMED_MODULES: [(&str, (&str, &str)); 7] = [
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
 /// with its module, which a theorem that takes it imports.
-pub(super) const HOST_MODULES: [(&str, (&str, &str)); 2] = [
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 4] = [
     (links::GETENV, ENV_MODULE),
+    (links::RANDOM_BYTES, ENTROPY_MODULE),
+    (links::RAW_TIME, ENTROPY_MODULE),
     (links::STR_LIST, STR_LIST_MODULE),
 ];
 
@@ -281,31 +319,43 @@ impl Sides {
                 self.add_module(module, imports, sources);
             }
         }
-        if imports.contains(cursor_loop::MODULE.0) {
-            self.add_module(cursor_loop::MODULE, imports, sources);
-        }
+        self.add_with(cursor_loop::MODULE, &[], imports, sources);
         // The fill loop's tactics build on its lemmas, whose text enters
         // the key with theirs.
-        if imports.contains(fill::MODULE.0) {
-            self.add_module(fill::LEMMAS, imports, sources);
-            self.add_module(fill::MODULE, imports, sources);
-        }
+        self.add_with(fill::MODULE, &[fill::LEMMAS], imports, sources);
+        self.add_with(inplace::MODULE, &[], imports, sources);
+        self.add_with(passes::MODULE, &[], imports, sources);
+        // The theorem of a shape that draws until a number is in range
+        // builds on the loop rule and on the lemmas of checked
+        // subtraction, whose text enters the key with its own.
+        self.add_with(in_range::MODULE, &in_range::LEMMAS, imports, sources);
+        // So does the theorem of a shape that asks with a larger and larger
+        // buffer, on the loop rule for a passage of fuel and on the lemmas
+        // of allocations, frames and strings.
+        self.add_with(regrow::MODULE, &regrow::LEMMAS, imports, sources);
         // The UTF-8 template's tactic builds on the steps of a frame of
         // locals, whose text enters the key with its own.
-        if imports.contains(utf8::MODULE.0) {
-            for module in utf8::LEMMAS {
-                self.add_module(module, imports, sources);
-            }
-            self.add_module(utf8::MODULE, imports, sources);
-        }
+        self.add_with(utf8::MODULE, &utf8::LEMMAS, imports, sources);
         // So do the printf template's theorems.
-        if imports.contains(printf::MODULE.0) {
-            for module in printf::LEMMAS {
-                self.add_module(module, imports, sources);
-            }
-            self.add_module(printf::MODULE, imports, sources);
-        }
+        self.add_with(printf::MODULE, &printf::LEMMAS, imports, sources);
         self.add_sim_modules(imports, sources);
+    }
+
+    /// The text of `module` in the theorem's sources where a script imports
+    /// it, after the text of the modules it builds on (`lemmas`).
+    fn add_with(
+        &self,
+        module: (&str, &str),
+        lemmas: &[(&str, &str)],
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        if imports.contains(module.0) {
+            for lemma in lemmas {
+                self.add_module(*lemma, imports, sources);
+            }
+            self.add_module(module, imports, sources);
+        }
     }
 
     /// Where the module of the relations `text` relates a ring buffer
@@ -325,6 +375,17 @@ impl Sides {
         }
         if text.contains(super::super::special::ARRAY) {
             self.add_module(super::super::special::MODULE, imports, sources);
+        }
+        // `ArrayMember` builds on the steps for locals and those on the
+        // contracts with the world, whose text enters the key with its own.
+        if arrays::named(text) {
+            self.add_module(super::HOST_MODULE, imports, sources);
+            self.add_module(super::LOCALS_MODULE, imports, sources);
+            self.add_module(arrays::MODULE, imports, sources);
+            self.add_module(SEVERAL_MODULE, imports, sources);
+        }
+        if byvalue::named(text) {
+            self.add_module(byvalue::MODULE, imports, sources);
         }
     }
 

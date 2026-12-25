@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# guarded CMD...: run CMD in a private mount namespace where
+# ~/.local/lean/bin/lean is lean-guarded, so that Lake starts one Lean
+# process at a time and none passes 3 GB. The installed toolchain is not
+# changed. GUARD_DIR holds the lock and the log; commands that share it
+# take turns.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export GUARD_DIR="${GUARD_DIR:-${TMPDIR:-/tmp}/lean-guard}"
+export GUARD_LEAN="$here/lean-guarded"
+mkdir -p "$GUARD_DIR"
+# shellcheck disable=SC2016 # expanded by the inner shell
+exec unshare --mount bash -c '
+mkdir -p /mnt/lean-real
+mount --bind "$HOME/.local/lean" /mnt/lean-real
+mount --bind "$GUARD_LEAN" "$HOME/.local/lean/bin/lean"
+exec "$@"' guarded "$@"

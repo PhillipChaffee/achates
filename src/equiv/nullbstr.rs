@@ -58,11 +58,7 @@ fn may_null(c: &Def, c_defs: &BTreeMap<String, Def>, seen: &mut BTreeSet<String>
         .iter()
         .filter_map(|l| l.strip_prefix("return "))
         .collect();
-    let nulls: BTreeSet<&str> = lines
-        .iter()
-        .filter_map(|l| l.strip_prefix("Mem.store ")?.strip_suffix(" Ptr.null"))
-        .filter(|v| is_literal(v))
-        .collect();
+    let nulls = null_literals(&lines);
     let callees = calls::callees(c, c_defs);
     lines.iter().any(|l| {
         let Some((var, value)) = agg_let(l) else {
@@ -86,6 +82,42 @@ fn may_null(c: &Def, c_defs: &BTreeMap<String, Def>, seen: &mut BTreeSet<String>
             .filter_map(|n| c_defs.get(n))
             .any(|d| may_null(d, c_defs, seen))
     })
+}
+
+/// The compound literals (`clN`) whose `start` the C side sets to NULL.
+fn null_literals<'a>(lines: &[&'a str]) -> BTreeSet<&'a str> {
+    lines
+        .iter()
+        .filter_map(|l| {
+            l.trim()
+                .strip_prefix("Mem.store ")?
+                .strip_suffix(" Ptr.null")
+        })
+        .filter(|v| is_literal(v))
+        .collect()
+}
+
+/// The lines of a C body that return `(bstr){0}` itself, by their indices
+/// in `lines`.
+pub(crate) fn null_returns(lines: &[&str]) -> BTreeSet<usize> {
+    let nulls = null_literals(lines);
+    let loaded: BTreeSet<&str> = lines
+        .iter()
+        .filter_map(|l| {
+            let (var, value) = agg_let(l.trim())?;
+            let from = value.strip_prefix("Mem.loadAgg ")?;
+            let from = from.split_whitespace().next()?;
+            nulls.contains(from).then_some(var)
+        })
+        .collect();
+    lines
+        .iter()
+        .enumerate()
+        .filter_map(|(i, l)| {
+            let var = l.trim().strip_prefix("return ")?;
+            loaded.contains(var).then_some(i)
+        })
+        .collect()
 }
 
 /// A compound literal's local, as the emitter names it: `cl` and a number.

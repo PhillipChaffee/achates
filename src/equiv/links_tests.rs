@@ -175,6 +175,47 @@ fn a_contract_with_a_clause_gives_it_a_hypothesis_of_its_own() {
 }
 
 #[test]
+fn a_contract_with_no_model_of_the_ports_takes_only_the_c_callee() {
+    // `ta_asprintf`'s contract says what the callee writes, in terms of
+    // its own arguments: the port has no function that stands for it.
+    let (own, other) = (own(), other());
+    let libc = LIBC
+        .iter()
+        .position(|l| l.c == "ta_asprintf")
+        .expect("ta_asprintf");
+    assert!(LIBC.get(libc).is_some_and(|l| l.rust.is_none()));
+    let mut out = Linked::default();
+    let leaf = Leaf::Libc {
+        class: "O.Ext.ta_asprintf".to_owned(),
+        binder: "Ext.ta_asprintf".to_owned(),
+        root: "O".to_owned(),
+        libc,
+    };
+    // A translation that has no function at all does not stop it.
+    let none = |_: &str| false;
+    linker(&own, &other)
+        .with_rust(&none, "r")
+        .assume(&leaf, &mut out)
+        .expect("assumed");
+    assert_eq!(
+        out.binders,
+        [
+            "[O.Ext.ta_asprintf]",
+            "(contract_ta_asprintf_o : Equiv.Contract.taAsprintf O.Ext.ta_asprintf.call)"
+        ]
+    );
+    assert_eq!(
+        out.libc,
+        [(
+            "contract_ta_asprintf_o".to_owned(),
+            "Equiv.Contract.taAsprintf".to_owned()
+        )]
+    );
+    // No function of the port's is left folded for it.
+    assert!(out.rust.is_empty());
+}
+
+#[test]
 fn a_recursion_or_a_callee_without_values_gets_its_own_contract() {
     let (own, other) = (own(), other());
     let l = linker(&own, &other);
@@ -358,8 +399,9 @@ fn a_libc_contract_needs_the_ports_model_in_the_translation() {
 fn every_contract_with_the_world_is_defined() {
     // The modules that define contracts with the world: `Host`, and those
     // only the theorems that take one of theirs import.
-    const MODULES: [&str; 3] = [
+    const MODULES: [&str; 4] = [
         include_str!("../../equiv/Equiv/Host.lean"),
+        include_str!("../../equiv/Equiv/Entropy.lean"),
         include_str!("../../equiv/Equiv/Env.lean"),
         include_str!("../../equiv/Equiv/StrList.lean"),
     ];

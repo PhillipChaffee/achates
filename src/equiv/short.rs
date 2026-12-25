@@ -18,8 +18,13 @@
 //! of `usize`, so this one is stated for an argument shorter than 2^31
 //! bytes too.
 //!
-//! The bound on what the C model allocates is here too ([`small`]): the
-//! model refuses 64 MiB or more, which no result of the port agrees with.
+//! The bound on a string the C side copies into an allocation no caller
+//! sees is here too ([`copied`]): the model refuses 64 MiB or more, which
+//! no result of the port agrees with.
+//!
+//! `mp_guess_lang_from_filename` walks its name backwards from the `int`
+//! `name.len - 1`. At 2^31 bytes the port casts the length to `i32` before
+//! it subtracts, which overflows, and from there on C's `int` wraps.
 
 use super::{Arg, Param, Res};
 use crate::equiv::lean::Def;
@@ -27,35 +32,13 @@ use crate::equiv::views::measures_view;
 
 /// The bounds on the arguments' sizes: `small`'s or `copied`'s, for what
 /// the C model allocates, and then `short`'s.
-pub(super) fn sizes(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
-    let mut out = small(params);
+pub(super) fn sizes(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)> {
+    let mut out = super::small(c, params, result);
     if out.is_empty() {
         out = copied(c, params);
     }
     out.extend(short(c, params));
     out
-}
-
-/// For a function that allocates, that each slice is shorter than
-/// `Equiv.allocBound`: the C model refuses an allocation of 64 MiB or
-/// more, which no Rust result agrees with.
-fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
-    if !params
-        .iter()
-        .any(|p| matches!(p.arg, Arg::Parent | Arg::TaBstr))
-    {
-        return Vec::new();
-    }
-    params
-        .iter()
-        .filter(|p| matches!(p.arg, Arg::Bstr | Arg::CStr | Arg::Buffer | Arg::TaBstr))
-        .map(|p| {
-            if p.arg == Arg::TaBstr {
-                return super::tabuf::small(p);
-            }
-            small_slice(p.name)
-        })
-        .collect()
 }
 
 /// That the slice of the parameter `n` is shorter than
@@ -92,16 +75,20 @@ fn copied(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
 }
 
 /// For each `struct bstr` parameter of `c` from whose start `c` measures a
-/// view a callee returned (`measures_view`) or whose length it compares
-/// with an `int` it kept the length in (`int_length_compared`), and each C
-/// string parameter from which it measures a pointer a callee returned
-/// (`measures_pointer`), that its bytes are shorter than 2^31: the binder
-/// and the precondition in words.
+/// view a callee returned (`measures_view`), whose length it compares with
+/// an `int` it kept the length in (`int_length_compared`) or whose bytes it
+/// indexes by an `int` that starts from the length (`int_position`), and
+/// each C string parameter from which it measures a pointer a callee
+/// returned (`measures_pointer`), that its bytes are shorter than 2^31: the
+/// binder and the precondition in words.
 fn short(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
     params
         .iter()
         .filter(|p| {
-            (p.arg == Arg::Bstr && (measures_view(c, p.name) || int_length_compared(c, p.name)))
+            (p.arg == Arg::Bstr
+                && (measures_view(c, p.name)
+                    || int_length_compared(c, p.name)
+                    || int_position(c, p.name)))
                 || (p.arg == Arg::CStr && measures_pointer(c, p.name))
         })
         .map(|p| {
@@ -155,20 +142,7 @@ pub(super) fn moved(c: &Def, result: Res<'_>) -> Option<(String, String)> {
 /// (`SInt.toU 64 pos_2 != t15`): `bstr_split_tok`.
 fn int_length_compared(c: &Def, n: &str) -> bool {
     let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
-    let member = format!(" : Ptr ← Ptr.add {n}_p 1 8");
-    let members: Vec<&str> = lines
-        .iter()
-        .filter_map(|l| l.strip_prefix("let ")?.strip_suffix(&member))
-        .collect();
-    let lengths: Vec<&str> = lines
-        .iter()
-        .filter_map(|l| {
-            let (var, from) = l
-                .strip_prefix("let ")?
-                .split_once(" : U64 ← Mem.load U64 ")?;
-            members.contains(&from).then_some(var)
-        })
-        .collect();
+    let lengths = lengths(&lines, n);
     lines
         .iter()
         .any(|l| followed_by(l, "UInt.toS 32 ", &lengths))
@@ -176,6 +150,48 @@ fn int_length_compared(c: &Def, n: &str) -> bool {
             .iter()
             .filter(|l| l.contains("SInt.toU 64 "))
             .any(|l| followed_by(l, " != ", &lengths) || followed_by(l, " == ", &lengths))
+}
+
+/// The temporaries of `lines` that hold the length of the `struct bstr`
+/// parameter `n` (`t12`, loaded from `Ptr.add n_p 1 8`).
+fn lengths<'a>(lines: &[&'a str], n: &str) -> Vec<&'a str> {
+    let member = format!(" : Ptr ← Ptr.add {n}_p 1 8");
+    let members: Vec<&str> = lines
+        .iter()
+        .filter_map(|l| l.strip_prefix("let ")?.strip_suffix(&member))
+        .collect();
+    lines
+        .iter()
+        .filter_map(|l| {
+            let (var, from) = l
+                .strip_prefix("let ")?
+                .split_once(" : U64 ← Mem.load U64 ")?;
+            members.contains(&from).then_some(var)
+        })
+        .collect()
+}
+
+/// Whether `c` starts an `int` at one less than the length of its
+/// `struct bstr` parameter `n` (`let mut i_2 : I32 := (UInt.toS 32 (t12 -
+/// ..))`) and moves a pointer by it: `mp_guess_lang_from_filename`.
+fn int_position(c: &Def, n: &str) -> bool {
+    let lines: Vec<&str> = c.body.lines().map(str::trim).collect();
+    let lengths = lengths(&lines, n);
+    lines
+        .iter()
+        .filter_map(|l| {
+            let (var, value) = l
+                .strip_prefix("let mut ")?
+                .split_once(" : I32 := (UInt.toS 32 (")?;
+            lengths
+                .contains(&value.split(' ').next()?)
+                .then(|| format!(" 1 (SInt.toInt {var})"))
+        })
+        .any(|index| {
+            lines
+                .iter()
+                .any(|l| l.contains("← Ptr.add ") && l.ends_with(&index))
+        })
 }
 
 /// Whether some `pat` in `line` is followed by one of the names `words`.
@@ -310,7 +326,7 @@ mod tests {
             ..param(name, Arg::CStr)
         };
         let params = [path("dir"), path("other")];
-        let out = sizes(&def(body), &params);
+        let out = sizes(&def(body), &params, Res::Truth);
         assert_eq!(out.len(), 1);
         assert_eq!(
             out.first().map(|(b, _)| b.as_str()),
@@ -324,10 +340,13 @@ mod tests {
             ..path("talloc_ctx")
         };
         let [dir, other] = params;
-        assert_eq!(sizes(&def(body), &[parent, dir, other]).len(), 2);
+        assert_eq!(
+            sizes(&def(body), &[parent, dir, other], Res::Truth).len(),
+            2
+        );
         // A copy of another string.
         let literal = body.replace("null dir_v", "null Statics.str_97");
-        assert!(sizes(&def(&literal), &[path("dir")]).is_empty());
+        assert!(sizes(&def(&literal), &[path("dir")], Res::Truth).is_empty());
     }
 
     #[test]

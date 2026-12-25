@@ -241,6 +241,67 @@ fn an_output_written_only_on_some_paths_has_no_template() {
     );
 }
 
+/// `bstr_split_utf8(struct bstr str, struct bstr *out_next)`: `(bstr){0}`
+/// and no write where the bytes decode to no code point, else the first
+/// code point's bytes, with the rest written.
+const SPLIT_UTF8_BODY: &str = "\
+    let t2 : I32 ← C.decode fuel t1 rest_1
+    if (decide (code_2 < (0 : I32))) then
+      Mem.store cl3 Ptr.null
+      let t5 : Agg ← Mem.loadAgg cl3 16 8
+      return t5
+    if (out_next_v != Ptr.null) then
+      let t6 : Agg ← Mem.loadAgg rest_1 16 8
+      Mem.storeAgg out_next_v t6 8
+    let t12 : Agg ← C.splice fuel t7 (0 : I32) t11
+    return t12";
+
+fn split_utf8(body: &str) -> (Def, Proto, Def) {
+    let (c, _, r) = splitchar(body);
+    let c = Def {
+        params: vec![
+            ("fuel".to_owned(), "Nat".to_owned()),
+            ("str".to_owned(), "Agg".to_owned()),
+            ("out_next".to_owned(), "Ptr".to_owned()),
+        ],
+        ..c
+    };
+    let r = Def {
+        params: vec![("s".to_owned(), "Slice Std.U8".to_owned())],
+        ..r
+    };
+    let p = proto(&["struct bstr", "ptr<struct bstr>"], "struct bstr");
+    (c, p, r)
+}
+
+#[test]
+fn an_output_written_where_the_result_is_a_view() {
+    let (c, p, r) = split_utf8(SPLIT_UTF8_BODY);
+    let st = state(&c, &p, &r).unwrap();
+    assert!(
+        st.text.contains(
+            "(fun r m' y => Equiv.UnchangedIn m m' [(out_next, 16)] ∧ \
+             Equiv.SplitOrNull m m' out_next r y.1 y.2 s_str)"
+        ),
+        "{}",
+        st.text
+    );
+    assert!(
+        st.shape
+            .ends_with("bstr view or `(bstr){0}` result, bstr given back")
+    );
+    // `(bstr){0}` after the store too, or a view before it: the result
+    // does not say in which calls the output is written.
+    for body in [
+        SPLIT_UTF8_BODY.replace("    return t12", "    return t5"),
+        SPLIT_UTF8_BODY.replace("      return t5", "      return t1"),
+    ] {
+        let (c, p, r) = split_utf8(&body);
+        let why = state(&c, &p, &r).unwrap_err();
+        assert!(why.contains("returns before the store on others"), "{why}");
+    }
+}
+
 #[test]
 fn what_the_bstr_pointer_template_does_not_take() {
     let (c, p, _) = splitchar(SPLIT_BODY);

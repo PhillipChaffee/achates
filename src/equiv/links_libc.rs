@@ -1,0 +1,113 @@
+//! The library functions a theorem may take with a contract
+//! (`Equiv/Contracts.lean`, `Equiv/Asprintf.lean`).
+
+/// A library function a theorem may take, with the contract that says what
+/// it does: for one the port models, what the model does.
+pub(crate) struct Libc {
+    pub(crate) c: &'static str,
+    /// The library a statement names the function's contract by.
+    pub(crate) of: &'static str,
+    /// The contract's definition, applied to the C callee and the port's
+    /// function, if there is one.
+    pub(crate) contract: &'static str,
+    /// What the definition takes before them: terms that name the port's
+    /// types, with `{misc}` for the crate the model is in.
+    pub(crate) args: &'static str,
+    /// The port's model, below the crate that ports `misc/`; none where
+    /// the port does the same with its own vectors.
+    pub(crate) rust: Option<&'static str>,
+    /// What it claims, in words.
+    pub(crate) words: &'static str,
+}
+
+/// The library functions (libc's, one of `FFmpeg`'s and one of mpv's
+/// allocator) a theorem may take with a contract. Each contract claims only
+/// what the function's documentation fixes or what was checked against the
+/// compiled library (`docs/research/contract-check/`).
+pub(crate) const LIBC: &[Libc] = &[
+    Libc {
+        c: "strncasecmp",
+        of: "libc",
+        contract: "Equiv.Contract.strncasecmp",
+        args: "",
+        rust: Some("clib.strncasecmp"),
+        words: "returns what the port's `clib::strncasecmp` returns on the bytes it reads, and \
+                writes nothing: the difference of the first two bytes that differ after \
+                `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C \
+                locale and C.UTF-8)",
+    },
+    Libc {
+        c: "strcasecmp",
+        of: "libc",
+        contract: "Equiv.Contract.strcasecmp",
+        args: "",
+        rust: Some("clib.strcasecmp"),
+        words: "returns what the port's `clib::strcasecmp` returns on two C strings, and writes \
+                nothing: the difference of the first two bytes that differ after `tolower`, as \
+                glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and \
+                C.UTF-8)",
+    },
+    Libc {
+        c: "memrchr",
+        of: "libc",
+        contract: "Equiv.Contract.memrchr",
+        args: "",
+        rust: Some("clib.memrchr"),
+        words: "returns, for a count at most the length of the bytes it reads, the pointer to \
+                the last of those bytes equal to `(unsigned char) c` or NULL, as the port's \
+                `clib::memrchr` finds it, and writes nothing",
+    },
+    Libc {
+        c: "strtoll",
+        of: "libc",
+        contract: "Equiv.Contract.strtoll",
+        args: "{misc}.clib.Strtoll.value {misc}.clib.Strtoll.consumed",
+        rust: Some("clib.strtoll"),
+        words: "on a C string and 8 writable bytes at `endptr`, returns the value the port's \
+                `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), \
+                writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the \
+                string's pointer moved by the bytes the number took, and for any other base \
+                writes nothing",
+    },
+    Libc {
+        c: "av_log2",
+        of: "libc",
+        contract: "Equiv.Contract.avLog2",
+        args: "",
+        rust: Some("common.mp_log2"),
+        words: "(`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 \
+                logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same \
+                floor, and writes nothing",
+    },
+    Libc {
+        c: "vsnprintf",
+        of: "libc",
+        contract: "Equiv.Contract.vsnprintf",
+        args: "⟨{misc}.cprintf.PrintfArg.Int, {misc}.cprintf.PrintfArg.UInt, \
+               {misc}.cprintf.PrintfArg.Long, {misc}.cprintf.PrintfArg.ULong, \
+               {misc}.cprintf.PrintfArg.Double, {misc}.cprintf.PrintfArg.Str⟩ \
+               {misc}.cprintf.PrintfError.Failed",
+        rust: Some("cprintf.vsnprintf"),
+        words: "given a format C string, a `va_list` whose next arguments are the port's \
+                arguments one by one (an `int` or `long` as an integer of its width and value, a \
+                `double` as its bits, a C string as its bytes, NULL as none) and `size` \
+                writable bytes, does what the port's `cprintf::vsnprintf` says: where the port \
+                gives the text, returns its length and writes only its first `size - 1` bytes \
+                at most and a NUL; where the port fails as glibc does, returns -1 and writes \
+                nothing past the `size` bytes; where the port refuses the call, nothing is \
+                claimed",
+    },
+    Libc {
+        c: "ta_asprintf",
+        of: "mpv's `ta/`",
+        contract: "Equiv.Contract.taAsprintf",
+        args: "",
+        rust: None,
+        words: "given a talloc parent, a format C string of plain bytes, \
+                `%s` and `%.*s`, and the arguments these take (a C string; a precision of 0 or \
+                more and a pointer to at least that many bytes), allocates under the parent a \
+                block that holds just the text and a NUL, returns its start and writes nothing \
+                else, for a text of less than 64 MiB: each `%s` gives its string's bytes and \
+                each `%.*s` at most the precision's number of bytes, up to the first NUL",
+    },
+];

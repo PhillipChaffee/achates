@@ -153,9 +153,10 @@ struct Hoisted {
 /// script takes it by name. Lean keeps what a proof made until the
 /// theorem ends, so a caller proved under its callees' proofs needs their
 /// memory on top of its own (`mp_is_url`: over 3 GB, for 2.4 GB apart).
-/// The facts of static tables (`Equiv/Global.lean`) move out the same
-/// way: `ms_bom_guess` under its two tables' proofs passes 3 GB, and
-/// 1.2 GB with them apart.
+/// The facts of static tables (`Equiv/Global.lean`) and of string
+/// literals move out the same way: `ms_bom_guess` under its two tables'
+/// proofs passes 3 GB, and 1.2 GB with them apart; two literals' bytes
+/// proved in one theorem pass 3 GB, where each alone takes 0.3 GB.
 ///
 /// A callee needed with two statements (`bstr_splice`: plain under
 /// `bstr_find`, and with the block of its result under `bstr_split_tok`,
@@ -177,7 +178,7 @@ fn hoist(lines: &[&str], main: &Main<'_>, callees: &mut Vec<Hoisted>) -> Vec<Str
             .and_then(|r| r.strip_suffix(":= by"))
             .filter(|r| {
                 r.contains(" : Equiv.Equal (")
-                    || ["StrTable", "IsTable", "IsCStr", "IsRows"]
+                    || ["StrTable", "IsTable", "IsCStr", "IsRows", "Region"]
                         .iter()
                         .any(|f| r.contains(&format!(") : Equiv.{f} m ")))
             })
