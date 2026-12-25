@@ -6,6 +6,9 @@ use crate::equiv::lean;
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
+#[path = "sims_match_tests.rs"]
+mod parts;
+
 #[path = "sims_split_tests.rs"]
 mod split;
 
@@ -175,13 +178,15 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         .iter()
         .map(|(n, p)| ((*n).to_owned(), *p))
         .collect();
-    let t = template(c_defs.get(case.c)?, &passed)?;
+    let c_def = c_defs.get(case.c)?;
+    let t = template(c_def, &passed)?;
     let callees: Vec<Summary> = case.callees.iter().map(summary).collect();
+    let unfolded = t.unfolded(calls::missing(c_def, &callees, &c_defs))?;
     let statics: Vec<String> = case.statics.iter().map(|s| (*s).to_owned()).collect();
     let site = Site {
         passed: &passed,
         callees: &callees,
-        unfolded: &[],
+        unfolded: &unfolded,
         rust: case.rust,
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
