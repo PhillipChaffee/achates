@@ -40,8 +40,8 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 
 use super::{
-    Scripted, Sides, cstr_world, cursor_loop, fill, in_range, inplace, passes, printf, sha256,
-    shape, slotloop, utf8,
+    Scripted, Sides, cstr_world, cursor_loop, fill, in_range, inplace, passes, printf, regrow,
+    sha256, shape, slotloop, utf8,
 };
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
@@ -336,6 +336,15 @@ impl Sides {
                 self.add_module(module, imports, sources);
             }
             self.add_module(in_range::MODULE, imports, sources);
+        }
+        // So does the theorem of a shape that asks with a larger and larger
+        // buffer, on the loop rule for a passage of fuel and on the lemmas
+        // of allocations, frames and strings.
+        if imports.contains(regrow::MODULE.0) {
+            for module in regrow::LEMMAS {
+                self.add_module(module, imports, sources);
+            }
+            self.add_module(regrow::MODULE, imports, sources);
         }
         // The UTF-8 template's tactic builds on the steps of a frame of
         // locals, whose text enters the key with its own.

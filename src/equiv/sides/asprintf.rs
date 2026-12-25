@@ -31,7 +31,7 @@ const STRNDUP: &str = ".clib.strndup";
 
 /// A string literal of the C side: the definition of its pointer, and its
 /// bytes.
-type Literal = (String, Vec<u8>);
+pub(super) type Literal = (String, Vec<u8>);
 
 impl Sides {
     /// The script, where the C side calls `ta_asprintf` itself, takes no
@@ -64,7 +64,7 @@ impl Sides {
 }
 
 /// The string literals the C function names, in the order of their names.
-fn literals(c_defs: &BTreeMap<String, Def>, c_def: &Def) -> Vec<Literal> {
+pub(super) fn literals(c_defs: &BTreeMap<String, Def>, c_def: &Def) -> Vec<Literal> {
     let named = lean::named_in(c_defs, &c_def.name, &c_def.body);
     let bytes: BTreeMap<u64, Vec<u8>> = c_defs
         .iter()

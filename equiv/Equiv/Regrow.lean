@@ -4,6 +4,7 @@ import Equiv.Fill
 import Equiv.TaGrow
 import Equiv.Chain
 import Equiv.Passes
+import Equiv.CStrViews
 /-!
 # A talloc buffer that grows until the world's answer fits
 
@@ -21,6 +22,14 @@ most so many bytes, in a loop function of its own.
 * `Regrow.loop_agree`: they agree. The sizes double from any size on, and
   `CwdFits` says that no buffer of `allocBound` bytes (1 MiB) is too
   small, so the number of passes has a bound.
+* `Regrow.envOrCwd`, `Regrow.portSide`: the whole of both functions, which
+  first take the value of an environment variable where it names the same
+  directory as `"."` (the same device and inode), again with the callees
+  left open. `Regrow.equal_envOrCwd` is their theorem; a generated proof
+  names the callees and shows each fact about them.
+
+Every step of the C side is told by what it leaves of the memory with its
+two `struct stat` in it (`withStats`); `grownWorld_pop` ends them.
 -/
 open Achates
 namespace Equiv
@@ -435,13 +444,22 @@ variable {e ctx loc : Ptr} {errnoAt : M Ptr}
   {loopR : H → Aeneas.Std.Usize → Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) → Bool →
     Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)}
 
-/-- What the two loops return: the buffer with the port's bytes in it, or
-NULL and the same `errno`. -/
+/-- What the two sides return: a block the run made with the port's bytes
+in it, or NULL and the same `errno`. -/
 def Out (gerr : H → Aeneas.Std.Result (Aeneas.Std.I32 × H)) (e ctx : Ptr) (m : Mem)
     (rs : List (Ptr × Nat)) (r : Ptr) (m' : Mem)
     (y : Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H) : Prop :=
   GrownWorld m m' ctx rs ∧ OptCStr m' r (y.1.map (·.val)) ∧
-    (r = Ptr.null → Host.ErrnoIs gerr e m' y.2)
+    (∀ b o, r = .obj b o → m.blocks.size ≤ b) ∧ (r = Ptr.null → Host.ErrnoIs gerr e m' y.2)
+
+/-- `errno`'s word, in a memory where its block is as it was. -/
+theorem errnoIs_same {gerr : H → Aeneas.Std.Result (Aeneas.Std.I32 × H)} {b : Nat} {o : Int}
+    {m m' : Mem} {h : H} (he : Host.ErrnoIs gerr (.obj b o) m h)
+    (hs : m'.blocks[b]? = m.blocks[b]?) : Host.ErrnoIs gerr (.obj b o) m' h := by
+  obtain ⟨v, h', hv, hl⟩ := he
+  refine ⟨v, h', hv, ?_⟩
+  rw [run_load_local hs, hl]
+  rfl
 
 /-- The loop, from a buffer of `size` bytes, where `k` more doublings reach
 `allocBound`: the C side goes on from a memory that holds the buffer at the
@@ -506,7 +524,8 @@ theorem loop_agree (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
       rfl
     simp only [hnull, except_bind_ok, Bool.not_false, ite_true]
     rw [hloop]
-    exact Or.inl ⟨_, _, rfl, _, rfl, hG1, hreg, fun hc => by cases hc⟩
+    exact Or.inl ⟨_, _, rfl, _, rfl, hG1, hreg, fun b' o' he => by cases he; exact hmb,
+      fun hc => by cases hc⟩
   | none =>
     obtain ⟨rfl, herrno⟩ := ho
     obtain ⟨i, hi1, hi2⟩ := Host.errno_read herr herrno
@@ -588,16 +607,22 @@ theorem loop_agree (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
       have hfree := run_ta_free_leaf (grownWorld_leaf hG1 hpar hpc hmb hb1 hk1 hd1) hlt1 hlb
       simp only [h34, ite_true, hfree, except_bind_ok, hi, ite_false]
       rw [hloop]
-      refine Or.inl ⟨_, _, rfl, _, rfl, grownWorld_kill hG1 hmb, rfl, fun _ => ?_⟩
-      refine ⟨i, h1, hi1, ?_⟩
-      have hsame : ({ M1 with blocks := M1.blocks.modify b kill } : Mem).blocks[be]? =
-          M1.blocks[be]? := by
-        show (M1.blocks.modify b kill)[be]? = _
-        rw [Array.getElem?_modify, if_neg (by omega)]
-      rw [run_load_local hsame, hi2]
-      rfl
+      refine Or.inl ⟨_, _, rfl, _, rfl, grownWorld_kill hG1 hmb, rfl, fun _ _ he => by cases he,
+        fun _ => errnoIs_same ⟨i, h1, hi1, hi2⟩ ?_⟩
+      show (M1.blocks.modify b kill)[be]? = _
+      rw [Array.getElem?_modify, if_neg (by omega)]
 
-/-- The buffer's first allocation, of 20 bytes, and the loop: at most 17
+/-- What the C side does where `PWD` is no answer: a buffer of 20 bytes,
+and the loop. -/
+def fromCwd (cwd : Ptr → U64 → M Ptr) (errnoAt : M Ptr) (oom : Nat → Ptr → M Ptr)
+    (loc1 loc2 : Ptr) (fuel : Nat) (talloc_ctx_v : Ptr) : M Ptr := do
+  let t18 : U64 ← Talloc.ta_calc_array_size (1 : U64) (SInt.toU 64 (20 : I32))
+  let t19 : Ptr ← Talloc.ta_alloc_size talloc_ctx_v t18
+  let t20 : Ptr ← Talloc.ta_dbg_set_loc t19 loc1
+  let t21 : Ptr ← oom fuel t20
+  loopC cwd errnoAt loc2 fuel talloc_ctx_v t21
+
+/-- It agrees with the port's first question and its loop: at most 17
 passes, for 20 bytes doubled 16 times are more than `allocBound`. -/
 theorem start_agree (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
     (herr : Host.errnoLocation e errnoAt gerr) (hfits : Host.CwdFits gerr gcwd allocBound)
@@ -608,12 +633,7 @@ theorem start_agree (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
     (hpar : ParentsIn m) (hctx : TallocParent m ctx) (hG : GrownWorld m M ctx rs) (h : H)
     {fuel : Nat} (hf : 17 ≤ fuel) :
     Agree (Out gerr e ctx m rs)
-      ((do
-        let t18 : U64 ← Talloc.ta_calc_array_size (1 : U64) (SInt.toU 64 (20 : I32))
-        let t19 : Ptr ← Talloc.ta_alloc_size ctx t18
-        let t20 : Ptr ← Talloc.ta_dbg_set_loc t19 loc1
-        let t21 : Ptr ← oom fuel t20
-        loopC cwd errnoAt loc fuel ctx t21).run M)
+      ((fromCwd cwd errnoAt oom loc1 loc fuel ctx).run M)
       (gcwd h 20#usize >>= fun y => loopR y.2 20#usize y.1 false) := by
   have h20 : (SInt.toU 64 (20 : I32)).toNat = 20 := by decide
   have hal := run_ta_alloc_size (grownWorld_parent hG hctx) (SInt.toU 64 (20 : I32))
@@ -622,6 +642,7 @@ theorem start_agree (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
       align := 16, kind := .talloc, parent := parentOf ctx } : Block))[M.blocks.size]? =
       some { data := Array.replicate (SInt.toU 64 (20 : I32)).toNat .undef, align := 16,
         kind := .talloc, parent := parentOf ctx } := Array.getElem?_push_size
+  unfold fromCwd
   simp only [StateT.run_bind, run_ta_calc_array_size_one, hal, except_bind_ok,
     run_ta_dbg_set_loc (Or.inr ⟨_, _, rfl, hnew, rfl, rfl⟩), hoom]
   refine loop_agree hcwd herr hfits hloop hin he hpar hctx 16 fuel _ h _ _ 20#usize (by omega)
@@ -632,4 +653,721 @@ theorem start_agree (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
 
 end
 
+/-! ## Strings -/
+
+/-- The bytes a run finds in a string of the environment: those before the
+first NUL. -/
+theorem cnt_self {c : List Aeneas.Std.U8} (hz : ∀ x ∈ c, x ≠ 0#u8) : Loop.cnt c = c := by
+  unfold Loop.cnt
+  exact List.takeWhile_eq_self_iff.mpr fun x hx => by simpa using hz x hx
+
+theorem cnt_no_nul (s : List Aeneas.Std.U8) : ∀ x ∈ Loop.cnt s, x ≠ 0#u8 := fun x hx h =>
+  Loop.cnt_nz s x hx (by rw [h]; exact Loop.toU8_zero)
+
+/-- The port's `bstrdup0` of a slice: a vector of its content. -/
+theorem bstrdup0_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) :
+    ∃ w, rmpv_misc.bstr.bstrdup0 s = .ok w ∧ w.val = Loop.cnt s.val := by
+  unfold rmpv_misc.bstr.bstrdup0
+  simp only [strndup_ok]
+  refine ⟨_, rfl, ?_⟩
+  show (Aeneas.Std.Slice.from _ _).val = _
+  rw [Aeneas.Std.Slice.from_val]
+  unfold cut Loop.cnt
+  rw [List.take_of_length_le]
+  show s.val.length ≤ (Aeneas.Std.Slice.len s).val
+  exact Nat.le_of_eq (Aeneas.Std.Slice.len_val s).symm
+
+/-- The port's `bstr0` always answers. -/
+theorem bstr0_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) : ∃ y, rmpv_misc.bstr.bstr0 s = .ok y := by
+  simp only [rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, strlen_cnt,
+    Aeneas.Std.bind_ok, Aeneas.Std.core.slice.index.Slice.index,
+    Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index]
+  rw [if_pos (by rw [Aeneas.Std.UScalar.ofNatCore_val_eq]; exact Loop.cnt_length_le s.val)]
+  exact ⟨_, rfl⟩
+
+/-- `talloc_strdup` of a short string. -/
+theorem run_ta_xstrdup {M : Mem} {ctx : Ptr} {b : Nat} {o : Int} {c : List Aeneas.Std.U8}
+    (hc : TallocParent M ctx) (hr : Region M (.obj b o) (c ++ [⟨0⟩])) (hz : ∀ x ∈ c, x ≠ 0#u8)
+    (hl : c.length < allocBound) :
+    (Talloc.ta_xstrdup ctx (.obj b o)).run M =
+      .ok (.obj M.blocks.size 0, { M with blocks := M.blocks.push (
+        { data := (List.map byte (c ++ [⟨0⟩])).toArray, align := 16, kind := .talloc,
+          parent := parentOf ctx } : Block) }) := by
+  unfold allocBound at hl
+  have hn : (UInt.ofNat 64 c.length).toNat = c.length := uofNat_toNat_lt (by omega)
+  have hcut : cut (c ++ [⟨0⟩]) c.length = c := by
+    unfold cut
+    rw [List.take_left]
+    exact cnt_self hz
+  unfold Talloc.ta_xstrdup
+  rw [if_neg (by simp)]
+  simp only [StateT.run_bind, Loop.run_cstr hr fun _ _ => rfl, cnt_self hz, except_bind_ok,
+    List.length_map]
+  rw [run_ta_xstrndup hc hr (by rw [hn]; simp)
+    (by unfold Mem.allocLimit; simp only [List.length_append, List.length_singleton]; omega), hn,
+    hcut]
+
+/-- The bytes of a block just made. -/
+theorem region_new (M : Mem) (cs : List Aeneas.Std.U8) (blk : Block)
+    (hd : blk.data = (List.map byte cs).toArray) (hl : blk.live = true) :
+    Region { M with blocks := M.blocks.push blk } (.obj M.blocks.size 0) cs := by
+  refine ⟨_, _, blk, rfl, Array.getElem?_push_size, hl, le_refl _, by rw [hd]; simp,
+    fun i hi => ?_⟩
+  rw [hd]
+  simp [List.getElem?_eq_getElem hi]
+
+/-! ## The two locals -/
+
+/-- One of the C side's two `struct stat`. -/
+def statBlock : Block := { data := Array.replicate 144 .undef, align := 8, kind := .stack }
+
+/-- The memory with both of them in it. -/
+def withStats (m : Mem) : Mem := { m with blocks := (m.blocks.push statBlock).push statBlock }
+
+theorem withStats_size (m : Mem) : (withStats m).blocks.size = m.blocks.size + 2 := by
+  show ((m.blocks.push statBlock).push statBlock).size = _
+  rw [Array.size_push, Array.size_push]
+
+theorem withStats_old {m : Mem} {i : Nat} (hi : i < m.blocks.size) :
+    (withStats m).blocks[i]? = m.blocks[i]? := by
+  show ((m.blocks.push statBlock).push statBlock)[i]? = _
+  rw [Array.getElem?_push, if_neg (by rw [Array.size_push]; omega), Array.getElem?_push,
+    if_neg (by omega)]
+
+theorem withStats_first (m : Mem) : (withStats m).blocks[m.blocks.size]? = some statBlock := by
+  show ((m.blocks.push statBlock).push statBlock)[m.blocks.size]? = _
+  rw [Array.getElem?_push, if_neg (by rw [Array.size_push]; omega), Array.getElem?_push,
+    if_pos rfl]
+
+theorem withStats_second (m : Mem) :
+    (withStats m).blocks[m.blocks.size + 1]? = some statBlock := by
+  show ((m.blocks.push statBlock).push statBlock)[m.blocks.size + 1]? = _
+  rw [Array.getElem?_push, if_pos (by rw [Array.size_push])]
+
+theorem run_alloca_first (m : Mem) : (Mem.alloca 144 8).run m =
+    .ok (.obj m.blocks.size 0, { m with blocks := m.blocks.push statBlock }) :=
+  s_alloca_lt 144 8 m (by decide)
+
+theorem run_alloca_second (m : Mem) :
+    (Mem.alloca 144 8).run { m with blocks := m.blocks.push statBlock } =
+      .ok (.obj (m.blocks.size + 1) 0, withStats m) := by
+  rw [s_alloca_lt 144 8 _ (by decide)]
+  show Except.ok (Ptr.obj (m.blocks.push statBlock).size 0, _) = _
+  rw [Array.size_push]
+  rfl
+
+/-- A local left undefined is as it was made. -/
+theorem run_undefine_stat {M : Mem} {b : Nat} (hb : M.blocks[b]? = some statBlock) :
+    (Mem.undefine (.obj b 0) 144).run M = .ok ((), M) := by
+  unfold Mem.undefine Mem.fill
+  have ha : AccessOk M b 0 (Array.replicate 144 MByte.undef).size 1 true := by
+    unfold AccessOk
+    rw [hb]
+    exact ⟨rfl, le_refl _, by simp [statBlock], fun _ => rfl, .inl (le_refl _)⟩
+  rw [s_storeBytes ha]
+  have he : M.blocks.modify b (fun blk =>
+      { blk with data := write blk.data (Int.toNat 0) (Array.replicate 144 MByte.undef) }) =
+      M.blocks := by
+    apply Array.ext_getElem?
+    intro i
+    rw [Array.getElem?_modify]
+    split
+    · rename_i hbi
+      subst hbi
+      rw [hb, Option.map_some]
+      have hw : write statBlock.data (Int.toNat 0) (Array.replicate 144 MByte.undef) =
+          statBlock.data := by
+        apply Array.ext'
+        rw [write_toList _ _ _ (by simp [statBlock])]
+        simp [statBlock]
+      rw [hw]
+    · rfl
+  rw [he]
+
+/-- A string that ends in a NUL is in neither local, whose bytes are
+undefined. -/
+theorem region_not_stat {M : Mem} {b i : Nat} {o : Int} {c : List Aeneas.Std.U8}
+    (hr : Region M (.obj b o) (c ++ [⟨0⟩])) (hi : M.blocks[i]? = some statBlock) : b ≠ i := by
+  rintro rfl
+  obtain ⟨_, _, blk, hp, hb, -, -, -, hd⟩ := hr
+  cases hp
+  rw [hi] at hb
+  cases hb
+  have h0 := hd 0 (by simp)
+  rw [show statBlock.data = Array.replicate 144 MByte.undef from rfl, Array.getElem?_replicate]
+    at h0
+  split at h0
+  · have := Option.some.inj h0
+    cases this
+  · cases h0
+
+/-! ## Whether `PWD` names the working directory -/
+
+/-- The C side, from its first `stat`. -/
+def statSame (stat : Ptr → Ptr → M I32) (dot e_wd pwd dotst : Ptr) : M Bool := do
+  let t5 : I32 ← stat e_wd pwd
+  if t5 == (0 : I32) then
+    let t7 : I32 ← stat dot dotst
+    if t7 == (0 : I32) then
+      let t9 : U64 ← Mem.load U64 pwd
+      let t10 : U64 ← Mem.load U64 dotst
+      if t9 == t10 then
+        let t12 : Ptr ← Ptr.add pwd 1 8
+        let t13 : U64 ← Mem.load U64 t12
+        let t14 : Ptr ← Ptr.add dotst 1 8
+        let t15 : U64 ← Mem.load U64 t14
+        pure (t13 == t15)
+      else pure false
+    else pure false
+  else pure false
+
+/-- The port's `same_file_as_dot`. -/
+def samePort {k : Aeneas.Std.Usize}
+    (gstat : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result ((Bool × Aeneas.Std.U32 × Aeneas.Std.U64 × Aeneas.Std.U64) × H))
+    (dot : Aeneas.Std.Array Aeneas.Std.U8 k) (h : H) (path : Aeneas.Std.Slice Aeneas.Std.U8) :
+    Aeneas.Std.Result (Bool × H) := do
+  let ((ok1, _, dev, ino), h1) ← gstat h path
+  if ok1
+  then
+    let s ← Aeneas.Std.lift (Aeneas.Std.Array.to_slice dot)
+    let ((dot_ok, _, dot_dev, dot_ino), h2) ← gstat h1 s
+    if dot_ok
+    then if dev = dot_dev
+         then .ok (ino = dot_ino, h2)
+         else .ok (false, h2)
+    else .ok (false, h2)
+  else .ok (false, h1)
+
+theorem u64_beq (a b : Aeneas.Std.U64) : ((⟨a.bv⟩ : U64) == ⟨b.bv⟩) = decide (a = b) := by
+  by_cases h : a = b
+  · subst h; simp
+  · rw [decide_eq_false h, beq_eq_false_iff_ne]
+    intro hc
+    apply h
+    obtain ⟨a⟩ := a
+    obtain ⟨b⟩ := b
+    have : a = b := congrArg UInt.bv hc
+    subst this
+    rfl
+
+/-- The member at a struct's start, read at the struct's address. -/
+theorem load_first {α : Type} [CVal α] {M : Mem} {p : Ptr} {v : α} (h : FieldIs M p 0 α v) :
+    (Mem.load α p).run M = .ok (v, M) := by
+  obtain ⟨q, hq, hl⟩ := h
+  obtain ⟨b, off, rfl, rfl, -⟩ := run_add_ok_obj hq
+  simpa using hl
+
+section
+variable {e ctx : Ptr} {gerr : H → Aeneas.Std.Result (Aeneas.Std.I32 × H)}
+  {stat : Ptr → Ptr → M I32}
+  {gstat : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+    Aeneas.Std.Result ((Bool × Aeneas.Std.U32 × Aeneas.Std.U64 × Aeneas.Std.U64) × H)}
+  {init : M Unit} {dot : Ptr} {k : Aeneas.Std.Usize} {dotR : Aeneas.Std.Array Aeneas.Std.U8 k}
+
+/-- The two sides ask the world the same two questions, and compare the
+same two numbers. -/
+theorem stat_agree (hstat : Host.WithErrno.stat e gerr stat gstat)
+    (hdot : ∀ M, StaticsReady init M → IsCStr M dot (Aeneas.Std.Array.to_slice dotR))
+    (hdot0 : ∀ b ∈ (Aeneas.Std.Array.to_slice dotR).val, b ≠ ⟨0⟩)
+    {m M : Mem} {rs : List (Ptr × Nat)} {pwd dotst : Ptr} (hst : StaticsReady init m)
+    (hns : ∀ r ∈ rs, NotStatic init r.1) (hin : (e, 4) ∈ rs) (hin1 : (pwd, 144) ∈ rs)
+    (hin2 : (dotst, 144) ∈ rs) (he : Host.Writable m e 4 4) (hw1 : Host.Writable m pwd 144 8)
+    (hw2 : Host.Writable m dotst 144 8) (ha1 : ApartAt e 4 pwd 144) (ha2 : ApartAt e 4 dotst 144)
+    (ha3 : ApartAt pwd 144 e 4) (ha4 : ApartAt pwd 144 dotst 144) (hG : GrownWorld m M ctx rs)
+    {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8} (hp : IsCStr M p s) (hs : ∀ b ∈ s.val, b ≠ ⟨0⟩)
+    (hpa : ∀ r ∈ rs, ApartAt p (s.val.length + 1) r.1 r.2) (h : H) :
+    Agree (fun r m' y => GrownWorld m m' ctx rs ∧ IsCStr m' p s ∧ y.1 = r)
+      ((statSame stat dot p pwd dotst).run M) (samePort gstat dotR h s) := by
+  have hkeep : ∀ {A B : Mem} {q : Ptr}, (q, 144) ∈ rs → UnchangedIn A B [(e, 4), (q, 144)] →
+      IsCStr A p s → IsCStr B p s := fun hq hu hr => region_past hu (fun r hr' => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+    rw [List.length_append, List.length_singleton]
+    rcases hr' with rfl | rfl
+    · exact hpa _ hin
+    · exact hpa _ hq) hr
+  have hgrow : ∀ {A B : Mem} {q : Ptr}, (q, 144) ∈ rs → UnchangedIn A B [(e, 4), (q, 144)] →
+      GrownWorld m A ctx rs → GrownWorld m B ctx rs := fun hq hu hA =>
+    grownWorld_in hA hu fun r hr' => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+      rcases hr' with rfl | rfl
+      · exact Or.inl hin
+      · exact Or.inl hq
+  have hzero : ∀ {r : I32} {ok : Bool}, (ok = true ↔ r = 0) → (r == (0 : I32)) = ok := by
+    intro r ok hr
+    cases ok
+    · rw [beq_eq_false_iff_ne]
+      exact fun hc => absurd (hr.mpr hc) Bool.false_ne_true
+    · rw [hr.mp rfl]; rfl
+  unfold statSame samePort
+  simp only [StateT.run_bind]
+  refine agree_bind_eq (equal_any_fuel (fun _ _ => rfl)
+    (hstat M h p s pwd (grownWorld_writable hG he) hp hs (grownWorld_writable hG hw1) ha1) 0) ?_
+  rintro r5 M1 ⟨⟨ok1, md1, dev1, ino1⟩, h1⟩ - ⟨hu1, hok1, -, hf1⟩
+  have hG1 := hgrow hin1 hu1 hG
+  have hp1 := hkeep hin1 hu1 hp
+  simp only [hzero hok1]
+  cases ok1 with
+  | false =>
+    simp only [Bool.false_eq_true, ite_false]
+    exact Or.inl ⟨_, _, rfl, _, rfl, hG1, hp1, rfl⟩
+  | true =>
+    obtain ⟨hd1, hi1, -⟩ := hf1 rfl
+    simp only [ite_true, StateT.run_bind, Aeneas.Std.lift, Aeneas.Std.bind_tc_ok]
+    refine agree_bind_eq (equal_any_fuel (fun _ _ => rfl)
+      (hstat M1 h1 dot _ dotst (grownWorld_writable hG1 he)
+        (hdot M1 (grownWorld_statics hG1 hst hns)) hdot0 (grownWorld_writable hG1 hw2) ha2) 0) ?_
+    rintro r7 M2 ⟨⟨ok2, md2, dev2, ino2⟩, h2⟩ - ⟨hu2, hok2, -, hf2⟩
+    have hG2 := hgrow hin2 hu2 hG1
+    have hp2 := hkeep hin2 hu2 hp1
+    simp only [hzero hok2]
+    cases ok2 with
+    | false =>
+      simp only [Bool.false_eq_true, ite_false]
+      exact Or.inl ⟨_, _, rfl, _, rfl, hG2, hp2, rfl⟩
+    | true =>
+      obtain ⟨hd2, hi2, -⟩ := hf2 rfl
+      have hpast : ∀ r ∈ [(e, 4), (dotst, 144)], ApartAt pwd 144 r.1 r.2 := fun r hr' => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+        rcases hr' with rfl | rfl
+        · exact ha3
+        · exact ha4
+      have hd1' := fieldIs_past hu2 hpast (by decide) (by decide) hd1
+      have hi1' := fieldIs_past hu2 hpast (by decide) (by decide) hi1
+      simp only [ite_true, StateT.run_bind, load_first hd1', load_first hd2, except_bind_ok,
+        u64_beq]
+      by_cases hdev : dev1 = dev2
+      · obtain ⟨q1, hq1, hl1⟩ := hi1'
+        obtain ⟨q2, hq2, hl2⟩ := hi2
+        simp only [hdev, decide_true, ite_true, StateT.run_bind, hq1, hl1, hq2, hl2,
+          except_bind_ok, u64_beq]
+        exact Or.inl ⟨_, _, rfl, _, rfl, hG2, hp2, rfl⟩
+      · simp only [hdev, decide_false, Bool.false_eq_true, ite_false]
+        exact Or.inl ⟨_, _, rfl, _, rfl, hG2, hp2, rfl⟩
+
+end
+
+/-! ## The whole function -/
+
+/-- The C side, but for its callees and its string literals. -/
+def envOrCwd (getenv : Ptr → M Ptr) (stat : Ptr → Ptr → M I32) (cwd : Ptr → U64 → M Ptr)
+    (errnoAt : M Ptr) (toBstr : Nat → Ptr → M Agg) (isAbs : Nat → Agg → M Bool)
+    (oom : Nat → Ptr → M Ptr) (name dot loc1 loc2 : Ptr) (fuel : Nat) (talloc_ctx : Ptr) :
+    M Ptr := do
+  let pwd_st_2 ← Mem.alloca 144 8
+  let dot_st_3 ← Mem.alloca 144 8
+  let result : Ptr ← (do
+    let mut talloc_ctx_v : Ptr := talloc_ctx
+    let t1 : Ptr ← getenv name
+    let mut e_wd_1 : Ptr := t1
+    Mem.undefine pwd_st_2 144
+    Mem.undefine dot_st_3 144
+    let mut t4 : Bool := false
+    if (e_wd_1 != Ptr.null) then
+      let t2 : Agg ← toBstr fuel e_wd_1
+      let t3 : Bool ← isAbs fuel t2
+      t4 := ((SInt.ofBool 32 t3) != 0)
+    let mut t6 : Bool := false
+    if t4 then
+      let t5 : I32 ← stat e_wd_1 pwd_st_2
+      t6 := (t5 == (0 : I32))
+    let mut t8 : Bool := false
+    if t6 then
+      let t7 : I32 ← stat dot dot_st_3
+      t8 := (t7 == (0 : I32))
+    let mut t11 : Bool := false
+    if t8 then
+      let t9 : U64 ← Mem.load U64 pwd_st_2
+      let t10 : U64 ← Mem.load U64 dot_st_3
+      t11 := (t9 == t10)
+    let mut t16 : Bool := false
+    if t11 then
+      let t12 : Ptr ← Ptr.add pwd_st_2 1 8
+      let t13 : U64 ← Mem.load U64 t12
+      let t14 : Ptr ← Ptr.add dot_st_3 1 8
+      let t15 : U64 ← Mem.load U64 t14
+      t16 := (t13 == t15)
+    if t16 then
+      let t17 : Ptr ← Talloc.ta_xstrdup talloc_ctx_v e_wd_1
+      return t17
+    let t18 : U64 ← Talloc.ta_calc_array_size (1 : U64) (SInt.toU 64 (20 : I32))
+    let t19 : Ptr ← Talloc.ta_alloc_size talloc_ctx_v t18
+    let t20 : Ptr ← Talloc.ta_dbg_set_loc t19 loc1
+    let t21 : Ptr ← oom fuel t20
+    let mut wd_4 : Ptr := t21
+    for _ in Fuel.mk fuel do
+      let t22 : U64 ← Talloc.ta_get_size wd_4
+      let t23 : Ptr ← cwd wd_4 t22
+      let t24 : Bool ← Ptr.isNull t23
+      if !t24 then break
+      let t25 : Ptr ← errnoAt
+      let t26 : I32 ← Mem.load I32 t25
+      if (t26 != (34 : I32)) then
+        Talloc.ta_free wd_4
+        return Ptr.null
+      let t27 : U64 ← Talloc.ta_get_size wd_4
+      let t28 : U64 ← Talloc.ta_calc_array_size (1 : U64) (t27 * (SInt.toU 64 (2 : I32)))
+      let t29 : Ptr ← Talloc.ta_xrealloc_size talloc_ctx_v wd_4 t28
+      let t30 : Ptr ← Talloc.ta_dbg_set_loc t29 loc2
+      wd_4 := t30
+    return wd_4
+    : M Ptr)
+  Mem.popFrame [pwd_st_2, dot_st_3]
+  pure result
+
+/-- What is between the two locals and their end, with each question the
+C side asks inside the answer to the one before. -/
+def answer (getenv : Ptr → M Ptr) (stat : Ptr → Ptr → M I32) (cwd : Ptr → U64 → M Ptr)
+    (errnoAt : M Ptr) (toBstr : Nat → Ptr → M Agg) (isAbs : Nat → Agg → M Bool)
+    (oom : Nat → Ptr → M Ptr) (name dot loc1 loc2 : Ptr) (fuel : Nat) (ctx pwd dotst : Ptr) :
+    M Ptr := do
+  let t1 : Ptr ← getenv name
+  Mem.undefine pwd 144
+  Mem.undefine dotst 144
+  if t1 != Ptr.null then
+    let t2 : Agg ← toBstr fuel t1
+    let t3 : Bool ← isAbs fuel t2
+    if t3 then
+      let same : Bool ← statSame stat dot t1 pwd dotst
+      if same then Talloc.ta_xstrdup ctx t1
+      else fromCwd cwd errnoAt oom loc1 loc2 fuel ctx
+    else fromCwd cwd errnoAt oom loc1 loc2 fuel ctx
+  else fromCwd cwd errnoAt oom loc1 loc2 fuel ctx
+
+theorem bind_left {α β : Type} {x y : M α} (h : x = y) (f : α → M β) : x >>= f = y >>= f := by
+  rw [h]
+
+theorem envOrCwd_eq (getenv : Ptr → M Ptr) (stat : Ptr → Ptr → M I32) (cwd : Ptr → U64 → M Ptr)
+    (errnoAt : M Ptr) (toBstr : Nat → Ptr → M Agg) (isAbs : Nat → Agg → M Bool)
+    (oom : Nat → Ptr → M Ptr) (name dot loc1 loc2 : Ptr) (fuel : Nat) (ctx : Ptr) :
+    envOrCwd getenv stat cwd errnoAt toBstr isAbs oom name dot loc1 loc2 fuel ctx = (do
+      let pwd ← Mem.alloca 144 8
+      let dotst ← Mem.alloca 144 8
+      let result ←
+        answer getenv stat cwd errnoAt toBstr isAbs oom name dot loc1 loc2 fuel ctx pwd dotst
+      Mem.popFrame [pwd, dotst]
+      pure result) := by
+  have hT : ((SInt.ofBool 32 true) != 0) = true := by decide
+  have hF : ((SInt.ofBool 32 false) != 0) = false := by decide
+  unfold envOrCwd
+  refine bind_congr fun pwd => bind_congr fun dotst => bind_left ?_ _
+  unfold answer
+  refine bind_congr fun t1 => bind_congr fun _ => bind_congr fun _ => ?_
+  cases t1 != Ptr.null
+  · simp only [Bool.false_eq_true, ite_false] <;> rfl
+  simp only [ite_true, bind_assoc, pure_bind]
+  refine bind_congr fun t2 => bind_congr fun t3 => ?_
+  cases t3
+  · simp only [hF, Bool.false_eq_true, ite_false] <;> rfl
+  simp only [hT, ite_true, statSame, bind_assoc, pure_bind]
+  refine bind_congr fun t5 => ?_
+  cases t5 == (0 : I32)
+  · simp only [Bool.false_eq_true, ite_false, pure_bind] <;> rfl
+  simp only [ite_true, bind_assoc, pure_bind]
+  refine bind_congr fun t7 => ?_
+  cases t7 == (0 : I32)
+  · simp only [Bool.false_eq_true, ite_false, pure_bind] <;> rfl
+  simp only [ite_true, bind_assoc, pure_bind]
+  refine bind_congr fun t9 => bind_congr fun t10 => ?_
+  cases t9 == t10
+  · simp only [Bool.false_eq_true, ite_false, pure_bind] <;> rfl
+  simp only [ite_true, bind_assoc, pure_bind]
+  refine bind_congr fun t12 => bind_congr fun t13 => bind_congr fun t14 =>
+    bind_congr fun t15 => ?_
+  cases t13 == t15
+  · simp only [Bool.false_eq_true, ite_false] <;> rfl
+  · simp only [ite_true] <;> rfl
+
+/-- The port, but for its world, one callee and its three loop functions
+(one for each place its loop is reached from). -/
+def portSide {k1 k2 : Aeneas.Std.Usize}
+    (ggetenv : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H))
+    (gstat : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result ((Bool × Aeneas.Std.U32 × Aeneas.Std.U64 × Aeneas.Std.U64) × H))
+    (gcwd : H → Aeneas.Std.Usize →
+      Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H))
+    (gabs : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Result Bool)
+    (loop0 loop1 loop2 : H → Aeneas.Std.Usize → Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) →
+      Bool → Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H))
+    (name : Aeneas.Std.Array Aeneas.Std.U8 k1) (dot : Aeneas.Std.Array Aeneas.Std.U8 k2) (h : H) :
+    Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H) := do
+  let s ← Aeneas.Std.lift (Aeneas.Std.Array.to_slice name)
+  let (o, h1) ← ggetenv h s
+  match o with
+  | none =>
+    let (wd, h2) ← gcwd h1 20#usize
+    loop0 h2 20#usize wd false
+  | some e_wd =>
+    let s1 := Aeneas.Std.alloc.vec.Vec.deref e_wd
+    let e_wd1 ← rmpv_misc.bstr.bstrdup0 s1
+    let s2 := Aeneas.Std.alloc.vec.Vec.deref e_wd1
+    let b ← gabs s2
+    if b
+    then
+      let s3 := Aeneas.Std.alloc.vec.Vec.deref e_wd1
+      let (b1, h2) ← samePort gstat dot h1 s3
+      if b1
+      then .ok (some e_wd1, h2)
+      else
+        let (wd, h3) ← gcwd h2 20#usize
+        loop1 h3 20#usize wd false
+    else
+      let (wd, h2) ← gcwd h1 20#usize
+      loop2 h2 20#usize wd false
+
+section
+variable {e ctx loc1 loc2 name dot : Ptr} {init : M Unit} {m : Mem}
+  {errnoAt : M Ptr} {gerr : H → Aeneas.Std.Result (Aeneas.Std.I32 × H)}
+  {cwd : Ptr → U64 → M Ptr}
+  {gcwd : H → Aeneas.Std.Usize →
+    Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)}
+  {getenv : Ptr → M Ptr}
+  {ggetenv : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+    Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)}
+  {stat : Ptr → Ptr → M I32}
+  {gstat : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+    Aeneas.Std.Result ((Bool × Aeneas.Std.U32 × Aeneas.Std.U64 × Aeneas.Std.U64) × H)}
+  {toBstr : Nat → Ptr → M Agg} {isAbs : Nat → Agg → M Bool} {oom : Nat → Ptr → M Ptr}
+  {gabs : Aeneas.Std.Slice Aeneas.Std.U8 → Aeneas.Std.Result Bool}
+  {loop0 loop1 loop2 : H → Aeneas.Std.Usize → Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) →
+    Bool → Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)}
+  {k1 k2 : Aeneas.Std.Usize} {nameR : Aeneas.Std.Array Aeneas.Std.U8 k1}
+  {dotR : Aeneas.Std.Array Aeneas.Std.U8 k2}
+
+/-- The two sides between the locals and their end. -/
+theorem answer_agree (hst : StaticsReady init m) (hctx : TallocParent m ctx) (hpar : ParentsIn m)
+    (he : Host.Writable m e 4 4) (hes : NotStatic init e)
+    (hfits : Host.CwdFits gerr gcwd allocBound) (henv : Host.EnvFits ggetenv allocBound)
+    (herr : Host.errnoLocation e errnoAt gerr) (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
+    (hget : Host.WithErrno.getenv e getenv ggetenv) (hstat : Host.WithErrno.stat e gerr stat gstat)
+    (hname : ∀ M, StaticsReady init M → IsCStr M name (Aeneas.Std.Array.to_slice nameR))
+    (hname0 : ∀ b ∈ (Aeneas.Std.Array.to_slice nameR).val, b ≠ ⟨0⟩)
+    (hdot : ∀ M, StaticsReady init M → IsCStr M dot (Aeneas.Std.Array.to_slice dotR))
+    (hdot0 : ∀ b ∈ (Aeneas.Std.Array.to_slice dotR).val, b ≠ ⟨0⟩)
+    (hb0 : ∀ fuel M p s, IsCStr M p s → Agree (fun r m' y => Unchanged M m' ∧ IsBstr m' r y)
+      ((toBstr fuel p).run M) (rmpv_misc.bstr.bstr0 s))
+    (habs : ∀ fuel M a s, StaticsReady init M → IsBstr M a s →
+      Agree (fun r m' y => Unchanged M m' ∧ y = r) ((isAbs fuel a).run M) (gabs s))
+    (hoom : ∀ fuel M b o, (oom fuel (.obj b o)).run M = .ok (.obj b o, M))
+    (hl0 : ∀ h size wd failed, loop0 h size wd failed = stepR gerr gcwd loop0 h size wd failed)
+    (hl1 : ∀ h size wd failed, loop1 h size wd failed = stepR gerr gcwd loop1 h size wd failed)
+    (hl2 : ∀ h size wd failed, loop2 h size wd failed = stepR gerr gcwd loop2 h size wd failed)
+    (h : H) {fuel : Nat} (hf : 17 ≤ fuel) :
+    Agree (Out gerr e ctx (withStats m)
+        [(.obj m.blocks.size 0, 144), (.obj (m.blocks.size + 1) 0, 144), (e, 4)])
+      ((answer getenv stat cwd errnoAt toBstr isAbs oom name dot loc1 loc2 fuel ctx
+        (.obj m.blocks.size 0) (.obj (m.blocks.size + 1) 0)).run (withStats m))
+      (portSide ggetenv gstat gcwd gabs loop0 loop1 loop2 nameR dotR h) := by
+  obtain ⟨be, oe, rfl, hea⟩ := he
+  have hbe : be < m.blocks.size := accessOk_lt hea
+  have hsz := withStats_size m
+  generalize hrs : ([(.obj m.blocks.size 0, 144), (.obj (m.blocks.size + 1) 0, 144),
+    (.obj be oe, 4)] : List (Ptr × Nat)) = rs
+  have hin1 : ((.obj m.blocks.size 0, 144) : Ptr × Nat) ∈ rs := by rw [← hrs]; simp
+  have hin2 : ((.obj (m.blocks.size + 1) 0, 144) : Ptr × Nat) ∈ rs := by rw [← hrs]; simp
+  have hin : ((.obj be oe, 4) : Ptr × Nat) ∈ rs := by rw [← hrs]; simp
+  -- what the hypotheses say of the memory with the locals
+  have hst2 : StaticsReady init (withStats m) := hst.frame fun i hi => withStats_old hi
+  have hctx2 : TallocParent (withStats m) ctx := tallocParent_frame hctx fun i hi => withStats_old hi
+  have hpar2 : ParentsIn (withStats m) := parentsIn_push (parentsIn_push hpar _ rfl) _ rfl
+  have he2 : Host.Writable (withStats m) (.obj be oe) 4 4 := by
+    refine ⟨be, oe, rfl, ?_⟩
+    unfold AccessOk at hea ⊢
+    rw [withStats_old hbe]
+    exact hea
+  have hlocal : ∀ b, (withStats m).blocks[b]? = some statBlock →
+      Host.Writable (withStats m) (.obj b 0) 144 8 := fun b hb => by
+    refine ⟨b, 0, rfl, ?_⟩
+    unfold AccessOk
+    rw [hb]
+    exact ⟨rfl, le_refl _, by simp [statBlock], fun _ => rfl, .inr ⟨rfl, rfl⟩⟩
+  have hns : ∀ r ∈ rs, NotStatic init r.1 := by
+    have hnew : ∀ b, m.blocks.size ≤ b → NotStatic init (.obj b 0) := by
+      intro b hb m0 hm0 b' o' hbo
+      cases hbo
+      obtain ⟨m1, hm1, hs1, -⟩ := hst
+      rw [hm0] at hm1
+      cases hm1
+      omega
+    rw [← hrs]
+    intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl
+    · exact hnew _ (Nat.le_refl _)
+    · exact hnew _ (Nat.le_succ _)
+    · exact hes
+  -- `getenv`
+  unfold answer portSide
+  simp only [StateT.run_bind, Aeneas.Std.lift, Aeneas.Std.bind_tc_ok]
+  refine agree_bind_eq (equal_any_fuel (fun _ _ => rfl)
+    (hget (withStats m) h name _ (hname _ hst2) hname0) 0) ?_
+  rintro r1 M1 ⟨o, h1⟩ hgo ⟨⟨hs1, hk1, hn1⟩, ho⟩
+  have hG1 : GrownWorld (withStats m) M1 ctx rs :=
+    grownWorld_world (grownWorld_refl _ _ _) hs1 hk1 hn1
+  have hkept : ∀ b, (withStats m).blocks[b]? = some statBlock → M1.blocks[b]? = some statBlock :=
+    fun b hb => by
+      obtain ⟨hlt, hbe⟩ := Array.getElem?_eq_some_iff.mp hb
+      rw [hk1 b hlt, hbe]
+  have hb1 := hkept _ (withStats_first m)
+  have hb2 := hkept _ (withStats_second m)
+  simp only [run_undefine_stat hb1, run_undefine_stat hb2, except_bind_ok]
+  cases o with
+  | none =>
+    obtain rfl : r1 = Ptr.null := ho
+    simp only [show (Ptr.null != Ptr.null) = false from rfl, Bool.false_eq_true, ite_false]
+    exact start_agree hcwd herr hfits hl0 hoom hin he2 hpar2 hctx2 hG1 h1 hf
+  | some v =>
+    obtain ⟨hreg, hape⟩ := ho
+    have hv : v.val.length < allocBound := henv _ _ _ _ hgo
+    obtain ⟨bs, os, rfl⟩ : ∃ b o, r1 = Ptr.obj b o := by
+      obtain ⟨b, o, -, hp, -⟩ := hreg
+      exact ⟨b, o, hp⟩
+    have hn1' := region_not_stat hreg hb1
+    have hn2' := region_not_stat hreg hb2
+    -- the string's content, and the port's copy of it
+    obtain ⟨w, hw, hwv⟩ := bstrdup0_ok (Aeneas.Std.alloc.vec.Vec.deref v)
+    have hwv : (Aeneas.Std.alloc.vec.Vec.deref w).val = Loop.cnt v.val := hwv
+    have hw0 : ∀ b ∈ (Aeneas.Std.alloc.vec.Vec.deref w).val, b ≠ ⟨0⟩ := by
+      rw [hwv]; exact cnt_no_nul _
+    have hwl : (Aeneas.Std.alloc.vec.Vec.deref w).val.length ≤ v.val.length := by
+      rw [hwv]; exact Loop.cnt_length_le _
+    have hregw : IsCStr M1 (.obj bs os) (Aeneas.Std.alloc.vec.Vec.deref w) := by
+      show Region _ _ _
+      rw [hwv, ← Loop.take_cnt]
+      exact Loop.region_take hreg _
+    have hpa : ∀ r ∈ rs, ApartAt (.obj bs os)
+        ((Aeneas.Std.alloc.vec.Vec.deref w).val.length + 1) r.1 r.2 := by
+      rw [← hrs]
+      intro r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl
+      · exact Or.inl hn1'
+      · exact Or.inl hn2'
+      · rcases hape with hne | hle | hle
+        · exact Or.inl (Ne.symm hne)
+        · exact Or.inr (Or.inr hle)
+        · exact Or.inr (Or.inl (by push_cast at hle ⊢; omega))
+    simp only [show (Ptr.obj bs os != Ptr.null) = true from rfl, ite_true, StateT.run_bind, hw,
+      Aeneas.Std.bind_tc_ok]
+    -- the C side's view of the content
+    obtain ⟨y0, hy0⟩ := bstr0_ok (Aeneas.Std.alloc.vec.Vec.deref v)
+    have hy0w : y0 = Aeneas.Std.alloc.vec.Vec.deref w :=
+      (Aeneas.Std.Slice.eq_iff _ _).mpr ((bstr0_cnt hy0).trans hwv.symm)
+    subst hy0w
+    refine agree_call (hb0 fuel M1 _ (Aeneas.Std.alloc.vec.Vec.deref v) hreg) hy0 ?_
+    rintro t2 M2 ⟨hu2, ht2⟩
+    have hG2 := grownWorld_unchanged hG1 hu2
+    have hkeep : ∀ {A B : Mem}, Unchanged A B →
+        IsCStr A (.obj bs os) (Aeneas.Std.alloc.vec.Vec.deref w) →
+        IsCStr B (.obj bs os) (Aeneas.Std.alloc.vec.Vec.deref w) := fun hu hr =>
+      region_past (Host.unchangedIn_of_unchanged hu []) (fun _ hr => absurd hr List.not_mem_nil) hr
+    refine agree_bind_eq (habs fuel M2 t2 _ (grownWorld_statics hG2 hst2 hns) ht2) ?_
+    rintro t3 M3 b - ⟨hu3, rfl⟩
+    have hG3 := grownWorld_unchanged hG2 hu3
+    have hreg3 := hkeep hu3 (hkeep hu2 hregw)
+    cases b with
+    | false =>
+      simp only [Bool.false_eq_true, ite_false]
+      exact start_agree hcwd herr hfits hl2 hoom hin he2 hpar2 hctx2 hG3 h1 hf
+    | true =>
+      simp only [ite_true, StateT.run_bind]
+      refine agree_bind_eq (stat_agree hstat hdot hdot0 hst2 hns hin hin1 hin2 he2
+        (hlocal _ (withStats_first m)) (hlocal _ (withStats_second m))
+        (Or.inl (show be ≠ m.blocks.size by omega)) (Or.inl (show be ≠ m.blocks.size + 1 by omega))
+        (Or.inl (show m.blocks.size ≠ be by omega))
+        (Or.inl (show m.blocks.size ≠ m.blocks.size + 1 by omega)) hG3 hreg3 hw0 hpa h1) ?_
+      rintro same M4 ⟨b1, h2⟩ - ⟨hG4, hreg4, hb1'⟩
+      obtain rfl : b1 = same := hb1'
+      cases b1 with
+      | false =>
+        simp only [Bool.false_eq_true, ite_false]
+        exact start_agree hcwd herr hfits hl1 hoom hin he2 hpar2 hctx2 hG4 h2 hf
+      | true =>
+        simp only [ite_true]
+        rw [run_ta_xstrdup (grownWorld_parent hG4 hctx2) hreg4 hw0 (by omega)]
+        exact Or.inl ⟨_, _, rfl, _, rfl, grownWorld_push hG4 _ rfl rfl,
+          region_new M4 _ _ rfl rfl, fun b o hbo => by cases hbo; exact hG4.1,
+          fun hc => by cases hc⟩
+
+/-- The theorem of a function of the shape of `mp_getcwd`, at its own
+callees and string literals. -/
+theorem equal_envOrCwd (hst : StaticsReady init m) (hctx : TallocParent m ctx)
+    (hpar : ParentsIn m) (he : Host.Writable m e 4 4) (hes : NotStatic init e)
+    (hfits : Host.CwdFits gerr gcwd allocBound) (henv : Host.EnvFits ggetenv allocBound)
+    (herr : Host.errnoLocation e errnoAt gerr) (hcwd : Host.WithErrno.getcwd e gerr cwd gcwd)
+    (hget : Host.WithErrno.getenv e getenv ggetenv) (hstat : Host.WithErrno.stat e gerr stat gstat)
+    (hname : ∀ M, StaticsReady init M → IsCStr M name (Aeneas.Std.Array.to_slice nameR))
+    (hname0 : ∀ b ∈ (Aeneas.Std.Array.to_slice nameR).val, b ≠ ⟨0⟩)
+    (hdot : ∀ M, StaticsReady init M → IsCStr M dot (Aeneas.Std.Array.to_slice dotR))
+    (hdot0 : ∀ b ∈ (Aeneas.Std.Array.to_slice dotR).val, b ≠ ⟨0⟩)
+    (hb0 : ∀ fuel M p s, IsCStr M p s → Agree (fun r m' y => Unchanged M m' ∧ IsBstr m' r y)
+      ((toBstr fuel p).run M) (rmpv_misc.bstr.bstr0 s))
+    (habs : ∀ fuel M a s, StaticsReady init M → IsBstr M a s →
+      Agree (fun r m' y => Unchanged M m' ∧ y = r) ((isAbs fuel a).run M) (gabs s))
+    (hoom : ∀ fuel M b o, (oom fuel (.obj b o)).run M = .ok (.obj b o, M))
+    (hl0 : ∀ h size wd failed, loop0 h size wd failed = stepR gerr gcwd loop0 h size wd failed)
+    (hl1 : ∀ h size wd failed, loop1 h size wd failed = stepR gerr gcwd loop1 h size wd failed)
+    (hl2 : ∀ h size wd failed, loop2 h size wd failed = stepR gerr gcwd loop2 h size wd failed)
+    (h : H) :
+    Equal (fun r m' y => GrownWorld m m' ctx [(e, 4)] ∧ OptCStr m' r (y.1.map (·.val)) ∧
+        (r = Ptr.null → Host.ErrnoIs gerr e m' y.2))
+      (fun fuel => envOrCwd getenv stat cwd errnoAt toBstr isAbs oom name dot loc1 loc2 fuel ctx) m
+      (portSide ggetenv gstat gcwd gabs loop0 loop1 loop2 nameR dotR h) := by
+  refine ⟨17, fun fuel hf => ?_⟩
+  simp only [envOrCwd_eq, StateT.run_bind, run_alloca_first, run_alloca_second, except_bind_ok]
+  refine agree_bind_left (answer_agree hst hctx hpar he hes hfits henv herr hcwd hget hstat hname
+    hname0 hdot hdot0 hb0 habs hoom hl0 hl1 hl2 h hf) ?_
+  rintro r M ⟨o, h'⟩ ⟨hG, hO, hN, hE⟩
+  obtain ⟨be, oe, rfl, hea⟩ := he
+  have hbe : be < m.blocks.size := accessOk_lt hea
+  have hsz := withStats_size m
+  refine Or.inl ⟨r, { M with blocks := (M.blocks.modify m.blocks.size kill).modify
+    (m.blocks.size + 1) kill }, rfl, _, rfl, grownWorld_pop hG, ?_, fun hr => ?_⟩
+  · cases o with
+    | none => exact hO
+    | some v =>
+      obtain ⟨b, off, -, rfl, -⟩ := id hO
+      have hb := hN b off rfl
+      exact region_kill (m := { M with blocks := M.blocks.modify m.blocks.size kill })
+        (region_kill hO (by omega)) (by omega)
+  · refine errnoIs_same (hE hr) ?_
+    show ((M.blocks.modify m.blocks.size kill).modify (m.blocks.size + 1) kill)[be]? = _
+    rw [Array.getElem?_modify, if_neg (by omega), Array.getElem?_modify, if_neg (by omega)]
+
+end
+
 end Equiv.Regrow
+
+/-! ## The generated theorem's side conditions -/
+
+/-- The bytes of a string literal, `h : Region M p ([..] ++ [0])`, as those
+of the slice the port makes of its array: `hname`, `hdot`. The list holds
+the array's own definition, where it has one. -/
+macro "regrow_literal " h:ident " [" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| (
+    unfold Equiv.IsCStr
+    simp only [Aeneas.Std.Array.val_to_slice, Aeneas.Std.Array.make_val, $xs,*]
+    exact $h))
+
+/-- None of them is NUL: `hname0`, `hdot0`. -/
+macro "regrow_no_nul" " [" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| (
+    simp only [Aeneas.Std.Array.val_to_slice, Aeneas.Std.Array.make_val, $xs,*]
+    decide))
+
+/-- The equation of one of the port's three loop functions, from its
+`eq_def` and the definition of `ERANGE`: `hl0`, `hl1`, `hl2`. -/
+macro "regrow_eq " e:ident ", " n:ident : tactic => `(tactic| (
+  intro h size wd failed
+  refine ($e _ _ _ _ _).trans ?_
+  unfold Equiv.Regrow.stepR
+  cases wd with
+  | some v => rfl
+  | none =>
+    cases failed with
+    | true => rfl
+    | false =>
+      simp only [Aeneas.Std.core.option.Option.is_none, $n:ident, Bool.false_eq_true, ite_true,
+        ite_false]
+      try rfl))

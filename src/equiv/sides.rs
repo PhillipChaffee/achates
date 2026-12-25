@@ -36,6 +36,7 @@ mod modules;
 mod passes;
 mod pointers;
 mod printf;
+mod regrow;
 mod relations;
 mod slotloop;
 mod strlist;
@@ -749,6 +750,9 @@ impl Sides {
             return Some(s);
         }
         if let Some(s) = self.asprintf_script(c_def, linked, reach) {
+            return Some(s);
+        }
+        if let Some(s) = self.regrow_script(c_def, rust, st, linked, reach) {
             return Some(s);
         }
         if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
