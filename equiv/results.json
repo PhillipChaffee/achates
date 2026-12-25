@@ -634,8 +634,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2122077,
-        "seconds": 192.7,
+        "heartbeats": 2122080,
+        "seconds": 152.9,
         "result": "proved"
       }
     ],
@@ -664,8 +664,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2207314,
-        "seconds": 200.1,
+        "heartbeats": 2207308,
+        "seconds": 160.8,
         "result": "proved"
       }
     ],
@@ -694,8 +694,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2669290,
-        "seconds": 197.7,
+        "heartbeats": 2669283,
+        "seconds": 199.2,
         "result": "script step failed: `simp` made no progress"
       }
     ],
@@ -722,8 +722,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2314816,
-        "seconds": 240.6,
+        "heartbeats": 2314727,
+        "seconds": 165.0,
         "result": "proved"
       }
     ],
@@ -759,8 +759,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4376737,
-        "seconds": 394.8,
+        "heartbeats": 4376736,
+        "seconds": 312.2,
         "result": "proved"
       }
     ],
@@ -2804,8 +2804,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 618436,
-        "seconds": 55.5,
+        "heartbeats": 617686,
+        "seconds": 47.4,
         "result": "proved"
       }
     ],
@@ -2837,8 +2837,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 684097,
-        "seconds": 56.8,
+        "heartbeats": 683278,
+        "seconds": 51.4,
         "result": "proved"
       }
     ],
@@ -3031,7 +3031,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add",
@@ -4667,7 +4667,8 @@
       "the bytes of `dst` and of `code` are apart, as Rust's borrow rules make them",
       "the allocation at `q_dst` holds at most 1 MiB or twice the length of `v_dst` and one byte, whichever is more, and `v_dst` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
       "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
-      "`dst` points to a local or an allocation, not to a variable at file scope or a string literal"
+      "`dst` points to a local or an allocation, not to a variable at file scope or a string literal",
+      "`code` points to a local or an allocation, not to a variable at file scope or a string literal"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4680,16 +4681,16 @@
       "`strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 6004916,
-        "seconds": 344.9,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 3410009,
+        "seconds": 248.9,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -4730,6 +4731,7 @@
       "the allocation at `q_dst` holds at most 1 MiB or twice the length of `v_dst` and one byte, whichever is more, and `v_dst` holds fewer than 2 MiB: the C model refuses to allocate 64 MiB or more, and `resize_append` keeps the first bound",
       "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
       "`dst` points to a local or an allocation, not to a variable at file scope or a string literal",
+      "`src` points to a local or an allocation, not to a variable at file scope or a string literal",
       "`dst` holds a talloc allocation already: where it holds none and `src` has no escape before its end, the C side leaves `dst` a view into the bytes of `src`, not a copy"
     ],
     "assumptions": [
@@ -4750,8 +4752,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 3971822,
-        "seconds": 135.8,
+        "heartbeats": 3975348,
+        "seconds": 152.0,
         "result": "script step failed: `simp` made no progress"
       }
     ],
