@@ -1184,14 +1184,19 @@ fn small(c: &Def, params: &[Param<'_>], result: Res<'_>) -> Vec<(String, String)
 }
 
 /// For each talloc buffer, where the C side reads static objects, that
-/// the buffer's `struct bstr` is not one of them (`tabuf::heap`).
+/// the buffer's `struct bstr` is not one of them (`tabuf::heap`); and the
+/// same for a `struct bstr` the C side writes through a pointer beside
+/// one, which it may write before it grows the buffer
+/// (`Equiv.St.regrow_store`).
 fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {
     let Some(init) = statics else {
         return Vec::new();
     };
+    let buffer = |p: &Param<'_>| matches!(p.arg, Arg::TaBstr | Arg::TaRoom);
+    let beside = params.iter().any(buffer);
     params
         .iter()
-        .filter(|p| matches!(p.arg, Arg::TaBstr | Arg::TaRoom))
+        .filter(|p| buffer(p) || (beside && p.arg == Arg::BstrRef))
         .map(|p| tabuf::heap(p, init))
         .collect()
 }

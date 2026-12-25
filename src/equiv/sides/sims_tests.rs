@@ -3,6 +3,9 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::equiv::lean;
 
+#[path = "sims_escape_tests.rs"]
+mod escape;
+
 /// The committed C and port of the functions the templates were written
 /// for.
 const PATH_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Path_utils_c.lean");
