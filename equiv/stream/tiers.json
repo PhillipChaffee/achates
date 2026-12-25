@@ -897,14 +897,14 @@
     "ring_copy": {
       "key": "9d7bac67ac091faa83cffcc377e4ad3a1e06ffe151c1c188b48f17463e127735",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3012416 kB\n/root/.local/lean/bin/lean: line 31: 27073 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3044456 kB\n/root/.local/lean/bin/lean: line 31:  1088 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 315.9,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3012416 kB\n/root/.local/lean/bin/lean: line 31: 27073 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 233.7,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3044456 kB\n/root/.local/lean/bin/lean: line 31:  1088 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -1433,14 +1433,14 @@
       ]
     },
     "stream_rebase_position": {
-      "key": "cbf47021c675e0ba9e0481efa4ee159a400ac230743554b5cf81647b21f7dc5f",
+      "key": "12c784b78fdd7d46d6a515d9319477944d3dd525b629ca917453e4cce52708ec",
       "proved": 9,
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 2672012,
-          "seconds": 200.3,
+          "heartbeats": 2672011,
+          "seconds": 224.7,
           "result": "proved"
         }
       ],
@@ -1521,7 +1521,7 @@
       ]
     },
     "stream_skip_read": {
-      "key": "e47348fd138b5db298ab9326079ddf692eb7131dc2438b3ba42eadaefa93bd34",
+      "key": "d5a6a5df84aa7a1dd3dcb8d4917ad6b653b060986e6c5832dafcc314df2f8c98",
       "proved": null,
       "reason": "budget: out of heartbeats at the top tier for its shape",
       "tries": [
@@ -1529,7 +1529,7 @@
           "tier": 9,
           "budget": 4000000,
           "heartbeats": 4004447,
-          "seconds": 200.0,
+          "seconds": 215.9,
           "result": "out of heartbeats at `whnf`",
           "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (4000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
         }
