@@ -60,7 +60,7 @@ fn parse(text: &str) -> BTreeMap<String, String> {
 
 /// Emits `source` as a project named `Fix` under a fresh directory and
 /// returns the directory and the summary.
-fn emit_fixture(tag: &str, source: &str) -> Result<(PathBuf, String), String> {
+pub(super) fn emit_fixture(tag: &str, source: &str) -> Result<(PathBuf, String), String> {
     let dir = std::env::temp_dir().join(format!("achates-emit-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;

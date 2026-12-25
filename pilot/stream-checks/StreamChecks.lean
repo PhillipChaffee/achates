@@ -58,6 +58,14 @@ instance : Stream.Ext.Stream_Stream_lavf_c_seek := ⟨fun _ _ => notReached "lav
 instance : Stream.Ext.Stream_Stream_slice_c_fill_buffer := ⟨fun _ _ _ => notReached "slice"⟩
 instance : Stream.Ext.Stream_Stream_slice_c_get_size := ⟨fun _ => notReached "slice"⟩
 instance : Stream.Ext.Stream_Stream_slice_c_seek := ⟨fun _ _ => notReached "slice"⟩
+/-- A call through a pointer that names no function of the selection: the
+scenario's stream holds only `stream_bstr.c`'s three. -/
+instance : Stream.Ext.«int(*)(struct_stream*,void*,int)» :=
+  ⟨fun _ _ _ _ => notReached "a function outside the selection"⟩
+instance : Stream.Ext.«int(*)(struct_stream*,long)» :=
+  ⟨fun _ _ _ => notReached "a function outside the selection"⟩
+instance : Stream.Ext.«long(*)(struct_stream*)» :=
+  ⟨fun _ _ => notReached "a function outside the selection"⟩
 
 /-- mpv's `mp_cancel_test`: false for a stream without a cancel object. -/
 instance : Stream.Ext.mp_cancel_test :=

@@ -3003,14 +3003,19 @@
     "reasons": [],
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
+      "pthread_cond_broadcast",
+      "pthread_cond_destroy",
       "pthread_cond_init",
       "pthread_condattr_destroy",
       "pthread_condattr_init",
       "pthread_condattr_setclock",
       "pthread_create",
+      "pthread_join",
+      "pthread_mutex_destroy",
       "pthread_mutex_init",
       "pthread_mutex_lock",
       "pthread_mutex_unlock",

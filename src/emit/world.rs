@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::emit::destructors::Owners;
 use crate::emit::layout::Layouts;
 use crate::emit::names::Sig;
 use crate::emit::order::{CallEffect, Summary, call_arity};
@@ -47,6 +48,7 @@ impl Eff {
 pub(crate) const ALLOC: &str = "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported";
 pub(crate) const CMP: &str = "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign";
 pub(crate) const TALLOC: &str = "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported";
+pub(crate) const DESTRUCTOR: &str = "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported";
 pub(crate) const ATOMIC: &str =
     "sequential-atomics: atomic loads and stores are plain loads and stores; no other thread runs";
 pub(crate) const SIGNED_ZERO: &str = "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero";
@@ -584,6 +586,8 @@ pub(crate) struct World {
     pub(crate) summaries: BTreeMap<String, Summary>,
     /// Functions whose address is taken, by number of parameters.
     pub(crate) addr_taken: BTreeMap<usize, BTreeSet<String>>,
+    /// The destructors a talloc tree may hold, by the struct at its root.
+    pub(crate) destructors: Owners,
     pub(crate) statics: Statics,
 }
 

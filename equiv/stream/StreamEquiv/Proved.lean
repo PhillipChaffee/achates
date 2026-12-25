@@ -15,15 +15,18 @@ import StreamEquiv.Proved.check_origin
 import StreamEquiv.Proved.stream_drop_buffers
 import StreamEquiv.Proved.stream_rebase_position
 import StreamEquiv.Proved.stream_get_size
+import StreamEquiv.Proved.free_stream
 import StreamEquiv.Proved.bstr_startswith0
 import StreamEquiv.Proved.bstr_startswith
 import StreamEquiv.Proved.stream_tell
 import StreamEquiv.Proved.stream_aes_ctr_get_size
+import StreamEquiv.Proved.stream_aes_ctr_s_close
 import StreamEquiv.Proved.stream_avdevice_open_f
 import StreamEquiv.Proved.stream_cb_seek
 import StreamEquiv.Proved.stream_cb_get_size
 import StreamEquiv.Proved.stream_cb_s_close
 import StreamEquiv.Proved.stream_concat_get_size
+import StreamEquiv.Proved.stream_concat_s_close
 import StreamEquiv.Proved.combine_origin
 import StreamEquiv.Proved.s_open
 import StreamEquiv.Proved.stream_file_get_size
@@ -41,6 +44,7 @@ import StreamEquiv.Proved.mf_stream_open
 import StreamEquiv.Proved.open_mpv
 import StreamEquiv.Proved.open_s
 import StreamEquiv.Proved.stream_slice_get_size
+import StreamEquiv.Proved.stream_slice_s_close
 import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.bs_get_size

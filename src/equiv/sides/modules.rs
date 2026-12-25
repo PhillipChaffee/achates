@@ -23,7 +23,8 @@
 //! (`Equiv/Outs.lean`), a C string argument moved by an offset, or NULL,
 //! against an `Option` of the offset (`Equiv/CStrMoved.lean`), a
 //! struct a call opens on a backend (`Equiv/Open2.lean`, with the
-//! bit-field stores of `Equiv/Bits.lean`), C string arguments handed
+//! bit-field stores of `Equiv/Bits.lean`), the frame of a call that may
+//! open another inside (`Equiv/Dtor.lean`), C string arguments handed
 //! to the outside world (`Equiv/CStrWorld.lean`), and a failed `assert`
 //! (`Equiv/Assert.lean`, with the selection's module of the string
 //! literals the `assert`s pass, which the generator writes), and a C
@@ -46,8 +47,8 @@ use super::{
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
 use crate::equiv::{
-    arrays, asserts, blocks, byvalue, calls, cstr_views, errno, links, nullbstr, opened, rebuffer,
-    ring, stated, strloop, taloop, views,
+    arrays, asserts, blocks, byvalue, calleefn, calls, cstr_views, errno, inner, links, nullbstr,
+    opened, rebuffer, ring, stated, strloop, taloop, views,
 };
 
 /// The module of the steps for a `struct bstr` through a pointer, and its
@@ -139,11 +140,12 @@ const NAMED_MODULES: [(&str, (&str, &str)); 22] = [
 
 /// The contracts with the world defined outside `Equiv/Host.lean`, each
 /// with its module, which a theorem that takes it imports.
-pub(super) const HOST_MODULES: [(&str, (&str, &str)); 4] = [
+pub(super) const HOST_MODULES: [(&str, (&str, &str)); 5] = [
     (links::GETENV, ENV_MODULE),
     (links::RANDOM_BYTES, ENTROPY_MODULE),
     (links::RAW_TIME, ENTROPY_MODULE),
     (links::STR_LIST, STR_LIST_MODULE),
+    (calleefn::AV_FREE, inner::MODULE),
 ];
 
 /// The module of a C string argument moved by an offset, or NULL,
@@ -161,6 +163,14 @@ pub(super) const STRTOLL: &str = "Equiv.Contract.strtoll";
 /// The module of the hypothesis that every live talloc allocation's
 /// parent is a block of the memory (`Equiv.ParentsIn`), and its file.
 const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
+
+/// The definitions a statement's own text may name, each with its module:
+/// the frame of a call that may open another stream, and a result that is
+/// NULL or related.
+const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
+    (inner::OPENED, inner::MODULE),
+    ("Equiv.OrNull ", OR_NULL_MODULE),
+];
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
@@ -233,8 +243,8 @@ impl Sides {
             self.add_module(ENV_MODULE, imports, sources);
             self.add_module(opened::MODULE, imports, sources);
         }
-        if st.text.contains("Equiv.OrNull ") {
-            self.add_module(OR_NULL_MODULE, imports, sources);
+        for (_, module) in TEXT_MODULES.iter().filter(|(p, _)| st.text.contains(p)) {
+            self.add_module(*module, imports, sources);
         }
         if cstr_world::applies(st) {
             cstr_world::adjust(unfold);
@@ -270,9 +280,13 @@ impl Sides {
         if text.contains("Equiv.Opened ") {
             self.add_module(opened::MODULE, imports, sources);
         }
+        if text.contains(inner::OPENED) {
+            self.add_module(inner::MODULE, imports, sources);
+        }
         for (_, module) in NAMED_MODULES.iter().filter(|(p, _)| text.contains(p)) {
             self.add_module(*module, imports, sources);
         }
+        self.add_closings(text, imports, sources);
     }
 
     /// The text of the modules of this kind that a script imports, its own

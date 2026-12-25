@@ -487,9 +487,16 @@ order analysis needed to know that they only allocate; they follow
 `ta/ta_utils.c` (`strnlen`, a new allocation of the length plus one, a
 terminator, then `ta_set_parent`).
 
-What the talloc model omits: destructors are recorded but never run, and
-freeing an allocation that has one (directly or through a parent) fails as
-`unsupported`; allocation never fails (2^26 bytes or more fails as
+What the talloc model omits: `ta_free` runs no destructor, and freeing an
+allocation that has one (directly or through a parent) with it fails as
+`unsupported`. The Lean runtime cannot call back into emitted code, so an
+emitted function that frees a pointer whose C type says that its tree may
+hold a destructor calls `ta_free_run` instead
+(`lean/Achates/Destructor.lean`, `src/emit/destructors.rs`), and passes it
+the emitted functions the destructor may be. `ta_free_run` runs the one
+destructor of the tree and then frees the tree, under the assumption
+`talloc-destructor` (below); a tree with two destructors, or with one that
+is not known at that call, still fails as `unsupported`. Allocation never fails (2^26 bytes or more fails as
 `unsupported`; this was 2^47 until `achates check` ran out of memory on a
 request the model tried to hold, see `docs/check-report.md`); the leak report and the canaries do not exist;
 `ta_realloc_size` always moves the block. Parent ownership is modelled.
@@ -523,6 +530,7 @@ inherited by callers:
 | --- | --- | ---: |
 | `talloc-model` | talloc as described above | 50 |
 | `alloc-succeeds` | allocation never returns null | 45 |
+| `talloc-destructor` | where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one not known at the call, stop as `unsupported` | 1 (`mp_thread_pool_create`), and 18 of `stream/` |
 | `cmp-byte-difference` | `memcmp`, `strcmp`, `strncmp` return the difference of the first differing bytes; C fixes only the sign | 31 |
 | `sequential-atomics` | an atomic load or store is a plain one; no other thread runs | 11 |
 | `external-order` | where an external call and a memory read are unsequenced, the external does not write what is read | 3 |
