@@ -214,7 +214,7 @@ none, so the module did not elaborate. An open on a backend whose
 predicate takes a value of the outside world now claims only its frame
 (`src/equiv/opened.rs`, with a test).
 
-**Three more, found by the checks before the search.** The generator
+**Four more, found by the checks before the search.** The generator
 wrote the closing definitions to `<library>/Closing.lean`. For
 `stream/` that is `StreamEquiv/Closing.lean`; for `misc/` it is
 `Equiv/Closing.lean`, the hand-written module of the steps, and a
@@ -223,7 +223,9 @@ generated module is now `<library>/Closings.lean`
 (`src/equiv/project.rs`). The new `Equiv/Keeps.lean` declared two names
 that `Equiv/TaLoop.lean` declares (`Equiv.Keeps`, `Equiv.fieldIs_same`),
 so no file could import both; they are now `KeepsIn` and
-`fieldIs_of_block`, and a file that imports every module of the library
+`fieldIs_of_block`. After the merge of the strings round,
+`Equiv/Dtor.lean`'s `Quiet` met `Equiv/SimFrame.lean`'s; this round's is
+now `QuietRun`. A file that imports every module of the library
 and every stated contract elaborates. And `src/equiv/links.rs` was past
 the limit of 1000 counted lines, with two functions past the limit of
 complexity, which the gates report; what a theorem assumes of a callee
