@@ -16,6 +16,7 @@ use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree::{self, CTree, Payload, Tree};
 use crate::equiv::tree_eq::{self, Names, Side};
 use crate::equiv::tree_get;
+use crate::equiv::{opened, tree_make};
 
 /// The library module the relations and proofs of trees use, and its file
 /// in the Lake directory.
@@ -245,6 +246,13 @@ impl Sides {
             {
                 return self.lookup_goal(thm, c_def, r_def, t, reached, row);
             }
+            [a, "Std.I32", b]
+                if *a == rust_ty
+                    && *b == format!("Option {rust_ty}")
+                    && r_def.ret == format!("Result {rust_ty}") =>
+            {
+                return self.make_goal(thm, c_def, r_def, t, reached, row);
+            }
             _ if why.contains(&format!("↔ `{rust_ty}`")) => {
                 return Err(format!(
                     "a tagged tree argument (`{}`), which only the comparison template takes",
@@ -314,6 +322,95 @@ impl Sides {
 }
 
 impl Sides {
+    /// The goal of `c_def` and `r_def` when the C side writes one node of
+    /// the tree `t` through a pointer, with the tag it is given, under a
+    /// parent node, and the port returns the node ([`tree_make`]); or why
+    /// the template does not take the C side's parameters.
+    fn make_goal(
+        &self,
+        thm: &str,
+        c_def: &Def,
+        r_def: &Def,
+        t: &Tree,
+        reached: &Reached,
+        row: &mut Row,
+    ) -> Result<(Goal, Reach), String> {
+        let params: Vec<(&str, &str)> = c_def
+            .params
+            .iter()
+            .filter(|(_, ty)| ty != "Nat")
+            .map(|(n, ty)| (n.as_str(), ty.as_str()))
+            .collect();
+        let [(dst, "Ptr"), (format, "I32"), (parent, "Ptr")] = params.as_slice() else {
+            return Err(
+                "a maker of a tagged tree's node whose C side does not take the node, an \
+                 `int` tag and the parent"
+                    .to_owned(),
+            );
+        };
+        if c_def.ret != "M Unit" {
+            return Err("a maker of a tagged tree's node whose C side returns a value".to_owned());
+        }
+        let (c_root, r_root) = (&self.project.c_root, &self.project.r_root);
+        let mut unfold: Vec<String> = Self::callees(&self.r_defs, &r_def.name, r_root)
+            .into_iter()
+            .chain(Self::callees(&self.c_defs, &c_def.name, c_root))
+            .map(|d| d.name.clone())
+            .collect();
+        unfold.extend(t.consts.iter().cloned());
+        let names = tree_make::Names {
+            ns: self.project.namespace(),
+            c_fn: c_def.name.clone(),
+            r_fn: r_def.name.clone(),
+            unfold,
+            dst: (*dst).to_owned(),
+            format: (*format).to_owned(),
+            parent: (*parent).to_owned(),
+            statics: self.project.statics_init(),
+        };
+        let lake = &self.project.lake_dir;
+        let read = |f: &str| crate::fsx::read_to_string(&lake.join(f)).unwrap_or_default();
+        let module = self.trees_text().unwrap_or_default();
+        let mut sources = sha256::hex(
+            format!("{}\n{}\n{module}", reached.sources, read(TREE_LIBRARY.1)).as_bytes(),
+        );
+        let mut imports = std::collections::BTreeSet::new();
+        for m in [
+            OR_NULL_MODULE,
+            super::HOST_MODULE,
+            super::LOCALS_MODULE,
+            opened::MODULE,
+            tree_make::MODULE,
+        ] {
+            self.add_module(m, &mut imports, &mut sources);
+        }
+        self.add_asserts(
+            std::slice::from_ref(&c_def.name),
+            &mut imports,
+            &mut sources,
+        );
+        let mut reach = reached.reach.clone();
+        reach.c_loop = CLoop::Template;
+        let mut all = vec![TREE_LIBRARY.0.to_owned(), self.project.trees_module()];
+        all.extend(imports);
+        let goal = Goal {
+            name: thm.to_owned(),
+            text: tree_make::statement(thm, t, &names),
+            unfold: vec![c_def.name.clone(), r_def.name.clone()],
+            sources,
+            script: Some(tree_make::script(t, &names)),
+            transport: None,
+            imports: all,
+            prelude: None,
+            aux: None,
+        };
+        "generated".clone_into(&mut row.status);
+        row.theorem = Some(thm.to_owned());
+        row.shape = Some(tree_make::SHAPE.to_owned());
+        row.preconditions = tree_make::preconditions(t, &names);
+        Ok((goal, reach))
+    }
+
     /// The Rust lookups `r_def` calls: functions of a tree `rust_ty` and
     /// a slice that return an `Option` of the tree.
     fn rust_lookups<'a>(&'a self, r_def: &Def, rust_ty: &str) -> Vec<&'a Def> {
@@ -732,6 +829,7 @@ mod tests {
             tag: "n".to_owned(),
             rust: "R.T".to_owned(),
             size: 16,
+            align: 8,
             kind_at: 8,
             kind_ty: "U32".to_owned(),
             variants: vec![Variant {
@@ -796,6 +894,7 @@ mod tests {
             tag: "n".to_owned(),
             rust: "R.T".to_owned(),
             size: 16,
+            align: 8,
             kind_at: 8,
             kind_ty: "U32".to_owned(),
             variants: vec![],
