@@ -49,7 +49,7 @@ search (`--prove`, `--jobs 1`), and the peak memory that of the try:
 
 | Theorem | Tier | Heartbeats | Seconds | Peak memory |
 | --- | --- | ---: | ---: | ---: |
-| `node_init` | loop | 1,778,432 of 3M | 156.8 | 1.36 GB |
+| `node_init` | loop | 1,778,431 of 3M | 205.4 | 1.36 GB |
 
 **The maker of a node** (`node_init`; `src/equiv/tree_make.rs`,
 `make_goal` in `src/equiv/sides/trees.rs`, `Equiv/TreeBuild.lean`). The
@@ -143,7 +143,7 @@ or the port that makes its theorem false.
 
 | Function | Where it stops, and what it needs |
 | --- | --- |
-| `node_array_add` | The C side reads `list->num`, asks talloc for the size of the `values` allocation (`ta_get_size`), reallocates it when it is full (`ta_xrealloc_size`), calls `node_init` on the next element and returns its address; the port pushes the new node and returns its index and the tree. The relation of trees (`Rel_mpv_node_list`) says that each element can be read at `values + 16 i` and no more. Four things are missing. (1) Where things lie: `values` as NULL or the start of a live talloc allocation, and the list, the arrays and what the elements point to in blocks apart from each other. The model's `ta_realloc_size` copies the elements to a new block, frees the old one and gives every block that named it as parent the new one, so each element's relation must be moved to equal bytes at a new address, which holds only where what the element points to lies elsewhere. `Rel_mpv_node.kept` moves the relation only to a memory that keeps every block. (2) A frame for a call that frees a block of the caller's: `GrownIn` and `MadeUnder` keep each block. (3) A bound on the count: the model stops as unsupported at an allocation of 2^26 bytes, and the C side asks for `16 * 2 * (num + 1)`. (4) A result relation of the C side's pointer to the element against the port's index. `node_init`'s theorem is the step for the call: its `Writable` holds for the element after the array has grown |
+| `node_array_add` | The C side reads `list->num`, asks talloc for the size of the `values` allocation (`ta_get_size`), reallocates it when it is full (`ta_xrealloc_size`), calls `node_init` on the next element and returns its address; the port pushes the new node and returns its index and the tree. The relation of trees (`Rel_mpv_node_list`) says that each element can be read at `values + 16 i` and no more. Four things are missing. (1) Where things lie: `values` as NULL or the start of a live talloc allocation, and the list, the arrays and what the elements point to in blocks apart from each other. The model's `ta_realloc_size` copies the elements to a new block, frees the old one and gives every block that named it as parent the new one, so each element's relation must be moved to equal bytes at a new address, which holds only where what the element points to lies elsewhere. `Rel_mpv_node.kept` moves the relation only to a memory that keeps every block. (2) A frame for a call that frees a block of the caller's: `GrownIn` and `MadeUnder` keep each block. (3) A bound on the count: the model stops as unsupported at an allocation of 2^26 bytes, and the C side asks for `16 * 2 * (num + 1)`. (4) A result relation of the C side's pointer to the element against the port's index. (5) One more clause in `node_init`'s theorem, which is the step for the call (its `Writable` holds for the element after the array has grown): it says that the node made is related, not that the list it points to is a block the call made. The caller stores the new count after the call, and must know that this store is apart from the new node's list to keep the node related |
 | `node_map_badd` | As `node_array_add`, with two arrays grown (`values` and `keys`) and the key copied under the list (`bstrdup0`, which has a theorem) and stored in `keys`; the C side takes the key as a `struct bstr` by value |
 | `node_map_add` | `mp_assert(key)`, `bstr0(key)`, then `node_map_badd`: a caller of that theorem, which does not exist |
 | `node_map_add_string`, `node_map_add_bstr`, `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | Each calls `node_map_add` and writes through the pointer it returns; the port calls `node_set` with the index. They need `node_map_add`'s theorem with a result that lets a store through the pointer change that one element of the tree. The first two also allocate the string under the list (`talloc_strdup`, `bstrto0`). `node_map_add_double` takes a `double` where the port takes its bits (`u64`): no statement relates a `double` argument yet |
@@ -159,7 +159,9 @@ the step that opens `node_array_add`, the other adders and
 `read_sub`: generate it beside `Rel_mpv_node` with the blocks each node
 owns, prove from it the relation the readers take (`Rel_mpv_node`), and
 prove once, by induction on the depth as `Rel_mpv_node.kept` is, that
-an element moves to equal bytes when its blocks are kept.
+an element moves to equal bytes when its blocks are kept. `node_init`
+then gives the node it makes in that relation, over blocks the call
+made, and the adders take and give it.
 
 **Found on the way.** `make -n equiv` is no dry run: the recipe names
 `$(MAKE)`, so make runs it, search and all. A goal's text must end in

@@ -16,6 +16,7 @@
 
 use std::fmt::Write as _;
 
+use super::lean::Def;
 use super::tree::{Payload, Tree};
 
 /// The library module of the template, and its file in the Lake directory.
@@ -42,6 +43,32 @@ pub(crate) struct Names {
     pub(crate) parent: String,
     /// The statics' `init`: `Misc.Statics.init`.
     pub(crate) statics: String,
+}
+
+/// The C parameters of a maker, the node written, the tag and the parent;
+/// or why the template does not take `c_def`.
+pub(crate) fn params(c_def: &Def) -> Result<(String, String, String), String> {
+    let params: Vec<(&str, &str)> = c_def
+        .params
+        .iter()
+        .filter(|(_, ty)| ty != "Nat")
+        .map(|(n, ty)| (n.as_str(), ty.as_str()))
+        .collect();
+    let [(dst, "Ptr"), (format, "I32"), (parent, "Ptr")] = params.as_slice() else {
+        return Err(
+            "a maker of a tagged tree's node whose C side does not take the node, an `int` \
+             tag and the parent"
+                .to_owned(),
+        );
+    };
+    if c_def.ret != "M Unit" {
+        return Err("a maker of a tagged tree's node whose C side returns a value".to_owned());
+    }
+    Ok((
+        (*dst).to_owned(),
+        (*format).to_owned(),
+        (*parent).to_owned(),
+    ))
 }
 
 /// What the theorem assumes, in words, for the report.
@@ -75,7 +102,8 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> String {
     let before = holds(tree, &n.ns, "m");
     let after = holds(tree, &n.ns, "m'");
     format!(
-        "theorem {thm} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics} m) \
+        "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\
+         theorem {thm} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics} m) \
          ({d} : Achates.Ptr) (h_{d} : Equiv.Host.Writable m {d} {size} {align}) \
          (v_{d} : {rust}) ({f} : Achates.I32) ({p} : Achates.Ptr) (v_{p} : Option {rust}) \
          (h_{p} : Equiv.OrNull Equiv.IsNull ({before}) {p} v_{p}) :\n    \
@@ -230,6 +258,7 @@ mod tests {
     #[test]
     fn the_statement_takes_room_for_the_node_and_gives_it_related() {
         let s = statement("init", &tree(), &names());
+        assert!(s.starts_with("/-- `M.init` and `r.init`. Shape: "), "{s}");
         assert!(
             s.contains("(h_dst : Equiv.Host.Writable m dst 16 8)"),
             "{s}"
@@ -273,6 +302,38 @@ mod tests {
             ),
             "{s}"
         );
+    }
+
+    fn c_def(params: &[(&str, &str)], ret: &str) -> Def {
+        Def {
+            name: "M.init".to_owned(),
+            params: params
+                .iter()
+                .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
+                .collect(),
+            ret: ret.to_owned(),
+            body: String::new(),
+            axiom: false,
+            text: String::new(),
+        }
+    }
+
+    #[test]
+    fn a_maker_takes_the_node_the_tag_and_the_parent_and_returns_nothing() {
+        let all = [
+            ("fuel", "Nat"),
+            ("dst", "Ptr"),
+            ("format", "I32"),
+            ("parent", "Ptr"),
+        ];
+        let named = params(&c_def(&all, "M Unit")).unwrap();
+        assert_eq!(named.0, "dst");
+        assert_eq!(named.1, "format");
+        assert_eq!(named.2, "parent");
+        let why = params(&c_def(&all[..3], "M Unit")).unwrap_err();
+        assert!(why.contains("does not take the node"), "{why}");
+        let why = params(&c_def(&all, "M Ptr")).unwrap_err();
+        assert!(why.contains("returns a value"), "{why}");
     }
 
     #[test]

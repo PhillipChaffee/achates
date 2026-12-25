@@ -335,22 +335,7 @@ impl Sides {
         reached: &Reached,
         row: &mut Row,
     ) -> Result<(Goal, Reach), String> {
-        let params: Vec<(&str, &str)> = c_def
-            .params
-            .iter()
-            .filter(|(_, ty)| ty != "Nat")
-            .map(|(n, ty)| (n.as_str(), ty.as_str()))
-            .collect();
-        let [(dst, "Ptr"), (format, "I32"), (parent, "Ptr")] = params.as_slice() else {
-            return Err(
-                "a maker of a tagged tree's node whose C side does not take the node, an \
-                 `int` tag and the parent"
-                    .to_owned(),
-            );
-        };
-        if c_def.ret != "M Unit" {
-            return Err("a maker of a tagged tree's node whose C side returns a value".to_owned());
-        }
+        let (dst, format, parent) = tree_make::params(c_def)?;
         let (c_root, r_root) = (&self.project.c_root, &self.project.r_root);
         let mut unfold: Vec<String> = Self::callees(&self.r_defs, &r_def.name, r_root)
             .into_iter()
@@ -363,9 +348,9 @@ impl Sides {
             c_fn: c_def.name.clone(),
             r_fn: r_def.name.clone(),
             unfold,
-            dst: (*dst).to_owned(),
-            format: (*format).to_owned(),
-            parent: (*parent).to_owned(),
+            dst,
+            format,
+            parent,
             statics: self.project.statics_init(),
         };
         let lake = &self.project.lake_dir;

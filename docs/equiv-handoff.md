@@ -996,7 +996,9 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   (the model's `ta_realloc_size` moves the array and frees the old
   block), a frame for a call that frees a block of the caller's, and a
   result relation of a pointer to an element against the port's index.
-  `node_init`'s theorem is the step for their call of it. `json.c`'s
+  `node_init`'s theorem is the step for their call of it, once it also
+  says that the list of the node made is a block the call made: the
+  adders store the count after the call. `json.c`'s
   `read_id` and `read_str` join a cursor loop, a write into the text
   and a string node that points into that text; `read_sub` and
   `json_parse` call each other and libc's `strtoll` and `strtod`;
