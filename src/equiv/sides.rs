@@ -741,7 +741,7 @@ impl Sides {
         {
             return Some(s);
         }
-        if let Some(s) = self.sim_script(c_def, rust, (&st.passed, linked), row, reach) {
+        if let Some(s) = self.sim_script(c_def, rust, (st, linked), row, reach) {
             return Some(s);
         }
         if linked.binders.is_empty() && linked.emitted.is_empty() {

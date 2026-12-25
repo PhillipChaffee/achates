@@ -26,6 +26,10 @@ const SIZE: u32 = 16;
 /// The names `MODULE` defines, as a statement uses them.
 const NAMES: [&str; 3] = ["Equiv.GrownIn ", "Equiv.TaGrownIn ", "Equiv.TaApartRef "];
 
+/// That a string has an escape before its closing quote, as a statement
+/// says it.
+pub(crate) const ESCAPE: &str = "Equiv.EscapeFirst ";
+
 /// Whether the statement `text` uses a name `MODULE` defines.
 pub(crate) fn uses(text: &str) -> bool {
     NAMES.iter().any(|n| text.contains(n))
@@ -105,12 +109,16 @@ pub(super) fn check_on_true(body: &str, name: &str) -> Result<(), String> {
 
 /// The hypotheses of a talloc buffer given back (`back`, indices into
 /// `params`) beside a `struct bstr` the C side reads and writes and the
-/// port carries in an `Option` (`carried`): that the buffer holds an
-/// allocation already. Where it holds none and the `struct bstr` holds no
-/// escape before its end, mpv's `mp_append_escaped_string` leaves the
-/// buffer's `struct bstr` a view into the other's bytes, not a copy
-/// (`docs/research/outs-check/escape_check.c`), which no talloc buffer
-/// relates to the port's vector.
+/// port carries in an `Option` (`carried`), as mpv's
+/// `mp_append_escaped_string` has them:
+///
+/// * the buffer holds an allocation, or the `struct bstr` has an escape
+///   before its closing quote. Where neither is so, the C side leaves the
+///   buffer's `struct bstr` a view into the other's bytes, not a copy
+///   (`docs/research/outs-check/escape_check.c`), which no talloc buffer
+///   relates to the port's vector;
+/// * the buffer is not the talloc parent the C side allocates under, which
+///   a growth of the buffer may free.
 pub(super) fn held(
     params: &[Param<'_>],
     back: &[usize],
@@ -123,21 +131,32 @@ pub(super) fn held(
     let Some(other) = other else {
         return Vec::new();
     };
-    back.iter()
-        .filter_map(|&k| params.get(k))
-        .filter(|p| p.arg == Arg::TaBstr)
-        .map(|p| {
-            let (buf, o) = (p.name, other.name);
-            (
-                format!("(h_{buf}_held : q_{buf} ≠ Achates.Ptr.null)"),
+    let parent = params.iter().find(|p| p.arg == Arg::Parent);
+    let mut out = Vec::new();
+    for p in back.iter().filter_map(|&k| params.get(k)) {
+        if p.arg != Arg::TaBstr {
+            continue;
+        }
+        let (buf, o) = (p.name, other.name);
+        if let Some(Param { name: ctx, .. }) = parent {
+            out.push((
+                format!("(h_{buf}_ctx : Equiv.OtherBlock {ctx} q_{buf})"),
                 format!(
-                    "`{buf}` holds a talloc allocation already: where it holds none and `{o}` has no \
-                     escape before its end, the C side leaves `{buf}` a view into the bytes of `{o}`, \
-                     not a copy"
+                    "the talloc buffer of `{buf}` is not `{ctx}`, the talloc parent, itself: the C \
+                     side allocates under the parent after a growth of the buffer may have freed it"
                 ),
-            )
-        })
-        .collect()
+            ));
+        }
+        out.push((
+            format!("(h_{buf}_held : q_{buf} ≠ Achates.Ptr.null ∨ {ESCAPE}s_{o}.val)"),
+            format!(
+                "`{buf}` holds a talloc allocation already, or `{o}` has an escape before its \
+                 closing quote: where neither is so, the C side leaves `{buf}` a view into the \
+                 bytes of `{o}`, not a copy"
+            ),
+        ));
+    }
+    out
 }
 
 /// The region of the 16 bytes at `p`, a `struct bstr`.

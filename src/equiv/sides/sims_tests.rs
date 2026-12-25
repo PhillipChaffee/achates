@@ -9,6 +9,9 @@ mod escape;
 #[path = "sims_split_tests.rs"]
 mod split;
 
+#[path = "sims_unescape_tests.rs"]
+mod unescape;
+
 #[path = "sims_hand_on_tests.rs"]
 mod hand_on;
 

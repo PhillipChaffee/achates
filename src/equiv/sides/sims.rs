@@ -12,6 +12,7 @@
 //! theorem.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::convert::identity;
 use std::fmt::Write as _;
 
 use super::{Row, Scripted, Sides, cache, loops, sha256};
@@ -21,8 +22,8 @@ use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
-use crate::equiv::shape::Passed;
 use crate::equiv::shape::entry::RowTable;
+use crate::equiv::shape::{Passed, Statement};
 
 #[path = "sims_rows.rs"]
 pub(super) mod rows;
@@ -35,6 +36,9 @@ pub(super) mod hand_on;
 
 #[path = "sims_split.rs"]
 pub(super) mod split;
+
+#[path = "sims_unescape.rs"]
+pub(super) mod unescape;
 
 /// The module of the templates that look for the parts of a path in
 /// place.
@@ -81,22 +85,21 @@ struct Template {
     /// block, where the answer is the offsets', or leaves the comparison
     /// to a callee's theorem.
     layout: bool,
-    /// The script needs where the view a callee leaves ends
-    /// ([`with_end`]).
-    ends: bool,
     /// The script needs where in its argument the view a callee returns
     /// starts ([`cstr_views::tail_in_have`]). A callee that takes a
     /// position from the end (`bstr_cut`) has no such theorem.
     tails: bool,
-    /// The script needs that a `struct bstr` a callee allocated lies in a
-    /// block made after the call ([`hand_on::with_fresh`]).
-    fresh: bool,
+    /// A callee's theorem with the facts the script needs besides: where
+    /// the view it leaves ends ([`with_end`]), that a `struct bstr` it
+    /// allocated lies in a block made after the call
+    /// ([`hand_on::with_fresh`]), or none.
+    facts: fn(Summary) -> Summary,
     /// The end of the script, after the callees' theorems; none where the
     /// port or a callee does not fit.
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 11] = [
+const TEMPLATES: [Template; 12] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -106,18 +109,16 @@ const TEMPLATES: [Template; 11] = [
               return Mem.popFrame pure",
         ),
         layout: false,
-        ends: false,
         tails: true,
-        fresh: false,
+        facts: identity,
         tactic: after_last,
     },
     Template {
         module: PATHS,
         takes: Takes::Exact(&[Passed::CStr], "let call call Agg.get return"),
         layout: false,
-        ends: false,
         tails: true,
-        fresh: false,
+        facts: identity,
         tactic: start_of,
     },
     Template {
@@ -128,9 +129,8 @@ const TEMPLATES: [Template; 11] = [
               call return Mem.loadAgg return Mem.popFrame pure",
         ),
         layout: false,
-        ends: false,
         tails: true,
-        fresh: false,
+        facts: identity,
         tactic: measured,
     },
     Template {
@@ -144,9 +144,8 @@ const TEMPLATES: [Template; 11] = [
               pure",
         ),
         layout: false,
-        ends: false,
         tails: true,
-        fresh: false,
+        facts: identity,
         tactic: validated,
     },
     Template {
@@ -158,9 +157,8 @@ const TEMPLATES: [Template; 11] = [
               Talloc.ta_free pure",
         ),
         layout: false,
-        ends: false,
         tails: true,
-        fresh: false,
+        facts: identity,
         tactic: directories,
     },
     Template {
@@ -176,27 +174,24 @@ const TEMPLATES: [Template; 11] = [
               Ptr.add Mem.store Mem.loadAgg call Mem.loadAgg return Mem.popFrame pure",
         ),
         layout: true,
-        ends: true,
         tails: true,
-        fresh: false,
+        facts: with_end,
         tactic: filled,
     },
     Template {
         module: rows::MODULE.0,
         takes: Takes::Exact(&[Passed::BstrRead, Passed::Entry], rows::COMPARE),
         layout: false,
-        ends: false,
         tails: true,
-        fresh: false,
+        facts: identity,
         tactic: rows::compare,
     },
     Template {
         module: rows::MODULE.0,
         takes: Takes::Exact(&[Passed::Bstr], rows::LOOKUP),
         layout: false,
-        ends: false,
         tails: true,
-        fresh: false,
+        facts: identity,
         tactic: rows::lookup,
     },
     Template {
@@ -206,28 +201,36 @@ const TEMPLATES: [Template; 11] = [
             escape::OPS,
         ),
         layout: false,
-        ends: false,
         tails: false,
-        fresh: false,
+        facts: identity,
         tactic: escape::escape,
     },
     Template {
         module: split::MODULE,
         takes: Takes::Exact(&[Passed::Bstr, Passed::BstrOut], split::OPS),
         layout: false,
-        ends: false,
         tails: false,
-        fresh: false,
+        facts: identity,
         tactic: split::split,
     },
     Template {
         module: hand_on::MODULE,
         takes: Takes::Class(hand_on::takes),
         layout: true,
-        ends: false,
         tails: false,
-        fresh: true,
+        facts: hand_on::with_fresh,
         tactic: hand_on::hand_on,
+    },
+    Template {
+        module: unescape::MODULE.0,
+        takes: Takes::Exact(
+            &[Passed::Parent, Passed::TaBstr, Passed::BstrRef],
+            unescape::OPS,
+        ),
+        layout: true,
+        tails: false,
+        facts: unescape::with_moved,
+        tactic: unescape::around,
     },
 ];
 
@@ -459,18 +462,20 @@ impl Sides {
         &self,
         c_def: &Def,
         rust: &str,
-        (passed, linked): (&[(String, Passed)], &Linked),
+        (st, linked): (&Statement, &Linked),
         row: &Row,
         reach: &mut Reach,
     ) -> Option<Scripted> {
         if !reach.axioms.is_empty() {
             return None;
         }
+        let passed = st.passed.as_slice();
         let t = template(c_def, passed)?;
         if row.adjacency && !t.layout {
             return None;
         }
         let mut summaries = self.steps_of(c_def, row.adjacency, &linked.emitted);
+        summaries.splice(..0, self.work(c_def, rust, st, linked));
         summaries.extend(self.search(c_def, rust, linked));
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
         let tables = &self.structs.tables;
@@ -504,23 +509,28 @@ impl Sides {
     }
 
     /// The theorems of the functions `c_def` calls, in the order of their
-    /// first call: [`Sides::summaries`], and besides the other
-    /// selection's theorem of a callee that takes a function of that
-    /// selection as an instance, or this selection's where the caller's
-    /// theorem gives its binders the same values, `given`. With
-    /// `adjacency`, the caller takes the layout's answers, and so may a
-    /// callee.
+    /// first call ([`Sides::callee`]), each as `c_def` uses it
+    /// (`blocks::at_calls`).
     fn steps_of(&self, c_def: &Def, adjacency: bool, given: &[String]) -> Vec<Summary> {
         calls::callees(c_def, &self.c_defs)
             .iter()
             .filter_map(|n| {
-                let h = self
-                    .summary(n, adjacency)
-                    .or_else(|| self.linked_summary_of(n, adjacency))
-                    .or_else(|| self.given_summary(n, adjacency, given))?;
+                let h = self.callee(n, adjacency, given)?;
                 crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)
             })
             .collect()
+    }
+
+    /// The theorem of the function `n`: [`Sides::summary`], or the other
+    /// selection's theorem of a callee that takes a function of that
+    /// selection as an instance, or this selection's where the caller's
+    /// theorem gives its binders the same values, `given`. With
+    /// `adjacency`, the caller takes the layout's answers, and so may the
+    /// callee.
+    fn callee(&self, n: &str, adjacency: bool, given: &[String]) -> Option<Summary> {
+        self.summary(n, adjacency)
+            .or_else(|| self.linked_summary_of(n, adjacency))
+            .or_else(|| self.given_summary(n, adjacency, given))
     }
 
     /// The theorem of the search that `c_def` makes with `bsearch` in a
@@ -563,6 +573,7 @@ impl Sides {
             escape::MODULE,
             hand_on::MODULE,
             split::MODULE,
+            unescape::MODULE.0,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -588,8 +599,7 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
     let mut out = String::new();
     for h in site.callees {
         let h = with_block(h);
-        let h = if t.ends { with_end(h) } else { h };
-        let have = if t.fresh { hand_on::with_fresh(h) } else { h }.have(site.passed);
+        let have = (t.facts)(h).have(site.passed);
         for (i, l) in have.lines().enumerate() {
             // The theorem's own line; those under it are its proof.
             let line = (i == 0 && t.tails)
