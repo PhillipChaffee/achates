@@ -174,6 +174,90 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   `pilot/misc-lean` over those paths in a private mount namespace
   (`unshare --mount`).
 
+## Rebuild the toolchain in an empty container
+
+The container was replaced once (2026-12-24) and took everything not
+pushed with it. These commands, run as root, brought the toolchain back
+in about 3.5 hours, 3 of them the Lean build. Versions and where they
+come from: `docs/research/aeneas.md`.
+
+mpv and its compile database (installs its own apt packages, 1 min):
+
+```bash
+cd /home/user/rmpv && make mpv-build
+```
+
+Lean, Aeneas and Charon's Rust:
+
+```bash
+mkdir -p /home/user/spike-aeneas/{dl,dist,lean} ~/.local/lean
+cd /home/user/spike-aeneas
+L=https://github.com/leanprover/lean4/releases/download/v4.36.0
+U=https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.11.21-2e3d448
+curl -sSfL -o dl/lean.tar.zst $L/lean-4.36.0-linux.tar.zst
+curl -sSfL -o dl/aeneas.tar.gz $U/aeneas-linux-x86_64.tar.gz
+curl -sSfL -o dl/aeneas-lean.tar.gz $U/lean-build-aeneas-x86_64-unknown-linux-gnu.tar.gz
+apt-get install -y --no-install-recommends zstd
+tar --zstd -xf dl/lean.tar.zst -C ~/.local/lean --strip-components=1
+export PATH=$PATH:$HOME/.local/lean/bin
+tar xzf dl/aeneas.tar.gz -C dist
+mkdir -p dist/backends/lean/.lake/build
+tar xzf dl/aeneas-lean.tar.gz -C dist/backends/lean/.lake/build
+rustup toolchain install nightly-2026-09-17 --profile minimal \
+  -c rustc-dev,llvm-tools,rust-src,miri
+```
+
+The release's prebuilt Aeneas library is accepted by Lake as it is: it
+compiles nothing of it.
+
+The Lean packages, shared by every worktree. Put three files in
+`/home/user/spike-aeneas/lean`: `lean-toolchain`, copied from
+`dist/backends/lean`; `lakefile.toml` with `name = "probes"`,
+`defaultTargets = []` and a `[[require]]` of `aeneas` at path
+`../dist/backends/lean`; and `lake-manifest.json`, a copy of
+`equiv/lake-manifest.json` with the name `probes` and without its
+`achates` entry. Then:
+
+```bash
+G=/home/user/achates/docs/research/toolchain/guarded
+cd /home/user/spike-aeneas/lean
+$G lake env true      # clones at the manifest's revisions
+$G lake exe cache get # Mathlib's prebuilt files
+mkdir -p /home/user/achates/equiv/.lake
+ln -s /home/user/spike-aeneas/lean/.lake/packages \
+  /home/user/achates/equiv/.lake/packages
+```
+
+achates and the built Lean libraries (2.3 GB, about 3 hours; a worktree
+copies `equiv/.lake/build` from here and builds only what it changes):
+
+```bash
+cd /home/user/achates && cargo build --locked
+cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
+```
+
+- `guarded CMD` (`docs/research/toolchain`) runs CMD where `lean` is
+  `lean-guarded`: Lake then starts one Lean process at a time, and one
+  that passes 3 GB of RssAnon is killed. It works in a private mount
+  namespace, so the installed toolchain is not changed. `GUARD_DIR`
+  (default `/tmp/lean-guard`) holds its lock and its log of time and peak
+  memory per module. Commands that share a `GUARD_DIR` take turns: give
+  each agent its own to run them side by side.
+- No module was killed in the clean build, but three came close:
+  `Equiv.Proved.mp_split_proto` (2.91 GB),
+  `StreamEquiv.Proved.stream_rebase_position` (2.89 GB) and
+  `StreamEquiv.Proved.stream_drop_buffers` (2.81 GB).
+- The shell tool stops a background job after 2 hours. The build was cut
+  once that way: started again, it went on from where it was.
+- To check the result: `lean --version`; `RUST_TEST_THREADS=1 cargo test
+  --locked pilot_tests`; `achates equiv ... --only bstrcmp --prove
+  --jobs 1` (tier 2, 30 s); `lake build --no-build` on the six libraries
+  says all is up to date.
+- Push every round's branch after each commit (`git push -f origin
+  HEAD:refs/heads/phillip/equiv-wip-<round>`): local branches and
+  worktrees do not survive a replaced container. Delete the pushed copy
+  once the round is merged.
+
 ## Machine
 
 - 4 cores, 15 GB. The container restarted three times under load. Run one
@@ -191,8 +275,9 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   every change to `Stream.Statics.init` (`STREAM_WITH`) searches them
   all again. Main's cache entries of these are not this branch's: the
   keys differ.
-- Only the designated branch can be pushed. Agents work in sibling
-  worktrees on local branches and are merged here.
+- Agents work in sibling worktrees on local branches and are merged
+  here. Each pushes its branch as a backup after every commit (see
+  "Rebuild the toolchain in an empty container").
 
 ## What counts
 
