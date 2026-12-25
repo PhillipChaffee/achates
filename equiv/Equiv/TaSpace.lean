@@ -64,7 +64,7 @@ macro "tabuf_room" : tactic => `(tactic| (
     | exact .inl ⟨rfl, rfl⟩
     | exact .inl ⟨rfl, by assumption⟩
     | (apply Equiv.taBuf_block
-       all_goals (tabuf_mem; try tabuf_arith))
+       all_goals (tabuf_mem; try first | tabuf_arith | rfl))
   case hob => first
     | exact Equiv.otherBlock_null _
     | (apply Equiv.otherBlock_obj; omega)
