@@ -351,7 +351,7 @@ theorem St.regrow (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n)
   refine ⟨⟨rfl, hW.old, ⟨hW.size, fun i hi => (hq i hi).1, fun i hi _ => ?_, fun i hi hc hl => ?_⟩,
     hb.head, taBuf_same ho hb.2.2.2.1, hb.2.2.2.2, taFits_same ho hb.2.2.2.1 hf, taFresh_self m q,
     fun b hb' => .inl (hq b hb').1, ⟨ha.1, ha.2.1⟩, ?_⟩, hS.slots,
-    fun M' j f hj hW' => hW'.modify (by omega) f⟩
+    fun M' j f hj _ hW' => hW'.modify (by omega) f⟩
   · exact ⟨m.blocks[i], (hW.old i hi).trans (Array.getElem?_eq_getElem hi), rfl, rfl, rfl, rfl,
       rfl, rfl, fun _ _ _ => rfl, .inl rfl⟩
   · rcases hc with hc | hc
@@ -411,7 +411,7 @@ theorem St.regrow_grow {q'' : Ptr} {w : List Aeneas.Std.U8}
   refine ⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm, hW.grown.grow hW.fresh hG,
     hB.head.at fun b o hp => by cases hp; exact callerOf_get hpb_lt, hB.2.2.2.1, hB.2.2.2.2, hF,
     taFresh_trans hW.fresh (by omega) hQ, fun b hb => ?_, hW.apart, ?_⟩, fun i t hi => ?_,
-    fun M1 i f hi hW1 => hW1.modify (by omega) f⟩
+    fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩
   · rcases hQ with rfl | hQ
     · exact hW.away b hb
     · cases q'' with
@@ -520,7 +520,7 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
     hne b fun he => hW.rb_ne (he ▸ hb)
   refine ⟨⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm, ?_, ?_, taBuf_at hq hW.buf,
     hW.other, taFits_at hq hW.fits, hW.fresh, hW.away, hW.apart, ?_⟩, fun i t hi => ?_,
-    fun M1 i f hi hW1 => hW1.modify (by omega) f⟩, fun ctx hctx => ?_, fun init hst hns => ?_⟩
+    fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩, fun ctx hctx => ?_, fun init hst hns => ?_⟩
   · refine hW.grown.step (Nat.le_of_eq hsize.symm) (fun i hi => ?_) (fun i hi => .inl (hne i (by omega)))
     by_cases hir : i = rb
     · subst hir

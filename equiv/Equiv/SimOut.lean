@@ -189,7 +189,11 @@ theorem St.call_out {Q : Array MByte → Prop} {a : Agg} {s y : Aeneas.Std.Slice
     simp only [bytesAt, blockOf, hb', Option.getD_some]
     exact (extract_all _ _ hsz').symm
   have hS' : St W k (fr.set j (aggS v)) M' := by
-    refine St.call (m := m) (hS.update hj (f := fun _ => blk') fun blk0 hs0 => ?_) hU'
+    refine St.call (m := m) (hS.update hj (f := fun _ => blk') (fun blk0 hb0 => ?_)
+      fun blk0 hs0 => ?_) hU'
+    · rw [hb] at hb0
+      cases hb0
+      exact he
     refine ⟨?_, ?_, ?_, hsz', hdata⟩
     · exact (congrArg Block.live he).trans hl
     · exact (congrArg Block.readonly he).trans hro

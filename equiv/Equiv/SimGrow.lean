@@ -84,7 +84,7 @@ theorem St.filling (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n)
     (par : Option Nat) : St (Filling par m n .null []) m.blocks.size fr M := by
   refine ⟨⟨⟨hS.world.size, hS.world.old, fun i blk hi hb hl => ?_, fun blk h hl => ?_⟩,
     .inl ⟨rfl, rfl⟩, taFits_null _ _, fun _ h => by cases h⟩, hS.slots,
-    fun M' i f hi hW => hW.modify (by omega) f⟩
+    fun M' i f hi _ hW => hW.modify (by omega) f⟩
   · rw [hS.world.past i blk hi hb] at hl
     cases hl
   · rw [h] at hl
@@ -208,7 +208,7 @@ theorem St.grow {p0 : Option Ptr} {n0 : Option U64}
       parentOf q ≠ some (m.blocks.size + i) := fun i hi =>
     ⟨by omega, fun h => by have := hS.world.past _ h; omega⟩
   refine ⟨hS.world.grow (by omega) hm hG hQ hB.2.2.2.1 hF hK, fun i s hi => ?_,
-    fun M1 i f hi hW => hW.modify (by simpa [hn] using hi) f⟩
+    fun M1 i f hi _ hW => hW.modify (by simpa [hn] using hi) f⟩
   rw [List.getElem?_set] at hi
   by_cases h : j = i
   · subst h
@@ -332,11 +332,23 @@ theorem TaBuf.isBstr (h : TaBuf M q v) (hv : v ≠ []) {a : Agg} (hs : a.bytes.s
   · exact absurd h hv
   · exact ⟨hs, q, hp, hn, h⟩
 
+/-- The `struct bstr` value `r` points into a block that `m` does not have:
+one made after it. -/
+def FreshBstr (m : Mem) (r : Agg) : Prop :=
+  ∃ (b : Nat) (o : Int), Agg.get Ptr r 0 = .ok (.obj b o) ∧ m.blocks.size ≤ b
+
 /-- A buffer that holds something is not NULL. -/
 theorem TaBuf.obj (h : TaBuf M q v) (hv : v ≠ []) : ∃ b, q = .obj b 0 := by
   rcases h with ⟨-, h⟩ | ⟨⟨b, _, h, -⟩, -⟩
   · exact absurd h hv
   · exact ⟨b, h⟩
+
+/-- The buffer of a function that fills a `struct bstr` of its own is a
+block its caller's memory did not have. -/
+theorem St.fresh_buf {k : Nat} (hS : St (Filling par m n q v) k fr M) (hv : v ≠ []) {a : Agg}
+    (hp : Agg.get Ptr a 0 = .ok q) : FreshBstr m a := by
+  obtain ⟨b, rfl⟩ := TaBuf.obj hS.world.buf hv
+  exact ⟨b, 0, hp, Nat.le_trans (Nat.le_add_right _ _) (hS.world.past b rfl)⟩
 
 end
 

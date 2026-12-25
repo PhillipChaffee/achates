@@ -30,6 +30,9 @@ pub(super) mod rows;
 #[path = "sims_escape.rs"]
 pub(super) mod escape;
 
+#[path = "sims_hand_on.rs"]
+pub(super) mod hand_on;
+
 /// The module of the templates that look for the parts of a path in
 /// place.
 pub(super) const PATHS: &str = "Equiv.SimCStr";
@@ -45,16 +48,33 @@ pub(super) const COPY: &str = "Equiv.SimCopy";
 /// talloc memory.
 pub(super) const FILL: &str = "Equiv.SimFill";
 
+/// Which functions a template takes.
+enum Takes {
+    /// Those whose arguments pass so, in order, and whose C side does
+    /// these operations, a word for each ([`ops`]).
+    Exact(&'static [Passed], &'static str),
+    /// Those it says, from how the arguments pass and the C side's
+    /// operations.
+    Class(fn(&[Passed], &[String]) -> bool),
+}
+
+impl Takes {
+    fn takes(&self, passed: &[Passed], ops: &[String]) -> bool {
+        match self {
+            Self::Exact(kinds, words) => *kinds == passed && words.split_whitespace().eq(ops.iter()),
+            Self::Class(takes) => takes(passed, ops),
+        }
+    }
+}
+
 /// A template: the functions it takes, and how its tactic is called.
 struct Template {
     module: &'static str,
-    /// How the function's arguments pass, in order.
-    passed: &'static [Passed],
-    /// What the C side does, a word for each operation ([`ops`]).
-    ops: &'static str,
-    /// The C side compares two pointers, which the layout may answer
+    takes: Takes,
+    /// The C side may compare two pointers, which the layout may answer
     /// (`Achates.Adjacency`): the template shows that both point into one
-    /// block, where the answer is the offsets'.
+    /// block, where the answer is the offsets', or leaves the comparison
+    /// to a callee's theorem.
     layout: bool,
     /// The script needs where the view a callee leaves ends
     /// ([`with_end`]).
@@ -63,107 +83,146 @@ struct Template {
     /// starts ([`cstr_views::tail_in_have`]). A callee that takes a
     /// position from the end (`bstr_cut`) has no such theorem.
     tails: bool,
+    /// The script needs that a `struct bstr` a callee allocated lies in a
+    /// block made after the call ([`hand_on::with_fresh`]).
+    fresh: bool,
     /// The end of the script, after the callees' theorems; none where the
     /// port or a callee does not fit.
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 9] = [
+const TEMPLATES: [Template; 10] = [
     Template {
         module: PATHS,
-        passed: &[Passed::Bstr],
-        ops: "Mem.alloca Mem.alloca do Mem.storeAgg Mem.undefine Mem.loadAgg call Mem.store \
+        takes: Takes::Exact(
+            &[Passed::Bstr],
+            "Mem.alloca Mem.alloca do Mem.storeAgg Mem.undefine Mem.loadAgg call Mem.store \
               Mem.load if< Mem.loadAgg return Mem.loadAgg Mem.load SInt.add Ptr.add Mem.load call \
               return Mem.popFrame pure",
+        ),
         layout: false,
         ends: false,
         tails: true,
+        fresh: false,
         tactic: after_last,
     },
     Template {
         module: PATHS,
-        passed: &[Passed::CStr],
-        ops: "let call call Agg.get return",
+        takes: Takes::Exact(
+            &[Passed::CStr],
+            "let call call Agg.get return",
+        ),
         layout: false,
         ends: false,
         tails: true,
+        fresh: false,
         tactic: start_of,
     },
     Template {
         module: PATHS,
-        passed: &[Passed::CStr],
-        ops: "Mem.alloca do let Mem.store call Ptr.diff Ptr.add Mem.store Ptr.add Mem.load if== \
+        takes: Takes::Exact(
+            &[Passed::CStr],
+            "Mem.alloca do let Mem.store call Ptr.diff Ptr.add Mem.store Ptr.add Mem.load if== \
               call return Mem.loadAgg return Mem.popFrame pure",
+        ),
         layout: false,
         ends: false,
         tails: true,
+        fresh: false,
         tactic: measured,
     },
     Template {
         module: UTF8,
-        passed: &[Passed::Bstr],
-        ops: "Mem.alloca do Mem.storeAgg loop Ptr.add Mem.load break-if!= Mem.loadAgg call if< \
+        takes: Takes::Exact(
+            &[Passed::Bstr],
+            "Mem.alloca do Mem.storeAgg loop Ptr.add Mem.load break-if!= Mem.loadAgg call if< \
               Mem.load Ptr.add Mem.load let call let let if> Ptr.add Mem.load set< if let loop \
               break-if< let once Ptr.add Mem.load if≥ Ptr.add Mem.load return Mem.load Ptr.add \
               Mem.load let if!= set break break-if let SInt.add set return return Mem.popFrame \
               pure",
+        ),
         layout: false,
         ends: false,
         tails: true,
+        fresh: false,
         tactic: validated,
     },
     Template {
         module: COPY,
-        passed: &[Passed::CStr],
-        ops: "let call if return Talloc.ta_xstrdup let Ptr.add let loop break-if!= Libc.strchr \
+        takes: Takes::Exact(
+            &[Passed::CStr],
+            "let call if return Talloc.ta_xstrdup let Ptr.add let loop break-if!= Libc.strchr \
               set if!= let Mem.store Ext.mkdir.call if!= let Ptr.add set let Mem.store \
               Talloc.ta_free pure",
+        ),
         layout: false,
         ends: false,
         tails: true,
+        fresh: false,
         tactic: directories,
     },
     Template {
         module: FILL,
-        passed: &[Passed::Parent, Passed::Bstr],
-        ops: "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let Mem.storeAgg \
+        takes: Takes::Exact(
+            &[Passed::Parent, Passed::Bstr],
+            "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let Mem.storeAgg \
               Mem.store Ptr.add Mem.zero Mem.loadAgg Mem.storeAgg Mem.load let loop Ptr.add \
               Mem.load break-if!= Mem.loadAgg call let if< Mem.undefine Mem.store Mem.load \
               Ptr.diff Ptr.add Mem.store Mem.loadAgg call Mem.load Ptr.add Mem.load call Mem.load \
               Ptr.add Mem.store Ptr.add Mem.load let Mem.store Mem.load set Mem.load if!= \
               Mem.loadAgg return Mem.load Ptr.ne if Mem.undefine Mem.store Mem.load Ptr.diff \
               Ptr.add Mem.store Mem.loadAgg call Mem.loadAgg return Mem.popFrame pure",
+        ),
         layout: true,
         ends: true,
         tails: true,
+        fresh: false,
         tactic: filled,
     },
     Template {
         module: rows::MODULE.0,
-        passed: &[Passed::BstrRead, Passed::Entry],
-        ops: rows::COMPARE,
+        takes: Takes::Exact(
+            &[Passed::BstrRead, Passed::Entry],
+            rows::COMPARE,
+        ),
         layout: false,
         ends: false,
         tails: true,
+        fresh: false,
         tactic: rows::compare,
     },
     Template {
         module: rows::MODULE.0,
-        passed: &[Passed::Bstr],
-        ops: rows::LOOKUP,
+        takes: Takes::Exact(
+            &[Passed::Bstr],
+            rows::LOOKUP,
+        ),
         layout: false,
         ends: false,
         tails: true,
+        fresh: false,
         tactic: rows::lookup,
     },
     Template {
         module: escape::MODULE,
-        passed: &[Passed::Parent, Passed::TaBstr, Passed::BstrRef],
-        ops: escape::OPS,
+        takes: Takes::Exact(
+            &[Passed::Parent, Passed::TaBstr, Passed::BstrRef],
+            escape::OPS,
+        ),
         layout: false,
         ends: false,
         tails: false,
+        fresh: false,
         tactic: escape::escape,
+    },
+    Template {
+        module: hand_on::MODULE,
+        takes: Takes::Class(hand_on::takes),
+        layout: true,
+        ends: false,
+        tails: false,
+        fresh: true,
+        tactic: hand_on::hand_on,
     },
 ];
 
@@ -403,10 +462,10 @@ impl Sides {
             return None;
         }
         let t = template(c_def, passed)?;
-        if row.adjacency != t.layout {
+        if row.adjacency && !t.layout {
             return None;
         }
-        let mut summaries = self.steps_of(c_def);
+        let mut summaries = self.steps_of(c_def, row.adjacency);
         summaries.extend(self.search(c_def, rust, linked));
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
         let tables = &self.structs.tables;
@@ -442,13 +501,14 @@ impl Sides {
     /// The theorems of the functions `c_def` calls, in the order of their
     /// first call: [`Sides::summaries`], and besides the other
     /// selection's theorem of a callee that takes a function of that
-    /// selection as an instance.
-    fn steps_of(&self, c_def: &Def) -> Vec<Summary> {
+    /// selection as an instance. With `adjacency`, the caller takes the
+    /// layout's answers, and so may a callee.
+    fn steps_of(&self, c_def: &Def, adjacency: bool) -> Vec<Summary> {
         calls::callees(c_def, &self.c_defs)
             .iter()
             .filter_map(|n| {
                 let h = self
-                    .summary(n, false)
+                    .summary(n, adjacency)
                     .or_else(|| self.linked_summary_of(n))?;
                 crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)
             })
@@ -486,7 +546,15 @@ impl Sides {
     /// sources.
     pub(super) fn add_sim_modules(&self, imports: &BTreeSet<String>, sources: &mut String) {
         let (dir, lib) = self.project.library();
-        let modules = [PATHS, UTF8, COPY, FILL, rows::MODULE.0, escape::MODULE];
+        let modules = [
+            PATHS,
+            UTF8,
+            COPY,
+            FILL,
+            rows::MODULE.0,
+            escape::MODULE,
+            hand_on::MODULE,
+        ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
             for file in files {
@@ -501,9 +569,7 @@ impl Sides {
 fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
     let kinds: Vec<Passed> = passed.iter().map(|(_, k)| *k).collect();
     let ops = ops(&c.body);
-    TEMPLATES
-        .iter()
-        .find(|t| t.passed == kinds.as_slice() && t.ops.split_whitespace().eq(ops.iter()))
+    TEMPLATES.iter().find(|t| t.takes.takes(&kinds, &ops))
 }
 
 /// The script of the template `t`: the callees' theorems, the string
@@ -513,7 +579,8 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
     let mut out = String::new();
     for h in site.callees {
         let h = with_block(h);
-        let have = if t.ends { with_end(h) } else { h }.have(site.passed);
+        let h = if t.ends { with_end(h) } else { h };
+        let have = if t.fresh { hand_on::with_fresh(h) } else { h }.have(site.passed);
         for (i, l) in have.lines().enumerate() {
             // The theorem's own line; those under it are its proof.
             let line = (i == 0 && t.tails)
