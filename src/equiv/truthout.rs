@@ -115,7 +115,7 @@ pub(super) fn check_on_true(body: &str, name: &str) -> Result<(), String> {
 /// * the buffer holds an allocation, or the `struct bstr` has an escape
 ///   before its closing quote. Where neither is so, the C side leaves the
 ///   buffer's `struct bstr` a view into the other's bytes, not a copy
-///   (`docs/research/outs-check/escape_check.c`), which no talloc buffer
+///   (`docs/research/outs-check/outs_check.c`), which no talloc buffer
 ///   relates to the port's vector;
 /// * the buffer is not the talloc parent the C side allocates under, which
 ///   a growth of the buffer may free.

@@ -28,10 +28,11 @@
      `Some(rest)`, and then `src` after is `rest`; false where it returns
      `None`, and then `src` is as it was; on both paths `dst` is a talloc
      buffer holding the port's vector. The theorem assumes that `dst`
-     holds a talloc allocation already (`h_dst_held`). Where it holds
-     none, mpv leaves `dst` a view into the bytes of `src` when `src`
-     has no escape before its end or its first '"': its "guarantee copy"
-     compares `dst->start` with `src->start` after it moved `src` on.
+     holds a talloc allocation already, or that `src` has an escape
+     before its end or its first '"' (`h_dst_held`; held_check.py checks
+     it at mpv's callers). Where neither is so, mpv leaves `dst` a view
+     into the bytes of `src`: its "guarantee copy" compares `dst->start`
+     with `src->start` after it moved `src` on.
      Those cases print "view"; the check does not count them against
      the claims, which assume a buffer.
 
