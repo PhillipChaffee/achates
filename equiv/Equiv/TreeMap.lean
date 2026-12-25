@@ -598,4 +598,670 @@ theorem local_agg (m : Mem) (key : Agg) (hsz : key.bytes.size = 16) :
   · simp only [Array.getElem?_modify, Array.getElem?_push, if_true, Option.map_some]
     rw [show (0 : Int).toNat = 0 from rfl, write_fresh' _ _ 16 hsz]
 
+/-! ## The theorem of a function that adds a key and an element -/
+
+theorem extract_all (a : Array MByte) (n : Nat) (h : a.size = n) : a.extract 0 n = a :=
+  Array.extract_eq_self_of_le (by omega)
+
+/-- `Later` right after both arrays grew, from the memory `mB` that holds
+the caller's blocks and the local. -/
+theorem later_grown {m mB m1 m2 : Mem} {bl b1 b2 : Nat} {q k : Ptr} {n : Nat}
+    (hBsz : mB.blocks.size = m.blocks.size + 1)
+    (hBold : ∀ i, i < m.blocks.size → mB.blocks[i]? = m.blocks[i]?) (hbl : bl < m.blocks.size)
+    (hqpar : ∀ i, parentOf q = some i → i < m.blocks.size ∧ q = .obj i 0)
+    (hkpar : ∀ i, parentOf k = some i → i < m.blocks.size ∧ i ≠ bl ∧ k = .obj i 0)
+    (hdist : ∀ b, parentOf q = some b → parentOf k ≠ some b)
+    (G1 : Grew mB m1 bl 8 16 n q b1) (G2 : Grew m1 m2 bl 16 8 n k b2) :
+    Later m m2 m.blocks.size bl b1 b2 q k n := by
+  obtain ⟨vb1, hvb1, -⟩ := id G1.blk
+  have hb1lt : b1 < m1.blocks.size := (Array.getElem?_eq_some_iff.mp hvb1).1
+  have h1sz := G1.size_le
+  have h2sz := G2.size_le
+  have ho1 : b1 < m.blocks.size → parentOf q = some b1 := fun h => by
+    rw [G1.old (by omega)]; rfl
+  have ho2 : b2 < m.blocks.size → parentOf k = some b2 := fun h => by
+    rw [G2.old (by omega)]; rfl
+  have hb1kb : b1 ≠ m.blocks.size := by
+    intro e
+    have hq := G1.old (by omega)
+    have := (hqpar b1 (by rw [hq]; rfl)).1
+    omega
+  have hb2kb : b2 ≠ m.blocks.size := by
+    intro e
+    have hk' := G2.old (by omega)
+    have := (hkpar b2 (by rw [hk']; rfl)).1
+    omega
+  have hb12 : b1 ≠ b2 := by
+    intro e
+    by_cases h : b2 < m1.blocks.size
+    · have hk' := G2.old h
+      have hlt := (hkpar b2 (by rw [hk']; rfl)).1
+      have hq := G1.old (by omega : b1 < mB.blocks.size)
+      exact hdist b1 (by rw [hq]; rfl) (by rw [hk', e]; rfl)
+    · omega
+  have hnX2 : ¬ (b1 = bl ∨ parentOf k = some b1) := by
+    rintro (e | e)
+    · exact G1.nebl e
+    · obtain ⟨hlt, -, -⟩ := hkpar b1 e
+      have hq := G1.old (by omega : b1 < mB.blocks.size)
+      exact hdist b1 (by rw [hq]; rfl) e
+  refine
+    { hkb := Nat.le_refl _
+      nekb := ⟨by omega, Ne.symm hb1kb, Ne.symm hb2kb⟩
+      nel1 := G1.nebl, nel2 := G2.nebl, ne12 := hb12, old1 := ho1, old2 := ho2
+      size_le := by omega
+      kept := ((keptOut_of_kept hBold).trans G1.kept (fun i _ hx => ?_)
+        (fun j hy => .inl hy)).trans G2.kept (fun i _ hx => ?_) (fun j hy => .inr hy)
+      fresh := fun i blk hi hikb hb hlive => ?_
+      list := G2.list
+      vals := G2.flds Ptr 8 _ (.inl (by simp [CVal.size])) G1.ptr
+      keys := G2.ptr
+      vblk := taBlk_keptBut G2.kept.keptBut hnX2 G1.blk
+      kblk := G2.blk
+      vroom := by
+        rw [blockOf_keptBut G2.kept.keptBut hnX2 hvb1, ← blockOf_eq hvb1]
+        exact G1.room
+      kroom := G2.room
+      vpre := (G1.pre.base (fun bv old hq hb =>
+        ⟨old, by rw [hBold bv (Array.getElem?_eq_some_iff.mp hb).1]; exact hb, rfl⟩)).next
+          (fun j hj => by rw [blockOf_keptBut G2.kept.keptBut hnX2 hvb1, blockOf_eq hvb1])
+      kpre := G2.pre.base (fun bk old hk' hb => ?_) }
+  · rcases hx with e | e
+    · exact .inl e
+    · exact .inr (.inl e)
+  · rcases hx with e | e
+    · exact .inl e
+    · exact .inr (.inr e)
+  · by_cases h2 : m1.blocks.size ≤ i
+    · exact G2.fresh i blk h2 hb hlive
+    · have hb1 : m1.blocks[i]? = some m1.blocks[i] := Array.getElem?_eq_getElem (by omega)
+      have hiX : ¬ (i = bl ∨ parentOf k = some i) := by
+        rintro (e | e)
+        · omega
+        · have := (hkpar i e).1; omega
+      obtain ⟨blk', hb', e, -⟩ := G2.kept i _ hiX hb1
+      rw [hb'] at hb
+      cases hb
+      obtain ⟨-, e2, -, -, e5, -⟩ := block_but_parent e
+      rw [e5]
+      by_cases h1 : mB.blocks.size ≤ i
+      · exact G1.fresh i _ h1 hb1 (by rw [← e2]; exact hlive)
+      · omega
+  · have hlt := (Array.getElem?_eq_some_iff.mp hb).1
+    have hbB : mB.blocks[bk]? = some old := by rw [hBold bk hlt]; exact hb
+    have hnX1 : ¬ (bk = bl ∨ parentOf q = some bk) := by
+      rintro (e | e)
+      · exact (hkpar bk (by rw [hk']; rfl)).2.1 e
+      · exact hdist bk e (by rw [hk']; rfl)
+    obtain ⟨old', hb', e, -⟩ := G1.kept bk old hnX1 hbB
+    exact ⟨old', hb', (block_but_parent e).1⟩
+
+/-- A function that adds a key and an element to the map of a node
+(`mapAddC`), on a node that owns its arrays of fewer than `addBound`
+elements, with a key whose bytes lie in none of the map's blocks, against
+a port `r` that makes the new node by `rnew`, copies the key by `rdup`
+and then cannot fail. The C side grows both arrays where they are full,
+has `cdup` copy the key, whose theorem is `hdup` (the copy is in a block
+it made, `NewBlk`; it runs the same at every greater fuel, `hmono`), and
+calls the maker `cinit` on the next element, whose theorem is `hinit`.
+`hKd` turns what `hdup` says of the copy into the key's relation `K` at
+any place that holds the copy's address. `hok` is the port's side: what
+it returns from the node and the key, related by `Q` to the address of
+the new element and the memory, of which the theorem says that the node
+owns the longer lists there. -/
+theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd : Mem → Ptr → κ → Prop}
+    {Q : Ptr → Mem → β → Prop} {init : M Unit} {cdup : Nat → Ptr → Agg → M Ptr}
+    {cinit : Nat → Ptr → I32 → Ptr → M Unit} {m : Mem} {dst : Ptr} {key : Agg}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} {xs : List α} {ks : List κ}
+    {tag line kline format : I32} {tagU : U32} {k1 k2 k3 s1 s2 s3 loc lock : Ptr}
+    {rnew : Aeneas.Std.Result α} {rdup : Aeneas.Std.Result κ} {r : Aeneas.Std.Result β}
+    (hk : Keeps init) (hs : StaticsReady init m) (htagU : SInt.toU 32 tag = tagU)
+    (hown : OwnMap R K tagU m dst xs ks) (hroom : xs.length < addBound)
+    (hkey : IsBstr m key s) (hout : BstrOut m dst key)
+    (hmono : ∀ l, FuelMono (fun fuel => cdup fuel l key))
+    (hdup : ∀ m1 l, StaticsReady init m1 → TallocParent m1 l → IsBstr m1 key s →
+      Equal (fun r m' y => Grown m1 m' l ∧ Kd m' r y ∧ NewBlk m1 r)
+        (fun fuel => cdup fuel l key) m1 rdup)
+    (hdupok : ∃ v, rdup = .ok v)
+    (hKd : ∀ M r y c, Kd M r y → parentOf r = some c →
+      ∀ M' e, KeptBut (fun j => j ≠ c) M M' → FieldIs M' e 0 Ptr r → K M' e y)
+    (hinit : ∀ m1 e, StaticsReady init m1 → Host.Writable m1 e 16 8 →
+      OwnMap R K tagU m1 dst xs ks →
+      Equal (fun (_ : Unit) m' y => MadeUnder m1 m' dst [(e, 16)] ∧ R m' e y ∧
+        Apart R 16 8 (fun j => j < m1.blocks.size) m' e y)
+        (fun fuel => cinit fuel e format dst) m1 rnew)
+    (hok : ∀ rp m' y v, rnew = .ok y → rdup = .ok v → StaticsReady init m' →
+      MapGrown m m' dst → OwnMap R K tagU m' dst (xs ++ [y]) (ks ++ [v]) →
+      ElemAt m' dst rp xs.length → ∃ z, r = .ok z ∧ Q rp m' z)
+    (hfail : ∀ f, rnew = .fail f → ∃ f', r = .fail f') :
+    Equal Q (fun fuel =>
+      mapAddC cdup cinit tag k1 k2 kline k3 s1 s2 line s3 loc lock fuel dst key format) m r := by
+  subst htagU
+  obtain ⟨bp, op, bl, q, k, rfl, hne, htag, hlist, hbl, hnum, hlen31, hklen, hvals, hkeys, hdist,
+    hv, hkv⟩ := hown
+  obtain ⟨hksz, kp, hkp, hklen', hkreg⟩ := id hkey
+  obtain ⟨cb, co, cblk, rfl, hcb, -⟩ := id hkreg
+  obtain ⟨hco1, hco2, hco3⟩ := hout _ hkp _ _ _ cb hlist hvals hkeys rfl
+  have hlen : xs.length + 1 < 2 ^ 31 := by unfold addBound at hroom; omega
+  obtain ⟨lblk, hlb, hll, hlk, hlro, hlal⟩ := id hbl
+  have hbl_lt : bl < m.blocks.size := (Array.getElem?_eq_some_iff.mp hlb).1
+  have hbp_lt : bp < m.blocks.size := by
+    obtain ⟨pb, hpb, -⟩ := fieldIs_blk.mp htag
+    exact (Array.getElem?_eq_some_iff.mp hpb).1
+  have hsz24 : 24 ≤ lblk.data.size := by
+    obtain ⟨kb', hkb', -, -, hk3, -, -⟩ := fieldIs_blk.mp hkeys
+    rw [hlb] at hkb'
+    cases hkb'
+    simp only [CVal.size] at hk3
+    omega
+  -- the blocks of the two arrays
+  have hqpar : ∀ i, parentOf q = some i → i < m.blocks.size ∧ i ≠ bl ∧ i ≠ bp ∧ q = .obj i 0 ∧
+      TaBlk m i := by
+    intro i hi
+    rcases hv with ⟨rfl, -⟩ | ⟨bv, rfl, h1, h2, h3, -⟩
+    · cases hi
+    · rw [parentOf_obj] at hi
+      cases hi
+      obtain ⟨vb, hvb, -⟩ := id h3
+      exact ⟨(Array.getElem?_eq_some_iff.mp hvb).1, h1, h2, rfl, h3⟩
+  have hkpar : ∀ i, parentOf k = some i → i < m.blocks.size ∧ i ≠ bl ∧ i ≠ bp ∧ k = .obj i 0 ∧
+      TaBlk m i := by
+    intro i hi
+    rcases hkv with ⟨rfl, -⟩ | ⟨bv, rfl, h1, h2, h3, -⟩
+    · cases hi
+    · rw [parentOf_obj] at hi
+      cases hi
+      obtain ⟨vb, hvb, -⟩ := id h3
+      exact ⟨(Array.getElem?_eq_some_iff.mp hvb).1, h1, h2, rfl, h3⟩
+  have hXta : ∀ i, (i = bl ∨ parentOf q = some i ∨ parentOf k = some i) → i < m.blocks.size →
+      TaBlk m i := by
+    rintro i (rfl | h | h) -
+    · exact hbl
+    · exact (hqpar i h).2.2.2.2
+    · exact (hkpar i h).2.2.2.2
+  have hbpX : ¬ (bp = bl ∨ parentOf q = some bp ∨ parentOf k = some bp) := by
+    rintro (e | e | e)
+    · exact hne e
+    · exact (hqpar bp e).2.2.1 rfl
+    · exact (hkpar bp e).2.2.1 rfl
+  have hcbX : ¬ (cb = bl ∨ parentOf q = some cb ∨ parentOf k = some cb) := by
+    rintro (e | e | e)
+    · exact hco1 (by rw [e]; rfl)
+    · exact hco2 e
+    · exact hco3 e
+  -- the local that holds the key
+  obtain ⟨mA, mB, hal, hst, hBsz, hBold, hBkb⟩ := local_agg m key hksz
+  have hld : (Mem.load Ptr (.obj m.blocks.size 0)).run mB = .ok (.obj cb co, mB) :=
+    run_load hBkb rfl (Int.le_refl _) (by simp [CVal.size, hksz]) (.inr ⟨rfl, by simp [CVal.align]⟩) hkp
+  have ht1 : Ptr.obj cb co ≠ .null := fun e => by cases e
+  have hlB : mB.blocks[bl]? = some lblk := by rw [hBold bl hbl_lt]; exact hlb
+  have hblB : TaBlk mB bl := ⟨lblk, hlB, hll, hlk, hlro, hlal⟩
+  have htagB := kept_fieldIs (m' := mB) hBold htag
+  have hlistB := kept_fieldIs (m' := mB) hBold hlist
+  have hnumB := kept_fieldIs (m' := mB) hBold hnum
+  have hvalsB := kept_fieldIs (m' := mB) hBold hvals
+  have hkeysB := kept_fieldIs (m' := mB) hBold hkeys
+  have c3 : (Mem.load Ptr (.obj bp op)).run mB = .ok (.obj bl 0, mB) := by
+    have := (FieldIs.runs hlistB).2; rwa [Int.add_zero] at this
+  have c4 : (Ptr.add (.obj bp op) 1 8).run mB = .ok (.obj bp (op + 8), mB) :=
+    (FieldIs.runs htagB).1
+  have c5 : (Mem.load U32 (.obj bp (op + 8))).run mB = .ok (SInt.toU 32 tag, mB) :=
+    (FieldIs.runs htagB).2
+  have hl : Ptr.obj bl 0 ≠ .null := fun e => by cases e
+  -- the elements' array grows
+  have hqB : q = .null ∨ ∃ bv, q = .obj bv 0 ∧ bv ≠ bl ∧ TaBlk mB bv := by
+    rcases hv with ⟨rfl, -⟩ | ⟨bv, rfl, h1, -, ⟨vb, hvb, hr⟩, -⟩
+    · exact .inl rfl
+    · exact .inr ⟨bv, rfl, h1, vb,
+        by rw [hBold bv (Array.getElem?_eq_some_iff.mp hvb).1]; exact hvb, hr⟩
+  obtain ⟨m1, b1, G1, hg1⟩ := growAt_run (es := 16) loc (.inl rfl)
+    (rfl : (16 : U64).toNat = 16) (.inr rfl) hblB (by rw [blockOf_eq hlB]; exact hsz24) hnumB
+    hvalsB hqB hroom
+  have hnum1 : FieldIs m1 (.obj bl 0) 0 I32 (SInt.ofInt 32 xs.length) :=
+    G1.flds I32 0 _ (.inl (by simp [CVal.size])) hnumB
+  have hkeys1 : FieldIs m1 (.obj bl 0) 16 Ptr k := G1.flds Ptr 16 _ (.inr (by decide)) hkeysB
+  -- the keys' array grows
+  have hkB : k = .null ∨ ∃ bk, k = .obj bk 0 ∧ bk ≠ bl ∧ TaBlk m1 bk := by
+    rcases hkv with ⟨rfl, -⟩ | ⟨bk, rfl, h1, -, ⟨vb, hvb, hr⟩, -⟩
+    · exact .inl rfl
+    · refine .inr ⟨bk, rfl, h1, taBlk_keptBut G1.kept.keptBut ?_ ⟨vb,
+        by rw [hBold bk (Array.getElem?_eq_some_iff.mp hvb).1]; exact hvb, hr⟩⟩
+      rintro (e | e)
+      · exact h1 e
+      · exact hdist bk e rfl
+  obtain ⟨m2, b2, G2, hg2⟩ := growAt_run (es := 8) lock (.inr rfl)
+    (rfl : (8 : U64).toNat = 8) (.inl rfl) G1.list
+    (by rw [G1.size, blockOf_eq hlB]; exact hsz24) hnum1 hkeys1 hkB hroom
+  have L2 : Later m m2 m.blocks.size bl b1 b2 q k xs.length :=
+    later_grown hBsz hBold hbl_lt (fun i hi => ⟨(hqpar i hi).1, (hqpar i hi).2.2.2.1⟩)
+      (fun i hi => ⟨(hkpar i hi).1, (hkpar i hi).2.1, (hkpar i hi).2.2.2.1⟩) hdist G1 G2
+  have hnum2 : FieldIs m2 (.obj bl 0) 0 I32 (SInt.ofInt 32 xs.length) :=
+    G2.flds I32 0 _ (.inl (by simp [CVal.size])) hnum1
+  have hstat : ∀ M, Later m M m.blocks.size bl b1 b2 q k xs.length → StaticsReady init M :=
+    fun M L => statics_keptOut hk hs L.kept L.size_le hXta
+  have hb1bp : b1 ≠ bp := by
+    intro e
+    exact (hqpar b1 (L2.old1 (by omega))).2.2.1 e
+  have hb2bp : b2 ≠ bp := by
+    intro e
+    exact (hkpar b2 (L2.old2 (by omega))).2.2.1 e
+  have hxy : ∀ j, j < m.blocks.size → (j = bl ∨ j = b1 ∨ j = b2) →
+      (j = bl ∨ parentOf q = some j ∨ parentOf k = some j) := by
+    rintro j hj (e | e | e)
+    · exact .inl e
+    · subst e; exact .inr (.inl (L2.old1 hj))
+    · subst e; exact .inr (.inr (L2.old2 hj))
+  -- the local is as it was
+  have hkb2 : m2.blocks[m.blocks.size]? =
+      some { data := key.bytes, align := 8, kind := .stack } := by
+    obtain ⟨blk1, hb1, -, e1⟩ := G1.kept m.blocks.size _ (by
+      rintro (e | e)
+      · omega
+      · have := (hqpar _ e).1; omega) hBkb
+    rw [e1 (fun j hj => by cases hj)] at hb1
+    obtain ⟨blk2, hb2, -, e2⟩ := G2.kept m.blocks.size _ (by
+      rintro (e | e)
+      · omega
+      · have := (hkpar _ e).1; omega) hb1
+    rw [e2 (fun j hj => by cases hj)] at hb2
+    exact hb2
+  have hkblt : m.blocks.size < m2.blocks.size := (Array.getElem?_eq_some_iff.mp hkb2).1
+  have hkey2 : IsBstr m2 key s :=
+    ⟨hksz, _, hkp, hklen', region_keptBut L2.kept.keptBut hcbX hkreg⟩
+  -- the place of the new key
+  obtain ⟨lb2, hlb2, hll2, hlk2, -⟩ := id L2.list
+  obtain ⟨kbk2, hkbk2, hkl2, -⟩ := id L2.kblk
+  have hkroom2 := L2.kroom
+  rw [blockOf_eq hkbk2] at hkroom2
+  have a1 : (Ptr.add (.obj bl 0) 1 16).run m2 = .ok (.obj bl 16, m2) := by
+    have := (FieldIs.runs L2.keys).1; rwa [Int.zero_add] at this
+  have a2 : (Mem.load Ptr (.obj bl 16)).run m2 = .ok (.obj b2 0, m2) := by
+    have := (FieldIs.runs L2.keys).2; rwa [Int.zero_add] at this
+  have a3 : (Mem.load I32 (.obj bl 0)).run m2 = .ok (SInt.ofInt 32 xs.length, m2) := by
+    have := (FieldIs.runs hnum2).2; rwa [Int.zero_add] at this
+  have a4 : (Ptr.add (.obj b2 0) 8 (SInt.toInt (SInt.ofInt 32 (xs.length : Int)))).run m2 =
+      .ok (.obj b2 ((8 * xs.length : Nat) : Int), m2) := by
+    rw [toInt_ofInt32 _ (by omega)]
+    exact run_slot hkbk2 hkl2 (by omega)
+  have a5 : (Mem.loadAgg (.obj m.blocks.size 0) 16 8).run m2 = .ok (key, m2) := by
+    rw [s_loadAgg (by
+      unfold AccessOk
+      rw [hkb2]
+      exact ⟨rfl, Int.le_refl _, by simp [hksz], (fun h => by cases h), .inr ⟨rfl, by simp⟩⟩),
+      blockOf_eq hkb2]
+    show Except.ok ((⟨key.bytes.extract 0 (0 + 16)⟩ : Agg), m2) = _
+    rw [Nat.zero_add, extract_all _ _ hksz]
+  -- the copy of the key
+  obtain ⟨n1, hn1⟩ := hdup m2 (.obj bl 0) (hstat m2 L2) (.inr ⟨bl, lb2, rfl, hlb2, hll2, hlk2⟩)
+    hkey2
+  have hx : (cdup n1 (.obj bl 0) key).run m2 ≠ .error .outOfFuel := by
+    intro hx
+    rcases hn1 n1 (Nat.le_refl _) with ⟨_, _, h1, _⟩ | ⟨_, h1, hu⟩ | ⟨_, h1, hs', _⟩ <;>
+      rw [hx] at h1 <;> cases h1
+    · exact hu
+    · exact hs'
+  have hsame : ∀ fuel, n1 ≤ fuel →
+      (cdup fuel (.obj bl 0) key).run m2 = (cdup n1 (.obj bl 0) key).run m2 :=
+    fun fuel hf => (hmono (.obj bl 0)).run_eq hf hx
+  have g1 : ∀ kk, (growC loc (kk + 1) (.obj bl 0)).run mB = .ok (PUnit.unit, m1) := hg1
+  rcases hn1 n1 (Nat.le_refl _) with ⟨rr, m3, hd, v, hv', hG, hKd', ⟨c, o, rfl, hc⟩⟩ |
+    ⟨e', hd, hu⟩ | ⟨e', hd, -, f, hf'⟩
+  rotate_left
+  · refine ⟨n1 + 1, fun fuel hf => ?_⟩
+    obtain ⟨kk, rfl⟩ : ∃ kk, fuel = kk + 1 := ⟨fuel - 1, by omega⟩
+    show Agree Q ((mapAddC cdup cinit tag k1 k2 kline k3 s1 s2 line s3 loc lock (kk + 1)
+      (.obj bp op) key format).run m) r
+    rw [run_mapAddC_dupErr hal hst hld ht1 c3 c4 c5 hl (g1 kk) (hg2 kk) a1 a2 a3 a4 a5
+      (by rw [hsame _ (by omega)]; exact hd)]
+    exact .inr (.inl ⟨e', rfl, hu⟩)
+  · obtain ⟨v, hv'⟩ := hdupok
+    rw [hv'] at hf'
+    exact absurd hf' Aeneas.Std.ok_not_fail
+  -- the copy is stored after the last key
+  have L3 : Later m m3 m.blocks.size bl b1 b2 q k xs.length :=
+    L2.next hG.1 (fun i blk _ hb => ⟨blk, grown_get hG hb, rfl, rfl, fun _ _ _ _ => rfl⟩)
+      (fun i blk hi hb hlive => by
+        obtain ⟨hlt, heq⟩ := Array.getElem?_eq_some_iff.mp hb
+        have := (hG.2.2 i hlt hi (by rw [heq]; exact hlive)).1
+        rwa [heq] at this)
+  have hnum3 : FieldIs m3 (.obj bl 0) 0 I32 (SInt.ofInt 32 xs.length) :=
+    fieldIs_block (fun blk hb => grown_get hG hb) hnum2
+  obtain ⟨kbk3, hkbk3, hkl3, -, hkro3, hkal3⟩ := id L3.kblk
+  have hkroom3 := L3.kroom
+  rw [blockOf_eq hkbk3] at hkroom3
+  have hc2 : m2.blocks.size ≤ c := hc
+  have hb2lt : b2 < m2.blocks.size := (Array.getElem?_eq_some_iff.mp hkbk2).1
+  have hb1lt : b1 < m2.blocks.size := by
+    obtain ⟨vb, hvb, -⟩ := id L2.vblk
+    exact (Array.getElem?_eq_some_iff.mp hvb).1
+  have hm2 := L2.size_le
+  have hesz : (CVal.encode (Ptr.obj c o)).size = 8 := Equiv.Loop.size_encode_ptr _
+  have hacc8 : AccessOk m3 b2 ((8 * xs.length : Nat) : Int) 8 8 true := by
+    unfold AccessOk
+    rw [hkbk3]
+    exact ⟨hkl3, Int.natCast_nonneg _, by omega, fun _ => hkro3,
+      .inr ⟨by rw [Int.toNat_natCast]; omega, hkal3⟩⟩
+  obtain ⟨m4, hm4⟩ : ∃ m4, m4 = wr m3 b2 ((8 * xs.length : Nat) : Int)
+      (CVal.encode (Ptr.obj c o)) := ⟨_, rfl⟩
+  have st : (Mem.store (.obj b2 ((8 * xs.length : Nat) : Int)) (Ptr.obj c o)).run m3 =
+      .ok ((), m4) := by
+    rw [run_store_if m3 b2 _ _ rfl, if_pos (by rw [hesz]; exact hacc8), hm4]
+  have hslot4 : FieldIs m4 (.obj b2 ((8 * xs.length : Nat) : Int)) 0 Ptr (.obj c o) := by
+    rw [hm4]
+    exact fieldIs_wr_encode (n := 8) (al := 8) hacc8 rfl (by omega) (Int.le_refl _)
+      (by simp [CVal.size]) (.inr ⟨by decide, by simp [CVal.align], by simp [CVal.align]⟩)
+      (by simp [CVal.encode, CVal.size]) (Equiv.Loop.decode_encode_obj _ _)
+  have hget4 : ∀ i, i ≠ b2 → m4.blocks[i]? = m3.blocks[i]? :=
+    fun i hi => by rw [hm4]; exact wr_other m3 _ _ hi
+  have L4 : Later m m4 m.blocks.size bl b1 b2 q k xs.length :=
+    L3.next (by rw [hm4]; simp only [wr_size]; exact Nat.le_refl _)
+      (fun i blk _ hb => by
+        obtain ⟨blk', h1, h2, h3, h4⟩ :=
+          wr_block m3 b2 (CVal.encode (Ptr.obj c o)) (Int.natCast_nonneg (8 * xs.length)) hb
+        rw [← hm4] at h1
+        exact ⟨blk', h1, h2, h3, fun j _ _ hj3 => h4 j (by
+          by_cases e : i = b2
+          · right; left; rw [Int.toNat_natCast]; exact hj3 e
+          · exact .inl e)⟩)
+      (fun i blk hi hb hlive => by
+        have := (Array.getElem?_eq_some_iff.mp hb).1
+        rw [hm4, wr_size] at this
+        omega)
+  have hnum4 : FieldIs m4 (.obj bl 0) 0 I32 (SInt.ofInt 32 xs.length) :=
+    fieldIs_block (fun blk hb => by rw [hget4 bl (Ne.symm L3.nel2)]; exact hb) hnum3
+  have htag4 := fieldIs_keptBut L4.kept.keptBut hbpX htag
+  have hlist4 := fieldIs_keptBut L4.kept.keptBut hbpX hlist
+  have hown4 : OwnMap R K (SInt.toU 32 tag) m4 (.obj bp op) xs ks :=
+    ownMap_of hne L4.nel1 L4.nel2 L4.ne12 hb1bp hb2bp htag4 hlist4 L4.list hnum4 hlen31 hklen
+      L4.vals L4.keys L4.vblk L4.kblk (by have := L4.vroom; omega)
+      (by have := L4.kroom; omega)
+      (arr_moved hv (.inr rfl) L4.kept.keptBut L4.vblk (by have := L4.vroom; omega) L4.vpre hxy)
+      (arr_moved hkv (.inl rfl) L4.kept.keptBut L4.kblk (by have := L4.kroom; omega)
+        (by rw [hklen]; exact L4.kpre) hxy)
+  obtain ⟨vb4, hvb4, hvl4, -, hvro4, hval4⟩ := id L4.vblk
+  have hvroom4 := L4.vroom
+  rw [blockOf_eq hvb4] at hvroom4
+  have hw : Host.Writable m4 (.obj b1 ((16 * xs.length : Nat) : Int)) 16 8 :=
+    ⟨b1, _, rfl, by
+      unfold AccessOk
+      rw [hvb4]
+      exact ⟨hvl4, Int.natCast_nonneg _, by omega, fun _ => hvro4,
+        .inr ⟨by rw [Int.toNat_natCast]; omega, hval4⟩⟩⟩
+  obtain ⟨n2, hn2⟩ := hinit m4 _ (hstat m4 L4) hw hown4
+  refine ⟨max n1 n2 + 1, fun fuel hf => ?_⟩
+  obtain ⟨kk, rfl⟩ : ∃ kk, fuel = kk + 1 := ⟨fuel - 1, by omega⟩
+  have hd' : (cdup (kk + 1) (.obj bl 0) key).run m2 = .ok (.obj c o, m3) := by
+    rw [hsame _ (by omega)]; exact hd
+  have t1 : (Ptr.add (.obj bl 0) 1 8).run m4 = .ok (.obj bl 8, m4) := by
+    have := (FieldIs.runs L4.vals).1; rwa [Int.zero_add] at this
+  have t2 : (Mem.load Ptr (.obj bl 8)).run m4 = .ok (.obj b1 0, m4) := by
+    have := (FieldIs.runs L4.vals).2; rwa [Int.zero_add] at this
+  have t3 : (Mem.load I32 (.obj bl 0)).run m4 = .ok (SInt.ofInt 32 xs.length, m4) := by
+    have := (FieldIs.runs hnum4).2; rwa [Int.zero_add] at this
+  have t4 : (Ptr.add (.obj b1 0) 16 (SInt.toInt (SInt.ofInt 32 (xs.length : Int)))).run m4 =
+      .ok (.obj b1 ((16 * xs.length : Nat) : Int), m4) := by
+    rw [toInt_ofInt32 _ (by omega)]
+    exact run_slot hvb4 hvl4 (by omega)
+  show Agree Q ((mapAddC cdup cinit tag k1 k2 kline k3 s1 s2 line s3 loc lock (kk + 1)
+    (.obj bp op) key format).run m) r
+  rcases hn2 (kk + 1) (by omega) with ⟨a, m5, hcin, y, hy, ⟨ctx, -, hg⟩, hR, hap⟩ |
+    ⟨e', hcin, hu⟩ | ⟨e', hcin, hstop, f, hf'⟩
+  rotate_left
+  · rw [run_mapAddC_initErr hal hst hld ht1 c3 c4 c5 hl (g1 kk) (hg2 kk) a1 a2 a3 a4 a5 hd' st
+      (run_tailC_err t1 t2 t3 t4 hcin)]
+    exact .inr (.inl ⟨e', rfl, hu⟩)
+  · rw [run_mapAddC_initErr hal hst hld ht1 c3 c4 c5 hl (g1 kk) (hg2 kk) a1 a2 a3 a4 a5 hd' st
+      (run_tailC_err t1 t2 t3 t4 hcin)]
+    obtain ⟨f', hf''⟩ := hfail f hf'
+    exact .inr (.inr ⟨e', rfl, hstop, f', hf''⟩)
+  -- the new element is made
+  have L5 : Later m m5 m.blocks.size bl b1 b2 q k xs.length :=
+    L4.next hg.1 (fun i blk _ hb => by
+        obtain ⟨blk', h1, h2, h3, h4⟩ := grownIn_block hg hb
+        exact ⟨blk', h1, h2, h3, fun j _ hj2 _ => h4 j (by
+          by_cases e : i = b1
+          · right; left; have := hj2 e; omega
+          · exact .inl e)⟩)
+      (fun i blk hi hb hlive => by
+        obtain ⟨hlt, heq⟩ := Array.getElem?_eq_some_iff.mp hb
+        have := (hg.2.2 i hlt hi (by rw [heq]; exact hlive)).1
+        rwa [heq] at this)
+  have hoth5 : ∀ i blk, i ≠ b1 → m4.blocks[i]? = some blk → m5.blocks[i]? = some blk :=
+    fun i blk hi hb => grownIn_other hg hb hi
+  have hnum5 : FieldIs m5 (.obj bl 0) 0 I32 (SInt.ofInt 32 xs.length) :=
+    fieldIs_block (fun blk hb => hoth5 bl blk (Ne.symm L4.nel1) hb) hnum4
+  -- and counted
+  obtain ⟨lb5, hlb5, hll5, hlk5, hlro5, hlal5⟩ := id L5.list
+  have hl24 : 24 ≤ lb5.data.size := by
+    obtain ⟨kb', hkb', -, -, hk3, -, -⟩ := fieldIs_blk.mp L5.keys
+    rw [hlb5] at hkb'
+    cases hkb'
+    simp only [CVal.size] at hk3
+    omega
+  have hI32 : CVal.noBytes (SInt.ofInt 32 ((xs.length : Int) + 1)) = none := rfl
+  have hesz4 : (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))).size = 4 :=
+    Equiv.Loop.size_encode_sint _
+  have hacc : AccessOk m5 bl 0 24 8 true := by
+    unfold AccessOk
+    rw [hlb5]
+    exact ⟨hll5, Int.le_refl _, by omega, fun _ => hlro5, .inr ⟨rfl, hlal5⟩⟩
+  have hacc4 : AccessOk m5 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))).size
+      (CVal.align I32) true := by
+    unfold AccessOk
+    rw [hlb5, hesz4]
+    exact ⟨hll5, Int.le_refl _, by omega, fun _ => hlro5, .inr ⟨rfl, by
+      have : CVal.align I32 = 4 := rfl
+      rw [this]; omega⟩⟩
+  obtain ⟨m6, hm6⟩ : ∃ m6, m6 = wr m5 bl 0 (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))) :=
+    ⟨_, rfl⟩
+  have u1 : (Mem.store (.obj bl 0) (SInt.ofInt 32 ((xs.length : Int) + 1))).run m5 =
+      .ok ((), m6) := by
+    rw [run_store_if m5 bl 0 _ hI32, if_pos hacc4, hm6]
+  have hget6 : ∀ i, i ≠ bl → m6.blocks[i]? = m5.blocks[i]? :=
+    fun i hi => by rw [hm6]; exact wr_other m5 _ _ hi
+  have L6 : Later m m6 m.blocks.size bl b1 b2 q k xs.length :=
+    L5.next (by rw [hm6]; simp only [wr_size]; exact Nat.le_refl _)
+      (fun i blk _ hb => by
+        obtain ⟨blk', h1, h2, h3, h4⟩ :=
+          wr_block m5 bl (CVal.encode (SInt.ofInt 32 ((xs.length : Int) + 1))) (Int.le_refl 0) hb
+        rw [← hm6] at h1
+        exact ⟨blk', h1, h2, h3, fun j hj1 _ _ => h4 j (by
+          by_cases e : i = bl
+          · right; right; rw [hesz4]; have := hj1 e; simp only [Int.toNat_zero]; omega
+          · exact .inl e)⟩)
+      (fun i blk hi hb hlive => by
+        have := (Array.getElem?_eq_some_iff.mp hb).1
+        rw [hm6, wr_size] at this
+        omega)
+  have hnum6 : FieldIs m6 (.obj bl 0) 0 I32 (SInt.ofInt 32 ((xs.length : Int) + 1)) := by
+    rw [hm6]
+    exact fieldIs_wr_encode (n := 24) (al := 8) hacc rfl (by omega) (by omega)
+      (by simp [CVal.size]) (.inr ⟨by decide, by simp [CVal.align], by simp [CVal.align]⟩)
+      (Equiv.Loop.size_encode_sint _) (Equiv.Loop.decode_encode_sint (by decide) _)
+  -- the local ends
+  obtain ⟨m7, hm7⟩ : ∃ m7 : Mem, m7 = { m6 with blocks := m6.blocks.modify m.blocks.size kill } :=
+    ⟨_, rfl⟩
+  have hp : (Mem.popFrame [Ptr.obj m.blocks.size 0]).run m6 = .ok ((), m7) := by
+    rw [s_popFrame, hm7]; rfl
+  have hget7 : ∀ i, i ≠ m.blocks.size → m7.blocks[i]? = m6.blocks[i]? :=
+    fun i hi => by rw [hm7]; exact kill_get_ne m6 (fun e => hi e.symm)
+  have hsz7 : m7.blocks.size = m6.blocks.size := by rw [hm7]; simp
+  have L7 : Later m m7 m.blocks.size bl b1 b2 q k xs.length :=
+    L6.next (by omega)
+      (fun i blk hi hb => ⟨blk, by rw [hget7 i hi]; exact hb, rfl, rfl, fun _ _ _ _ => rfl⟩)
+      (fun i blk hi hb _ => by
+        have := (Array.getElem?_eq_some_iff.mp hb).1
+        omega)
+  -- the C side's run
+  obtain ⟨vb6, hvb6, hvl6, -, hvro6, hval6⟩ := id L6.vblk
+  have hvroom6 := L6.vroom
+  rw [blockOf_eq hvb6] at hvroom6
+  have h6 : (Ptr.add (.obj bl 0) 1 8).run m5 = .ok (.obj bl 8, m5) := by
+    have := (FieldIs.runs L5.vals).1; rwa [Int.zero_add] at this
+  have h7 : (Mem.load Ptr (.obj bl 8)).run m5 = .ok (.obj b1 0, m5) := by
+    have := (FieldIs.runs L5.vals).2; rwa [Int.zero_add] at this
+  have h8 : (Mem.load I32 (.obj bl 0)).run m5 = .ok (SInt.ofInt 32 xs.length, m5) := by
+    have := (FieldIs.runs hnum5).2; rwa [Int.zero_add] at this
+  have h11 : (Ptr.add (.obj b1 0) 16 (SInt.toInt (SInt.ofInt 32 (xs.length : Int)))).run m6 =
+      .ok (.obj b1 ((16 * xs.length : Nat) : Int), m6) := by
+    rw [toInt_ofInt32 _ (by omega)]
+    exact run_slot hvb6 hvl6 (by omega)
+  rw [run_mapAddC hal hst hld ht1 c3 c4 c5 hl (g1 kk) (hg2 kk) a1 a2 a3 a4 a5 hd' st
+    (run_tailC t1 t2 t3 t4 hcin h6 h7 h8 (sadd_one _ hlen) u1 h11) hp]
+  -- the node owns the longer lists
+  have hkbl : bl ≠ m.blocks.size := by omega
+  obtain ⟨vb5, hvb5, -⟩ := id L5.vblk
+  have hvb6' : m6.blocks[b1]? = some vb5 := by rw [hget6 b1 L5.nel1]; exact hvb5
+  rw [hvb6] at hvb6'
+  cases hvb6'
+  have hvb7 : m7.blocks[b1]? = some vb6 := by
+    rw [hget7 b1 (Ne.symm L6.nekb.2.1)]; exact hvb6
+  have h57 : ∀ i blk, i ≠ bl → i ≠ m.blocks.size → m5.blocks[i]? = some blk →
+      m7.blocks[i]? = some blk :=
+    fun i blk h1 h2 hb => by rw [hget7 i h2, hget6 i h1]; exact hb
+  have hy7 : Apart R 16 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) m7
+      (.obj b1 ((16 * xs.length : Nat) : Int)) y := by
+    have h4sz : m4.blocks.size = m3.blocks.size := by rw [hm4]; simp only [wr_size]
+    have h3sz := hG.1
+    refine hap.move (fun j blk hj hb => ⟨blk, h57 j blk (by omega) (by omega) hb, rfl⟩) ?_
+      (fun j _ hY => ?_)
+    · exact ⟨b1, _, vb6, b1, _, vb6, rfl, hvb5, Int.natCast_nonneg _, by omega, rfl, hvb7, hvl6,
+        Int.natCast_nonneg _, by omega, by rw [Int.toNat_natCast]; omega, hval6, fun _ _ => rfl⟩
+    · rcases hY with rfl | rfl | rfl <;> omega
+  have hslot7 : FieldIs m7 (.obj b2 ((8 * xs.length : Nat) : Int)) 0 Ptr (.obj c o) :=
+    fieldIs_block (fun blk hb => h57 b2 blk L5.nel2 (Ne.symm L5.nekb.2.2)
+      (hoth5 b2 blk (Ne.symm L4.ne12) hb)) hslot4
+  have hv7 : Apart K 8 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) m7
+      (.obj b2 ((8 * xs.length : Nat) : Int)) v := by
+    intro M' p' hk' hs'
+    refine hKd m3 (.obj c o) v c hKd' rfl M' p' (fun j blk hj hb => ?_)
+      (fieldIs_same hs' hslot7 (Int.le_refl _) (by simp [CVal.size])
+        (.inr ⟨by decide, by decide⟩))
+    have hjc : j = c := by
+      by_contra hne'
+      exact hj hne'
+    subst hjc
+    have hb4 : m4.blocks[j]? = some blk := by rw [hget4 j (by omega)]; exact hb
+    have hb7 := h57 j blk (by omega) (by omega) (hoth5 j blk (by omega) hb4)
+    exact hk' j blk (by rintro (e | e | e) <;> omega) hb7
+  have htag7 := fieldIs_keptBut L7.kept.keptBut hbpX htag
+  have hlist7 := fieldIs_keptBut L7.kept.keptBut hbpX hlist
+  have hnum7 : FieldIs m7 (.obj bl 0) 0 I32 (SInt.ofInt 32 ((xs.length : Int) + 1)) :=
+    fieldIs_block (fun blk hb => by rw [hget7 bl hkbl]; exact hb) hnum6
+  have hown7 : OwnMap R K (SInt.toU 32 tag) m7 (.obj bp op) (xs ++ [y]) (ks ++ [v]) := by
+    refine ownMap_of hne L7.nel1 L7.nel2 L7.ne12 hb1bp hb2bp htag7 hlist7 L7.list
+      (by
+        have e : (((xs ++ [y]).length : Nat) : Int) = (xs.length : Int) + 1 := by simp
+        rw [e]; exact hnum7)
+      (by simp only [List.length_append, List.length_singleton]; exact hlen)
+      (by simp only [List.length_append, List.length_singleton, hklen])
+      L7.vals L7.keys L7.vblk L7.kblk
+      (by simp only [List.length_append, List.length_singleton]; exact L7.vroom)
+      (by simp only [List.length_append, List.length_singleton, hklen]; exact L7.kroom)
+      (snoc_all (P := fun i x => Apart R 16 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) m7
+          (.obj b1 ((16 * i : Nat) : Int)) x)
+        (arr_moved hv (.inr rfl) L7.kept.keptBut L7.vblk (by have := L7.vroom; omega) L7.vpre hxy)
+        hy7)
+      (snoc_all (P := fun i x => Apart K 8 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) m7
+          (.obj b2 ((8 * i : Nat) : Int)) x)
+        (arr_moved hkv (.inl rfl) L7.kept.keptBut L7.kblk (by have := L7.kroom; omega)
+          (by rw [hklen]; exact L7.kpre) hxy)
+        (by rw [hklen]; exact hv7))
+  have hgrown7 : MapGrown m m7 (.obj bp op) := by
+    intro l' q' k' hl' hq' hk'
+    obtain rfl := fieldIs_inj hlist hl'
+    obtain rfl := fieldIs_inj hvals hq'
+    obtain rfl := fieldIs_inj hkeys hk'
+    refine ⟨L7.size_le, L7.kept.mono (fun i _ hx => ?_) (fun _ hy => hy), fun i blk hi hb hlive => ?_⟩
+    · rcases hx with e | e | e
+      · exact .inl (by rw [e]; rfl)
+      · exact .inr (.inl e)
+      · exact .inr (.inr e)
+    · by_cases hikb : i = m.blocks.size
+      · subst hikb
+        rw [hm7] at hb
+        simp only [Array.getElem?_modify, if_true] at hb
+        cases h6b : m6.blocks[m.blocks.size]? with
+        | none => rw [h6b] at hb; cases hb
+        | some b6 =>
+          rw [h6b] at hb
+          simp only [Option.map_some, Option.some.injEq] at hb
+          subst hb
+          cases hlive
+      · exact L7.fresh i blk hi hikb hb hlive
+  obtain ⟨vb7, hvb7', hvl7, -⟩ := id L7.vblk
+  obtain ⟨z, hz, hQ⟩ := hok _ m7 y v hy hv' (hstat m7 L7) hgrown7 hown7
+    ⟨_, _, hlist7, L7.vals, run_slot hvb7 hvl6 (by omega)⟩
+  exact .inl ⟨_, m7, rfl, z, hz, hQ⟩
+
+/-- A function that adds a key and an element to a node's map, on a
+node with another tag or with no list: the C side's assertion stops it,
+and the port fails. The key has bytes, so the assertion on the key
+passes. -/
+theorem equal_mapAddReject {β : Type} {Q : Ptr → Mem → β → Prop} {init : M Unit}
+    {cdup : Nat → Ptr → Agg → M Ptr} {cinit : Nat → Ptr → I32 → Ptr → M Unit} {m : Mem}
+    {dst l : Ptr} {key : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {t : U32}
+    {tag line kline format : I32} {k1 k2 k3 s1 s2 s3 loc lock : Ptr} {b1 b2 b3 : Nat}
+    {r : Aeneas.Std.Result β}
+    (hs : StaticsReady init m) (h1 : StaticStr init b1) (h2 : StaticStr init b2)
+    (h3 : StaticStr init b3) (e1 : s1 = .obj b1 0) (e2 : s2 = .obj b2 0) (e3 : s3 = .obj b3 0)
+    (ht : FieldIs m dst 8 U32 t) (hl : FieldIs m dst 0 Ptr l) (hkey : IsBstr m key s)
+    (hbad : t ≠ SInt.toU 32 tag ∨ l = .null) (hr : ∃ f, r = .fail f) :
+    Equal Q (fun fuel =>
+      mapAddC cdup cinit tag k1 k2 kline k3 s1 s2 line s3 loc lock fuel dst key format) m r := by
+  obtain ⟨b, o, rfl⟩ : ∃ b o, dst = .obj b o := by
+    obtain ⟨q, hq, -⟩ := ht
+    obtain ⟨b, off, rfl, -⟩ := run_add_ok_obj hq
+    exact ⟨b, off, rfl⟩
+  obtain ⟨hksz, kp, hkp, -, hkreg⟩ := hkey
+  obtain ⟨cb, co, cblk, rfl, -⟩ := hkreg
+  obtain ⟨mA, mB, hal, hst, hBsz, hBold, hBkb⟩ := local_agg m key hksz
+  have hsB : StaticsReady init mB := by
+    obtain ⟨m0, h0, hsz0, hx⟩ := hs
+    exact ⟨m0, h0, by omega, fun i hi => by rw [hBold i (by omega)]; exact hx i hi⟩
+  obtain ⟨x, y, z, hf⟩ := run_assert_fail (SInt.toU 32 line) e1 e2 e3 (h1.at hsB) (h2.at hsB)
+    (h3.at hsB)
+  have hld : (Mem.load Ptr (.obj m.blocks.size 0)).run mB = .ok (.obj cb co, mB) :=
+    run_load hBkb rfl (Int.le_refl _) (by simp [CVal.size, hksz]) (.inr ⟨rfl, by simp [CVal.align]⟩)
+      hkp
+  have htB := kept_fieldIs (m' := mB) hBold ht
+  have hlB := kept_fieldIs (m' := mB) hBold hl
+  refine ⟨0, fun fuel _ => ?_⟩
+  have a1 : (Mem.load Ptr (.obj b o)).run mB = .ok (l, mB) := by
+    have := (FieldIs.runs hlB).2; rwa [Int.add_zero] at this
+  show Agree Q ((mapAddC cdup cinit tag k1 k2 kline k3 s1 s2 line s3 loc lock fuel (.obj b o) key
+    format).run m) r
+  rw [run_mapAddC_reject hal hst hld (fun e => by cases e) a1 (FieldIs.runs htB).1
+    (FieldIs.runs htB).2 hbad hf]
+  exact .inr (.inr ⟨_, rfl, trivial, hr⟩)
+
+/-! ## From a map that owns its arrays to the tree's relation -/
+
+/-- What a node that owns its two arrays reads as: its tag, its list,
+the count, the elements at one depth of the tree's relation, and the
+keys. -/
+theorem OwnMap.parts {α κ : Type} {R : Nat → Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
+    (mono : ∀ d d' m p v, d ≤ d' → R d m p v → R d' m p v) {tag : U32} {m : Mem} {p : Ptr}
+    {xs : List α} {ks : List κ} (h : OwnMap (Holds R) K tag m p xs ks) :
+    ∃ d l q k, FieldIs m p 8 U32 tag ∧ FieldIs m p 0 Ptr l ∧
+      FieldIs m l 0 I32 (SInt.ofInt 32 xs.length) ∧ xs.length < 2 ^ 31 ∧ FieldIs m l 8 Ptr q ∧
+      ArrayAt (R d) m q 16 xs.length xs ∧ FieldIs m l 16 Ptr k ∧
+      ArrayAt K m k 8 xs.length ks := by
+  obtain ⟨bp, op, bl, q, k, rfl, hne, htag, hlist, hbl, hnum, hlen, hklen, hvals, hkeys, -, hv,
+    hkv⟩ := h
+  have hK : ArrayAt K m k 8 xs.length ks := by
+    rcases hkv.at (.inl rfl) with h | h
+    · exact .inl h
+    · exact .inr ⟨hklen, h⟩
+  rcases hv with ⟨rfl, rfl⟩ | ⟨bv, rfl, -, -, ⟨vb, hvb, hlive, -, -, hal⟩, hsz, he⟩
+  · exact ⟨0, _, _, _, htag, hlist, hnum, hlen, hvals, .inl ⟨rfl, rfl⟩, hkeys, hK⟩
+  · rw [blockOf_eq hvb] at hsz
+    have hat : ∀ i (hi : i < xs.length), Holds R m (.obj bv ((16 * i : Nat) : Int)) xs[i] :=
+      fun i hi => he i hi m _ (keptBut_refl _ _)
+        (sameBytes_refl hvb hlive (Int.natCast_nonneg _) (by omega)
+          (by rw [Int.toNat_natCast]; omega) hal)
+    obtain ⟨D, hD⟩ := holds_uniform mono (fun i => .obj bv ((16 * i : Nat) : Int)) xs hat
+    exact ⟨D, _, _, _, htag, hlist, hnum, hlen, hvals,
+      .inr ⟨rfl, fun i hi => ⟨_, run_slot hvb hlive (by omega), hD i hi⟩⟩, hkeys, hK⟩
+
 end Equiv.Tree
