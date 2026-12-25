@@ -1,6 +1,7 @@
-import Equiv.TreeBuild
+import Equiv.TreeApart
 import Equiv.TaLoop
 import Equiv.Assert
+import Equiv.Fill
 
 /-!
 # A list of a tagged tree that takes one more element
@@ -14,183 +15,23 @@ The relation of a tree (`Rel_<tag>`, generated) says what each node reads
 as, not where it lies. A call that moves the array needs more: that an
 element is still related once its 16 bytes are at another address, which
 holds where what the element points to lies in other blocks than the two
-the call changes.
+the call changes (`Apart`, `Equiv/TreeApart.lean`).
 
-* `SameBytes n al m p m' p'`: the `n` bytes `m'` holds at `p'` are those
-  `m` holds at `p`, in a live block, aligned to `al`.
-* `KeptBut X m m'`: `m'` keeps every block of `m` outside `X`, but for
-  its talloc parent (a move gives the children of the block moved a new
-  parent).
-* `Apart R n al X m p v`: `v` at `p` by `R` depends on the `n` bytes at
-  `p` and on no block of `X`.
 * `OwnArr R tag m p xs`: the node at `p` is a list node whose list owns
   its array of elements `xs`.
 * `ListGrown`, `ElemAt`: what a call that adds an element does to the
   memory, and the address of an element.
 * `addC`: the C side of a function that adds an element, with the maker
-  of the node left open; `equal_arrayAdd`: its theorem.
+  of the node left open; `equal_arrayAdd`: its theorem, and
+  `equal_addReject` for a node the C side's assertion refuses.
+* `OwnArr.parts`: the tree's relation of a node that owns its array.
+* `push_index`, `add_rust`, `static_str`: steps of the template's script
+  (`src/equiv/tree_add.rs`).
 -/
 open Achates
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 namespace Equiv.Tree
-
-/-! ## Bytes moved, blocks kept -/
-
-/-- The `n` bytes `m'` holds at `p'` are those `m` holds at `p`; they are
-in a live block, at an offset and in a block aligned to `al`. -/
-def SameBytes (n al : Nat) (m : Mem) (p : Ptr) (m' : Mem) (p' : Ptr) : Prop :=
-  ∃ b o blk b' o' blk', p = .obj b o ∧ m.blocks[b]? = some blk ∧ 0 ≤ o ∧ o + n ≤ blk.data.size ∧
-    p' = .obj b' o' ∧ m'.blocks[b']? = some blk' ∧ blk'.live = true ∧ 0 ≤ o' ∧
-    o' + n ≤ blk'.data.size ∧ o'.toNat % al = 0 ∧ blk'.align % al = 0 ∧
-    ∀ k, k < n → blk'.data[o'.toNat + k]? = blk.data[o.toNat + k]?
-
-/-- `m'` keeps every block of `m` that is not in `X`, but for its talloc
-parent. -/
-def KeptBut (X : Nat → Prop) (m m' : Mem) : Prop :=
-  ∀ i blk, ¬ X i → m.blocks[i]? = some blk →
-    ∃ blk', m'.blocks[i]? = some blk' ∧ { blk' with parent := blk.parent } = blk
-
-/-- `v` at `p` by `R` depends on the `n` bytes at `p` and on no block of
-`X`: it holds at any address of any memory that holds those bytes there
-and keeps every other block. -/
-def Apart {α : Type} (R : Mem → Ptr → α → Prop) (n al : Nat) (X : Nat → Prop) (m : Mem) (p : Ptr)
-    (v : α) : Prop :=
-  ∀ m' p', KeptBut X m m' → SameBytes n al m p m' p' → R m' p' v
-
-/-- What two blocks that differ in their parent alone share. -/
-theorem block_but_parent {blk blk' : Block} (e : { blk' with parent := blk.parent } = blk) :
-    blk'.data = blk.data ∧ blk'.live = blk.live ∧ blk'.readonly = blk.readonly ∧
-      blk'.align = blk.align ∧ blk'.kind = blk.kind ∧ blk'.dtor = blk.dtor := by
-  rw [← e]
-  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-theorem keptBut_refl (X : Nat → Prop) (m : Mem) : KeptBut X m m :=
-  fun i blk _ hb => ⟨blk, hb, rfl⟩
-
-theorem KeptBut.trans {X Y : Nat → Prop} {m m1 m2 : Mem} (h1 : KeptBut X m m1)
-    (h2 : KeptBut Y m1 m2) (hxy : ∀ i, i < m.blocks.size → Y i → X i) : KeptBut X m m2 := by
-  intro i blk hx hb
-  obtain ⟨b1, hb1, e1⟩ := h1 i blk hx hb
-  have hi : i < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
-  obtain ⟨b2, hb2, e2⟩ := h2 i b1 (fun hy => hx (hxy i hi hy)) hb1
-  refine ⟨b2, hb2, ?_⟩
-  cases b1; cases b2; cases blk
-  simp only [Block.mk.injEq] at e1 e2 ⊢
-  obtain ⟨rfl, rfl, rfl, rfl, rfl, -, rfl⟩ := e1
-  obtain ⟨rfl, rfl, rfl, rfl, rfl, -, rfl⟩ := e2
-  simp
-
-theorem SameBytes.trans {n al al' : Nat} {m m1 m2 : Mem} {p p1 p2 : Ptr}
-    (h1 : SameBytes n al m p m1 p1) (h2 : SameBytes n al' m1 p1 m2 p2) :
-    SameBytes n al' m p m2 p2 := by
-  obtain ⟨b, o, blk, b1, o1, blk1, rfl, hb, h0, hn, rfl, hb1, -, -, -, -, -, he1⟩ := h1
-  obtain ⟨b1', o1', blk1', b2, o2, blk2, hp, hb1', -, -, rfl, hb2, hl2, h02, hn2, ha2, hal2, he2⟩ := h2
-  cases hp
-  rw [hb1] at hb1'
-  cases hb1'
-  exact ⟨b, o, blk, b2, o2, blk2, rfl, hb, h0, hn, rfl, hb2, hl2, h02, hn2, ha2, hal2,
-    fun k hk => (he2 k hk).trans (he1 k hk)⟩
-
-/-- A range of a live, aligned block holds its own bytes. -/
-theorem sameBytes_refl {n al : Nat} {m : Mem} {b : Nat} {o : Int} {blk : Block}
-    (hb : m.blocks[b]? = some blk) (hl : blk.live = true) (h0 : 0 ≤ o)
-    (hn : o + n ≤ blk.data.size) (ha : o.toNat % al = 0) (hal : blk.align % al = 0) :
-    SameBytes n al m (.obj b o) m (.obj b o) :=
-  ⟨b, o, blk, b, o, blk, rfl, hb, h0, hn, rfl, hb, hl, h0, hn, ha, hal, fun _ _ => rfl⟩
-
-/-- What depends on no block of `X` depends on none of `Y`, where the
-bytes are moved to a memory that keeps the blocks outside `X` and every
-block of the first memory that is in `Y` is in `X`. -/
-theorem Apart.move {α : Type} {R : Mem → Ptr → α → Prop} {n al : Nat} {X Y : Nat → Prop}
-    {m m1 : Mem} {p p1 : Ptr} {v : α} (h : Apart R n al X m p v) (hk : KeptBut X m m1)
-    (hs : SameBytes n al m p m1 p1) (hxy : ∀ i, i < m.blocks.size → Y i → X i) :
-    Apart R n al Y m1 p1 v :=
-  fun m' p' hk' hs' => h m' p' (hk.trans hk' hxy) (hs.trans hs')
-
-/-! ## A member's read, block by block -/
-
-/-- A member of an object, as its block holds it. -/
-theorem fieldIs_blk {α : Type} [CVal α] {m : Mem} {b : Nat} {o k : Int} {v : α} :
-    FieldIs m (.obj b o) k α v ↔ ∃ blk, m.blocks[b]? = some blk ∧ blk.live = true ∧ 0 ≤ o + k ∧
-      o + k + CVal.size α ≤ blk.data.size ∧
-      (CVal.align α ≤ 1 ∨ ((o + k).toNat % CVal.align α = 0 ∧ blk.align % CVal.align α = 0)) ∧
-      CVal.decode (α := α) (blk.data.extract (o + k).toNat ((o + k).toNat + CVal.size α)) =
-        .ok v := by
-  rw [fieldIs_obj_iff]
-  constructor
-  · rintro ⟨-, hl⟩
-    rw [run_load_if] at hl
-    split at hl
-    · rename_i hok
-      unfold AccessOk at hok
-      split at hok
-      · rename_i blk hb
-        obtain ⟨h1, h2, h3, -, h5⟩ := hok
-        refine ⟨blk, hb, h1, h2, h3, h5, ?_⟩
-        simp only [bytesAt, blockOf_eq hb] at hl
-        split at hl
-        · rename_i v' hd
-          simp only [Except.ok.injEq, Prod.mk.injEq, and_true] at hl
-          rw [hd, hl]
-        · cases hl
-      · exact hok.elim
-    · cases hl
-  · rintro ⟨blk, hb, hl, h0, hn, hal, hd⟩
-    refine ⟨?_, run_load hb hl h0 hn hal hd⟩
-    unfold AddOk
-    rw [hb]
-    simp only [Nat.cast_one, Int.mul_one]
-    have := CVal.size α
-    exact ⟨hl, h0, by omega⟩
-
-/-- A member of a struct whose bytes are at another address reads the
-same there. -/
-theorem fieldIs_same {α : Type} [CVal α] {n al : Nat} {m m' : Mem} {p p' : Ptr} {k : Int} {v : α}
-    (hs : SameBytes n al m p m' p') (h : FieldIs m p k α v) (hk0 : 0 ≤ k)
-    (hkn : k + CVal.size α ≤ n)
-    (hal : CVal.align α ≤ 1 ∨ (al % CVal.align α = 0 ∧ k.toNat % CVal.align α = 0)) :
-    FieldIs m' p' k α v := by
-  obtain ⟨b, o, blk, b', o', blk', rfl, hb, h0, hn, rfl, hb', hl', h0', hn', ha', hal', he⟩ := hs
-  obtain ⟨blk0, hb0, -, -, -, -, hd⟩ := fieldIs_blk.mp h
-  rw [hb] at hb0
-  cases hb0
-  refine fieldIs_blk.mpr ⟨blk', hb', hl', by omega, by omega, ?_, ?_⟩
-  · rcases hal with h1 | ⟨h1, h2⟩
-    · exact .inl h1
-    · right
-      have d1 : CVal.align α ∣ al := Nat.dvd_of_mod_eq_zero h1
-      have d2 : CVal.align α ∣ o'.toNat := Nat.dvd_trans d1 (Nat.dvd_of_mod_eq_zero ha')
-      have d3 : CVal.align α ∣ k.toNat := Nat.dvd_of_mod_eq_zero h2
-      have d4 : CVal.align α ∣ blk'.align := Nat.dvd_trans d1 (Nat.dvd_of_mod_eq_zero hal')
-      have e : (o' + k).toNat = o'.toNat + k.toNat := by omega
-      exact ⟨by rw [e]; exact Nat.mod_eq_zero_of_dvd (Nat.dvd_add d2 d3),
-        Nat.mod_eq_zero_of_dvd d4⟩
-  · rw [← hd]
-    congr 1
-    apply Array.ext_getElem?
-    intro i
-    simp only [Array.getElem?_extract]
-    have e1 : (o' + k).toNat = o'.toNat + k.toNat := by omega
-    have e2 : (o + k).toNat = o.toNat + k.toNat := by omega
-    by_cases hi : i < CVal.size α
-    · have hki : k.toNat + i < n := by omega
-      have := he (k.toNat + i) hki
-      rw [if_pos (by omega), if_pos (by omega), e1, e2]
-      rw [Nat.add_assoc, Nat.add_assoc]
-      exact this
-    · rw [if_neg (by omega), if_neg (by omega)]
-
-/-- A member of an object in a block that is kept reads the same. -/
-theorem fieldIs_keptBut {α : Type} [CVal α] {X : Nat → Prop} {m m' : Mem} {b : Nat} {o k : Int}
-    {v : α} (hk : KeptBut X m m') (hx : ¬ X b) (h : FieldIs m (.obj b o) k α v) :
-    FieldIs m' (.obj b o) k α v := by
-  obtain ⟨blk, hb, hl, h0, hn, hal, hd⟩ := fieldIs_blk.mp h
-  obtain ⟨blk', hb', e⟩ := hk b blk hx hb
-  obtain ⟨e1, e2, -, e4, -⟩ := block_but_parent e
-  refine fieldIs_blk.mpr ⟨blk', hb', ?_⟩
-  rw [e1, e2, e4]
-  exact ⟨hl, h0, hn, hal, hd⟩
 
 /-! ## A list that owns its array -/
 
@@ -1189,4 +1030,83 @@ theorem equal_addReject {β : Type} {Q : Ptr → Mem → β → Prop} {init : M 
   rw [run_addC_reject a1 (FieldIs.runs ht).1 (FieldIs.runs ht).2 hbad hf]
   exact .inr (.inr ⟨_, rfl, trivial, hr⟩)
 
+/-! ## From a list that owns its array to the tree's relation -/
+
+/-- Relations that hold at each of finitely many places at some depth
+hold at all of them at one depth. -/
+theorem holds_uniform {α : Type} {R : Nat → Mem → Ptr → α → Prop}
+    (mono : ∀ d d' m p v, d ≤ d' → R d m p v → R d' m p v) {m : Mem} (ps : Nat → Ptr)
+    (xs : List α) (h : ∀ i (hi : i < xs.length), Holds R m (ps i) xs[i]) :
+    ∃ D, ∀ i (hi : i < xs.length), R D m (ps i) xs[i] := by
+  suffices hn : ∀ n, n ≤ xs.length → ∃ D, ∀ i (hi : i < xs.length), i < n → R D m (ps i) xs[i] by
+    obtain ⟨D, hD⟩ := hn xs.length (Nat.le_refl _)
+    exact ⟨D, fun i hi => hD i hi hi⟩
+  intro n
+  induction n with
+  | zero => exact fun _ => ⟨0, fun i _ hi => absurd hi (Nat.not_lt_zero _)⟩
+  | succ n ih =>
+    intro hn
+    obtain ⟨D, hD⟩ := ih (by omega)
+    obtain ⟨d, hd⟩ := h n (by omega)
+    refine ⟨max D d, fun i hi hin => ?_⟩
+    by_cases e : i = n
+    · subst e
+      exact mono _ _ _ _ _ (Nat.le_max_right _ _) hd
+    · exact mono _ _ _ _ _ (Nat.le_max_left _ _) (hD i hi (by omega))
+
+/-- What a node that owns its array reads as: its tag, its list, the
+count, and the elements at one depth of the tree's relation; no keys. -/
+theorem OwnArr.parts {α : Type} {R : Nat → Mem → Ptr → α → Prop}
+    (mono : ∀ d d' m p v, d ≤ d' → R d m p v → R d' m p v) {tag : U32} {m : Mem} {p : Ptr}
+    {xs : List α} (h : OwnArr (Holds R) tag m p xs) :
+    ∃ d l q, FieldIs m p 8 U32 tag ∧ FieldIs m p 0 Ptr l ∧
+      FieldIs m l 0 I32 (SInt.ofInt 32 xs.length) ∧ xs.length < 2 ^ 31 ∧ FieldIs m l 8 Ptr q ∧
+      ArrayAt (R d) m q 16 xs.length xs ∧ FieldIs m l 16 Ptr .null := by
+  obtain ⟨bp, op, bl, q, rfl, hne, htag, hlist, hbl, hnum, hlen, hvals, hkeys, hv⟩ := h
+  rcases hv with ⟨rfl, rfl⟩ | ⟨bv, rfl, hvl, hvp, ⟨vb, hvb, hlive, -, -, hal⟩, hsz, he⟩
+  · exact ⟨0, _, _, htag, hlist, hnum, hlen, hvals, .inl ⟨rfl, rfl⟩, hkeys⟩
+  · rw [blockOf_eq hvb] at hsz
+    have hat : ∀ i (hi : i < xs.length), Holds R m (.obj bv (16 * (i : Int))) xs[i] :=
+      fun i hi => he i hi m _ (keptBut_refl _ _)
+        (sameBytes_refl hvb hlive (by omega) (by omega) (by omega) hal)
+    obtain ⟨D, hD⟩ := holds_uniform mono (fun i => .obj bv (16 * (i : Int))) xs hat
+    refine ⟨D, _, _, htag, hlist, hnum, hlen, hvals, .inr ⟨rfl, fun i hi => ?_⟩, hkeys⟩
+    refine ⟨.obj bv (16 * (i : Int)), ?_, hD i hi⟩
+    rw [s_add (by
+      unfold AddOk
+      rw [hvb]
+      exact ⟨hlive, by omega, by omega⟩)]
+    have e : (0 : Int) + (i : Int) * ((16 : Nat) : Int) = 16 * (i : Int) := by push_cast; omega
+    rw [e]
+
+/-! ## The port's side -/
+
+open Aeneas.Std Equiv in
+/-- The port's push of a node onto a vector shorter than `addBound`, and
+the index it reports: the last one. -/
+theorem push_index {α : Type} (v : alloc.vec.Vec α) (y : α) (h : v.val.length < addBound) :
+    ∃ v' i, alloc.vec.Vec.push v y = .ok v' ∧ v'.val = v.val ++ [y] ∧
+      (alloc.vec.Vec.len v' - 1#usize : Result Usize) = .ok i ∧ i.val = v.val.length := by
+  have hb : v.val.length + 1 ≤ 4294967295 := by unfold addBound at h; omega
+  refine ⟨fillPushed v y hb, _, fill_push_rw hb, fillPushed_val v y hb, Equiv.Loop.usize_pred _ ?_, ?_⟩
+  · simp
+  · simp
+
 end Equiv.Tree
+
+open Lean Elab Tactic Meta in
+/-- `StaticStr init b` of a string literal's block: the fact the
+selection's module of strings proves (`<Statics>.cstr_<b>`). -/
+elab "static_str" : tactic => withMainContext do
+  let t ← whnfR (← instantiateMVars (← getMainTarget))
+  unless t.isAppOfArity ``Equiv.StaticStr 2 do throwError "static_str: not `StaticStr`"
+  let some b ← (evalNat (← whnfD (t.getArg! 1))).run
+    | throwError "static_str: the block is no number"
+  (← getMainGoal).assign (← Equiv.Assert.cstrLemma (t.getArg! 0) b)
+
+/-- Evaluates the port's side of an adder along the equations `xs`, to
+the result or the failure the goal names. -/
+macro "add_rust" "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic| (
+  simp (config := {decide := true}) only [Aeneas.Std.massert, Aeneas.Std.bind_ok,
+    Aeneas.Std.bind_tc_ok, Aeneas.Std.bind_fail, ↓reduceIte, $xs,*]
+  first | done | exact ⟨_, rfl⟩ | rfl))
