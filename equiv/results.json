@@ -2972,9 +2972,12 @@
     "c": "node_init",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_init",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "output node, tag and parent node arguments, a node of a tagged tree written",
+    "preconditions": [
+      "`dst` points to room for a node: 16 bytes of a live object of the memory at the call that may be written, aligned to 8 (`Equiv.Host.Writable`)",
+      "`parent` is NULL where the port takes no parent, and else a tree related to depth some `d` (`Equiv.Tree.Holds`)"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -2983,11 +2986,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1778431,
+        "seconds": 157.0,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "node_array_add",

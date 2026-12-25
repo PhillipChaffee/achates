@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 96 of 105 generated theorems proved (96 of
+State: `misc/` 97 of 106 generated theorems proved (97 of
 the 127 C functions paired with a Rust function), three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
@@ -48,6 +48,9 @@ made in a talloc buffer the port does not take, `mp_getcwd`, with
 `errno` as a word of the model's memory and a buffer that grows until
 the world's answer fits, and `mp_path_join_bstr` and `mp_path_join`,
 two paths joined with `ta_asprintf` ("Status after the nostate round"),
+and `node_init`, the maker of one node of a tagged tree, written through
+a pointer with its list or byte array allocated under the parent node's
+pointer ("Status after the tree round"),
 and `mp_dirname`, `bstr_validate_utf8`, `lang_compare` with
 `canonicalize`, `mp_mkdirp` and `bstr_sanitize_utf8_latin1`, each proved
 a step of the C side and of the port at a time (`Equiv/Sim.lean` and
@@ -67,7 +70,8 @@ against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
 blocker in the report: the strings round's three (`mp_parse_escape`,
 `mp_append_escaped_string`, `mp_match_lang`) in "Status now", the
-nostate round's in "Status after the nostate round", the lists2
+tree round's in "Status after the tree round", the nostate
+round's in "Status after the nostate round", the lists2
 round's in "Status after the lists2 round", the misc5
 round's in "Status after the misc5 round", the lists round's in "Status after the lists round", and the
 others in the tables "Open, and why" of "Status after the misc4 round",
@@ -1011,6 +1015,25 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   under `src/equiv/sides/`. `calls.rs` and `links.rs` are above 940. The
   merge of the nostate and strings rounds took `structs.rs` past the
   limit; its tests are now in `structs_tests.rs`.
+- `make -n equiv` and `make -n equiv-stream` are no dry runs: the
+  recipe names `$(MAKE)`, so make runs the whole line, the search
+  included, and the redirect empties the summary first. Read the
+  Makefile for the command.
+- A goal's text ends in `:= by` and a line `TACTIC` (`prove::proof`
+  puts the tier's script there). A statement without them fails at the
+  `#print axioms` line with "unexpected token".
+- `equiv_struct` runs `casesm*` over the conjunctions and existentials
+  among the hypotheses, which fails with "no match" where there is
+  none. A script that calls it on a case with only plain hypotheses
+  adds one (`tree_make.rs`: `h_and`).
+- In a `first` whose alternatives try lemmas of the same conclusion,
+  `refine` unifies the lemma's bytes with the goal's by unfolding:
+  `CVal.encode ?v` against `bytesAt ..` ran for minutes. Pick the
+  lemma by the head of the term first (`wr_of`, `Equiv/TreeBuild.lean`).
+  `assumption` on an `AccessOk` goal unfolds sizes the same way: use
+  `with_reducible assumption`.
+- A named hole (`?a`) in `refine` can be an existing metavariable's
+  name and then takes its type. Use `?_`.
 
 ## Open
 
@@ -1040,6 +1063,24 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     C side's operations (`sims::ops`) with the template's `ops` string.
     The match is exact on purpose: a script has one step for each
     operation.
+- The tree round's targets that are open (report, "Status after the tree
+  round", which has each one's stop in a table): the adders of `node.c`
+  (`node_array_add`, `node_map_badd`, `node_map_add` and the five typed
+  ones) need a relation that says where a tree lies (each list, array
+  and string its own live talloc allocation, apart from the others), a
+  lemma that moves an element's relation to equal bytes in a new block
+  (the model's `ta_realloc_size` moves the array and frees the old
+  block), a frame for a call that frees a block of the caller's, and a
+  result relation of a pointer to an element against the port's index.
+  `node_init`'s theorem is the step for their call of it, once it also
+  says that the list of the node made is a block the call made: the
+  adders store the count after the call. `json.c`'s
+  `read_id` and `read_str` join a cursor loop, a write into the text
+  and a string node that points into that text; `read_sub` and
+  `json_parse` call each other and libc's `strtoll` and `strtod`;
+  `write_json_str` has two nested loops; `json_append` recurses over
+  the tree and prints a double with `%f`; `json_append_str`,
+  `json_write` and `json_write_pretty` wrap it.
 - The nostate round's targets that are open (report, "Status after the
   nostate round", which has each one's stop in full): `mp_rand_seed` runs to the struct
   tier's closers, where `value_loaded` (`Equiv/ByValue.lean`) does not
@@ -1168,10 +1209,20 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     loop over a list, with `bstr_equals0` in place of `strcmp`. They
     take the relation with `P := fun _ => True`: only the comparisons
     leave out doubles and byte arrays.
-  - The builders (`node_init`, the `node_*_add*` functions, `json.c`'s
-    `read_id`): an ownership part of the relation (which blocks a tree
-    owns, under which talloc parent), a template that writes a tree
-    through a pointer, and the growth of a talloc array against a `Vec`.
+  - The builders: `node_init` is proved (report, "Status after the tree
+    round"), by the
+    template for the maker of one node (`src/equiv/tree_make.rs`,
+    `Equiv/TreeBuild.lean`): `Building` is the frame of a call under
+    way, with one lemma for each step the struct tier leaves in the
+    final memory; `field_made` reads a member of the node made back
+    through those steps; `tree_made` closes the node's relation. Its
+    statement assumes room for the node at `dst`
+    (`Equiv.Host.Writable`): without it the statement is false in the
+    model, where `dst` may be the block the call's own local gets. The
+    `node_*_add*` functions and `json.c`'s `read_id` still need an
+    ownership part of the relation (which blocks a tree owns, under
+    which talloc parent) and the growth of a talloc array against a
+    `Vec`.
 - Shapes with no template (report, "Shapes with no template, and why"):
   each function of those groups has its reason there. An integer through
   a pointer has a template (`src/equiv/byref.rs`; `splitmix64` is
@@ -1274,8 +1325,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     `resize_append` is an `assert` in the port: it takes only the count.
     Its theorem, proved since the nostate round, says what the C side
     leaves in the buffer the port does not take (`src/equiv/taroom.rs`,
-    `Equiv/TaSpace.lean`; report, "Status after the nostate
-    round").
+    `Equiv/TaSpace.lean`; report, "Status after the nostate round").
   - A logger: the port drops `struct mp_log`. Where the C side never
     reads it, the statement leaves it out and holds for every pointer
     (`src/equiv/dropped.rs`: `mp_iconv_to_utf8`, whose C logs nothing in

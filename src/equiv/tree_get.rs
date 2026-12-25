@@ -330,6 +330,7 @@ mod tests {
             tag: "n".to_owned(),
             rust: "R.T".to_owned(),
             size: 16,
+            align: 8,
             kind_at: 8,
             kind_ty: "U32".to_owned(),
             variants: vec![Variant {
