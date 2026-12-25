@@ -10,8 +10,9 @@ the key into an allocation of its own, has the maker of a node write the
 new element, and counts it; the port pushes the key and the node onto its
 two vectors.
 
-* `OwnMap R K tag m p xs ks`: the node at `p` is a list node whose list
-  owns its array of elements `xs` and its array of keys `ks`.
+* `OwnMap Z R K tag m p xs ks`: the node at `p` is a list node whose list
+  owns its array of elements `xs` and its array of keys `ks`, and no
+  element or key depends on a block of `Z`.
 * `MapGrown`, `MapOut`, `BstrOut`, `NewBlk`: what the call does to the
   memory, and where the bytes of the key may not lie.
 * `mapAddC`: the C side, with the copy of the key and the maker of the
@@ -40,16 +41,19 @@ def ArrOf {α : Type} (R : Mem → Ptr → α → Prop) (E : Nat) (X : Nat → P
 two arrays: the node's union holds the start of a talloc allocation, the
 list, in another block than the node; the list holds the count of `xs`,
 the array of the elements `xs` and the array of as many keys `ks`, in two
-more blocks; no element or key depends on one of the three blocks. -/
-def OwnMap {α κ : Type} (R : Mem → Ptr → α → Prop) (K : Mem → Ptr → κ → Prop) (tag : U32) (m : Mem)
-    (p : Ptr) (xs : List α) (ks : List κ) : Prop :=
+more blocks; no element or key depends on one of the three blocks, or on a
+block of `Z`. A caller that keeps a local through the adder's call puts
+the local's block in `Z`, so the node is still owned once the local
+ends. -/
+def OwnMap {α κ : Type} (Z : Nat → Prop) (R : Mem → Ptr → α → Prop) (K : Mem → Ptr → κ → Prop)
+    (tag : U32) (m : Mem) (p : Ptr) (xs : List α) (ks : List κ) : Prop :=
   ∃ bp op bl q k, p = .obj bp op ∧ bp ≠ bl ∧ FieldIs m p 8 U32 tag ∧
     FieldIs m p 0 Ptr (.obj bl 0) ∧ TaBlk m bl ∧
     FieldIs m (.obj bl 0) 0 I32 (SInt.ofInt 32 xs.length) ∧ xs.length < 2 ^ 31 ∧
     ks.length = xs.length ∧ FieldIs m (.obj bl 0) 8 Ptr q ∧ FieldIs m (.obj bl 0) 16 Ptr k ∧
     (∀ b, parentOf q = some b → parentOf k ≠ some b) ∧
-    ArrOf R 16 (fun j => j = bl ∨ parentOf q = some j ∨ parentOf k = some j) m bp bl q xs ∧
-    ArrOf K 8 (fun j => j = bl ∨ parentOf q = some j ∨ parentOf k = some j) m bp bl k ks
+    ArrOf R 16 (fun j => Z j ∨ j = bl ∨ parentOf q = some j ∨ parentOf k = some j) m bp bl q xs ∧
+    ArrOf K 8 (fun j => Z j ∨ j = bl ∨ parentOf q = some j ∨ parentOf k = some j) m bp bl k ks
 
 /-- What a call that adds a key and an element to the map of the node at
 `p` does to the memory: every block but the list's and its two arrays' is
@@ -83,6 +87,12 @@ def BstrOut (m : Mem) (p : Ptr) (v : Agg) : Prop :=
 /-- `r` points into a block that `m` does not have: one a call from `m`
 made. -/
 def NewBlk (m : Mem) (r : Ptr) : Prop := ∃ b o, r = .obj b o ∧ m.blocks.size ≤ b
+
+/-- A memory that keeps the blocks outside `X` keeps those outside a
+larger set. -/
+theorem KeptBut.or {X : Nat → Prop} {m m' : Mem} (h : KeptBut X m m') (Z : Nat → Prop) :
+    KeptBut (fun j => Z j ∨ X j) m m' :=
+  fun i blk hi hb => h i blk (fun hx => hi (.inr hx)) hb
 
 /-! ## Steps on blocks -/
 
@@ -399,8 +409,8 @@ theorem Later.next {m M M' : Mem} {kb bl b1 b2 : Nat} {q k : Ptr} {n : Nat}
 
 /-- The node with the lists `xs` and `ks`, from the blocks of its list
 and its two arrays. -/
-theorem ownMap_of {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32}
-    {M : Mem} {bp bl b1 b2 : Nat} {op : Int} {xs : List α} {ks : List κ}
+theorem ownMap_of {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
+    {tag : U32} {M : Mem} {bp bl b1 b2 : Nat} {op : Int} {xs : List α} {ks : List κ}
     (hne : bp ≠ bl) (h1l : b1 ≠ bl) (h2l : b2 ≠ bl) (h12 : b1 ≠ b2) (hbp1 : b1 ≠ bp)
     (hbp2 : b2 ≠ bp) (htag : FieldIs M (.obj bp op) 8 U32 tag)
     (hlist : FieldIs M (.obj bp op) 0 Ptr (.obj bl 0)) (hlb : TaBlk M bl)
@@ -409,17 +419,18 @@ theorem ownMap_of {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → 
     (hkeys : FieldIs M (.obj bl 0) 16 Ptr (.obj b2 0)) (hvb : TaBlk M b1) (hkb : TaBlk M b2)
     (hvroom : 16 * xs.length ≤ (blockOf M b1).data.size)
     (hkroom : 8 * ks.length ≤ (blockOf M b2).data.size)
-    (helm : ∀ i (hi : i < xs.length), Apart R 16 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) M
+    (helm : ∀ i (hi : i < xs.length), Apart R 16 8 (fun j => Z j ∨ j = bl ∨ j = b1 ∨ j = b2) M
       (.obj b1 ((16 * i : Nat) : Int)) xs[i])
-    (hkel : ∀ i (hi : i < ks.length), Apart K 8 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) M
+    (hkel : ∀ i (hi : i < ks.length), Apart K 8 8 (fun j => Z j ∨ j = bl ∨ j = b1 ∨ j = b2) M
       (.obj b2 ((8 * i : Nat) : Int)) ks[i]) :
-    OwnMap R K tag M (.obj bp op) xs ks := by
-  have hX : ∀ j, (j = bl ∨ parentOf (Ptr.obj b1 0) = some j ∨ parentOf (Ptr.obj b2 0) = some j) →
-      (j = bl ∨ j = b1 ∨ j = b2) := by
-    rintro j (e | e | e)
+    OwnMap Z R K tag M (.obj bp op) xs ks := by
+  have hX : ∀ j, (Z j ∨ j = bl ∨ parentOf (Ptr.obj b1 0) = some j ∨
+      parentOf (Ptr.obj b2 0) = some j) → (Z j ∨ j = bl ∨ j = b1 ∨ j = b2) := by
+    rintro j (e | e | e | e)
     · exact .inl e
-    · rw [parentOf_obj] at e; cases e; exact .inr (.inl rfl)
-    · rw [parentOf_obj] at e; cases e; exact .inr (.inr rfl)
+    · exact .inr (.inl e)
+    · rw [parentOf_obj] at e; cases e; exact .inr (.inr (.inl rfl))
+    · rw [parentOf_obj] at e; cases e; exact .inr (.inr (.inr rfl))
   refine ⟨bp, op, bl, .obj b1 0, .obj b2 0, rfl, hne, htag, hlist, hlb, hnum, hlen, hklen, hvals,
     hkeys, ?_, .inr ⟨b1, rfl, h1l, hbp1, hvb, hvroom, fun i hi => (helm i hi).mono hX⟩,
     .inr ⟨b2, rfl, h2l, hbp2, hkb, hkroom, fun i hi => (hkel i hi).mono hX⟩⟩
@@ -712,15 +723,16 @@ calls the maker `cinit` on the next element, whose theorem is `hinit`.
 any place that holds the copy's address. `hok` is the port's side: what
 it returns from the node and the key, related by `Q` to the address of
 the new element and the memory, of which the theorem says that the node
-owns the longer lists there. -/
-theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd : Mem → Ptr → κ → Prop}
-    {Q : Ptr → Mem → β → Prop} {init : M Unit} {cdup : Nat → Ptr → Agg → M Ptr}
+owns the longer lists there. The blocks of `Z`, which no element or key
+depends on, are ones the memory had before the call (`hZ`), so the new
+element and the new key depend on none of them either. -/
+theorem equal_mapAdd {α κ β : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K Kd : Mem → Ptr → κ → Prop} {Q : Ptr → Mem → β → Prop} {init : M Unit} {cdup : Nat → Ptr → Agg → M Ptr}
     {cinit : Nat → Ptr → I32 → Ptr → M Unit} {m : Mem} {dst : Ptr} {key : Agg}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} {xs : List α} {ks : List κ}
     {tag line kline format : I32} {tagU : U32} {k1 k2 k3 s1 s2 s3 loc lock : Ptr}
     {rnew : Aeneas.Std.Result α} {rdup : Aeneas.Std.Result κ} {r : Aeneas.Std.Result β}
     (hk : Keeps init) (hs : StaticsReady init m) (htagU : SInt.toU 32 tag = tagU)
-    (hown : OwnMap R K tagU m dst xs ks) (hroom : xs.length < addBound)
+    (hZ : ∀ j, Z j → j < m.blocks.size) (hown : OwnMap Z R K tagU m dst xs ks) (hroom : xs.length < addBound)
     (hkey : IsBstr m key s) (hout : BstrOut m dst key)
     (hmono : ∀ l, FuelMono (fun fuel => cdup fuel l key))
     (hdup : ∀ m1 l, StaticsReady init m1 → TallocParent m1 l → IsBstr m1 key s →
@@ -730,12 +742,12 @@ theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd :
     (hKd : ∀ M r y c, Kd M r y → parentOf r = some c →
       ∀ M' e, KeptBut (fun j => j ≠ c) M M' → FieldIs M' e 0 Ptr r → K M' e y)
     (hinit : ∀ m1 e, StaticsReady init m1 → Host.Writable m1 e 16 8 →
-      OwnMap R K tagU m1 dst xs ks →
+      OwnMap Z R K tagU m1 dst xs ks →
       Equal (fun (_ : Unit) m' y => MadeUnder m1 m' dst [(e, 16)] ∧ R m' e y ∧
         Apart R 16 8 (fun j => j < m1.blocks.size) m' e y)
         (fun fuel => cinit fuel e format dst) m1 rnew)
     (hok : ∀ rp m' y v, rnew = .ok y → rdup = .ok v → StaticsReady init m' →
-      MapGrown m m' dst → OwnMap R K tagU m' dst (xs ++ [y]) (ks ++ [v]) →
+      MapGrown m m' dst → OwnMap Z R K tagU m' dst (xs ++ [y]) (ks ++ [v]) →
       ElemAt m' dst rp xs.length → ∃ z, r = .ok z ∧ Q rp m' z)
     (hfail : ∀ f, rnew = .fail f → ∃ f', r = .fail f') :
     Equal Q (fun fuel =>
@@ -849,12 +861,13 @@ theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd :
   have hb2bp : b2 ≠ bp := by
     intro e
     exact (hkpar b2 (L2.old2 (by omega))).2.2.1 e
-  have hxy : ∀ j, j < m.blocks.size → (j = bl ∨ j = b1 ∨ j = b2) →
-      (j = bl ∨ parentOf q = some j ∨ parentOf k = some j) := by
-    rintro j hj (e | e | e)
+  have hxy : ∀ j, j < m.blocks.size → (Z j ∨ j = bl ∨ j = b1 ∨ j = b2) →
+      (Z j ∨ j = bl ∨ parentOf q = some j ∨ parentOf k = some j) := by
+    rintro j hj (e | e | e | e)
     · exact .inl e
-    · subst e; exact .inr (.inl (L2.old1 hj))
-    · subst e; exact .inr (.inr (L2.old2 hj))
+    · exact .inr (.inl e)
+    · subst e; exact .inr (.inr (.inl (L2.old1 hj)))
+    · subst e; exact .inr (.inr (.inr (L2.old2 hj)))
   -- the local is as it was
   have hkb2 : m2.blocks[m.blocks.size]? =
       some { data := key.bytes, align := 8, kind := .stack } := by
@@ -975,12 +988,12 @@ theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd :
     fieldIs_block (fun blk hb => by rw [hget4 bl (Ne.symm L3.nel2)]; exact hb) hnum3
   have htag4 := fieldIs_keptBut L4.kept.keptBut hbpX htag
   have hlist4 := fieldIs_keptBut L4.kept.keptBut hbpX hlist
-  have hown4 : OwnMap R K (SInt.toU 32 tag) m4 (.obj bp op) xs ks :=
+  have hown4 : OwnMap Z R K (SInt.toU 32 tag) m4 (.obj bp op) xs ks :=
     ownMap_of hne L4.nel1 L4.nel2 L4.ne12 hb1bp hb2bp htag4 hlist4 L4.list hnum4 hlen31 hklen
       L4.vals L4.keys L4.vblk L4.kblk (by have := L4.vroom; omega)
       (by have := L4.kroom; omega)
-      (arr_moved hv (.inr rfl) L4.kept.keptBut L4.vblk (by have := L4.vroom; omega) L4.vpre hxy)
-      (arr_moved hkv (.inl rfl) L4.kept.keptBut L4.kblk (by have := L4.kroom; omega)
+      (arr_moved hv (.inr rfl) (L4.kept.keptBut.or Z) L4.vblk (by have := L4.vroom; omega) L4.vpre hxy)
+      (arr_moved hkv (.inl rfl) (L4.kept.keptBut.or Z) L4.kblk (by have := L4.kroom; omega)
         (by rw [hklen]; exact L4.kpre) hxy)
   obtain ⟨vb4, hvb4, hvl4, -, hvro4, hval4⟩ := id L4.vblk
   have hvroom4 := L4.vroom
@@ -1123,7 +1136,7 @@ theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd :
   have h57 : ∀ i blk, i ≠ bl → i ≠ m.blocks.size → m5.blocks[i]? = some blk →
       m7.blocks[i]? = some blk :=
     fun i blk h1 h2 hb => by rw [hget7 i h2, hget6 i h1]; exact hb
-  have hy7 : Apart R 16 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) m7
+  have hy7 : Apart R 16 8 (fun j => Z j ∨ j = bl ∨ j = b1 ∨ j = b2) m7
       (.obj b1 ((16 * xs.length : Nat) : Int)) y := by
     have h4sz : m4.blocks.size = m3.blocks.size := by rw [hm4]; simp only [wr_size]
     have h3sz := hG.1
@@ -1131,11 +1144,13 @@ theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd :
       (fun j _ hY => ?_)
     · exact ⟨b1, _, vb6, b1, _, vb6, rfl, hvb5, Int.natCast_nonneg _, by omega, rfl, hvb7, hvl6,
         Int.natCast_nonneg _, by omega, by rw [Int.toNat_natCast]; omega, hval6, fun _ _ => rfl⟩
-    · rcases hY with rfl | rfl | rfl <;> omega
+    · rcases hY with e | rfl | rfl | rfl
+      · have := hZ j e; omega
+      all_goals omega
   have hslot7 : FieldIs m7 (.obj b2 ((8 * xs.length : Nat) : Int)) 0 Ptr (.obj c o) :=
     fieldIs_block (fun blk hb => h57 b2 blk L5.nel2 (Ne.symm L5.nekb.2.2)
       (hoth5 b2 blk (Ne.symm L4.ne12) hb)) hslot4
-  have hv7 : Apart K 8 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) m7
+  have hv7 : Apart K 8 8 (fun j => Z j ∨ j = bl ∨ j = b1 ∨ j = b2) m7
       (.obj b2 ((8 * xs.length : Nat) : Int)) v := by
     intro M' p' hk' hs'
     refine hKd m3 (.obj c o) v c hKd' rfl M' p' (fun j blk hj hb => ?_)
@@ -1147,12 +1162,15 @@ theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd :
     subst hjc
     have hb4 : m4.blocks[j]? = some blk := by rw [hget4 j (by omega)]; exact hb
     have hb7 := h57 j blk (by omega) (by omega) (hoth5 j blk (by omega) hb4)
-    exact hk' j blk (by rintro (e | e | e) <;> omega) hb7
+    exact hk' j blk (by
+      rintro (e | e | e | e)
+      · have := hZ j e; omega
+      all_goals omega) hb7
   have htag7 := fieldIs_keptBut L7.kept.keptBut hbpX htag
   have hlist7 := fieldIs_keptBut L7.kept.keptBut hbpX hlist
   have hnum7 : FieldIs m7 (.obj bl 0) 0 I32 (SInt.ofInt 32 ((xs.length : Int) + 1)) :=
     fieldIs_block (fun blk hb => by rw [hget7 bl hkbl]; exact hb) hnum6
-  have hown7 : OwnMap R K (SInt.toU 32 tag) m7 (.obj bp op) (xs ++ [y]) (ks ++ [v]) := by
+  have hown7 : OwnMap Z R K (SInt.toU 32 tag) m7 (.obj bp op) (xs ++ [y]) (ks ++ [v]) := by
     refine ownMap_of hne L7.nel1 L7.nel2 L7.ne12 hb1bp hb2bp htag7 hlist7 L7.list
       (by
         have e : (((xs ++ [y]).length : Nat) : Int) = (xs.length : Int) + 1 := by simp
@@ -1162,13 +1180,13 @@ theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd :
       L7.vals L7.keys L7.vblk L7.kblk
       (by simp only [List.length_append, List.length_singleton]; exact L7.vroom)
       (by simp only [List.length_append, List.length_singleton, hklen]; exact L7.kroom)
-      (snoc_all (P := fun i x => Apart R 16 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) m7
+      (snoc_all (P := fun i x => Apart R 16 8 (fun j => Z j ∨ j = bl ∨ j = b1 ∨ j = b2) m7
           (.obj b1 ((16 * i : Nat) : Int)) x)
-        (arr_moved hv (.inr rfl) L7.kept.keptBut L7.vblk (by have := L7.vroom; omega) L7.vpre hxy)
+        (arr_moved hv (.inr rfl) (L7.kept.keptBut.or Z) L7.vblk (by have := L7.vroom; omega) L7.vpre hxy)
         hy7)
-      (snoc_all (P := fun i x => Apart K 8 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) m7
+      (snoc_all (P := fun i x => Apart K 8 8 (fun j => Z j ∨ j = bl ∨ j = b1 ∨ j = b2) m7
           (.obj b2 ((8 * i : Nat) : Int)) x)
-        (arr_moved hkv (.inl rfl) L7.kept.keptBut L7.kblk (by have := L7.kroom; omega)
+        (arr_moved hkv (.inl rfl) (L7.kept.keptBut.or Z) L7.kblk (by have := L7.kroom; omega)
           (by rw [hklen]; exact L7.kpre) hxy)
         (by rw [hklen]; exact hv7))
   have hgrown7 : MapGrown m m7 (.obj bp op) := by
@@ -1256,9 +1274,9 @@ theorem equal_mapAddReject {β : Type} {Q : Ptr → Mem → β → Prop} {init :
 /-- What a node that owns its two arrays reads as: its tag, its list,
 the count, the elements at one depth of the tree's relation, and the
 keys. -/
-theorem OwnMap.parts {α κ : Type} {R : Nat → Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
+theorem OwnMap.parts {α κ : Type} {Z : Nat → Prop} {R : Nat → Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
     (mono : ∀ d d' m p v, d ≤ d' → R d m p v → R d' m p v) {tag : U32} {m : Mem} {p : Ptr}
-    {xs : List α} {ks : List κ} (h : OwnMap (Holds R) K tag m p xs ks) :
+    {xs : List α} {ks : List κ} (h : OwnMap Z (Holds R) K tag m p xs ks) :
     ∃ d l q k, FieldIs m p 8 U32 tag ∧ FieldIs m p 0 Ptr l ∧
       FieldIs m l 0 I32 (SInt.ofInt 32 xs.length) ∧ xs.length < 2 ^ 31 ∧ FieldIs m l 8 Ptr q ∧
       ArrayAt (R d) m q 16 xs.length xs ∧ FieldIs m l 16 Ptr k ∧

@@ -137,9 +137,9 @@ theorem store_in {β γ : Type} [CVal β] [CVal γ] {m : Mem} {b : Nat} {o o' k 
 
 /-- Bytes in none of the map's three blocks are as they were after a call
 that grew the map. -/
-theorem mapGrown_region {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
-    {tag : U32} {m m' : Mem} {p s : Ptr} {xs : List α} {ks : List κ}
-    {bs : List Aeneas.Std.U8} (hown : OwnMap R K tag m p xs ks) (hg : MapGrown m m' p)
+theorem mapGrown_region {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop}
+    {K : Mem → Ptr → κ → Prop} {tag : U32} {m m' : Mem} {p s : Ptr} {xs : List α} {ks : List κ}
+    {bs : List Aeneas.Std.U8} (hown : OwnMap Z R K tag m p xs ks) (hg : MapGrown m m' p)
     (hout : MapOut m p s) (h : Region m s bs) : Region m' s bs := by
   obtain ⟨bp, op, bl, q, k, rfl, hne, htag, hlist, hbl, hnum, hlen, hklen, hvals, hkeys, hdist, hv,
     hkv⟩ := hown
@@ -155,10 +155,10 @@ theorem mapGrown_region {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Me
 
 /-- The element a call that grew the map left lies in no block that was
 outside the map's three before the call. -/
-theorem mapGrown_elem_ne {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
-    {tag : U32} {m m' : Mem} {p s rp : Ptr} {xs0 xs : List α} {ks0 ks : List κ} {i b : Nat}
-    (hown0 : OwnMap R K tag m p xs0 ks0) (hg : MapGrown m m' p) (hout : MapOut m p s)
-    (hs : parentOf s = some b) (hb : b < m.blocks.size) (hown : OwnMap R K tag m' p xs ks)
+theorem mapGrown_elem_ne {α κ : Type} {Z Z' : Nat → Prop} {R : Mem → Ptr → α → Prop}
+    {K : Mem → Ptr → κ → Prop} {tag : U32} {m m' : Mem} {p s rp : Ptr} {xs0 xs : List α} {ks0 ks : List κ} {i b : Nat}
+    (hown0 : OwnMap Z R K tag m p xs0 ks0) (hg : MapGrown m m' p) (hout : MapOut m p s)
+    (hs : parentOf s = some b) (hb : b < m.blocks.size) (hown : OwnMap Z' R K tag m' p xs ks)
     (he : ElemAt m' p rp i) (hi : i < xs.length) : parentOf rp ≠ some b := by
   obtain ⟨bp, op, bl', bv', k', blk, rfl, rfl, -, -, -, -, hlist', -, -, -, -, hvals', hkeys',
     -⟩ := hown.elem he hi
@@ -208,11 +208,11 @@ returns a C string in a block it made, in any memory that differs from
 `m` in the element alone (`hcopy`); the port's value `c` of the copy
 gives the element `mk c`, a string of those bytes (`hx`), and the port
 goes on with it (`hfin`). -/
-theorem agree_strTail {α κ τ ρ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
-    {tag : U32} {Q : Unit → Mem → ρ → Prop} {m0 m : Mem} {dst rp : Ptr} {xs : List α}
+theorem agree_strTail {α κ τ ρ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop}
+    {K : Mem → Ptr → κ → Prop} {tag : U32} {Q : Unit → Mem → ρ → Prop} {m0 m : Mem} {dst rp : Ptr} {xs : List α}
     {ks : List κ} {i : Nat} {ccopy : Nat → Ptr → M Ptr} {rcopy : Aeneas.Std.Result τ}
     {rfin : τ → Aeneas.Std.Result ρ} (t : U32) (sel : τ → List Aeneas.Std.U8) (mk : τ → α)
-    (hg : MapGrown m0 m dst) (hown : OwnMap R K tag m dst xs ks) (he : ElemAt m dst rp i)
+    (hZ : ∀ j, Z j → j < m.blocks.size) (hg : MapGrown m0 m dst) (hown : OwnMap Z R K tag m dst xs ks) (he : ElemAt m dst rp i)
     (hi : i < xs.length)
     (hcopy : ∀ m1 l, SetAt m m1 rp → TallocParent m1 l → ∃ n : Nat, ∀ fuel : Nat, n ≤ fuel →
       Agree (fun r m2 y => Grown m1 m2 l ∧ Region m2 r (sel y ++ [⟨0⟩]) ∧ NewBlk m1 r)
@@ -220,7 +220,7 @@ theorem agree_strTail {α κ τ ρ : Type} {R : Mem → Ptr → α → Prop} {K 
     (hx : ∀ M q c, rcopy = .ok c → FieldIs M q 8 U32 t → CStrField M q 0 (sel c) →
       R M q (mk c))
     (hfin : ∀ c m3, rcopy = .ok c → MapGrown m0 m3 dst →
-      OwnMap R K tag m3 dst (xs.set i (mk c)) ks → ∃ z, rfin c = .ok z ∧ Q () m3 z) :
+      OwnMap Z R K tag m3 dst (xs.set i (mk c)) ks → ∃ z, rfin c = .ok z ∧ Q () m3 z) :
     ∃ n : Nat, ∀ fuel : Nat, n ≤ fuel →
       Agree Q ((strTail (ccopy fuel) t dst rp).run m) (rcopy >>= rfin) := by
   obtain ⟨bp, op, bl, bv, k, blk, hp, hrp, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
@@ -304,7 +304,7 @@ theorem agree_strTail {α κ τ ρ : Type} {R : Mem → Ptr → α → Prop} {K 
               by first | decide | simp [CVal.align]⟩),
           region_keptBut hkb (fun hXq => absurd (hX bq hXq) (by omega)) hreg3⟩
     obtain ⟨z, hz, hQ⟩ := hfin c m3 hrc (mapGrown_setAt hg hown he hi hsAll)
-      (ownMap_setAt hown he hi hsAll hxA)
+      (ownMap_setAt hZ hown he hi hsAll hxA)
     refine .inl ⟨(), m3, ?_, z, by rw [hrc]; simp only [Aeneas.Std.bind_tc_ok]; exact hz, hQ⟩
     simp only [except_bind_ok, StateT.run_bind, hst3]
     rfl
@@ -345,17 +345,18 @@ and outside the map's three blocks: the map owns its arrays again with
 the element `x'`, which the bytes of `s` before its first NUL make
 (`hx`); the port goes on from the adder's result to the same (`hA`). -/
 theorem equal_setStr {σ ρ α κ : Type} {A : Ptr → Mem → σ → Prop} {Q : Unit → Mem → ρ → Prop}
-    {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32} {cadd : Nat → M Ptr}
+    {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32} {cadd : Nat → M Ptr}
     {m : Mem} {dst val : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8} {s1 s2 s3 : Ptr}
     {line tg : I32} (x' : α) {radd : Aeneas.Std.Result σ} {rset : σ → Aeneas.Std.Result ρ}
-    {r : Aeneas.Std.Result ρ} (hmono : FuelMono cadd) (hadd : Equal A cadd m radd)
+    {r : Aeneas.Std.Result ρ} (hZ : ∀ j, Z j → j < m.blocks.size)
+    (hmono : FuelMono cadd) (hadd : Equal A cadd m radd)
     (hval : IsCStr m val s) (hsmall : s.length < allocBound)
     (hx : ∀ M q, FieldIs M q 8 U32 (SInt.toU 32 tg) → CStrField M q 0 (Loop.cnt s.val) →
       R M q x')
     (hA : ∀ rp m' y, radd = .ok y → A rp m' y → ∃ xs0 ks0 xs ks i,
-      OwnMap R K tag m dst xs0 ks0 ∧ MapOut m dst val ∧ MapGrown m m' dst ∧
-      OwnMap R K tag m' dst xs ks ∧ ElemAt m' dst rp i ∧ i < xs.length ∧
-      ∀ m3, MapGrown m m3 dst → OwnMap R K tag m3 dst (xs.set i x') ks →
+      OwnMap Z R K tag m dst xs0 ks0 ∧ MapOut m dst val ∧ MapGrown m m' dst ∧
+      OwnMap Z R K tag m' dst xs ks ∧ ElemAt m' dst rp i ∧ i < xs.length ∧
+      ∀ m3, MapGrown m m3 dst → OwnMap Z R K tag m3 dst (xs.set i x') ks →
         ∃ z, rset y = .ok z ∧ Q () m3 z)
     (hr : r = radd >>= rset) :
     Equal Q (fun fuel => setStrC cadd s1 s2 line s3 tg fuel dst val) m r := by
@@ -390,7 +391,7 @@ theorem equal_setStr {σ ρ α κ : Type} {A : Ptr → Mem → σ → Prop} {Q :
     have h := agree_strTail (rcopy := (.ok (Loop.cnt s.val) :
         Aeneas.Std.Result (List Aeneas.Std.U8))) (rfin := fun _ => rset y)
       (ccopy := fun _ l => Talloc.ta_xstrdup l (.obj vb vo)) (SInt.toU 32 tg) id (fun _ => x')
-      hg hown he hi hcopy
+      (fun j hj => Nat.lt_of_lt_of_le (hZ j hj) (hown0.grown_le hg)) hg hown he hi hcopy
       (fun M q c hc h8 h0 => by
         simp only [Aeneas.Std.Result.ok.injEq] at hc
         subst hc

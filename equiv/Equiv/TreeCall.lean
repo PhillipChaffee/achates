@@ -60,20 +60,21 @@ theorem taBlk_kept {m m' : Mem} (h : CStr.Kept m.blocks m'.blocks) {b : Nat} (ht
   obtain ⟨blk, hb, r⟩ := ht
   exact ⟨blk, kept_get h hb, r⟩
 
-theorem apart_kept {α : Type} {R : Mem → Ptr → α → Prop} {n al : Nat} {X : Nat → Prop}
+theorem apart_kept {α : Type} {R : Mem → Ptr → α → Prop} {n al : Nat} {X Y : Nat → Prop}
     {m m' : Mem} {b : Nat} {o : Int} {v : α} {blk : Block} (hk : CStr.Kept m.blocks m'.blocks)
+    (hxy : ∀ j, j < m.blocks.size → Y j → X j)
     (hb : m.blocks[b]? = some blk) (hl : blk.live = true) (h0 : 0 ≤ o)
     (hn : o + n ≤ blk.data.size) (ha : o.toNat % al = 0) (hal : blk.align % al = 0)
-    (h : Apart R n al X m (.obj b o) v) : Apart R n al X m' (.obj b o) v :=
+    (h : Apart R n al X m (.obj b o) v) : Apart R n al Y m' (.obj b o) v :=
   h.move (keptBut_of_kept X hk)
     ⟨b, o, blk, b, o, blk, rfl, hb, h0, hn, rfl, kept_get hk hb, hl, h0, hn, ha, hal,
       fun _ _ => rfl⟩
-    (fun _ _ h => h)
+    hxy
 
-theorem arrOf_kept {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X : Nat → Prop} {m m' : Mem}
-    {bp bl : Nat} {q : Ptr} {xs : List α} (hE : E = 8 ∨ E = 16)
-    (hk : CStr.Kept m.blocks m'.blocks) (h : ArrOf R E X m bp bl q xs) :
-    ArrOf R E X m' bp bl q xs := by
+theorem arrOf_kept {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X Y : Nat → Prop}
+    {m m' : Mem} {bp bl : Nat} {q : Ptr} {xs : List α} (hE : E = 8 ∨ E = 16)
+    (hk : CStr.Kept m.blocks m'.blocks) (hxy : ∀ j, j < m.blocks.size → Y j → X j)
+    (h : ArrOf R E X m bp bl q xs) : ArrOf R E Y m' bp bl q xs := by
   rcases h with h | ⟨bv, rfl, h1, h2, ht, hsz, helm⟩
   · exact .inl h
   · obtain ⟨blk, hb, hl, -, -, hal⟩ := id ht
@@ -84,19 +85,22 @@ theorem arrOf_kept {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X : 
       have : E * (i + 1) ≤ E * xs.length := Nat.mul_le_mul_left E hi
       rw [Nat.mul_add, Nat.mul_one] at this
       exact this
-    exact apart_kept hk hb hl (Int.natCast_nonneg _) (by omega)
+    exact apart_kept hk hxy hb hl (Int.natCast_nonneg _) (by omega)
       (by rw [Int.toNat_natCast]; rcases hE with rfl | rfl <;> omega) hal (helm i hi)
 
 /-- A node that owns its two arrays owns them in a memory that keeps
-every block. -/
-theorem ownMap_kept {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32}
-    {m m' : Mem} {p : Ptr} {xs : List α} {ks : List κ} (hk : CStr.Kept m.blocks m'.blocks)
-    (h : OwnMap R K tag m p xs ks) : OwnMap R K tag m' p xs ks := by
+every block. Its elements and keys depend on no block of `Z`, and on none
+made since. -/
+theorem ownMap_kept {α κ : Type} {Z Z' : Nat → Prop} {R : Mem → Ptr → α → Prop}
+    {K : Mem → Ptr → κ → Prop} {tag : U32} {m m' : Mem} {p : Ptr} {xs : List α} {ks : List κ}
+    (hk : CStr.Kept m.blocks m'.blocks) (hz : ∀ j, j < m.blocks.size → Z' j → Z j)
+    (h : OwnMap Z R K tag m p xs ks) : OwnMap Z' R K tag m' p xs ks := by
   obtain ⟨bp, op, bl, q, k, rfl, hne, htag, hlist, hbl, hnum, hlen, hklen, hvals, hkeys, hdist, hv,
     hkv⟩ := h
   exact ⟨bp, op, bl, q, k, rfl, hne, kept_fieldIs hk htag, kept_fieldIs hk hlist, taBlk_kept hk hbl,
     kept_fieldIs hk hnum, hlen, hklen, kept_fieldIs hk hvals, kept_fieldIs hk hkeys, hdist,
-    arrOf_kept (.inr rfl) hk hv, arrOf_kept (.inl rfl) hk hkv⟩
+    arrOf_kept (.inr rfl) hk (fun j hj => .imp_left (hz j hj)) hv,
+    arrOf_kept (.inl rfl) hk (fun j hj => .imp_left (hz j hj)) hkv⟩
 
 /-- A node that owns its array of elements owns it in a memory that keeps
 every block. -/
@@ -112,15 +116,15 @@ theorem ownArr_kept {α : Type} {R : Mem → Ptr → α → Prop} {tag : U32} {m
     rw [blockOf_eq hb] at hsz
     refine .inr ⟨bv, rfl, h1, h2, taBlk_kept hk ht, by rw [blockOf_eq (kept_get hk hb)]; exact hsz,
       fun i hi => ?_⟩
-    exact apart_kept hk hb hl (by omega) (by omega) (by omega) hal (helm i hi)
+    exact apart_kept hk (fun _ _ h => h) hb hl (by omega) (by omega) (by omega) hal (helm i hi)
 
 /-! ## The adder's theorem after a call that leaves the memory as it was -/
 
 /-- A `struct bstr` that points into the block of a pointer outside the
 map's blocks lies outside them, in a memory that keeps every block. -/
-theorem bstrOut_view {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32}
+theorem bstrOut_view {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32}
     {m m' : Mem} {p key : Ptr} {a : Agg} {xs : List α} {ks : List κ}
-    (hown : OwnMap R K tag m p xs ks) (hk : CStr.Kept m.blocks m'.blocks) (hout : MapOut m p key)
+    (hown : OwnMap Z R K tag m p xs ks) (hk : CStr.Kept m.blocks m'.blocks) (hout : MapOut m p key)
     (hb : PtrBlock [key] a) : BstrOut m' p a := by
   obtain ⟨bp, op, bl, q0, k0, rfl, -, -, hlist, -, -, -, -, hvals, hkeys, -⟩ := hown
   obtain ⟨b0, o, o', hmem, hget⟩ := hb
@@ -136,9 +140,9 @@ theorem bstrOut_view {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
 
 /-- What the adder did to the memory a call left as it was, it did to the
 memory before that call. -/
-theorem mapGrown_unchanged {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
+theorem mapGrown_unchanged {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
     {tag : U32} {m m' m'' : Mem} {p : Ptr} {xs : List α} {ks : List κ}
-    (hown : OwnMap R K tag m p xs ks) (hu : Unchanged m m') (hg : MapGrown m' m'' p) :
+    (hown : OwnMap Z R K tag m p xs ks) (hu : Unchanged m m') (hg : MapGrown m' m'' p) :
     MapGrown m m'' p := by
   have hk := kept_of_unchanged hu
   obtain ⟨bp, op, bl, q0, k0, rfl, -, -, hlist, hbl, -, -, -, hvals, hkeys, -, hv, hkv⟩ := hown

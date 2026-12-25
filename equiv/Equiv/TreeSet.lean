@@ -49,8 +49,8 @@ theorem setAt_wr (m : Mem) (b : Nat) {o o' : Int} (bs : Array MByte) (h0 : 0 ≤
 
 /-- Where element `i` of a map that owns its arrays lies, and what the
 map's ownership says there. -/
-theorem OwnMap.elem {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32}
-    {m : Mem} {p r : Ptr} {xs : List α} {ks : List κ} {i : Nat} (h : OwnMap R K tag m p xs ks)
+theorem OwnMap.elem {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32}
+    {m : Mem} {p r : Ptr} {xs : List α} {ks : List κ} {i : Nat} (h : OwnMap Z R K tag m p xs ks)
     (he : ElemAt m p r i) (hi : i < xs.length) :
     ∃ bp op bl bv k blk, p = .obj bp op ∧ r = .obj bv ((16 * i : Nat) : Int) ∧ bp ≠ bl ∧ bv ≠ bl ∧
       bv ≠ bp ∧ FieldIs m p 8 U32 tag ∧ FieldIs m p 0 Ptr (.obj bl 0) ∧ TaBlk m bl ∧
@@ -60,9 +60,9 @@ theorem OwnMap.elem {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
       blk.live = true ∧ blk.kind = .talloc ∧ blk.readonly = false ∧ blk.align % 8 = 0 ∧
       16 * xs.length ≤ blk.data.size ∧
       (∀ j (hj : j < xs.length), Apart R 16 8
-        (fun c => c = bl ∨ parentOf (Ptr.obj bv 0) = some c ∨ parentOf k = some c) m
+        (fun c => Z c ∨ c = bl ∨ parentOf (Ptr.obj bv 0) = some c ∨ parentOf k = some c) m
         (.obj bv ((16 * j : Nat) : Int)) xs[j]) ∧
-      ArrOf K 8 (fun c => c = bl ∨ parentOf (Ptr.obj bv 0) = some c ∨ parentOf k = some c) m bp bl
+      ArrOf K 8 (fun c => Z c ∨ c = bl ∨ parentOf (Ptr.obj bv 0) = some c ∨ parentOf k = some c) m bp bl
         k ks := by
   obtain ⟨bp, op, bl, q, k, rfl, hne, htag, hlist, hbl, hnum, hlen, hklen, hvals, hkeys, hdist, hv,
     hkv⟩ := h
@@ -80,11 +80,20 @@ theorem OwnMap.elem {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
     exact ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen,
       hvals, hkeys, hdist bv (parentOf_obj _ _), hb, hl, hkd, hro, hal, hsz, helm, hkv⟩
 
+/-- A call that grew the map of a node that owned its arrays took no
+block away. -/
+theorem OwnMap.grown_le {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop}
+    {K : Mem → Ptr → κ → Prop} {tag : U32} {m0 m : Mem} {p : Ptr} {xs : List α} {ks : List κ}
+    (h : OwnMap Z R K tag m0 p xs ks) (hg : MapGrown m0 m p) :
+    m0.blocks.size ≤ m.blocks.size := by
+  obtain ⟨bp, op, bl, q, k, rfl, -, -, hlist, -, -, -, -, hvals, hkeys, -⟩ := h
+  exact (hg _ _ _ hlist hvals hkeys).1
+
 /-- The element `i` of a map that owns its arrays is related at its
 address. -/
-theorem OwnMap.elem_holds {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
+theorem OwnMap.elem_holds {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
     {tag : U32} {m : Mem} {p r : Ptr} {xs : List α} {ks : List κ} {i : Nat}
-    (h : OwnMap R K tag m p xs ks) (he : ElemAt m p r i) (hi : i < xs.length) : R m r xs[i] := by
+    (h : OwnMap Z R K tag m p xs ks) (he : ElemAt m p r i) (hi : i < xs.length) : R m r xs[i] := by
   obtain ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
     hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, helm, hkv⟩ := h.elem he hi
   exact helm i hi m _ (keptBut_refl _ _)
@@ -93,11 +102,12 @@ theorem OwnMap.elem_holds {α κ : Type} {R : Mem → Ptr → α → Prop} {K : 
 /-- A map owns its arrays with element `i` replaced, in a memory that
 differs in that element's bytes, where the new element is related
 whatever blocks the map had are kept. -/
-theorem ownMap_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32}
+theorem ownMap_setAt {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop} {tag : U32}
     {m m2 : Mem} {p r : Ptr} {xs : List α} {ks : List κ} {i : Nat} {x' : α}
-    (h : OwnMap R K tag m p xs ks) (he : ElemAt m p r i) (hi : i < xs.length) (hs : SetAt m m2 r)
+    (hZ : ∀ j, Z j → j < m.blocks.size) (h : OwnMap Z R K tag m p xs ks) (he : ElemAt m p r i)
+    (hi : i < xs.length) (hs : SetAt m m2 r)
     (hx : ∀ X : Nat → Prop, (∀ j, X j → j < m.blocks.size) → Apart R 16 8 X m2 r x') :
-    OwnMap R K tag m2 p (xs.set i x') ks := by
+    OwnMap Z R K tag m2 p (xs.set i x') ks := by
   obtain ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
     hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, helm, hkv⟩ := h.elem he hi
   obtain ⟨b, o, e, h0, hsize, hkeep, hblk, hfresh⟩ := hs
@@ -105,9 +115,9 @@ theorem ownMap_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
   obtain ⟨blk', hb', eb, hds, hd⟩ := hblk blk hb
   obtain ⟨e1, e2, e3, e4, -⟩ := block_but_data eb
   simp only [Int.toNat_natCast] at hd
-  have hX : KeptBut (fun c => c = bl ∨ parentOf (Ptr.obj bv 0) = some c ∨ parentOf k = some c) m
+  have hX : KeptBut (fun c => Z c ∨ c = bl ∨ parentOf (Ptr.obj bv 0) = some c ∨ parentOf k = some c) m
       m2 := fun c blk0 hc hb0 =>
-    ⟨blk0, hkeep c blk0 (fun e => hc (.inr (.inl (by rw [e, parentOf_obj])))) hb0, rfl⟩
+    ⟨blk0, hkeep c blk0 (fun e => hc (.inr (.inr (.inl (by rw [e, parentOf_obj]))))) hb0, rfl⟩
   have hbl2 : TaBlk m2 bl := by
     obtain ⟨b0, hb0, r0⟩ := hbl
     exact ⟨b0, hkeep bl b0 (Ne.symm h1) hb0, r0⟩
@@ -120,11 +130,12 @@ theorem ownMap_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
   have hfp : ∀ {T : Type} [CVal T] {kk : Int} {u : T}, FieldIs m (.obj bp op) kk T u →
       FieldIs m2 (.obj bp op) kk T u :=
     fun hf => fieldIs_block (fun b0 hb0 => hkeep bp b0 (Ne.symm h2) hb0) hf
-  have hlt : ∀ c, (c = bl ∨ parentOf (Ptr.obj bv 0) = some c ∨ parentOf k = some c) →
+  have hlt : ∀ c, (Z c ∨ c = bl ∨ parentOf (Ptr.obj bv 0) = some c ∨ parentOf k = some c) →
       c < m.blocks.size := by
     have ht : ∀ c, TaBlk m c → c < m.blocks.size := fun c ⟨b0, hb0, _⟩ =>
       (Array.getElem?_eq_some_iff.mp hb0).1
-    rintro c (e | e | e)
+    rintro c (e | e | e | e)
+    · exact hZ c e
     · rw [e]; exact ht _ hbl
     · rw [parentOf_obj] at e; cases e; exact (Array.getElem?_eq_some_iff.mp hb).1
     · rcases hkv with ⟨rfl, -⟩ | ⟨b2, rfl, -, -, hb2, -⟩
@@ -165,9 +176,9 @@ theorem ownMap_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
 /-- What the adder did to the memory, it did to a memory that differs in
 one element of the map: the element lies in the array's block, which was
 the array's before the call or is one the call made. -/
-theorem mapGrown_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
+theorem mapGrown_setAt {α κ : Type} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
     {tag : U32} {m0 m m2 : Mem} {p r : Ptr} {xs : List α} {ks : List κ} {i : Nat}
-    (hg : MapGrown m0 m p) (h : OwnMap R K tag m p xs ks) (he : ElemAt m p r i)
+    (hg : MapGrown m0 m p) (h : OwnMap Z R K tag m p xs ks) (he : ElemAt m p r i)
     (hi : i < xs.length) (hs : SetAt m m2 r) : MapGrown m0 m2 p := by
   obtain ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
     hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, helm, hkv⟩ := h.elem he hi
@@ -211,9 +222,9 @@ theorem mapGrown_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem
 /-- A store of a value `v` of at most eight bytes at the address of
 element `i`: it writes the bytes of `w`, which the element's first member
 then reads as, and leaves the element's second eight bytes. -/
-theorem store_elem {α κ β γ : Type} [CVal β] [CVal γ] {R : Mem → Ptr → α → Prop}
+theorem store_elem {α κ β γ : Type} [CVal β] [CVal γ] {Z : Nat → Prop} {R : Mem → Ptr → α → Prop}
     {K : Mem → Ptr → κ → Prop} {tag : U32} {m : Mem} {p r : Ptr} {xs : List α} {ks : List κ}
-    {i : Nat} (h : OwnMap R K tag m p xs ks) (he : ElemAt m p r i) (hi : i < xs.length) (v : β)
+    {i : Nat} (h : OwnMap Z R K tag m p xs ks) (he : ElemAt m p r i) (hi : i < xs.length) (v : β)
     (w : γ) (hnb : CVal.noBytes v = none) (hcode : CVal.encode v = CVal.encode w)
     (hsz : (CVal.encode w).size = CVal.size γ)
     (hdec : CVal.decode (α := γ) (CVal.encode w) = .ok w) (h8 : CVal.size γ ≤ 8)
@@ -275,24 +286,25 @@ theorem is `hadd`; it runs the same at every greater fuel) and stores `v`
 through the address it got, against a port that does `radd` and then
 `rset` on what `radd` gave. `hA` reads the adder's theorem: the node owns
 its arrays, the address is the one of element `i`, whose tag member holds
-`t`, and what the adder did to the memory; it gives the port's side of
+`t`, and what the adder did to the memory; the node owned them before the
+call too, and the blocks of `Z` are ones it had (`hZ`); it gives the port's side of
 the replacement of that element by `x'`. `hx` is the relation of `x'`
 from its two members, the second of which reads `w`, whose bytes are
 those of `v`. -/
 theorem equal_setScalar {σ ρ α κ β γ : Type} [CVal β] [CVal γ] {A : Ptr → Mem → σ → Prop}
-    {Q : Unit → Mem → ρ → Prop} {R : Mem → Ptr → α → Prop} {K : Mem → Ptr → κ → Prop}
-    {tag t : U32} {cadd : Nat → M Ptr} {m : Mem} {dst : Ptr} {v : β} (w : γ) (x' : α)
+    {Q : Unit → Mem → ρ → Prop} {Z : Nat → Prop} {R : Mem → Ptr → α → Prop}
+    {K : Mem → Ptr → κ → Prop} {tag t : U32} {cadd : Nat → M Ptr} {m : Mem} {dst : Ptr} {v : β} (w : γ) (x' : α)
     {radd : Aeneas.Std.Result σ} {rset : σ → Aeneas.Std.Result ρ} {r : Aeneas.Std.Result ρ}
-    (hmono : FuelMono cadd) (hadd : Equal A cadd m radd)
+    (hZ : ∀ j, Z j → j < m.blocks.size) (hmono : FuelMono cadd) (hadd : Equal A cadd m radd)
     (hnb : CVal.noBytes v = none) (hcode : CVal.encode v = CVal.encode w)
     (hsz : (CVal.encode w).size = CVal.size γ)
     (hdec : CVal.decode (α := γ) (CVal.encode w) = .ok w) (h8 : CVal.size γ ≤ 8)
     (hal : 8 % CVal.align β = 0) (halw : 8 % CVal.align γ = 0)
     (hx : ∀ M q, FieldIs M q 8 U32 t → FieldIs M q 0 γ w → R M q x')
-    (hA : ∀ rp m' y, radd = .ok y → A rp m' y → ∃ xs ks i, MapGrown m m' dst ∧
-      OwnMap R K tag m' dst xs ks ∧ ElemAt m' dst rp i ∧ i < xs.length ∧
+    (hA : ∀ rp m' y, radd = .ok y → A rp m' y → ∃ xs0 ks0 xs ks i,
+      OwnMap Z R K tag m dst xs0 ks0 ∧ MapGrown m m' dst ∧ OwnMap Z R K tag m' dst xs ks ∧ ElemAt m' dst rp i ∧ i < xs.length ∧
       FieldIs m' rp 8 U32 t ∧
-      ∀ m2, MapGrown m m2 dst → OwnMap R K tag m2 dst (xs.set i x') ks →
+      ∀ m2, MapGrown m m2 dst → OwnMap Z R K tag m2 dst (xs.set i x') ks →
         ∃ z, rset y = .ok z ∧ Q () m2 z)
     (hr : r = radd >>= rset) :
     Equal Q (fun fuel => setAtC cadd v fuel) m r := by
@@ -300,10 +312,10 @@ theorem equal_setScalar {σ ρ α κ β γ : Type} [CVal β] [CVal γ] {A : Ptr 
   have hk : ∀ a m' y, radd = .ok y → A a m' y → ∃ n : Nat, ∀ fuel : Nat, n ≤ fuel →
       Agree Q ((do Mem.store a v; pure ()).run m') (rset y) := by
     intro a m' y hy hq
-    obtain ⟨xs, ks, i, hg, hown, he, hi, htag, hfin⟩ := hA a m' y hy hq
+    obtain ⟨xs0, ks0, xs, ks, i, hown0, hg, hown, he, hi, htag, hfin⟩ := hA a m' y hy hq
     obtain ⟨m2, hrun, hs, hf0, hf8⟩ := store_elem hown he hi v w hnb hcode hsz hdec h8 hal halw
     obtain ⟨z, hz, hQ⟩ := hfin m2 (mapGrown_setAt hg hown he hi hs)
-      (ownMap_setAt hown he hi hs (fun X _ M q hk hsb =>
+      (ownMap_setAt (fun j hj => Nat.lt_of_lt_of_le (hZ j hj) (hown0.grown_le hg)) hown he hi hs (fun X _ M q hk hsb =>
         hx M q (fieldIs_same hsb (hf8 U32 t htag) (by decide) (by decide)
             (.inr ⟨by decide, by decide⟩))
           (fieldIs_same hsb hf0 (Int.le_refl 0) (by omega) (.inr ⟨halw, by simp⟩))))
