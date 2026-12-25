@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 105 of 113 generated theorems proved (105 of
+State: `misc/` 106 of 114 generated theorems proved (106 of
 the 127 C functions paired with a Rust function), three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
@@ -62,8 +62,10 @@ changes, by following the port's equation beside the C side's steps
 two arrays of a map's list, copies the key under the list and has
 `node_init` write the element, `node_map_add`, which calls it with a C
 string key, and `node_map_add_int64`, `node_map_add_double`,
-`node_map_add_flag` and `node_map_add_string`, which call that and
-store a value through the address it returns ("Status now"),
+`node_map_add_flag`, `node_map_add_string` and `node_map_add_bstr`,
+which call that and store a value through the address it returns, the
+last with its value in a local that lives across the call ("Status
+now"),
 and `mp_dirname`, `bstr_validate_utf8`, `lang_compare` with
 `canonicalize`, `mp_mkdirp` and `bstr_sanitize_utf8_latin1`, each proved
 a step of the C side and of the port at a time (`Equiv/Sim.lean` and
@@ -81,8 +83,7 @@ The misc5 round states and proves `bstr_xappend_vasprintf`, which
 takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
-blocker in the report: the tree3 round's (`node_map_add_bstr`) in
-"Status now", the tree2 round's (`json.c`'s writers and reader) in
+blocker in the report: the tree2 round's (`json.c`'s writers and reader) in
 "Status after the tree2 round", the
 strings round's three (`mp_parse_escape`,
 `mp_append_escaped_string`, `mp_match_lang`) in "Status after the
@@ -109,7 +110,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 75 of 114 (report, "Status now": the handles round
+`equiv/stream/`) 75 of 114 (report, "Status after the handles round": the handles round
 proves `free_stream` and the three closing functions that call it back,
 and makes the emitted C run a stream's destructor; "Status after the
 strings round": the strings
@@ -1102,7 +1103,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
 
 ## Open
 
-- Freeing streams (report, "Status now"): `src/equiv/closing.rs` finds
+- Freeing streams (report, "Status after the handles round"): `src/equiv/closing.rs` finds
   the function that frees a struct and the closing functions that call
   it back, `closing_proof.rs` holds the proof templates, and
   `sides/closings.rs` joins them to the pairing. The generated
@@ -1248,14 +1249,13 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     the two cases of the script; `grow_run` is the growth
     (`MP_TARRAY_GROW`), `tail_done` the call of the maker and the
     count.
-  - Not there yet: a theorem that the node `node_init` makes for a
-    list is owned (`Own_<tag>`). `node_init`'s result says what the
-    node reads as and that it depends on blocks the call made, not
-    that the list is one of those blocks. A caller that makes an array
-    and adds to it (`read_sub`) needs it; `tree_made_at` has the facts
-    at hand (the list is the block `talloc_zero` pushed).
+  - The node `node_init` makes is owned (`Own_<tag>`, for any set of
+    blocks) since the tree3 round: `tree_made_own`
+    (`Equiv/TreeMade.lean`) reads it off the steps of the call. A
+    caller that makes an array or a map and adds to it (`read_sub`)
+    gets the adder's hypothesis from the maker's theorem.
   - The map's adders are proved since the tree3 round (report,
-    "Status now"), but for `node_map_add_bstr`. `OwnMap`
+    "Status now"). `OwnMap`
     (`Equiv/TreeMap.lean`) is a node whose list owns two arrays, and
     the generated `Own_<tag>` holds it beside `OwnArr`.
     `Equiv/TreeGrowAt.lean` has the growth of one member of a list for
@@ -1274,20 +1274,17 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     `ownMap_setAt` gives the node owned with that element replaced. A
     `double` parameter is related by its bits (`BitsOf`, no NaN: the C
     model does not store one), for every scalar setter.
-  - `node_map_add_bstr` is next. Its `struct bstr` argument lives in a
-    local across the adder's call, and `OwnMap` says its elements are
-    apart from the map's three blocks alone, so the node owned after
-    the adder cannot be taken past the end of the local (the report's
-    table has this in full). Let `OwnMap`, `ArrOf` and `Own_<tag>`
-    take a set of further blocks the elements and keys do not depend
-    on, and carry it through `equal_mapAdd`, `equal_keyAdd` and
-    `ownMap_setAt`. Then `agree_strTail` (`Equiv/TreeSetStr.lean`)
-    takes `bstrto0` as its copier as it is, and the C shape with the
-    local is a second definition beside `setStrC`. The same parameter
-    serves any caller that holds a tree beside a local.
+  - A caller with a local across an adder's call: the adders' theorems
+    take a set `Z` of blocks the elements and keys do not depend on
+    and give the node owned with the same `Z`. The caller puts the
+    local's block in the adder's `Z` and ends the local with
+    `ownMap_drop` and `mapGrown_drop` (`Equiv/TreeSetBstr.lean`, for
+    `node_map_add_bstr`). `node_array_add`'s theorem has no `Z` yet:
+    `OwnArr` leaves out the set, so a caller of the array's adder with
+    a local first needs the same parameter there.
   - A search prints the sum of the heartbeats of a theorem's file. The
-    setters' files prove four callees first, and print a sum near or
-    past 3,000,000 with each proof under its own budget.
+    setters' files prove four callees first, and print a sum past
+    3,000,000 with each proof under its own budget.
   - `json.c`: as after the tree round. `read_id` and `read_str` join a
     cursor loop, a write into the text and a string node that points
     into that text; `read_sub` and `json_parse` call each other and
