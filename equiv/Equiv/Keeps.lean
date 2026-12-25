@@ -24,7 +24,8 @@ block of `M` that is live is one of `m`, as it was. -/
 def Keeps (m M : Mem) (U : Nat → Prop) : Prop :=
   m.blocks.size ≤ M.blocks.size ∧
   (∀ i, i < m.blocks.size → U i → M.blocks[i]? = m.blocks[i]?) ∧
-  (∀ i blk, M.blocks[i]? = some blk → blk.live = true → m.blocks[i]? = some blk)
+  (∀ (i : Nat) (blk : Block), M.blocks[i]? = some blk → blk.live = true →
+    m.blocks[i]? = some blk)
 
 theorem keeps_refl (m : Mem) (U : Nat → Prop) : Keeps m m U :=
   ⟨Nat.le_refl _, fun _ _ _ => rfl, fun _ _ h _ => h⟩

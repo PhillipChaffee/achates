@@ -38,7 +38,7 @@ theorem run_freeField {free : Ptr → M Unit} {byte : Int} {M : Mem} {p : Ptr} (
     (h : ∃ x, FieldIs M p byte Ptr x ∧ Outside x) : Quiet M ((freeField byte free p).run M) := by
   obtain ⟨x, ⟨q, hq, hl⟩, hout⟩ := h
   have hrun : (freeField byte free p).run M =
-      (free x).run M >>= fun r => (pure () : M Unit).run r.2 := by
+      (free x).run M >>= fun r => (pure () : Achates.M Unit).run r.2 := by
     unfold freeField
     simp only [StateT.run_bind, hq, hl, except_bind_ok]
   rw [hrun]
@@ -65,7 +65,8 @@ about: after the calls on those before place `k`, whatever the struct reads
 itself is as it was (`keep`), and the call on the one at place `k` agrees with
 the port's and frees its trees too (`call`). -/
 structure KidCalls {V β σ : Type} (m M : Mem) (own : Nat → Prop) (ks : List (Ptr × V))
-    (rss : Nat → List Nat) (free : Ptr → M Unit) (close : σ → V → Aeneas.Std.Result β) : Prop where
+    (rss : Nat → List Nat) (free : Ptr → Achates.M Unit)
+    (close : σ → V → Aeneas.Std.Result β) : Prop where
   keep : ∀ k, k ≤ ks.length → ∀ M', Freed M M' (rootsTo rss k) → Keeps m M' own
   call : ∀ k (h : k < ks.length) M', Freed M M' (rootsTo rss k) → ∀ s,
     Agree (fun _ m' _ => Freed M m' (rootsTo rss (k + 1))) ((free (ks[k]'h).1).run M')
@@ -167,6 +168,7 @@ theorem wraps_agree {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas
     intro M hK fuel hf s
     obtain ⟨fuel, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     rw [List.length_cons] at hf
+    change (rootsTo rss ks.length).length + 1 < fuel + 1 at hf
     obtain ⟨hc, hl, hown, hT⟩ := wraps_calls (free := free) (close := close) tree hw hs ho hu ih hK
       (fuel := fuel) (by omega)
     refine step m M fuel b v own ks rss hn hk hown hl hc (fun i hi r hr ht => ?_) s
@@ -188,9 +190,10 @@ theorem wraps_closer {free : Nat → Ptr → M Unit} {close : σ → V → Aenea
       Kids m own (.obj b 0) v ks ∧ ∀ fuel, rs.length ≤ fuel →
         ks.length < fuel ∧ KidCalls m m own ks rss (free fuel) close := by
   cases h with
-  | @mk b own ks rss uss hn hk hw hs ho hu =>
+  | @mk b v own us ks rss uss hn hk hw hs ho hu =>
     refine ⟨b, own, ks, rss, rfl, rfl, hn, hk, fun fuel hf => ?_⟩
     rw [List.length_cons] at hf
+    change (rootsTo rss ks.length).length + 1 ≤ fuel at hf
     obtain ⟨hc, hl, -, -⟩ := wraps_calls (free := free) (close := close) tree hw hs ho hu
       (fun k hk M hK fuel hf s => all (hw k hk) M hK fuel hf s) (keeps_refl m us)
       (fuel := fuel) (by omega)
@@ -246,17 +249,18 @@ theorem freeStruct_agree {β : Type} {byte : Int} {call run : Ptr → Ptr → M 
   · have h : (freeStruct byte call run (.obj b 0)).run m =
         (do Talloc.ta_free_run run (.obj b 0); pure () : M Unit).run m := by
       unfold freeStruct
-      simp only [bne_iff_ne, ne_eq, reduceCtorEq, not_false_eq_true, decide_true, Bool.not_true,
-        Bool.false_eq_true, ↓reduceIte, StateT.run_bind, hq, hl, except_bind_ok, not_true_eq_false]
-      rfl
+      simp only [ptr_bne_null (Ptr.noConfusion : Ptr.obj b 0 ≠ .null), bne_iff_ne, ne_eq,
+        Bool.not_true, Bool.false_eq_true, ↓reduceIte, StateT.run_bind, hq, hl, except_bind_ok,
+        not_true_eq_false]
     rw [h]
     exact hrest m (closed_of_freed (freed_refl m) (taTree_lt ht) (fun _ h => by cases h)) y
   · have h : (freeStruct byte call run (.obj b 0)).run m =
         (call f (.obj b 0)).run m >>= fun p =>
           (do Talloc.ta_free_run run (.obj b 0); pure () : M Unit).run p.2 := by
       unfold freeStruct
-      simp only [bne_iff_ne, ne_eq, reduceCtorEq, not_false_eq_true, decide_true, Bool.not_true,
-        Bool.false_eq_true, ↓reduceIte, StateT.run_bind, hq, hl, except_bind_ok, hne]
+      simp only [ptr_bne_null (Ptr.noConfusion : Ptr.obj b 0 ≠ .null), bne_iff_ne, ne_eq,
+        Bool.not_true, Bool.false_eq_true, ↓reduceIte, StateT.run_bind, hq, hl, except_bind_ok,
+        hne, not_false_eq_true]
     rw [h]
     exact agree_bind_left hc fun _ m1 y hc' => hrest m1 hc' y
 
@@ -330,7 +334,7 @@ def OneClosed {σ V β γ : Type} (close : σ → V → Aeneas.Std.Result β) (s
 
 section
 variable {σ V β γ : Type} {m M : Mem} {own : Nat → Prop} {p q : Ptr} {slot byte : Int}
-  {x : Option V} {ks : List (Ptr × V)} {rss : Nat → List Nat} {free : Ptr → M Unit}
+  {x : Option V} {ks : List (Ptr × V)} {rss : Nat → List Nat} {free : Ptr → Achates.M Unit}
   {close : σ → V → Aeneas.Std.Result β} {s : σ} {r : Aeneas.Std.Result γ} {Q : γ → Prop}
 
 /-- The call on the one struct a record keeps, or on NULL. -/
@@ -338,7 +342,7 @@ theorem oneKid_agree {i : Ptr} (hk : OneKid m q byte x ks) (hi : FieldIs m q byt
     (calls : KidCalls m M own ks rss free close)
     (hnull : ∀ M', (free .null).run M' = .ok ((), M')) (hr : OneClosed close s x r Q) :
     Agree (fun _ m1 y => Freed M m1 (rootsTo rss ks.length) ∧ Q y)
-      ((do free i; pure () : M Unit).run M) r := by
+      ((do free i; pure () : Achates.M Unit).run M) r := by
   have huniq : ∀ j, FieldIs m q byte Ptr j → i = j := by
     intro j hj
     obtain ⟨a, ha, hla⟩ := hi
@@ -377,7 +381,7 @@ theorem closeAt_agree (hM : Keeps m M own) (hp : PtrIn own p) (hslot : FieldIs m
     | some v => obtain ⟨i, -, hi⟩ := hk; exact ⟨i, hi⟩
   obtain ⟨a, ha, hla⟩ := fieldIs_keeps hM hp hslot
   obtain ⟨a', ha', hla'⟩ := fieldIs_keeps hM hq hi
-  have h : (closeAt slot byte free p).run M = (do free i; pure () : M Unit).run M := by
+  have h : (closeAt slot byte free p).run M = (do free i; pure () : Achates.M Unit).run M := by
     unfold closeAt
     simp only [StateT.run_bind, ha, hla, ha', hla', except_bind_ok]
   rw [h]
@@ -394,7 +398,7 @@ theorem closeFirst_agree (hM : Keeps m M own) (hp : PtrIn own p) (hslot : FieldI
     | some v => obtain ⟨i, -, hi⟩ := hk; exact ⟨i, hi⟩
   obtain ⟨a, ha, hla⟩ := fieldIs_keeps hM hp hslot
   have hla' := (fieldIs_zero.mp (fieldIs_keeps hM hq hi)).2
-  have h : (closeFirst slot free p).run M = (do free i; pure () : M Unit).run M := by
+  have h : (closeFirst slot free p).run M = (do free i; pure () : Achates.M Unit).run M := by
     unfold closeFirst
     simp only [StateT.run_bind, ha, hla, hla', except_bind_ok]
   rw [h]
@@ -454,7 +458,7 @@ theorem vec_index_mut {V : Type} (v : Aeneas.Std.alloc.vec.Vec V) (n : Aeneas.St
   rw [Aeneas.Std.alloc.vec.Vec.index_mut_slice_index]
   unfold Aeneas.Std.alloc.vec.Vec.index_mut_usize Aeneas.Std.alloc.vec.Vec.index_usize
   rw [Aeneas.Std.alloc.vec.Vec.getElem?_Nat_eq, List.getElem?_eq_getElem h]
-  rfl
+  exact result_bind_ok _ _
 
 /-- The port's loop over the structs of a vector as Aeneas writes it, from its
 equation (`h`): `vec v` is the vector, `put v l` the state with the vector `l`,
@@ -481,8 +485,9 @@ theorem EachLoop.of_eq {σ P V γ : Type} {close : σ → V → Aeneas.Std.Resul
       rw [List.getElem?_set_ne (Nat.ne_of_lt hi)]
     · rw [h, if_pos (by
         rw [Aeneas.Std.UScalar.lt_equiv, Aeneas.Std.alloc.vec.Vec.len_val]; exact hn),
-        vec_index_mut (vec v) n hn, result_bind_ok]
-      simp only [hn', result_bind_ok]
+        vec_index_mut (vec v) n hn]
+      simp only [hn', Aeneas.Std.bind_ok]
+      rfl
   stop := by
     intro s v n hn
     refine ⟨out s v, ?_, hQ s v⟩
@@ -491,12 +496,13 @@ theorem EachLoop.of_eq {σ P V γ : Type} {close : σ → V → Aeneas.Std.Resul
 
 section
 variable {σ P V β γ : Type} {m M : Mem} {own : Nat → Prop} {p q : Ptr} {slot count : Int}
-  {l : List V} {ks : List (Ptr × V)} {rss : Nat → List Nat} {free : Ptr → M Unit}
+  {l : List V} {ks : List (Ptr × V)} {rss : Nat → List Nat} {free : Ptr → Achates.M Unit}
   {close : σ → V → Aeneas.Std.Result β}
   {go : σ → P → Aeneas.Std.Usize → Aeneas.Std.Result γ} {elems : P → List V} {Q : γ → Prop}
 
 /-- One turn of the emitted loop, at the counter `n_2`. -/
-def eachBody (count : Int) (free : Ptr → M Unit) (p_1 : Ptr) (n_2 : I32) : M (ForInStep I32) := do
+def eachBody (count : Int) (free : Ptr → Achates.M Unit) (p_1 : Ptr) (n_2 : I32) :
+    Achates.M (ForInStep I32) := do
   let t3 : Ptr ← Ptr.add p_1 1 count
   let t4 : I32 ← Mem.load I32 t3
   if !(decide (n_2 < t4)) then
@@ -511,7 +517,7 @@ def eachBody (count : Int) (free : Ptr → M Unit) (p_1 : Ptr) (n_2 : I32) : M (
     pure (.yield t9)
 
 /-- The code of `closeEach`, with its loop written out: the same by definition. -/
-theorem closeEach_eq (slot count : Int) (fuel : Nat) (free : Ptr → M Unit) (s : Ptr) :
+theorem closeEach_eq (slot count : Int) (fuel : Nat) (free : Ptr → Achates.M Unit) (s : Ptr) :
     closeEach slot count fuel free s = (do
       let t1 : Ptr ← Ptr.add s 1 slot
       let t2 : Ptr ← Mem.load Ptr t1
@@ -558,7 +564,7 @@ theorem eachLoop_agree (hk : ArrayKids m own q 0 count l ks) (hq : PtrIn own q)
     obtain ⟨fuel, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     have hK := calls.keep _ (Nat.le_refl _) M' hF
     obtain ⟨y, hy, hq'⟩ := hgo.stop s v n (by omega)
-    refine .inl ⟨_, M', ?_, y, hy, hF, hq'⟩
+    refine .inl ⟨SInt.ofInt 32 (ks.length : Int), M', ?_, y, hy, hF, hq'⟩
     unfold Fuel.loop
     rw [StateT.run_bind, run_eachBody_done (fieldIs_keeps hK hq hcount) (by
       change ¬ (SInt.ofInt 32 _).toInt < (SInt.ofInt 32 _).toInt; omega), except_bind_ok]

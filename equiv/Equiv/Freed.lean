@@ -358,7 +358,14 @@ theorem run_ta_free_run {m : Mem} {b : Nat} {run : Ptr → Ptr → M Unit}
         | _ => unsupported "ta_free of a tree with two destructors" : M Unit).run m := by
     unfold Talloc.ta_free_run
     rw [StateT.run_bind, hblock, except_bind_ok]
-    rfl
+    show (match Talloc.destructors m (Talloc.descendants m b) with
+      | [] => do Talloc.freeBlocks "ta_free" (Talloc.descendants (← get) b)
+      | [(i, d)] => do
+        run d (.obj i 0)
+        Talloc.ta_set_destructor (.obj i 0) .null
+        Talloc.freeBlocks "ta_free" (Talloc.descendants (← get) b)
+      | _ => unsupported "ta_free of a tree with two destructors" : M Unit).run m = _
+    rcases Talloc.destructors m (Talloc.descendants m b) with _ | ⟨⟨i, d⟩, _ | ⟨_, _⟩⟩ <;> rfl
   rw [hstart]
   rcases hds : Talloc.destructors m (Talloc.descendants m b) with _ | ⟨⟨i, d⟩, _ | ⟨⟨j, e⟩, rest⟩⟩
   · -- No destructor in the tree.
@@ -479,7 +486,7 @@ theorem run_ta_free_run {m : Mem} {b : Nat} {run : Ptr → Ptr → M Unit}
     · rw [killAll_size, hsize]; exact hu.1
     · have hnt : ¬ InTree m b j := hn b (List.mem_singleton.mpr rfl)
       rw [killAll_get, if_neg (fun h => hnt ((hmem2 j).mp h)), hget,
-        if_neg (fun h => hnt (h ▸ hti)), hsame j hj]
+        if_neg (fun h : i = j => hnt (h ▸ hti)), hsame j hj]
     · rw [killAll_get] at hx
       split at hx
       · cases hm : m2.blocks[j]? with
@@ -593,7 +600,8 @@ theorem run_free_closed {m m1 : Mem} {b : Nat} {rs : List Nat} {run : Ptr → Pt
       exact ⟨blk1, hb1, hl1, hk1, hp1, hd1, fun h => absurd rfl h⟩
     · have he := hsame i (Array.getElem?_eq_some_iff.mp hx).1 hib (hd i hi)
       exact ⟨x, he.trans hx, rfl, rfl, rfl, rfl, fun _ => he⟩
-  have hback : ∀ i y, m1.blocks[i]? = some y → y.live = true → ∃ x, m.blocks[i]? = some x ∧
+  have hback : ∀ (i : Nat) (y : Block), m1.blocks[i]? = some y → y.live = true →
+      ∃ x : Block, m.blocks[i]? = some x ∧
       x.live = true ∧ x.kind = y.kind ∧ x.parent = y.parent := by
     intro i y hy hyl
     have hn : ¬ (m.blocks.size ≤ i ∨ ∃ r ∈ rs, InTree m r i) := fun h => by

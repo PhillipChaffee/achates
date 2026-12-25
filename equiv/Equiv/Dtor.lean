@@ -1,6 +1,7 @@
 import Equiv.Struct
 import Equiv.Alloc
 import Equiv.Env
+import Equiv.Alias
 /-!
 # The destructors of the blocks a call keeps
 
@@ -74,7 +75,9 @@ every block of `m` is in `m'`, the same but for its bytes in `rs` and its
 talloc parent, which is the same or a block the call made; every block after
 them that is live is a talloc allocation with a destructor `NewDtor` allows,
 whose parent is `s`'s block, another block the call made, or none (the root
-of another stream's tree), or the world's memory (`WorldBlock`). -/
+of another stream's tree), or the world's memory (`WorldBlock`); and no
+pointer the call stored in a block of `m` points to a block of `m` other
+than static memory (`NoNewAlias`, `Equiv/Alias.lean`). -/
 def OpenedInner (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧
   (∀ i (h : i < m.blocks.size), ∃ blk', m'.blocks[i]? = some blk' ∧
@@ -86,6 +89,7 @@ def OpenedInner (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
     (blk.kind = .talloc ∧ NewDtor m' i blk ∧
       (blk.parent = none ∨ blk.parent = parentOf s ∨
         ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j)) ∨
-    WorldBlock blk)
+    WorldBlock blk) ∧
+  NoNewAlias m m'
 
 end Equiv

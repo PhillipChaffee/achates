@@ -4,6 +4,7 @@ import Equiv.Copy
 import Equiv.RingSteps
 import Equiv.AllocStruct
 import Equiv.Env
+import Equiv.Alias
 /-!
 # A struct a call opens: what it allocates and keeps under it
 
@@ -19,7 +20,11 @@ struct given back, says the call keeps no block, which is false of that.
   the call made; every block after them that is live is a talloc
   allocation with no destructor, under `s`'s block or under another block
   the call made, or the world's memory a callee of the world returned a
-  pointer into (`WorldBlock`, `Equiv/Env.lean`: `stream_env.c`'s `getenv`).
+  pointer into (`WorldBlock`, `Equiv/Env.lean`: `stream_env.c`'s `getenv`);
+  and the pointers the call stored in the blocks of `m` point to blocks it
+  made or to static memory (`NoNewAlias`, `Equiv/Alias.lean`): a caller that
+  ends a local after the call knows that no member of the struct points to
+  it.
 * `ViewApart`: the bytes a `struct bstr` argument views are apart from a
   struct and what its members point to (Rust's borrow rules give an owned
   `Vec` next to a `&mut` struct that).
@@ -39,7 +44,9 @@ allocated under the talloc block `s`: every block of `m` is in `m'`, the
 same but for its bytes in `rs` and its talloc parent, which is the same
 or a block the call made; every block after them that is live is a
 talloc allocation with no destructor, whose parent is `s`'s block or
-another block the call made, or the world's memory (`WorldBlock`). -/
+another block the call made, or the world's memory (`WorldBlock`); and no
+pointer the call stored in a block of `m` points to a block of `m` other
+than static memory (`NoNewAlias`). -/
 def Opened (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
   m.blocks.size ≤ m'.blocks.size ∧
   (∀ i (h : i < m.blocks.size), ∃ blk', m'.blocks[i]? = some blk' ∧
@@ -50,7 +57,8 @@ def Opened (m m' : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : Prop :=
   (∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
     (blk.kind = .talloc ∧ blk.dtor = none ∧
       (blk.parent = parentOf s ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j)) ∨
-    WorldBlock blk)
+    WorldBlock blk) ∧
+  NoNewAlias m m'
 
 /-! ## `ta_set_parent`: a block's parent changed -/
 
@@ -333,15 +341,16 @@ def OpenedExcept (m M : Mem) (s : Ptr) (rs : List (Ptr × Nat)) (ks : List Nat) 
     (blk.kind = .talloc ∧ blk.dtor = none ∧
       (blk.parent = parentOf s ∨ ∃ j, blk.parent = some j ∧ m.blocks.size ≤ j)) ∨
     WorldBlock blk) ∧
-  (∀ k ∈ ks, m.blocks.size ≤ k)
+  (∀ k ∈ ks, m.blocks.size ≤ k) ∧
+  NoNewAlias m M
 
 theorem opened_of_except {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)}
     (h : OpenedExcept m M s rs []) : Opened m M s rs :=
-  ⟨h.1, h.2.1, fun i blk hi hb hl => h.2.2.1 i blk hi List.not_mem_nil hb hl⟩
+  ⟨h.1, h.2.1, fun i blk hi hb hl => h.2.2.1 i blk hi List.not_mem_nil hb hl, h.2.2.2.2⟩
 
 theorem opened_refl (m : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : OpenedExcept m m s rs [] := by
   refine ⟨Nat.le_refl _, fun i h => ⟨m.blocks[i], by simp [h], rfl, rfl, .inl rfl, fun _ _ => rfl⟩,
-    fun i blk hi _ hb _ => ?_, fun _ hk => absurd hk List.not_mem_nil⟩
+    fun i blk hi _ hb _ => ?_, fun _ hk => absurd hk List.not_mem_nil, noNewAlias_refl m⟩
   have := (Array.getElem?_eq_some_iff.mp hb).1
   omega
 
@@ -349,8 +358,9 @@ theorem opened_refl (m : Mem) (s : Ptr) (rs : List (Ptr × Nat)) : OpenedExcept 
 theorem opened_push {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} (blk : Block)
     (h : OpenedExcept m M s rs ks) :
     OpenedExcept m { M with blocks := M.blocks.push blk } s rs (M.blocks.size :: ks) := by
-  obtain ⟨hs, hk, hd, hks⟩ := h
-  refine ⟨by simp only [Array.size_push]; omega, fun i hi => ?_, fun i b hi hn hb hl => ?_, ?_⟩
+  obtain ⟨hs, hk, hd, hks, ha⟩ := h
+  refine ⟨by simp only [Array.size_push]; omega, fun i hi => ?_, fun i b hi hn hb hl => ?_, ?_,
+    noNewAlias_same ha fun i hi => push_get_lt M blk (by omega)⟩
   · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
     exact ⟨blk', by rw [push_get_lt M blk (by omega), hb'], he, hsz, hp, hj⟩
   · have hne : i ≠ M.blocks.size := fun he => hn (by simp [he])
@@ -368,8 +378,9 @@ theorem opened_push_kept {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : Li
     (hx : x.live = true → x.kind = .talloc ∧ x.dtor = none ∧
       (x.parent = parentOf s ∨ ∃ j, x.parent = some j ∧ m.blocks.size ≤ j)) :
     OpenedExcept m { M with blocks := M.blocks.push x } s rs ks := by
-  obtain ⟨hs, hk, hd, hks⟩ := h
-  refine ⟨by simp only [Array.size_push]; omega, fun i hi => ?_, fun i b hi hn hb hl => ?_, hks⟩
+  obtain ⟨hs, hk, hd, hks, ha⟩ := h
+  refine ⟨by simp only [Array.size_push]; omega, fun i hi => ?_, fun i b hi hn hb hl => ?_, hks,
+    noNewAlias_same ha fun i hi => push_get_lt M x (by omega)⟩
   · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
     exact ⟨blk', by rw [push_get_lt M x (by omega), hb'], he, hsz, hp, hj⟩
   · rw [Array.getElem?_push] at hb
@@ -378,13 +389,16 @@ theorem opened_push_kept {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : Li
       exact .inl (hx hl)
     · exact hd i b hi hn hb hl
 
+/-- A write inside the regions `rs`, of bytes that hold no pointer to a local
+or an allocation of the caller's (`NoPtrTo`). -/
 theorem opened_wr_in {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {b : Nat}
-    {o : Int} {bs : Array MByte} (h : OpenedExcept m M s rs ks) (hc : Covers rs b o bs.size) :
-    OpenedExcept m (wr M b o bs) s rs ks := by
+    {o : Int} {bs : Array MByte} (h : OpenedExcept m M s rs ks) (hc : Covers rs b o bs.size)
+    (hp : NoPtrTo m bs) : OpenedExcept m (wr M b o bs) s rs ks := by
   obtain ⟨o0, k, hr, h0, h1⟩ := covers_mem hc
-  obtain ⟨hs, hk, hd, hks⟩ := h
+  obtain ⟨hs, hk, hd, hks, ha⟩ := h
   by_cases ho : 0 ≤ o
-  · refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
+  · refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks,
+      noNewAlias_wr ha hp⟩
     · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
       by_cases hbi : b = i
       · subst hbi
@@ -411,14 +425,15 @@ theorem opened_wr_in {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List N
           exact hd i blk0 hi hn hm hl
       · exact hd i blk hi hn hb hl
   · have : wr M b o bs = M := by simp [wr, ho]
-    rw [this]; exact ⟨hs, hk, hd, hks⟩
+    rw [this]; exact ⟨hs, hk, hd, hks, ha⟩
 
 /-- A write to a block the call pushed. -/
 theorem opened_wr_new {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {b : Nat}
     {o : Int} {bs : Array MByte} (h : OpenedExcept m M s rs ks) (hb0 : m.blocks.size ≤ b) :
     OpenedExcept m (wr M b o bs) s rs ks := by
-  obtain ⟨hs, hk, hd, hks⟩ := h
-  refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
+  obtain ⟨hs, hk, hd, hks, ha⟩ := h
+  refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks,
+    noNewAlias_same ha fun i hi => by rw [wr_getElem?, if_neg (by omega)]⟩
   · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
     refine ⟨blk', ?_, he, hsz, hp, hj⟩
     rw [wr_getElem?, if_neg (by omega), hb']
@@ -437,10 +452,11 @@ theorem opened_wr_new {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List 
 theorem opened_kill {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {k : Nat}
     (h : OpenedExcept m M s rs (k :: ks)) :
     OpenedExcept m { M with blocks := M.blocks.modify k kill } s rs ks := by
-  obtain ⟨hs, hk, hd, hks⟩ := h
+  obtain ⟨hs, hk, hd, hks, ha⟩ := h
   have hk0 : m.blocks.size ≤ k := hks k List.mem_cons_self
   refine ⟨by simp only [Array.size_modify]; omega, fun i hi => ?_, fun i blk hi hn hb hl => ?_,
-    fun k' hk' => hks k' (List.mem_cons_of_mem _ hk')⟩
+    fun k' hk' => hks k' (List.mem_cons_of_mem _ hk'),
+    noNewAlias_same ha fun i hi => kill_get_ne M (by omega)⟩
   · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk i hi
     exact ⟨blk', by rw [kill_get_ne M (by omega), hb'], he, hsz, hp, hj⟩
   · simp only [Array.getElem?_modify] at hb
@@ -462,8 +478,9 @@ theorem opened_kill {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Na
 theorem opened_reparent {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : List Nat} {d : Nat}
     {p : Option Nat} (h : OpenedExcept m M s rs ks) (hp : ∃ j, p = some j ∧ m.blocks.size ≤ j) :
     OpenedExcept m (reparentMem M d p) s rs ks := by
-  obtain ⟨hs, hk, hd, hks⟩ := h
-  refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
+  obtain ⟨hs, hk, hd, hks, ha⟩ := h
+  refine ⟨by simpa using hs, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks,
+    noNewAlias_data ha fun i _ blk' hb => ?_⟩
   · obtain ⟨blk', hb', he, hsz, hpar, hj⟩ := hk i hi
     by_cases hdi : d = i
     · subst hdi
@@ -483,6 +500,16 @@ theorem opened_reparent {m M : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : Lis
         · exact .inl ⟨hk1, hk2, .inr hp⟩
         · exact .inr ⟨hw1, hw2, hw3⟩
     · exact hd i blk hi hn hb hl
+  · rw [reparent_getElem?] at hb
+    split at hb
+    · cases hm : M.blocks[i]? with
+      | none => rw [hm] at hb; cases hb
+      | some blk0 =>
+        rw [hm] at hb
+        simp only [Option.map_some, Option.some.injEq] at hb
+        subst hb
+        exact ⟨blk0, rfl, rfl⟩
+    · exact ⟨blk', hb, rfl⟩
 
 /-- A call of the world that keeps every block and may add blocks of the
 world's memory (`getenv`, `Equiv.Host.getenvWorld`). -/
@@ -492,8 +519,11 @@ theorem opened_world {m M M' : Mem} {s : Ptr} {rs : List (Ptr × Nat)} {ks : Lis
     (hw : ∀ i blk, M.blocks.size ≤ i → M'.blocks[i]? = some blk → blk.live = true →
       WorldBlock blk ∧ blk.parent = none) :
     OpenedExcept m M' s rs ks := by
-  obtain ⟨hs0, hk0, hd, hks⟩ := h
-  refine ⟨by omega, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks⟩
+  obtain ⟨hs0, hk0, hd, hks, ha⟩ := h
+  refine ⟨by omega, fun i hi => ?_, fun i blk hi hn hb hl => ?_, hks,
+    noNewAlias_same ha fun i hi => by
+      have hiM : i < M.blocks.size := by omega
+      rw [hk i hiM, Array.getElem?_eq_getElem hiM]⟩
   · obtain ⟨blk', hb', he, hsz, hp, hj⟩ := hk0 i hi
     have hiM : i < M.blocks.size := by omega
     refine ⟨blk', ?_, he, hsz, hp, hj⟩
@@ -741,9 +771,23 @@ macro "size_arith" : tactic => `(tactic| first
   | omega_near
   | (simp only [Equiv.wr_size, Array.size_push, Array.size_modify, Equiv.reparent_size]; omega))
 
+/-- `NoPtrTo m bs`, for what a function stores in the caller's struct: a
+number, a flag, NULL, a function's address, or a pointer to a block it
+pushed. -/
+macro "no_ptr_to" : tactic => `(tactic| first
+  | exact Equiv.noPtrTo_fn _ _
+  | exact Equiv.noPtrTo_uint _ _
+  | exact Equiv.noPtrTo_sint _ _
+  | exact Equiv.noPtrTo_bool _ _
+  | exact Equiv.noPtrTo_null _
+  | exact Equiv.noPtrTo_obj _ _ _ (by size_arith)
+  | exact Equiv.noPtrTo_zeros _ _ _
+  | exact Equiv.noPtrTo_undef _ _)
+
 /-- `Opened m m' s rs`, where `m'` is `m` and then blocks pushed and
 ended (locals), talloc allocations kept under the struct's block, writes
-to those blocks or inside the regions `rs`, and blocks put under a block
+to those blocks or inside the regions `rs` (there of no pointer to a local or
+an allocation of the caller's, `no_ptr_to`), and blocks put under a block
 the call made (`OpenedExcept`, from the last step back). -/
 macro "opened_frame" : tactic => `(tactic| (
   goal_is [Equiv.Opened]
@@ -752,7 +796,7 @@ macro "opened_frame" : tactic => `(tactic| (
     | (mem_form kill; refine Equiv.opened_kill ?_)
     | (mem_reparent; refine Equiv.opened_reparent ?_ ⟨_, rfl, by size_arith⟩)
     | (mem_form wr; refine Equiv.opened_wr_new ?_ (by size_arith))
-    | (mem_form wr; refine Equiv.opened_wr_in ?_ (by covers_arith))
+    | (mem_form wr; refine Equiv.opened_wr_in ?_ (by covers_arith) (by no_ptr_to))
     | (mem_form push; refine Equiv.opened_push _ ?_)
     | (mem_form push; refine Equiv.opened_push_kept _ ?_ (fun _ => ⟨rfl, rfl, .inl rfl⟩)))
   exact Equiv.opened_refl _ _ _))
