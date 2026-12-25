@@ -53,6 +53,15 @@ fn the_callees_theorem_says_where_an_allocated_result_lies() {
             .statement
             .contains("Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y)")
     );
+    assert_eq!(fresh.tactic, "t");
+    // Another selection's theorem does not say it: that selection's script
+    // proves it.
+    let mut theirs = h.clone();
+    theirs.tactic = "apply G.f <;> assumption".to_owned();
+    theirs.restated = Some("rw [e]\nt".to_owned());
+    let fresh = with_fresh(theirs);
+    assert_eq!(fresh.tactic, "rw [e]\nt");
+    assert!(fresh.restated.is_none());
     // A statement of another result is left as it is.
     let mut other = h;
     other.statement = "Equiv.Equal (fun r m' y => Equiv.Unchanged m m') c m p".to_owned();

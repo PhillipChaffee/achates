@@ -44,9 +44,16 @@ pub(super) fn takes(passed: &[Passed], ops: &[String]) -> bool {
 }
 
 /// The callee's theorem `h` with where an allocated result lies: in a
-/// block made after the call. The callee's own script proves it.
+/// block made after the call. The callee's own script proves it, which
+/// for another selection's theorem is that selection's script.
 pub(super) fn with_fresh(mut h: Summary) -> Summary {
-    h.statement = h.statement.replacen(ALLOCATED, FRESH, 1);
+    let stated = h.statement.replacen(ALLOCATED, FRESH, 1);
+    if stated != h.statement {
+        h.statement = stated;
+        if let Some(script) = h.restated.take() {
+            h.tactic = script;
+        }
+    }
     h
 }
 

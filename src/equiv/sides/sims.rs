@@ -61,7 +61,9 @@ enum Takes {
 impl Takes {
     fn takes(&self, passed: &[Passed], ops: &[String]) -> bool {
         match self {
-            Self::Exact(kinds, words) => *kinds == passed && words.split_whitespace().eq(ops.iter()),
+            Self::Exact(kinds, words) => {
+                *kinds == passed && words.split_whitespace().eq(ops.iter())
+            }
             Self::Class(takes) => takes(passed, ops),
         }
     }
@@ -108,10 +110,7 @@ const TEMPLATES: [Template; 10] = [
     },
     Template {
         module: PATHS,
-        takes: Takes::Exact(
-            &[Passed::CStr],
-            "let call call Agg.get return",
-        ),
+        takes: Takes::Exact(&[Passed::CStr], "let call call Agg.get return"),
         layout: false,
         ends: false,
         tails: true,
@@ -181,10 +180,7 @@ const TEMPLATES: [Template; 10] = [
     },
     Template {
         module: rows::MODULE.0,
-        takes: Takes::Exact(
-            &[Passed::BstrRead, Passed::Entry],
-            rows::COMPARE,
-        ),
+        takes: Takes::Exact(&[Passed::BstrRead, Passed::Entry], rows::COMPARE),
         layout: false,
         ends: false,
         tails: true,
@@ -193,10 +189,7 @@ const TEMPLATES: [Template; 10] = [
     },
     Template {
         module: rows::MODULE.0,
-        takes: Takes::Exact(
-            &[Passed::Bstr],
-            rows::LOOKUP,
-        ),
+        takes: Takes::Exact(&[Passed::Bstr], rows::LOOKUP),
         layout: false,
         ends: false,
         tails: true,
@@ -465,7 +458,7 @@ impl Sides {
         if row.adjacency && !t.layout {
             return None;
         }
-        let mut summaries = self.steps_of(c_def, row.adjacency);
+        let mut summaries = self.steps_of(c_def, row.adjacency, &linked.emitted);
         summaries.extend(self.search(c_def, rust, linked));
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
         let tables = &self.structs.tables;
@@ -501,15 +494,18 @@ impl Sides {
     /// The theorems of the functions `c_def` calls, in the order of their
     /// first call: [`Sides::summaries`], and besides the other
     /// selection's theorem of a callee that takes a function of that
-    /// selection as an instance. With `adjacency`, the caller takes the
-    /// layout's answers, and so may a callee.
-    fn steps_of(&self, c_def: &Def, adjacency: bool) -> Vec<Summary> {
+    /// selection as an instance, or this selection's where the caller's
+    /// theorem gives its binders the same values, `given`. With
+    /// `adjacency`, the caller takes the layout's answers, and so may a
+    /// callee.
+    fn steps_of(&self, c_def: &Def, adjacency: bool, given: &[String]) -> Vec<Summary> {
         calls::callees(c_def, &self.c_defs)
             .iter()
             .filter_map(|n| {
                 let h = self
                     .summary(n, adjacency)
-                    .or_else(|| self.linked_summary_of(n))?;
+                    .or_else(|| self.linked_summary_of(n, adjacency))
+                    .or_else(|| self.given_summary(n, adjacency, given))?;
                 crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)
             })
             .collect()
