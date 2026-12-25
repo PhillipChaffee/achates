@@ -159,9 +159,9 @@ partial def headNorm (e : Expr) : MetaM Expr := do
   if e.isAppOfArity ``ite 5 then
     let c := e.getArg! 1
     if (c.hasFVar && !nullTest c) || c.hasMVar || c.hasLooseBVars then return e
-    let d ← whnfD (e.getArg! 2)
-    if d.isAppOf ``Decidable.isTrue then headNorm (e.getArg! 3)
-    else if d.isAppOf ``Decidable.isFalse then headNorm (e.getArg! 4)
+    let d ← whnfD (mkApp2 (mkConst ``Decidable.decide) c (e.getArg! 2))
+    if d.isConstOf ``Bool.true then headNorm (e.getArg! 3)
+    else if d.isConstOf ``Bool.false then headNorm (e.getArg! 4)
     else return e
   else if (← isMatcherApp e) then
     match ← reduceMatcher? e with
@@ -300,15 +300,17 @@ def storeRule (s : Expr) (off : Nat) (α v : Expr) (hS : Term) : TacticM Term :=
   let member (hS hj : Term) : TacticM Term :=
     if off == 8 then `(Equiv.St.store_len $hS $hj)
     else do `(Equiv.St.store_ptr $hS $hj $(← back))
+  -- The slot of a local whose state was just given another slot.
+  let changed ← `(Equiv.List.getElem?_set_some rfl)
   if isSlot s ``Equiv.bstrS then member hS (← `(rfl))
   else if isSlot s ``Equiv.aggS then
-    member (← `(Equiv.St.open_agg $hS rfl (by assumption) (by assumption))) (← `(rfl))
-  else if isRawBstr s then member (← `(Equiv.St.raw_bstr $hS rfl)) (← `(rfl))
+    member (← `(Equiv.St.open_agg $hS rfl (by assumption) (by assumption))) changed
+  else if isRawBstr s then member (← `(Equiv.St.raw_bstr $hS rfl)) changed
   else if isSlot s ``Equiv.valS then
     `(Equiv.St.store_val $hS rfl rfl $(← size) $(← back))
   else
-    `(Equiv.St.store_val (Equiv.St.raw_val $(← Term.exprToSyntax α) $hS rfl)
-      (Equiv.List.getElem?_set_some rfl) rfl $(← size) $(← back))
+    `(Equiv.St.store_val (Equiv.St.raw_val $(← Term.exprToSyntax α) $hS rfl) $changed rfl
+      $(← size) $(← back))
 
 /-- The rule for a load at `off` from a local with the slot `s`. -/
 def loadRule (s : Expr) (off : Nat) (hS : Term) : TacticM Term := do

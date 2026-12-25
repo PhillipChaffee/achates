@@ -257,22 +257,22 @@ macro "sim_measured " h:ident s:ident hl:ident &" tail " ht:ident &" view " hv:i
     cases hp
     rw [hcc] at hv2 hk
     obtain ⟨d, hd, hdk⟩ := Equiv.len_sub_end hv2 hk
-    sim_steps
-    · omega
-    all_goals rw [Equiv.toU_diff, Equiv.len_test (by omega), decide_eq_true_eq] at hc
-    all_goals sim_port [hd, Equiv.result_bind_ok]
-    · subst hc
-      have hd0 : d = 0#usize := by scalar_tac
-      refine Equiv.Sim.call_ok ($hv _ _ _ (hS.cstr h_static_0)) (by fuel_mono)
-        (Equiv.bstr0_whole (by unfold $lit; rfl)) ?_
+    have hif : (Achates.SInt.toU 64 (Achates.SInt.ofInt 64 (k : Int)) ==
+        Achates.SInt.toU 64 (0 : Achates.I32)) = true ↔ d = 0#usize := by
+      rw [Equiv.toU_diff, Equiv.len_test (by omega), decide_eq_true_eq]
+      exact ⟨fun h0 => by scalar_tac, fun h0 => by rw [h0] at hdk; exact hdk.symm⟩
+    sim_lines
+    sim_port [hd, Equiv.result_bind_ok]
+    sim_if hif
+    · refine Equiv.Sim.tail (Equiv.Sim.call_ok ($hv _ _ _ (hS.cstr h_static_0)) (by fuel_mono)
+        (Equiv.bstr0_whole (by unfold $lit; rfl)) ?_)
       rintro t _ ⟨hU, hB, hb⟩
       replace hS := hS.call hU
       sim_steps
-      exact hS.left rfl (if_pos hd0) fun M' hU' =>
+      exact hS.left rfl rfl fun M' hU' =>
         ⟨hU', (hS.view_ptr hB hb h_static_0.region).still hU'⟩
-    · have hd0 : ¬ d = 0#usize := fun hd1 => hc (by rw [hd1] at hdk; exact hdk.symm)
-      obtain ⟨y, hy, hyv⟩ := Equiv.index_to_ok y1 d (by omega)
-      rw [Equiv.toU_diff] at hS
+    · obtain ⟨y, hy, hyv⟩ := Equiv.index_to_ok y1 d (by omega)
       sim_steps
-      exact hS.left rfl ((if_neg hd0).trans hy) fun M' hU' =>
+      rw [Equiv.toU_diff] at hv_len
+      exact hS.left rfl hy fun M' hU' =>
         ⟨hU', (Equiv.isBstr_prefix hv_size hv_ptr hv_len hreg hk (by rw [hyv, hdk])).still hU'⟩))

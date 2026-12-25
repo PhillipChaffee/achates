@@ -208,7 +208,7 @@ macro "sim_validate " h:ident s:ident &" decode " hd:ident &" length " hl:ident
         obtain ⟨hU', ht⟩ := hneg (of_decide_eq_true hc)
         obtain rfl : t = t' := ht.symm
         replace hS := hS.call hU'
-        sim_port [Equiv.index_at (k := 0) rfl hpos]
+        sim_port [Equiv.index_at (i := 0#usize) (k := 0) rfl hpos]
         sim_lines
         sim_call $hl
         rintro n _ _ - ⟨hU2, rfl⟩
@@ -236,8 +236,8 @@ macro "sim_validate " h:ident s:ident &" decode " hd:ident &" length " hl:ident
               sim_if (Equiv.index_ge_test _ h0)
               · -- The end of the string comes before the end of the sequence.
                 have hle : t.length ≤ (Achates.SInt.toInt k).toNat := by
-                  rw [← Equiv.hcast_index h0, ← Equiv.Loop.slice_len_val]
-                  exact hq
+                  rw [← Equiv.hcast_index h0]
+                  exact Nat.le_trans (Nat.le_of_eq (Equiv.Loop.slice_len_val t).symm) hq
                 sim_lines
                 exact Equiv.Round.done ⟨_, congrArg _ (Equiv.neg_missing _ _), _, _, rfl, hS,
                   Or.inr ⟨_, rfl, rfl, Equiv.neg_missing_ne h0 hle hkn⟩⟩
@@ -255,8 +255,8 @@ macro "sim_validate " h:ident s:ident &" decode " hd:ident &" length " hl:ident
                   .ok (Equiv.i32 x) := Equiv.i32_add hx
               have hval := (Equiv.sadd_int hx).1
               rw [show (1 : Achates.I32).toInt = 1 from rfl] at hval
-              sim_port [hadd]
-              exact Equiv.Round.yield (Equiv.i32 x) rfl ⟨_, rfl, rfl, by omega, hS⟩
+              exact Equiv.Round.yield (Equiv.i32 x) (by simp only [hadd, Aeneas.Std.bind_ok])
+                ⟨_, rfl, rfl, by omega, hS⟩
                 (show (Achates.SInt.toInt n - Achates.SInt.toInt x).toNat <
                   (Achates.SInt.toInt n - Achates.SInt.toInt k).toNat by omega)
             · rintro _ M y - ⟨_, k, rfl, hS, ⟨rfl, rfl⟩ | ⟨x, rfl, rfl, hne⟩⟩
