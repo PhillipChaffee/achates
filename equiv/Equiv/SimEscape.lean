@@ -1,5 +1,6 @@
 import Equiv.SimRegrow
 import Equiv.SimFill
+import Equiv.LocalCStrView
 import Lean
 
 /-!
