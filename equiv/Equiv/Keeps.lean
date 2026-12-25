@@ -4,7 +4,7 @@ import Equiv.Ring
 # What a later memory keeps of the memory before
 
 A function that frees one stream of several reads the others after it, in a
-memory where some blocks are gone. `Keeps m M U` says what that memory `M`
+memory where some blocks are gone. `KeepsIn m M U` says what that memory `M`
 keeps of the memory `m` at the start: the blocks of the set `U`, as they were,
 and no live block that `m` had not, as it is. What a relation says of a
 struct holds in `M` when everything it reads is in `U`; that is what
@@ -21,32 +21,32 @@ open Achates
 
 /-- The memory `M` has the blocks of `U` that `m` has, as they were, and each
 block of `M` that is live is one of `m`, as it was. -/
-def Keeps (m M : Mem) (U : Nat → Prop) : Prop :=
+def KeepsIn (m M : Mem) (U : Nat → Prop) : Prop :=
   m.blocks.size ≤ M.blocks.size ∧
   (∀ i, i < m.blocks.size → U i → M.blocks[i]? = m.blocks[i]?) ∧
   (∀ (i : Nat) (blk : Block), M.blocks[i]? = some blk → blk.live = true →
     m.blocks[i]? = some blk)
 
-theorem keeps_refl (m : Mem) (U : Nat → Prop) : Keeps m m U :=
+theorem keeps_refl (m : Mem) (U : Nat → Prop) : KeepsIn m m U :=
   ⟨Nat.le_refl _, fun _ _ _ => rfl, fun _ _ h _ => h⟩
 
-theorem keeps_mono {m M : Mem} {U U' : Nat → Prop} (h : Keeps m M U) (hs : ∀ i, U' i → U i) :
-    Keeps m M U' :=
+theorem keeps_mono {m M : Mem} {U U' : Nat → Prop} (h : KeepsIn m M U) (hs : ∀ i, U' i → U i) :
+    KeepsIn m M U' :=
   ⟨h.1, fun i hi hu => h.2.1 i hi (hs i hu), h.2.2⟩
 
-theorem keeps_trans {m M M' : Mem} {U : Nat → Prop} (h : Keeps m M U) (h' : Keeps M M' U) :
-    Keeps m M' U :=
+theorem keeps_trans {m M M' : Mem} {U : Nat → Prop} (h : KeepsIn m M U) (h' : KeepsIn M M' U) :
+    KeepsIn m M' U :=
   ⟨Nat.le_trans h.1 h'.1,
     fun i hi hu => (h'.2.1 i (Nat.lt_of_lt_of_le hi h.1) hu).trans (h.2.1 i hi hu),
     fun i blk hb hl => h.2.2 i blk (h'.2.2 i blk hb hl) hl⟩
 
 /-- A call that frees trees none of whose blocks is in `U` keeps `U`. -/
 theorem keeps_freed {m M : Mem} {U : Nat → Prop} {rs : List Nat} (h : Freed m M rs)
-    (hn : ∀ i, U i → ∀ r ∈ rs, ¬ InTree m r i) : Keeps m M U :=
+    (hn : ∀ i, U i → ∀ r ∈ rs, ¬ InTree m r i) : KeepsIn m M U :=
   ⟨h.1, fun i hi hu => h.2.1 i hi (hn i hu), fun _ _ hb hl => (freed_live h hb hl).1⟩
 
 /-- A tree whose blocks are kept is the same tree. -/
-theorem inTree_keeps {m M : Mem} {U : Nat → Prop} (h : Keeps m M U) {r : Nat}
+theorem inTree_keeps {m M : Mem} {U : Nat → Prop} (h : KeepsIn m M U) {r : Nat}
     (hU : ∀ i, InTree m r i → U i) (i : Nat) : InTree M r i ↔ InTree m r i := by
   constructor
   · refine inTree_congr fun j blk _ hb hl hk => ?_
@@ -78,7 +78,7 @@ section
 variable {m M : Mem} {U : Nat → Prop}
 
 /-- The block a member is read in: it is live, and the same in both. -/
-theorem keeps_block (h : Keeps m M U) {b : Nat} {blk : Block} (hb : M.blocks[b]? = some blk)
+theorem keeps_block (h : KeepsIn m M U) {b : Nat} {blk : Block} (hb : M.blocks[b]? = some blk)
     (hl : blk.live = true) : m.blocks[b]? = M.blocks[b]? :=
   (h.2.2 b blk hb hl).trans hb.symm
 
@@ -89,7 +89,7 @@ theorem addOk_live {m : Mem} {b : Nat} {off : Int} {es : Nat} {i : Int} (h : Add
   · rename_i blk hb; exact ⟨blk, hb, h.1⟩
   · exact h.elim
 
-theorem fieldIs_same {m M : Mem} {b : Nat} {off o : Int} {α : Type} [CVal α] {x : α}
+theorem fieldIs_of_block {m M : Mem} {b : Nat} {off o : Int} {α : Type} [CVal α] {x : α}
     (hb : M.blocks[b]? = m.blocks[b]?) (h : FieldIs m (.obj b off) o α x) :
     FieldIs M (.obj b off) o α x := by
   obtain ⟨q, hq, hl⟩ := h
@@ -105,40 +105,40 @@ theorem bitsAre_same {m M : Mem} {b : Nat} {off o : Int} {shift width n : Nat}
   cases he
   exact ⟨_, by rw [run_add_local hb, hq]; rfl, by rw [run_loadBits_local hb, hl]; rfl⟩
 
-theorem fieldIs_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int} {α : Type} [CVal α]
+theorem fieldIs_keeps (h : KeepsIn m M U) {p : Ptr} (hp : PtrIn U p) {o : Int} {α : Type} [CVal α]
     {x : α} (hf : FieldIs m p o α x) : FieldIs M p o α x := by
   obtain ⟨q, hq, -⟩ := id hf
   obtain ⟨b, off, rfl, -, hok⟩ := run_add_ok_obj hq
-  exact fieldIs_same (h.2.1 b (addOk_lt hok) (hp b off rfl)) hf
+  exact fieldIs_of_block (h.2.1 b (addOk_lt hok) (hp b off rfl)) hf
 
 /-- A member read in the later memory is what it was. -/
-theorem fieldIs_keeps_back (h : Keeps m M U) {p : Ptr} {o : Int} {α : Type} [CVal α] {x : α}
+theorem fieldIs_keeps_back (h : KeepsIn m M U) {p : Ptr} {o : Int} {α : Type} [CVal α] {x : α}
     (hf : FieldIs M p o α x) : FieldIs m p o α x := by
   obtain ⟨q, hq, -⟩ := id hf
   obtain ⟨b, off, rfl, -, hok⟩ := run_add_ok_obj hq
   obtain ⟨blk, hb, hl⟩ := addOk_live hok
-  exact fieldIs_same (keeps_block h hb hl) hf
+  exact fieldIs_of_block (keeps_block h hb hl) hf
 
-theorem bitsAre_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int} {shift width n : Nat}
+theorem bitsAre_keeps (h : KeepsIn m M U) {p : Ptr} (hp : PtrIn U p) {o : Int} {shift width n : Nat}
     (hf : BitsAre m p o shift width n) : BitsAre M p o shift width n := by
   obtain ⟨q, hq, -⟩ := id hf
   obtain ⟨b, off, rfl, -, hok⟩ := run_add_ok_obj hq
   exact bitsAre_same (h.2.1 b (addOk_lt hok) (hp b off rfl)) hf
 
-theorem region_keeps (h : Keeps m M U) {q : Ptr} (hq : PtrIn U q) {bs : List Aeneas.Std.U8}
+theorem region_keeps (h : KeepsIn m M U) {q : Ptr} (hq : PtrIn U q) {bs : List Aeneas.Std.U8}
     (hr : Region m q bs) : Region M q bs := by
   obtain ⟨b, off, blk, rfl, hb, rest⟩ := hr
   exact ⟨b, off, blk, rfl,
     (h.2.1 b (Array.getElem?_eq_some_iff.mp hb).1 (hq b off rfl)).trans hb, rest⟩
 
-theorem cStrField_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
+theorem cStrField_keeps (h : KeepsIn m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
     {s : List Aeneas.Std.U8} {n : Nat}
     (ha : ∀ i, ¬ U i → ∀ (o' : Int) (k : Nat), FieldApart m p o n (.obj i o') k)
     (hf : CStrField m p o s) : CStrField M p o s := by
   obtain ⟨q, hq, hr⟩ := hf
   exact ⟨q, fieldIs_keeps h hp hq, region_keeps h (ptrIn_of_apart ha hq) hr⟩
 
-theorem optCStrField_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
+theorem optCStrField_keeps (h : KeepsIn m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
     {s : Option (List Aeneas.Std.U8)} {n : Nat}
     (ha : ∀ i, ¬ U i → ∀ (o' : Int) (k : Nat), FieldApart m p o n (.obj i o') k)
     (hf : OptCStrField m p o s) : OptCStrField M p o s := by
@@ -146,7 +146,7 @@ theorem optCStrField_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int
   | none => exact fieldIs_keeps h hp hf
   | some s => exact cStrField_keeps h hp ha hf
 
-theorem wholeRegion_keeps (h : Keeps m M U) {b : Nat} (hb : U b) {s : List Aeneas.Std.U8}
+theorem wholeRegion_keeps (h : KeepsIn m M U) {b : Nat} (hb : U b) {s : List Aeneas.Std.U8}
     (hr : WholeRegion m b s) : WholeRegion M b s := by
   obtain ⟨hr, hs⟩ := hr
   have hlt := region_lt hr
@@ -154,14 +154,14 @@ theorem wholeRegion_keeps (h : Keeps m M U) {b : Nat} (hb : U b) {s : List Aenea
   rw [blockOf_local (h.2.1 b hlt hb)]
   exact hs
 
-theorem bytesField_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
+theorem bytesField_keeps (h : KeepsIn m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
     {s : List Aeneas.Std.U8} {n : Nat}
     (ha : ∀ i, ¬ U i → ∀ (o' : Int) (k : Nat), FieldApart m p o n (.obj i o') k)
     (hf : BytesField m p o s) : BytesField M p o s := by
   obtain ⟨b, hq, hr⟩ := hf
   exact ⟨b, fieldIs_keeps h hp hq, wholeRegion_keeps h (ptrIn_of_apart ha hq b 0 rfl) hr⟩
 
-theorem bstrField_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
+theorem bstrField_keeps (h : KeepsIn m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
     {s : List Aeneas.Std.U8} {n : Nat}
     (ha : ∀ i, ¬ U i → ∀ (o' : Int) (k : Nat), FieldApart m p o n (.obj i o') k)
     (hf : BstrField m p o s) : BstrField M p o s := by
@@ -169,7 +169,7 @@ theorem bstrField_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
   refine ⟨q, fieldIs_keeps h hp hq, fieldIs_keeps h hp hn, ?_⟩
   exact hr.imp id (region_keeps h (ptrIn_of_apart ha hq))
 
-theorem taLeaf_keeps (h : Keeps m M U) {b : Nat} (hb : U b) (hlt : b < m.blocks.size)
+theorem taLeaf_keeps (h : KeepsIn m M U) {b : Nat} (hb : U b) (hlt : b < m.blocks.size)
     (ht : TaLeaf m b) : TaLeaf M b := by
   obtain ⟨hk, hd, hc⟩ := ht
   rw [← blockOf_local (h.2.1 b hlt hb)] at hk hd
@@ -179,7 +179,7 @@ theorem taLeaf_keeps (h : Keeps m M U) {b : Nat} (hb : U b) (hlt : b < m.blocks.
   have := hc i him (by rw [he]; exact hl) (by rw [he]; exact hkd) q (by rw [he]; exact hq)
   exact ⟨Nat.lt_of_lt_of_le this.1 h.1, this.2⟩
 
-theorem ringField_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
+theorem ringField_keeps (h : KeepsIn m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
     {s : List Aeneas.Std.U8} {e k n : Nat}
     (ha : ∀ i, ¬ U i → ∀ (o' : Int) (k : Nat), FieldApart m p o n (.obj i o') k)
     (hf : RingField m p o s e k) : RingField M p o s e k := by
@@ -193,16 +193,16 @@ theorem ringField_keeps (h : Keeps m M U) {p : Ptr} (hp : PtrIn U p) {o : Int}
   rw [blockOf_local (h.2.1 b hlt hb)]
   exact h2
 
-theorem fieldApart_keeps (h : Keeps m M U) {p : Ptr} {o : Int} {n : Nat} {q : Ptr} {k : Nat}
+theorem fieldApart_keeps (h : KeepsIn m M U) {p : Ptr} {o : Int} {n : Nat} {q : Ptr} {k : Nat}
     (ha : FieldApart m p o n q k) : FieldApart M p o n q k :=
   fun r hr => ha r (fieldIs_keeps_back h hr)
 
-theorem ringApart_keeps (h : Keeps m M U) {p : Ptr} {o ro : Int} {n k : Nat}
+theorem ringApart_keeps (h : KeepsIn m M U) {p : Ptr} {o ro : Int} {n k : Nat}
     (ha : RingApart m p o n ro k) : RingApart M p o n ro k :=
   fun r q hr hq => ha r q (fieldIs_keeps_back h hr) (fieldIs_keeps_back h hq)
 
 /-- What `talloc_free` can free it can free later, when its tree is kept. -/
-theorem taTree_keeps (h : Keeps m M U) {b : Nat} (hU : ∀ i, InTree m b i → U i)
+theorem taTree_keeps (h : KeepsIn m M U) {b : Nat} (hU : ∀ i, InTree m b i → U i)
     (ht : TaTree m b) : TaTree M b := by
   have htree := inTree_keeps h hU
   obtain ⟨⟨blk, hb, hl, hk⟩, h1, h2⟩ := ht
@@ -243,7 +243,7 @@ def fieldApart? (ty : Expr) : MetaM (Option (Expr × Expr)) :=
     return some (b.getArg! 1, b.getArg! 2)
 
 /-- `Rel_<tag> M p v` from `h : Rel_<tag> m p v`, when `M` keeps the blocks `U` of
-`m` (`hk : Keeps m M U`), `p` points into one of them (`hp : PtrIn U p`) and
+`m` (`hk : KeepsIn m M U`), `p` points into one of them (`hp : PtrIn U p`) and
 `Apart_<tag>` keeps the struct and what its members point to apart from every
 byte of every other block (`ha : ∀ i, ¬ U i → ∀ o' k, Apart_<tag> m p v (.obj i o') k`):
 each member's predicate on its own, each with the facts it needs named, so
@@ -260,7 +260,7 @@ elab_rules : tactic
       and_intros)))
     let hkE ← withMainContext do elabTerm hk none
     let kt ← withMainContext do instantiateMVars (← inferType hkE)
-    unless kt.isAppOfArity ``Equiv.Keeps 3 do throwError "rel_keeps: no `Keeps`"
+    unless kt.isAppOfArity ``Equiv.KeepsIn 3 do throwError "rel_keeps: no `KeepsIn`"
     let m0 := kt.getArg! 0
     for g in ← getGoals do
       g.withContext do

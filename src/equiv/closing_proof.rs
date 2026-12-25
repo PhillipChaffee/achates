@@ -169,7 +169,7 @@ theorem @P@.member @WORLD@
     (m M : Achates.Mem) (fuel b : Nat) (v : @T@) (own : Nat → Prop)
     (ks : List (Achates.Ptr × @T@)) (rss : Nat → List Nat)
     (hn : @CLOSES@@A@ m b v own) (hkids : @KEPT@ m own (.obj b 0) v ks)
-    (hK : Equiv.Keeps m M own) (hlen : ks.length < fuel)
+    (hK : Equiv.KeepsIn m M own) (hlen : ks.length < fuel)
     (calls : Equiv.KidCalls m M own ks rss (@P@.at fuel) (@CLOSE@ inst))
     (hd : ∀ i, Equiv.InTree M b i → ∀ r ∈ Equiv.rootsTo rss ks.length, ¬ Equiv.InTree M r i)
     (h : H) :
@@ -243,7 +243,7 @@ above their number: by induction over them. -/
 theorem @P@.all @WORLD@
     {m : Achates.Mem} {p : Achates.Ptr} {v : @T@} {rs : List Nat} {us : Nat → Prop}
     (h : Equiv.Wraps (@CLOSES@@A@) @KEPT@ m p v rs us) :
-    ∀ M, Equiv.Keeps m M us → ∀ fuel, rs.length < fuel → ∀ h : H,
+    ∀ M, Equiv.KeepsIn m M us → ∀ fuel, rs.length < fuel → ∀ h : H,
       Equiv.Agree (fun _ m' _ => Equiv.Freed M m' rs) ((@P@.at fuel p).run M)
         (@CLOSE@ inst h v) :=
   Equiv.wraps_agree (@P@.tree@A@) (@P@.member @ARGS@) h

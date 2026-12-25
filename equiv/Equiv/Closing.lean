@@ -67,7 +67,7 @@ the port's and frees its trees too (`call`). -/
 structure KidCalls {V β σ : Type} (m M : Mem) (own : Nat → Prop) (ks : List (Ptr × V))
     (rss : Nat → List Nat) (free : Ptr → Achates.M Unit)
     (close : σ → V → Aeneas.Std.Result β) : Prop where
-  keep : ∀ k, k ≤ ks.length → ∀ M', Freed M M' (rootsTo rss k) → Keeps m M' own
+  keep : ∀ k, k ≤ ks.length → ∀ M', Freed M M' (rootsTo rss k) → KeepsIn m M' own
   call : ∀ k (h : k < ks.length) M', Freed M M' (rootsTo rss k) → ∀ s,
     Agree (fun _ m' _ => Freed M m' (rootsTo rss (k + 1))) ((free (ks[k]'h).1).run M')
       (close s (ks[k]'h).2)
@@ -122,12 +122,12 @@ theorem wraps_calls {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas
     (hs : ∀ k, k < ks.length → ∀ r ∈ rss k, ∀ i, InTree m r i →
       ¬ own i ∧ ∀ j, j < ks.length → j ≠ k → ¬ uss j i)
     (ho : ∀ i, own i → us i) (hu : ∀ k, k < ks.length → ∀ i, uss k i → us i)
-    (ih : ∀ k (h : k < ks.length) M, Keeps m M (uss k) → ∀ fuel, (rss k).length < fuel → ∀ s,
+    (ih : ∀ k (h : k < ks.length) M, KeepsIn m M (uss k) → ∀ fuel, (rss k).length < fuel → ∀ s,
       Agree (fun _ m' _ => Freed M m' (rss k)) ((free fuel (ks[k]'h).1).run M) (close s (ks[k]'h).2))
-    {M : Mem} (hK : Keeps m M us) {fuel : Nat} (hf : (rootsTo rss ks.length).length < fuel) :
-    KidCalls m M own ks rss (free fuel) close ∧ ks.length < fuel ∧ Keeps m M own ∧
+    {M : Mem} (hK : KeepsIn m M us) {fuel : Nat} (hf : (rootsTo rss ks.length).length < fuel) :
+    KidCalls m M own ks rss (free fuel) close ∧ ks.length < fuel ∧ KeepsIn m M own ∧
       ∀ k, k < ks.length → ∀ r ∈ rss k, ∀ i, InTree M r i ↔ InTree m r i := by
-  have hown : Keeps m M own := keeps_mono hK ho
+  have hown : KeepsIn m M own := keeps_mono hK ho
   have htk : ∀ k (h : k < ks.length), ∀ r ∈ rss k, ∀ i, InTree m r i → uss k i :=
     fun k h => wraps_tree tree (hw k h)
   have hT : ∀ k, k < ks.length → ∀ r ∈ rss k, ∀ i, InTree M r i ↔ InTree m r i :=
@@ -137,7 +137,7 @@ theorem wraps_calls {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas
     obtain ⟨j, hj, hr⟩ := mem_rootsTo.mp hr
     have hj' : j < ks.length := Nat.lt_of_lt_of_le hj hk
     exact (hs j hj' r hr i ((hT j hj' r hr i).mp ht)).1 hi
-  · have hKk : Keeps m M' (uss k) := by
+  · have hKk : KeepsIn m M' (uss k) := by
       refine keeps_trans (keeps_mono hK (hu k hk)) (keeps_freed hF fun i hi r hr ht => ?_)
       obtain ⟨j, hj, hr⟩ := mem_rootsTo.mp hr
       have hj' : j < ks.length := Nat.lt_trans hj hk
@@ -154,14 +154,14 @@ call at one more fuel, with what the calls on those it keeps do. -/
 theorem wraps_agree {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas.Std.Result β}
     (tree : ∀ {m b v own}, Node m b v own → ∀ i, InTree m b i → own i)
     (step : ∀ (m M : Mem) (fuel b : Nat) (v : V) (own : Nat → Prop) (ks : List (Ptr × V))
-      (rss : Nat → List Nat), Node m b v own → Kids m own (.obj b 0) v ks → Keeps m M own →
+      (rss : Nat → List Nat), Node m b v own → Kids m own (.obj b 0) v ks → KeepsIn m M own →
       ks.length < fuel → KidCalls m M own ks rss (free fuel) close →
       (∀ i, InTree M b i → ∀ r ∈ rootsTo rss ks.length, ¬ InTree M r i) → ∀ s,
       Agree (fun _ m' _ => Freed M m' (b :: rootsTo rss ks.length))
         ((free (fuel + 1) (.obj b 0)).run M) (close s v))
     {m : Mem} {p : Ptr} {v : V} {rs : List Nat} {us : Nat → Prop}
     (h : Wraps Node Kids m p v rs us) :
-    ∀ M, Keeps m M us → ∀ fuel, rs.length < fuel → ∀ s,
+    ∀ M, KeepsIn m M us → ∀ fuel, rs.length < fuel → ∀ s,
       Agree (fun _ m' _ => Freed M m' rs) ((free fuel p).run M) (close s v) := by
   induction h with
   | @mk b v own us ks rss uss hn hk hw hs ho hu ih =>
@@ -181,7 +181,7 @@ part, those it keeps, and what the calls on them do. -/
 theorem wraps_closer {free : Nat → Ptr → M Unit} {close : σ → V → Aeneas.Std.Result β}
     (tree : ∀ {m b v own}, Node m b v own → ∀ i, InTree m b i → own i)
     {m : Mem}
-    (all : ∀ {p v rs us}, Wraps Node Kids m p v rs us → ∀ M, Keeps m M us →
+    (all : ∀ {p v rs us}, Wraps Node Kids m p v rs us → ∀ M, KeepsIn m M us →
       ∀ fuel, rs.length < fuel → ∀ s,
       Agree (fun _ m' _ => Freed M m' rs) ((free fuel p).run M) (close s v))
     {p : Ptr} {v : V} {rs : List Nat} {us : Nat → Prop}
@@ -370,7 +370,7 @@ theorem oneKid_agree {i : Ptr} (hk : OneKid m q byte x ks) (hi : FieldIs m q byt
     obtain ⟨y, hy, hq⟩ := hg z
     exact .inl ⟨(), m1, rfl, y, hy, hF, hq⟩
 
-theorem closeAt_agree (hM : Keeps m M own) (hp : PtrIn own p) (hslot : FieldIs m p slot Ptr q)
+theorem closeAt_agree (hM : KeepsIn m M own) (hp : PtrIn own p) (hslot : FieldIs m p slot Ptr q)
     (hq : PtrIn own q) (hk : OneKid m q byte x ks) (calls : KidCalls m M own ks rss free close)
     (hnull : ∀ M', (free .null).run M' = .ok ((), M')) (hr : OneClosed close s x r Q) :
     Agree (fun _ m1 y => Freed M m1 (rootsTo rss ks.length) ∧ Q y)
@@ -387,7 +387,7 @@ theorem closeAt_agree (hM : Keeps m M own) (hp : PtrIn own p) (hslot : FieldIs m
   rw [h]
   exact oneKid_agree hk hi calls hnull hr
 
-theorem closeFirst_agree (hM : Keeps m M own) (hp : PtrIn own p) (hslot : FieldIs m p slot Ptr q)
+theorem closeFirst_agree (hM : KeepsIn m M own) (hp : PtrIn own p) (hslot : FieldIs m p slot Ptr q)
     (hq : PtrIn own q) (hk : OneKid m q 0 x ks) (calls : KidCalls m M own ks rss free close)
     (hnull : ∀ M', (free .null).run M' = .ok ((), M')) (hr : OneClosed close s x r Q) :
     Agree (fun _ m1 y => Freed M m1 (rootsTo rss ks.length) ∧ Q y)
@@ -601,7 +601,7 @@ theorem eachLoop_agree (hk : ArrayKids m own q 0 count l ks) (hq : PtrIn own q)
 
 theorem closeEach_agree {fuel : Nat} {s : σ} {v : P} {n : Aeneas.Std.Usize} {ρ : Type}
     {f : γ → Aeneas.Std.Result ρ} {Q' : ρ → Prop} (hf : ∀ y, Q y → ∃ z, f y = .ok z ∧ Q' z)
-    (hM : Keeps m M own) (hp : PtrIn own p) (hslot : FieldIs m p slot Ptr q) (hq : PtrIn own q)
+    (hM : KeepsIn m M own) (hp : PtrIn own p) (hslot : FieldIs m p slot Ptr q) (hq : PtrIn own q)
     (hk : ArrayKids m own q 0 count l ks) (calls : KidCalls m M own ks rss free close)
     (hfuel : ks.length < fuel) (hgo : EachLoop close go elems Q) (hn : n.val = 0)
     (hv : elems v = l) :
