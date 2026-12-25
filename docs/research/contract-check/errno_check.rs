@@ -14,8 +14,10 @@
 //!   `errno` say (`Equiv/Host.lean`, `Equiv/Entropy.lean`), the C callee
 //!   writes only its buffer and the word, and after a `getcwd`, `stat` or
 //!   `open` that fails the word and the world hold the same number;
-//! * `getenvWorld`, `rawTime` (`Equiv/Env.lean`, `Equiv/Entropy.lean`):
-//!   `getenv` and `clock_gettime` do not change the word.
+//! * `WithErrno.getenv`, `rawTime` (`Equiv/Entropy.lean`): `getenv` and
+//!   `clock_gettime` do not change the word, and the string `getenv` points
+//!   to shares no byte with it;
+//! * `EnvFits`: no string of the environment has 1 MiB or more.
 //!
 //! The check makes each call twice, once in C and once through the port's
 //! world, with both numbers set to one of 0, `ENOENT`, `EEXIST`, `EINVAL`,
@@ -31,7 +33,11 @@
 //!   modes, each `open` in a directory made anew.
 //!
 //! It also counts, for `CwdFits`, the calls of the world's `getcwd` with a
-//! size of 1 MiB or more that fail with `ERANGE`.
+//! size of 1 MiB or more that fail with `ERANGE`. For `EnvFits` it starts a
+//! program with a longer and longer string in its environment: Linux refuses
+//! (`E2BIG`) one of `MAX_ARG_STRLEN` bytes, 128 KiB, name and NUL included.
+//! A program may give itself a longer one with `setenv`; mpv sets only
+//! `PATH`, in its macOS bundle (`osdep/mac/app_hub.swift`).
 //!
 //! Build and run (the port is rmpv's crates/misc, built first with
 //! `cargo build --release -p rmpv-misc` in rmpv, into the directory T):
@@ -46,6 +52,7 @@
 //!   stat: 66 cases, 42 fail, 0 differ
 //!   open: 1560 cases, 1104 fail, 0 differ
 //!   getenv: 30 cases, 0 differ
+//!   a program starts with a string of at most 131067 bytes in its environment, below 1 MiB
 //!   av_random_bytes: 1200 cases, 0 fail, 0 differ
 //!   clock_gettime: 1200 cases, 0 differ
 //!   __errno_location: moved 0 times; set_errno: lost 0
@@ -59,8 +66,11 @@
 //! call, as the contracts of `Equiv/Host.lean` would have it (a planted
 //! bug: 465, 275, 39 and 1012 cases of the first four lines differ). With
 //! `--cfg plant_size` the check also asks for a size of 0 (a planted bug in
-//! the contract: 12 and 6 cases of the first two lines differ). Each makes
-//! it exit with 1. Add `--check-cfg 'cfg(plant, plant_size)'` to either.
+//! the contract: 12 and 6 cases of the first two lines differ). With
+//! `--cfg plant_env` it asks that no string of the environment has 64 KiB (a
+//! planted bug in `EnvFits`: a program starts with a longer one). Each makes
+//! it exit with 1. Add `--check-cfg 'cfg(plant, plant_size, plant_env)'` to
+//! each.
 
 use std::ffi::{CString, c_char, c_int, c_uint, c_void};
 use std::os::unix::fs::PermissionsExt as _;
@@ -87,6 +97,8 @@ const GUARD: usize = 64;
 const CANARY: u8 = 0xAA;
 /// `Equiv.allocBound`: the size from which the path must fit.
 const BOUND: usize = 1 << 20;
+/// The size from which no string of the environment is.
+const ENV_BOUND: usize = if cfg!(plant_env) { 1 << 16 } else { BOUND };
 const NUMBERS: [c_int; 6] = [0, 2, 17, 22, 34, 77];
 
 /// `n` bytes the callee may write, between guard bytes.
@@ -282,7 +294,10 @@ fn check_rest(s: &mut Sides, env: &mut [u64; 3], random: &mut [u64; 3], clock: &
             let same = match &y {
                 None => r.is_null(),
                 Some(x) => unsafe {
-                    !r.is_null() && std::slice::from_raw_parts(r.cast::<u8>(), strlen(r)) == &x[..]
+                    let end = r.addr() + strlen(r) + 1;
+                    !r.is_null()
+                        && std::slice::from_raw_parts(r.cast::<u8>(), strlen(r)) == &x[..]
+                        && (end <= s.at.addr() || s.at.addr() + 4 <= r.addr())
                 },
             };
             let kept = s.word == v;
@@ -305,6 +320,32 @@ fn check_rest(s: &mut Sides, env: &mut [u64; 3], random: &mut [u64; 3], clock: &
             s.count(clock, false, same, || format!("the clock from {v}"));
         }
     }
+}
+
+/// Whether a program starts with a string of `n` bytes in its environment.
+fn starts(n: usize) -> bool {
+    match std::process::Command::new("true").env("PWD", "a".repeat(n)).status() {
+        Ok(status) => {
+            assert!(status.success());
+            true
+        }
+        Err(e) => {
+            assert_eq!(e.raw_os_error(), Some(7), "not E2BIG");
+            false
+        }
+    }
+}
+
+/// The longest string of the environment a program starts with, below 16
+/// MiB: a program that starts with one starts with every shorter one.
+fn longest() -> usize {
+    let (mut yes, mut no) = (1, 1 << 24);
+    assert!(starts(yes) && !starts(no));
+    while yes + 1 < no {
+        let mid = usize::midpoint(yes, no);
+        if starts(mid) { yes = mid } else { no = mid }
+    }
+    yes
 }
 
 fn main() {
@@ -352,11 +393,11 @@ fn main() {
         assert_eq!(unsafe { chdir(next.as_ptr()) }, 0);
         deep += level.len() + 1;
     }
-    unfit = 0;
-    check_getcwd(&mut s, &sizes(deep), &mut far, &mut unfit);
+    let mut unfit_far = 0;
+    check_getcwd(&mut s, &sizes(deep), &mut far, &mut unfit_far);
     println!(
-        "getcwd, a path of {deep} bytes: {} cases, {} fail, {} differ; {unfit} of the world's do \
-         not fit in 1 MiB",
+        "getcwd, a path of {deep} bytes: {} cases, {} fail, {} differ; {unfit_far} of the \
+         world's do not fit in 1 MiB",
         far[0], far[1], far[2]
     );
 
@@ -376,13 +417,20 @@ fn main() {
     let (mut env, mut random, mut clock) = ([0; 3], [0; 3], [0; 3]);
     check_rest(&mut s, &mut env, &mut random, &mut clock);
     println!("getenv: {} cases, {} differ", env[0], env[2]);
+    let longest = longest();
+    let long = longest >= ENV_BOUND;
+    println!(
+        "a program starts with a string of at most {longest} bytes in its environment, {} {}",
+        if long { "not below" } else { "below" },
+        if cfg!(plant_env) { "64 KiB" } else { "1 MiB" },
+    );
     println!("av_random_bytes: {} cases, {} fail, {} differ", random[0], random[1], random[2]);
     println!("clock_gettime: {} cases, {} differ", clock[0], clock[2]);
     println!("__errno_location: moved {} times; set_errno: lost {unset}", s.moved);
 
     std::env::set_current_dir(&home).unwrap();
     std::fs::remove_dir_all(&base).unwrap();
-    if s.failed || s.moved != 0 || unset != 0 || unfit != 0 {
+    if s.failed || s.moved != 0 || unset != 0 || unfit + unfit_far != 0 || long {
         std::process::exit(1);
     }
 }

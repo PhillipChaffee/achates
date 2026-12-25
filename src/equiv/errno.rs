@@ -101,15 +101,15 @@ pub(crate) const CALLS: &[HostCall] = &[
     HostCall {
         c: "getenv",
         contracts: &[HostContract {
-            def: links::GETENV,
+            def: "Equiv.Host.WithErrno.getenv",
             method: "getenv",
-            args: "",
+            args: WORD,
             words: "given a name with no NUL byte, returns NULL exactly where the world's `getenv` \
                     finds no variable, and otherwise a pointer to the world's bytes followed by a \
-                    NUL; it changes no block of the model's memory, `errno`'s word among them, \
-                    and the string may be in a block the model did not hold (the environment), \
-                    which is then the world's: no allocation of the program, read-only, with no \
-                    destructor and no parent",
+                    NUL, apart from `errno`; it changes no block of the model's memory, `errno`'s \
+                    word among them, and the string may be in a block the model did not hold (the \
+                    environment), which is then the world's: no allocation of the program, \
+                    read-only, with no destructor and no parent",
         }],
         named: false,
     },
@@ -220,6 +220,15 @@ pub(crate) fn held(
                 .to_owned(),
         ));
     }
+    // It refuses the copy of a longer string too.
+    if c.body.contains(" ← Ext.getenv.call ") && c.body.contains(" ← Talloc.ta_xstrdup ") {
+        out.push((
+            "(h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound)".to_owned(),
+            "a string of the environment is shorter than 1 MiB: the C model refuses to allocate \
+             64 MiB or more"
+                .to_owned(),
+        ));
+    }
     out
 }
 
@@ -299,6 +308,18 @@ mod tests {
     }
 
     #[test]
+    fn a_string_of_the_environment_the_c_side_copies_is_short() {
+        let asks = "  let t1 : Ptr ← Ext.getenv.call Statics.str_139\n";
+        let copies = format!("{asks}  let t17 : Ptr ← Talloc.ta_xstrdup ctx e_wd_1\n");
+        let got = held(&def(&[LOCATION, GETENV], &copies), None, &[]);
+        assert_eq!(
+            got.last().map(|(b, _)| b.as_str()),
+            Some("(h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound)")
+        );
+        assert_eq!(held(&def(&[LOCATION, GETENV], asks), None, &[]).len(), 1);
+    }
+
+    #[test]
     fn every_contract_is_defined_in_a_module_the_statement_imports() {
         let modules = [
             include_str!("../../equiv/Equiv/Errno.lean"),
@@ -313,6 +334,7 @@ mod tests {
             assert!(defined(k.def), "no `{}`", k.def);
         }
         assert!(defined(RELATION.trim()) && defined("Equiv.Host.CwdFits"));
+        assert!(defined("Equiv.Host.EnvFits"));
     }
 
     #[test]

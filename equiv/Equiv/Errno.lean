@@ -18,7 +18,8 @@ say that after a call that fails the C side's word holds the number the
 world's `errno` gives (`ErrnoIs`). Of a call that succeeds they say
 nothing: POSIX leaves `errno` unspecified there, and glibc's `getcwd`
 changes it where the path is longer than `PATH_MAX`. `getenv` and
-`clock_gettime` never set it, so their contracts stand as they are.
+`clock_gettime` never set it; the contract of `getenv` says as well that
+its string lies apart from the word.
 
 glibc declares `__errno_location` `const`: the address does not change
 while the thread runs. `docs/research/contract-check/errno_check.rs`
@@ -57,9 +58,32 @@ def CwdFits {H : Type} (errno : H → Aeneas.Std.Result (Aeneas.Std.I32 × H))
       Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)) (n : Nat) : Prop :=
   ∀ h k h1 v h2, n ≤ k.val → g h k = .ok (none, h1) → errno h1 = .ok (v, h2) → v ≠ 34#i32
 
+/-- Every string of the environment is shorter than `n` bytes: the world's
+`getenv` gives no longer one. -/
+def EnvFits {H : Type} (g : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)) (n : Nat) : Prop :=
+  ∀ h s v h1, g h s = .ok (some v, h1) → v.val.length < n
+
 /-! ## The world's callees that may set `errno` -/
 
 namespace WithErrno
+
+/-- `getenv (name)` against the world's, as `Host.getenvWorld` says, but
+that the string it points to shares no byte with `errno`, so a later call
+that sets `errno` leaves the string as it is. -/
+def getenv {H : Type} (e : Ptr) (f : Ptr → M Ptr)
+    (g : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8),
+    IsCStr m p s → (∀ b ∈ s.val, b ≠ ⟨0⟩) →
+    Equal (fun r m' y => (m.blocks.size ≤ m'.blocks.size ∧
+          (∀ i (hi : i < m.blocks.size), m'.blocks[i]? = some m.blocks[i]) ∧
+          ∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
+            WorldBlock blk ∧ blk.parent = none) ∧
+        match y.1 with
+        | none => r = .null
+        | some v => Region m' r (v.val ++ [⟨0⟩]) ∧ ApartAt e 4 r (v.val.length + 1))
+      (fun _ => f p) m (g h s)
 
 /-- `getcwd (buf, n)` against the world's: handed `n` writable bytes at
 `buf`, at least one, apart from `errno`, the C callee returns NULL exactly
