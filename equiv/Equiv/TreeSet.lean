@@ -69,7 +69,7 @@ theorem OwnMap.elem {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
   obtain ⟨l', q', hl', hq', hrun⟩ := he
   obtain rfl := fieldIs_inj hlist hl'
   obtain rfl := fieldIs_inj hvals hq'
-  rcases hv with ⟨-, rfl⟩ | ⟨bv, rfl, h1, h2, ht, hsz, hel⟩
+  rcases hv with ⟨-, rfl⟩ | ⟨bv, rfl, h1, h2, ht, hsz, helm⟩
   · exact absurd hi (Nat.not_lt_zero _)
   · obtain ⟨blk, hb, hl, hkd, hro, hal⟩ := id ht
     rw [blockOf_eq hb] at hsz
@@ -78,7 +78,7 @@ theorem OwnMap.elem {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
     simp only [Except.ok.injEq, Prod.mk.injEq, and_true] at hrun
     subst hrun
     exact ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen,
-      hvals, hkeys, hdist bv (parentOf_obj _ _), hb, hl, hkd, hro, hal, hsz, hel, hkv⟩
+      hvals, hkeys, hdist bv (parentOf_obj _ _), hb, hl, hkd, hro, hal, hsz, helm, hkv⟩
 
 /-- The element `i` of a map that owns its arrays is related at its
 address. -/
@@ -86,8 +86,8 @@ theorem OwnMap.elem_holds {α κ : Type} {R : Mem → Ptr → α → Prop} {K : 
     {tag : U32} {m : Mem} {p r : Ptr} {xs : List α} {ks : List κ} {i : Nat}
     (h : OwnMap R K tag m p xs ks) (he : ElemAt m p r i) (hi : i < xs.length) : R m r xs[i] := by
   obtain ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
-    hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, hel, hkv⟩ := h.elem he hi
-  exact hel i hi m _ (keptBut_refl _ _)
+    hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, helm, hkv⟩ := h.elem he hi
+  exact helm i hi m _ (keptBut_refl _ _)
     (sameBytes_refl hb hl (Int.natCast_nonneg _) (by omega) (by rw [Int.toNat_natCast]; omega) hal)
 
 /-- A map owns its arrays with element `i` replaced, in a memory that
@@ -99,7 +99,7 @@ theorem ownMap_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
     (hx : ∀ X : Nat → Prop, (∀ j, X j → j < m.blocks.size) → Apart R 16 8 X m2 r x') :
     OwnMap R K tag m2 p (xs.set i x') ks := by
   obtain ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
-    hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, hel, hkv⟩ := h.elem he hi
+    hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, helm, hkv⟩ := h.elem he hi
   obtain ⟨b, o, e, h0, hsize, hkeep, hblk, hfresh⟩ := hs
   cases e
   obtain ⟨blk', hb', eb, hds, hd⟩ := hblk blk hb
@@ -142,7 +142,7 @@ theorem ownMap_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem �
       rw [List.getElem_set_self]
       exact hx _ hlt
     · rw [List.getElem_set_ne (fun e => hji e.symm)]
-      refine (hel j hj').move hX ?_ (fun _ _ hc => hc)
+      refine (helm j hj').move hX ?_ (fun _ _ hc => hc)
       refine ⟨bv, _, blk, bv, _, blk', rfl, hb, Int.natCast_nonneg _, by omega, rfl, hb',
         by rw [e1]; exact hl, Int.natCast_nonneg _, by omega, by rw [Int.toNat_natCast]; omega,
         by rw [e3]; exact hal, fun t ht => ?_⟩
@@ -170,7 +170,7 @@ theorem mapGrown_setAt {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem
     (hg : MapGrown m0 m p) (h : OwnMap R K tag m p xs ks) (he : ElemAt m p r i)
     (hi : i < xs.length) (hs : SetAt m m2 r) : MapGrown m0 m2 p := by
   obtain ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
-    hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, hel, hkv⟩ := h.elem he hi
+    hkeys, hkbv, hb, hl, hkd, hro, hal, hsz, helm, hkv⟩ := h.elem he hi
   obtain ⟨b, o, e, h0, hsize, hkeep, hblk, hfresh⟩ := hs
   cases e
   intro l0 q0 k0 hl0 hq0 hk0
@@ -214,14 +214,14 @@ then reads as, and leaves the element's second eight bytes. -/
 theorem store_elem {α κ β γ : Type} [CVal β] [CVal γ] {R : Mem → Ptr → α → Prop}
     {K : Mem → Ptr → κ → Prop} {tag : U32} {m : Mem} {p r : Ptr} {xs : List α} {ks : List κ}
     {i : Nat} (h : OwnMap R K tag m p xs ks) (he : ElemAt m p r i) (hi : i < xs.length) (v : β)
-    (w : γ) (hnb : CVal.noBytes v = none) (henc : CVal.encode v = CVal.encode w)
+    (w : γ) (hnb : CVal.noBytes v = none) (hcode : CVal.encode v = CVal.encode w)
     (hsz : (CVal.encode w).size = CVal.size γ)
     (hdec : CVal.decode (α := γ) (CVal.encode w) = .ok w) (h8 : CVal.size γ ≤ 8)
     (hal : 8 % CVal.align β = 0) (halw : 8 % CVal.align γ = 0) :
     ∃ m2, (Mem.store r v).run m = .ok ((), m2) ∧ SetAt m m2 r ∧ FieldIs m2 r 0 γ w ∧
       ∀ (T : Type) [CVal T] (u : T), FieldIs m r 8 T u → FieldIs m2 r 8 T u := by
   obtain ⟨bp, op, bl, bv, k, blk, rfl, rfl, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
-    hkeys, hkbv, hb, hl, hkd, hro, hal8, hsz16, hel, hkv⟩ := h.elem he hi
+    hkeys, hkbv, hb, hl, hkd, hro, hal8, hsz16, helm, hkv⟩ := h.elem he hi
   have hd : CVal.align β ∣ 8 := Nat.dvd_of_mod_eq_zero hal
   have hacc16 : AccessOk m bv ((16 * i : Nat) : Int) 16 8 true := by
     unfold AccessOk
@@ -230,13 +230,13 @@ theorem store_elem {α κ β γ : Type} [CVal β] [CVal γ] {R : Mem → Ptr →
       .inr ⟨by rw [Int.toNat_natCast]; omega, hal8⟩⟩
   have hacc : AccessOk m bv ((16 * i : Nat) : Int) (CVal.encode v).size (CVal.align β) true := by
     unfold AccessOk
-    rw [hb, henc, hsz]
+    rw [hb, hcode, hsz]
     refine ⟨hl, Int.natCast_nonneg _, by omega, fun _ => hro, .inr ⟨?_, ?_⟩⟩
     · rw [Int.toNat_natCast]
       exact Nat.mod_eq_zero_of_dvd (Nat.dvd_trans hd ⟨2 * i, by omega⟩)
     · exact Nat.mod_eq_zero_of_dvd (Nat.dvd_trans hd (Nat.dvd_of_mod_eq_zero hal8))
   refine ⟨wr m bv ((16 * i : Nat) : Int) (CVal.encode w), ?_, ?_, ?_, fun T _ u hf => ?_⟩
-  · rw [run_store_if _ _ _ _ hnb, if_pos hacc, henc]
+  · rw [run_store_if _ _ _ _ hnb, if_pos hacc, hcode]
   · exact setAt_wr m bv _ (Int.natCast_nonneg _) (Int.le_refl _) (by rw [hsz]; omega)
   · exact fieldIs_wr_encode (n := 16) (al := 8) hacc16 rfl (by simp) (Int.le_refl 0) (by omega)
       (.inr ⟨by decide, halw, by simp⟩) hsz hdec
@@ -284,7 +284,7 @@ theorem equal_setScalar {σ ρ α κ β γ : Type} [CVal β] [CVal γ] {A : Ptr 
     {tag t : U32} {cadd : Nat → M Ptr} {m : Mem} {dst : Ptr} {v : β} (w : γ) (x' : α)
     {radd : Aeneas.Std.Result σ} {rset : σ → Aeneas.Std.Result ρ} {r : Aeneas.Std.Result ρ}
     (hmono : FuelMono cadd) (hadd : Equal A cadd m radd)
-    (hnb : CVal.noBytes v = none) (henc : CVal.encode v = CVal.encode w)
+    (hnb : CVal.noBytes v = none) (hcode : CVal.encode v = CVal.encode w)
     (hsz : (CVal.encode w).size = CVal.size γ)
     (hdec : CVal.decode (α := γ) (CVal.encode w) = .ok w) (h8 : CVal.size γ ≤ 8)
     (hal : 8 % CVal.align β = 0) (halw : 8 % CVal.align γ = 0)
@@ -301,7 +301,7 @@ theorem equal_setScalar {σ ρ α κ β γ : Type} [CVal β] [CVal γ] {A : Ptr 
       Agree Q ((do Mem.store a v; pure ()).run m') (rset y) := by
     intro a m' y hy hq
     obtain ⟨xs, ks, i, hg, hown, he, hi, htag, hfin⟩ := hA a m' y hy hq
-    obtain ⟨m2, hrun, hs, hf0, hf8⟩ := store_elem hown he hi v w hnb henc hsz hdec h8 hal halw
+    obtain ⟨m2, hrun, hs, hf0, hf8⟩ := store_elem hown he hi v w hnb hcode hsz hdec h8 hal halw
     obtain ⟨z, hz, hQ⟩ := hfin m2 (mapGrown_setAt hg hown he hi hs)
       (ownMap_setAt hown he hi hs (fun X _ M q hk hsb =>
         hx M q (fieldIs_same hsb (hf8 U32 t htag) (by decide) (by decide)

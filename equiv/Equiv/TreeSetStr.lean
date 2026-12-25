@@ -106,7 +106,7 @@ theorem store_in {β γ : Type} [CVal β] [CVal γ] {m : Mem} {b : Nat} {o o' k 
     (hb : m.blocks[b]? = some blk) (hl : blk.live = true) (hro : blk.readonly = false)
     (hal8 : blk.align % 8 = 0) (h0 : 0 ≤ o) (ho8 : o.toNat % 8 = 0)
     (ho16 : o.toNat + 16 ≤ blk.data.size) (v : β) (w : γ) (hnb : CVal.noBytes v = none)
-    (henc : CVal.encode v = CVal.encode w) (hsz : (CVal.encode w).size = CVal.size γ)
+    (hcode : CVal.encode v = CVal.encode w) (hsz : (CVal.encode w).size = CVal.size γ)
     (hdec : CVal.decode (α := γ) (CVal.encode w) = .ok w) (ho : o' = o + k) (hk0 : 0 ≤ k)
     (hk : k.toNat + CVal.size γ ≤ 16) (hal : 8 % CVal.align β = 0)
     (hkal : k.toNat % CVal.align β = 0) (halw : 8 % CVal.align γ = 0)
@@ -122,13 +122,13 @@ theorem store_in {β γ : Type} [CVal β] [CVal γ] {m : Mem} {b : Nat} {o o' k 
     exact ⟨hl, h0, by omega, fun _ => hro, .inr ⟨ho8, hal8⟩⟩
   have hacc : AccessOk m b (o + k) (CVal.encode v).size (CVal.align β) true := by
     unfold AccessOk
-    rw [hb, henc, hsz]
+    rw [hb, hcode, hsz]
     refine ⟨hl, by omega, by omega, fun _ => hro, .inr ⟨?_, ?_⟩⟩
     · rw [Int.toNat_add h0 hk0]
       exact Nat.mod_eq_zero_of_dvd (Nat.dvd_add
         (Nat.dvd_trans hd (Nat.dvd_of_mod_eq_zero ho8)) (Nat.dvd_of_mod_eq_zero hkal))
     · exact Nat.mod_eq_zero_of_dvd (Nat.dvd_trans hd (Nat.dvd_of_mod_eq_zero hal8))
-  refine ⟨by rw [run_store_if _ _ _ _ hnb, if_pos hacc, henc],
+  refine ⟨by rw [run_store_if _ _ _ _ hnb, if_pos hacc, hcode],
     setAt_wr m b _ h0 (by omega) (by rw [hsz]; omega), ?_⟩
   exact fieldIs_wr_encode (n := 16) (al := 8) hacc16 rfl rfl hk0 (by omega)
     (.inr ⟨by decide, halw, hkw⟩) hsz hdec
@@ -224,7 +224,7 @@ theorem agree_strTail {α κ τ ρ : Type} {R : Mem → Ptr → α → Prop} {K 
     ∃ n : Nat, ∀ fuel : Nat, n ≤ fuel →
       Agree Q ((strTail (ccopy fuel) t dst rp).run m) (rcopy >>= rfin) := by
   obtain ⟨bp, op, bl, bv, k, blk, hp, hrp, hne, h1, h2, htag, hlist, hbl, hnum, hlen, hklen, hvals,
-    hkeys, hkbv, hb, hl, hkd, hro, hal8, hsz16, hel, hkv⟩ := hown.elem he hi
+    hkeys, hkbv, hb, hl, hkd, hro, hal8, hsz16, helm, hkv⟩ := hown.elem he hi
   obtain ⟨off, hoff⟩ : ∃ off : Int, off = ((16 * i : Nat) : Int) := ⟨_, rfl⟩
   rw [← hoff] at hrp
   have h0 : 0 ≤ off := by omega

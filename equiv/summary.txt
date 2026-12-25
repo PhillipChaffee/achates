@@ -1,6 +1,6 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 107
+theorems generated: 113
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 7 (bstr_sanitize_utf8_latin1, mp_iconv_to_utf8, node_map_get, node_map_bget, bstr_equals0, bstr_equals, mp_append_escaped_string)
 theorems with callees given their emitted definitions: 2
 theorems that assume contracts about callees: 35
@@ -57,11 +57,16 @@ theorems that assume contracts about callees: 35
     1  generated: scalar pointer arguments, scalar result, integer given back
     1  generated: size and talloc buffer the port does not take and talloc parent arguments, no result, room made in a talloc buffer
     1  generated: struct pointer arguments, scalar result, struct given back
+    1  generated: tagged tree and C string key and value arguments, a new element of the node's map that is a copy of the value
     2  generated: tagged tree and key arguments, a node of the tree or NULL as the result
     1  generated: tagged tree and tag arguments, the address of a new element of the node's list as the result
     2  generated: tagged tree arguments, truth value result
+    3  generated: tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar
+    1  generated: tagged tree, C string key and tag arguments, the address of a new element of the node's map as the result
+    1  generated: tagged tree, bstr key and tag arguments, the address of a new element of the node's map as the result
     1  generated: talloc parent arguments and the outside world, optional C string result
-   10  no template yet: a tagged tree argument
+    1  no template yet: a setter of a map's new element whose C side keeps an argument in a local through the adder's call: the adder's theorem does not say that the map's elements do not depend on the local's block, so the node it gives owned cannot be taken past the local's release
+    3  no template yet: a tagged tree argument
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
     6  not generated: callees with neither a definition nor a contract
     1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
@@ -71,15 +76,15 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 59
+proved at loop: 65
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 107
-tries this run: 0 (0 theorems with one, 0 with two)
+outcomes from the cache, not run again: 101
+tries this run: 12 (12 theorems with one, 0 with two)
 open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  budget: out of heartbeats at the top tier for its shape
 open:   2  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
@@ -196,19 +201,19 @@ mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, open after 1 try (
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: generated, open after 1 try (tier 2m), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr, contract_strncasecmp
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
-node_init -> rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop), cached
-node_array_add -> rmpv_misc.node.node_array_add: generated, proved at loop, 1 try (loop), cached
-node_map_add -> rmpv_misc.node.node_map_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_string -> rmpv_misc.node.node_map_add_string: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_double -> rmpv_misc.node.node_map_add_double: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_add_flag -> rmpv_misc.node.node_map_add_flag: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
-node_map_get -> rmpv_misc.node.node_map_get: generated, proved at loop, 1 try (loop), cached
-node_map_bget -> rmpv_misc.node.node_map_bget: generated, proved at loop, 1 try (loop), cached
-equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop), cached
-equal_mpv_node -> rmpv_misc.node.equal_mpv_node: generated, proved at loop, 1 try (loop), cached
+node_init -> rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop)
+node_array_add -> rmpv_misc.node.node_array_add: generated, proved at loop, 1 try (loop)
+node_map_add -> rmpv_misc.node.node_map_add: generated, proved at loop, 1 try (loop)
+node_map_badd -> rmpv_misc.node.node_map_badd: generated, proved at loop, 1 try (loop)
+node_map_add_string -> rmpv_misc.node.node_map_add_string: generated, proved at loop, 1 try (loop)
+node_map_add_bstr -> rmpv_misc.node.node_map_add_bstr: no template yet: a setter of a map's new element whose C side keeps an argument in a local through the adder's call: the adder's theorem does not say that the map's elements do not depend on the local's block, so the node it gives owned cannot be taken past the local's release
+node_map_add_int64 -> rmpv_misc.node.node_map_add_int64: generated, proved at loop, 1 try (loop)
+node_map_add_double -> rmpv_misc.node.node_map_add_double: generated, proved at loop, 1 try (loop)
+node_map_add_flag -> rmpv_misc.node.node_map_add_flag: generated, proved at loop, 1 try (loop)
+node_map_get -> rmpv_misc.node.node_map_get: generated, proved at loop, 1 try (loop)
+node_map_bget -> rmpv_misc.node.node_map_bget: generated, proved at loop, 1 try (loop)
+equal_mpv_value -> rmpv_misc.node.equal_mpv_value: generated, proved at loop, 1 try (loop)
+equal_mpv_node -> rmpv_misc.node.equal_mpv_node: generated, proved at loop, 1 try (loop)
 bstr_equals0 -> rmpv_misc.bstr.bstr_equals0: generated, proved at tier 2, 1 try (tier 2), cached
 bstr_equals -> rmpv_misc.bstr.bstr_equals: generated, proved at tier 2, 1 try (tier 2), cached
 bstrto0 -> rmpv_misc.bstr.bstrto0: generated, proved at alloc, 1 try (alloc), cached

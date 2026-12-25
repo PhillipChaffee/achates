@@ -199,7 +199,7 @@ theorem arr_moved {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X Y :
     (hxy : ∀ j, j < m.blocks.size → Y j → X j) :
     ∀ i (hi : i < xs.length), Apart R E 8 Y M (.obj b1 ((E * i : Nat) : Int)) xs[i] := by
   intro i hi
-  rcases harr with ⟨-, rfl⟩ | ⟨bv, rfl, -, -, ⟨old, hob, -⟩, hsz, hel⟩
+  rcases harr with ⟨-, rfl⟩ | ⟨bv, rfl, -, -, ⟨old, hob, -⟩, hsz, helm⟩
   · exact absurd hi (Nat.not_lt_zero _)
   · obtain ⟨nb, hnb, hnl, -, -, hnal⟩ := hblk
     rw [blockOf_eq hob] at hsz
@@ -208,7 +208,7 @@ theorem arr_moved {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X Y :
       have : E * (i + 1) ≤ E * xs.length := Nat.mul_le_mul_left E hi
       rw [Nat.mul_add, Nat.mul_one] at this
       exact this
-    refine (hel i hi).move hk ?_ hxy
+    refine (helm i hi).move hk ?_ hxy
     refine ⟨bv, _, old, b1, _, nb, rfl, hob, Int.natCast_nonneg _, by omega, rfl, hnb, hnl,
       Int.natCast_nonneg _, by omega, ?_, hnal, fun j hj => ?_⟩
     · rw [Int.toNat_natCast]
@@ -222,7 +222,7 @@ theorem arr_moved {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X Y :
 theorem ArrOf.at {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X : Nat → Prop} {m : Mem}
     {bp bl : Nat} {q : Ptr} {xs : List α} (h : ArrOf R E X m bp bl q xs) (hE : E = 8 ∨ E = 16) :
     (q = .null ∧ xs = []) ∨ ElemsAt R m q E xs := by
-  rcases h with h | ⟨bv, rfl, -, -, ⟨old, hob, hlive, -, -, hal⟩, hsz, hel⟩
+  rcases h with h | ⟨bv, rfl, -, -, ⟨old, hob, hlive, -, -, hal⟩, hsz, helm⟩
   · exact .inl h
   · rw [blockOf_eq hob] at hsz
     refine .inr (fun i hi => ?_)
@@ -231,7 +231,7 @@ theorem ArrOf.at {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X : Na
       rw [Nat.mul_add, Nat.mul_one] at this
       exact this
     refine ⟨.obj bv ((E * i : Nat) : Int), run_slot hob hlive (by omega), ?_⟩
-    exact hel i hi m _ (keptBut_refl _ _)
+    exact helm i hi m _ (keptBut_refl _ _)
       (sameBytes_refl hob hlive (Int.natCast_nonneg _) (by omega)
         (by rw [Int.toNat_natCast]; rcases hE with rfl | rfl <;> omega) hal)
 
@@ -352,7 +352,7 @@ theorem Later.next {m M M' : Mem} {kb bl b1 b2 : Nat} {q k : Ptr} {n : Nat}
       ∃ blk', M'.blocks[i]? = some blk' ∧ { blk' with data := blk.data } = blk :=
     fun i blk hi hb => let ⟨blk', h1, h2, _⟩ := hblk i blk hi hb; ⟨blk', h1, h2⟩
   obtain ⟨lb', hlb', hle, hlsz, hlby⟩ := hblk bl lb (Ne.symm hn1) hlb
-  obtain ⟨vb', hvb', hve, hvsz, hvby⟩ := hblk b1 vb (Ne.symm hn2) hvb
+  obtain ⟨vb', hvb', hvx, hvsz, hvby⟩ := hblk b1 vb (Ne.symm hn2) hvb
   obtain ⟨kbk', hkbk', hke, hksz, hkby⟩ := hblk b2 kbk (Ne.symm hn3) hkbk
   obtain ⟨l1, -, l3, -⟩ := block_but_data hle
   refine
@@ -409,7 +409,7 @@ theorem ownMap_of {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → 
     (hkeys : FieldIs M (.obj bl 0) 16 Ptr (.obj b2 0)) (hvb : TaBlk M b1) (hkb : TaBlk M b2)
     (hvroom : 16 * xs.length ≤ (blockOf M b1).data.size)
     (hkroom : 8 * ks.length ≤ (blockOf M b2).data.size)
-    (hel : ∀ i (hi : i < xs.length), Apart R 16 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) M
+    (helm : ∀ i (hi : i < xs.length), Apart R 16 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) M
       (.obj b1 ((16 * i : Nat) : Int)) xs[i])
     (hkel : ∀ i (hi : i < ks.length), Apart K 8 8 (fun j => j = bl ∨ j = b1 ∨ j = b2) M
       (.obj b2 ((8 * i : Nat) : Int)) ks[i]) :
@@ -421,7 +421,7 @@ theorem ownMap_of {α κ : Type} {R : Mem → Ptr → α → Prop} {K : Mem → 
     · rw [parentOf_obj] at e; cases e; exact .inr (.inl rfl)
     · rw [parentOf_obj] at e; cases e; exact .inr (.inr rfl)
   refine ⟨bp, op, bl, .obj b1 0, .obj b2 0, rfl, hne, htag, hlist, hlb, hnum, hlen, hklen, hvals,
-    hkeys, ?_, .inr ⟨b1, rfl, h1l, hbp1, hvb, hvroom, fun i hi => (hel i hi).mono hX⟩,
+    hkeys, ?_, .inr ⟨b1, rfl, h1l, hbp1, hvb, hvroom, fun i hi => (helm i hi).mono hX⟩,
     .inr ⟨b2, rfl, h2l, hbp2, hkb, hkroom, fun i hi => (hkel i hi).mono hX⟩⟩
   intro b e1 e2
   rw [parentOf_obj] at e1 e2

@@ -74,7 +74,7 @@ theorem arrOf_kept {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X : 
     {bp bl : Nat} {q : Ptr} {xs : List α} (hE : E = 8 ∨ E = 16)
     (hk : CStr.Kept m.blocks m'.blocks) (h : ArrOf R E X m bp bl q xs) :
     ArrOf R E X m' bp bl q xs := by
-  rcases h with h | ⟨bv, rfl, h1, h2, ht, hsz, hel⟩
+  rcases h with h | ⟨bv, rfl, h1, h2, ht, hsz, helm⟩
   · exact .inl h
   · obtain ⟨blk, hb, hl, -, -, hal⟩ := id ht
     rw [blockOf_eq hb] at hsz
@@ -85,7 +85,7 @@ theorem arrOf_kept {α : Type} {R : Mem → Ptr → α → Prop} {E : Nat} {X : 
       rw [Nat.mul_add, Nat.mul_one] at this
       exact this
     exact apart_kept hk hb hl (Int.natCast_nonneg _) (by omega)
-      (by rw [Int.toNat_natCast]; rcases hE with rfl | rfl <;> omega) hal (hel i hi)
+      (by rw [Int.toNat_natCast]; rcases hE with rfl | rfl <;> omega) hal (helm i hi)
 
 /-- A node that owns its two arrays owns them in a memory that keeps
 every block. -/
@@ -106,13 +106,13 @@ theorem ownArr_kept {α : Type} {R : Mem → Ptr → α → Prop} {tag : U32} {m
   obtain ⟨bp, op, bl, q, rfl, hne, htag, hlist, hbl, hnum, hlen, hvals, hkeys, hv⟩ := h
   refine ⟨bp, op, bl, q, rfl, hne, kept_fieldIs hk htag, kept_fieldIs hk hlist, taBlk_kept hk hbl,
     kept_fieldIs hk hnum, hlen, kept_fieldIs hk hvals, kept_fieldIs hk hkeys, ?_⟩
-  rcases hv with h | ⟨bv, rfl, h1, h2, ht, hsz, hel⟩
+  rcases hv with h | ⟨bv, rfl, h1, h2, ht, hsz, helm⟩
   · exact .inl h
   · obtain ⟨blk, hb, hl, -, -, hal⟩ := id ht
     rw [blockOf_eq hb] at hsz
     refine .inr ⟨bv, rfl, h1, h2, taBlk_kept hk ht, by rw [blockOf_eq (kept_get hk hb)]; exact hsz,
       fun i hi => ?_⟩
-    exact apart_kept hk hb hl (by omega) (by omega) (by omega) hal (hel i hi)
+    exact apart_kept hk hb hl (by omega) (by omega) (by omega) hal (helm i hi)
 
 /-! ## The adder's theorem after a call that leaves the memory as it was -/
 

@@ -202,7 +202,7 @@ theorem node_array_add (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.St
   have h_fields := Equiv.Gen.Own_mpv_node.fields h_dst
   cases v_dst with
   | NodeArray x =>
-    have h_own := h_dst.2 (h_dst_keys x rfl)
+    have h_own := h_dst.2.1 (h_dst_keys x rfl)
     refine Equiv.Tree.equal_arrayAdd
       (rnew := open rmpv_misc in node.node_init node.MpvNode.None (Equiv.i32 format) (some (rmpv_misc.node.MpvNode.NodeArray x)))
       h_keeps h_statics (by decide) h_own (h_dst_room x rfl)
@@ -213,7 +213,8 @@ theorem node_array_add (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.St
       rw [← h_val] at ho
       rw [← h_i] at he
       refine ⟨_, by add_rust [rmpv_misc.node.node_array_add, rmpv_misc.node.node_format, hy, h_push, h_idx], hg, ?_, ?_⟩
-      · exact ⟨Equiv.Gen.Rel_mpv_node.of_own_NodeArray (h_dst_keys x rfl) ho, fun _ => ho⟩
+      · exact ⟨Equiv.Gen.Rel_mpv_node.of_own_NodeArray (h_dst_keys x rfl) ho, fun _ => ho, fun h_len => by
+          simp [h_dst_keys x rfl, h_val] at h_len⟩
       · exact he
     · add_rust [rmpv_misc.node.node_array_add, rmpv_misc.node.node_format, hf]
   | None =>

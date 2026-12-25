@@ -2994,11 +2994,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1788175,
-        "seconds": 168.3,
+        "seconds": 166.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_array_add",
@@ -3026,20 +3026,25 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1973599,
-        "seconds": 197.5,
+        "heartbeats": 1973814,
+        "seconds": 208.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and tag arguments, the address of a new element of the node's map as the result",
+    "preconditions": [
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`; it is not NULL, which the C side asserts) shorter than 2^20 (`h_key_small`, `Equiv.allocBound`: the C model refuses an allocation of 2^26 bytes)",
+      "`key` points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`): the adder may move the two arrays before it copies the key, and the port's key is borrowed apart from the node it changes"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3048,19 +3053,33 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2240720,
+        "seconds": 218.0,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "node_map_badd",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_badd",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, bstr key and tag arguments, the address of a new element of the node's map as the result",
+    "preconditions": [
+      "`dst` is a node related to depth some `d` (`Equiv.Tree.Holds`); where it has a list with as many keys as elements, it owns the list's two arrays: the list, the array of elements and the array of keys are talloc allocations that may be written, in blocks of their own, and each element and each key is related wherever its bytes are while the blocks other than those three are kept (`Equiv.Tree.OwnMap`); the union of a node with no list reads as a pointer (`Equiv.Gen.Own_mpv_node`)",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`): the C side keeps one count for both arrays",
+      "it has fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`): the C side asks talloc for twice the count and two more elements of 16 bytes when the array is full, and the C model refuses an allocation of 2^26 bytes",
+      "`key` is a `struct bstr` of live bytes (`Equiv.IsBstr`; its start is not NULL, which the C side asserts) shorter than 2^20 (`h_key_small`, `Equiv.allocBound`: the C model refuses an allocation of 2^26 bytes)",
+      "the bytes of `key` lie in none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.BstrOut`): the C side may move the two arrays before it copies the key, and the port's key is borrowed apart from the node it changes"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3069,19 +3088,32 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2230856,
+        "seconds": 201.7,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "node_map_add_string",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_string",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree and C string key and value arguments, a new element of the node's map that is a copy of the value",
+    "preconditions": [
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it",
+      "`val` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_val_small`: the C model refuses a large allocation) that points into none of the three blocks of a `NodeMap` (`h_val_out`, `Equiv.Tree.MapOut`): the adder may free two of them before the C side reads the string"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3090,17 +3122,25 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3144938,
+        "seconds": 269.9,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "node_map_add_bstr",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_bstr",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
+    "status": "no template yet: a setter of a map's new element whose C side keeps an argument in a local through the adder's call: the adder's theorem does not say that the map's elements do not depend on the local's block, so the node it gives owned cannot be taken past the local's release",
     "shape": null,
     "preconditions": [],
     "assumptions": [
@@ -3121,9 +3161,13 @@
     "c": "node_map_add_int64",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_int64",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar",
+    "preconditions": [
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3132,19 +3176,32 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2968000,
+        "seconds": 247.4,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "node_map_add_double",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_double",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar",
+    "preconditions": [
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it",
+      "`v` is no NaN and the port's `v_v` is its 64 bits (`h_v`, `Equiv.Tree.BitsOf`): the port takes a `double` by its bits, and the C model does not store a NaN, whose sign and payload it does not keep"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3153,19 +3210,31 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2986810,
+        "seconds": 252.5,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
     "c": "node_map_add_flag",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_map_add_flag",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree, C string key and scalar arguments, a new element of the node's map that holds the scalar",
+    "preconditions": [
+      "`dst` is a node related to depth some `d` that owns the arrays of its list (`Equiv.Gen.Own_mpv_node`), as the theorem of the adder it calls takes it",
+      "a `NodeMap` has as many keys as elements (`h_dst_keys`) and fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`), as the adder's theorem takes it",
+      "`key` is a C string of live bytes (`Equiv.IsCStr`) shorter than 2^20 (`h_key_small`) that points into none of the three blocks of a `NodeMap` (`h_key_out`, `Equiv.Tree.MapOut`), as the adder's theorem takes it"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3174,10 +3243,18 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2963217,
+        "seconds": 283.5,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -3204,12 +3281,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1190206,
-        "seconds": 100.5,
+        "heartbeats": 1190205,
+        "seconds": 100.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_bget",
@@ -3235,12 +3312,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1183275,
-        "seconds": 95.1,
+        "heartbeats": 1183272,
+        "seconds": 116.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "equal_mpv_value",
@@ -3267,11 +3344,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63067,
-        "seconds": 10.0,
+        "seconds": 10.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "equal_mpv_node",
@@ -3297,11 +3374,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 61694,
-        "seconds": 11.6,
+        "seconds": 10.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_equals0",

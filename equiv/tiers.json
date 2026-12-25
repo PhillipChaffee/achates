@@ -703,28 +703,28 @@
       "axioms": "'Equiv.Gen.eat_ws' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "equal_mpv_node": {
-      "key": "63eeae02d3ea350f8076686944f1037aceec8a5a70ac83e23dcae50111ec07b6",
+      "key": "a8d41bf549db0dee1e6d4cb0fe32da3f791f6647e29c1752bf9a0470eb37a3f2",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 61694,
-          "seconds": 11.6,
+          "seconds": 10.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.equal_mpv_node' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "equal_mpv_value": {
-      "key": "b2583939ee163a86243d7eb99b07d07af698cc19099e8fa3b08dde75dcb60be0",
+      "key": "25b7fb8c69f11447bbc6d9871fb27c055cd866f1bd7746f7152537dc76668055",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 63067,
-          "seconds": 10.0,
+          "seconds": 10.7,
           "result": "proved"
         }
       ],
@@ -1310,56 +1310,140 @@
       "axioms": "'Equiv.Gen.ms_bom_guess' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "node_array_add": {
-      "key": "d4b8d41f792b780b38f78214dac173a352fa4ad4befc32b85bbe0789f286869d",
+      "key": "23f404b58ead5f9378d88a440fa23b5ef584847e2d3ad160ae17950f306d8f07",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1973599,
-          "seconds": 197.5,
+          "heartbeats": 1973814,
+          "seconds": 208.0,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.node_array_add' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "node_init": {
-      "key": "4497e21ad4277e23b5583d849761a6be3a1a3c85bddb677041322e2f267ee1d0",
+      "key": "cf087c8f02536271f9c341b89b1a0d94a1a021a99a47e38b30e5129cb17bab28",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 1788175,
-          "seconds": 168.3,
+          "seconds": 166.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.node_init' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
-    "node_map_bget": {
-      "key": "2c6fb46d22dba56b6f897c1c94432068ff71a248289a74275e5f558acfc83dc4",
+    "node_map_add": {
+      "key": "197c0c8306252ca5b1ffd9c222ce85722eb02781768f570a7ca7029ec5619fe8",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1183275,
-          "seconds": 95.1,
+          "heartbeats": 2240720,
+          "seconds": 218.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_double": {
+      "key": "b0e8919b1e8f974e9fb6713ab1baac76976c6ec577c177b36c53ed71041e7425",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2986810,
+          "seconds": 252.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_double' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_flag": {
+      "key": "5107c4fa6e2f2f7cb527caf47513beadc538f8605b90169d10c1ccb7ee95c9ab",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2963217,
+          "seconds": 283.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_flag' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_int64": {
+      "key": "12d9b37c23b63d48aab3f45e1f29133c48120c8c5736c952454c9e417e4b4d27",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2968000,
+          "seconds": 247.4,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_int64' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_add_string": {
+      "key": "3606b027dd647449ff2a846509d3be81538a5bbc3ba251d07c7b81d28edb92e9",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 3144938,
+          "seconds": 269.9,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_add_string' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_badd": {
+      "key": "ac5b82e1e2e1e5a3a7ccc99ba4868248e93f61165ceea472613b99811ec9ac1b",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2230856,
+          "seconds": 201.7,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_map_badd' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "node_map_bget": {
+      "key": "d96bde6539b690d47f151986365cf42595ada376cb6537bf46d33723c6c7fa8b",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1183272,
+          "seconds": 116.1,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.node_map_bget' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "node_map_get": {
-      "key": "e0151d1cf68e007ff138cb23ecbdddc3e4b70bb7c14f3234c99dd5e72b6c5ba3",
+      "key": "bb52e81e94f8ee03061a833a87f41d369c3250010ea3ccc37492bbbc60655565",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1190206,
-          "seconds": 100.5,
+          "heartbeats": 1190205,
+          "seconds": 100.4,
           "result": "proved"
         }
       ],

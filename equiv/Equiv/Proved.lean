@@ -65,6 +65,12 @@ import Equiv.Proved.canonicalize
 import Equiv.Proved.mp_natural_sort_cmp
 import Equiv.Proved.node_init
 import Equiv.Proved.node_array_add
+import Equiv.Proved.node_map_add
+import Equiv.Proved.node_map_badd
+import Equiv.Proved.node_map_add_string
+import Equiv.Proved.node_map_add_int64
+import Equiv.Proved.node_map_add_double
+import Equiv.Proved.node_map_add_flag
 import Equiv.Proved.node_map_get
 import Equiv.Proved.node_map_bget
 import Equiv.Proved.equal_mpv_value
