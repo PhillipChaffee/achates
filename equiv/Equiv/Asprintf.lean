@@ -27,8 +27,9 @@ says what the text is (`Contract.Spelled`), for a format of plain bytes,
 * `join_leaf`: the two strings are one, and the memory grew by the C
   side's (`fra_push_dead`, `grown_dead`: past the locals of calls that
   returned).
-* `grown_after`, `bstr0_short`: what `mp_path_join` needs of its two calls
-  of `bstr0` before it hands their views to such a function.
+* `grown_after`, `bstr0_short`, `agree_tail_both`: what `mp_path_join`
+  needs of its two calls of `bstr0` before it hands their views to such a
+  function, which both sides end with.
 -/
 
 namespace Equiv
@@ -218,6 +219,14 @@ theorem bstr0_short {m : Mem} {p : Ptr} {s y : Aeneas.Std.Slice Aeneas.Std.U8}
   subst hy
   exact h3
 
+/-- A call both sides end with, as a call each side binds: the form a
+callee's theorem is taken at. -/
+theorem agree_tail_both {α β : Type} {R : α → Mem → β → Prop} {x : Except Err (α × Mem)}
+    {r : Aeneas.Std.Result β}
+    (h : Agree R (x >>= fun p => .ok p) (r >>= fun y => .ok y)) : Agree R x r := by
+  rw [show (r >>= fun y => Aeneas.Std.Result.ok y) = r from bind_pure r] at h
+  cases x <;> exact h
+
 /-- A push of a block that is dead already: a local of a call that
 returned, as the loop tier's run keeps it. -/
 theorem fra_push_dead {par : Option Nat} {bs0 bs : Array Block} {k : Nat} {L : List Nat}
@@ -353,7 +362,11 @@ macro "join_step" : tactic => `(tactic| first
   | sym_step_talloc
   | rw [Equiv.strndup_ok]
   | rw [Equiv.vec_push_u8 _ _ (by text_short)]
-  | rw [Equiv.extend_from_slice_u8 _ _ (by text_short)])
+  | rw [Equiv.extend_from_slice_u8 _ _ (by text_short)]
+  -- Both sides end with the call of a function that has a theorem
+  -- (`mp_path_join` ends with `mp_path_join_bstr`).
+  | (refine Equiv.agree_tail_both ?_
+     call_step))
 
 /-- A leaf where the C side returned the string it allocated: its bytes are
 the port's, whatever order the two put them together in. Or one where a
