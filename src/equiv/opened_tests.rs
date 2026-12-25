@@ -112,6 +112,28 @@ fn an_open_whose_port_keeps_no_state_claims_only_the_frame() {
 }
 
 #[test]
+fn an_open_on_a_backend_whose_predicate_takes_the_worlds_value_claims_only_the_frame() {
+    let mut st = statement();
+    let (c, r) = (def("S.C.open_cb", C_OPEN), def("r.open_cb", R_OPEN));
+    let mut structs = structs();
+    for arg in structs.values_mut().flatten() {
+        for b in arg.backends.values_mut() {
+            b.takes = Some(crate::equiv::world::Takes::Callbacks);
+        }
+    }
+    open(&mut st, (&c, &BTreeMap::new()), &r, &structs, "r");
+    assert!(
+        st.text.contains(
+            "(fun r m' y => Equiv.Opened m m' s [(s, 224)] ∧ y.1 = (Equiv.i32 r) ∧ \
+             N.Rel_stream m' s y.2)\n"
+        ),
+        "{}",
+        st.text
+    );
+    assert_eq!(st.relations, ["N.Rel_stream"]);
+}
+
+#[test]
 fn a_call_that_allocates_under_no_argument_keeps_its_frame() {
     let before = statement();
     let mut st = statement();

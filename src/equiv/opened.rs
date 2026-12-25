@@ -113,7 +113,8 @@ pub(crate) fn unfold(st: &Statement, structs: &StructArgs, root: &str) -> Vec<St
 /// function that opens a struct argument it gives back: one it allocates
 /// under, itself or through the callees of `c_defs`. Where `rust`'s own
 /// body keeps a backend's state in that struct, the claim that the struct
-/// then runs on it, and the backend's relations in `st.relations`.
+/// then runs on it, and the backend's relations in `st.relations`; no
+/// claim for a backend whose predicate takes a value of the outside world.
 /// `structs` are the struct arguments; `root` is the port's root
 /// namespace.
 pub(crate) fn open(
@@ -145,9 +146,12 @@ pub(crate) fn open(
     }) else {
         return;
     };
+    // A predicate that takes a value of the outside world (`names`, `cbs`)
+    // makes no claim here: the statement of an open binds none.
     let Some((b, code)) = rel
         .backends
         .values()
+        .filter(|b| b.takes.is_none())
         .find_map(|b| Some((b, returned_with(&rust.body, &b.variant)?)))
     else {
         return;

@@ -3,7 +3,7 @@
 //! Rust. Only the shapes those two generators write are recognised; this
 //! is not a Lean parser.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// One `def` or `axiom`.
 #[derive(Debug, Clone)]
@@ -338,7 +338,9 @@ pub(crate) fn reach_until(
         let Some(d) = defs.get(&n) else { continue };
         let scopes = scopes(&n, prefixes);
         // A body names each of its variables many times.
-        for t in tokens(&d.body).collect::<HashSet<_>>() {
+        let mut names = BTreeSet::new();
+        names.extend(tokens(&d.body));
+        for t in names {
             let candidates =
                 std::iter::once(t.to_owned()).chain(scopes.iter().map(|p| format!("{p}.{t}")));
             todo.extend(candidates.filter(|c| defs.contains_key(c) && !seen.contains(c)));
