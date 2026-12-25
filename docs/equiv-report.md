@@ -23,9 +23,209 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 83 of 92 proved
+## Status now: 83 of 92 proved in `misc/`, 73 of 112 in `stream/`
 
-This round, lists2 (`equiv-lists2`, from 150318e, with main at the misc5
+This round, handles (`equiv-handles`, from main at 2cb0c90), worked on
+what a theorem may say of the memory after a call that frees a stream or
+opens one: the destructors under a stream, the functions that close a
+stream that wraps others, and `free_stream`. It makes the emitted C run
+a talloc destructor (`src/emit/destructors.rs`,
+`lean/Achates/Destructor.lean`), gives the calls that free streams a
+frame in which blocks die (`equiv/Equiv/Freed.lean`), and proves
+`free_stream` and the `s_close` of `stream_slice.c`, `stream_aes_ctr.c`
+and `stream_concat.c`, so `stream/` is at 73 of 112 theorems (of 147
+paired functions), and `misc/` stays at 83 of 92 (of 127 paired). The
+port is unchanged. One contract and two hypotheses are new, each with a
+checker (below). No theorem proved before is lost, and no proof depends
+on an axiom other than `propext`, `Classical.choice` and `Quot.sound`.
+The work on the dispatchers (`stream_create` and its callers) and on
+callee theorems as steps is not done; where each target stops is below.
+
+| Selection | Lists2 round (main, 2cb0c90) | Now |
+| --- | ---: | ---: |
+| `misc/` | 83 of 92 | 83 of 92 |
+| `stream/` | 69 of 111 | 73 of 112 |
+
+**What closed.** The heartbeats and seconds are those of this round's
+search (`--prove`, `--jobs 1`):
+
+| Theorem | Tier | Heartbeats | Seconds |
+| --- | --- | ---: | ---: |
+| `free_stream` | closing | @@free_stream@@ |
+| `stream_slice.c`'s `s_close` | closing | @@stream_slice_s_close@@ |
+| `stream_aes_ctr.c`'s `s_close` | closing | @@stream_aes_ctr_s_close@@ |
+| `stream_concat.c`'s `s_close` | closing | @@stream_concat_s_close@@ |
+
+`free_stream` had no statement before ("argument `ptr<struct stream>` ↔
+`Option stream_h.Stream`"); the three closing functions had one with the
+frame `UnchangedIn`, which is false of them (below), and no proof.
+
+**The emitted C runs a destructor** (`src/emit/destructors.rs`,
+`lean/Achates/Destructor.lean`). The model's `ta_free` stops as
+`unsupported` on a tree in which a block has a destructor, because the
+Lean runtime cannot call back into emitted code. `stream_aes_ctr.c`'s
+`open2` sets one (`priv_destructor`, on the record it allocates under
+the stream), and `stream_create_instance` frees the stream when `open2`
+fails, so every theorem about a function that can free an `aes-ctr`
+stream was a claim about a run that stops, which no theorem allows. Now
+an emitted function that frees a pointer whose C type says that its
+tree may hold a destructor (the struct at its root has, somewhere in the
+selection, an allocation under it that gets one) calls `ta_free_run`
+and passes it the emitted functions the destructor may be.
+`ta_free_run` runs the one destructor of the tree, clears it, and frees
+the tree. Two things differ from C, and the assumption
+`talloc-destructor` on each such definition says so: the destructor
+runs while the whole tree is live, where C first frees the siblings
+allocated after the destructor's block; and a tree with two
+destructors, or one that is not known at the call, still stops as
+`unsupported`. 19 definitions carry it (`mp_thread_pool_create` in
+`misc/`, 18 in `stream/`). Both pilots are emitted again, and every
+proof was run again against them: none broke.
+
+**The frame of a call that may open another stream**
+(`equiv/Equiv/Dtor.lean`). `Opened` and `Rebuffered` say that every
+block a call made and kept is a talloc block without a destructor (or
+the world's, `WorldBlock`). That is true of a call that opens no other
+stream, and false of `stream_slice.c`'s `open2`, whose inner stream may
+be an `aes-ctr` one. The lost round changed both frames. This round
+keeps them where they are true, and gives only a function that may open
+another stream the weaker `OpenedInner`: a new block may have the one
+destructor (`NewDtor`: `priv_destructor`, with NULL or FFmpeg's AES
+state in the record's `aes`), and may have no parent (the root of
+another stream's tree). Today only `stream_slice_open2` is stated with
+it. Both frames also say now that the call stored no pointer to an old
+block other than static memory in an old block (`NoNewAlias`,
+`equiv/Equiv/Alias.lean`), which a caller that ends a local after the
+call needs; `stream_bstr_open2` is proved again with it (struct tier,
+@@stream_bstr_open2@@).
+`docs/research/destructor-check/destructor_check.py --model` checks
+`Dtor.lean`'s claims against the emitted C: one destructor is set, on a
+block the same function has just made with `talloc_zero`, large enough
+that its byte 8 holds a whole pointer; byte 8 of that record is written
+only with what `av_aes_alloc` returned; the destructor reads that
+pointer, hands it to `av_free` and does nothing else; and no other
+function of its file calls `av_free`. It passes on the emitted C and
+fails on each of six planted changes. Its first mode, on mpv's sources,
+still finds exactly the destructors named below, and catches its two
+plants.
+
+**Freeing a stream and the streams it wraps** (`src/equiv/closing.rs`,
+`closing_proof.rs`, `sides/closings.rs`; `equiv/Equiv/Freed.lean`,
+`Wraps.lean`, `Keeps.lean`, `Closing.lean`; the generated
+`StreamEquiv/Closing.lean`). `free_stream` calls the function in the
+stream's `close` and frees the stream. The `s_close` of
+`stream_slice.c` and `stream_aes_ctr.c` call `free_stream` on their
+inner stream, and `stream_concat.c`'s on each stream of its list. So one
+call frees a tree of streams, and the four functions call each other.
+
+* The frame is `Freed m m' rs`: the blocks of the talloc trees whose
+  roots are `rs` are dead, every block made since is dead, and every
+  other block of `m` is as it was. `free_stream`'s theorem concludes it
+  for the stream and all it wraps; a closing function's concludes it
+  for the wrapped streams (`rs.tail`), with the stream's own relation
+  kept for what the port returns.
+* The hypothesis is `Chain_free_stream names cbs m s v_s rs`. In plain
+  words: `s` is NULL and the port's value is `none`, or `s` points to a
+  stream that the relation relates to the port's, and so does each
+  stream its backend keeps (the `inner` of a slice or `aes-ctr` stream,
+  the list of a concatenation), and those they keep. Each is the start
+  of a talloc block with a tree that `talloc_free` can free
+  (`Equiv.TaTree`: at most one block of the tree has a destructor,
+  which is `priv_destructor` on a block other than the root, with NULL
+  or FFmpeg's AES state in its `aes`). The record `priv` points to is
+  in the stream's own tree. A stream reads no block of the trees of the
+  streams it keeps, and two streams kept side by side read none of each
+  other's. Where `close` is the function of a backend that keeps no
+  stream (`stream_cb.c`, `stream_file.c`, `stream_lavf.c`), the
+  backend's own state holds, as that function's theorem takes it.
+  `docs/research/struct-check/close_tree_check.c` checks the structure
+  on mpv's compiled C with mpv's own talloc: it opens 7 streams that
+  keep 10 others (slices of slices, `aes-ctr`, a concatenation), reads
+  talloc's headers, and finds each stream a root of its own tree, no
+  shared block, no pointer from a tree into a kept stream's tree but
+  the record's, `priv`, `url`, `path` and `buffer` in the stream's own
+  tree, and at most one destructor of the stream code's own, on the
+  record. Then it frees each and sees the kept streams freed and no
+  other. It fails on each of three planted changes (a kept stream under
+  its keeper's record, a pointer to a kept stream's `url` in the outer
+  stream, a destructor on the outer stream's `url`).
+* The destructors that the check leaves out are those of the blocks
+  `mp_log_new`, `mp_get_config_group` and `mp_cancel_new` make under a
+  stream. They are the outside world's: the contracts of the first two
+  (`Host.logNew`: the memory is unchanged; `Host.NewCopy`: the copy has
+  no destructor and nothing live under it) keep them out of the model's
+  memory, and `mp_cancel_new` has no contract yet (`open_cb` and
+  `open_f` call it, and neither has a theorem). A contract for it must
+  say the same, or `TaTree` is false of a stream with a cancel handle.
+* The contract of `av_free` (`Equiv.Host.avFree`, `src/equiv/calleefn.rs`)
+  is of a new kind, a C callee that no call of the port stands for: the
+  port keeps its AES state in the stream and drops it with the stream.
+  In plain words: given NULL or a pointer to no block of the model's
+  memory, `av_free` returns and writes no byte of the model's memory, or
+  the C is undefined (a pointer FFmpeg did not allocate).
+  `docs/research/contract-check/av_free_check.c` runs the libavutil the
+  build links: 2000 calls, 667 of them on NULL, with canaries around
+  and beside each allocation, 0 stray writes and 0 other blocks freed;
+  it fails on each of two planted bugs (1333 stray writes; 2000 other
+  frees).
+* The hypothesis `h_free` of `free_stream`: where the port's
+  `stream_close` returns, the world's `talloc_free` returns on the
+  stream it gives back. The real one (rmpv's `Table::remove`) drops the
+  entries of its tables that the stream's handles name, and panics on a
+  handle with no entry. `docs/research/contract-check/stream_free_check.rs`
+  opens and frees 112 streams of 14 kinds on the real world: 0 calls
+  fail; with a planted double release, 24 fail.
+* The proof is generated: one step for each function `close` may hold
+  (from that function's theorem, or for the three that call back, the
+  induction hypothesis), the loop of `stream_concat.c`'s `s_close` over
+  its list (`Equiv.EachLoop`), and the induction over `Equiv.Wraps`
+  (`Equiv.wraps_agree`), at a fuel above the number of streams.
+
+**A finding in the port, not changed.** rmpv's `s_close` of
+`stream_slice.rs`, `stream_aes_ctr.rs` and `stream_concat.rs` closes
+each wrapped stream and drops it (`p.inner = None`, `p.streams =
+Vec::new()`), so the world's `talloc_free` never sees it. What the
+wrapped stream's record names in the world (a client's registration
+with its closures, an `mp_cancel` child) stays for the life of the
+process. A scratch program confirmed it: after `free_stream` of
+`slice://1-9@mine://x` the client's registration is still held; after
+`mine://x` alone it is not. The C frees it. The theorems do not see
+this, because they compare the results and the model's memory, not the
+world's tables.
+
+**A generator bug of this round, found when its output was compiled.**
+`stream_slice_open2`'s contract of `open_cb` claimed
+`Backend_stream_cb m' stream ..` on success, but that predicate takes
+the registrations' callbacks first and the statement of an open binds
+none, so the module did not elaborate. An open on a backend whose
+predicate takes a value of the outside world now claims only its frame
+(`src/equiv/opened.rs`, with a test).
+
+**Where each target stops.** A "cannot" would be a fact about C or the
+port; none of these is one. Each is what Achates needs and does not
+have.
+
+| Target | Where it stops |
+| --- | --- |
+| Callee theorems as steps: `stream_memory.c`'s and `stream_env.c`'s `open2`, `parse_slice_range` | Not built. Stated as before; the struct tier stops as before (@@open2s@@). With each callee's theorem given by hand as a step, the first two stop at their first call, `bstr0(stream->url)`, inside the block of the local `data`: the tier writes the memory as one explicit term and carries a fact only across `Unchanged`, and `local_assoc` brings only a call of the world out of a local's block. A tool for straight-line functions with locals and calls is designed, not written (`docs/equiv-handoff.md`, "Open"). It needs five library changes first: `Grown` and `GrownIn` must say that a new block has no destructor (`Opened` needs it of what `bstrdup` makes); a `ParentsIn` for live blocks only; the results of `bstrdup`, `bstrdup0`, `bstrto0` and `bstr_decode_hex` stated as new blocks; `bstr0` stated with the block of its view and `bstr_eatstart0` with where its view lies; and `special_arg`'s `Bstr` case with a view that is not NULL. The statements are also false as they stand on a URL, a `special_arg` or an environment string of 2^26 bytes or more, which the model refuses as `unsupported`: each needs a bound as a checked hypothesis, and the stream as a talloc parent. |
+| The lost round's 7 statements (`stream_create`, `open_output_stream`, `stream_concat_open`, `stream_memory_open`, `stream_read_file`, `stream_read_file2`, `stream_print_proto_list`) | Not rebuilt: "argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`" and the others, as in the table of `equiv/stream/summary.txt`. They need the relations of that round again (a pointer or NULL against an `Option`, an array and its count against a `Vec`, a `struct stream **` output, a stream made under no parent, and the global and `mp_cancel` as named handles). With them, that round found the struct tier's first `simp` past its cap of steps on the first three and tier 1's on `stream_memory_open`, and the statements of the two `stream_read_file` past 3 GB. |
+| `stream_slice.c`'s `open2` | Stated, with `OpenedInner`; its contracts elaborate again. The struct tier's first `simp` passes its cap of steps (@@stream_slice_open2@@). Past it: `parse_slice_range`, the dispatcher `stream_create_with_args`, and `free_stream`, which it calls on the inner stream. A caller of `free_stream` holds the three closing functions as contracts, so it needs `free_stream`'s theorem with those three left as hypotheses; that form is not generated. |
+| `stream_create_instance`, `stream_create_with_args` | No statement. `sinfo` against the port's `StreamInfoRef` (15 variants, each a C static object; `Concat` is not in `stream_list`). `stream_create_instance` also calls `stream_resize_buffer`, which is open (out of heartbeats at its top tier), frees the log `mp_log_new` made (its contract must then say the result is a new block the model frees, with the destructor `destroy_log` left to the world), and with `STREAM_SILENT` loads `mp_null_log`, an extern object whose bytes the model leaves opaque. |
+| `stream_print_proto_list` | No statement (the global's logger). Its callee `stream_get_proto_list` is open (three nested loops through `get_safe_protocols`), and the loop templates take no callee with a contract. |
+| `open_cb` | "callees with neither a definition nor a contract (`mp_cancel_new`)". C makes three calls (`mp_cancel_new`, `mp_cancel_set_parent`, `mp_cancel_set_cb`) where the port makes one, `mp_cancel_new_child`, whose real implementation (rmpv's `real/cancel.rs`) is those three in a row. So this is not a difference of behaviour: it needs a contract that relates a run of three C calls to one call of the world, a kind the linker does not have. `mp_streamcb_lookup` and the client's `open_fn` need contracts too. |
+| `load_cookies_from` | "parameter lists differ: C has 4, Rust has 3": C takes a talloc parent the port has no use for. Then C's linked list against the port's `Vec`. |
+| `stream_aes_ctr.c`'s `open2`, `parse_url`, `apply_keystream`, `fill_buffer` | As before: the contracts of `av_aes_alloc`, `av_aes_init` and `av_aes_crypt` are checked and not taken. `av_aes_alloc` can now have a contract of the new kind (`src/equiv/calleefn.rs`); it is not written. |
+
+**Costs.** The search of `stream/` took @@stream_search@@ and of
+`misc/` @@misc_search@@ (`--jobs 1`, one Lean process at a time under a
+3 GB limit, beside two other rounds' Lean on 4 cores). Every key of the
+cache changed, because the runtime gained `Destructor.lean`, so every
+theorem was tried again. The heaviest modules are as before
+(`stream_rebase_position` 2.89 GB, `stream_drop_buffers` 2.80 GB).
+
+## Status after the lists2 round: 83 of 92 proved
+
+That round, lists2 (`equiv-lists2`, from 150318e, with main at the misc5
 round and the misc4 round merged before its search: `equiv-m4m`, first
 at fcf2286, then at 348112c), worked on the loops over lists of C
 strings, `add_len_bounds`, the statement of `stream_slice_open2`, the

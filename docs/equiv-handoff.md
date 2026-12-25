@@ -39,7 +39,7 @@ and `bstrtoll`, which hands `strtoll` a C string it copied into a local
 array, and `bstr_split`, a count of its own before callees with a loop
 ("Status after the misc4 round"), and `bstr_find_in_list0`, a walk of a
 list of C strings that returns where a callee first accepts one, with
-`bstr_in_list0`, which takes it as a step ("Status now").
+`bstr_in_list0`, which takes it as a step ("Status after the lists2 round").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -53,7 +53,7 @@ The misc5 round states and proves `bstr_xappend_vasprintf`, which
 takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
-blocker in the report: the lists2 round's in "Status now", the misc5
+blocker in the report: the lists2 round's in "Status after the lists2 round", the misc5
 round's in "Status after the misc5 round", the lists round's in "Status after the lists round", and the
 others in the tables "Open, and why" of "Status after the misc4 round",
 "Status after the integ2 round", "Status after the misc3 round", "Status
@@ -74,7 +74,10 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 69 of 111 (report, "Status now": the lists2 round's
+`equiv/stream/`) 73 of 112 (report, "Status now": the handles round
+proves `free_stream` and the three closing functions that call it back,
+and makes the emitted C run a stream's destructor; "Status after the
+lists2 round": the lists2 round's
 search, the first after the misc4 and misc5 rounds both, and where its
 targets stop; "Status after the lists round": the lists round states
 five more, all open; "Status after the misc5 round":
@@ -804,8 +807,113 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   directories (`regen.sh`, `w.sh`, `lean1.sh`). Record a process id
   where you start the process (`$!`), and check a process's command
   path before you act on it; `pgrep -f regen.sh` finds theirs too.
+- Met in the handles round. In a file that imports Aeneas, a `do` of
+  type `Result` elaborates to `Aeneas.Std.bind` and
+  `Aeneas.Std.uncurry`, not `>>=`: `Equiv.result_bind_ok` does not
+  fire on it; use `Aeneas.Std.bind_ok`, then `rfl`. `simp only` with
+  no lemmas does not reduce a `match` on a projection of
+  `Stream.mk ..` ("made no progress"): `change` to the callee, `rw`,
+  `rfl` (the `port_*` templates of `closing_proof.rs`). Where a
+  variable `M : Mem` is bound, write the monad as `Achates.M`. Give
+  binder types in `∀ (i : Nat) (blk : Block), M.blocks[i]? = ..`, or
+  Lean reports "Invalid field notation". `omega` takes an abbreviation
+  and its unfolding for different atoms: `change` first. An invariant
+  "an open stores no pointer to an old block" is false: opens store
+  string literals (`stream->demuxer = "mf"`), so `NoNewAlias` excepts
+  static memory.
+- `achates equiv --only NAME --prove` writes no summary and no
+  `Proved/` module, but it does write `Structs.lean`, `Closing.lean`
+  and `Stated/`. A proved callee becomes a step only in the next
+  search, so run each search twice. `lean/Achates/` is in every key of
+  the cache: a new runtime file means a full search of both
+  selections.
+- `cargo test` filters such as `emit::` and `stream` also match tests
+  that run `lake build` (the emitter's fidelity test,
+  `check::stream_tests`): run every `cargo test` under the same guard
+  as Lean.
+- A statement that names a backend's predicate must bind what the
+  predicate takes: `Backend_stream_cb` takes the registrations'
+  callbacks, which the statement of an open does not bind
+  (`src/equiv/opened.rs` skips the claim). Compile a regenerated
+  `Stated/` module before the commit that holds it.
 
 ## Open
+
+- Freeing streams (report, "Status now"): `src/equiv/closing.rs` finds
+  the function that frees a struct and the closing functions that call
+  it back, `closing_proof.rs` holds the proof templates, and
+  `sides/closings.rs` joins them to the pairing. The generated
+  `StreamEquiv/Closing.lean` holds `Closes_stream`, `Kept_stream` and
+  `Chain_free_stream`. Library: `Equiv/Dtor.lean` (the contract of
+  `av_free`, `OpenedInner`), `Freed.lean` (the frame `Freed m m' rs`),
+  `Wraps.lean` (a stream and those it keeps, by induction),
+  `Keeps.lean` (what a close leaves of the outer stream),
+  `Closing.lean` (the calls and the loop). Not there yet: a caller of
+  `free_stream` (`stream_slice.c`'s `open2`, `stream_create_instance`)
+  holds the three closing functions as contracts, so it needs
+  `free_stream`'s theorem with those three left as hypotheses. The port
+  leaks what a wrapped stream holds in the world (report, "A finding in
+  the port").
+- A tool for straight-line functions with locals and calls
+  (`stream_memory.c`'s and `stream_env.c`'s `open2`,
+  `parse_slice_range`; most wrappers around `stream_create` look the
+  same). Designed in the handles round, not written, and nothing of it
+  was compiled. With each callee's theorem given by hand as a kept
+  step, the struct tier stops at the first call inside a local's block
+  (11 to 14 s), so one big `simp` is the wrong shape. The design:
+  - Keep the goal as `Equal R (fun fuel => body fuel) M r` with `M` a
+    variable. Normalise only the head of both sides (beta, `let`,
+    matcher, projection, as `Equiv.fuelZeta` does; zeta of the whole
+    body doubles each join point per `if`), then apply one lemma: for a
+    call, `Equal Q c M r'` and a continuation for every result give
+    `Equal R (c >>= f) M (r' >>= g)` (from `ev_bind_mono`,
+    `Equiv/FuelMono.lean`); for a step that runs, its result; for
+    `Ptr.add` and a member's load, the value from a `FieldIs`. Also:
+    reassociation, `pure`, undefined steps, `if` (cases on the port's
+    `Bool`, `Option` or `special_arg` first), `Locals.splitProd` for
+    pairs, head lemmas for the port side, a leaf, and a step that moves
+    the final `Mem.popFrame` into the postcondition.
+    `Dispatch.applyCallee` is the model for matching a callee.
+  - Keep each fact at the memory where it was made, and derive it at
+    the current memory backwards through the frames, with one general
+    frame that `Unchanged`, `UnchangedIn`, `Grown`, `GrownIn`, `Opened`
+    and `OpenedInner` all give (sizes grow; each old block keeps its
+    kind and size, and its bytes outside a list of written regions), so
+    that each kind of fact needs one lemma.
+  - Every `Mem.alloca` comes first, so the locals are the blocks from
+    `m.blocks.size` on: state facts with "not one of the locals" built
+    in, and writes to locals need no side condition. The invariant of
+    the whole run is `OpenedExcept` with the locals hidden. After the
+    pop, `Rel_stream` follows member by member, because `NoNewAlias`
+    says no member points at a local.
+  - Library changes it needs first: (1) `Grown` and `GrownIn` say that
+    a new block has no destructor (followers in `Alloc.lean`,
+    `Fill.lean`, `Outs.lean`, `AllocStruct.lean`; `misc/`'s
+    `bstr_decode_hex`, `bstrdup0`, `bstrto0` and `stream/`'s
+    `bstr_decode_hex`, `bstrdup`, `bstrdup0`, `bstrto0`, `col_dup`,
+    `mp_icy_new` must prove again; every module imports `Alloc.lean`,
+    so every key changes); (2) a `ParentsIn` for live blocks only,
+    because no frame speaks of a dead block's parent; (3) the results
+    of `bstrdup`, `bstrdup0` and `bstrto0` stated as new blocks at
+    offset 0 in the caller's file (`blocks::with_block`), and
+    `bstr_decode_hex`'s in its own statement (its proof is near 3 GB
+    and must not run again in a caller's module); (4) `bstr0` with the
+    block of its view, and `bstr_eatstart0` with where its view lies
+    after; (5) `special_arg`'s `Bstr` case with a view that is not NULL
+    (`BstrField` allows a NULL start for an empty string, and `bstrdup`
+    and `stream_bstr_open2` take `IsBstr`), with a checker over mpv's
+    callers of `stream_memory_open` (`demux_lavf.c:451`,
+    `demux_playlist.c:663`, `demux_libarchive.c:58`, `demux.c:3744`;
+    the last was not checked).
+  - Statement changes: the stream as a talloc parent
+    (`TallocParent m stream`); the URL, the special `bstr` and, for
+    `stream_env.c`, the world's `getenv` answer shorter than the
+    model's allocation bound, each a checked hypothesis (the model
+    refuses 2^26 bytes or more as `unsupported`, so the statements are
+    false without them); and `Sides::plan`
+    (`src/equiv/sides/pointers.rs`) must give a proved callee as a step
+    where no relation names a function pointer (the gate
+    `if used.is_empty() { return None; }`).
 
 - Where a returned view lies (report, "Status after the views round"):
   `Equiv/Views.lean` (`TailFrom`, `Tail`, `TailAt`, `tail_split`,
@@ -1398,7 +1506,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     `docs/research/open2-locals/Steps.lean`. It needs the callees'
     theorems as steps (`callee_call`), and the `stream/` copies of all
     its callees are proved. Tried by hand in the lists2 round (report,
-    "Status now", "Where `stream_env_open2` and `stream_memory_open2`
+    "Status after the lists2 round", "Where `stream_env_open2` and `stream_memory_open2`
     stop"), that stops at the first call, `bstr0(stream->url)`, inside
     the block of its local `data`: `local_assoc` (`Equiv/Locals.lean`)
     brings only the world's calls to the front of a local's block.
@@ -1435,7 +1543,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     and the theorem takes `Equiv.TaTree` (at most that one under each
     stream), not that no block has one.
 - Lists of C strings (report, "Status after the lists round" and
-  "Status now"): `Equiv/StrList.lean` (`StrList`, `NewStrList`, `Made`,
+  "Status after the lists2 round"): `Equiv/StrList.lean` (`StrList`, `NewStrList`, `Made`,
   `ListOnly`, and the contract `Host.strList` of the FFmpeg lists, which
   `docs/research/contract-check/lavf_list_check.c` checks) and
   `src/equiv/strlist.rs` (a list the C side reads against the port's
@@ -1468,10 +1576,10 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     615 definitions it reaches and passes its cap of steps: the inner
     stream's `stream_create_with_args` and `free_stream` have no theorem
     (their shapes are not built), and `parse_slice_range` is open
-    (report, "Status now").
+    (report, "Status after the lists2 round").
   - `mp_tags_set_bstr`: a counted sibling of `StrList` (`num_keys`
     places, no NULL at the end), and a contract or a body for it. Its
-    callers then stop at other callees (report, "Status now").
+    callers then stop at other callees (report, "Status after the lists2 round").
 - `stream/`'s rows with no theorem (report, "Status after the args round": where the
   `open2` family, `parse_slice_range`, `free_stream`, `open_cb` and the
   dispatchers stop after the args round; "Status after the indirect
