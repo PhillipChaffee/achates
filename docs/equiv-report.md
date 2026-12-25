@@ -24,9 +24,10 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 83 of 92 proved in `misc/`, 73 of 112 in `stream/`
+## Status now: @@misc_head@@ proved in `misc/`, @@stream_head@@ in `stream/`
 
-This round, handles (`equiv-handles`, from main at 2cb0c90), worked on
+This round, handles (`equiv-handles`, from 2cb0c90, with main at the
+nostate round, 143195c, merged before its search), worked on
 what a theorem may say of the memory after a call that frees a stream or
 opens one: the destructors under a stream, the functions that close a
 stream that wraps others, and `free_stream`. It makes the emitted C run
@@ -34,18 +35,18 @@ a talloc destructor (`src/emit/destructors.rs`,
 `lean/Achates/Destructor.lean`), gives the calls that free streams a
 frame in which blocks die (`equiv/Equiv/Freed.lean`), and proves
 `free_stream` and the `s_close` of `stream_slice.c`, `stream_aes_ctr.c`
-and `stream_concat.c`, so `stream/` is at 73 of 112 theorems (of 147
-paired functions), and `misc/` stays at 83 of 92 (of 127 paired). The
+and `stream_concat.c`, so `stream/` is at @@stream_head@@ theorems (of 147
+paired functions), and `misc/` stays at @@misc_head@@ (of 127 paired). The
 port is unchanged. One contract and two hypotheses are new, each with a
 checker (below). No theorem proved before is lost, and no proof depends
 on an axiom other than `propext`, `Classical.choice` and `Quot.sound`.
 The work on the dispatchers (`stream_create` and its callers) and on
 callee theorems as steps is not done; where each target stops is below.
 
-| Selection | Lists2 round (main, 2cb0c90) | Now |
-| --- | ---: | ---: |
-| `misc/` | 83 of 92 | 83 of 92 |
-| `stream/` | 69 of 111 | 73 of 112 |
+| Selection | Lists2 round (2cb0c90) | Nostate round (main, 143195c) | Now |
+| --- | ---: | ---: | ---: |
+| `misc/` | 83 of 92 | 90 of 104 | @@misc_head@@ |
+| `stream/` | 69 of 111 | 70 of 113 | @@stream_head@@ |
 
 **What closed.** The heartbeats and seconds are those of this round's
 search (`--prove`, `--jobs 1`):
@@ -213,6 +214,21 @@ none, so the module did not elaborate. An open on a backend whose
 predicate takes a value of the outside world now claims only its frame
 (`src/equiv/opened.rs`, with a test).
 
+**Three more, found by the checks before the search.** The generator
+wrote the closing definitions to `<library>/Closing.lean`. For
+`stream/` that is `StreamEquiv/Closing.lean`; for `misc/` it is
+`Equiv/Closing.lean`, the hand-written module of the steps, and a
+search of `misc/`, which has no closing function, removed it. The
+generated module is now `<library>/Closings.lean`
+(`src/equiv/project.rs`). The new `Equiv/Keeps.lean` declared two names
+that `Equiv/TaLoop.lean` declares (`Equiv.Keeps`, `Equiv.fieldIs_same`),
+so no file could import both; they are now `KeepsIn` and
+`fieldIs_of_block`, and a file that imports every module of the library
+and every stated contract elaborates. And `src/equiv/links.rs` was past
+the limit of 1000 counted lines, with two functions past the limit of
+complexity, which the gates report; what a theorem assumes of a callee
+left a variable is now in `src/equiv/links_assume.rs`.
+
 **Where each target stops.** A "cannot" would be a fact about C or the
 port; none of these is one. Each is what Achates needs and does not
 have.
@@ -232,7 +248,11 @@ have.
 `misc/` @@misc_search@@ (`--jobs 1`, one Lean process at a time under a
 3 GB limit, beside two other rounds' Lean on 4 cores). Every key of the
 cache changed, because the runtime gained `Destructor.lean`, so every
-theorem was tried again. The heaviest modules are as before
+theorem was tried again. Before the merge of the nostate round, a
+search of `misc/` on this round's own base proved the same 83 of 92 as
+before it (87 minutes); every module of both selections' proofs was
+also built again against the emitted C with the destructors' run (175
+modules, one at a time, 2 h 42 min), and none failed. The heaviest modules are as before
 (`stream_rebase_position` 2.89 GB, `stream_drop_buffers` 2.80 GB).
 
 ## Status after the nostate round: 90 of 104 proved
