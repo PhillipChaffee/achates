@@ -168,6 +168,8 @@ pub(crate) struct Tree {
     pub(crate) rust: String,
     /// The C struct's size: the stride of an array of them.
     pub(crate) size: u64,
+    /// The C struct's alignment.
+    pub(crate) align: u64,
     /// Where the tag member is, and its C model type.
     pub(crate) kind_at: u64,
     pub(crate) kind_ty: String,
@@ -426,6 +428,7 @@ pub(crate) fn derive(
         tag: c.record.tag.clone(),
         rust: format!("{root}.{rust}"),
         size: c.record.size,
+        align: c.record.align,
         kind_at: at(&c.kind).unwrap_or_default(),
         kind_ty: c.kind_ty.clone(),
         variants,

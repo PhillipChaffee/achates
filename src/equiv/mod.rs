@@ -51,6 +51,7 @@ mod taloop;
 mod tree;
 mod tree_eq;
 mod tree_get;
+mod tree_make;
 mod views;
 mod walks;
 mod world;

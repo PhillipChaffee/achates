@@ -1301,6 +1301,20 @@
       ],
       "axioms": "'Equiv.Gen.ms_bom_guess' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "node_init": {
+      "key": "910d4d109931ffd333ebb3569a698013556144a42e780a62cdbdd8484c451ae7",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1778431,
+          "seconds": 157.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.node_init' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "node_map_bget": {
       "key": "c9b1816fd60bfb60d53754da61e54af5fed6cf46f800a3267693fd286c90118e",
       "proved": 5,
