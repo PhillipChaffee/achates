@@ -420,7 +420,10 @@ macro "sim_escape_end" : tactic => `(tactic| (
   sim_norm
   cases Equiv.ok_inj hy0
   refine Equiv.Sim.leaf ?_
-  exact Equiv.St.left_regrow hS rfl rfl (fun M' hG hB hT hF hQ => ⟨hG, rfl, hB, _, hT, hF, hQ⟩)))
+  exact Equiv.St.left_regrow hS rfl rfl (fun M' hG hB hV hT hF hQ => by
+    first
+      | exact ⟨hG, rfl, hB, _, hT, hF, hQ⟩
+      | exact ⟨hG, rfl, hB, hV, _, hT, hF, hQ⟩)))
 
 set_option hygiene false in
 /-- `*code = bstr_cut(*code, n); return true;` where the port's cut
@@ -435,7 +438,10 @@ macro "sim_escape_cut" : tactic => `(tactic| (
     (Equiv.Clear.same hacl hsb)
   refine Equiv.Sim.step hst ?_
   refine Equiv.Sim.leaf ?_
-  exact Equiv.St.left_regrow hS rfl rfl (fun M' hG hB hT hF hQ => ⟨hG, rfl, hB, _, hT, hF, hQ⟩)))
+  exact Equiv.St.left_regrow hS rfl rfl (fun M' hG hB hV hT hF hQ => by
+    first
+      | exact ⟨hG, rfl, hB, _, hT, hF, hQ⟩
+      | exact ⟨hG, rfl, hB, hV, _, hT, hF, hQ⟩)))
 
 set_option hygiene false in
 /-- `bstr_xappend(talloc_ctx, dst, (bstr){&c, 1})` for the local `char` in
