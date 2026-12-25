@@ -514,6 +514,42 @@ macro "sim_same" : tactic => `(tactic| first
   | with_reducible rfl
   | (congr 1; all_goals (try rfl)))
 
+/-- `e` with each member read from a structure that is written out in its
+place: the function a class instance holds for a callee. -/
+def readMembers (e : Expr) : MetaM Expr :=
+  Meta.transform e (post := fun e => do
+    if let some e' ← instProj e then return .visit e'
+    let .proj _ i s := e | return .continue
+    let s := s.consumeMData
+    let some (.ctorInfo c) := s.getAppFn.constName?.bind (← getEnv).find? | return .continue
+    let some v := s.getAppArgs[c.numParams + i]? | return .continue
+    return .visit v)
+
+/-- `FuelMono` of a callee, as `fuel_mono` proves it. A callee that calls
+through a pointer takes the function called as a class instance; where the
+caller gives one that holds a function of its own fuel
+(`⟨lang_compare fuel⟩`), the callee's body is unfolded first and the
+instance's member read, so that `fuel_le` meets the call of that function
+and not a member of a structure, for which it has no step. -/
+elab "sim_fuel_mono" : tactic => do
+  evalTactic (← `(tactic| (intro n; simp only [])))
+  withMainContext do
+    let g ← getMainGoal
+    let t := (← instantiateMVars (← g.getType)).consumeMData
+    unless t.isAppOfArity ``Equiv.FuelLe 3 do throwError "sim_fuel_mono: not a `FuelLe`{indentExpr t}"
+    let env ← getEnv
+    let given (a : Expr) : Bool := a.consumeMData.getAppFn.constName?.any env.isConstructor
+    let l := (t.getArg! 1).consumeMData
+    let info ← getFunInfoNArgs l.getAppFn l.getAppNumArgs
+    if (info.paramInfo.zip l.getAppArgs).any fun (p, a) => p.isInstImplicit && given a then
+      let body (e : Expr) : MetaM Expr := do
+        let some e' ← delta? e.consumeMData
+          | throwError "sim_fuel_mono: no definition at the head of{indentExpr e}"
+        readMembers e'.headBeta
+      let t' := mkAppN t.getAppFn #[t.getArg! 0, ← body (t.getArg! 1), ← body (t.getArg! 2)]
+      replaceMainGoal [← g.replaceTargetDefEq t']
+  evalTactic (← `(tactic| fuel_le))
+
 /-- The callee the C side calls next, by its theorem `h`. The port's side
 is a call of the function `h` is about, alone or with the rest of the port
 after it. What `h` asks of the arguments is taken from the context: a
@@ -549,7 +585,7 @@ elab "sim_call " h:term : tactic => do
         last := last ++ [g]
         continue
       if tag == `hc then
-        evalTactic (← `(tactic| fuel_mono))
+        evalTactic (← `(tactic| sim_fuel_mono))
         continue
       let s ← saveState
       try

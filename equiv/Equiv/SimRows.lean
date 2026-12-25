@@ -662,4 +662,5 @@ macro "sim_find_row " h:ident &" rows " hr:ident size:num n:num &" text " ht:ide
       obtain ⟨_, _, rfl, hxm, hx_len, hx_reg⟩ := ($hr).at hE hx
       sim_lines
       exact hS.left rfl rfl fun M' hU' => ⟨hU', (($ht x hxm).isBstr hx_reg hv_size hv_ptr
-        (by omega) hv_len rfl (by omega) hyv).still hU'⟩))
+        (by omega) hv_len rfl (Nat.le_trans (by decide) (Nat.le_of_eq hx_len.symm)) hyv).still
+        hU'⟩))
