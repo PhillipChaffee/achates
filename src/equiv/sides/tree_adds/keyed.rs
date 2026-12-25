@@ -79,18 +79,7 @@ impl Sides {
         let root = format!("{}.", self.project.r_root);
         let rust_ty = t.rust.strip_prefix(&root).unwrap_or(&t.rust);
         let (_, r_maker) = self.maker_of(c_add, t)?;
-        let given: Vec<(String, String)> = match r_add.params.as_slice() {
-            [(node, _), _, (tag, _)] => vec![
-                (node.clone(), format!("v_{dst}")),
-                (tag.clone(), format!("(Equiv.i32 {format})")),
-            ],
-            _ => {
-                return Err(
-                    "a map's adder whose port takes other than the node, a key and a tag"
-                        .to_owned(),
-                );
-            }
-        };
+        let given = given_to_adder(r_add, &dst, &format)?;
         let made = tree_add::maker_call(&r_add.body, &r_maker, &given)?;
         let open = root.trim_end_matches('.');
         let names = tree_key_add::Names {
@@ -167,5 +156,17 @@ impl Sides {
         row.shape = Some(tree_key_add::SHAPE.to_owned());
         row.preconditions = tree_key_add::preconditions(t, &names);
         Ok((goal, reach))
+    }
+}
+
+/// What the port's adder of a map is given for its node and its tag, by
+/// the names of its parameters: the node of `dst` and the C side's tag.
+fn given_to_adder(r_add: &Def, dst: &str, format: &str) -> Result<Vec<(String, String)>, String> {
+    match r_add.params.as_slice() {
+        [(node, _), _, (tag, _)] => Ok(vec![
+            (node.clone(), format!("v_{dst}")),
+            (tag.clone(), format!("(Equiv.i32 {format})")),
+        ]),
+        _ => Err("a map's adder whose port takes other than the node, a key and a tag".to_owned()),
     }
 }

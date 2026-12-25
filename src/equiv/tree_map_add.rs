@@ -191,9 +191,9 @@ pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
 
 /// The statement of the theorem `thm`, with `TACTIC` where the proof goes.
 pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, String> {
-    let l = tree.list.as_ref().ok_or("a tree with no list")?;
-    let keys = &l.keys.as_ref().ok_or("a list with no keys member")?.0;
-    let values = &l.values.0;
+    let list = tree.list.as_ref().ok_or("a tree with no list")?;
+    let keys = &list.keys.as_ref().ok_or("a list with no keys member")?.0;
+    let values = &list.values.0;
     let (d, k, f, ns, ctor, rust) = (&n.dst, &n.key, &n.format, &n.ns, &n.ctor, &tree.rust);
     let own = tree_own::own(tree);
     Ok(format!(
@@ -222,9 +222,9 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
 /// keys as elements, whose element at the index the port returns is what
 /// the port's maker `rmade` made.
 pub(crate) fn last(tree: &Tree, ctor: &str, dst: &str, rmade: &str) -> Result<String, String> {
-    let l = tree.list.as_ref().ok_or("a tree with no list")?;
-    let keys = &l.keys.as_ref().ok_or("a list with no keys member")?.0;
-    let values = &l.values.0;
+    let list = tree.list.as_ref().ok_or("a tree with no list")?;
+    let keys = &list.keys.as_ref().ok_or("a list with no keys member")?.0;
+    let values = &list.values.0;
     Ok(format!(
         "∃ x0 x e, v_{dst} = .{ctor} x0 ∧ y.2 = .{ctor} x ∧ \
          x.{keys}.val.length = x.{values}.val.length ∧ \
@@ -236,9 +236,9 @@ pub(crate) fn last(tree: &Tree, ctor: &str, dst: &str, rmade: &str) -> Result<St
 /// copy of the key `haves` (`have h_<name> .. := by ..`): see the
 /// module's comment.
 pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, String> {
-    let l = tree.list.as_ref().ok_or("a tree with no list")?;
-    let keys = &l.keys.as_ref().ok_or("a list with no keys member")?.0;
-    let values = &l.values.0;
+    let list = tree.list.as_ref().ok_or("a tree with no list")?;
+    let keys = &list.keys.as_ref().ok_or("a list with no keys member")?.0;
+    let values = &list.values.0;
     let (d, k, ns, ctor) = (&n.dst, &n.key, &n.ns, &n.ctor);
     let own = tree_own::own(tree);
     let of_own = tree_own::of_own_map(tree, ctor);

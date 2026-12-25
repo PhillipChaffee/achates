@@ -140,9 +140,9 @@ pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
 
 /// The statement of the theorem `thm`, with `TACTIC` where the proof goes.
 pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, String> {
-    let l = tree.list.as_ref().ok_or("a tree with no list")?;
-    let keys = &l.keys.as_ref().ok_or("a list with no keys member")?.0;
-    let values = &l.values.0;
+    let list = tree.list.as_ref().ok_or("a tree with no list")?;
+    let keys = &list.keys.as_ref().ok_or("a list with no keys member")?.0;
+    let values = &list.values.0;
     let (d, k, f, ns, ctor, rust) = (&n.dst, &n.key, &n.format, &n.ns, &n.ctor, &tree.rust);
     let own = tree_own::own(tree);
     Ok(format!(
@@ -172,9 +172,9 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> String {
     let (d, k, f, ns, ctor) = (&n.dst, &n.key, &n.format, &n.ns, &n.ctor);
     let own = tree_own::own(tree);
     let (r_fn, r_view, r_add, r_format) = (&n.r_fn, &n.r_view, &n.r_add, &n.r_format);
-    let mut s = String::from(haves);
+    let mut out = String::from(haves);
     let _ = write!(
-        s,
+        out,
         "refine Equiv.Tree.equal_keyAdd\n  \
          (V := fun a m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' a y ∧ \
          Equiv.PtrBlock [{k}] a)\n  \
@@ -201,13 +201,13 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> String {
     for v in tree.variants.iter().filter(|v| v.name != *ctor) {
         let arg = if v.payload == Payload::Unit { "" } else { " x" };
         let _ = write!(
-            s,
+            out,
             "| {name}{arg} =>\n  \
              exact Equiv.Tree.equal_fails (by add_rust [{r_add}, {r_format}, {consts}]) h_add\n",
             name = v.name,
         );
     }
-    s
+    out
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! The template for a function that adds an element to the map of a
 //! tagged tree's node and makes it a copy of a C string: the C side
 //! asserts that the string is not NULL, has the map's adder
-//! ([`tree_key_add`]) add an element, stores the string's tag in it,
+//! ([`super::tree_key_add`]) add an element, stores the string's tag in it,
 //! reads the node's list, has talloc copy the string under the list
 //! (`ta_xstrdup`) and stores the copy's address in the element (mpv's
 //! `node_map_add_string`); the port has its adder return the index and
@@ -217,9 +217,9 @@ pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
 
 /// The statement of the theorem `thm`, with `TACTIC` where the proof goes.
 pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, String> {
-    let l = tree.list.as_ref().ok_or("a tree with no list")?;
-    let keys = &l.keys.as_ref().ok_or("a list with no keys member")?.0;
-    let values = &l.values.0;
+    let list = tree.list.as_ref().ok_or("a tree with no list")?;
+    let keys = &list.keys.as_ref().ok_or("a list with no keys member")?.0;
+    let values = &list.values.0;
     let (d, k, v) = (&n.c.dst, &n.c.key, &n.c.val);
     let (ns, ctor, rust) = (&n.ns, &n.ctor, &tree.rust);
     let own = tree_own::own(tree);
@@ -248,9 +248,9 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
 /// The proof of the theorem, after the adder's theorem `haves`
 /// (`have h_<name> .. := by ..`): see the module's comment.
 pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, String> {
-    let l = tree.list.as_ref().ok_or("a tree with no list")?;
-    let keys = &l.keys.as_ref().ok_or("a list with no keys member")?.0;
-    let values = &l.values.0;
+    let list = tree.list.as_ref().ok_or("a tree with no list")?;
+    let keys = &list.keys.as_ref().ok_or("a list with no keys member")?.0;
+    let values = &list.values.0;
     let (d, k, v) = (&n.c.dst, &n.c.key, &n.c.val);
     let (ns, ctor, root) = (&n.ns, &n.ctor, &n.root);
     let opened = format!("open Aeneas Aeneas.Std Result {root} in");
@@ -264,9 +264,9 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
     let (c_add, add, r_add, r_fn) = (&n.c_add, &n.add, &n.r_add, &n.r_fn);
     let setter = format!("{root}.{}", n.r.setter);
     let of_own = tree_own::of_own_map(tree, ctor);
-    let mut s = String::from(haves);
+    let mut out = String::from(haves);
     let _ = write!(
-        s,
+        out,
         "have h_fmt : Equiv.i32 ({tag} : Achates.I32) = {constant} := by\n  \
          simp only [Equiv.i32, {constant}]\n  \
          rfl\n\
@@ -302,7 +302,7 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
         key_rel = tree_own::KEY,
         ctor_tag = n.ctor_tag,
     );
-    Ok(s)
+    Ok(out)
 }
 
 #[cfg(test)]

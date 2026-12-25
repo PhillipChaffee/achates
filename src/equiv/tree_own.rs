@@ -86,6 +86,42 @@ fn own_arr(t: &Tree, tag: i128, xs: &str) -> String {
     format!("OwnArr ({}) (UInt.ofInt 32 {tag}) m p {xs}", holds(t))
 }
 
+/// The lemmas of a tree's ownership that its users' scripts take: the tag
+/// member of a related node, and a node owned in a memory that keeps
+/// every block.
+fn moved(t: &Tree) -> String {
+    let (rust, rel, own) = (&t.rust, t.rel(), own(t));
+    let mut s = String::new();
+    let _ = write!(
+        s,
+        "\n/-- The tag member of a related node holds its constructor's tag. -/\n\
+         theorem {rel}.tag_member {{m : Mem}} {{p : Ptr}} {{v : {rust}}}\n    \
+         (h : Equiv.Tree.Holds ({rel} (fun _ => True)) m p v) :\n    \
+         FieldIs m p {kind_at} {kind_ty} (UInt.ofInt 32 ({tag_fn} v)) := by\n  \
+         obtain ⟨d, hr⟩ := h\n  \
+         cases d with\n  \
+         | zero => exact hr.elim\n  \
+         | succ d => cases v <;> simp only [{rel}] at hr <;> exact hr.2.1\n",
+        kind_at = t.kind_at,
+        kind_ty = t.kind_ty,
+        tag_fn = t.tag_fn(),
+    );
+    let _ = write!(
+        s,
+        "\n/-- The node is owned in a memory that keeps every block of the one it was owned \
+         in. -/\n\
+         theorem {own}.kept {{m m' : Mem}} (hk : CStr.Kept m.blocks m'.blocks) {{p : Ptr}} \
+         {{v : {rust}}}\n    \
+         (h : {own} m p v) : {own} m' p v := by\n  \
+         obtain ⟨⟨d, hr⟩, ho⟩ := h\n  \
+         refine ⟨⟨d, {rel}.kept _ hk d p v hr⟩, ?_⟩\n  \
+         cases v <;> first\n    \
+         | exact ⟨fun h0 => ownArr_kept hk (ho.1 h0), fun hl => ownMap_kept hk (ho.2 hl)⟩\n    \
+         | exact ho.imp (fun q hq => kept_fieldIs hk hq)\n"
+    );
+    s
+}
+
 /// The Lean definitions of the ownership of `t`, for the module of the
 /// relations; nothing for a tree the library is not written for.
 pub(crate) fn text(t: &Tree) -> Option<String> {
@@ -137,33 +173,7 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
          | exact ⟨hr.2.1, hr.2.2.choose, hr.2.2.choose_spec.1⟩\n",
         tag_fn = t.tag_fn()
     );
-    let _ = write!(
-        s,
-        "\n/-- The tag member of a related node holds its constructor's tag. -/\n\
-         theorem {rel}.tag_member {{m : Mem}} {{p : Ptr}} {{v : {rust}}}\n    \
-         (h : Equiv.Tree.Holds ({rel} (fun _ => True)) m p v) :\n    \
-         FieldIs m p {kind_at} {kind_ty} (UInt.ofInt 32 ({tag_fn} v)) := by\n  \
-         obtain ⟨d, hr⟩ := h\n  \
-         cases d with\n  \
-         | zero => exact hr.elim\n  \
-         | succ d => cases v <;> simp only [{rel}] at hr <;> exact hr.2.1\n",
-        kind_at = t.kind_at,
-        kind_ty = t.kind_ty,
-        tag_fn = t.tag_fn(),
-    );
-    let _ = write!(
-        s,
-        "\n/-- The node is owned in a memory that keeps every block of the one it was owned \
-         in. -/\n\
-         theorem {own}.kept {{m m' : Mem}} (hk : CStr.Kept m.blocks m'.blocks) {{p : Ptr}} \
-         {{v : {rust}}}\n    \
-         (h : {own} m p v) : {own} m' p v := by\n  \
-         obtain ⟨⟨d, hr⟩, ho⟩ := h\n  \
-         refine ⟨⟨d, {rel}.kept _ hk d p v hr⟩, ?_⟩\n  \
-         cases v <;> first\n    \
-         | exact ⟨fun h0 => ownArr_kept hk (ho.1 h0), fun hl => ownMap_kept hk (ho.2 hl)⟩\n    \
-         | exact ho.imp (fun q hq => kept_fieldIs hk hq)\n"
-    );
+    s.push_str(&moved(t));
     for v in &lists {
         let _ = write!(
             s,
