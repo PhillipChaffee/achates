@@ -15,46 +15,46 @@ namespace Equiv
 open Achates
 
 section
-variable {m M M' : Mem} {n j : Nat} {fr : List Slot}
+variable {W : Mem → Prop} {m M M' : Mem} {k j : Nat} {fr : List Slot} [Quiet W m]
 
-theorem St.load_byte (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
+theorem St.load_byte (hS : St W k fr M) {b : Nat} {o : Int}
     {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) {i : Int} (h0 : 0 ≤ i)
     (hi : i.toNat < bs.length) :
     (Mem.load U8 (.obj b (o + i))).run M = .ok (Loop.cU8 bs[i.toNat], M) :=
-  Loop.rg_load hr hS.world.old i h0 hi
+  Loop.rg_load hr hS.old i h0 hi
 
 /-- `St.load_byte` at the view's first byte. -/
-theorem St.load_byte0 (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
+theorem St.load_byte0 (hS : St W k fr M) {b : Nat} {o : Int}
     {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) (hi : 0 < bs.length) :
     (Mem.load U8 (.obj b o)).run M = .ok (Loop.cU8 bs[0], M) := by
   have h := hS.load_byte hr (Int.le_refl 0) hi
   simpa only [Int.add_zero, Int.toNat_zero] using h
 
 /-- `&p[0]`. -/
-theorem St.add_view0 (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
+theorem St.add_view0 (hS : St W k fr M) {b : Nat} {o : Int}
     {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) :
     (Ptr.add (.obj b o) 1 (SInt.toInt (0 : I32))).run M = .ok (.obj b o, M) := by
-  have h := Loop.rg_add0 hr hS.world.old 1 0 (by omega) (by omega)
+  have h := Loop.rg_add0 hr hS.old 1 0 (by omega) (by omega)
   have h0 : SInt.toInt (0 : I32) = 0 := by decide
   rw [h0]
   simpa only [Int.zero_mul, Int.mul_zero, Int.add_zero] using h
 
-theorem St.add_view (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
+theorem St.add_view (hS : St W k fr M) {b : Nat} {o : Int}
     {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) {i : Int} (h0 : 0 ≤ i)
     (h1 : i ≤ bs.length) : (Ptr.add (.obj b o) 1 i).run M = .ok (.obj b (o + i), M) := by
-  have h := Loop.rg_add0 hr hS.world.old 1 i (by omega) (by omega)
+  have h := Loop.rg_add0 hr hS.old 1 i (by omega) (by omega)
   simpa only [Int.natCast_one, Int.mul_one] using h
 
 /-- A C string of the caller's, inside the function. -/
-theorem St.cstr (hS : St (Still m n) m.blocks.size fr M) {p : Ptr}
+theorem St.cstr (hS : St W k fr M) {p : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsCStr m p s) : IsCStr M p s := hS.region h
 
 /-- `p - q` for `p` that is `i` bytes past `q`, inside a view that starts
 at `q`. -/
-theorem St.diff_view (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
+theorem St.diff_view (hS : St W k fr M) {b : Nat} {o : Int}
     {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) {i : Nat} (hi : i < 2 ^ 63) :
     (Ptr.diff (.obj b (o + (i : Int))) (.obj b o) 1).run M = .ok (SInt.ofInt 64 (i : Int), M) := by
-  rw [Loop.run_diff_rg hr hS.world.old i, if_neg (by omega)]
+  rw [Loop.run_diff_rg hr hS.old i, if_neg (by omega)]
 
 /-- The value C makes of a pointer to a string and a length, as a view of
 the string's first bytes. -/

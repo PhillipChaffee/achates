@@ -13,9 +13,12 @@ says what holds of it.
   as far as each is known, `valS x` a local of a scalar type.
 * `St W k fr M`: the function's locals are the blocks from `k` on, and the
   slots `fr` hold of them one by one; `W` holds of the rest of the memory.
-* `Still m n` is the `W` of a function that leaves its caller's blocks as
-  they are (`m` is the memory at the call): what `Unchanged` asks once the
-  `n` locals have ended (`St.pop`).
+* `World D m n` is the `W` of a function that writes none of its caller's
+  blocks (`m` is the memory at the call, `n` the number of locals); `D`
+  says what the blocks past the locals may be. `Still m n` is the one of a
+  function that leaves its caller's memory as it is: what `Unchanged` asks
+  once the locals have ended (`St.pop`). The rules for callees and for the
+  caller's bytes hold in every world that is `Quiet`.
 
 Each step of the C side on a local has a rule here: which slot it needs,
 the value it gives, the slot it leaves. A local is `.obj (k + j) 0` and its
@@ -306,36 +309,58 @@ theorem St.store_val {α : Type} [CVal α] {v : Option α} {x : α} (hS : St W k
 
 end
 
-/-! ## A function that leaves its caller's memory as it is -/
+/-! ## A function that writes none of its caller's blocks -/
 
-/-- The memory `M` inside a function called at `m`, with `n` locals: the
-caller's blocks are as they were, and the blocks past the locals, which
-the function's callees made, are dead. -/
-structure Still (m : Mem) (n : Nat) (M : Mem) : Prop where
+/-- The memory `M` inside a function called at `m`, with `n` locals, that
+writes none of its caller's blocks: they are as they were, and `D` holds of
+each block past the locals, which the function or its callees made. A dead
+block is always such a one. -/
+structure World (D : Block → Prop) (m : Mem) (n : Nat) (M : Mem) : Prop where
   size : m.blocks.size + n ≤ M.blocks.size
   old : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?
-  dead : ∀ i blk, m.blocks.size + n ≤ i → M.blocks[i]? = some blk → blk.live = false
+  past : ∀ i blk, m.blocks.size + n ≤ i → M.blocks[i]? = some blk → D blk
+  dead : ∀ blk, blk.live = false → D blk
 
-theorem Still.modify {m M : Mem} {n j : Nat} (h : Still m n M) (hj : j < n) (f : Block → Block) :
-    Still m n { M with blocks := M.blocks.modify (m.blocks.size + j) f } := by
-  refine ⟨by simpa only [Array.size_modify] using h.size, fun i hi => ?_, fun i blk hi hb => ?_⟩
+/-- The world of a function that leaves its caller's memory as it is: the
+blocks past its locals are dead. -/
+abbrev Still (m : Mem) (n : Nat) : Mem → Prop := World (fun blk => blk.live = false) m n
+
+section
+variable {D : Block → Prop} {m M M' : Mem} {n j : Nat}
+
+theorem World.modify (h : World D m n M) (hj : j < n) (f : Block → Block) :
+    World D m n { M with blocks := M.blocks.modify (m.blocks.size + j) f } := by
+  refine ⟨by simpa only [Array.size_modify] using h.size, fun i hi => ?_, fun i blk hi hb => ?_,
+    h.dead⟩
   · simp only [Array.getElem?_modify, if_neg (show ¬ m.blocks.size + j = i by omega)]
     exact h.old i hi
   · simp only [Array.getElem?_modify, if_neg (show ¬ m.blocks.size + j = i by omega)] at hb
-    exact h.dead i blk hi hb
+    exact h.past i blk hi hb
 
-/-- `Still` after a callee that leaves its caller's memory as it is. -/
-theorem Still.trans {m M M' : Mem} {n : Nat} (h : Still m n M) (hU : Unchanged M M') :
-    Still m n M' := by
+/-- `World` after a callee that leaves its caller's memory as it is. -/
+theorem World.trans (h : World D m n M) (hU : Unchanged M M') : World D m n M' := by
   obtain ⟨h1, h2, h3⟩ := hU
   have hold : ∀ i, i < M.blocks.size → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
     rw [h2 i hi, Array.getElem?_eq_getElem hi]
-  refine ⟨Nat.le_trans h.size h1, fun i hi => ?_, fun i blk hi hb => ?_⟩
+  refine ⟨Nat.le_trans h.size h1, fun i hi => ?_, fun i blk hi hb => ?_, h.dead⟩
   · rw [hold i (by have := h.size; omega), h.old i hi]
   · by_cases hlt : i < M.blocks.size
-    · exact h.dead i blk hi ((hold i hlt).symm.trans hb)
+    · exact h.past i blk hi ((hold i hlt).symm.trans hb)
     · obtain ⟨hlt', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
-      exact h3 i hlt' (by omega)
+      exact h.dead _ (h3 i hlt' (by omega))
+
+end
+
+/-- What a callee and a read of the caller's bytes need of the world `W` of
+a function called at `m`: the caller's blocks are as they were at the call,
+and a callee that leaves its caller's memory as it is keeps `W`. -/
+class Quiet (W : Mem → Prop) (m : outParam Mem) : Prop where
+  size : ∀ {M}, W M → m.blocks.size ≤ M.blocks.size
+  old : ∀ {M}, W M → ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?
+  call : ∀ {M M'}, W M → Unchanged M M' → W M'
+
+instance {D : Block → Prop} {m : Mem} {n : Nat} : Quiet (World D m n) m :=
+  ⟨fun h => Nat.le_trans (Nat.le_add_right _ _) h.size, fun h => h.old, fun h hU => h.trans hU⟩
 
 /-! ### The locals pushed at the start -/
 
@@ -380,7 +405,7 @@ its locals are made. -/
 theorem Begin.st {m M : Mem} {fr : List Slot} (h : Begin m fr M) {n : Nat} (hn : fr.length = n) :
     St (Still m n) m.blocks.size fr M := by
   subst hn
-  refine ⟨⟨Nat.le_of_eq h.size.symm, h.old, fun i blk hi hb => ?_⟩, h.slots,
+  refine ⟨⟨Nat.le_of_eq h.size.symm, h.old, fun i blk hi hb => ?_, fun _ h => h⟩, h.slots,
     fun M' j f hj hW => hW.modify hj f⟩
   have := (Array.getElem?_eq_some_iff.mp hb).1
   have := h.size
@@ -389,37 +414,39 @@ theorem Begin.st {m M : Mem} {fr : List Slot} (h : Begin m fr M) {n : Nat} (hn :
 /-! ### Callees -/
 
 section
-variable {m M M' : Mem} {n : Nat} {fr : List Slot}
+variable {W : Mem → Prop} {m M M' : Mem} {k : Nat} {fr : List Slot} [Quiet W m]
 
 /-- The state after a callee that leaves its caller's memory as it is. -/
-theorem St.call (hS : St (Still m n) m.blocks.size fr M) (hU : Unchanged M M') :
-    St (Still m n) m.blocks.size fr M' := by
-  refine ⟨hS.world.trans hU, fun j s hj => ?_, hS.keep⟩
+theorem St.call {m : Mem} [Quiet W m] (hS : St W k fr M) (hU : Unchanged M M') :
+    St W k fr M' := by
+  refine ⟨Quiet.call hS.world hU, fun j s hj => ?_, hS.keep⟩
   obtain ⟨blk, hb, hs⟩ := hS.slots j s hj
   exact ⟨blk, Loop.unchanged_get hU hb, hs⟩
 
-/-- A fact about the caller's bytes, inside the function. -/
-theorem St.region (hS : St (Still m n) m.blocks.size fr M) {p : Ptr} {bs : List Aeneas.Std.U8}
-    (h : Region m p bs) : Region M p bs := region_frame h hS.world.old
+/-- The caller's blocks, inside the function. -/
+theorem St.old (hS : St W k fr M) (i : Nat) (hi : i < m.blocks.size) :
+    M.blocks[i]? = m.blocks[i]? := Quiet.old hS.world i hi
 
-theorem St.bstr (hS : St (Still m n) m.blocks.size fr M) {v : Agg}
-    {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstr m v s) : IsBstr M v s := by
+/-- A fact about the caller's bytes, inside the function. -/
+theorem St.region (hS : St W k fr M) {p : Ptr} {bs : List Aeneas.Std.U8} (h : Region m p bs) :
+    Region M p bs := region_frame h hS.old
+
+theorem St.bstr (hS : St W k fr M) {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : IsBstr m v s) : IsBstr M v s := by
   obtain ⟨hsz, p, hp, hl, hr⟩ := h
   exact ⟨hsz, p, hp, hl, hS.region hr⟩
 
 /-- A region the function's memory holds in a block of the caller's. -/
-theorem St.region_back (hS : St (Still m n) m.blocks.size fr M) {b : Nat} {o : Int}
-    {bs : List Aeneas.Std.U8} (h : Region M (.obj b o) bs) (hb : b < m.blocks.size) :
-    Region m (.obj b o) bs := by
+theorem St.region_back (hS : St W k fr M) {b : Nat} {o : Int} {bs : List Aeneas.Std.U8}
+    (h : Region M (.obj b o) bs) (hb : b < m.blocks.size) : Region m (.obj b o) bs := by
   obtain ⟨_, _, blk, he, hblk, rest⟩ := h
   cases he
-  exact ⟨b, o, blk, rfl, by rw [← hS.world.old b hb]; exact hblk, rest⟩
+  exact ⟨b, o, blk, rfl, by rw [← hS.old b hb]; exact hblk, rest⟩
 
 /-- A view a callee returned that points into the block of an argument, as
 a view of the caller's memory. -/
-theorem St.view (hS : St (Still m n) m.blocks.size fr M) {v r : Agg}
-    {s y : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstr M r y) (hb : SameBlock [v] r)
-    (hv : IsBstr m v s) : IsBstr m r y := by
+theorem St.view (hS : St W k fr M) {v r : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : IsBstr M r y) (hb : SameBlock [v] r) (hv : IsBstr m v s) : IsBstr m r y := by
   obtain ⟨hsz, p, hp, hl, hr⟩ := h
   obtain ⟨a, ha, b, o, o', hag, hrg⟩ := hb
   obtain rfl : a = v := by simpa using ha
@@ -483,7 +510,7 @@ theorem St.pop {m M : Mem} {n : Nat} {fr : List Slot} (hS : St (Still m n) m.blo
         rw [hg]
         rfl
     · rw [if_neg h] at hg
-      exact hS.world.dead i _ (by omega) hg.symm
+      exact hS.world.past i _ (by omega) hg.symm
 
 /-! ## The function as a body between its locals' start and end -/
 
@@ -519,7 +546,7 @@ theorem St.ret {R : α → Mem → γ → Prop} {m M : Mem} {fr : List Slot} {a 
     (h : Unchanged m M → R a M y) : Ret R a M r := by
   refine ⟨y, hr, h ⟨hS.world.size, fun i hi => ?_, fun i hi hk => ?_⟩⟩
   · rw [hS.world.old i hi, Array.getElem?_eq_getElem hi]
-  · exact hS.world.dead i _ hk (Array.getElem?_eq_getElem hi)
+  · exact hS.world.past i _ hk (Array.getElem?_eq_getElem hi)
 
 end
 

@@ -20,32 +20,46 @@ namespace Equiv
 open Achates
 
 section
-variable {m M M' : Mem} {n j : Nat} {fr : List Slot}
+variable {W : Mem → Prop} {m M M' : Mem} {k j : Nat} {fr : List Slot} [Quiet W m]
+
+/-- A callee that wrote nothing but the function's local `j`: that write,
+then a callee that leaves its caller's memory as it is. -/
+theorem unchanged_of_in {b : Nat} (hlt : b < M.blocks.size) {sz : Nat}
+    (hsz : M.blocks[b].data.size = sz) (hU : UnchangedIn M M' [(.obj b 0, sz)]) :
+    ∃ blk', M'.blocks[b]? = some blk' ∧ { blk' with data := M.blocks[b].data } = M.blocks[b] ∧
+      blk'.data.size = sz ∧
+      Unchanged { M with blocks := M.blocks.modify b fun _ => blk' } M' := by
+  obtain ⟨h1, h2, h3⟩ := hU
+  obtain ⟨blk', hb', he, hs, -⟩ := h2 b hlt
+  refine ⟨blk', hb', he, hs.trans hsz, by simpa only [Array.size_modify] using h1,
+    fun i hi => ?_, fun i hi hk => h3 i hi (by simpa only [Array.size_modify] using hk)⟩
+  have hi' : i < M.blocks.size := by simpa only [Array.size_modify] using hi
+  rw [← Array.getElem?_eq_getElem hi]
+  simp only [Array.getElem?_modify]
+  by_cases h : b = i
+  · subst h
+    rw [if_pos rfl, hb', Array.getElem?_eq_getElem hi']
+    rfl
+  · rw [if_neg h]
+    obtain ⟨blk, hb, he, -, hd⟩ := h2 i hi'
+    have hdata : blk.data = M.blocks[i].data := Array.ext_getElem? fun q => hd q (by
+      intro r hr
+      obtain rfl : r = _ := by simpa using hr
+      exact Or.inl (Ne.symm h))
+    rw [hb, Array.getElem?_eq_getElem hi', ← he, ← hdata]
 
 /-- The state after a callee that left a `struct bstr` in the function's
 local `j` and wrote nothing else. -/
 theorem St.call_out {Q : Array MByte → Prop} {a : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8}
-    (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n)
-    (hj : fr[j]? = some (slotS 16 8 Q))
-    (hU : UnchangedIn M M' [(.obj (m.blocks.size + j) 0, 16)])
-    (hB : BstrIn M' (.obj (m.blocks.size + j) 0) y)
-    (hV : SlotView M' (.obj (m.blocks.size + j) 0) [a]) (ha : IsBstr m a s) :
-    ∃ v, St (Still m n) m.blocks.size (fr.set j (aggS v)) M' ∧ IsBstr m v y := by
-  obtain ⟨h1, h2, h3⟩ := hU
-  have hjn : j < n := hn ▸ (List.getElem?_eq_some_iff.mp hj).1
-  have hother : ∀ i, i < M.blocks.size → i ≠ m.blocks.size + j →
-      M'.blocks[i]? = M.blocks[i]? := by
-    intro i hi hne
-    obtain ⟨blk', hb', he, -, hd⟩ := h2 i hi
-    have hdata : blk'.data = M.blocks[i].data := Array.ext_getElem? fun q => hd q (by
-      intro r hr
-      obtain rfl : r = _ := by simpa using hr
-      exact Or.inl hne)
-    rw [hb', Array.getElem?_eq_getElem hi, ← he, ← hdata]
+    (hS : St W k fr M) (hj : fr[j]? = some (slotS 16 8 Q))
+    (hU : UnchangedIn M M' [(.obj (k + j) 0, 16)]) (hB : BstrIn M' (.obj (k + j) 0) y)
+    (hV : SlotView M' (.obj (k + j) 0) [a]) (ha : IsBstr m a s) :
+    ∃ v, St W k (fr.set j (aggS v)) M' ∧ IsBstr m v y := by
+  have hjn : j < fr.length := (List.getElem?_eq_some_iff.mp hj).1
   obtain ⟨blk, hb, hl, hro, hal, hsz, -⟩ := hS.slots _ _ hj
   obtain ⟨hlt, hblk⟩ := Array.getElem?_eq_some_iff.mp hb
-  obtain ⟨blk', hb', he, hsz', -⟩ := h2 _ hlt
-  rw [hblk] at he hsz'
+  obtain ⟨blk', hb', he, hsz', hU'⟩ := unchanged_of_in hlt (by rw [hblk]; exact hsz) hU
+  rw [hblk] at he
   obtain ⟨b, o, v, hp, -, hby, hv, -⟩ := hB
   cases hp
   obtain ⟨b, o, hp, -, hs⟩ := hV
@@ -53,48 +67,31 @@ theorem St.call_out {Q : Array MByte → Prop} {a : Agg} {s y : Aeneas.Std.Slice
   have hdata : blk'.data = v.bytes := by
     rw [← hby]
     simp only [bytesAt, blockOf, hb', Option.getD_some]
-    exact (extract_all _ _ (hsz'.trans hsz)).symm
-  have hS' : St (Still m n) m.blocks.size (fr.set j (aggS v)) M' := by
-    refine ⟨⟨Nat.le_trans hS.world.size h1, fun i hi => ?_, fun i blk0 hi hb0 => ?_⟩,
-      fun i t hi => ?_, fun M0 i g h => hS.keep M0 i g (by simpa using h)⟩
-    · have := hS.world.size
-      rw [hother i (by omega) (by omega), hS.world.old i hi]
-    · by_cases hlt0 : i < M.blocks.size
-      · rw [hother i hlt0 (by omega)] at hb0
-        exact hS.world.dead i blk0 hi hb0
-      · obtain ⟨hlt', rfl⟩ := Array.getElem?_eq_some_iff.mp hb0
-        exact h3 i hlt' (by omega)
-    · rw [List.getElem?_set] at hi
-      by_cases h : j = i
-      · subst h
-        rw [if_pos rfl, if_pos (List.getElem?_eq_some_iff.mp hj).1] at hi
-        cases hi
-        refine ⟨blk', hb', ?_, ?_, ?_, hsz'.trans hsz, hdata⟩
-        · exact (congrArg Block.live he).trans hl
-        · exact (congrArg Block.readonly he).trans hro
-        · exact (congrArg Block.align he).trans hal
-      · rw [if_neg h] at hi
-        obtain ⟨blk0, hb0, hs0⟩ := hS.slots i t hi
-        exact ⟨blk0, by rw [hother _ (Array.getElem?_eq_some_iff.mp hb0).1 (by omega)]; exact hb0,
-          hs0⟩
+    exact (extract_all _ _ hsz').symm
+  have hS' : St W k (fr.set j (aggS v)) M' := by
+    refine St.call (m := m) (hS.update hj (f := fun _ => blk') fun blk0 hs0 => ?_) hU'
+    refine ⟨?_, ?_, ?_, hsz', hdata⟩
+    · exact (congrArg Block.live he).trans hl
+    · exact (congrArg Block.readonly he).trans hro
+    · exact (congrArg Block.align he).trans hal
   refine ⟨v, hS', hS'.view hv ?_ ha⟩
   rw [hby] at hs
   exact hs
 
 /-- A local of the function, as the place a callee leaves a `struct bstr`
 in. -/
-theorem St.bstrSlot {Q : Array MByte → Prop} {W : Mem → Prop} {k : Nat} (hS : St W k fr M)
+theorem St.bstrSlot {Q : Array MByte → Prop} (hS : St W k fr M)
     (hj : fr[j]? = some (slotS 16 8 Q)) : BstrSlot M (.obj (k + j) 0) :=
   ⟨_, _, rfl, hS.access hj (le_refl _) (by decide) (Or.inr ⟨rfl, rfl⟩)⟩
 
 /-- A `struct bstr` of the caller's, read through a pointer. -/
-theorem St.load_in (hS : St (Still m n) m.blocks.size fr M) {p : Ptr}
+theorem St.load_in (hS : St W k fr M) {p : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : BstrIn m p s) :
     ∃ v, (Mem.loadAgg p 16 8).run M = .ok (v, M) ∧ IsBstr m v s := by
   obtain ⟨b, o, v, rfl, ha, hby, hv, -⟩ := h
   have hlt : b < m.blocks.size := accessOk_lt ha
   have hg : m.blocks[b]? = some m.blocks[b] := Array.getElem?_eq_getElem hlt
-  have hM : M.blocks[b]? = some m.blocks[b] := (hS.world.old b hlt).trans hg
+  have hM : M.blocks[b]? = some m.blocks[b] := (hS.old b hlt).trans hg
   unfold AccessOk at ha
   rw [hg] at ha
   obtain ⟨hl, h0, hsz, -, hal⟩ := ha
@@ -110,14 +107,14 @@ theorem St.load_in (hS : St (Still m n) m.blocks.size fr M) {p : Ptr}
   exact congrArg (fun d => Except.ok (Agg.mk d, M)) hd
 
 /-- The static objects, inside the function. -/
-theorem St.statics (hS : St (Still m n) m.blocks.size fr M) {init : M Unit}
-    (h : StaticsReady init m) : StaticsReady init M := h.frame hS.world.old
+theorem St.statics (hS : St W k fr M) {init : M Unit}
+    (h : StaticsReady init m) : StaticsReady init M := h.frame hS.old
 
 /-- A `struct bstr` of the caller's behind a pointer, inside the
 function. -/
-theorem St.bstrIn (hS : St (Still m n) m.blocks.size fr M) {p : Ptr}
+theorem St.bstrIn (hS : St W k fr M) {p : Ptr}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : BstrIn m p s) : BstrIn M p s :=
-  h.frame hS.world.old
+  h.frame hS.old
 
 /-- A view of the caller's memory does not point into a local. -/
 theorem IsBstr.other_local {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstr m v s) :
@@ -132,7 +129,7 @@ theorem IsBstr.other_local {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : I
 
 /-- A local that holds a view of the caller's memory, as a `struct bstr` a
 callee gets by its address. -/
-theorem St.bstrIn_local (hS : St (Still m n) m.blocks.size fr M) {v : Agg}
+theorem St.bstrIn_local (hS : St W m.blocks.size fr M) {v : Agg}
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (hj : fr[j]? = some (aggS v)) (hv : IsBstr m v s) :
     BstrIn M (.obj (m.blocks.size + j) 0) s := by
   obtain ⟨blk, hb, -, -, -, hsz, hd⟩ := hS.slots _ _ hj

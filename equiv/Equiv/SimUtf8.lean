@@ -271,7 +271,7 @@ macro "sim_validate " h:ident s:ident &" decode " hd:ident &" length " hl:ident
       · -- A character: on with the rest.
         have hge : ¬ Achates.SInt.toInt c < 0 := fun h => hc (decide_eq_true h)
         obtain ⟨hB, hV⟩ := hok (by omega)
-        obtain ⟨v', hS', hv'⟩ := hS.call_out rfl rfl hU hB hV hvv
+        obtain ⟨v', hS', hv'⟩ := hS.call_out rfl hU hB hV hvv
         sim_lines
         exact Equiv.Round.yield t' rfl ⟨rfl, v', hS', hv'⟩
           (Equiv.decode_utf8_lt hdec (show 0 ≤ Achates.SInt.toInt c by omega))

@@ -173,7 +173,7 @@ theorem Copied.free (hS : Copied m bs M) (hp : LiveParents m) :
       · subst h2
         rw [hblk, hpar] at hq
         cases hq
-      · rw [hS.world.dead i _ (by omega) hg] at hlive
+      · rw [hS.world.past i _ (by omega) hg] at hlive
         cases hlive
   refine ⟨_, run_ta_free_leaf hleaf hlt (by rw [hblk]; exact hl), ?_, fun i hi => ?_,
     fun i hi hk => ?_⟩
@@ -187,7 +187,7 @@ theorem Copied.free (hS : Copied m bs M) (hp : LiveParents m) :
     · rw [if_pos h1]
       rfl
     · rw [if_neg h1]
-      exact hS.world.dead i _ (by omega) (Array.getElem?_eq_getElem hi)
+      exact hS.world.past i _ (by omega) (Array.getElem?_eq_getElem hi)
 
 end
 
@@ -334,8 +334,7 @@ theorem strchr_past {M : Mem} {b n : Nat} {blk : Block} (hb : M.blocks[b]? = som
     rintro ⟨-, -, h, -⟩
     push_cast at h
     omega
-  refine ⟨_, ?_, trivial⟩
-  · exact accessMsg M b (n : Int) 1 1 false
+  refine ⟨.ub (accessMsg M b (n : Int) 1 1 false), ?_, trivial⟩
   unfold Libc.strchr Libc.cstr
   simp only [StateT.run_bind]
   rw [run_live (off := (n : Int)) hb hl]
