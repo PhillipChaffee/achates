@@ -340,7 +340,7 @@ theorem run_ta_free_run {m : Mem} {b : Nat} {run : Ptr → Ptr → M Unit}
     (h1 : ∀ i j bi bj, InTree m b i → InTree m b j → m.blocks[i]? = some bi →
       m.blocks[j]? = some bj → bi.dtor.isSome = true → bj.dtor.isSome = true → i = j)
     (hrun : ∀ i blk d, InTree m b i → m.blocks[i]? = some blk → blk.dtor = some d →
-      Quiet m ((run d (.obj i 0)).run m)) :
+      QuietRun m ((run d (.obj i 0)).run m)) :
     (∃ m', (Talloc.ta_free_run run (.obj b 0)).run m = .ok ((), m') ∧ Freed m m' [b]) ∨
       ∃ e, (Talloc.ta_free_run run (.obj b 0)).run m = .error e ∧ Undefined e := by
   obtain ⟨blk, hb, hl, hk⟩ := id hr
@@ -582,7 +582,7 @@ is undefined. -/
 theorem run_free_closed {m m1 : Mem} {b : Nat} {rs : List Nat} {run : Ptr → Ptr → M Unit}
     (ht : TaTree m b) (hc : Closed m m1 b rs)
     (hd : ∀ i, InTree m b i → ∀ r ∈ rs, ¬ InTree m r i)
-    (hrun : ∀ M i, AesHeld M i → Quiet M ((run aesPrivDtor (.obj i 0)).run M)) :
+    (hrun : ∀ M i, AesHeld M i → QuietRun M ((run aesPrivDtor (.obj i 0)).run M)) :
     (∃ m', (Talloc.ta_free_run run (.obj b 0)).run m1 = .ok ((), m') ∧ Freed m m' (b :: rs)) ∨
       ∃ e, (Talloc.ta_free_run run (.obj b 0)).run m1 = .error e ∧ Undefined e := by
   obtain ⟨⟨blk, hb, hl, hk⟩, h1, h2⟩ := ht

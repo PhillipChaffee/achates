@@ -35,7 +35,7 @@ def freeField (byte : Int) (free : Ptr → M Unit) (ptr : Ptr) : M Unit := do
   pure ()
 
 theorem run_freeField {free : Ptr → M Unit} {byte : Int} {M : Mem} {p : Ptr} (hf : Host.avFree free)
-    (h : ∃ x, FieldIs M p byte Ptr x ∧ Outside x) : Quiet M ((freeField byte free p).run M) := by
+    (h : ∃ x, FieldIs M p byte Ptr x ∧ Outside x) : QuietRun M ((freeField byte free p).run M) := by
   obtain ⟨x, ⟨q, hq, hl⟩, hout⟩ := h
   have hrun : (freeField byte free p).run M =
       (free x).run M >>= fun r => (pure () : Achates.M Unit).run r.2 := by
@@ -230,7 +230,7 @@ theorem freeStruct_agree {β : Type} {byte : Int} {call run : Ptr → Ptr → M 
     {m : Mem} {f : Ptr} {rs : List Nat} {r : Aeneas.Std.Result β}
     (hf : FieldIs m (.obj b 0) byte Ptr f) (ht : TaTree m b)
     (hd : ∀ i, InTree m b i → ∀ r ∈ rs, ¬ InTree m r i)
-    (hrun : ∀ M i, AesHeld M i → Quiet M ((run aesPrivDtor (.obj i 0)).run M))
+    (hrun : ∀ M i, AesHeld M i → QuietRun M ((run aesPrivDtor (.obj i 0)).run M))
     (hcall : (f = .null ∧ rs = [] ∧ ∃ y, r = .ok y) ∨
       (f ≠ .null ∧ Agree (fun _ m1 _ => Closed m m1 b rs) ((call f (.obj b 0)).run m) r)) :
     Agree (fun _ m' _ => Freed m m' (b :: rs)) ((freeStruct byte call run (.obj b 0)).run m) r := by
