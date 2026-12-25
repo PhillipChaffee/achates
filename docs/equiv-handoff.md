@@ -843,7 +843,7 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the function that frees a struct and the closing functions that call
   it back, `closing_proof.rs` holds the proof templates, and
   `sides/closings.rs` joins them to the pairing. The generated
-  `StreamEquiv/Closing.lean` holds `Closes_stream`, `Kept_stream` and
+  `StreamEquiv/Closings.lean` holds `Closes_stream`, `Kept_stream` and
   `Chain_free_stream`. Library: `Equiv/Dtor.lean` (the contract of
   `av_free`, `OpenedInner`), `Freed.lean` (the frame `Freed m m' rs`),
   `Wraps.lean` (a stream and those it keeps, by induction),

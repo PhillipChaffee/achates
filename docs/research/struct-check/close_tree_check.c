@@ -1,4 +1,4 @@
-/* What `Chain_free_stream` (equiv/stream/StreamEquiv/Closing.lean, written
+/* What `Chain_free_stream` (equiv/stream/StreamEquiv/Closings.lean, written
    by src/equiv/closing.rs; `Equiv.Wraps`, `Equiv.TaTree`) says of a stream
    that `free_stream` frees, against mpv's compiled C (libmpv.a of rmpv's
    formal/.mpv-build) run with mpv's own talloc.

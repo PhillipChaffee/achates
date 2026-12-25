@@ -123,7 +123,7 @@ plants.
 **Freeing a stream and the streams it wraps** (`src/equiv/closing.rs`,
 `closing_proof.rs`, `sides/closings.rs`; `equiv/Equiv/Freed.lean`,
 `Wraps.lean`, `Keeps.lean`, `Closing.lean`; the generated
-`StreamEquiv/Closing.lean`). `free_stream` calls the function in the
+`StreamEquiv/Closings.lean`). `free_stream` calls the function in the
 stream's `close` and frees the stream. The `s_close` of
 `stream_slice.c` and `stream_aes_ctr.c` call `free_stream` on their
 inner stream, and `stream_concat.c`'s on each stream of its list. So one
