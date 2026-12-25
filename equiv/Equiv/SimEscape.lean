@@ -170,17 +170,34 @@ theorem byte_is {x : Aeneas.Std.U8} {c : I32} (h : (UInt.toS 32 (Loop.cU8 x) == 
 /-! ## A `switch` that sets a local `char` -/
 
 /-- The C side's `switch` on a byte `x` that stores a `char` in local `j`,
-where the port calls a function `g` on the byte: what holds after it. -/
-theorem Sim.cut_char {W : Mem → Prop} {k j : Nat} {fr : List Slot} {M : Mem} {α β γ δ : Type}
+where the port calls a function `g` on the byte (`_hy`, the port's
+equation, names both): what holds after it. -/
+theorem Sim.cut_char {W : Mem → Prop} {k j : Nat} {fr : List Slot} {M : Mem} {α β γ δ ε : Type}
     {P : α → Mem → Aeneas.Std.Result γ → Prop} {r : Aeneas.Std.Result γ}
-    {c : Nat → Achates.M β} {kc : Nat → β → Achates.M α} (_hS : St W k fr M) (x : δ)
-    (g : δ → Aeneas.Std.Result Aeneas.Std.U8)
+    {c : Nat → Achates.M β} {kc : Nat → β → Achates.M α} (_hS : St W k fr M) {x : δ}
+    {g : δ → Aeneas.Std.Result Aeneas.Std.U8} {kp : Aeneas.Std.U8 → Aeneas.Std.Result ε}
+    {y : Aeneas.Std.Result ε} (_hy : Aeneas.Std.bind (g x) kp = y)
     (h : Sim (fun _ M' _ => ∃ (cv : I8) (u : Aeneas.Std.U8),
       St W k (fr.set j (valS I8 (some cv))) M' ∧ g x = .ok u ∧ u.bv = cv.bv) c M r)
     (hk : ∀ a M' (cv : I8) (u : Aeneas.Std.U8), St W k (fr.set j (valS I8 (some cv))) M' →
       g x = .ok u → u.bv = cv.bv → Sim P (fun f => kc f a) M' r) :
     Sim P (fun f => c f >>= kc f) M r :=
   Sim.cut h fun a M' ⟨cv, u, h1, h2, h3⟩ => hk a M' cv u h1 h2 h3
+
+open Lean Elab Tactic Meta in
+/-- The port's function at the head of the left side of the equation `h`,
+or of the goal, by its body. -/
+elab "sim_port_open" h:(ppSpace colGt ident)? : tactic => withMainContext do
+  let t ← match h with
+    | some h => do instantiateMVars (← inferType (← elabTerm h none))
+    | none => do instantiateMVars (← (← getMainGoal).getType)
+  let some (_, lhs, _) := t.eq? | throwError "sim_port_open: not an equation{indentExpr t}"
+  let some f := lhs.getAppFn.constName? |
+    throwError "sim_port_open: no function at the head of{indentExpr lhs}"
+  let f := mkIdent f
+  match h with
+  | some h => evalTactic (← `(tactic| unfold $f:ident at $h:ident))
+  | none => evalTactic (← `(tactic| unfold $f:ident))
 
 theorem bool_iff {a b : Bool} (h : a = b) : a = true ↔ b = true := by rw [h]
 
@@ -458,7 +475,7 @@ macro "sim_escape_num " j:num : tactic => `(tactic| (
   sim_line
   obtain ⟨⟨value, num⟩, hbt, hy0⟩ := Equiv.r_bind_ok hy0
   refine Equiv.Sim.call_ok (htoll _ tv s (hS.bstr hvs) _ (Equiv.St.bstrSlot hS (j := $j) rfl) _
-    (Equiv.St.other_local_regrow hS hvs) _ hcs) (by sim_fuel_mono) hbt ?_
+    (Equiv.St.other_local_regrow hS hvs) _ (by assumption)) (by sim_fuel_mono) hbt ?_
   rintro tn M3 ⟨hU, hval, hB, hV⟩
   obtain ⟨vnum, hS, hvnum⟩ := Equiv.St.call_out hS (j := $j) rfl hU hB hV hvs
   have hval' : value = Equiv.i64 tn := hval
@@ -485,7 +502,8 @@ macro "sim_escape_put" : tactic => `(tactic| (
   cases Equiv.ok_inj hy0
   sim_norm
   refine Equiv.Sim.call_ok (hput _ (hS.statics hstat) _ (hS.tallocParent hctx) _ _ _
-    hS.world.taBstr _ hS.world.fits hshort ⟨_, hdst1, hroom⟩ hheap _ hcl) (by sim_fuel_mono) hdst1 ?_
+    hS.world.taBstr _ hS.world.fits hshort ⟨_, hdst1, hroom⟩ hheap _ (by assumption))
+    (by sim_fuel_mono) hdst1 ?_
   rintro _ M1 ⟨hG, q1, hB, hF, hQ⟩
   replace hS := Equiv.St.regrow_grow hS rfl (by loose) hG hB hF hQ
   sim_escape_cut))
@@ -520,5 +538,188 @@ macro "sim_escape_case " u:term:max c:term:max k:term:max : tactic => `(tactic| 
     rw [ite_eq_right (fun h => hlen ((Equiv.len_ge_test (u := $k) (by decide)).mpr h.2))] at hy0
   replace hlen := (Equiv.len_ge_test (u := $k) (by decide)).mp hlen
   rw [ite_eq_left ⟨hcase, hlen⟩] at hy0))
+
+/-! ## The script -/
+
+set_option hygiene false in
+/-- `bool f(void *talloc_ctx, bstr *dst, bstr *code)`: an escape at the
+start of `*code`, which the C side finds with a `switch` on the first byte
+for the escapes of one character, and with a test of that byte and of the
+length for `\\xNN` and `\\uNNNN`. It appends what the escape stands for to
+the buffer of `*dst` and moves `*code` past the escape; it returns false,
+with nothing appended, where there is no escape. A `\\uNNNN` of a high
+surrogate takes the low surrogate after it, and `*code` is past the first
+of the two where the second is not one.
+
+`hd` is the buffer (`TaBstr`), with its hypotheses `hf`, `hsh`, `hr`, `hh`;
+`hc` the `struct bstr` of the code and `s` its slice, `ha` that the two
+are apart, `hch` that the code's `struct bstr` is no static object. The
+callees are the append of a `bstr`, the cut, the splice, the number and
+the append of a code point. -/
+macro "sim_escape " hd:ident &" fits " hf:ident &" short " hsh:ident &" room " hr:ident
+    &" heap " hh:ident &" code " hc:ident s:ident &" apart " ha:ident &" moved " hch:ident
+    &" parent " hpar:ident &" statics " hst:ident &" xappend " h1:ident &" cut " h2:ident
+    &" splice " h3:ident &" toll " h4:ident &" put " h5:ident : tactic => `(tactic| (
+  have hstat := $hst
+  have hctx := $hpar
+  have hshort := $hsh
+  have hheap := $hh
+  have hxa := $h1
+  have hcut := $h2
+  have hspl := $h3
+  have htoll := $h4
+  have hput := $h5
+  obtain ⟨cb, co, -, rfl, -⟩ := id $hc
+  have hcheap := $hch
+  obtain ⟨y0, hy0, hroom⟩ := $hr
+  refine Equiv.Sim.equal ?_
+  rw [hy0]
+  sim_unfold
+  sim_begin
+  replace hS := Equiv.St.regrow hS rfl $hd $hf $hc $ha
+  clear $h1 $h2 $h3 $h4 $h5
+  sim_port_open hy0
+  sim_port_at hy0 []
+  obtain ⟨hadd, hlen, -⟩ := Equiv.St.code_members hS
+  refine Equiv.Sim.step hadd ?_
+  refine Equiv.Sim.step hlen ?_
+  clear hadd hlen
+  -- No byte: no escape.
+  sim_escape_if Equiv.len_empty_test $s
+  · sim_escape_end
+  have hpos : 0 < ($s).val.length := Nat.pos_of_ne_zero hq'
+  sim_line
+  obtain ⟨-, -, sb, so, hptr, hreg⟩ := Equiv.St.code_members hS
+  refine Equiv.Sim.step hptr ?_
+  refine Equiv.Sim.step (Equiv.St.add_view0 hS hreg) ?_
+  refine Equiv.Sim.step (Equiv.St.load_byte0 hS hreg hpos) ?_
+  clear hptr hreg sb so
+  rw [Equiv.index_at (k := 0) rfl hpos] at hy0
+  sim_port_at hy0 []
+  generalize hxb : (($s).val)[0] = xb at hy0 ⊢
+  sim_norm
+  -- The `switch`: each `case` is a case of the port's `match`.
+  refine Equiv.Sim.cut_char hS (j := 0) hy0 ?_ ?_
+  · refine Equiv.Sim.tail ?_
+    refine Equiv.Sim.once ?_
+    repeat' sim_switch_split
+    all_goals sim_lines
+    all_goals clear hy0 hxb
+    all_goals first
+      | (obtain rfl := Equiv.byte_is hsw; exact ⟨_, _, hS, rfl, rfl⟩)
+      | skip
+    refine ⟨_, 0#u8, hS, ?_, rfl⟩
+    sim_port_open
+    split
+    all_goals first | rfl | sim_switch_refute
+  intro _ M cv u hS hrep hbv
+  simp only [List.set_cons_zero] at hS
+  rw [hrep] at hy0
+  sim_port_at hy0 [Equiv.ite_and_same]
+  sim_line
+  rw [Equiv.char_ne_test hbv]
+  -- An escape of one character.
+  sim_escape_if Iff.rfl
+  · sim_escape_char 0 hbv
+  -- `\xNN`.
+  sim_escape_case 120#u8 120 3#usize
+  · sim_port_open hy0
+    sim_port_at hy0 []
+    sim_escape_num 1
+    sim_line
+    sim_line
+    sim_line
+    sim_escape_ifn Equiv.slice_ne_test num
+    · sim_escape_end
+    sim_escape_char 2 (Equiv.hcast_char tn)
+  · have hn117 : ¬ xb = 117#u8 := by
+      rw [hcase]
+      decide
+    sim_escape_case 117#u8 117 5#usize
+    · exact absurd hcase hn117
+    · sim_escape_end
+    · sim_escape_end
+  -- `\uNNNN`.
+  sim_escape_case 117#u8 117 5#usize
+  on_goal 2 => sim_escape_end
+  on_goal 2 => sim_escape_end
+  sim_port_open hy0
+  sim_port_at hy0 []
+  sim_escape_num 3
+  sim_escape_u32 cp hcp
+  simp only [Equiv.ite_or_same, Equiv.ite_and_same] at hy0
+  sim_line
+  sim_line
+  sim_escape_if Equiv.or_test (Equiv.slice_ne_test num) (Equiv.u32_gt_test hcp _ 1114111#u32 rfl)
+  · sim_escape_end
+  sim_escape_if Equiv.and_test (Equiv.u32_ge_test hcp _ 55296#u32 rfl)
+    (Equiv.u32_le_test hcp _ 56319#u32 rfl)
+  on_goal 2 =>
+    subst hcp
+    sim_escape_put
+  -- A high surrogate: the low one follows as `\uNNNN`.
+  sim_port_open hy0
+  sim_port_at hy0 []
+  obtain ⟨i1, hi1, hy0⟩ := Equiv.r_bind_ok hy0
+  have hi1v : i1.val = 11 := Equiv.usize_sum hi1
+  obtain ⟨hadd, hlen, -⟩ := Equiv.St.code_members hS
+  refine Equiv.Sim.step hadd ?_
+  refine Equiv.Sim.step hlen ?_
+  clear hadd hlen
+  refine Equiv.Sim.lift_ok (a := 11) rfl ?_
+  sim_escape_ifn Equiv.not_test (Equiv.len_lt_test (c := 11) (u := i1) (by rw [hi1v]; rfl))
+  on_goal 2 => sim_escape_end
+  have hl11 : 11 ≤ ($s).val.length := Equiv.len_not_lt hq' hi1v
+  have hl5 : 5 < ($s).val.length := by omega
+  have hl6 : 6 < ($s).val.length := by omega
+  obtain ⟨-, -, sb, so, hptr, hreg⟩ := Equiv.St.code_members hS
+  refine Equiv.Sim.step hptr ?_
+  refine Equiv.Sim.step (Equiv.St.add_view hS hreg (i := 5) (by decide) (by omega)) ?_
+  refine Equiv.Sim.step (Equiv.St.load_byte_at hS hreg 5 hl5) ?_
+  rw [Equiv.index_at (k := 5) rfl hl5] at hy0
+  sim_port_at hy0 []
+  sim_escape_ifn Equiv.not_test (Equiv.bool_iff (Equiv.byte_ne_test _ 92#u8 92 (by decide)))
+  on_goal 2 => sim_escape_end
+  refine Equiv.Sim.step hptr ?_
+  refine Equiv.Sim.step (Equiv.St.add_view hS hreg (i := 6) (by decide) (by omega)) ?_
+  refine Equiv.Sim.step (Equiv.St.load_byte_at hS hreg 6 hl6) ?_
+  rw [Equiv.index_at (k := 6) rfl hl6] at hy0
+  sim_port_at hy0 []
+  sim_escape_if Equiv.bool_iff (Equiv.byte_ne_test _ 117#u8 117 (by decide))
+  · sim_escape_end
+  clear hptr hreg sb so
+  -- `*code` moves past the first of the two, and the caller's blocks change.
+  obtain ⟨i4, hi4, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain rfl := Equiv.i32_sum hi4 6 rfl
+  obtain ⟨code1, hcode1, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain ⟨a, hla, hasz, hav, hacl⟩ := Equiv.St.code_agg hS
+  refine Equiv.Sim.step hla ?_
+  refine Equiv.Sim.lift_ok (a := 6) rfl ?_
+  refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hav) 6) (by sim_fuel_mono) hcode1 ?_
+  rintro t66 M2 ⟨hU, hvw, hsb⟩
+  replace hS := Equiv.St.call hS hU
+  obtain ⟨M3, hst, hS, hct, hsr⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hav)
+    (Equiv.Clear.same hacl hsb)
+  refine Equiv.Sim.step hst ?_
+  replace hctx := hct _ hctx
+  replace hstat := hsr _ hstat hcheap
+  clear hU hvw hsb hla hav hacl hasz hst hct hsr
+  sim_escape_num 4
+  sim_escape_u32 cp2 hcp2
+  simp only [Equiv.ite_or, Equiv.ite_or_same] at hy0
+  sim_line
+  sim_line
+  sim_escape_if (Equiv.or_test (Equiv.or_test (Equiv.slice_ne_test num)
+    (Equiv.u32_lt_test hcp2 _ 56320#u32 rfl)) (Equiv.u32_gt_test hcp2 _ 57343#u32 rfl)).trans
+    or_assoc
+  · sim_escape_end
+  obtain ⟨i5, hi5, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain ⟨i6, hi6, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain ⟨i7, hi7, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain ⟨i8, hi8, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain ⟨c1, hc1, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain ⟨hshl, rfl⟩ := Equiv.surrogate_join hcp hcp2 hi5 hi6 hi7 hi8 hc1
+  refine Equiv.Sim.lift_ok hshl ?_
+  sim_escape_put))
 
 end Equiv
