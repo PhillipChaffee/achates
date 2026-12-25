@@ -1,3 +1,4 @@
+import Equiv.LocalCStrView
 import Equiv.MatchPort
 
 /-!
@@ -11,6 +12,9 @@ string of the list apart and compares part by part. The C side and the port
 go round each loop together. An `int` that overflows is undefined in C, so
 the theorem asks nothing of the length of the list; the string is short,
 because C's array of its parts has to fit in memory.
+
+`Equiv/LocalCStrView.lean` is imported for the split at a separator, one of
+the functions called: it returns a view of a view and stores another.
 -/
 
 namespace Equiv

@@ -181,6 +181,7 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
     let site = Site {
         passed: &passed,
         callees: &callees,
+        unfolded: &[],
         rust: case.rust,
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
@@ -377,6 +378,7 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
     let mut site = Site {
         passed: &[],
         callees: &callees,
+        unfolded: &[],
         rust: "rmpv_stream.rmpv_misc.fill",
         r_defs: &r_defs,
         tables: &BTreeMap::new(),

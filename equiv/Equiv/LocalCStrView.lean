@@ -31,10 +31,24 @@ the facts are not two `SameBlock`s.
 
 namespace Equiv
 
+/-- A `bstr` a callee returned of a view another callee returned, in a
+memory that keeps the block of the first callee's argument. -/
+macro "view_of_view" : tactic => `(tactic| (
+    refine' Equiv.IsBstr.move_at (m := $(Lean.mkIdent `m))
+      (Equiv.LocalCStr.sameBlock_trans (by assumption) (by assumption)) ?hr ?hargs
+    case hr => assumption
+    case hargs =>
+      intro a ha
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
+      subst ha
+      exact ⟨_, _, _, by with_reducible assumption, by assumption,
+        fun _ => by block_frame, fun _ => by block_frame⟩))
+
 open Lean Elab Tactic Meta in
 /-- The leaf of a function that stored, through a pointer of its caller's,
 a view a callee returned of a view another callee returned, where the
-statement says in which block that view lies. -/
+statement says in which block that view lies, and the view it returned if
+it returned one. -/
 elab "cstr_view_leaf" : tactic => do
   withMainContext do
     let goal ← instantiateMVars (← getMainTarget)
@@ -64,7 +78,6 @@ elab "cstr_view_leaf" : tactic => do
     unless a.isAppOfArity ``Achates.Mem.mk 4 do throwError "cstr_view_leaf: not a normal form"
     let m1 ← Term.exprToSyntax (mkAppN a.getAppFn #[Equiv.Slot.stripLocals (a.getArg! 0),
       a.getArg! 1, a.getArg! 2, a.getArg! 3])
-    let m := mkIdent `m
     evalTactic (← `(tactic| (
       refine Equiv.unchangedIn_and (m1 := $m1) ?hin ?hU ?hrest
       case hU => slot_pop
@@ -79,16 +92,7 @@ elab "cstr_view_leaf" : tactic => do
                first
                  | exact Equiv.BstrIn.access (by assumption)
                  | exact Equiv.BstrSlot.access (by assumption)
-             case hv =>
-               refine' Equiv.IsBstr.move_at (m := $m)
-                 (Equiv.LocalCStr.sameBlock_trans (by assumption) (by assumption)) ?hr ?hargs
-               case hr => assumption
-               case hargs =>
-                 intro a ha
-                 simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-                 subst ha
-                 exact ⟨_, _, _, by with_reducible assumption, by assumption,
-                   fun _ => by block_frame, fun _ => by block_frame⟩
+             case hv => view_of_view
              case hov =>
                exact Equiv.OtherView.same (Equiv.LocalCStr.otherView_one (by assumption))
                  (Equiv.LocalCStr.sameBlock_trans (by assumption) (by assumption)))
@@ -99,6 +103,9 @@ elab "cstr_view_leaf" : tactic => do
              first
                | exact Equiv.BstrIn.access (by assumption)
                | exact Equiv.BstrSlot.access (by assumption))
+          | (target_is Equiv.IsBstr; view_of_view)
+          | (target_is Equiv.SameBlock
+             exact Equiv.LocalCStr.sameBlock_trans (by assumption) (by assumption))
           | (target_is And; refine And.intro ?_ ?_)
           | rfl
           | decide))))

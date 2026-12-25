@@ -7,9 +7,8 @@
 //! function, with two facts more ([`Sides::work`]), and it is a step of the
 //! caller like a callee's theorem.
 
-use std::convert::identity;
-
 use super::{Site, Takes, Template, ops, script};
+use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
@@ -42,7 +41,8 @@ pub(super) const WORK: Template = Template {
     takes: Takes::Exact(&[Passed::Parent, Passed::TaBstr, Passed::BstrRef], WORK_OPS),
     layout: false,
     tails: false,
-    facts: identity,
+    facts: with_block,
+    unfolded: &[],
     tactic: work,
 };
 
@@ -164,6 +164,7 @@ impl Sides {
         let site = Site {
             passed: &st.passed,
             callees: &steps,
+            unfolded: &[],
             rust,
             r_defs: &self.r_defs,
             tables: &self.structs.tables,

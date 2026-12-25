@@ -12,11 +12,10 @@
 //! theorem.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::convert::identity;
 use std::fmt::Write as _;
 
 use super::{Row, Scripted, Sides, cache, loops, sha256};
-use crate::equiv::blocks::{with_block, with_end};
+use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
@@ -24,6 +23,9 @@ use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::shape::entry::RowTable;
 use crate::equiv::shape::{Passed, Statement};
+
+#[path = "sims_match.rs"]
+pub(super) mod parts;
 
 #[path = "sims_rows.rs"]
 pub(super) mod rows;
@@ -90,16 +92,29 @@ struct Template {
     /// position from the end (`bstr_cut`) has no such theorem.
     tails: bool,
     /// A callee's theorem with the facts the script needs besides: where
-    /// the view it leaves ends ([`with_end`]), that a `struct bstr` it
-    /// allocated lies in a block made after the call
-    /// ([`hand_on::with_fresh`]), or none.
-    facts: fn(Summary) -> Summary,
+    /// the view it returns lies ([`with_block`]), and in some templates
+    /// more, as where that view ends ([`with_end`]).
+    facts: fn(&Summary) -> Summary,
+    /// The functions the C side calls that have no port of their own, by
+    /// their names in C, whose definitions the script unfolds.
+    unfolded: &'static [&'static str],
     /// The end of the script, after the callees' theorems; none where the
     /// port or a callee does not fit.
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 12] = [
+impl Template {
+    /// The functions `missing` have no theorem to be a step by: as they
+    /// are if the script unfolds each, none otherwise.
+    fn unfolded(&self, missing: Vec<String>) -> Option<Vec<String>> {
+        missing
+            .iter()
+            .all(|n| self.unfolded.iter().any(|u| n.ends_with(&format!(".{u}"))))
+            .then_some(missing)
+    }
+}
+
+const TEMPLATES: [Template; 13] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -110,7 +125,8 @@ const TEMPLATES: [Template; 12] = [
         ),
         layout: false,
         tails: true,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: after_last,
     },
     Template {
@@ -118,7 +134,8 @@ const TEMPLATES: [Template; 12] = [
         takes: Takes::Exact(&[Passed::CStr], "let call call Agg.get return"),
         layout: false,
         tails: true,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: start_of,
     },
     Template {
@@ -130,7 +147,8 @@ const TEMPLATES: [Template; 12] = [
         ),
         layout: false,
         tails: true,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: measured,
     },
     Template {
@@ -145,7 +163,8 @@ const TEMPLATES: [Template; 12] = [
         ),
         layout: false,
         tails: true,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: validated,
     },
     Template {
@@ -158,7 +177,8 @@ const TEMPLATES: [Template; 12] = [
         ),
         layout: false,
         tails: true,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: directories,
     },
     Template {
@@ -176,6 +196,7 @@ const TEMPLATES: [Template; 12] = [
         layout: true,
         tails: true,
         facts: with_end,
+        unfolded: &[],
         tactic: filled,
     },
     Template {
@@ -183,7 +204,8 @@ const TEMPLATES: [Template; 12] = [
         takes: Takes::Exact(&[Passed::BstrRead, Passed::Entry], rows::COMPARE),
         layout: false,
         tails: true,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: rows::compare,
     },
     Template {
@@ -191,7 +213,8 @@ const TEMPLATES: [Template; 12] = [
         takes: Takes::Exact(&[Passed::Bstr], rows::LOOKUP),
         layout: false,
         tails: true,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: rows::lookup,
     },
     Template {
@@ -202,7 +225,8 @@ const TEMPLATES: [Template; 12] = [
         ),
         layout: false,
         tails: false,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: escape::escape,
     },
     Template {
@@ -210,7 +234,8 @@ const TEMPLATES: [Template; 12] = [
         takes: Takes::Exact(&[Passed::Bstr, Passed::BstrOut], split::OPS),
         layout: false,
         tails: false,
-        facts: identity,
+        facts: with_block,
+        unfolded: &[],
         tactic: split::split,
     },
     Template {
@@ -218,7 +243,8 @@ const TEMPLATES: [Template; 12] = [
         takes: Takes::Class(hand_on::takes),
         layout: true,
         tails: false,
-        facts: hand_on::with_fresh,
+        facts: |h| hand_on::with_fresh(with_block(h)),
+        unfolded: &[],
         tactic: hand_on::hand_on,
     },
     Template {
@@ -229,10 +255,26 @@ const TEMPLATES: [Template; 12] = [
         ),
         layout: true,
         tails: false,
-        facts: unescape::with_moved,
+        facts: |h| unescape::with_moved(with_block(h)),
+        unfolded: &[],
         tactic: unescape::around,
     },
+    Template {
+        module: parts::MODULE,
+        takes: Takes::Exact(&[Passed::StrList, Passed::CStr], parts::OPS),
+        layout: false,
+        tails: false,
+        facts: parts::as_stated,
+        unfolded: &["ta_oom_p"],
+        tactic: parts::matched,
+    },
 ];
+
+/// A callee's theorem with where the view it returns lies, and where it
+/// ends.
+fn with_end(h: &Summary) -> Summary {
+    crate::equiv::blocks::with_end(with_block(h))
+}
 
 /// What a template's tactic is called with.
 struct Site<'a> {
@@ -241,6 +283,8 @@ struct Site<'a> {
     /// The theorems of the functions it calls, in the order of their
     /// first call.
     callees: &'a [Summary],
+    /// The functions it calls whose definitions the script unfolds.
+    unfolded: &'a [String],
     /// The port's function.
     rust: &'a str,
     r_defs: &'a BTreeMap<String, Def>,
@@ -330,6 +374,26 @@ impl Site<'_> {
         match self.crates() {
             Some((here, home)) => out + &tactic.replace(&here, &home),
             None => out + tactic,
+        }
+    }
+
+    /// The functions of the port that hold its string literals: the port's
+    /// function, or, where it has none, those Aeneas made of its loops.
+    fn literals(&self) -> Vec<&str> {
+        const LITERAL: &str = "Array.to_slice (Array.make ";
+        let holds = |d: &Def| d.body.contains(LITERAL);
+        let loops = format!("{}_loop", self.rust);
+        let own = self.r_defs.get(self.rust).is_some_and(holds);
+        let in_loops: Vec<&str> = self
+            .r_defs
+            .values()
+            .filter(|d| !own && d.name.starts_with(&loops) && holds(d))
+            .map(|d| d.name.as_str())
+            .collect();
+        if in_loops.is_empty() {
+            vec![self.rust]
+        } else {
+            in_loops
         }
     }
 
@@ -477,13 +541,14 @@ impl Sides {
         let mut summaries = self.steps_of(c_def, row.adjacency, &linked.emitted);
         summaries.splice(..0, self.work(c_def, rust, st, linked));
         summaries.extend(self.search(c_def, rust, linked));
-        calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
+        let unfolded = t.unfolded(calls::missing(c_def, &summaries, &self.c_defs))?;
         let tables = &self.structs.tables;
         let mut statics = self.statics(c_def);
         statics.retain(|n| !tables.values().any(|t| t.c == *n));
         let site = Site {
             passed,
             callees: &summaries,
+            unfolded: &unfolded,
             rust,
             r_defs: &self.r_defs,
             tables,
@@ -574,6 +639,7 @@ impl Sides {
             hand_on::MODULE,
             split::MODULE,
             unescape::MODULE.0,
+            parts::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -598,7 +664,6 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
     let tactic = (t.tactic)(site)?;
     let mut out = String::new();
     for h in site.callees {
-        let h = with_block(h);
         let have = (t.facts)(h).have(site.passed);
         for (i, l) in have.lines().enumerate() {
             // The theorem's own line; those under it are its proof.
@@ -614,7 +679,7 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
             out,
             "static_strings [{}, {}]",
             statics.join(", "),
-            site.rust
+            site.literals().join(", ")
         );
     }
     out.push_str(&site.placed(&tactic));

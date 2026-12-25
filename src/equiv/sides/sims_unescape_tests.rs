@@ -87,6 +87,7 @@ fn work(c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -> Option<String
     let site = Site {
         passed: &passed,
         callees: &callees,
+        unfolded: &[],
         rust: AROUND.rust,
         r_defs: &r_defs,
         tables: &BTreeMap::new(),

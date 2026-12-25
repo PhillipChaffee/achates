@@ -19,8 +19,9 @@
 //! bytes too.
 //!
 //! The bound on a string the C side copies into an allocation no caller
-//! sees is here too ([`copied`]): the model refuses 64 MiB or more, which
-//! no result of the port agrees with.
+//! sees is here too ([`copied`]), and on one whose parts it keeps in an
+//! array of its own: the model refuses 64 MiB or more, which no result of
+//! the port agrees with.
 //!
 //! `mp_guess_lang_from_filename` walks its name backwards from the `int`
 //! `name.len - 1`. At 2^31 bytes the port casts the length to `i32` before
@@ -51,7 +52,8 @@ fn small_slice(n: &str) -> (String, String) {
 }
 
 /// For each C string parameter that `c` copies into an allocation that no
-/// caller sees (`talloc_strdup(NULL, dir)`: `mp_mkdirp`), what `small` asks
+/// caller sees (`talloc_strdup(NULL, dir)`: `mp_mkdirp`), or whose parts it
+/// keeps in an array no caller sees ([`takes_apart`]), what `small` asks
 /// of the arguments of a function that gives its allocation back: the C
 /// model refuses the copy of a string of 64 MiB, and the port, which
 /// copies nothing, has a result for it.
@@ -66,12 +68,29 @@ fn copied(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
         .iter()
         .filter(|p| {
             p.arg == Arg::CStr
-                && copies
-                    .iter()
-                    .any(|of| of.strip_suffix("_v").unwrap_or(of) == p.name)
+                && (takes_apart(c, p.name)
+                    || copies
+                        .iter()
+                        .any(|of| of.strip_suffix("_v").unwrap_or(of) == p.name))
         })
         .map(|p| small_slice(p.name))
         .collect()
+}
+
+/// Whether `c` views its C string parameter `n` as a `struct bstr` and
+/// appends to an array in a talloc context of its own (`mp_match_lang`'s
+/// parts of `lang`, `MP_TARRAY_APPEND`): each element has 16 bytes for as
+/// little as one byte of the string, and the C model refuses an array of
+/// 64 MiB. The port's vector holds as many as the string has.
+fn takes_apart(c: &Def, n: &str) -> bool {
+    let views = format!(".bstr0 fuel {n}_v");
+    [
+        "← Talloc.ta_new_context Ptr.null",
+        "← Talloc.ta_calc_prealloc_elems ",
+    ]
+    .iter()
+    .all(|op| c.body.contains(op))
+        && c.body.lines().any(|l| l.ends_with(&views))
 }
 
 /// For each `struct bstr` parameter of `c` from whose start `c` measures a
@@ -369,5 +388,36 @@ mod tests {
         assert!(short(&def(two), std::slice::from_ref(&path)).is_empty());
         // A `bstr` argument is measured by `measures_view` alone.
         assert!(short(&def(dirname), &[param("path", Arg::Bstr)]).is_empty());
+    }
+
+    #[test]
+    fn a_c_string_whose_parts_the_function_keeps_in_an_array_is_small() {
+        // `mp_match_lang`: `MP_TARRAY_APPEND(ta_ctx, lang_parts, ..)`.
+        let body = "    let t1 : Ptr ← Talloc.ta_new_context Ptr.null\n    \
+            let t3 : Agg ← Misc.Bstr_h.bstr0 fuel lang_v\n    \
+            let t14 : U64 ← Talloc.ta_calc_prealloc_elems nextidx__6\n";
+        let named = |n: &'static str| Param {
+            ir: "ptr<const char:i8>",
+            lean: "Ptr",
+            ..param(n, Arg::CStr)
+        };
+        let params = [named("lang"), named("sep")];
+        let out = sizes(&def(body), &params, Res::Truth);
+        let binders: Vec<&str> = out.iter().map(|(b, _)| b.as_str()).collect();
+        assert_eq!(
+            binders,
+            ["(h_lang_small : s_lang.length < Equiv.allocBound)"]
+        );
+        // An array of the caller's, and one that never grows.
+        for (from, to) in [
+            ("Ptr.null", "ctx_v"),
+            ("Talloc.ta_calc_prealloc_elems", "Talloc.ta_get_size"),
+        ] {
+            let other = body.replace(from, to);
+            assert!(
+                sizes(&def(&other), &params, Res::Truth).is_empty(),
+                "{from}"
+            );
+        }
     }
 }
