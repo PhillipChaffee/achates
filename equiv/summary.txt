@@ -1,6 +1,6 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 104
+theorems generated: 105
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 7 (bstr_sanitize_utf8_latin1, mp_iconv_to_utf8, node_map_get, node_map_bget, bstr_equals0, bstr_equals, mp_append_escaped_string)
 theorems with callees given their emitted definitions: 2
 theorems that assume contracts about callees: 34
@@ -46,6 +46,7 @@ theorems that assume contracts about callees: 34
     1  generated: bstr pointer arguments, scalar result, bstr given back
     1  generated: cursor and scalar arguments, scalar result, cursor given back
     2  generated: cursor arguments, no result, cursor given back
+    1  generated: output node, tag and parent node arguments, a node of a tagged tree written
     1  generated: scalar and struct pointer arguments, scalar result, struct given back
     1  generated: scalar and talloc buffer and talloc parent arguments, no result, talloc buffer given back
     1  generated: scalar and talloc buffer arguments, no result, talloc buffer given back
@@ -58,7 +59,7 @@ theorems that assume contracts about callees: 34
     2  generated: tagged tree and key arguments, a node of the tree or NULL as the result
     2  generated: tagged tree arguments, truth value result
     1  generated: talloc parent arguments and the outside world, optional C string result
-   12  no template yet: a tagged tree argument
+   11  no template yet: a tagged tree argument
     1  no template yet: argument `ptr<const void>` ↔ `Std.Usize`
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
     6  not generated: callees with neither a definition nor a contract
@@ -69,14 +70,14 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 50
+proved at loop: 51
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
 proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
-outcomes from the cache, not run again: 104
+outcomes from the cache, not run again: 105
 tries this run: 0 (0 theorems with one, 0 with two)
 open:   4  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   2  budget: out of heartbeats at the top tier for its shape
@@ -196,7 +197,7 @@ mp_match_lang -> rmpv_misc.language.mp_match_lang: generated, open after 1 try (
 mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: generated, open after 1 try (tier 2m), cached: loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_memrchr, contract_strncasecmp
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
-node_init -> rmpv_misc.node.node_init: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_init -> rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop), cached
 node_array_add -> rmpv_misc.node.node_array_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 node_map_add -> rmpv_misc.node.node_map_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
