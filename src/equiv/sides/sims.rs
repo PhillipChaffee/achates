@@ -30,6 +30,9 @@ pub(super) mod rows;
 #[path = "sims_escape.rs"]
 pub(super) mod escape;
 
+#[path = "sims_text.rs"]
+pub(super) mod text;
+
 /// The module of the templates that look for the parts of a path in
 /// place.
 pub(super) const PATHS: &str = "Equiv.SimCStr";
@@ -68,7 +71,7 @@ struct Template {
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 9] = [
+const TEMPLATES: [Template; 13] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -164,6 +167,42 @@ const TEMPLATES: [Template; 9] = [
         ends: false,
         tails: false,
         tactic: escape::escape,
+    },
+    Template {
+        module: text::MODULE,
+        passed: &[Passed::CStr],
+        ops: text::DECODE,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: text::decode,
+    },
+    Template {
+        module: text::COPIES,
+        passed: &[Passed::Parent, Passed::CStr],
+        ops: text::COPIED,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: text::copied,
+    },
+    Template {
+        module: text::COPIES,
+        passed: &[Passed::Parent, Passed::Bstr],
+        ops: text::REST,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: text::rest,
+    },
+    Template {
+        module: text::COPIES,
+        passed: &[Passed::Parent, Passed::Bstr],
+        ops: text::EITHER,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: text::either,
     },
 ];
 
@@ -486,7 +525,16 @@ impl Sides {
     /// sources.
     pub(super) fn add_sim_modules(&self, imports: &BTreeSet<String>, sources: &mut String) {
         let (dir, lib) = self.project.library();
-        let modules = [PATHS, UTF8, COPY, FILL, rows::MODULE.0, escape::MODULE];
+        let modules = [
+            PATHS,
+            UTF8,
+            COPY,
+            FILL,
+            rows::MODULE.0,
+            escape::MODULE,
+            text::MODULE,
+            text::COPIES,
+        ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
             for file in files {
