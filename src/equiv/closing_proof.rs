@@ -113,8 +113,7 @@ const PORT_NULL: &str = "
 theorem @P@.port_Null (H : Type) (inst : @HOST@ H) (h : H) (v : @T@) (hc : v.@F@ = .Null) :
     ∃ y, @CLOSE@ inst h v = .ok y := by
   cases v
-  simp only [@T@.@F@] at hc
-  subst hc
+  cases hc
   rw [@CLOSE@]
   exact ⟨_, rfl⟩
 ";
@@ -125,11 +124,11 @@ const PORT: &str = "
 theorem @P@.port_@V@ (H : Type) (inst : @HOST@ H) (h : H) (v : @T@) (hc : v.@F@ = .@V@) :
     @CLOSE@ inst h v = @RUST@ inst h v := by
   cases v
-  simp only [@T@.@F@] at hc
-  subst hc
+  cases hc
   rw [@CLOSE@]
-  simp only
+  change @CALL@ inst h _ = _
   rw [@CALL@]
+  rfl
 ";
 
 /// What the port's function of a backend that keeps one struct returns.
@@ -271,7 +270,7 @@ obtain ⟨hrel, hown, hap, htree, htin, hpriv, -⟩ := hn
 have hp : Equiv.PtrIn own (.obj b 0) := fun _ _ he => by cases he; exact htin b .root
 obtain ⟨q, w, hw, hq, hk⟩ : @KEPTBY@ := by
   simpa only [@KEPT@, h_@S@_@F@] using hkids
-refine ⟨_, fun fuel hf => ?_⟩
+refine ⟨(b :: Equiv.rootsTo rss ks.length).length, fun fuel hf => ?_⟩
 obtain ⟨hlen, calls⟩ := hcalls fuel hf
 @CLOSED@ fun _ m' y hy => ⟨hy.1, hy.2 _ _ ?_⟩
 have hK := calls.keep ks.length (Nat.le_refl _) m' hy.1

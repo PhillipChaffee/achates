@@ -41,12 +41,14 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_bstr_c.bs_fill_buffer",
@@ -126,12 +128,14 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_bstr_c.bs_fill_buffer",
@@ -748,10 +752,12 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_cb_c.open_cb",
@@ -809,10 +815,12 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_cb_c.open_cb",
@@ -871,10 +879,12 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_cb_c.open_cb",
@@ -933,10 +943,12 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_cb_c.open_cb",
@@ -1530,9 +1542,10 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [
-      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported"
     ],
     "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_cb_c.s_close",
       "Stream.Stream_concat_c.s_close",
@@ -1659,12 +1672,14 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_bstr_c.bs_fill_buffer",
@@ -1741,12 +1756,14 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_bstr_c.bs_fill_buffer",
@@ -2090,9 +2107,10 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [
-      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported"
     ],
     "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_cb_c.s_close",
       "Stream.Stream_concat_c.s_close",
@@ -2148,10 +2166,12 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_cb_c.open_cb",
@@ -2465,9 +2485,10 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [
-      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported"
     ],
     "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_cb_c.s_close",
       "Stream.Stream_concat_c.s_close",
@@ -2539,10 +2560,12 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_cb_c.open_cb",
@@ -2943,12 +2966,14 @@
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_bstr_c.bs_fill_buffer",
@@ -3122,12 +3147,14 @@
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
       "signed-zeros: compiled with -fno-signed-zeros, so the compiled C may differ from this definition in the sign of a zero",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_bstr_c.bs_fill_buffer",
@@ -3344,10 +3371,12 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_avdevice_c.open_f",
       "Stream.Stream_cb_c.open_cb",
@@ -3572,9 +3601,10 @@
     "status": "emitted",
     "reasons": [],
     "assumptions": [
-      "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported"
     ],
     "externals": [
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_cb_c.s_close",
       "Stream.Stream_concat_c.s_close",
@@ -3625,12 +3655,14 @@
     "assumptions": [
       "alloc-succeeds: allocation never returns null; a request of 2^26 bytes or more fails as unsupported",
       "cmp-byte-difference: memcmp, strcmp and strncmp return the difference of the first differing bytes, as glibc does on x86-64; C fixes only the sign",
+      "talloc-destructor: where the C type of the freed pointer says that its tree may hold a destructor, the destructor runs before any allocation of the tree is freed, while C first frees the siblings allocated after its own; two destructors in one tree, or one that is not known here, stop as unsupported",
       "talloc-model: talloc is modelled as allocate and free with parent ownership; freeing an allocation that has a destructor fails as unsupported"
     ],
     "externals": [
       "Stream.Stream_aes_ctr_c.fill_buffer",
       "Stream.Stream_aes_ctr_c.get_size",
       "Stream.Stream_aes_ctr_c.open2",
+      "Stream.Stream_aes_ctr_c.priv_destructor",
       "Stream.Stream_aes_ctr_c.s_close",
       "Stream.Stream_aes_ctr_c.seek",
       "Stream.Stream_avdevice_c.open_f",

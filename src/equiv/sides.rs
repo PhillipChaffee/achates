@@ -119,6 +119,8 @@ pub(super) struct Sides {
     /// The module of each theorem's stated contracts ([`stated`](super::stated)), by the
     /// theorem's name, once its goal made it.
     stated_modules: RefCell<BTreeMap<String, String>>,
+    /// The contract of each callee, by its Lean name, once a caller took it.
+    contracts: RefCell<BTreeMap<String, Result<Stated, String>>>,
     /// A callee's goal is being made for its caller's script.
     in_callee: Cell<bool>,
     /// The selection's emitted C as theorems link it, and the first
@@ -206,6 +208,7 @@ impl Sides {
             closings: Vec::new(),
             chains: RefCell::new(BTreeMap::new()),
             stated_modules: RefCell::new(BTreeMap::new()),
+            contracts: RefCell::new(BTreeMap::new()),
             in_callee: Cell::new(false),
             c_objects,
         };
@@ -1028,6 +1031,17 @@ impl Sides {
     /// `lean_name`, for the contract of a caller that takes it as a
     /// parameter; or why there is none.
     fn stated(&self, lean_name: &str) -> Result<Stated, String> {
+        if let Some(known) = self.contracts.borrow().get(lean_name) {
+            return known.clone();
+        }
+        let made = self.stated_anew(lean_name);
+        let mut contracts = self.contracts.borrow_mut();
+        contracts.insert(lean_name.to_owned(), made.clone());
+        made
+    }
+
+    /// [`Self::stated`], from the two sides.
+    fn stated_anew(&self, lean_name: &str) -> Result<Stated, String> {
         let e = self
             .emitted
             .get(lean_name)
