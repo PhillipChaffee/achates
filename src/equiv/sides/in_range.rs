@@ -245,10 +245,15 @@ impl Shape<'_> {
         let line = self.c.get("line").copied().unwrap_or_default();
         let looped = format!("{}_loop", self.rust);
         // The callees' own proofs, without what this theorem assumes of
-        // the port's call.
+        // the port's call: on the one line that clears the caller's
+        // hypotheses, which `prove::hoist` drops with the rest of it.
         let have = |h: &Summary| {
-            h.have(&st.passed)
-                .replacen(" := by\n", " := by\n  clear h_ends\n", 1)
+            let own = h.have(&st.passed);
+            if own.contains(" := by\n  clear h_") {
+                own.replacen(" := by\n  clear h_", " := by\n  clear h_ends h_", 1)
+            } else {
+                own.replacen(" := by\n", " := by\n  clear h_ends\n", 1)
+            }
         };
         let mut out = have(round) + &have(next);
         let _ = write!(

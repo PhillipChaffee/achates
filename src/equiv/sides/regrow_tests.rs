@@ -252,10 +252,10 @@ fn the_function_is_the_template_at_its_own_callees() {
         "have h_bstr0 (m : Achates.Mem) (s : Achates.Ptr) : ",
         "have h_mp_path_is_absolute (m : Achates.Mem) ",
         // The bytes of each literal, from the static objects of any memory.
-        "have h_name : ∀ M, Equiv.StaticsReady M.Statics.init M →\n    \
-         Equiv.IsCStr M M.Statics.str_139 (Aeneas.Std.Array.to_slice \
-         (Aeneas.Std.Array.make 3#usize [ 80#u8, 87#u8, 68#u8 ])) := by",
-        "Equiv.Region M M.Statics.str_139 (([80#u8, 87#u8, 68#u8] : List Aeneas.Std.U8) ++ [⟨0⟩])",
+        "have h_name (m : Achates.Mem) (h_statics : Equiv.StaticsReady M.Statics.init m) : \
+         Equiv.IsCStr m M.Statics.str_139 (Aeneas.Std.Array.to_slice \
+         (Aeneas.Std.Array.make 3#usize [ 80#u8, 87#u8, 68#u8 ])) := by\n",
+        "Equiv.Region m M.Statics.str_139 (([80#u8, 87#u8, 68#u8] : List Aeneas.Std.U8) ++ [⟨0⟩])",
         "regrow_literal h_bytes [R.path_utils.DOT]\nhave h_dot_0 : ",
         // Each of the port's loop functions.
         "have h_loop2 : ∀ h size wd failed, R.path_utils.mp_getcwd_loop2 inst h size wd failed =",

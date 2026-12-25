@@ -157,7 +157,7 @@ fn the_function_is_the_template_at_its_own_callees() {
     let (haves, rule) = got.split_once("refine ").unwrap();
     // Both callees' theorems, each proved without what this one assumes.
     assert!(haves.starts_with("have h_mp_round_next_power_of_2 (m : Achates.Mem) "));
-    assert!(haves.contains(" := by\n  clear h_ends\n  clear h_s\n  equiv_tier1 [M.f]\n"));
+    assert!(haves.contains(" := by\n  clear h_ends h_s\n  equiv_tier1 [M.f]\n"));
     assert!(haves.ends_with(" := by\n  clear h_ends\n  equiv_tier1 [M.f]\n"));
     assert!(haves.contains("\nhave h_mp_rand_next (m : Achates.Mem) (s : Achates.Ptr) "));
     for part in [

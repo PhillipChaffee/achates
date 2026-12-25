@@ -331,7 +331,9 @@ impl Shape<'_> {
 
     /// The bytes of the literal in the hole `h` in every memory that holds
     /// the static objects, as the port writes them in `array`, whose
-    /// definitions are `unfold`: the hypotheses `h_<h>` and `h_<h>_0`.
+    /// definitions are `unfold`: the hypotheses `h_<h>` and `h_<h>_0`. The
+    /// first is on one line, so that its proof becomes a theorem of its own
+    /// (`prove::hoist`).
     fn bytes(&self, h: &str, array: &str, unfold: &str) -> Result<String, String> {
         let (literal, bytes) = self.literal(h)?;
         let (statics, _) = literal
@@ -339,10 +341,9 @@ impl Shape<'_> {
             .ok_or_else(|| format!("`{literal}` is no static object"))?;
         let list: Vec<String> = bytes.iter().map(|b| format!("{b}#u8")).collect();
         Ok(format!(
-            "have h_{h} : ∀ M, Equiv.StaticsReady {statics}.init M →\n    \
-             Equiv.IsCStr M {literal} (Aeneas.Std.Array.to_slice {array}) := by\n  \
-             intro M h_statics\n  \
-             have h_bytes : Equiv.Region M {literal} \
+            "have h_{h} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics}.init m) : \
+             Equiv.IsCStr m {literal} (Aeneas.Std.Array.to_slice {array}) := by\n  \
+             have h_bytes : Equiv.Region m {literal} \
              (([{list}] : List Aeneas.Std.U8) ++ [⟨0⟩]) := by\n    \
              static_region h_statics\n  \
              regrow_literal h_bytes [{unfold}]\n\

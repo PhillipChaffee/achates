@@ -97,15 +97,20 @@ fn literal(line: &str) -> Option<(u64, Vec<u8>)> {
 }
 
 /// The script: the bytes of each literal, then tier 3 with the module's
-/// steps.
+/// steps. Each literal's fact is stated for every memory that holds the
+/// static objects, on one line, so that its proof becomes a theorem of its
+/// own (`prove::hoist`).
 fn script(literals: &[Literal]) -> String {
     let mut s = String::new();
     for (k, (name, bytes)) in literals.iter().enumerate() {
         let list: Vec<String> = bytes.iter().map(|b| format!("{b}#u8")).collect();
+        let statics = name.rsplit_once('.').map_or("", |(s, _)| s);
         let _ = write!(
             s,
-            "have h_literal_{k} : Equiv.Region m {name} (([{}] : List Aeneas.Std.U8) ++ [⟨0⟩]) := \
-             by\n  clear * - h_statics\n  static_region h_statics\nunfold {name} at h_literal_{k}\n",
+            "have h_literal_{k} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics}.init m) : \
+             Equiv.Region m {name} (([{}] : List Aeneas.Std.U8) ++ [⟨0⟩]) := by\n  \
+             static_region h_statics\nspecialize h_literal_{k} m h_statics\n\
+             unfold {name} at h_literal_{k}\n",
             list.join(", ")
         );
     }
@@ -154,11 +159,12 @@ mod tests {
             ("M.Statics.str_8".to_owned(), vec![]),
         ]);
         assert!(s.starts_with(
-            "have h_literal_0 : Equiv.Region m M.Statics.str_7 (([37#u8, 115#u8] : \
-             List Aeneas.Std.U8) ++ [⟨0⟩]) := by\n  clear * - h_statics\n  \
-             static_region h_statics\nunfold M.Statics.str_7 at h_literal_0\n"
+            "have h_literal_0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady M.Statics.init m) \
+             : Equiv.Region m M.Statics.str_7 (([37#u8, 115#u8] : List Aeneas.Std.U8) ++ [⟨0⟩]) \
+             := by\n  static_region h_statics\nspecialize h_literal_0 m h_statics\n\
+             unfold M.Statics.str_7 at h_literal_0\n"
         ));
-        assert!(s.contains("h_literal_1 : Equiv.Region m M.Statics.str_8 (([] : "));
+        assert!(s.contains(") : Equiv.Region m M.Statics.str_8 (([] : "));
         assert!(s.ends_with("\nequiv_tier3 [UNFOLD, Equiv.miscCopy]"));
     }
 }
