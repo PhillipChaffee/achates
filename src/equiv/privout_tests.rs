@@ -70,7 +70,10 @@ fn structs() -> StructArgs {
         own: Some("N.Own_stream".to_owned()),
         backends: BTreeMap::from([("stream_slice".to_owned(), backend)]),
     };
-    BTreeMap::from([(("stream".to_owned(), "stream_h.Stream".to_owned()), Ok(arg))])
+    StructArgs {
+        relations: BTreeMap::from([(("stream".to_owned(), "stream_h.Stream".to_owned()), Ok(arg))]),
+        ..StructArgs::new()
+    }
 }
 
 /// The template's statement of the status alone.

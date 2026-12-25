@@ -35,7 +35,7 @@ pub(super) struct Cut<'a> {
     pub(super) body: Vec<&'a str>,
 }
 
-const FUEL_LOOP: &str = "for _ in Fuel.mk fuel do";
+pub(super) const FUEL_LOOP: &str = "for _ in Fuel.mk fuel do";
 
 fn indent(line: &str) -> usize {
     line.len() - line.trim_start().len()

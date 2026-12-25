@@ -50,7 +50,9 @@ impl Sides {
                 self.relations.push(rel.clone());
                 if returned.contains(&tag) {
                     let value = value_of(&rel, &arg, &ns, &mut self.relations);
-                    self.structs.insert((byvalue::key(&tag), rt.clone()), value);
+                    self.structs
+                        .relations
+                        .insert((byvalue::key(&tag), rt.clone()), value);
                 }
                 let (relations, found) = (&mut self.relations, &mut self.handles);
                 handles::relate(relations, found, host, &rt, &port, &arg.rel, &ns);
@@ -73,7 +75,7 @@ impl Sides {
                 }
                 StructArg { backends, ..arg }
             });
-            self.structs.insert((tag, rt), arg);
+            self.structs.relations.insert((tag, rt), arg);
         }
         let mut cycles = Vec::new();
         for (host, rel, arg, tag, rt, m) in hosts {
@@ -84,7 +86,7 @@ impl Sides {
         self.cycles = cycles;
         let chains = self.chain_relations();
         self.relations.extend(chains);
-        for ((tag, rt), arg) in &self.structs {
+        for ((tag, rt), arg) in &self.structs.relations {
             let Some(host) = records.get(tag).filter(|_| arg.is_ok()) else {
                 continue;
             };

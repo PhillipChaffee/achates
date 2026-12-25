@@ -12,7 +12,7 @@ static N: AtomicUsize = AtomicUsize::new(0);
 
 /// Writes `files` into a fresh directory with a one-entry
 /// `compile_commands.json` for `main.c`, gcc-style flags included.
-fn fixture(files: &[(&str, &str)]) -> (PathBuf, Vec<Entry>) {
+pub(crate) fn fixture(files: &[(&str, &str)]) -> (PathBuf, Vec<Entry>) {
     let dir = std::env::temp_dir().join(format!(
         "achates-test-{}-{}",
         std::process::id(),

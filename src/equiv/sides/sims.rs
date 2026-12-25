@@ -1,0 +1,575 @@
+//! The templates whose proof takes one step of the C side and of the port
+//! at a time (`Equiv/Sim.lean`). The other templates run the C side
+//! through the simplifier, which goes over what is left of the function
+//! after every step; these keep the rest as it is, so they take functions
+//! with many steps, a call only one side makes, or a loop inside a loop.
+//!
+//! Each template is a tactic of a module under `equiv/Equiv` that has a
+//! step for each operation of the C side, in order. So a template takes
+//! the functions whose arguments pass as it says and whose C side does
+//! that list of operations ([`ops`]); the locals' names, the constants and
+//! the functions called may be any. A function called is a step by its
+//! theorem.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+
+use super::{Row, Scripted, Sides, cache, loops, sha256};
+use crate::equiv::blocks::{with_block, with_end};
+use crate::equiv::calls::{self, Summary};
+use crate::equiv::cstr_views;
+use crate::equiv::lean::Def;
+use crate::equiv::links::Linked;
+use crate::equiv::search::{CLoop, Reach};
+use crate::equiv::shape::Passed;
+use crate::equiv::shape::entry::RowTable;
+
+#[path = "sims_rows.rs"]
+pub(super) mod rows;
+
+/// The module of the templates that look for the parts of a path in
+/// place.
+pub(super) const PATHS: &str = "Equiv.SimCStr";
+
+/// The module of the template that decodes a string character by
+/// character.
+pub(super) const UTF8: &str = "Equiv.SimUtf8";
+
+/// The module of the template that cuts a copy of a C string in place.
+pub(super) const COPY: &str = "Equiv.SimCopy";
+
+/// The module of the template that fills a `struct bstr` of its own with
+/// talloc memory.
+pub(super) const FILL: &str = "Equiv.SimFill";
+
+/// A template: the functions it takes, and how its tactic is called.
+struct Template {
+    module: &'static str,
+    /// How the function's arguments pass, in order.
+    passed: &'static [Passed],
+    /// What the C side does, a word for each operation ([`ops`]).
+    ops: &'static str,
+    /// The C side compares two pointers, which the layout may answer
+    /// (`Achates.Adjacency`): the template shows that both point into one
+    /// block, where the answer is the offsets'.
+    layout: bool,
+    /// The script needs where the view a callee leaves ends
+    /// ([`with_end`]).
+    ends: bool,
+    /// The end of the script, after the callees' theorems; none where the
+    /// port or a callee does not fit.
+    tactic: fn(&Site<'_>) -> Option<String>,
+}
+
+const TEMPLATES: [Template; 8] = [
+    Template {
+        module: PATHS,
+        passed: &[Passed::Bstr],
+        ops: "Mem.alloca Mem.alloca do Mem.storeAgg Mem.undefine Mem.loadAgg call Mem.store \
+              Mem.load if< Mem.loadAgg return Mem.loadAgg Mem.load SInt.add Ptr.add Mem.load call \
+              return Mem.popFrame pure",
+        layout: false,
+        ends: false,
+        tactic: after_last,
+    },
+    Template {
+        module: PATHS,
+        passed: &[Passed::CStr],
+        ops: "let call call Agg.get return",
+        layout: false,
+        ends: false,
+        tactic: start_of,
+    },
+    Template {
+        module: PATHS,
+        passed: &[Passed::CStr],
+        ops: "Mem.alloca do let Mem.store call Ptr.diff Ptr.add Mem.store Ptr.add Mem.load if== \
+              call return Mem.loadAgg return Mem.popFrame pure",
+        layout: false,
+        ends: false,
+        tactic: measured,
+    },
+    Template {
+        module: UTF8,
+        passed: &[Passed::Bstr],
+        ops: "Mem.alloca do Mem.storeAgg loop Ptr.add Mem.load break-if!= Mem.loadAgg call if< \
+              Mem.load Ptr.add Mem.load let call let let if> Ptr.add Mem.load set< if let loop \
+              break-if< let once Ptr.add Mem.load if≥ Ptr.add Mem.load return Mem.load Ptr.add \
+              Mem.load let if!= set break break-if let SInt.add set return return Mem.popFrame \
+              pure",
+        layout: false,
+        ends: false,
+        tactic: validated,
+    },
+    Template {
+        module: COPY,
+        passed: &[Passed::CStr],
+        ops: "let call if return Talloc.ta_xstrdup let Ptr.add let loop break-if!= Libc.strchr \
+              set if!= let Mem.store Ext.mkdir.call if!= let Ptr.add set let Mem.store \
+              Talloc.ta_free pure",
+        layout: false,
+        ends: false,
+        tactic: directories,
+    },
+    Template {
+        module: FILL,
+        passed: &[Passed::Parent, Passed::Bstr],
+        ops: "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let Mem.storeAgg \
+              Mem.store Ptr.add Mem.zero Mem.loadAgg Mem.storeAgg Mem.load let loop Ptr.add \
+              Mem.load break-if!= Mem.loadAgg call let if< Mem.undefine Mem.store Mem.load \
+              Ptr.diff Ptr.add Mem.store Mem.loadAgg call Mem.load Ptr.add Mem.load call Mem.load \
+              Ptr.add Mem.store Ptr.add Mem.load let Mem.store Mem.load set Mem.load if!= \
+              Mem.loadAgg return Mem.load Ptr.ne if Mem.undefine Mem.store Mem.load Ptr.diff \
+              Ptr.add Mem.store Mem.loadAgg call Mem.loadAgg return Mem.popFrame pure",
+        layout: true,
+        ends: true,
+        tactic: filled,
+    },
+    Template {
+        module: rows::MODULE.0,
+        passed: &[Passed::BstrRead, Passed::Entry],
+        ops: rows::COMPARE,
+        layout: false,
+        ends: false,
+        tactic: rows::compare,
+    },
+    Template {
+        module: rows::MODULE.0,
+        passed: &[Passed::Bstr],
+        ops: rows::LOOKUP,
+        layout: false,
+        ends: false,
+        tactic: rows::lookup,
+    },
+];
+
+/// What a template's tactic is called with.
+struct Site<'a> {
+    /// The function's parameters, and how each passes.
+    passed: &'a [(String, Passed)],
+    /// The theorems of the functions it calls, in the order of their
+    /// first call.
+    callees: &'a [Summary],
+    /// The port's function.
+    rust: &'a str,
+    r_defs: &'a BTreeMap<String, Def>,
+    /// The static arrays of structs, by the struct's tag.
+    tables: &'a BTreeMap<String, RowTable>,
+    /// The definition that builds the static objects.
+    init: &'a str,
+    /// The hypotheses of the contracts with the outside world, each with
+    /// the definition of its contract.
+    host: &'a [(String, String)],
+    /// The hypotheses of the contracts that name a function of the port,
+    /// each with that function.
+    contracts: &'a [(String, String)],
+    /// The first selection has a theorem of its copy of the port's
+    /// function: the lemmas of the template's module are about that copy.
+    moved: bool,
+}
+
+impl Site<'_> {
+    /// The hypothesis of the `i`th callee's theorem.
+    fn callee(&self, i: usize) -> Option<String> {
+        self.callees.get(i).map(|h| format!("h_{}", h.name))
+    }
+
+    fn param(&self, i: usize) -> Option<&str> {
+        self.passed.get(i).map(|(n, _)| n.as_str())
+    }
+
+    /// The crate of the port's function.
+    fn root(&self) -> &str {
+        self.rust.split('.').next().unwrap_or(self.rust)
+    }
+
+    /// The prefix of the functions of the crate that holds the port's
+    /// function inside this selection's (`rmpv_stream.rmpv_misc.`), and
+    /// the prefix of that crate's own file (`rmpv_misc.`).
+    fn crates(&self) -> Option<(String, String)> {
+        let mut parts = self.rust.split('.');
+        let (root, inner) = (parts.next()?, parts.next()?);
+        Some((format!("{root}.{inner}."), format!("{inner}.")))
+    }
+
+    /// That this selection's copy `f` of a function of the port is the
+    /// first selection's: the two are Aeneas's translations of the same
+    /// Rust function, equal by unfolding. None for a function of another
+    /// crate.
+    fn copy_of(&self, f: &str) -> Option<String> {
+        let (here, home) = self.crates()?;
+        let name = f.strip_prefix(&here)?;
+        Some(format!(
+            "show @{f} = @{home}{name} by with_unfolding_all rfl"
+        ))
+    }
+
+    /// The template's tactic where the lemmas of its module fit: as it is,
+    /// or, for a copy of a function the first selection has a theorem of,
+    /// after the rewrites that take the callees' theorems, the contracts
+    /// that name a function of the port, and the goal to that selection's
+    /// copies, which the lemmas name.
+    fn placed(&self, tactic: &str) -> String {
+        if !self.moved {
+            return tactic.to_owned();
+        }
+        let mut out = String::new();
+        for h in self.callees {
+            let named = self
+                .contracts
+                .iter()
+                .map(|(_, f)| f.as_str())
+                .filter(|f| *f != h.rust && h.binders.contains(*f));
+            let eqs: Vec<String> = std::iter::once(h.rust.as_str())
+                .chain(named)
+                .filter_map(|f| self.copy_of(f))
+                .collect();
+            if !eqs.is_empty() {
+                let _ = writeln!(out, "rw [{}] at h_{}", eqs.join(", "), h.name);
+            }
+        }
+        for (hyp, f) in self.contracts {
+            if let Some(eq) = self.copy_of(f) {
+                let _ = writeln!(out, "rw [{eq}] at {hyp}");
+            }
+        }
+        if let Some(eq) = self.copy_of(self.rust) {
+            let _ = writeln!(out, "rw [{eq}]");
+        }
+        match self.crates() {
+            Some((here, home)) => out + &tactic.replace(&here, &home),
+            None => out + tactic,
+        }
+    }
+
+    /// The functions and constants of the port that the definition `name`
+    /// names, by their full names.
+    fn names(&self, name: &str) -> BTreeSet<String> {
+        let Some(d) = self.r_defs.get(name) else {
+            return BTreeSet::new();
+        };
+        d.body
+            .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
+            .map(|w| format!("{}.{w}", self.root()))
+            .filter(|n| self.r_defs.contains_key(n))
+            .collect()
+    }
+}
+
+/// The end of a `bstr` after the last of a byte: the first callee finds
+/// the byte, the second cuts the string there.
+fn after_last(s: &Site<'_>) -> Option<String> {
+    let p = s.param(0)?;
+    Some(format!(
+        "sim_after_last h_{p} s_{p} find {} cut {} port {}",
+        s.callee(0)?,
+        s.callee(1)?,
+        s.rust
+    ))
+}
+
+/// Where the view starts that a callee takes on from the `bstr` of a C
+/// string argument.
+fn start_of(s: &Site<'_>) -> Option<String> {
+    let p = s.param(0)?;
+    Some(format!(
+        "sim_start_of h_{p} view {} tail {} port {}",
+        s.callee(0)?,
+        s.callee(1)?,
+        s.rust
+    ))
+}
+
+/// The bytes of a C string before the pointer a callee returns into it, or
+/// a literal where there are none: the port's literal is a constant of its
+/// own.
+fn measured(s: &Site<'_>) -> Option<String> {
+    let p = s.param(0)?;
+    let names = s.names(s.rust);
+    let mut literals = names.iter().filter(|n| {
+        s.r_defs
+            .get(*n)
+            .is_some_and(|d| d.params.is_empty() && d.ret.starts_with("Array Std.U8 "))
+    });
+    let (Some(literal), None) = (literals.next(), literals.next()) else {
+        return None;
+    };
+    Some(format!(
+        "sim_measured h_{p} s_{p} h_{p}_short tail {} view {} port {} literal {literal}",
+        s.callee(0)?,
+        s.callee(1)?,
+        s.rust
+    ))
+}
+
+/// A string decoded character by character, and its end looked at once
+/// more where that fails: the port has the loop for that in a function of
+/// its own.
+fn validated(s: &Site<'_>) -> Option<String> {
+    let p = s.param(0)?;
+    let r_loop = format!("{}_loop", s.rust);
+    let names = s.names(&r_loop);
+    let mut cutoffs = names
+        .iter()
+        .filter(|n| **n != s.rust)
+        .map(|n| format!("{n}_loop"))
+        .filter(|n| s.r_defs.contains_key(n));
+    let (Some(cutoff), None) = (cutoffs.next(), cutoffs.next()) else {
+        return None;
+    };
+    Some(format!(
+        "sim_validate h_{p} s_{p} decode {} length {} port {r_loop} cutoff {cutoff}",
+        s.callee(0)?,
+        s.callee(1)?
+    ))
+}
+
+/// A directory made for each part of the path that a C string argument is,
+/// unless the callee finds the path there. The C side cuts a copy of the
+/// path in place, and frees the copy.
+fn directories(s: &Site<'_>) -> Option<String> {
+    let p = s.param(0)?;
+    let r_loop = format!("{}_loop", s.rust);
+    let (mkdir, _) = s.host.iter().find(|(_, of)| of == "Equiv.Host.mkdir")?;
+    if !s.r_defs.contains_key(&r_loop) {
+        return None;
+    }
+    Some(format!(
+        "sim_mkdirs h_{p} s_{p} short h_{p}_small parents h_parents exists {} mkdir {mkdir} \
+         port {} loop {r_loop}",
+        s.callee(0)?,
+        s.rust
+    ))
+}
+
+/// A copy of a `bstr` argument with each byte that is no UTF-8 replaced:
+/// the first callee decodes a character, the second appends the bytes
+/// before a wrong byte to the function's own `struct bstr`, the third the
+/// byte as a character. The port has the loop in a function of its own.
+fn filled(s: &Site<'_>) -> Option<String> {
+    let (ctx, p) = (s.param(0)?, s.param(1)?);
+    let r_loop = format!("{}_loop", s.rust);
+    if !s.r_defs.contains_key(&r_loop) {
+        return None;
+    }
+    Some(format!(
+        "sim_fill h_{p} s_{p} short h_{p}_small parent {ctx} h_{ctx} parents h_parents statics \
+         h_statics mem m arg {p} decode {} append {} put {} port {} loop {r_loop}",
+        s.callee(0)?,
+        s.callee(1)?,
+        s.callee(2)?,
+        s.rust
+    ))
+}
+
+impl Sides {
+    /// The script of the first template that takes `c_def`, with the
+    /// theorems of the functions it calls, each stated with where the view
+    /// it returns lies. `linked` is what its instance arguments are. None
+    /// where no template does.
+    pub(super) fn sim_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        (passed, linked): (&[(String, Passed)], &Linked),
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        if !reach.axioms.is_empty() {
+            return None;
+        }
+        let t = template(c_def, passed)?;
+        if row.adjacency != t.layout {
+            return None;
+        }
+        let mut summaries = self.steps_of(c_def);
+        summaries.extend(self.search(c_def, rust, linked));
+        calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
+        let tables = &self.structs.tables;
+        let mut statics = self.statics(c_def);
+        statics.retain(|n| !tables.values().any(|t| t.c == *n));
+        let site = Site {
+            passed,
+            callees: &summaries,
+            rust,
+            r_defs: &self.r_defs,
+            tables,
+            init: &self.project.statics_init(),
+            host: &linked.host,
+            contracts: &linked.rust,
+            moved: self.moved(rust),
+        };
+        let script = script(t, &site, &statics)?;
+        let mut s = Scripted::of(script, &summaries);
+        s.folded.extend(statics);
+        s.imports.insert(t.module.to_owned());
+        reach.c_loop = CLoop::Template;
+        Some(s)
+    }
+
+    /// Whether `rust` is this selection's copy of a function of the port
+    /// that the first selection has a theorem of.
+    fn moved(&self, rust: &str) -> bool {
+        let root = format!("{}.", self.project.r_root);
+        rust.strip_prefix(&root)
+            .is_some_and(|other| self.proofs.iter().any(|p| p.rust == other))
+    }
+
+    /// The theorems of the functions `c_def` calls, in the order of their
+    /// first call: [`Sides::summaries`], and besides the other
+    /// selection's theorem of a callee that takes a function of that
+    /// selection as an instance.
+    fn steps_of(&self, c_def: &Def) -> Vec<Summary> {
+        calls::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| {
+                let h = self
+                    .summary(n, false)
+                    .or_else(|| self.linked_summary_of(n))?;
+                crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)
+            })
+            .collect()
+    }
+
+    /// The theorem of the search that `c_def` makes with `bsearch` in a
+    /// static array of structs, if it makes one: `linked` gives the
+    /// function that compares, and the port has the search as a loop of
+    /// its function `rust`.
+    fn search(&self, c_def: &Def, rust: &str, linked: &Linked) -> Option<Summary> {
+        let [compare] = linked.emitted.as_slice() else {
+            return None;
+        };
+        let c = calls::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| self.c_defs.get(n))
+            .find(|d| rows::searches(d))?;
+        let port = self.r_defs.get(&format!("{rust}_loop"))?;
+        let tables = self.structs.tables.values();
+        let search = rows::Search {
+            caller: c_def,
+            c: (c, &self.link(c, None).ok()?),
+            table: tables
+                .into_iter()
+                .find(|t| t.text_of(&port.body).is_some())?,
+            compare: &self.summary(compare, false)?,
+            port,
+        };
+        search.theorem(&self.project.statics_init())
+    }
+
+    /// The texts of the templates' modules that `imports` names, each with
+    /// those of the library's modules it builds on, in the theorem's
+    /// sources.
+    pub(super) fn add_sim_modules(&self, imports: &BTreeSet<String>, sources: &mut String) {
+        let (dir, lib) = self.project.library();
+        let modules = [PATHS, UTF8, COPY, FILL, rows::MODULE.0];
+        for module in modules.iter().filter(|m| imports.contains(**m)) {
+            let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
+            for file in files {
+                let text = crate::fsx::read_to_string(&file).unwrap_or_default();
+                *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
+            }
+        }
+    }
+}
+
+/// The template that takes `c`, whose parameters pass as `passed`.
+fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
+    let kinds: Vec<Passed> = passed.iter().map(|(_, k)| *k).collect();
+    let ops = ops(&c.body);
+    TEMPLATES
+        .iter()
+        .find(|t| t.passed == kinds.as_slice() && t.ops.split_whitespace().eq(ops.iter()))
+}
+
+/// The script of the template `t`: the callees' theorems, the string
+/// literals of both sides, and the tactic.
+fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
+    let tactic = (t.tactic)(site)?;
+    let mut out = String::new();
+    for h in site.callees {
+        let h = with_block(h);
+        let have = if t.ends { with_end(h) } else { h }.have(site.passed);
+        for (i, l) in have.lines().enumerate() {
+            // The theorem's own line; those under it are its proof.
+            let line = (i == 0).then(|| cstr_views::tail_in_have(l)).flatten();
+            out.push_str(line.as_deref().unwrap_or(l));
+            out.push('\n');
+        }
+    }
+    if !statics.is_empty() {
+        let _ = writeln!(
+            out,
+            "static_strings [{}, {}]",
+            statics.join(", "),
+            site.rust
+        );
+    }
+    out.push_str(&site.placed(&tactic));
+    Some(out)
+}
+
+/// The operations of the C side's `body` in order, a word for each: the
+/// name of an operation of the runtime, `call` for a call of an emitted
+/// function, `let` and `set` for a variable made and set, `if` with the
+/// comparison it makes, and the loops and jumps by their own names. An
+/// `if` that only leaves the loop is `break-if`.
+fn ops(body: &str) -> Vec<String> {
+    body.lines().map(str::trim).filter_map(op).collect()
+}
+
+/// The comparisons of a condition, the longer spellings first.
+const COMPARISONS: [&str; 6] = ["==", "!=", "≤", "≥", "<", ">"];
+
+/// `word` with the comparison the condition or value `e` makes, if any.
+fn compared(word: &str, e: &str) -> String {
+    let found = COMPARISONS.iter().find(|c| e.contains(&format!(" {c} ")));
+    format!("{word}{}", found.unwrap_or(&""))
+}
+
+/// The operation of one line of a body ([`ops`]); none for a line that
+/// only closes a block.
+fn op(line: &str) -> Option<String> {
+    if line.is_empty() || line.starts_with(": M ") {
+        return None;
+    }
+    if line == loops::FUEL_LOOP {
+        return Some("loop".to_owned());
+    }
+    if line == "for _ in Once.mk do" {
+        return Some("once".to_owned());
+    }
+    if let Some(cond) = line.strip_prefix("if ") {
+        let word = if cond.ends_with(" then break") {
+            "break-if"
+        } else {
+            "if"
+        };
+        return Some(compared(word, cond));
+    }
+    if let Some((_, value)) = line.split_once(" ← ") {
+        return Some(value_op(value));
+    }
+    if line.starts_with("let ") {
+        return Some("let".to_owned());
+    }
+    if let Some((_, value)) = line.split_once(" := ") {
+        return Some(compared("set", value));
+    }
+    Some(value_op(line))
+}
+
+/// The operation at the head of `e`.
+fn value_op(e: &str) -> String {
+    if e.split_whitespace()
+        .any(|w| w.trim_end_matches(')') == "fuel")
+    {
+        return "call".to_owned();
+    }
+    let head = e.split_whitespace().next().unwrap_or(e);
+    head.trim_start_matches('(').to_owned()
+}
+
+#[cfg(test)]
+#[path = "sims_tests.rs"]
+mod tests;

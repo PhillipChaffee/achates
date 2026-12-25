@@ -24,7 +24,487 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 91 of 105 proved
+## Status now: 97 of 106 proved
+
+This round, strings (`equiv-strings`, from 2cb0c90, merged with main at
+the tree round, 755c772, before its last search), worked on the last
+open string functions of `misc/`: `mp_dirname`, `bstr_validate_utf8`,
+`canonicalize` with `lang_compare`, `mp_mkdirp`,
+`bstr_sanitize_utf8_latin1` (and its copy in `stream/`),
+`mp_parse_escape`, `mp_append_escaped_string` and `mp_match_lang`. It
+proves the first six, and `stream/`'s copy of the sanitizer; the last
+three are open, and where each stops, and what it needs, is below. The
+port is unchanged. `lang_compare` has a theorem for the first time, so
+`misc/` has 106 theorems. Of the 127 C functions of `misc/` that are
+paired with a Rust function, 97 are proved; of `stream/`'s 147,
+71. No theorem proved before is lost, and no proof depends on
+an axiom other than `propext`, `Classical.choice` and `Quot.sound`.
+
+| Selection | Tree round (755c772) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 91 of 105 | 97 of 106 | 97 of 127 |
+| `stream/` | 70 of 113 | 71 of 113 | 71 of 147 |
+
+**What closed.** The heartbeats and seconds are those of this round's
+search (`--prove`, `--jobs 1`); the heartbeats are the sum over the
+theorem's file, which proves the theorems of its callees again as it
+states them, each under a budget of 3,000,000. The peak memory is that
+of the build of the theorem's module, alone, after the search:
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `mp_dirname` | loop | 624,753 | 73.0 | 0.63 GB |
+| `bstr_validate_utf8` | loop | 2,314,816 | 240.6 | 0.70 GB |
+| `lang_compare` | loop | 618,436 | 55.5 | 0.64 GB |
+| `canonicalize` | loop | 684,097 | 56.8 | 0.64 GB |
+| `mp_mkdirp` | loop | 52,433 | 9.7 | 0.20 GB |
+| `bstr_sanitize_utf8_latin1` | loop | 4,376,737 | 394.8 | 1.49 GB |
+| `stream/` `bstr_sanitize_utf8_latin1` | loop | 2,156,534 | 163.2 | 1.10 GB |
+
+The sanitizer's file proves five callees' theorems before its own
+(`bstr_parse_utf8_code_length`, `bstr_decode_partial_utf8`,
+`bstr_decode_utf8`, `bstr_xappend`, `mp_append_utf8_bstr`); with them
+assumed, its own proof takes 91,345 heartbeats. `stream/`'s copy is
+proved at the same tier, by the same template ("`stream/`'s copy",
+below).
+
+Seven theorems proved before were searched again, as a module they
+import changed, and are proved as before: `bstr_decode_partial_utf8`
+(2,122,077 heartbeats, 192.7 s), `bstr_decode_utf8` (2,207,314, 200.1
+s), `split_ext` (1,322,372, 182.3 s), `mp_get_ext` (1,088,130, 149.3 s),
+`mp_strip_ext` (1,423,720, 214.4 s), `mp_basename` (578,463, 56.9 s) and
+`mp_basename_bstr` (570,537, 55.1 s). The statements of the last two are
+stronger (below). `#print axioms` of each proof gives `propext`,
+`Classical.choice` and `Quot.sound`.
+
+**One step of both sides at a time** (`equiv/Equiv/Sim.lean` and the
+modules beside it). The tiers before this round run the C side: they
+turn the C function into the outcome of each step, and the simplifier
+goes over what is left of the function after every one. That is too
+much work for a function of a hundred steps whose callees loop, which
+is where these targets stopped (out of heartbeats, or a `simp` that
+made no progress). `Sim P c m r` keeps both programs as they are: `c` is
+what is left of the C function, `m` its memory, `r` what is left of the
+port, `P` what is asked at the end. A rule takes the first step off `c`,
+off `r` or off both, and leaves the rest as one term it does not look
+into, so a proof costs one small `refine` for each step:
+`mp_mkdirp`'s whole proof takes 52,433 heartbeats. The memory is a
+variable after each step, and `St W k fr M` says what holds of it: the
+function's locals are the blocks from `k` on, each with a slot that says
+what a read of it gives (`aggS`, `bstrS`, `valS`, `rawS`, `strS`), and
+the world `W` holds of the rest (`Still`: the caller's memory is as it
+was; `Filling`: besides, one talloc buffer of the function's own, below).
+The step tactic (`sim_step`, `Equiv/SimTactic.lean`) looks at the name
+of the operation the C side does next and applies the one rule for it.
+It never tries alternatives: an operation with no rule is an error that
+names it. A callee is one step, by its theorem (`sim_call`), where more
+fuel does not change the callee's run (`FuelMono`).
+
+**The templates** (`src/equiv/sides/sims.rs`). A template is a tactic of
+one of the modules below with a step for each operation of the C side,
+in order. It takes a function whose arguments pass as it says and whose
+C side does exactly that list of operations; the names of the locals,
+the constants and the functions called may be any. So each template is
+narrow: of the functions in the two selections, each takes one (the
+sanitizer's also takes `stream/`'s copy of the same function). There are
+eight:
+
+| Template (module) | Takes | Proves |
+| --- | --- | --- |
+| `sim_after_last` (`SimCStr`) | a `bstr` function that finds the last of a byte with one callee and returns what is after it with another | `mp_basename_bstr` |
+| `sim_start_of` (`SimCStr`) | a function that makes a `bstr` of its C string argument, hands it to such a function, and returns the start of what it gets | `mp_basename` |
+| `sim_measured` (`SimCStr`) | a function that measures such a pointer from the start of the string and returns the bytes before it, or a literal | `mp_dirname` |
+| `sim_validate` (`SimUtf8`) | a loop over a callee that moves a view, with a second loop on the way out that the port has as a function | `bstr_validate_utf8` |
+| `sim_row_compare` (`SimRows`) | the function `bsearch` calls: a key against one record of a static table | `lang_compare` |
+| `sim_find_row` (`SimRows`), with `sim_bsearch` | a lookup in a static table with glibc's `bsearch` | `canonicalize` |
+| `sim_mkdirs` (`SimCopy`) | a copy of a C string that the function cuts in place, hands to the outside world, and frees | `mp_mkdirp` |
+| `sim_fill` (`SimFill`) | a copy that the function builds in a `struct bstr` of its own with two callees that grow it, and returns | `bstr_sanitize_utf8_latin1` |
+
+**`mp_dirname`, and where `mp_basename`'s pointer lies.** `mp_dirname`
+measures the pointer `mp_basename` returns: `ret.len = mp_basename
+(path) - path`. For the difference to be the port's length, the pointer
+must lie inside the string or at its end, which the relation of
+`mp_basename` did not say: `CTail` gave `r = p + k` and the port's
+result as the content without its first `k` bytes, which is true of
+every `k` past the end where the result is empty. `CTail` now adds `k ≤`
+the content's length, and `mp_basename_bstr`'s theorem, as
+`mp_basename` takes it, says the same of a view of a `bstr`
+(`Equiv.TailIn`, `equiv/Equiv/CStrViews.lean`). Both are stronger
+conclusions under the same hypotheses, proved again. The bound is in
+these two relations and not in `Tail` or `TailFrom`, which
+`bstr_splice`, `bstr_cut` and their callers state: `bstr_splice` does
+not clamp a start past the end of its argument, so `Tail` holds there
+with `k` past the end, and the theorems that keep `Tail` (`split_ext`,
+`mp_get_ext`, `mp_strip_ext`, `bstr_decode_hex`) need no more.
+`mp_dirname`'s statement is as it was (`h_path_short`, the string is
+shorter than 2^31 bytes, and `memrchr`'s contract). The port takes
+`bstr0 (path)` first, a call the C side does not make, which the script
+steps on the port's side alone.
+
+**`bstr_validate_utf8`.** The outer loop decodes one character after
+another with `bstr_decode_utf8 (s, &s)`. At the first that is not valid
+a second loop looks at the bytes there once more, to tell a sequence cut
+off by the end of the string from a wrong one, and returns from inside
+it; the port has that loop as a function of its own (`validate_cutoff`).
+The script takes the outer loop with a rule for a loop of both sides
+whose rounds go on or leave the function (`Sim.loop_same`), the rest
+getting shorter (`decode_utf8_lt`), and the second with a rule for a C
+loop against a port function (`Sim.loop_both`). The decoder leaves the
+rest of the string in the caller's local, so its theorem, as this caller
+states it, also says that the view it leaves points into the block of
+the `bstr` it was given (`SlotView`): the view is then one of the
+caller's memory at its own call, like every other view it holds. The
+leaf of the decoder's proof that copies its local back proved only the
+`bstr`; what it proves of the copy is now a rule that other modules
+extend (`copy_back_fact`, `equiv/Equiv/SlotLoop.lean`). The statement
+has no hypothesis but `IsBstr` of the argument.
+
+**`lang_compare` and `canonicalize`: a search in a static table.**
+`canonicalize (lang)` looks its argument up in `langmap`, a static array
+of 206 `struct lang`, with glibc's `bsearch`, which is C code of the
+selection too (the inline one of `bits/stdlib-bsearch.h`) and calls
+`lang_compare` through a pointer. The port has the same loop written out
+over an array of records.
+
+* The table is related to the port's array by its entries
+  (`Equiv.IsRows`, `src/equiv/entry.rs`, `equiv/Equiv/SimRows.lean`): the
+  206 records of 8 bytes at the table's address are the port's records,
+  each laid out as the C struct. It is a theorem and no hypothesis:
+  `static_rows` follows the initialiser's writes to the table's block
+  and the kernel goes over the list once (43,235 heartbeats).
+* `lang_compare` has a theorem to state. Its parameters are `const void
+  *`: what one points to is what the function casts it to, where every
+  use of the parameter is that one cast (`structs::read_as`,
+  `src/equiv/structs.rs`). The
+  first is a `struct bstr` behind a pointer (`BstrIn`). The second is new,
+  `Equiv.Entry langmap 8 206 lang i`: in plain words, `lang` points to
+  the start of record `i` of the table's 206 records of 8 bytes, where
+  the port's function takes the index `i`. The function is static, and
+  only `bsearch` calls it.
+* `bsearch` gets a theorem as its caller calls it, with `lang_compare`'s
+  theorem as the step of its loop (`sim_bsearch`): it gives null where
+  the port's loop finds nothing, and else a pointer to the record the
+  port's loop ends at. `canonicalize`'s script (`sim_find_row`) takes it
+  as one step and returns the record's `canonical` string as a view of
+  the static table, or its argument.
+
+`canonicalize`'s statement is the one that was open; `lang_compare`'s is
+new. Both assume `strncasecmp`'s contract, as `bstrcasecmp` does.
+`docs/research/entry-check` checks, on mpv's own `language.c` and glibc's
+`bsearch`: that the 206 entries are laid out as the port's; that each of
+the 12,329 calls `bsearch` makes of `lang_compare` on 1,656 keys is
+inside the hypotheses (the first argument a `struct bstr` whose bytes are
+outside it, the second the start of an entry); and that `canonicalize`
+returns the port's bytes for every key. With a planted pointer one byte
+into an entry, all 1,656 first calls are outside the hypotheses; two
+more planted bugs, in the search's middle and in the record's layout,
+make 1,620 and 584 keys differ.
+
+**`mp_mkdirp`: a copy cut in place.** C copies the path
+(`talloc_strdup`); at each `/` it writes a NUL over the byte, calls
+`mkdir` on the copy, which now ends there, and writes the `/` back; at
+the end it frees the copy. The port copies nothing: it calls `mkdir` on
+the bytes before the `/`. The copy is a block of the function's own, so
+the proof keeps it as it keeps a local: a slot (`strS`) that holds a list
+of bytes. A store sets one byte of the list, `ta_free` ends the block as
+the end of a frame ends a local, and the caller's memory is as it was
+(`Unchanged`). The statement had `ParentsIn m` (the function frees an
+allocation) and the contracts of the world's `mkdir` and `stat`. One
+hypothesis is new:
+
+* `h_dir_small : s_dir.length < Equiv.allocBound`: in plain words, the
+  path is shorter than 2^20 bytes (1 MiB). It is the bound every theorem
+  of a function that allocates takes ("Allocation under a talloc
+  parent"), a limit of the C model and not of mpv: the model's allocator
+  refuses 64 MiB or more, a result that agrees with nothing, and the
+  port copies nothing. `docs/research/mkdirp-check` compiles mpv's
+  `path_utils.c` with `mkdir` and `stat` recorded and compares the calls
+  with the port's on 8,021 paths, up to 64 MiB and beyond: no call
+  differs (23,290 compared), so the bound hides no difference. With a
+  copy cut at 1 MiB, planted, the 18 longer cases differ.
+
+On the empty path C reads the byte after the copy's NUL (`cdir = path +
+1`), which is undefined, so the theorem asks nothing of the port there,
+and the checker leaves that path out.
+
+**`bstr_sanitize_utf8_latin1`: a copy built in a `struct bstr` of the
+function's own.** It goes through its argument one character at a time
+with `bstr_decode_utf8`. At a byte that is no UTF-8 it appends the bytes
+before it to a local `struct bstr` (`bstr_xappend`), then the byte as a
+character of Latin-1 (`mp_append_utf8_bstr`), and goes on after it. It
+returns the local where it replaced a byte, and its argument where it
+did not; the port returns `Option<Vec<u8>>`. The statement is the one
+that was open (`TallocParent`, the argument shorter than `allocBound`,
+`av_log2`'s contract, for every `Adjacency`; the result `Grown m m'
+talloc_ctx` and `OrNull (· = s) IsBstr`: the argument itself for `None`,
+else the vector's bytes), with one more hypothesis, below. What the
+proof needed:
+
+* *The world of a function that fills a buffer* (`Filling par m n q v`,
+  `equiv/Equiv/SimGrow.lean`): the caller's blocks are as they were, each
+  live block past the `n` locals is a talloc allocation under `par`, and
+  `q` is the buffer, of the bytes `v`. A callee that appends says
+  `TaGrown` of the memory it leaves, which is stated for any caller and
+  allows three things this caller rules out: that a block's parent
+  changed because it was the buffer (no block names a block that does
+  not exist, `ParentsIn`, and those past the locals have the parent
+  `par`, which is older than the buffer); that an allocation the callee
+  made has another parent than the one it was given; and that the buffer
+  is a block of the caller's (it starts as NULL).
+* *The parent of each allocation a C function makes*
+  (`equiv/Equiv/Kin.lean`). `TaGrown` does not name the parent of a new
+  allocation, and the caller of the sanitizer is told that every
+  allocation it left is under `talloc_ctx` (`Grown`). `KeepsKin par k f`
+  says it for the run of `f`: where every live talloc allocation from
+  block `k` on has the parent `par`, so it has after `f`. It is a fact
+  about the C function alone, and `kin_run` proves it from the
+  function's body, as `fuel_mono` proves `FuelMono`: each of the
+  runtime's operations has a rule, and a call of an emitted function is
+  unfolded. `Sim.call_kin` is the step of a callee with that fact beside
+  its theorem.
+* *Two pointers against two numbers* (`equiv/Equiv/SimFill.lean`). The C
+  side keeps `left.start` and `first_ok`, pointers into the argument's
+  bytes; the port keeps the rest as a slice and `first_ok` as a number.
+  The decoder's theorem, as this caller states it, says where the view
+  it leaves ends (`Equiv.SlotEnds`, `equiv/Equiv/SimOut.lean`; the
+  generator adds it where the template asks, `with_end` of
+  `src/equiv/blocks.rs`): the view ends where the one it was given
+  ended. So the pointer of the rest is the argument's, moved on by as
+  many bytes as the rest is shorter, and `left.start - first_ok` is the
+  port's `pos - first_ok`. `ViewStays`, the fact the decoder's leaf
+  proves of the local it copies back, is stronger for it; the decoder,
+  the partial decoder and the validator prove as before.
+* *The buffer stays small.* What the function has appended is never more
+  than twice the bytes it has read, an invariant of the loop. With the
+  argument shorter than 2^20 bytes the buffer stays below 2^21, the
+  bound each callee's theorem asks for (`TaRoom`), and the port's
+  appends return (`xappend_ok`, `putc_ok`, `fill_port`).
+* *The test at the end*, `first_ok != left.start`, compares two pointers.
+  The model leaves the answer for pointers into different blocks to the
+  layout (`Adjacency`), so the theorem is for every layout, as it was
+  stated. Here both point into the argument's one live block, where the
+  answer is the offsets' (`St.ne_in`).
+
+One hypothesis is new on this statement:
+
+* `h_parents : Equiv.ParentsIn m`: in plain words, every block of the
+  memory, live or freed, names as its parent, if it has one, a block the
+  memory holds. A statement that leaves its caller an allocation
+  (`Grown`) now takes it where the function reaches a realloc
+  (`ta_xrealloc_size`): the buffer moved on the way, and the model's
+  `ta_realloc_size` gives every block whose parent is the allocation it
+  moves the new block as its parent, so a block that named a number the
+  memory does not hold yet would change with it
+  (`src/equiv/parents.rs`, a fourth rule beside the three of "Which
+  theorems assume `ParentsIn`", "Status after the lists round"). It is
+  the hypothesis the theorems of functions that free an allocation
+  take, with its checker, `docs/research/parents-check`: a walk of
+  20,000 talloc calls on mpv's own `ta.c`, `ta_realloc_size` among them
+  (3,636), after each of which every parent link is to a block the
+  allocator holds (69,439 links, none broken; with a planted `ta_free`
+  that leaves the children, it finds one after call 22). The rule adds
+  the hypothesis to the two theorems of `bstr_sanitize_utf8_latin1`,
+  `misc/`'s and `stream/`'s, and to no other statement.
+
+The bound on the argument, `h_s_small` (shorter than 2^20 bytes), was in
+the statement before; no checker covered it for this function.
+`docs/research/sanitize-check` compiles mpv's `bstr.c` and compares the
+function with the port, written out in C with none of mpv's code, on
+20,031 arguments up to 64 MiB: where the port gives `None`, C returns
+its argument, the same pointer and length (471 cases); else the same
+bytes, in an allocation under the parent it was given (19,560 cases,
+510,739,535 bytes). No case differs, so the bound hides no difference.
+With a planted limit on the buffer (`resize_append` gives up where the
+allocation it must grow holds 2^21 bytes or more), 11 of the 12 cases of
+2^21 + 3 bytes or more that copy differ, and no shorter one.
+
+**`stream/`'s copy.** `stream/` compiles `bstr.c` again, and the port's
+function there is the same Rust function. For `bstr_decode_utf8` that
+makes `misc/`'s theorem the proof (the transport tier). It does not
+here: the function allocates, so its theorem assumes the selection's
+static objects (`StaticsReady Stream.Statics.init m`), and the transport
+tier leaves out a theorem that assumes another selection's. The first
+search of this round tried the allocation tier, which stopped at
+`Mem.storeBytes` on the C side (12.8 s). The template now proves the
+copy where it is. Three things were missing in the generator, none of
+them about this function:
+
+* A step by a callee's theorem had none for `bstr_decode_utf8`: its
+  statement in `stream/` gives an instance binder a function of `misc/`
+  (`mp_log2`, which `bstr_parse_utf8_code_length` reaches). The step is
+  now `misc/`'s theorem, stated again where the template asks for more
+  (where the view it returns lies) and proved by `misc/`'s script after
+  the transport's rewrites (`Sides::linked_summary_of`,
+  `src/equiv/sides/linked.rs`).
+* The lemmas of the template's module name `misc/`'s copies of the
+  port's functions. The script first rewrites the callees' theorems,
+  the contract of `av_log2` and the goal to those copies; each rewrite
+  is an equation between two translations of the same Rust function,
+  proved by unfolding (`Site::placed`, `src/equiv/sides/sims.rs`).
+* `sim_fuel_mono` unfolded the one callee that is handed an instance and
+  read the instance's member. `bstr_decode_utf8` hands its instance on
+  to `bstr_decode_partial_utf8`, and that one to
+  `bstr_parse_utf8_code_length`, so the tactic now unfolds every call
+  that is handed one (`unfoldGiven`, `Equiv/SimTactic.lean`).
+
+The theorem is proved at the loop tier (2,156,534 heartbeats over its
+file, 163.2 s). It has the hypotheses of `misc/`'s theorem, with
+`stream/`'s static objects in place of `misc/`'s, and `mp_log2` given as
+`misc/`'s emitted definition. `SimTactic.lean` changed with the third
+point, so the search proved the eleven theorems of `misc/` that import
+it again.
+
+**Where `mp_parse_escape` stops** (`misc/`). The search's one try is the
+loop tier's, as before: out of heartbeats at `whnf` (cached from an
+earlier round's search: 6,004,916 heartbeats over its file, 344.9 s). This
+round did not try it under `Sim`. Its statement and the theorems of all
+its callees exist (`bstr_xappend`, `bstr_cut`, `bstr_splice`,
+`bstrtoll` with `bstr_lstrip`, `mp_append_utf8_bstr`). What a `Sim`
+template for it needs, none of it a fact about the C or the port:
+
+* A world in which the caller's memory changes. `Still` and `Filling`
+  keep every block of the caller's as it was, and the steps on a view
+  rely on it (`Quiet`). `mp_parse_escape` writes two things of its
+  caller's: the `struct bstr` behind `code` (`*code = bstr_cut (*code,
+  n)`), and `dst`, a talloc buffer of the caller's that a callee grows
+  (`TaBstr`, `TaGrownIn`). On each path at most one call grows `dst`, and
+  the stores to `code` come after it, so one world after that call would
+  do; the path with a surrogate pair stores to `code` before its second
+  `bstrtoll`, and returns false after it with `code` moved. The
+  statement does not claim that `code` stays where the function returns
+  false ("Status after the outputs round").
+* The `switch` of 11 arms as one step. The emitted C tests the case index
+  in a chain of 10 `if`s under each arm. A table over the 256 bytes that
+  the kernel decides would leave three cases: a replacement found, `x`,
+  and `u` or none.
+* Steps for a callee that takes the address of a local of one byte
+  (`&replace`, `&c`, as `(bstr){&c, 1}`) and for `bstrtoll (num, &num,
+  16)`, which writes the rest back to the local it reads, with the fact
+  that the local and the buffer are apart (`TaApart` of a block of the
+  frame).
+* The port's side: lemmas that its helpers (`simple_escape`,
+  `parse_hex_escape`, `parse_unicode_escape`, `parse_surrogate_pair`)
+  return where `h_dst_room` says the whole call does, with `strtoll`'s
+  contract.
+
+**Where `mp_append_escaped_string` stops** (`misc/`). Its try is the
+allocation tier's, as before (cached: `simp` made no progress, 3,971,822
+of 4M heartbeats, 135.8 s). It needs `mp_parse_escape`'s theorem as a
+step, so it waits on the above. Besides: its loop is in the static
+callee `mp_append_escaped_string_noalloc`, which the port has no
+function for (the port writes that loop inline), so a template must
+relate C's loop and its returns from inside to the port's loop and the
+code after it; the callee hands `mp_parse_escape` a local `struct bstr`
+it has not set whole, which the argument steps (`at_calls`, `at_args`)
+do not take; and the proof may need that the talloc context and the
+buffer are different blocks, a hypothesis that would need a checker.
+That C keeps `dst` as a view of `src` where `dst->start` is NULL and no
+escape is found is real C behaviour and no obstacle: the statement
+rules it out (`h_dst_held`, "Status after the outputs round", with
+`docs/research/outs-check`).
+
+**Where `mp_match_lang` stops** (`misc/`). Its try is tier 2m's, as
+before: it stops at the C side's first loop (cached from the lists2
+round's search: `forIn`, 214,216 heartbeats, 18.0 s). `canonicalize`, one of the
+three things it waited on ("Status after the lists2 round"), is proved
+now. What is left to build:
+
+* The generator gives `canonicalize`'s theorem to no caller yet. A
+  callee's theorem is a step of its callers only where it takes no more
+  than its arguments (`Sides::summary`, `src/equiv/sides.rs`), and
+  `canonicalize`'s holds `lang_compare` as the function behind
+  `bsearch`'s pointer (the row's `linked`). So the second search of this
+  round had nothing new to try for `mp_match_lang`, and took its outcome
+  from the cache.
+* A relation for a talloc array of `struct bstr` against the port's
+  vector of slices: the function splits `lang` with `bstr_split` and
+  appends each part with `MP_TARRAY_APPEND` (`ta_xrealloc_size`) under a
+  context it made (`talloc_new`), and frees the context at the end.
+* A template for its loops: the split of `lang`; the walk of `langs`, a
+  `StrList`; and inside it the split of each entry, with a `continue` and
+  two `break`s, scoring each part against the parts of `lang` with
+  `canonicalize` and `bstrcasecmp`.
+
+`write_json_str` was not worked on this round; it stops where the misc5
+round left it ("Status after the misc5 round"). `term_disp_width`,
+`mp_guess_lang_from_filename` and `mp_rand_seed` are the nostate
+round's, and stop where that round left them ("Status after the nostate
+round").
+
+**`stream/`.** `stream/` has 113 theorems and 71 proved: the nostate
+round's 70 and the sanitizer's copy. `ring_copy` and
+`stream_seek_unbuffered` are tried in every run, and the watchdog stops
+both at 3 GB, as before (after 339.7 s and 297.5 s in the last one).
+
+**The two targets the nostate round handed over.** `mp_iconv_to_utf8`,
+in both selections, calls the sanitizer on its working path, so the
+search tried it again with the sanitizer proved. It stops where it
+stopped, at the first `Mem.zero` of the allocation tier (17.0 s in
+`misc/`, 20.2 s in `stream/`), which comes before that call. This round
+did no more on it. `bstr_split_utf8` was searched again and stops as
+before (`simp` made no progress, 197.7 s). The step it asks for, a
+branch on the sign of `bstr_decode_utf8`'s result that opens the
+matching half of the callee's claim, is in this round's step logic:
+the validator's script and the sanitizer's take it. It does not reach
+`bstr_split_utf8` yet, because that function writes `*out_next`, a
+block of its caller, and the two worlds of the step logic keep the
+caller's memory as it was. It needs the world `mp_parse_escape` needs
+(above), and then a template of its own.
+
+**Checks.**
+
+* The search of each selection, twice, on the merged tree (`--prove`,
+  `--jobs 1`, one Lean process under a 3 GB watchdog). `misc/`: 106
+  theorems, all from the cache, in both runs, and the same `tiers.json`.
+  `stream/`: 113 theorems, 111 from the cache; each run tries the two
+  the watchdog stops again, and the two `tiers.json` differ in those two
+  entries alone (the size at the kill and the time).
+* What the cache holds was searched in this round as follows. Before
+  the merge of the tree round, on main at the nostate round: nine
+  theorems of `misc/` (the six of the table above but `lang_compare` and
+  `canonicalize`, and `split_ext`, `mp_get_ext`, `mp_strip_ext`,
+  `mp_basename`, `mp_basename_bstr`), `mp_getcwd`, and `stream/`'s copy
+  of the sanitizer. On the round's base, before both merges:
+  `lang_compare`, `canonicalize`, `bstr_decode_utf8` and
+  `bstr_decode_partial_utf8`. Each merge left their keys as they were,
+  so no later search tried them again.
+* `lake build` of the whole package, after the first search of
+  `stream/`: exit 0, and `lake build --no-build Equiv StreamEquiv` after
+  it finds both root modules up to date. Each proof module ends with `#print axioms` under
+  `#guard_msgs`, so the build checks that every proof depends on
+  `propext`, `Classical.choice` and `Quot.sound` alone. No Lean file of
+  this round has `sorry`, `admit`, `native_decide`, `bv_decide` or an
+  `axiom`.
+* The four checkers of this round's hypotheses, each on mpv's own code
+  and each with its planted bug: `entry-check` (206 of 206 entries of
+  the table; 12,329 calls of the comparison, none with an argument
+  outside the table), `mkdirp-check` (8,021 paths, none differs; 18
+  differ with the copy cut at 1 MiB), `parents-check` (20,000 calls,
+  69,439 parent links, none broken; a broken one after call 22 with the
+  planted `ta_free`), `sanitize-check` (20,031 arguments, none differs;
+  11 differ with the planted limit). They ran before the merges, which
+  change neither them nor mpv's sources.
+* `./gates code` (format, lint, doc, tests, coverage, cognitive,
+  file-length) passes on the committed tree, the two tests that compare
+  the committed outputs with what the generator writes among them.
+  `./gates hygiene` passes but for its link check, which fails on
+  `github.com`'s answer 403 to eight links of other documents and on
+  nothing else.
+
+**Costs.** The last search that tried this round's theorems, before
+the merge of the tree round, took 24 min for `misc/` at `--jobs 1`, all
+of it the tries of the nine theorems it searched, and the builds of
+their nine modules, one at a time, took 25 min, the largest at 1.63 GB
+(`mp_strip_ext`). Its search of `stream/` took 18 min, 12 of them tries
+(9 the two the watchdog stops). After that merge each search of `misc/`
+takes 40 s, from the cache, and the two searches of `stream/` 13 and 16
+min, 8 and 11 of them those two tries; the build of the whole package
+had nothing left to do. Before these, the round searched `misc/` in full three times as
+its modules changed (32, 20 and 5 min of search). Of this round's
+processes, only `cargo` and the C checkers ran beside the one Lean
+process.
+
+## Status after the tree round: 91 of 105 proved
 
 This round, tree (`equiv-tree`, from 143195c, main at the nostate
 round), worked on the functions that build a tagged tree: the builders
@@ -6864,8 +7344,9 @@ and recurses through the lists, and the two comparisons, which call
 each other, have a template and are proved ("Status after the trees
 round"). So do the two lookups, `node_map_get` and `node_map_bget`
 ("Status after the results that are NULL or related round"), and
-`node_init`, which makes one node ("Status now"). The other builders
-are not generated; "Status now" says where each stops. A port change would not have removed the work: the members
+`node_init`, which makes one node ("Status after the tree round"). The
+other builders are not generated; "Status after the tree round" says
+where each stops. A port change would not have removed the work: the members
 of a C union share one offset, so they cannot be related member by
 member, and the lists would still hold nodes.
 

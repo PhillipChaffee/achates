@@ -1,6 +1,7 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 91 of 105 generated theorems proved, three of them at the
+State: `misc/` 97 of 106 generated theorems proved (97 of
+the 127 C functions paired with a Rust function), three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
 (`char **`, "Status after the pointers round"), `node.c`'s two
@@ -49,7 +50,11 @@ the world's answer fits, and `mp_path_join_bstr` and `mp_path_join`,
 two paths joined with `ta_asprintf` ("Status after the nostate round"),
 and `node_init`, the maker of one node of a tagged tree, written through
 a pointer with its list or byte array allocated under the parent node's
-pointer ("Status now": the tree round).
+pointer ("Status after the tree round"),
+and `mp_dirname`, `bstr_validate_utf8`, `lang_compare` with
+`canonicalize`, `mp_mkdirp` and `bstr_sanitize_utf8_latin1`, each proved
+a step of the C side and of the port at a time (`Equiv/Sim.lean` and
+the templates of `src/equiv/sides/sims.rs`, "Status now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -63,7 +68,9 @@ The misc5 round states and proves `bstr_xappend_vasprintf`, which
 takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
-blocker in the report: the tree round's in "Status now", the nostate
+blocker in the report: the strings round's three (`mp_parse_escape`,
+`mp_append_escaped_string`, `mp_match_lang`) in "Status now", the
+tree round's in "Status after the tree round", the nostate
 round's in "Status after the nostate round", the lists2
 round's in "Status after the lists2 round", the misc5
 round's in "Status after the misc5 round", the lists round's in "Status after the lists round", and the
@@ -86,8 +93,9 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 70 of 113 (report, "Status after the nostate round":
-it adds its copy of `resize_append`; "Status after the lists2 round": the
+`equiv/stream/`) 71 of 113 (report, "Status now": the strings
+round's search; "Status after the nostate round": the nostate round
+adds its copy of `resize_append`; "Status after the lists2 round": the
 lists2 round's
 search, the first after the misc4 and misc5 rounds both, and where its
 targets stop; "Status after the lists round": the lists round states
@@ -903,6 +911,45 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   directories (`regen.sh`, `w.sh`, `lean1.sh`). Record a process id
   where you start the process (`$!`), and check a process's command
   path before you act on it; `pgrep -f regen.sh` finds theirs too.
+- Under `Sim` (the strings round), what costs millions of heartbeats is
+  a failed match of two runtime operations: the unifier unfolds the
+  byte encodings. Choose each rule by syntax (the operation's name, the
+  local's slot, the value's type), and never try alternatives in a row.
+  `sim_lines` still runs out of heartbeats at `Ptr.diff` and at
+  `Ptr.add` or a load on a pointer that was moved (`o + ↑n`) where
+  several `Region` facts are in the context: give those steps by name
+  (`St.diff_in`, `St.add_view0`, `St.load_byte0`, `St.add_view`), as
+  `sim_fill` does.
+- Lean 4.36 gives `Decidable` one constructor, so `whnfD` of an
+  instance never ends in `isTrue`: evaluate `Decidable.decide`. In a
+  tactic, `cond && !(← f x)` runs `f x` before it tests `cond`.
+- `Aeneas.Std.Result` is no plain inductive: `injection`, and `cases`
+  on an equation of two `ok`s, fail. Use `simp only
+  [Aeneas.Std.Result.ok.injEq]` (`ok_same`, `Equiv/SimFill.lean`). The
+  port's `let x ← e` is `Aeneas.Std.bind`, not `>>=`.
+- `omega` takes `s.length` and `s.val.length`, `i.val` and
+  `i.bv.toNat`, and a projection of a tuple before and after reduction,
+  for different numbers. State the facts a script hands it with `.val`,
+  and `dsimp only` what a `rintro` left first.
+- A new module costs less than an edit of one that every proof
+  imports: `SimFrame` and `SimView` must not import `BstrRef` or
+  `SlotView`. A stronger fact in a callee's theorem (`SlotView`,
+  `SlotEnds`) is added where a template asks for it, so the other
+  callers' statements, and their heartbeats, stay as they were.
+- A function of `stream/` that is a copy of one `misc/` proved, and
+  whose theorem assumes the static objects, is not proved by transport.
+  A step-logic template takes it (report, "Status now", "`stream/`'s
+  copy"); a tier that unfolds the C side does not get this for free.
+- The search's line "N of 3000000 heartbeats" sums the theorem's file,
+  callees' theorems included; the budget is each theorem's. The
+  sanitizer's file takes 4,376,737.
+- A search of several names with `--only` does not fit a 10-minute
+  foreground limit, and writes no outputs: run it in the background,
+  and read `equiv/attempts/<name>_T<tier>.lean` for the file it tried.
+- `src/equiv/testdata/misc_protos.json` and `misc_records.json` are
+  what `c_side` (`src/equiv/mod.rs`) reads from mpv's build. The
+  strings round wrote them by hand for `lang_compare`, then dumped
+  `c_side`'s result with a temporary hook and compared: the same bytes.
 - A rewrite lemma with a bound as a hypothesis (`k < n`) is never used
   by `simp only`: nothing discharges the bound. State it as an instance,
   `[NeZero (n - k)]`, which Lean finds for numerals by computing
@@ -963,8 +1010,11 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   in `HOST_MODULES` and in `MODULES` of the test
   `every_contract_with_the_world_is_defined`
   (`src/equiv/links_tests.rs`).
-- `src/equiv/sides.rs` has 992 lines that count for the file-length
-  gate (limit 1000); `calls.rs` 964, `structs.rs` 949, `links.rs` 948.
+- `src/equiv/sides.rs` is within ten lines of the file-length gate's
+  limit of 1000 counted lines: put a new method of `Sides` in a module
+  under `src/equiv/sides/`. `calls.rs` and `links.rs` are above 940. The
+  merge of the nostate and strings rounds took `structs.rs` past the
+  limit; its tests are now in `structs_tests.rs`.
 - `make -n equiv` and `make -n equiv-stream` are no dry runs: the
   recipe names `$(MAKE)`, so make runs the whole line, the search
   included, and the redirect empties the summary first. Read the
@@ -987,8 +1037,34 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
 
 ## Open
 
-- The tree round's targets that are open (report, "Status now", which
-  has each one's stop in a table): the adders of `node.c`
+- One step of both sides at a time (report, "Status now"): the program
+  logic `Sim` and what holds of the memory between two steps
+  (`Equiv/Sim.lean`, `Equiv/SimFrame.lean`, `Equiv/SimView.lean`,
+  `Equiv/SimPort.lean`, `Equiv/SimOut.lean`), the step tactics
+  (`Equiv/SimTactic.lean`: `sim_begin`, `sim_step`, `sim_lines`,
+  `sim_if`, `sim_port`, `sim_call`), the parent of each allocation a C
+  function makes (`Equiv/Kin.lean`, `kin_run`), the world of a function
+  that fills a buffer of its own (`Equiv/SimGrow.lean`), and the scripts
+  (`Equiv/SimCStr.lean`, `Equiv/SimUtf8.lean`, `Equiv/SimRows.lean`,
+  `Equiv/SimCopy.lean`, `Equiv/SimFill.lean`). The generator's side is
+  `src/equiv/sides/sims.rs` (`TEMPLATES`): a template takes a function
+  by how its arguments pass and by the exact list of its C side's
+  operations (`ops`), and writes the callees' theorems and one tactic
+  call. `Template.layout` says that the C side compares pointers and
+  the script shows they are in one block; `Template.ends` asks for
+  `SlotEnds` in the callees' theorems (`blocks::with_end`). Next, in
+  the order it pays:
+  - `mp_parse_escape`, then `mp_append_escaped_string`: a world in
+    which the caller's memory changes (`Still` and `Filling` keep the
+    caller's blocks, and the view steps need `Quiet`), with the frame
+    `TaGrownIn` at the end. The report lists the other steps they need.
+  - `mp_match_lang`: the three items under "Lists of C strings" below.
+  - A template that misses after `pilot/` is regenerated: compare the
+    C side's operations (`sims::ops`) with the template's `ops` string.
+    The match is exact on purpose: a script has one step for each
+    operation.
+- The tree round's targets that are open (report, "Status after the tree
+  round", which has each one's stop in a table): the adders of `node.c`
   (`node_array_add`, `node_map_badd`, `node_map_add` and the five typed
   ones) need a relation that says where a tree lies (each list, array
   and string its own live talloc allocation, apart from the others), a
@@ -1067,17 +1143,15 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     `mp_append_utf8_bstr` (`src/equiv/sides/utf8.rs`, `Equiv/Utf8.lean`)
     uses them so far. `bstrtoll` is proved with the steps of
     `Equiv/LocalCStr.lean` for a C string in a local array (report,
-    "Status after the misc4 round"). `bstr_sanitize_utf8_latin1` needs a loop
-    template that grows a local talloc `bstr` through callees.
+    "Status after the misc4 round"). `bstr_sanitize_utf8_latin1`, which
+    grows a local talloc `bstr` through callees, is proved (the strings
+    round: `Equiv/SimGrow.lean`, `Equiv/SimFill.lean`).
     `mp_path_exists` and `mp_path_isdir` are proved at the struct tier, which a statement
     with a C string handed to the world now starts at
     (`src/equiv/sides/cstr_world.rs`), with the steps of
     `Equiv/CStrWorld.lean` (`local_cstr`, `local_map`, `local_iff`,
-    `local_unchanged`). `mp_mkdirp` starts there too and stops at its
-    inlined call of `mp_path_exists`: the call of `stat` sits under a
-    `map` inside a `bind`, and the port's `mp_path_exists` takes
-    `cstr` of the content again; then its loop calls the world's
-    `mkdir`, which no loop template takes.
+    `local_unchanged`). `mp_mkdirp` is proved (the strings round:
+    `Equiv/SimCopy.lean`, with `mp_path_exists`'s theorem as a step).
 - A pointer into the C string argument, and a loop that moves a cursor
   (report, "Status after the C strings round"):
   `Equiv/CStrViews.lean` (`CTail`, `StartsAt`,
@@ -1088,13 +1162,11 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `src/equiv/short.rs` now also takes a C string argument from which a
   callee's pointer is measured (`mp_dirname`). The port keeps measuring
   views from the end; the report says why. Next, in the order it pays:
-  - `mp_dirname`: a step for a call the port makes alone (`bstr0(path)`
-    before `mp_basename`), then `mp_basename`'s theorem on the port's
-    slice of the content, the pointer difference from `CTail`, the fact
-    that `k` is at most the content's length (`TailFrom` must say so,
-    in `Equiv/Views.lean`; the count-down `memrchr_loop` fact it rests
-    on is `memrchr_loop_lt` in `Equiv/Measure.lean`), and the `bstr`
-    the C side builds in its local.
+  - `mp_dirname`: proved (the strings round, `Equiv/SimCStr.lean`).
+    That `k` is at most the content's length is in `CTail` and in
+    `TailIn`, the relation of `mp_basename_bstr`'s view
+    (`Equiv/CStrViews.lean`), and not in `TailFrom`: `bstr_splice` does
+    not clamp its start (report, "Status now").
   - `stream/`'s `match_proto`: a result relation for a pointer into the
     argument, or NULL, against `Option<usize>`, its leaf (`url + l + 3`),
     and a lemma for `n` bytes of `strncmp` like `Tree.lean`'s
@@ -1109,21 +1181,20 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `bstr_decode_utf8` has a statement for an output written only where
   the result is not negative (`src/equiv/bstrref.rs`). Next, in the
   order it pays:
-  - `bstr_validate_utf8`: its step `bstr_decode_utf8(s, &s)` has a
-    theorem now (the slot loop, report "Status after the loops round").
-    It needs a loop template whose state is its local `s` in memory,
-    which the step writes through `&s`, and which runs a second loop
-    (over the bytes after a cut) on its way out.
+  - `bstr_validate_utf8`: proved (the strings round,
+    `Equiv/SimUtf8.lean`), with `bstr_decode_utf8`'s theorem as the step
+    of each round, stated with where the view it leaves points
+    (`SlotView`).
   - `stream/`'s `mp_url_unescape_inplace`: a loop template for a C
     string rewritten in place (`o` writes behind `i`, which reads). The
     store into the caller's string, the port's `Slice.update` and the
     leaves are in `Equiv/CStrBack.lean`, which closed
     `mp_path_strip_trailing_separator`; the theorem imports it.
-  - `canonicalize`: a fact for a static array of structs against an
-    array constant of Rust structs (`langmap`, `LANGMAP`), and a loop
-    template for the model's glibc `bsearch`, which calls `lang_compare`
-    through a function pointer. `bsearch` needs no contract: its code is
-    in the model.
+  - `canonicalize`: proved with `lang_compare` (the strings round,
+    `Equiv/SimRows.lean`, `src/equiv/entry.rs`): `IsRows` relates the
+    static array of structs to the port's array, `Entry` a pointer to a
+    record to the port's index, and glibc's `bsearch` has a theorem as
+    its caller calls it.
   - `check_stream_network`: a table the C side fills in a local
     (`Mem.storeList`), a loop after the `fstatfs` contract's step.
 - Tagged trees (report, "Status after the trees round"): the relation `Rel_<tag>`
@@ -1138,7 +1209,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     loop over a list, with `bstr_equals0` in place of `strcmp`. They
     take the relation with `P := fun _ => True`: only the comparisons
     leave out doubles and byte arrays.
-  - The builders: `node_init` is proved (report, "Status now"), by the
+  - The builders: `node_init` is proved (report, "Status after the tree
+    round"), by the
     template for the maker of one node (`src/equiv/tree_make.rs`,
     `Equiv/TreeBuild.lean`): `Building` is the frame of a call under
     way, with one lemma for each step the struct tier leaves in the
@@ -1180,13 +1252,16 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
       `mp_file_url_to_filename` are generated again, and open at the
       allocation tier: no loop template of that tier takes their callee
       `mp_split_proto`, which loops through its own callees.
-    - `bstr_sanitize_utf8_latin1` has a statement: the C side returns
-      its input where the port returns `None`, and a new `struct bstr`
-      of the port's bytes where it returns `Some`. Its one try, at the
-      allocation tier, stops before the loop, at a store into a stack
-      slot (`Mem.storeBytes`), and no loop template of that tier takes
-      its callees (`bstr_decode_utf8`, `bstr_xappend`,
-      `mp_append_utf8_bstr`).
+    - `bstr_sanitize_utf8_latin1` is proved, in `misc/` and in
+      `stream/` (the strings round): the C side returns its input where
+      the port returns `None`, and a new `struct bstr` of the port's
+      bytes where it returns `Some`. `stream/`'s is no transport: the
+      theorem assumes the selection's static objects, which
+      `Project::counterpart` leaves out. The template proves it where it
+      is, after rewrites to `misc/`'s copies of the port's functions
+      (`Site::placed`, `src/equiv/sides/sims.rs`), with `misc/`'s
+      theorem of `bstr_decode_utf8` as a step
+      (`Sides::linked_summary_of`).
     - `stream_read_complete` is stated (report, "Status after the
       outputs round"): its
       result is `IsNullBstr` against `None`, and its frame `Rebuffered`,
@@ -1197,13 +1272,14 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
       bstr` given back through a pointer (`src/equiv/truthout.rs`) and
       the frames `GrownIn` and `TaGrownIn` (`Equiv/Outs.lean`).
       `bstr_decode_hex` is proved (the misc3 round). `mp_parse_escape`
-      now stops on the size of its C term (report, "Status after the
-      misc4 round"): each
-      step of the slot run works on an 11-arm `switch` whose arms all
-      repeat the chain of tests of the case index. Next: a step that
-      takes a `switch` (`for _ in Once.mk`) as one split on the index,
-      then `bstrtoll`'s theorem (proved in the misc4 round) at its
-      three calls. `mp_append_escaped_string` waits for it.
+      stops on the size of its C term at the loop tier (report, "Status
+      after the misc4 round"). The size is no obstacle under the step
+      logic of the strings round, which has not tried it: what it needs
+      there is a world in which the caller's memory changes (the stores
+      through `code`, the growth of the caller's `dst`), the `switch` as
+      one step, and steps for callees that take the address of a local
+      (report, "Status now", "Where `mp_parse_escape` stops").
+      `mp_append_escaped_string` waits for it.
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
   - A parent and an output through a pointer. `bstr_xappend` is proved
@@ -1431,12 +1507,12 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - Libc contracts the port models: `memrchr`, `strtoll`, FFmpeg's
     `av_log2` and the world's `getenv` have contracts now (report,
     "The contract of `memrchr`" and after). Their callers mostly stop at
-    templates: the result shape of `bstr_sanitize_utf8_latin1` (that of
-    `mp_basename` has one now), `struct bstr *` outputs (`read_str`,
+    templates: `struct bstr *` outputs (`read_str`,
     `header_to_utf8`; `split_ext` and `bstrtoll` are proved, the second
-    with `Equiv/LocalCStr.lean`, report "Status after the misc4 round"), and `mp_dirname`, whose
-    loop takes callees no loop template takes (`mp_get_ext` and
-    `mp_strip_ext`, which take `split_ext`, are proved now).
+    with `Equiv/LocalCStr.lean`, report "Status after the misc4 round";
+    `mp_get_ext` and `mp_strip_ext`, which take `split_ext`, and since
+    the strings round `mp_dirname` and `bstr_sanitize_utf8_latin1`, are
+    proved).
     `strcasecmp` has one (`mp_charset_is_utf8` is proved);
     `mp_charset_guess` still has no theorem: its C side calls `mp_msg`
     and takes a talloc parent and a log, which the port's function does
@@ -1445,9 +1521,9 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     and its translation no axiom. The world's `stat` and `mkdir` have
     contracts (`Equiv.Host.stat`, `Equiv.Host.mkdir`, checked by
     `docs/research/contract-check/path_check.c`), so `mp_path_exists`,
-    `mp_path_isdir` and `mp_mkdirp` are generated. They are open: tier 2
-    has no step for a call of the world (`host_call` is the struct
-    tier's), and no loop template takes one. A theorem that takes `misc/`'s
+    `mp_path_isdir` and `mp_mkdirp` are generated, and proved: the first
+    two at the struct tier, `mp_mkdirp` by the strings round's template
+    for a copy cut in place. A theorem that takes `misc/`'s
     world imports `Equiv.Host`, so `StreamRec` and `MiscRec` meet in one
     environment; rmpv renames `misc/`'s `CArg` to `PrintfArg` for that
     (Aeneas names an enum's discriminant instance after its last name).
@@ -1679,10 +1755,13 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     index whose pass may append to a talloc array under NULL, and the
     walk of a static table (`safe_protos`, `stream_list`) as a step.
     The lists2 round's search is the innermost step, not the template.
-  - `mp_match_lang`: `canonicalize`'s theorem (`bstr_split` is proved
-    since the misc4 round), a relation for a talloc array of `struct
-    bstr` against the port's vector of slices, and a template for
-    nested loops.
+  - `mp_match_lang`: `canonicalize` is proved since the strings round
+    (`bstr_split` since the misc4 round), but its theorem is no step of
+    a caller yet: `Sides::summary` gives none for a callee whose
+    statement holds a function behind a pointer (`row.linked`). Then a
+    relation for a talloc array of `struct bstr` against the port's
+    vector of slices, and a template for nested loops (report, "Status
+    now", "Where `mp_match_lang` stops").
   - `stream_slice_open2`: its statement elaborates since the lists2
     round, its 18 stated contracts being definitions
     (`StreamEquiv/Stated/stream_slice_open2.lean`, `src/equiv/stated.rs`).

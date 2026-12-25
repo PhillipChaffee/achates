@@ -17,6 +17,23 @@
     ]
   },
   {
+    "tag": "lang",
+    "size": 8,
+    "align": 1,
+    "members": [
+      {
+        "name": "match",
+        "ty": "struct (anonymous at ../.mpv/misc/language.c:30:5)",
+        "byte": 0
+      },
+      {
+        "name": "canonical",
+        "ty": "struct (anonymous at ../.mpv/misc/language.c:31:5)",
+        "byte": 4
+      }
+    ]
+  },
+  {
     "tag": "mp_cancel",
     "size": 176,
     "align": 8,

@@ -227,7 +227,7 @@ fn lake_config(text: &str, project: &Project) -> String {
 /// import, directly or through each other, in name order. A module of the
 /// library that no attempt file reaches, such as a generated proof, is
 /// not among them.
-fn imported(dir: &Path, lib: &str, roots: &[String]) -> Result<Vec<PathBuf>> {
+pub(crate) fn imported(dir: &Path, lib: &str, roots: &[String]) -> Result<Vec<PathBuf>> {
     let file = |module: &str| -> Option<PathBuf> {
         let rest = module.strip_prefix(lib)?.strip_prefix('.')?;
         let p = dir.join(rest.replace('.', "/")).with_extension("lean");

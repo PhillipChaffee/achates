@@ -53,7 +53,7 @@ fn bstr_arguments_and_an_int_result() {
 }
 
 fn structs() -> StructArgs {
-    BTreeMap::from([
+    let relations = BTreeMap::from([
         (
             ("s".to_owned(), "m.S".to_owned()),
             Ok(StructArg {
@@ -79,7 +79,11 @@ fn structs() -> StructArgs {
             ("t".to_owned(), "m.T".to_owned()),
             Err("no fields of `m.T` in the Aeneas output".to_owned()),
         ),
-    ])
+    ]);
+    StructArgs {
+        relations,
+        ..StructArgs::new()
+    }
 }
 
 #[test]
@@ -690,7 +694,8 @@ fn a_struct_allocated_under_a_parent_and_returned() {
     assert_eq!(st.shape, "talloc parent arguments, allocated struct result");
     // A struct with no member that points to memory has no `Own`.
     let mut plain = structs();
-    if let Some(Ok(a)) = plain.get_mut(&("s".to_owned(), "m.S".to_owned())) {
+    let key = ("s".to_owned(), "m.S".to_owned());
+    if let Some(Ok(a)) = plain.relations.get_mut(&key) {
         a.own = None;
     }
     let st = statement("t", &c_new, &proto, &r_new, None, false, &plain).unwrap();

@@ -8,28 +8,42 @@ returns a slice (`path_utils.c`'s `mp_basename`):
 
 * `CTail p s r y`: if `s` is shorter than 2^31 bytes, so that C's `int`
   positions in it are exact, the result `r` points `k` bytes after the
-  argument `p`, in its block, and the port's `y` is the string's content
-  (its bytes before the first NUL, `cnt`) without its first `k` bytes.
+  argument `p`, inside the string or at its end, and the port's `y` is
+  the string's content (its bytes before the first NUL, `cnt`) without
+  its first `k` bytes. A caller that measures `r - p` gets `k`, which `y`
+  alone does not give where it is empty.
+* `TailIn a s r y`: the same for a view `r` of a `bstr` argument `a`
+  (`mp_basename_bstr`): `Tail` with `k` at most the argument's length.
+  `Tail` itself does not say so, because `bstr_splice` does not clamp its
+  start.
 * `StartsAt p r`: the `bstr` value `r` starts at the pointer `p`, what
   `bstr0 (p)` returns. The generator adds it to the theorem of a callee
   that returns a view of its one C string argument, where the caller's
   result is a `CTail`.
 
-At the caller's last leaf the two compose with the `Tail` of the callee
-that took the view on (`ctail_of_tail`): the view `bstr0` made starts at
-`p` and holds the content (`bstr0_cnt`), and the end of it lies `k` bytes
-on.
+In the caller's proof (`Equiv/SimCStr.lean`) the two compose with the
+`TailIn` of the callee that took the view on (`ctail_of_tail`): the view
+`bstr0` made starts at `p` and holds the content (`bstr0_cnt`), and the
+end of it lies `k` bytes on.
 -/
 open Achates
 namespace Equiv
 
 /-- Where a pointer lies in a C string argument: if `s` is shorter than
-2^31 bytes, `r` points `k` bytes after `p`, in `p`'s block, and `y` is the
-content of `s` without its first `k` bytes. -/
+2^31 bytes, `r` points `k` bytes after `p`, in `p`'s block and at most at
+the string's NUL, and `y` is the content of `s` without its first `k`
+bytes. -/
 def CTail (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8) (r : Ptr)
     (y : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
   s.length < 2 ^ 31 → ∃ (b : Nat) (o : Int) (k : Nat), p = .obj b o ∧ r = .obj b (o + k) ∧
-    y.val = (Loop.cnt s.val).drop k
+    y.val = (Loop.cnt s.val).drop k ∧ k ≤ (Loop.cnt s.val).length
+
+/-- Where a view lies in its `bstr` argument, inside it or at its end:
+`Tail` with `k` at most the length of `s`. -/
+def TailIn (a : Agg) (s : Aeneas.Std.Slice Aeneas.Std.U8) (r : Agg)
+    (y : Aeneas.Std.Slice Aeneas.Std.U8) : Prop :=
+  s.length < 2 ^ 31 → ∃ (b : Nat) (o : Int) (k : Nat), Agg.get Ptr a 0 = .ok (.obj b o) ∧
+    Agg.get Ptr r 0 = .ok (.obj b (o + k)) ∧ y.val = s.val.drop k ∧ k ≤ s.val.length
 
 /-- The `bstr` value `r` starts at the pointer `p`. -/
 def StartsAt (p : Ptr) (r : Agg) : Prop := Agg.get Ptr r 0 = .ok p
@@ -73,20 +87,20 @@ theorem bstr0_cnt {s y : Aeneas.Std.Slice Aeneas.Std.U8} (h : rmpv_misc.bstr.bst
 took on from the view `bstr0` made of the caller's C string argument. -/
 theorem ctail_of_tail {p q : Ptr} {s y1 y2 : Aeneas.Std.Slice Aeneas.Std.U8} {t1 t2 : Agg}
     (h1 : StartsAt p t1) (h2 : Agg.get Ptr t2 0 = .ok q) (hy : rmpv_misc.bstr.bstr0 s = .ok y1)
-    (ht : Tail t1 y1 t2 y2) : CTail p s q y2 := by
+    (ht : TailIn t1 y1 t2 y2) : CTail p s q y2 := by
   intro hs
   have hy1 := bstr0_cnt hy
   have hl : y1.length < 2 ^ 31 := by
     have := Loop.cnt_length_le s.val
     simp only [Aeneas.Std.Slice.length, hy1] at hs ⊢
     omega
-  obtain ⟨b, o, k, ha, hr, hyk, -⟩ := ht hl
+  obtain ⟨b, o, k, ha, hr, hyk, hk⟩ := ht hl
   unfold StartsAt at h1
   rw [h1] at ha
   rw [h2] at hr
   injection ha with ha
   injection hr with hr
-  exact ⟨b, o, k, ha, hr, by rw [hyk, hy1]⟩
+  exact ⟨b, o, k, ha, hr, by rw [hyk, hy1], by rwa [hy1] at hk⟩
 
 /-- The last two of four facts apart from the first two. -/
 theorem and_last22 {a b c d : Prop} (h : a ∧ b) (hc : c) (hd : d) : a ∧ b ∧ c ∧ d :=
@@ -121,81 +135,3 @@ macro_rules
       case blk => ptr_block
       case st => starts_at
       first | leaf_same_core | leaf_view_core))
-
-open Lean Elab Tactic Meta in
-/-- A callee's result `IsBstr .. ∧ PtrBlock .. ∧ StartsAt ..`: the
-`StartsAt` apart as `hstart`, the rest as `hres` for `call_facts`. -/
-elab "starts_split" : tactic => withMainContext do
-  for d in ← getLCtx do
-    if d.isImplementationDetail then continue
-    let ty := (← instantiateMVars d.type).consumeMData
-    unless ty.isAppOfArity ``And 2 && (ty.getArg! 0).isAppOf ``Equiv.IsBstr do continue
-    let rest := (ty.getArg! 1).consumeMData
-    unless rest.isAppOfArity ``And 2 && (rest.getArg! 1).isAppOf ``Equiv.StartsAt do continue
-    let a := ty.getArg! 0
-    let b := rest.getArg! 0
-    let c := rest.getArg! 1
-    let h := d.toExpr
-    let pr := mkApp3 (mkConst ``And.right) a rest h
-    let pab := mkApp4 (mkConst ``And.intro) a b (mkApp3 (mkConst ``And.left) a rest h)
-      (mkApp3 (mkConst ``And.left) b c pr)
-    let (_, g) ← (← getMainGoal).assertHypotheses
-      #[{ userName := `hres, type := mkAnd a b, value := pab },
-        { userName := `hstart, type := c, value := mkApp3 (mkConst ``And.right) b c pr }]
-    replaceMainGoal [← g.clear d.fvarId]
-    return
-  throwError "starts_split: no result that says where its view starts"
-
-/-- `call_facts` of a result that also says where its view starts. -/
-macro_rules | `(tactic| call_facts) => `(tactic| (starts_split; call_facts))
-
-open Lean Elab Tactic Meta in
-/-- The start of a `bstr` value a callee returned (`IsBstr m t y` in the
-context), where the run reads it (`Agg.get Ptr t 0`): the pointer the
-`IsBstr` names. -/
-elab "bstr_start" : tactic => withMainContext do
-  let tgt ← instantiateMVars (← getMainTarget)
-  let some e := tgt.find? fun e => e.isAppOfArity ``Achates.Agg.get 4 &&
-      (e.getArg! 0).isConstOf ``Achates.Ptr && (e.getArg! 2).isFVar
-    | throwError "bstr_start: the run reads no start of a `bstr` value"
-  let t := e.getArg! 2
-  for d in ← getLCtx do
-    if d.isImplementationDetail then continue
-    let ty := (← instantiateMVars d.type).consumeMData
-    unless ty.isAppOfArity ``Equiv.IsBstr 3 && ty.getArg! 1 == t do continue
-    let h ← Term.exprToSyntax d.toExpr
-    evalTactic (← `(tactic| (
-      obtain ⟨_, hstartp, -⟩ := ($h).2
-      rw [hstartp])))
-    return
-  throwError "bstr_start: no `IsBstr` of the value whose start the run reads"
-
-/-- A step of the run of calls where this module is imported: the start of
-a `bstr` value a callee returned (`bstr_start`). -/
-macro_rules | `(tactic| sym_step_loop) => `(tactic| bstr_start)
-
-open Lean Elab Tactic Meta in
-/-- Succeeds when the goal says where a pointer lies in a C string
-(`CTail`). -/
-elab "ctail_goal" : tactic => withMainContext do
-  let tgt ← instantiateMVars (← getMainTarget)
-  unless (tgt.find? (·.isConstOf ``Equiv.CTail)).isSome do
-    throwError "ctail_goal: the goal has no `CTail`"
-
-/-- `call_leaf` for a theorem whose result is a pointer into its C string
-argument: the start of the view a callee took on from the view `bstr0`
-made of the argument (`ctail_of_tail`). A function with no locals
-(`mp_basename`) has its `Unchanged` from the callees' composed. -/
-macro_rules | `(tactic| call_leaf) => `(tactic| (
-    ctail_goal
-    simp only [Equiv.agree_ok_ok, Equiv.except_pure, StateT.run_pure, Equiv.except_bind_ok]
-    refine Equiv.and_of_left ?u ?b
-    case u =>
-      first
-        | assumption
-        | exact Equiv.Loop.unchanged_pop1 (by unchanged_from_start)
-        | exact Equiv.Loop.unchanged_pop2 (by unchanged_from_start)
-        | pop_frame
-    case b =>
-      intro hUf
-      exact Equiv.ctail_of_tail (by assumption) (by assumption) (by assumption) (by assumption)))

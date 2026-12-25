@@ -86,28 +86,28 @@
       "axioms": "'Equiv.Gen.bstr_decode_hex' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_partial_utf8": {
-      "key": "08fc044cc2f849970263b1ff9342c9ddf1b0da451913d0b667f36538971c6ad6",
+      "key": "2598ded2712ef73a34662cd80020f35c89972ff059eeba938af656476c01e71a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2122075,
-          "seconds": 136.5,
+          "heartbeats": 2122077,
+          "seconds": 192.7,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.bstr_decode_partial_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_utf8": {
-      "key": "aaaeaa217113f2b728e0d2c65c598c30d1f363936cb65084fa9c9b63466aeedf",
+      "key": "d6366c91b1820a587bad7ad3b43e4ea43c6320221bb6585ca1cea99256fafd14",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2178360,
-          "seconds": 141.4,
+          "heartbeats": 2207314,
+          "seconds": 200.1,
           "result": "proved"
         }
       ],
@@ -310,19 +310,18 @@
       "axioms": "'Equiv.Gen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "365840318f22785254a1844d7c2d0d903659f5dbf28c5b5d3d775be8a82efaf4",
-      "proved": null,
-      "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "key": "c01ff37a203dc74899d889e74ca27e4b43ff217a6bfa7e53340adf5282576785",
+      "proved": 5,
       "tries": [
         {
-          "tier": 10,
-          "budget": 4000000,
-          "heartbeats": 110261,
-          "seconds": 9.6,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  h_s_small : (↑s_s).length < allocBound\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n  left✝² : s.bytes.size = 16\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 4376737,
+          "seconds": 394.8,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.bstr_sanitize_utf8_latin1' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_splice": {
       "key": "691d79f61020c05abce4febb0a8782106101c2a7d2586d9ebfff420a612016da",
@@ -367,15 +366,15 @@
       "axioms": "'Equiv.Gen.bstr_split_tok' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_split_utf8": {
-      "key": "b840ec1f295c84efcde316b762d71bae274c7c7ffe86d33b5210decd1283a555",
+      "key": "fc0d0657fc07865fa7fac0cdf453095568bc427804b22b71fc215f869a76264e",
       "proved": null,
       "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2638429,
-          "seconds": 247.0,
+          "heartbeats": 2669290,
+          "seconds": 197.7,
           "result": "script step failed: `simp` made no progress",
           "first_error": "`simp` made no progress\n\nNote: The target expression is not type-correct under the `implicit` transparency level, which may have triggered the failure. This is usually caused by unfolding of semireducible definitions in prior tactic steps. Use `set_option linter.tacticCheckInstances true` to investigate the source of the issue.\nFull error:\n  Application type mismatch: The argument\n    instDecidableEqBool\n      (decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n        Achates.Ptr.obj h_out_next_b h_out_next_o != Achates.Ptr.null)\n      true\n  has type\n    Decidable\n      ((decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n"
         }
@@ -452,19 +451,18 @@
       "axioms": "'Equiv.Gen.bstr_strip_linebreaks' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_validate_utf8": {
-      "key": "f51e28eb6d9fd55875a66eafbf1b283c950d87c67cfdaed0a54732617a3404b6",
-      "proved": null,
-      "reason": "loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one",
+      "key": "e4db52ccac49e2a7155bb927933598378cc80da5f5b4d9dd3354aa187181847e",
+      "proved": 5,
       "tries": [
         {
-          "tier": 2,
-          "budget": 4000000,
-          "heartbeats": 12131,
-          "seconds": 3.0,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : s.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr s 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)\n  right✝ : Region m w✝ ↑s_s\n  h_len : (↑s_s).length < 18446744073709551616\n  x✝¹ : ℕ\n  x✝ : 0 ≤ x✝¹\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 2314816,
+          "seconds": 240.6,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.bstr_validate_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_xappend": {
       "key": "7a339e3c36d7679040bf27ab852c4a39981a435d51ea9336d92867581a3700ff",
@@ -663,19 +661,18 @@
       "axioms": "'Equiv.Gen.bstrtoll' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "canonicalize": {
-      "key": "f34f048db68475b506e5234170385511070be61192b38467e49bdc58eb3b7731",
-      "proved": null,
-      "reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+      "key": "6305bc6451ca0a99025c0dc603bfc2b9e40354525f7f9a5b364aae3737c8953e",
+      "proved": 5,
       "tries": [
         {
-          "tier": 2,
-          "budget": 4000000,
-          "heartbeats": 76899,
-          "seconds": 6.7,
-          "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  lang : Achates.Agg\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝¹ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»\n  left✝² : lang.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 684097,
+          "seconds": 56.8,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.canonicalize' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "eat_c": {
       "key": "fac79fc5397c95ed3b9373c7ad65fa9f153b21880a87ab66e096121af0504c94",
@@ -775,6 +772,20 @@
       ],
       "axioms": "'Equiv.Gen.json_skip_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
+    "lang_compare": {
+      "key": "e27b9c007b4d9781e18240423fb995cc43faa949aceb80b132f4e0a841937ae3",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 618436,
+          "seconds": 55.5,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.lang_compare' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
     "mp_append_escaped_string": {
       "key": "1b802fdb2ff2fd6f3ae1eaac54d400645e29c4218eecc375c59468f8fcc00a8a",
       "proved": null,
@@ -805,28 +816,28 @@
       "axioms": "'Equiv.Gen.mp_append_utf8_bstr' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_basename": {
-      "key": "87d105f332c07891c61429469664fc9012ff09f9c5d6a1a9eab496a1f6de4b0e",
+      "key": "4b7b839891c386e2df82071f9b6b5fc9c0090eb476af5a54e431afa779b22382",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 686030,
-          "seconds": 50.2,
+          "heartbeats": 578463,
+          "seconds": 56.9,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.mp_basename' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_basename_bstr": {
-      "key": "ac6b2353a2091916533b7743ca3f9a049e43226f90c80b5d743fe4e926bd2c6b",
+      "key": "f87e527d40ff7cb7d12530e016d9a237792a902aa14e6582481b16aad3a8f17a",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 494550,
-          "seconds": 38.6,
+          "heartbeats": 570537,
+          "seconds": 55.1,
           "result": "proved"
         }
       ],
@@ -861,43 +872,42 @@
       "axioms": "'Equiv.Gen.mp_charset_is_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_dirname": {
-      "key": "8c165f655f7aea434033cfcfee902be3e0db96bc3d611ea579a1fe3f0a0e9be5",
-      "proved": null,
-      "reason": "loop: the script with the template's invariant does not close the theorem",
-      "tries": [
-        {
-          "tier": 5,
-          "budget": 3000000,
-          "heartbeats": 738335,
-          "seconds": 59.8,
-          "result": "script step failed: The main goal is",
-          "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)\n    (do\n      let p ←\n        do\n          let p ←\n            StateT.run (Misc.Misc.Path_utils_c.mp_basename fuel (Achates.Ptr.obj h_path_b h_path_o))\n                {\n                  blocks :=\n                    m.blocks.push\n                      {\n                        data :=\n"
-        }
-      ]
-    },
-    "mp_get_ext": {
-      "key": "8f986d7cd30b27ade7ebad06c807a9623f67f4ad17124610886f7d207fa8c03a",
+      "key": "64dc1f8583b65010306de8036600fd42a025bf1ae274476acadd8a424f5d1193",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1183565,
-          "seconds": 105.3,
+          "heartbeats": 624753,
+          "seconds": 73.0,
+          "result": "proved"
+        }
+      ],
+      "axioms": "'Equiv.Gen.mp_dirname' depends on axioms: [propext, Classical.choice, Quot.sound]"
+    },
+    "mp_get_ext": {
+      "key": "a8be33034d54739f52fd9bea974f06b2f591bc0815ab7955be15a40ed534d942",
+      "proved": 5,
+      "tries": [
+        {
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 1088130,
+          "seconds": 149.3,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.mp_get_ext' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_getcwd": {
-      "key": "cdd3b9a3257b1c50ff3abc53374a423c61a29a8f9943efc8dfb7f838cf645154",
+      "key": "091f3a6613c5e7220a11529d63ac5ffd305eda5e648ff41c41d3c1453475cfef",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 160910,
-          "seconds": 31.6,
+          "heartbeats": 160904,
+          "seconds": 30.9,
           "result": "proved"
         }
       ],
@@ -919,17 +929,17 @@
       ]
     },
     "mp_iconv_to_utf8": {
-      "key": "78d03d806d9417d62e52d50f7e26b7accce73d038d547ae84c15c8c863aaf8ba",
+      "key": "4731c5db1744e9f730c4e4f38214c8dc76aa2f03250d5192b50741d0ee6e474d",
       "proved": null,
       "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 226147,
-          "seconds": 22.3,
+          "heartbeats": 227077,
+          "seconds": 17.0,
           "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown",
-          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n  w✝⁴ : ℕ\n"
+          "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  h_parents : ParentsIn m\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n"
         }
       ]
     },
@@ -1061,19 +1071,18 @@
       ]
     },
     "mp_mkdirp": {
-      "key": "3121cea84ba4c576505c09dbba3fd486a1009e2c0337f21108f4dbd2d199ba3f",
-      "proved": null,
-      "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
+      "key": "8b5fd159e60556f83157ce6f519fc650eb0a5dbe1aed1e01cdca1912a3c71c62",
+      "proved": 5,
       "tries": [
         {
-          "tier": 9,
-          "budget": 4000000,
-          "heartbeats": 17041,
-          "seconds": 3.5,
-          "result": "unsolved goals",
-          "first_error": "unsolved goals\nH : Type\ninst : rmpv_misc.host.Host H\nh : H\nm : Achates.Mem\ns_dir : Aeneas.Std.Slice Aeneas.Std.U8\nh_parents : ParentsIn m\ninst✝¹ : Misc.Ext.mkdir\ncontract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\ninst✝ : Misc.Ext.stat\ncontract_stat : Host.stat Misc.Ext.stat.call inst.stat\nx✝¹ : ℕ\n"
+          "tier": 5,
+          "budget": 3000000,
+          "heartbeats": 52433,
+          "seconds": 9.7,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.mp_mkdirp' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_natural_sort_cmp": {
       "key": "4d083869ccb425314088c9a3361d182e8c2f451dbc8b561c8cae789f67fb37b1",
@@ -1260,14 +1269,14 @@
       "axioms": "'Equiv.Gen.mp_split_proto' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_strip_ext": {
-      "key": "fac1dfdd9e1e86a0d33d9190e6ab6818f9e96035be427706d47a92b29c4c018f",
+      "key": "b27aebadfc70c80dcb55011b984df39cf3213fa24f0b461eb8c7ccb481d75a2d",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1521333,
-          "seconds": 139.1,
+          "heartbeats": 1423720,
+          "seconds": 214.4,
           "result": "proved"
         }
       ],
@@ -1372,14 +1381,14 @@
       "axioms": "'Equiv.Gen.rotl_u64' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "split_ext": {
-      "key": "f9d67b5fc394645ed6a5d7955cb8b63612c77678c0fd2f0546897c4eab6b50f7",
+      "key": "700ddd91d9613f16aa46d42d09b9e360786df7f6efdf02a3af99ef8175206989",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 1417774,
-          "seconds": 126.3,
+          "heartbeats": 1322372,
+          "seconds": 182.3,
           "result": "proved"
         }
       ],
