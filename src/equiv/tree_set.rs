@@ -85,7 +85,7 @@ pub(crate) struct Names {
     pub(crate) maker: Vec<String>,
 }
 
-fn lines(body: &str) -> Vec<&str> {
+pub(crate) fn lines(body: &str) -> Vec<&str> {
     body.lines()
         .map(str::trim)
         .filter(|l| !l.is_empty() && *l != "do")
@@ -97,7 +97,7 @@ fn word(c: char) -> bool {
 }
 
 /// `text` with each whole name in `given` replaced.
-fn replaced(text: &str, given: &[(&str, &str)]) -> String {
+pub(crate) fn replaced(text: &str, given: &[(&str, &str)]) -> String {
     let mut out = String::new();
     let mut token = String::new();
     let flush = |token: &mut String, out: &mut String| {
@@ -139,6 +139,17 @@ pub(crate) fn c_side(c_def: &Def) -> Result<CSide, String> {
         return no("returns a value");
     }
     let body = lines(&c_def.body);
+    if body.iter().any(|l| l.contains("← Mem.alloca ")) {
+        // The adder's theorem gives the node owned after its call, and
+        // ownership (`Equiv.Tree.OwnMap`) says that each element depends
+        // on none of the map's three blocks: not that it depends on no
+        // local's block, which the release of the local changes.
+        return no(
+            "keeps an argument in a local through the adder's call: the adder's theorem \
+             does not say that the map's elements do not depend on the local's block, so \
+             the node it gives owned cannot be taken past the local's release",
+        );
+    }
     let copies: Vec<(String, &str)> = params.iter().map(|(n, _)| (format!("{n}_v"), *n)).collect();
     let given: Vec<(&str, &str)> = copies.iter().map(|(a, b)| (a.as_str(), *b)).collect();
     let rest: Vec<&str> = body
@@ -393,7 +404,7 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
          (by decide)\n  \
          (fun M q h8 h0 => ⟨1, trivial, h8, by first | exact h0 | (cases {v} <;> exact h0)⟩)\n  \
          (fun rp m' y hy hq => ?_) (by simp only [{r_fn}, ← h_fmt]; rfl)\n\
-         obtain ⟨hg, ho, he, x, e, hy2, hlen, hget, hmk⟩ := hq\n\
+         obtain ⟨hg, ho, he, x0, x, e, hv0, hy2, hlen, hget, hmk⟩ := hq\n\
          rw [hy2] at ho\n\
          have h_own := ho.2.2 hlen\n\
          have h_lt := Equiv.Tree.lt_of_get hget\n\

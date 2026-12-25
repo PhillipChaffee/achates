@@ -1,9 +1,12 @@
 /* What the templates for the functions that add a key and an element to
    the map of a tagged tree's node (src/equiv/tree_map_add.rs,
-   src/equiv/tree_key_add.rs, equiv/Equiv/TreeMap.lean,
-   equiv/Equiv/TreeCall.lean) assume and claim of `node_map_badd` and
-   `node_map_add`, checked against mpv's own misc/node.c and ta/ta.c
-   (rmpv formal/.mpv), compiled as they are.
+   src/equiv/tree_key_add.rs, src/equiv/tree_set.rs,
+   src/equiv/tree_set_str.rs, equiv/Equiv/TreeMap.lean,
+   equiv/Equiv/TreeCall.lean, equiv/Equiv/TreeSet.lean,
+   equiv/Equiv/TreeSetStr.lean) assume and claim of `node_map_badd`,
+   `node_map_add`, `node_map_add_int64`, `node_map_add_double`,
+   `node_map_add_flag` and `node_map_add_string`, checked against mpv's
+   own misc/node.c and ta/ta.c (rmpv formal/.mpv), compiled as they are.
 
    The hypotheses (`Own_mpv_node`, `h_dst_keys`, `h_dst_room`, `h_key`,
    `h_key_small`, `h_key_out`), checked before every call on a map node
@@ -24,7 +27,11 @@
       the array of elements or in the array of keys;
    H6 the key has bytes (its start is not NULL), is shorter than 2^20,
       and its bytes lie in none of the list, the array of elements and
-      the array of keys.
+      the array of keys;
+   H7 the string `node_map_add_string` is given (`h_val`, `h_val_small`,
+      `h_val_out`) is not NULL, is shorter than 2^20, and its bytes and
+      its NUL lie in none of the list, the array of elements and the
+      array of keys.
 
    The claims, checked after every call:
    C1 the result is the address of the element at the old count, and the
@@ -49,7 +56,18 @@
       the call made (`Equiv.Tree.MapGrown`);
    C9 `node_map_add` with a C string does what `node_map_badd` does with
       the bytes before the string's NUL, and stops at an assertion on
-      NULL.
+      NULL;
+   C10 after `node_map_add_int64`, `node_map_add_double` and
+      `node_map_add_flag` all of the above holds but that the new
+      element holds the tag of the value's type and the value: the
+      integer, the 64 bits of the `double` (a NaN's too: the theorem
+      leaves a NaN out only because the C model does not store one), 1
+      or 0 for the flag; the port sets the element at the index its
+      adder returned to the same;
+   C11 after `node_map_add_string` the new element holds the tag of a
+      string and a C string of the bytes before the NUL of the string
+      given, in an allocation of its own made by the call, whose talloc
+      parent is the list; and a NULL string stops at an assertion.
 
    Build and run, from the achates repository, next to rmpv:
      M=../rmpv/formal/.mpv B=../rmpv/formal/.mpv-build
@@ -73,7 +91,14 @@
    * -DPLANT_KEY_INSIDE on this file: a call is given a key whose bytes
      lie in the array of elements (H6);
    * -DPLANT_LONG on this file: a call is given a key of 2^20 bytes
-     (H6). */
+     (H6);
+   * -DPLANT_VAL_INSIDE on this file: `node_map_add_string` is given a
+     string that lies in the array of elements (H7);
+   * -DPLANT_NOCOPY on node_lib.c: `node_map_add_string` stores the
+     string it is given, not a copy (C11);
+   * -DPLANT_SET on this file: the value read back after a typed add is
+     compared with another (C10). */
+#include <math.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -323,10 +348,62 @@ static bool made(const struct mpv_node *e, int format, const struct mpv_node *pa
     }
 }
 
+/* A value for a typed add: `kind` 1 an integer, 2 a `double`, 3 a
+   flag, 4 a string. */
+struct typed {
+    int kind;
+    int64_t i;
+    double d;
+    bool flag;
+    const char *s;
+};
+
+/* Whether the element `e` of the list `l` holds the value `t`, a string
+   in an allocation made since `then`. */
+static bool set(const struct mpv_node *e, const struct typed *t,
+                const struct mpv_node_list *l, long then)
+{
+    int64_t want = t->i;
+#ifdef PLANT_SET
+    want++;
+#endif
+    switch (t->kind) {
+    case 1:
+        return e->format == MPV_FORMAT_INT64 && e->u.int64 == want;
+    case 2:
+        return e->format == MPV_FORMAT_DOUBLE && !memcmp(&e->u.double_, &t->d, sizeof(t->d));
+    case 3:
+        return e->format == MPV_FORMAT_FLAG && e->u.flag == (t->flag ? 1 : 0);
+    default:
+        return e->format == MPV_FORMAT_STRING && e->u.string != t->s &&
+               made_since(e->u.string, then) && parent_of(e->u.string) == l &&
+               !strcmp(e->u.string, t->s);
+    }
+}
+
+/* Whether the string meets H7 for the map node `dst`. */
+static bool val_out(const struct mpv_node *dst, const char *s)
+{
+    const struct mpv_node_list *l = dst->u.list;
+    if (!s)
+        return false;
+    /* Within the blocks the tracker knows, so that a string in one of
+       them is not read past its end. */
+    if (overlap(s, 1, l, sizeof(*l)) || overlap(s, 1, l->values, room_of(l->values)) ||
+        overlap(s, 1, l->keys, room_of(l->keys)))
+        return false;
+    size_t n = strlen(s);
+    return n < (1u << 20) && !overlap(s, n + 1, l, sizeof(*l)) &&
+           !overlap(s, n + 1, l->values, room_of(l->values)) &&
+           !overlap(s, n + 1, l->keys, room_of(l->keys));
+}
+
 /* One call of `node_map_badd` on the map node `dst`, or of
-   `node_map_add` where `cstr` is the key as a C string, with the
-   hypotheses checked before it and the claims after it. */
-static struct mpv_node *add(struct mpv_node *dst, struct bstr key, const char *cstr, int format)
+   `node_map_add` where `cstr` is the key as a C string, or of the typed
+   add of `t` where it is given, with the hypotheses checked before it
+   and the claims after it. */
+static struct mpv_node *add(struct mpv_node *dst, struct bstr key, const char *cstr, int format,
+                            const struct typed *t)
 {
     int h = owned(dst);
     if (h) {
@@ -335,6 +412,10 @@ static struct mpv_node *add(struct mpv_node *dst, struct bstr key, const char *c
     }
     if (!key_out(dst, key)) {
         no("a hypothesis does not hold before the call: H", 6);
+        return NULL;
+    }
+    if (t && t->kind == 4 && !val_out(dst, t->s)) {
+        no("a hypothesis does not hold before the call: H", 7);
         return NULL;
     }
     struct mpv_node_list *l = dst->u.list;
@@ -362,7 +443,20 @@ static struct mpv_node *add(struct mpv_node *dst, struct bstr key, const char *c
     long frees0 = frees;
     long then = clock_now;
 
-    struct mpv_node *r = cstr ? node_map_add(dst, cstr, format) : node_map_badd(dst, key, format);
+    struct mpv_node *r;
+    if (!t) {
+        r = cstr ? node_map_add(dst, cstr, format) : node_map_badd(dst, key, format);
+    } else {
+        if (t->kind == 1)
+            node_map_add_int64(dst, cstr, t->i);
+        else if (t->kind == 2)
+            node_map_add_double(dst, cstr, t->d);
+        else if (t->kind == 3)
+            node_map_add_flag(dst, cstr, t->flag);
+        else
+            node_map_add_string(dst, cstr, t->s);
+        r = &l->values[num];
+    }
     calls++;
 
     const char *k = l->keys ? l->keys[num] : NULL;
@@ -371,7 +465,9 @@ static struct mpv_node *add(struct mpv_node *dst, struct bstr key, const char *c
     else if (memcmp(l->values, old, sizeof(*old) * (size_t)num) ||
              memcmp(l->keys, oldk, sizeof(*oldk) * (size_t)num))
         no("C2: an element or a key that was there changed", num);
-    else if (!made(r, format, dst))
+    else if (t && !set(r, t, l, then))
+        no("C10, C11: the new element does not hold the value given, of kind", t->kind);
+    else if (!t && !made(r, format, dst))
         no("C3: the new element is not what node_init makes", format);
     else if (!made_since(k, then) || parent_of(k) != l || strlen(k) != key.len ||
              memcmp(k, key.start, key.len))
@@ -431,10 +527,24 @@ static void fill(struct mpv_node *dst, int count, int depth)
             key = (struct bstr){(unsigned char *)long_key, sizeof(long_key) - 1};
         }
 #endif
-        struct mpv_node *e = add(dst, key, cstr, i % 9 == 8 ? MPV_FORMAT_NONE : format);
+        /* Two in five of the adds with a C string key are typed adds. */
+        struct typed ty = {0};
+        if (cstr && i % 5 != 0) {
+            ty.kind = 1 + (i / 3) % 4;
+            ty.i = INT64_MIN + i;
+            ty.d = i == 3 ? NAN : (i % 2 ? -0.0 : 1e300 * i);
+            ty.flag = i & 1;
+            ty.s = i % 2 ? "" : name;
+#ifdef PLANT_VAL_INSIDE
+            if (ty.kind == 4)
+                ty.s = (const char *)&dst->u.list->values[0];
+#endif
+        }
+        struct mpv_node *e = add(dst, key, cstr, i % 9 == 8 ? MPV_FORMAT_NONE : format,
+                                 ty.kind ? &ty : NULL);
         if (!e)
             return;
-        if (i % 9 == 8) {
+        if (i % 9 == 8 && !ty.kind) {
             /* As `node_map_add_string` sets a string. */
             e->format = MPV_FORMAT_STRING;
             e->u.string = talloc_strdup(dst->u.list, "a string");
@@ -449,15 +559,16 @@ static void fill(struct mpv_node *dst, int count, int depth)
         if (i == 3)
             dst->u.list->keys = NULL;
 #endif
-        if (format == MPV_FORMAT_NODE_MAP && depth > 0 && i % 9 != 8)
+        if (format == MPV_FORMAT_NODE_MAP && depth > 0 && i % 9 != 8 && !ty.kind)
             fill(&dst->u.list->values[i], 3 + 4 * depth, depth - 1);
     }
 }
 
 /* Whether `node_map_badd` on a node of the tag `format` (with a NULL
    list where `no_list`, a key with no bytes where `no_key`), or
-   `node_map_add` with NULL where `null_cstr`, stops at an assertion. */
-static bool aborts(int format, bool no_list, bool no_key, bool null_cstr)
+   `node_map_add` with NULL where `null_cstr`, or `node_map_add_string`
+   with a NULL string where `null_val`, stops at an assertion. */
+static bool aborts(int format, bool no_list, bool no_key, bool null_cstr, bool null_val)
 {
     fflush(stdout);
     pid_t pid = fork();
@@ -474,7 +585,9 @@ static bool aborts(int format, bool no_list, bool no_key, bool null_cstr)
         /* Past this line only the adder can stop the child. */
         if (!freopen("/dev/null", "w", stderr))
             _exit(3);
-        if (null_cstr)
+        if (null_val)
+            node_map_add_string(&n, "k", NULL);
+        else if (null_cstr)
             node_map_add(&n, NULL, MPV_FORMAT_NONE);
         else
             node_map_badd(&n, no_key ? (struct bstr){0} : bstr0("k"), MPV_FORMAT_NONE);
@@ -523,20 +636,22 @@ int main(void)
         MPV_FORMAT_DOUBLE, MPV_FORMAT_NODE_ARRAY, MPV_FORMAT_BYTE_ARRAY,
     };
     for (size_t i = 0; i < sizeof(others) / sizeof(others[0]); i++) {
-        if (!aborts(others[i], false, false, false))
+        if (!aborts(others[i], false, false, false, false))
             no("C7: a node that is no map is taken", others[i]);
     }
-    if (!aborts(MPV_FORMAT_NODE_MAP, true, false, false))
+    if (!aborts(MPV_FORMAT_NODE_MAP, true, false, false, false))
         no("C7: a map node with no list is taken", 0);
-    if (!aborts(MPV_FORMAT_NODE_MAP, false, true, false))
+    if (!aborts(MPV_FORMAT_NODE_MAP, false, true, false, false))
         no("C7: a key with no bytes is taken", 0);
-    if (!aborts(MPV_FORMAT_NODE_MAP, false, false, true))
+    if (!aborts(MPV_FORMAT_NODE_MAP, false, false, true, false))
         no("C9: a NULL C string is taken as a key", 0);
-    if (aborts(MPV_FORMAT_NODE_MAP, false, false, false))
+    if (!aborts(MPV_FORMAT_NODE_MAP, false, false, false, true))
+        no("C11: a NULL string is taken as a value", 0);
+    if (aborts(MPV_FORMAT_NODE_MAP, false, false, false, false))
         no("C7: a map node is refused", 0);
     if (failed)
         return 1;
-    printf("yes: every node that is no map, a map with no list, a key with no bytes and a "
-           "NULL C string stop at an assertion\n");
+    printf("yes: every node that is no map, a map with no list, a key with no bytes, a NULL "
+           "C string key and a NULL string value stop at an assertion\n");
     return 0;
 }

@@ -162,7 +162,7 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
         statics = n.statics,
         c = n.c_fn,
         r = n.r_fn,
-        last = tree_map_add::last(tree, ctor, &n.rmade)?,
+        last = tree_map_add::last(tree, ctor, d, &n.rmade)?,
     ))
 }
 
@@ -320,7 +320,7 @@ mod tests {
         assert!(
             s.contains(
                 "Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_n m' dst y.2 ∧ \
-                 Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x e, y.2 = .Map x ∧ \
+                 Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x0 x e, v_dst = .Map x0 ∧ y.2 = .Map x ∧ \
                  x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ \
                  (open r in init N.None (Equiv.i32 format) (some v_dst)) = .ok e)"
             ),

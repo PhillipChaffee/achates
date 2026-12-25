@@ -13,12 +13,14 @@ use crate::equiv::prove::Goal;
 use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::shape::Passed;
 use crate::equiv::tree::Tree;
-use crate::equiv::{opened, tree_key_add, tree_make, tree_map_add, tree_own, tree_set};
+use crate::equiv::{
+    opened, tree_key_add, tree_make, tree_map_add, tree_own, tree_set, tree_set_str,
+};
 
 impl Sides {
     /// The adder `c_def` calls with a C string key: its C definition, its
     /// theorem and the port's adder; or why there is none.
-    fn key_adder_of(&self, c_def: &Def) -> Result<(&Def, calls::Summary), String> {
+    pub(super) fn key_adder_of(&self, c_def: &Def) -> Result<(&Def, calls::Summary), String> {
         calls::callees(c_def, &self.c_defs)
             .iter()
             .filter_map(|n| self.c_defs.get(n))
@@ -28,6 +30,24 @@ impl Sides {
             .ok_or_else(|| {
                 "the C side calls no adder to a tagged tree's map that has a theorem".to_owned()
             })
+    }
+
+    /// The constructor the adder's theorem `add` says the port returns,
+    /// and its tag in the tree `t`.
+    pub(super) fn added_ctor(add: &calls::Summary, t: &Tree) -> Result<(String, i128), String> {
+        let ctor = add
+            .statement
+            .split_once("y.2 = .")
+            .and_then(|(_, s)| s.split_whitespace().next())
+            .ok_or("the adder's theorem names no constructor of the tree it returns")?
+            .to_owned();
+        let tag = t
+            .variants
+            .iter()
+            .find(|v| v.name == ctor)
+            .map(|v| v.tag)
+            .ok_or("the adder's theorem names no constructor of the tree")?;
+        Ok((ctor, tag))
     }
 
     /// The goal of `c_def` and `r_def` when the C side adds an element to
@@ -50,23 +70,14 @@ impl Sides {
                     .to_owned(),
             );
         }
+        if tree_set_str::c_side(c_def).is_ok() {
+            return self.set_str_goal(thm, c_def, r_def, t, reached, row);
+        }
         let c = tree_set::c_side(c_def)?;
         let r = tree_set::r_side(r_def)?;
         let (c_add, add) = self.key_adder_of(c_def)?;
         let root = self.project.r_root.clone();
-        // What the adder's theorem says of the tree the port returns.
-        let ctor = add
-            .statement
-            .split_once("y.2 = .")
-            .and_then(|(_, s)| s.split_whitespace().next())
-            .ok_or("the adder's theorem names no constructor of the tree it returns")?
-            .to_owned();
-        let ctor_tag = t
-            .variants
-            .iter()
-            .find(|v| v.name == ctor)
-            .map(|v| v.tag)
-            .ok_or("the adder's theorem names no constructor of the tree")?;
+        let (ctor, ctor_tag) = Self::added_ctor(&add, t)?;
         let made = format!("(open {root} in ");
         let maker = add
             .statement
