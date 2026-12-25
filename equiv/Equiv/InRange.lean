@@ -487,7 +487,9 @@ macro "rel_old " "[" rel:ident "]" h:ident : tactic => `(tactic| (
     | exact Equiv.fieldIs_old h0.1
     | exact Equiv.fieldIs_old h0))
 
-/-- The equation of the port's loop function, from its `eq_def`: `hloop`. -/
+/-- The equation of the port's loop function, from its `eq_def`: `hloop`.
+The port's own steps are written with `Aeneas.Std.bind`, not the class's
+`>>=`: a value bound to a name is put in its place with `bind_ok`. -/
 macro "in_range_eq " e:term : tactic => `(tactic| (
   intro s range mask ret
   refine ($e _ _ _ _).trans ?_
@@ -495,8 +497,8 @@ macro "in_range_eq " e:term : tactic => `(tactic| (
     | rfl
     | (split <;> first
         | rfl
-        | (simp only [Aeneas.Std.lift, Aeneas.Std.bind_tc_ok]; done)
-        | (simp only [Aeneas.Std.lift, Aeneas.Std.bind_tc_ok]; rfl))))
+        | (simp only [Aeneas.Std.lift, Aeneas.Std.bind_tc_ok, Aeneas.Std.bind_ok]; done)
+        | (simp only [Aeneas.Std.lift, Aeneas.Std.bind_tc_ok, Aeneas.Std.bind_ok]; rfl))))
 
 /-- The port's loop function is `div` where no number of draws ends it,
 from its `fixpoint_induct`: `hdiv`. -/
@@ -508,7 +510,8 @@ macro "in_range_div " e:term : tactic => `(tactic| (
   intro f ih s x h
   obtain ⟨hr, hd⟩ := Equiv.Reject.endless_pass ih h
   simp only [Equiv.Reject.drawMasked, bind_assoc, Aeneas.Std.bind_tc_ok] at hd
-  rw [if_pos hr]
+  beta_reduce
+  rw [ite_cond_eq_true _ _ (eq_true hr)]
   first
     | exact hd
-    | (simp only [Aeneas.Std.lift, Aeneas.Std.bind_tc_ok]; exact hd)))
+    | (simp only [Aeneas.Std.lift, Aeneas.Std.bind_tc_ok, Aeneas.Std.bind_ok]; exact hd)))
