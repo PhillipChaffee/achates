@@ -59,6 +59,7 @@ import StreamEquiv.Proved.bstr_strip_linebreaks
 import StreamEquiv.Proved.bstr_parse_utf8_code_length
 import StreamEquiv.Proved.bstr_decode_partial_utf8
 import StreamEquiv.Proved.bstr_decode_utf8
+import StreamEquiv.Proved.resize_append
 import StreamEquiv.Proved.bstr_xappend
 import StreamEquiv.Proved.h_to_i
 import StreamEquiv.Proved.bstr_decode_hex

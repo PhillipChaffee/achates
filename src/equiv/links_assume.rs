@@ -3,7 +3,8 @@
 
 use std::collections::BTreeSet;
 
-use super::{HostCall, HostContract, Libc, Linked, NAMES_BINDER, Stated, clause};
+use super::libc::Libc;
+use super::{HostCall, HostContract, Linked, NAMES_BINDER, Stated, clause};
 
 /// A contract's hypothesis: the callee's statement with the callee's
 /// call replaced by the variable's (`call`).
@@ -16,10 +17,13 @@ fn contract_text(h: &str, call: &str, s: &Stated) -> String {
     format!("({h} : ∀ {}, {statement})", s.binders)
 }
 
-/// The instance binder and the contract of a libc function the port
-/// models, with the port's function in the crate `misc_crate`.
+/// The instance binder and the contract of a libc function, with the
+/// port's model of it, where it has one, in the crate `misc_crate`.
 pub(super) fn libc(l: &Libc, class: &str, h: &str, misc_crate: &str, out: &mut Linked) {
-    let rust = format!("{misc_crate}.{}", l.rust);
+    let rust = l.rust.map(|r| format!("{misc_crate}.{r}"));
+    let model = rust
+        .as_deref()
+        .map_or_else(String::new, |r| format!(" {r}"));
     out.binders.push(format!("[{class}]"));
     let args = l.args.replace("{misc}", misc_crate);
     let head = if args.is_empty() {
@@ -28,14 +32,14 @@ pub(super) fn libc(l: &Libc, class: &str, h: &str, misc_crate: &str, out: &mut L
         format!("{} {args}", l.contract)
     };
     out.binders
-        .push(format!("({h} : {head} {class}.call {rust})"));
+        .push(format!("({h} : {head} {class}.call{model})"));
     out.contracts.push(format!(
-        "`{}` (libc, `{h}`, `{}`) {}",
-        l.c, l.contract, l.words
+        "`{}` ({}, `{h}`, `{}`) {}",
+        l.c, l.of, l.contract, l.words
     ));
     clause::assume(l.c, h, class, out);
     out.libc.push((h.to_owned(), l.contract.to_owned()));
-    out.rust.push((h.to_owned(), rust));
+    out.rust.extend(rust.map(|r| (h.to_owned(), r)));
 }
 
 /// The instance binder and the contract of a callee whose own theorem's

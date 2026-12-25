@@ -15,6 +15,7 @@ use std::fmt::Write as _;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
+use super::arrays;
 use super::lean::Def;
 use super::ring;
 use super::world::Handle;
@@ -384,7 +385,7 @@ fn fn_map(port: &Port<'_>, ty: &str) -> Result<(String, String), String> {
 
 /// The Lean name of the integer type the IR prints as `ty` (`long:i64`
 /// gives `I64`); not `_Bool`, which the C side reads as a `Bool`.
-fn int_type(ty: &str) -> Option<String> {
+pub(super) fn int_type(ty: &str) -> Option<String> {
     let (kind, bits) = ty.rsplit_once(':')?;
     if kind == "_Bool" {
         return None;
@@ -454,6 +455,9 @@ fn fact(member: &Member, field: &str, rty: &str, port: &Port<'_>) -> Result<Fact
         return Ok(Fact::plain(format!(
             "Equiv.FieldIs m p {o} Achates.{lean} ⟨{v}.bv⟩"
         )));
+    }
+    if let Some(text) = arrays::fact(ty, o, &v, rty) {
+        return Ok(Fact::plain(text));
     }
     let (text, len) = match (ty, char_ptr(ty), rty) {
         ("_Bool:u8", _, "Bool") => {

@@ -378,14 +378,18 @@ pub(crate) fn cases(passed: &[(String, Passed)]) -> String {
     let mut s = String::new();
     for (n, k) in passed {
         let cases = match k {
-            Passed::Bstr => "bstr_cases",
+            Passed::Bstr | Passed::BstrBytes => "bstr_cases",
             Passed::CStr => "cstr_cases",
             Passed::BstrRef => "bstr_in_cases",
             Passed::BstrOut => "slot_cases",
             Passed::Scalar
+            | Passed::Size
             | Passed::Struct
             | Passed::Buffer
             | Passed::Parent
+            | Passed::Dropped
+            | Passed::IntOut
+            | Passed::ViewPos
             | Passed::Cursor
             | Passed::TaBstr
             | Passed::StrList

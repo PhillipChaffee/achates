@@ -32,7 +32,7 @@ use anyhow::Result;
 
 use super::callbacks::{self, Callback};
 use super::lean::Def;
-use super::{calleefn, worldfn};
+use super::{calleefn, errno, worldfn};
 use crate::emit::project::{POINTER_DOC, is_pointer_class};
 
 /// A selection's emitted C as theorems link it.
@@ -115,95 +115,6 @@ pub(crate) fn binders(def: &Def) -> Vec<String> {
         .collect()
 }
 
-/// A libc function the port models, with the contract that relates it to
-/// the model.
-pub(crate) struct Libc {
-    pub(crate) c: &'static str,
-    /// The contract's definition, applied to the C callee and the port's
-    /// function.
-    pub(crate) contract: &'static str,
-    /// What the definition takes before them: terms that name the port's
-    /// types, with `{misc}` for the crate the model is in.
-    pub(crate) args: &'static str,
-    /// The port's model, below the crate that ports `misc/`.
-    pub(crate) rust: &'static str,
-    /// What it claims, in words.
-    pub(crate) words: &'static str,
-}
-
-/// The libc functions (and one of `FFmpeg`'s) a theorem may take with a
-/// contract. Each contract claims only what the function's documentation
-/// fixes or what was checked against the compiled library
-/// (`docs/research/contract-check/`).
-pub(crate) const LIBC: &[Libc] = &[
-    Libc {
-        c: "strncasecmp",
-        contract: "Equiv.Contract.strncasecmp",
-        args: "",
-        rust: "clib.strncasecmp",
-        words: "returns what the port's `clib::strncasecmp` returns on the bytes it reads, and \
-                writes nothing: the difference of the first two bytes that differ after \
-                `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C \
-                locale and C.UTF-8)",
-    },
-    Libc {
-        c: "strcasecmp",
-        contract: "Equiv.Contract.strcasecmp",
-        args: "",
-        rust: "clib.strcasecmp",
-        words: "returns what the port's `clib::strcasecmp` returns on two C strings, and writes \
-                nothing: the difference of the first two bytes that differ after `tolower`, as \
-                glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and \
-                C.UTF-8)",
-    },
-    Libc {
-        c: "memrchr",
-        contract: "Equiv.Contract.memrchr",
-        args: "",
-        rust: "clib.memrchr",
-        words: "returns, for a count at most the length of the bytes it reads, the pointer to \
-                the last of those bytes equal to `(unsigned char) c` or NULL, as the port's \
-                `clib::memrchr` finds it, and writes nothing",
-    },
-    Libc {
-        c: "strtoll",
-        contract: "Equiv.Contract.strtoll",
-        args: "{misc}.clib.Strtoll.value {misc}.clib.Strtoll.consumed",
-        rust: "clib.strtoll",
-        words: "on a C string and 8 writable bytes at `endptr`, returns the value the port's \
-                `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), \
-                writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the \
-                string's pointer moved by the bytes the number took, and for any other base \
-                writes nothing",
-    },
-    Libc {
-        c: "av_log2",
-        contract: "Equiv.Contract.avLog2",
-        args: "",
-        rust: "common.mp_log2",
-        words: "(`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 \
-                logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same \
-                floor, and writes nothing",
-    },
-    Libc {
-        c: "vsnprintf",
-        contract: "Equiv.Contract.vsnprintf",
-        args: "⟨{misc}.cprintf.PrintfArg.Int, {misc}.cprintf.PrintfArg.UInt, \
-               {misc}.cprintf.PrintfArg.Long, {misc}.cprintf.PrintfArg.ULong, \
-               {misc}.cprintf.PrintfArg.Double, {misc}.cprintf.PrintfArg.Str⟩ \
-               {misc}.cprintf.PrintfError.Failed",
-        rust: "cprintf.vsnprintf",
-        words: "given a format C string, a `va_list` whose next arguments are the port's \
-                arguments one by one (an `int` or `long` as an integer of its width and value, a \
-                `double` as its bits, a C string as its bytes, NULL as none) and `size` \
-                writable bytes, does what the port's `cprintf::vsnprintf` says: where the port \
-                gives the text, returns its length and writes only its first `size - 1` bytes \
-                at most and a NUL; where the port fails as glibc does, returns -1 and writes \
-                nothing past the `size` bytes; where the port refuses the call, nothing is \
-                claimed",
-    },
-];
-
 /// A function outside the selection that the port calls through its
 /// outside world (the trait `Host`, `host.Host` in Lean): the contracts
 /// that relate the C callee to the world's methods, in
@@ -247,6 +158,11 @@ const STR_LIST_WORDS: &str = "returns a new talloc array under NULL that holds t
                               world's method of the same name returns, in its order, as C \
                               strings with no NUL byte inside, and then NULL, and changes no \
                               block of the model's memory it did not make";
+
+/// The contracts of `av_random_bytes` and of mpv's raw clock
+/// (`Equiv/Entropy.lean`), which a theorem that takes them imports.
+pub(crate) const RANDOM_BYTES: &str = "Equiv.Host.randomBytes";
+pub(crate) const RAW_TIME: &str = "Equiv.Host.rawTime";
 
 /// The binder of the world's names for its objects, which a theorem
 /// takes for every naming.
@@ -573,6 +489,30 @@ pub(crate) const HOST: &[HostCall] = &[
         }],
         named: false,
     },
+    HostCall {
+        c: "av_random_bytes",
+        contracts: &[HostContract {
+            def: RANDOM_BYTES,
+            method: "av_random_bytes",
+            args: "",
+            words: "asked for 32 bytes, returns 0 exactly where the world's `av_random_bytes` gives \
+                    four words, writes no byte of the model's memory but the 32 it is handed, and \
+                    leaves the words there, each as the 64-bit integer at its place, where it \
+                    returns 0",
+        }],
+        named: false,
+    },
+    HostCall {
+        c: "mp_raw_time_ns",
+        contracts: &[HostContract {
+            def: RAW_TIME,
+            method: "mp_raw_time_ns",
+            args: "",
+            words: "returns what the world's `mp_raw_time_ns` returns, and writes no byte of the \
+                    model's memory",
+        }],
+        named: false,
+    },
 ];
 
 /// A callee's own theorem, as a contract states it.
@@ -647,7 +587,7 @@ enum Leaf {
         libc: usize,
     },
     /// A function the port calls through its outside world (an index
-    /// into [`HOST`]).
+    /// into [`Linker::host_calls`]).
     Host {
         class: String,
         binder: String,
@@ -749,6 +689,9 @@ pub(crate) struct Linker<'a> {
     /// The port's root namespace, where its functions that take the world
     /// are: none where the theorem offers no such contract.
     port: Option<String>,
+    /// The theorem relates the C side's `errno` to the world's, so the
+    /// contracts with the world say what each callee does to it.
+    errno: bool,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -769,6 +712,7 @@ impl<'a> Linker<'a> {
             world: None,
             rust: None,
             port: None,
+            errno: false,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -778,6 +722,18 @@ impl<'a> Linker<'a> {
     pub(crate) fn in_world(mut self, world: Option<BTreeSet<String>>) -> Self {
         self.world = world;
         self
+    }
+
+    /// The linker for a theorem that relates the two sides' `errno`, or
+    /// not.
+    pub(crate) const fn with_errno(mut self, errno: bool) -> Self {
+        self.errno = errno;
+        self
+    }
+
+    /// The contracts with the outside world a callee may take.
+    const fn host_calls(&self) -> &'static [HostCall] {
+        if self.errno { errno::CALLS } else { HOST }
     }
 
     /// The linker whose Rust side has the definitions `rust` names, under
@@ -867,8 +823,10 @@ impl<'a> Linker<'a> {
             }));
         }
         if let Some((libc, l)) = LIBC.iter().enumerate().find(|(_, l)| l.c == c_name) {
-            let model = format!("{}.{}", self.misc_crate, l.rust);
-            if self.rust.is_some_and(|has| !has(&model)) {
+            let model = l.rust.map(|r| format!("{}.{r}", self.misc_crate));
+            if let (Some(model), Some(has)) = (model, self.rust)
+                && !has(&model)
+            {
                 return Err(format!(
                     "`{c_name}`'s contract names the port's `{model}`, which this \
                      selection's translation does not have"
@@ -900,7 +858,7 @@ impl<'a> Linker<'a> {
         // The world's contract comes before an emitted definition: the
         // world keeps what that definition reads in the model's memory
         // (`mp_cancel_test`'s flag).
-        let host = HOST.iter().position(|h| h.c == c_name);
+        let host = self.host_calls().iter().position(|h| h.c == c_name);
         if let (Some(host), true) = (host, self.world.is_some()) {
             return Ok(leaf(Leaf::Host {
                 class,
@@ -1091,7 +1049,7 @@ impl<'a> Linker<'a> {
                 root,
                 host,
             } => {
-                if let Some(hc) = HOST.get(*host) {
+                if let Some(hc) = self.host_calls().get(*host) {
                     let h = self.name(binder, root);
                     assume::host(hc, class, root, &h, self.world.as_ref(), out);
                 }
@@ -1163,6 +1121,10 @@ pub(crate) use apply::apply;
 #[path = "links_clause.rs"]
 mod clause;
 pub(crate) use clause::clause_name;
+
+#[path = "links_libc.rs"]
+mod libc;
+pub(crate) use libc::LIBC;
 
 #[cfg(test)]
 #[path = "links_tests.rs"]

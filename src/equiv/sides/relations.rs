@@ -8,6 +8,7 @@ use anyhow::Result;
 
 use super::closings::{Around, Dispatching};
 use super::{Port, Record, Relation, Sides, addressed, handles, pointers, short_name, structs};
+use crate::equiv::byvalue;
 use crate::equiv::dispatch;
 use crate::equiv::shape::StructArg;
 
@@ -21,23 +22,7 @@ impl Sides {
             .iter()
             .filter_map(|(lean, e)| Some((self.names_of(e)?.2, lean.clone())))
             .collect();
-        let mut wanted = BTreeSet::new();
-        for e in self.emitted.values() {
-            let Some((file, function, rust)) = self.names_of(e) else {
-                continue;
-            };
-            let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
-            let (Some(proto), Some(r_def)) =
-                (self.protos.get(&(base, function)), self.r_defs.get(&rust))
-            else {
-                continue;
-            };
-            for (ir, (_, rt)) in proto.params.iter().zip(&r_def.params) {
-                if let Some(tag) = structs::pointee_tag(ir) {
-                    wanted.insert((tag.to_owned(), rt.clone()));
-                }
-            }
-        }
+        let (wanted, returned) = self.asked();
         let addressed = addressed(&self.c_defs);
         let targets = self.targets(&addressed);
         let port = Port {
@@ -64,6 +49,10 @@ impl Sides {
                     backends: BTreeMap::new(),
                 };
                 self.relations.push(rel.clone());
+                if returned.contains(&tag) {
+                    let value = value_of(&rel, &arg, &ns, &mut self.relations);
+                    self.structs.insert((byvalue::key(&tag), rt.clone()), value);
+                }
                 let (relations, found) = (&mut self.relations, &mut self.handles);
                 handles::relate(relations, found, host, &rt, &port, &arg.rel, &ns);
                 let backends = pointers::backends(records, host, &rt, &port, &ns, relations);
@@ -117,6 +106,32 @@ impl Sides {
         }
     }
 
+    /// Each C struct a paired C function takes a pointer to, by its tag,
+    /// with the Rust type its counterpart takes there, and the tags of the
+    /// structs such a function returns by value.
+    fn asked(&self) -> (BTreeSet<(String, String)>, BTreeSet<String>) {
+        let mut wanted = BTreeSet::new();
+        let mut returned = BTreeSet::new();
+        for e in self.emitted.values() {
+            let Some((file, function, rust)) = self.names_of(e) else {
+                continue;
+            };
+            let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
+            let (Some(proto), Some(r_def)) =
+                (self.protos.get(&(base, function)), self.r_defs.get(&rust))
+            else {
+                continue;
+            };
+            for (ir, (_, rt)) in proto.params.iter().zip(&r_def.params) {
+                if let Some(tag) = structs::pointee_tag(ir) {
+                    wanted.insert((tag.to_owned(), rt.clone()));
+                }
+            }
+            returned.extend(byvalue::tag(&proto.ret).map(ToOwned::to_owned));
+        }
+        (wanted, returned)
+    }
+
     /// The module of the relations, if there are any.
     pub(super) fn structs_text(&self) -> Option<String> {
         if self.relations.is_empty() {
@@ -136,6 +151,16 @@ impl Sides {
             .any(|r| r.text.contains(crate::equiv::special::ARRAY))
         {
             imports.push(crate::equiv::special::MODULE.0.to_owned());
+        }
+        if self
+            .relations
+            .iter()
+            .any(|r| crate::equiv::arrays::named(&r.text))
+        {
+            imports.push(crate::equiv::arrays::MODULE.0.to_owned());
+        }
+        if self.relations.iter().any(|r| byvalue::named(&r.text)) {
+            imports.push(byvalue::MODULE.0.to_owned());
         }
         Some(structs::module(
             &imports,
@@ -160,4 +185,23 @@ impl Sides {
         }
         Ok(())
     }
+}
+
+/// The relation of the value of a struct a C function returns, whose
+/// relation in memory is `rel` (`arg`), added to `relations`.
+fn value_of(
+    rel: &Relation,
+    arg: &StructArg,
+    ns: &str,
+    relations: &mut Vec<Relation>,
+) -> Result<StructArg, String> {
+    let value = byvalue::relation(rel)?;
+    let out = StructArg {
+        rel: format!("{ns}.{}", value.name),
+        apart: String::new(),
+        own: None,
+        ..arg.clone()
+    };
+    relations.push(value);
+    Ok(out)
 }

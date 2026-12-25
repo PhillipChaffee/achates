@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{Def, Linked, Row, Sides, cache, lean, search, sha256, shape, short_name, world};
+use super::{Def, Linked, Row, Sides, cache, lean, search, sha256, shape, short_name};
 use crate::equiv::chain::{self, Chain, Cycle, Host, Link, Wrapper};
 use crate::equiv::dispatch::{Member, Target};
 use crate::equiv::prove::{Goal, STEP_BUDGET};
@@ -209,8 +209,7 @@ impl Sides {
         let (_, _, rust) = self.names_of(self.emitted.get(lean_name)?)?;
         let r_def = self.r_defs.get(&rust)?;
         let reached = self.reached(lean_name, &rust);
-        let world = world::takes_world(r_def)
-            .then(|| world::world_methods(reached.r.iter().filter_map(|n| self.r_defs.get(n))));
+        let world = self.methods(r_def, &reached.r);
         let mut linked = self.link(def, world).ok()?;
         super::super::callbacks::settle(&mut linked, callbacks).ok()?;
         Some((linked, links::binders(def)))

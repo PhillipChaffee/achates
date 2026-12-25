@@ -548,9 +548,9 @@ fn a_bstr_argument_the_port_takes_as_a_vector() {
 fn the_parts_of_a_product() {
     assert_eq!(components("A × B × (C)"), ["A", "B", "C"]);
     assert_eq!(components("A × (B × C)"), ["A", "B × C"]);
-    assert_eq!(proj(0, 1), "y");
-    assert_eq!(proj(1, 3), "y.2.1");
-    assert_eq!(proj(2, 3), "y.2.2");
+    assert_eq!(results::proj(0, 1), "y");
+    assert_eq!(results::proj(1, 3), "y.2.1");
+    assert_eq!(results::proj(2, 3), "y.2.2");
 }
 
 #[test]

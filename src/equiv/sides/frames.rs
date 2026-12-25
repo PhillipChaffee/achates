@@ -5,7 +5,7 @@
 //! statement, for the contract of a caller.
 
 use super::{Def, Proto, Sides, shape};
-use crate::equiv::{carry, inner, nullbstr, opened, rebuffer, special};
+use crate::equiv::{carry, errno, inner, nullbstr, opened, rebuffer, special};
 
 impl Sides {
     /// `st`, the statement of `c_def` and the port's `r_def`, with the
@@ -35,13 +35,15 @@ impl Sides {
         (c_def, proto, r_def): (&Def, &Proto, &Def),
         adjacency: bool,
     ) -> Result<(String, Vec<String>), String> {
-        let statics = self
-            .reached(&c_def.name, &r_def.name)
-            .reach
-            .reads_statics
-            .then(|| self.project.statics_init());
+        let reached = self.reached(&c_def.name, &r_def.name);
+        let init = self.project.statics_init();
+        let reads = shape::Reads {
+            statics: reached.reach.reads_statics.then_some(init.as_str()),
+            adjacency,
+            errno: errno::kept(self.methods(r_def, &reached.r).as_ref(), c_def),
+        };
         let mut st = self
-            .statement(name, (c_def, proto, r_def), statics.as_deref(), adjacency)
+            .statement(name, (c_def, proto, r_def), reads)
             .map_err(|why| format!("no template yet: {why}"))?;
         self.require_backends(&mut st, c_def);
         self.require_handles(&mut st, c_def);

@@ -17,10 +17,11 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/` | The bridge Lake project (`equiv/README.md`): both sides, the correspondence library, the tier scripts and lemmas |
 | `equiv/Equiv/Proved/`, `equiv/Equiv/Proved.lean` | Generated: one module for each theorem some tier proved, with that tier's script and budget, then a check of the proof's axioms; `Proved.lean` imports them all. Built by `make equiv-build`. |
 | `equiv/Equiv/Trees.lean` | Generated: the relations of tagged trees (`struct mpv_node` against `MpvNode`) that the comparisons' theorems take |
+| `equiv/Equiv/Structs.lean` | Generated: the relations of `misc/`'s structs in memory and as values returned (`struct mp_rand_state` against `MpRandState`) |
 | `equiv/Equiv/Strings.lean`, `equiv/Equiv/Strings/` | Generated: one `StaticStr` theorem for each string literal a call of `__assert_fail` passes, in parts of at most 8 (`Part<k>.lean`) that `Strings.lean` imports |
 | `equiv/stream/` | Generated: the same files for `stream/`, its proofs in `StreamEquiv/Proved/`, its struct relations in `StreamEquiv/Structs.lean`, its strings in `StreamEquiv/Strings.lean`, and in `StreamEquiv/Stated/` the contracts a theorem states for the callees it calls through a pointer, as definitions in a module of its own |
 | `equiv/open/Open.lean` | Generated, not built: every open theorem, stated, with the script of its last try and that try's first error |
-| `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 176 C functions, with each theorem's tries |
+| `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
 ## Status now: 83 of 92 proved in `misc/`, 73 of 112 in `stream/`
@@ -233,6 +234,365 @@ have.
 cache changed, because the runtime gained `Destructor.lean`, so every
 theorem was tried again. The heaviest modules are as before
 (`stream_rebase_position` 2.89 GB, `stream_drop_buffers` 2.80 GB).
+
+## Status after the nostate round: 90 of 104 proved
+
+That round, nostate (`equiv-nostate`, from 2cb0c90, with main at the
+lists2 round), worked on the functions of `misc/` that keep no handle
+and no tagged tree: the generator's state (`random.c`), the working
+directory and the joins of two paths (`path_utils.c`), `bstr_lower`,
+`resize_append`, `bstr_split_utf8`, and the functions the report had
+down as blocked by `errno`. It states 12 theorems more in `misc/` and 2
+in `stream/`, and proves 7 of them in `misc/` and 1 in `stream/`, so
+`misc/` is at 90 of 104 generated theorems (90 of the 127 functions
+paired with a Rust function) and `stream/` at 70 of 113 (70 of 147).
+It changes the port once (rmpv 6d234bf, a bug the round's checker of
+`errno` found, below). No theorem proved before is lost, the goals of
+the theorems the base had are the same text, and no proof depends on an
+axiom other than `propext`, `Classical.choice` and `Quot.sound`.
+
+| Selection | Lists2 round (2cb0c90) | Now |
+| --- | ---: | ---: |
+| `misc/` | 83 of 92 | 90 of 104 |
+| `stream/` | 69 of 111 | 70 of 113 |
+
+**What closed.** The heartbeats and seconds are those of this round's
+search (`--prove`, `--jobs 1`), and the peak memory that of the try:
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `bstr_lower` | loop | 184,046 (3M each) | 17.8 | 0.27 GB |
+| `resize_append` | alloc | 430,252 of 4M | 43.0 | 0.32 GB |
+| `stream/`'s `resize_append` | alloc | 432,307 of 4M | 30.6 | 0.32 GB |
+| `mp_getcwd` | loop | 160,910, its file's sum (3M each) | 31.6 | 0.73 GB |
+| `mp_path_join_bstr` | loop | 2,174,002, its file's sum (3M each) | 104.3 | 0.77 GB |
+| `mp_path_join` | loop | 2,237,970, its file's sum (3M each) | 114.8 | 0.77 GB |
+| `mp_rand_next` | struct | 354,910 of 4M | 24.8 | 0.34 GB |
+| `mp_rand_in_range32` | loop | 964,306, its file's sum (3M each) | 65.1 | 0.55 GB |
+
+Each of the templates below takes one function of the two selections
+today. Each is written over the callees, the relation and the literals
+of the function it takes, and the generator checks the shape of the
+function's emitted text before it uses one (the loops by a text with
+holes, `src/equiv/pattern.rs`); no proof is written for a function by
+name.
+
+**Room in a talloc buffer** (`resize_append`; `src/equiv/taroom.rs`,
+`Equiv/TaSpace.lean`). The C function takes a `struct bstr *` and a
+count, and makes the buffer large enough for that many bytes more. The
+port's vector makes its own room, so its function takes the count alone
+and only tests it. The theorem says what the C side leaves in the
+buffer the port does not take: the `struct bstr` holds the bytes it
+held, in its buffer or in a block the call made, and that buffer has
+room for the count after them (`TaSpace`) and keeps the size bound of
+`Equiv/TaBuf.lean` (`TaFits`). The lists2 round had this function down
+as one the generator "does not make" a theorem for; this is that
+theorem. It holds for every `size_t` and `usize` that are the same
+number, so it needs no hypothesis about the width of `usize`.
+
+**A `bstr` written in place** (`bstr_lower`; `src/equiv/inplace.rs`,
+`src/equiv/sides/inplace.rs`, `Equiv/InPlace.lean`). The C loop
+replaces each byte of its argument by what `mp_tolower` gives for it;
+the port's loop updates its slice and gives it back. The invariant
+(`PlaceInv`) is the caller's memory with the port's slice so far
+written over the argument's bytes. Where the block may not be written
+(a string literal), the C side's store is undefined behaviour, and the
+theorem claims nothing of that run.
+
+**A member that is an array of integers** (`mp_rand_next`;
+`src/equiv/arrays.rs`, `Equiv/ArrayMember.lean`, `Equiv/Several.lean`,
+and the generated `Equiv/Structs.lean`). `mp_rand_state` keeps
+`uint64_t v[4]`, the port `[u64; 4]`. The struct's relation
+(`Rel_mp_rand_state`) is one `FieldIs` for each element at its own
+byte, with the port's element as `elt v.v k`. The port reads and
+writes an element with `Array.index_usize` and `Array.update`, which
+fail past the end; two lemmas give the element and the changed array
+where the index and the length are literals. Their bound is an
+instance, `[NeZero (n - k)]`, which Lean finds for numerals by
+computing: a hypothesis `k < n` on a rewrite lemma is never discharged
+by `simp only` (handoff, "Traps met"). The function has several locals,
+so the struct tier's steps for a local take a memory given by its parts
+(`Several.lean`). An array of bytes stays out of its struct's relation,
+as before (`stream_aes_ctr.c`'s `iv`): putting it in moved the key of
+every struct theorem of `stream/`.
+
+**A loop that draws until a number is in range**
+(`mp_rand_in_range32`; `src/equiv/sides/in_range.rs`,
+`src/equiv/draws.rs`, `Equiv/InRange.lean`, `Equiv/Reject.lean`). The C
+side draws and tests in one `do ... while`; the port draws once and
+calls a loop function of its own. Nothing in either bounds the number
+of draws, so the theorem is about the calls that end: it assumes that
+the port's call is not `div` (`h_ends`). From that, the fixpoint
+induction Lean gives the port's loop function yields a number of draws,
+which is the C side's fuel. The theorem takes `mp_rand_next`'s and
+`mp_round_next_power_of_2`'s as steps.
+
+**`errno`** (`src/equiv/errno.rs`, `Equiv/Errno.lean`). C keeps `errno`
+in a word of the thread's memory, whose address `__errno_location ()`
+returns; the port asks its world for it and tells it. A theorem about a
+C function that reaches `__errno_location` now takes the word's address
+(`p_errno`), and assumes that the program may write the word
+(`h_errno`) and that it is none of the static objects
+(`h_errno_static`). The contracts of the world's callees in such a
+theorem (`WithErrno.getcwd`, `.stat`, `.open`, `.getenv`) let the
+callee write the word besides its buffer, and say that after a call
+that fails the word holds the number the world's `errno` gives
+(`ErrnoIs`). After a call that succeeds they claim nothing: POSIX
+leaves `errno` unspecified there. The theorem's own claim says the same
+of the function: where its result says it failed, the word and the
+world agree. Only a function whose C side reaches `__errno_location`
+and whose port asks its world for `errno`, or sets it there, gets this
+mode (`errno::kept`), so no other statement moved. The report's "Why `errno` has no contract"
+(under "Callees taken as parameters") gave a design in three parts, one
+of them a change of the port; this one leaves the port as it is.
+
+**A buffer that grows until the world's answer fits** (`mp_getcwd`;
+`src/equiv/sides/regrow.rs`, `Equiv/Regrow.lean`,
+`Equiv/GrownWorld.lean`). The C asks `getcwd` with 20 bytes and doubles
+the buffer, with `talloc_realloc_size`, as long as the call fails with
+`ERANGE`; before that it returns the value of `PWD` where that names
+the same directory as `"."` (two calls of `stat`). The port does the
+same through its world. The frame, `GrownWorld`, is `GrownIn` with one
+more kind of new block: memory of the world's, where `getenv`'s string
+lies. The number of passes has a bound because the theorem assumes that
+no buffer of 1 MiB is too small (`CwdFits`).
+
+**`ta_asprintf`, and two paths joined** (`mp_path_join_bstr`,
+`mp_path_join`; `src/equiv/links_libc.rs`,
+`src/equiv/sides/asprintf.rs`, `Equiv/Asprintf.lean`). The C joins with
+`talloc_asprintf (ctx, "%.*s%s%.*s", ..)`; the port has no such call
+and builds the bytes in a vector. The report said a contract "would
+relate `ta_asprintf` to the port's `cprintf`, which the port does not
+call here". The contract written (`Contract.taAsprintf`) names no
+function of the port's at all: it says what the text is
+(`Contract.Spelled`), for a format of plain bytes, `%s` and `%.*s`, and
+that the call allocates a block for just that text and a NUL under the
+parent and writes nothing else. The proof then shows that the port's
+vector holds that text. `mp_path_join` calls `bstr0` twice and ends
+with a call of `mp_path_join_bstr` on both sides, which its proof takes
+as one step (`agree_tail_both`).
+
+**String literals as theorems of their own** (`src/equiv/prove.rs`,
+`hoist`). A script that needs the bytes of a string literal
+(`Region m Statics.str_N ..`) proved the fact inside the theorem, and
+Lean passed 3 GB on `mp_getcwd` and on the two joins. `hoist` now moves
+such a fact, like a callee's theorem, into a theorem
+`<name>.callee_<fact>` before the main one. The goals of the theorems
+the base had did not move (the comparison under "Checks").
+
+**Where `mp_rand_seed` stops.** Stated (a struct returned by value:
+`src/equiv/byvalue.rs`, `Equiv/ByValue.lean`; the world's random bytes
+and clock: `Equiv/Entropy.lean`) and tried at the loop tier with the
+script of `src/equiv/sides/passes.rs`, which unrolls both loops: their
+number of passes is a literal, 3. The try runs out of its 3,000,000
+heartbeats at `whnf` after 160.2 s (0.26 GB). The script now runs to
+the tier's closers; one of them, `value_loaded`
+(`Equiv/ByValue.lean`), does not close the goals
+`ValueIs ⟨bytesAt (wr (wr ..)) ..⟩ k U64 _` of the seeded path. The
+offsets of the C loop's stores are terms such as `(1#32 + 1#32).toInt *
+8`, not computed, so the lemmas that read a store apart from another
+(`run_load_wr_apart`) do not apply, and the closer's last `rfl` unfolds
+the whole memory. With `BitVec.reduceAdd`, `BitVec.reduceToInt` and
+`Int.reduceMul` in the tier's rewrite set or in the closer's, Lean
+passes 3 GB within 30 s of reaching the closers; which term grows was
+not found. What it needs: the offsets computed at each store as the
+loop unrolls, before the next pass. On the way the round fixed five
+things in its own modules, each a cause of an earlier stop: the C
+function is not in the unfold set because its body names its own
+address (`Def::recursive` counts `Ptr.fn "mp_rand_seed"`), so the
+script names it; `casesm*` of the struct tier fails with "no match"
+where no hypothesis is a conjunction, so the script adds one; the
+generic equation of the port's loop unrolls for ever once the binds
+substitute, so the script rewrites with the equation at each index the
+loop takes; the port's values (products of 64-bit constants) slowed
+every step of the tier, so they are computed apart and kept folded
+(`Passes.Later`) until the C side has run; and the step for the call
+of `av_random_bytes` admitted its goal on an error (below).
+
+**Where `bstr_split_utf8` stops.** Stated with `SplitOrNull`
+(`src/equiv/bstrref.rs`, `Equiv/SplitOrNull.lean`): the C returns the
+first code point's bytes and writes the rest through `out_next`, or
+returns `(bstr){0}` and writes nothing where the bytes decode to no
+code point; the port returns both parts, and the slice it took as the
+rest in that case. The try at the loop tier fails with "`simp` made no
+progress" after 247.0 s (2,638,429 heartbeats, 0.91 GB). The run now
+takes the call of `bstr_decode_utf8` by its theorem: the callee is
+handed a local the function made, and the rule for such an argument
+asked for an `Unchanged` fact from an earlier call, which a first call
+does not have (a new `bstr_arg` alternative gives it). After the call
+both branches stand at the C side's next step in the callee's final
+memory, with the callee's claim unopened: `(0 ≤ r → the views) ∧ (r < 0
+→ the memory and the slice are as they were)`. What it needs: a step
+that splits on the sign of the callee's result and opens the matching
+half of its claim, then the store through `out_next` on the first
+branch and `split_null_leaf` on the second.
+
+**Where the other targets stop.** None of these is a "cannot": each
+names what is not built.
+
+| Function | State | Where it stops, and what it needs |
+| --- | --- | --- |
+| `mp_iconv_to_utf8` (`misc/` and `stream/`) | stated, open | The logger is left out of the statement: this build has no iconv (`HAVE_ICONV` is off), and what is left of the C never reads `log` (`src/equiv/dropped.rs`). The try at the allocation tier stops at the C side's first `Achates.Mem.zero` (22.3 s, 226,147 heartbeats). Its one working path calls `bstr_sanitize_utf8_latin1`, which had no theorem on this round's base; another round works on it |
+| `term_disp_width` | stated, open | `cut_pos`, a pointer into the argument's bytes that the C side may store, against the port's offset (`src/equiv/viewpos.rs`, `Equiv/ViewPos.lean`). The try at tier 2m stops at the first `storeBytes` (16.3 s). The function has 3 loops of its own and reads static tables; a loop template takes one loop |
+| `mp_guess_lang_from_filename` | stated, open | `lang_start` and `flags`, integers the C only writes through pointers that may be NULL, against the port's results (`src/equiv/intout.rs`, `Equiv/IntOut.lean`). Its statement did not parse until this round's last change: the parameter is called `name`, a token in every file that imports Aeneas (`src/equiv/sides/tokens.rs` quotes it). The try at tier 2m now stops at the first `Achates.Mem.alloca` (32.1 s). The function has an outer `while (true)` with a walk over letters and a loop over suffixes inside; no template takes nested loops |
+| `mp_hash_to_bstr` | not stated | Its first callee without a contract is `av_hash_alloc`. A contract would cover the six `av_hash_*` calls together, with FFmpeg's context as a block of the model's memory, against the port's own `md5` and `sha256`; then a loop that appends `"%02X"` of each byte. libavutil takes more names than the port and ignores their case (`av_hash_alloc` returns 0 for `"sha256"` and for `"SHA512"` here), where the port stops on any name but `"MD5"` and `"SHA256"`: mpv's four callers pass these two (`lcms.c`, `shader_cache.c`, `wayland_common.c`, `configfiles.c`), so the theorem would assume the name is one of them |
+| `mp_mkostemps` | not stated | With `errno` modelled, the first callee without a contract is `mp_tprintf_buf` (`"%06zx"`). After it: `mp_rand_seed` (open, above), a template string changed in place, a loop that returns early and changes the world, and `open` with a mode |
+| `mp_save_to_file` | not stated | The first callee without a contract is `close`. The port merges `fdopen`, `fwrite`, `fclose` and `close` into one call of its world (`write_and_close`), so a contract would pair four C calls with one method, which no contract does yet |
+| `mp_normalize_path` | not stated | The first callee without a contract is `realpath`; then two talloc appends (`ta_talloc_strdup_append_buffer`, `ta_talloc_strndup_append_buffer`) and one loop over the path's parts with a `switch` in it |
+| `read_sub`, `json_parse` | not stated | The `errno` mode does not apply either (the port's functions take no world), so the generator names `__errno_location`. `json_parse` sets `errno` to 0, calls `strtoll` or `strtod`, and reads `errno`, and `read_sub` calls it; the port's functions take no world, and `clib.strtoll` gives the overflow in its result. A statement needs `errno`'s word as memory the C side may write, with no claim of what it holds. Both also take the tagged tree, which is left for a later round |
+| `stream_file.c`'s `open_f` | not stated | The `errno` mode does not apply: `stream/`'s port neither asks its world for `errno` nor sets it, its world's `open` returns `(fd, errno)`. So the generator still names `__errno_location` first. A contract of `open` for it would say that the word holds the number the method returns. Also without a contract: `fcntl`, `strstr`, `strtol`, `mp_strerror_buf`, `mp_cancel_new` and `mp_cancel_set_parent` (another round works on `mp_cancel`) |
+
+**No theorem: `mp_charset_guess`** (`misc/` and `stream/`'s copy). This
+one is a fact about the port. The C writes five lines through its
+logger (`mp_verbose`, which is `mp_msg` at level 5: "Forcing charset", "Data
+has a BOM", "Data looks like UTF-8", "Charset auto-detection failed",
+"Using charset"; mpv `misc/charset_conv.c`, lines 105 to 135, and
+`pilot/misc/Misc/Misc/Charset_conv_c.lean`, lines 97 to 127).
+The port's function takes no world and logs nothing; its module comment
+says "The C logs what it decides; the port does not"
+(rmpv `crates/misc/src/charset_conv.rs`). `mp_msg` has a contract with
+the world's `mp_msg`, so a statement would pair five calls of the world
+on the C side with none on the port's. The rule this round used for a
+logger: where the C never reads it, the statement leaves it out
+(`mp_iconv_to_utf8`); where the C writes through it, the difference is
+real. The two functions return the same charset; a theorem needs the
+port to log, or a decision that log lines are outside what "equal"
+means, which is not the generator's to take.
+
+**Hypotheses and contracts, in plain words.** Each has a checker under
+`docs/research` that passes on the real code and fails with a planted
+bug; the round ran each again on its last commit (results under
+"Checks").
+
+| Theorem | Assumed | In plain words | Checker |
+| --- | --- | --- | --- |
+| `resize_append` | `h_s_fits`, `h_s_short`, `h_append_min_small`, `h_s_heap` | The buffer holds at most max(1 MiB, twice the bytes plus 1); the string is shorter than 2 MiB; the room asked for is at most 1 MiB; the `struct bstr` is no static object | `tabuf-check/room_check.c`; `usize-check/` for the 64 bits of `size_t` and `usize` |
+| `mp_rand_in_range32` | `h_ends` | The port's call ends: it draws until a number is in range, and nothing bounds how many draws that takes | `random-check/random_check.c` (2,000,000 calls, at most 19 draws) |
+| `mp_getcwd` | `h_errno`, `h_errno_static`, `h_errno_cwd`, `h_getenv_small` | `errno`'s word may be written and is no static object; no buffer of 1 MiB is too small for the working directory's path; no string of the environment has 1 MiB | `contract-check/errno_check.rs` |
+| `mp_getcwd` | `h_parents` (`ParentsIn`, not new: "Status after the lists round") | Every talloc block's parent is in the memory | `parents-check/parents_check.c` |
+| `mp_getcwd` | `errnoLocation`, `WithErrno.getcwd`, `.getenv`, `.stat` | As each theorem's comment says them: the address of `errno` does not change; a callee writes its buffer and `errno`'s word only; after a call that fails the word holds the world's number; `getenv`'s string is the world's memory, apart from the word | `contract-check/errno_check.rs` |
+| the two joins | `Contract.taAsprintf` | Given a parent, a format of plain bytes, `%s` and `%.*s`, and their arguments, the call allocates under the parent a block with just the text and a NUL and writes nothing else, for a text below 64 MiB | `contract-check/ta_asprintf_check.c` |
+| the two joins | `h_p1_small`, `h_p2_small` | Each path is shorter than 1 MiB | the same |
+| `mp_rand_seed` (open) | `h_random`, `Host.randomBytes`, `Host.rawTime` | Where the seed is 0 the system has random bytes to give; `av_random_bytes` writes the 32 bytes it is handed and nothing else; the clock answers what the world's does | `random-check/random_check.c`, `errno_check.rs` |
+
+`h_random` cuts off a path on which the two sides do differ: where
+`av_random_bytes` fails, the C mixes the addresses of `mp_rand_seed`
+and of a local into the clock's value, and the port seeds from the
+clock alone. The model refuses integers made from addresses, so the
+theorem is about the runs where the bytes come; the checker shows 8
+processes reaching 8 states with the clock held still. Two smaller
+differences lie outside the theorems. `mp_raw_time_ns` reads
+`CLOCK_MONOTONIC_RAW` and the port's own world the time since 1970: a
+theorem that takes `rawTime` is about a port whose world is asked the
+clock mpv reads. `getcwd` with a size of 0 gives `EINVAL` in glibc and
+`ERANGE` in the port's world; neither side asks for it, and the
+contract takes a size above 0.
+
+**A bug in the port, fixed** (rmpv 6d234bf on 36f599a, branch
+`phillip/equiv-wip-nostate` of rmpv; no pull request). `os::getcwd`
+used `nix::unistd::getcwd`, which reports `ERANGE` for every size once
+the path is longer than `PATH_MAX`. The port's `mp_getcwd` then doubled
+its buffer until the size overflowed, where mpv returns the path.
+`errno_check.rs` found it (72 cases differed). The fix takes the path
+from `std::env::current_dir()`; the difftest `cwd_and_normalize` has a
+deep directory case that fails without it. The file is outside the
+Aeneas translation, so no Lean of the port changed, and no theorem's
+key.
+
+**Two traps in the proof steps, both fixed in the round's own
+modules.** The last alternative of a `first`, and a `case tag => ..`
+inside it, runs with error recovery: where it fails, Lean logs the
+error and admits the goal, so the step "succeeds" and the file fails
+later or elsewhere. `access_among` (`Equiv/Several.lean`) and
+`random_call` (`Equiv/Entropy.lean`) did this; each now ends with an
+alternative that fails, and uses `case'` where a case need not close.
+No proved theorem relied on it: every proof module's `#print axioms`
+is checked by `#guard_msgs`, and a file with a logged error is not a
+proof. The second is the rewrite lemma with a bound as a hypothesis
+(above, under the array member).
+
+**Checks.**
+
+* The search ran on this branch with main still at 2cb0c90 (no other
+  round had landed): `misc/` and then `stream/`, each twice (`--prove`,
+  `--jobs 1`, under the watchdog). The first `misc/` run took 92
+  outcomes from the cache and searched the 12 new theorems; the second
+  took 103 and tried `mp_guess_lang_from_filename` again, whose
+  statement was fixed between the two (above). The first `stream/` run
+  took 109 from the cache and searched 4; the second took 111 and
+  tried `ring_copy` and `stream_seek_unbuffered` again, whose tries the
+  watchdog stopped in both runs at 3.00 to 3.06 GB, as in the rounds
+  before. No proof module the base had changed.
+* Before the search, a test that writes every goal the generator makes
+  (statement, scripts and the digest of its sources; not committed) ran
+  on the base and on this branch: the goals of all 92 and 111 theorems
+  the base had are the same text, so the search took each from its
+  cache.
+* After the search, every module that changed was built one at a time
+  under the watchdog. The build of `Equiv.Proved`, which imports every
+  proof, failed: two of the round's modules declared a name another
+  module has (`start_eq`, in `Equiv/InPlace.lean` and
+  `Equiv/Measure.lean`; `unchanged_of_except`, in `Equiv/Several.lean`
+  and `Equiv/CStrWorld.lean`). Each built alone, as did every proof
+  that imports one of the two (handoff, "Traps met"). The round renamed
+  its own (`place_start_eq`, `several_unchanged`), and a hypothesis the
+  spell check flags. The text of the two modules is in the keys of 5
+  theorems, so `misc/` was searched twice more: the third run took 99
+  outcomes from the cache and proved `bstr_lower`, `mp_getcwd`,
+  `mp_rand_next` and `mp_rand_in_range32` again (`mp_rand_seed` stops
+  where it did), and the fourth took all 104. Then the round's 16
+  library modules and `Equiv/Structs.lean`, the 8 new proof modules,
+  `Equiv.Proved`, `Equiv` and `StreamEquiv.Proved` were built one at a
+  time, and `lake build` of the whole package had nothing left to
+  build (4373 jobs).
+* Each of the 8 new proof modules ends with `#print axioms` of its
+  theorem under `#guard_msgs`, which gives `propext`,
+  `Classical.choice` and `Quot.sound`. No Lean file of the round uses
+  `sorry`, `admit`, `native_decide`, `bv_decide` or `axiom` outside a
+  comment.
+* A scratch file that imports every module of `Equiv/`, `Equiv`, the 23
+  modules of stated contracts, `StreamEquiv.Structs`,
+  `StreamEquiv.Strings` and `StreamEquiv.Proved` elaborates, after the
+  renames: no name is declared twice.
+* The checkers, each built and run on the last commit of the code, on
+  the real code and with each planted bug:
+
+  | Checker | On the real code | With a planted bug |
+  | --- | --- | --- |
+  | `tabuf-check/room_check.c` | 9882 cases, 9583 judged, 0 differ | 382 and 6030 differ |
+  | `usize-check/usize_check.c`, `.rs` | 64 bits each | neither compiles |
+  | `contract-check/ta_asprintf_check.c` | 400,000 cases, 0 differ | 400,000, 400,000 and 299,710 differ |
+  | `random-check/random_check.c` | 20,000 calls of `av_random_bytes`, 0 differ; 8 processes, 8 states; 2,000,000 calls of `mp_rand_in_range32`, 0 differ, at most 19 draws | 20,000 and 8 calls differ; 8 processes, 1 state; 529,588 calls differ |
+  | `contract-check/errno_check.rs` | 2862 cases of `getcwd`, `stat`, `open` and `getenv` and 2400 of `av_random_bytes` and `clock_gettime`: 0 differ; exits 0 | each of `plant`, `plant_size` and `plant_env` exits 1 (with `plant`, 1012 of the 1560 `open` cases differ) |
+
+* The 611 tests of the generator pass, and the 7 of its command line,
+  among them the new ones
+  for a libc contract that names no function of the port's
+  (`links_tests.rs`) and for a binder called `name`
+  (`sides/tokens.rs`). The two pilot tests, which compare the committed
+  outputs with what the generator writes, pass on the final outputs
+  (104 and 113 theorems).
+* `./gates code` passes: format, lint, doc, tests (on one thread,
+  `RUST_TEST_THREADS=1`, beside other rounds' Lean processes),
+  coverage, cognitive complexity and file length. It failed at first on
+  cognitive complexity, whose limit is 15: three functions the round
+  had grown (`script_of` in `src/equiv/sides.rs`, 17;
+  `add_imported_modules` in `src/equiv/sides/modules.rs`, 23; `relate`
+  in `src/equiv/sides/relations.rs`, 17). Each was split with no change
+  of what it does: the pilot tests, which compare every generated file
+  and so every key, pass after it. `./gates hygiene` passes but for the
+  link check, whose only errors are 8 links to github.com that answer
+  403 from this machine. The spell check flagged two names of the
+  round's, both renamed before the last search: a hypothesis of
+  `Equiv/InPlace.lean` and a variable of `errno_check.rs`.
+
+**Costs.** The first `misc/` run took 16 minutes (953 s, for 12
+tries; its peak 0.91 GB, `bstr_split_utf8`'s try) and the second 74 s;
+the third, after the renames, 5.6 minutes for 5 tries, and the fourth
+34 s. The `stream/` runs took 12 and 11 minutes, of which 7 each are
+the two tries the watchdog stops. The builds after the search took
+about 8 and 3 minutes of Lean. No try of a new theorem is near the watchdog's
+3 GB: the largest is `mp_path_join`'s, at 0.77 GB.
 
 ## Status after the lists2 round: 83 of 92 proved
 
@@ -6580,6 +6940,10 @@ member, and the lists would still hold nodes.
 
 ### `mp_rand_state`
 
+Since the nostate round the struct has a relation, and `mp_rand_next`
+and `mp_rand_in_range32` are proved ("Status after the nostate round"). What follows is the
+state before it.
+
 `mp_rand_next` has no loop: it reads and writes `s->v[0..3]` and calls
 `rotl_u64`, which is proved. Its theorem needs a struct relation for an
 array member: `uint64_t v[4]` against `Array U64 4`, four `FieldIs` at
@@ -7515,7 +7879,9 @@ definition nor a contract (17 before the contract of `vsnprintf`):
 | `av_hash_alloc` | 1 | `mp_hash_to_bstr` calls five `av_hash_*` functions over FFmpeg's `AVHashContext`, which the model's memory does not hold, and then `bstr_xappend_asprintf` (`vsnprintf`) for each byte |
 | `av_random_bytes` | 1 | `mp_rand_seed`: it returns a `mp_rand_state`, whose array member no template relates to the port's `Array U64 4` (as for `mp_rand_next`). Where `av_random_bytes` fails, the C also mixes the addresses of `mp_rand_seed` and of a local into the clock's value, which the port cannot see: the two are equal only where the random bytes come |
 
-**Why `errno` has no contract.** The report said a contract "would have
+**Why `errno` has no contract.** (It has one since the nostate round,
+of another design than the one below, and `mp_getcwd` is proved with
+it: "Status after the nostate round", "`errno`".) The report said a contract "would have
 to relate a word of the model's memory to the world's state `h` across
 calls". That is true of the contracts' present form, not of every form,
 so here is what it would take. The C side reaches `errno` through
@@ -7929,7 +8295,9 @@ stops (`abort`), the method fails.
 What a contract claims of memory: the C callee writes no byte of the
 model's memory except in the buffer it is given. Each callee's
 documentation guarantees this of the program's objects. Achates does not
-model `errno`. The world's own state (the kernel's, the logger's,
+model `errno` in these contracts (a theorem whose C side reaches
+`__errno_location` takes contracts that do, since the nostate round:
+"Status after the nostate round"). The world's own state (the kernel's, the logger's,
 FFmpeg's) is not in the model's memory: the port keeps it in `h`, not in
 its values, so a write there is no write of the model's memory. A C
 function that reads `errno` after a call needs `__errno_location`, which
