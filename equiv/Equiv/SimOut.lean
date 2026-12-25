@@ -1,5 +1,5 @@
 import Equiv.SimTactic
-import Equiv.SlotLoop
+import Equiv.SlotFacts
 import Equiv.SlotView
 
 /-!

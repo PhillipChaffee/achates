@@ -164,7 +164,7 @@ const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 19] = [
+pub(super) const SHAPE_MODULES: [&str; 20] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -184,6 +184,7 @@ pub(super) const SHAPE_MODULES: [&str; 19] = [
     sims::COPY,
     sims::FILL,
     sims::rows::MODULE.0,
+    sims::escape::MODULE,
 ];
 
 impl Sides {
@@ -305,9 +306,11 @@ impl Sides {
         }
         // A script that uses their steps, or a callee's that does, imports
         // them already: their text enters the key.
+        // The slot loop's steps build on its facts, whose text enters the
+        // key with theirs.
+        self.add_with(views::MODULE, &[], imports, sources);
+        self.add_with(slotloop::MODULE, &[slotloop::FACTS], imports, sources);
         for module in [
-            views::MODULE,
-            slotloop::MODULE,
             blocks::MODULE,
             taloop::MODULE,
             MOVED_MODULE,
