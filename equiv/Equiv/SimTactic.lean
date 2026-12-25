@@ -179,11 +179,18 @@ partial def bodyNorm (b : Expr) : MetaM Expr := do
     return mkApp2 (b.getBoundedAppFn 2) x (b.getArg! 5)
   else return b
 
+/-- The C side as a `fun` of the fuel. (`etaExpand` would go on into the
+computation, which is a function of the memory.) -/
+def fuelFun (c : Expr) : Expr :=
+  let c := c.consumeMData
+  if c.isLambda then c
+  else .lam `fuel (mkConst ``Nat) (.app (c.liftLooseBVars 0 1) (.bvar 0)) .default
+
 /-- The C side with its next operation at its head (`bodyNorm`). -/
 def simNorm : TacticM Unit := withMainContext do
   let args ← goalArgs
   let c := args[3]!
-  let c' ← lambdaBoundedTelescope (← etaExpand c) 1 fun xs b => do
+  let c' ← lambdaBoundedTelescope (fuelFun c) 1 fun xs b => do
     mkLambdaFVars xs (← bodyNorm b)
   unless c' == c do
     let g ← getMainGoal
@@ -245,30 +252,85 @@ def nextOp : TacticM (Option Expr) := do
   if b.isAppOfArity ``Bind.bind 6 then return some (b.getArg! 4).consumeMData
   return none
 
-/-- The fact that a stored value reads back as itself. -/
-macro "sim_back" : tactic => `(tactic| first
-  | exact Equiv.CStr.decode_encode_obj _ _
-  | exact Equiv.decode_encode_null
-  | exact Equiv.CStr.decode_encode_u64 _
-  | exact Equiv.Loop.decode_encode_sint (by decide) _
-  | exact Equiv.Loop.decode_encode_uint (by decide) _
-  | assumption)
+/-- The proofs that the value `v` of the type `α` has the bytes of its type,
+and that it reads back as itself. The fact is chosen by the type, and for a
+pointer by how it is written: the unifier would unfold the encodings to
+tell that a fact about another type does not fit. -/
+def valueFacts (α v : Expr) : MetaM (TacticM Term × TacticM Term) := do
+  let α ← whnfR α
+  let v := v.consumeMData
+  if α.isAppOf ``Achates.SInt then
+    return (`(Equiv.CStr.size_encode_sint _), `(Equiv.Loop.decode_encode_sint (by decide) _))
+  else if α.isAppOf ``Achates.UInt then
+    return (`(Equiv.CStr.size_encode_uint _), `(Equiv.Loop.decode_encode_uint (by decide) _))
+  else if v.isAppOf ``Achates.Ptr.obj then
+    return (`(Equiv.CStr.size_encode_ptr _), `(Equiv.CStr.decode_encode_obj _ _))
+  else if v.isConstOf ``Achates.Ptr.null then
+    return (`(Equiv.CStr.size_encode_ptr _), `(Equiv.decode_encode_null))
+  else return (`(Equiv.CStr.size_encode_ptr _), `(by assumption))
 
-/-- The number of bytes a stored value has. -/
-macro "sim_size" : tactic => `(tactic| first
-  | exact Equiv.CStr.size_encode_ptr _
-  | exact Equiv.CStr.size_encode_uint _
-  | exact Equiv.CStr.size_encode_sint _)
+/-- The local that `p` points into, with its slot and the offset, where `p`
+is written as one: `.obj (k + j) off` for the state `St W k fr M`, whose
+type is `st`. -/
+def localAt (st p : Expr) : Option (Expr × Nat) := do
+  let p := p.consumeMData
+  guard (p.isAppOfArity ``Achates.Ptr.obj 2)
+  let b := (p.getArg! 0).consumeMData
+  guard (b.isAppOfArity ``HAdd.hAdd 6 && b.getArg! 4 == st.getArg! 1)
+  let j ← (b.getArg! 5).nat?
+  let off ← (p.getArg! 1).nat? <|> ((p.getArg! 1).int?.map Int.toNat)
+  let rec nth (fr : Expr) : Nat → Option Expr
+    | 0 => do guard (fr.isAppOfArity ``List.cons 3); return fr.getArg! 1
+    | j + 1 => do guard (fr.isAppOfArity ``List.cons 3); nth (fr.getArg! 2) j
+  return ((← nth (st.getArg! 2).consumeMData j).consumeMData, off)
 
-/-- One step on a local, or on the caller's bytes through a view: `op`'s
-rules, by the slot of the local. -/
-def memStep (op : Name) (hS : Term) : TacticM Bool := do
+/-- Whether the slot `s` is one of `head`. -/
+def isSlot (s : Expr) (head : Name) : Bool := s.getAppFn.isConstOf head
+
+/-- Whether the slot `s` is a local nothing was stored in yet, of the size
+of a `struct bstr`. -/
+def isRawBstr (s : Expr) : Bool :=
+  isSlot s ``Equiv.rawS && (s.getArg! 0).nat? == some 16 && (s.getArg! 1).nat? == some 8
+
+/-- The rule for a store of the value `v` of the type `α` at `off` into a
+local with the slot `s`. -/
+def storeRule (s : Expr) (off : Nat) (α v : Expr) (hS : Term) : TacticM Term := do
+  let (size, back) ← valueFacts α v
+  -- A member of a `struct bstr`, by the state that has its slot by members.
+  let member (hS hj : Term) : TacticM Term :=
+    if off == 8 then `(Equiv.St.store_len $hS $hj)
+    else do `(Equiv.St.store_ptr $hS $hj $(← back))
+  if isSlot s ``Equiv.bstrS then member hS (← `(rfl))
+  else if isSlot s ``Equiv.aggS then
+    member (← `(Equiv.St.open_agg $hS rfl (by assumption) (by assumption))) (← `(rfl))
+  else if isRawBstr s then member (← `(Equiv.St.raw_bstr $hS rfl)) (← `(rfl))
+  else if isSlot s ``Equiv.valS then
+    `(Equiv.St.store_val $hS rfl rfl $(← size) $(← back))
+  else
+    `(Equiv.St.store_val (Equiv.St.raw_val $(← Term.exprToSyntax α) $hS rfl)
+      (Equiv.List.getElem?_set_some rfl) rfl $(← size) $(← back))
+
+/-- The rule for a load at `off` from a local with the slot `s`. -/
+def loadRule (s : Expr) (off : Nat) (hS : Term) : TacticM Term := do
+  if isSlot s ``Equiv.bstrS then
+    if off == 8 then `(Equiv.St.load_len $hS rfl) else `(Equiv.St.load_ptr $hS rfl)
+  else if isSlot s ``Equiv.aggS then
+    if off == 8 then `(Equiv.St.load_len_agg $hS rfl (by assumption))
+    else `(Equiv.St.load_ptr_agg $hS rfl (by assumption))
+  else `(Equiv.St.load_val $hS rfl)
+
+/-- One step on a local, or on the caller's bytes through a view: the rule
+for `x`, by the slot of the local it names. `st` is the type of the state
+`hS`. -/
+def memStep (x st : Expr) (hS : Term) : TacticM Bool := do
+  let args := x.getAppArgs
   let keep (t : TacticM Unit) : TacticM Bool := do t; return true
   let store (t : TacticM Unit) : TacticM Bool := do withNewState ``Equiv.St t; return true
-  match op with
+  match x.getAppFn.constName! with
   | ``Achates.Ptr.add => keep do
-    evalTactic (← `(tactic| first
-      | refine Equiv.Sim.step (Equiv.St.add8 $hS rfl) ?_
+    if (localAt st args[0]!).isSome then
+      evalTactic (← `(tactic| refine Equiv.Sim.step (Equiv.St.add8 $hS rfl) ?_))
+    else evalTactic (← `(tactic| first
       | refine Equiv.Sim.step (Equiv.St.add_view0 $hS (by assumption)) ?_
       | refine Equiv.Sim.step (Equiv.St.add_view $hS (by assumption) (by omega) (by omega)) ?_
       | refine Equiv.Sim.step (Equiv.St.add_view $hS (by assumption) ?_ ?_) ?_))
@@ -277,22 +339,18 @@ def memStep (op : Name) (hS : Term) : TacticM Bool := do
       | refine Equiv.Sim.step (Equiv.St.diff_view $hS (by assumption) (by omega)) ?_
       | refine Equiv.Sim.step (Equiv.St.diff_view $hS (by assumption) ?_) ?_))
   | ``Achates.Mem.load => keep do
-    evalTactic (← `(tactic| first
-      | refine Equiv.Sim.step (Equiv.St.load_ptr $hS rfl) ?_
-      | refine Equiv.Sim.step (Equiv.St.load_len $hS rfl) ?_
-      | refine Equiv.Sim.step (Equiv.St.load_ptr_agg $hS rfl (by assumption)) ?_
-      | refine Equiv.Sim.step (Equiv.St.load_len_agg $hS rfl (by assumption)) ?_
-      | refine Equiv.Sim.step (Equiv.St.load_val $hS rfl) ?_
+    if let some (s, off) := localAt st args[2]! then
+      let rule ← loadRule s off hS
+      evalTactic (← `(tactic| refine Equiv.Sim.step $rule ?_))
+    else evalTactic (← `(tactic| first
       | refine Equiv.Sim.step (Equiv.St.load_byte0 $hS (by assumption) (by omega)) ?_
       | refine Equiv.Sim.step (Equiv.St.load_byte $hS (by assumption) (by omega) (by omega)) ?_
       | refine Equiv.Sim.step (Equiv.St.load_byte $hS (by assumption) ?_ ?_) ?_
       | refine Equiv.Sim.step (Equiv.St.load_byte0 $hS (by assumption) ?_) ?_))
-  | ``Achates.Mem.loadAgg =>
-    let s ← saveState
-    try
-      evalTactic (← `(tactic| refine Equiv.Sim.step (Equiv.St.loadAgg $hS rfl) ?_))
-      return true
-    catch _ => s.restore
+  | ``Achates.Mem.loadAgg => do
+    let some (s, _) := localAt st args[0]! | return false
+    if isSlot s ``Equiv.aggS then
+      return ← keep do evalTactic (← `(tactic| refine Equiv.Sim.step (Equiv.St.loadAgg $hS rfl) ?_))
     let v := mkIdent `v
     let (h1, h2, h3) := (mkIdent `hv_size, mkIdent `hv_ptr, mkIdent `hv_len)
     store do evalTactic (← `(tactic|
@@ -301,23 +359,10 @@ def memStep (op : Name) (hS : Term) : TacticM Bool := do
   | ``Achates.Mem.storeAgg => store do
     evalTactic (← `(tactic|
       refine Equiv.Sim.step_ex (Equiv.St.storeAgg $hS rfl (by assumption)) (fun $newM $newS => ?_)))
-  | ``Achates.Mem.store => store do
-    evalTactic (← `(tactic| first
-      | refine Equiv.Sim.step_ex (Equiv.St.store_len $hS rfl) (fun $newM $newS => ?_)
-      | refine Equiv.Sim.step_ex (Equiv.St.store_ptr $hS rfl (by sim_back)) (fun $newM $newS => ?_)
-      | refine Equiv.Sim.step_ex (Equiv.St.store_val $hS rfl rfl (by sim_size) (by sim_back))
-          (fun $newM $newS => ?_)
-      | refine Equiv.Sim.step_ex (Equiv.St.store_val (Equiv.St.raw_val _ $hS rfl)
-          (Equiv.List.getElem?_set_some rfl) rfl (by sim_size) (by sim_back))
-          (fun $newM $newS => ?_)
-      | refine Equiv.Sim.step_ex (Equiv.St.store_len (Equiv.St.open_agg $hS rfl (by assumption)
-          (by assumption)) rfl) (fun $newM $newS => ?_)
-      | refine Equiv.Sim.step_ex (Equiv.St.store_ptr (Equiv.St.open_agg $hS rfl (by assumption)
-          (by assumption)) rfl (by sim_back)) (fun $newM $newS => ?_)
-      | refine Equiv.Sim.step_ex (Equiv.St.store_len (Equiv.St.raw_bstr $hS rfl) rfl)
-          (fun $newM $newS => ?_)
-      | refine Equiv.Sim.step_ex (Equiv.St.store_ptr (Equiv.St.raw_bstr $hS rfl) rfl
-          (by sim_back)) (fun $newM $newS => ?_)))
+  | ``Achates.Mem.store => do
+    let some (s, off) := localAt st args[2]! | return false
+    let rule ← storeRule s off args[0]! args[3]! hS
+    store do evalTactic (← `(tactic| refine Equiv.Sim.step_ex $rule (fun $newM $newS => ?_)))
   | ``Achates.Mem.zero => store do
     evalTactic (← `(tactic|
       refine Equiv.Sim.step_ex (Equiv.St.zero_len $hS rfl) (fun $newM $newS => ?_)))
@@ -372,7 +417,8 @@ def simStep (ifs : Bool) : TacticM Unit := do
     | _ =>
       let d ← stateHyp ``Equiv.St
       let hS ← Term.exprToSyntax d.toExpr
-      unless ← memStep op hS do throwError "sim_step: no rule for a call of {op}"
+      let st := (← instantiateMVars d.type).consumeMData
+      unless ← memStep x st hS do throwError "sim_step: no rule for a call of {op}"
 
 /-- One operation of the C side, by the rule for it. -/
 elab "sim_step" : tactic => simStep true
@@ -394,7 +440,7 @@ macro "sim_lines" : tactic => `(tactic| repeat' sim_line)
 /-- The C function of the goal, `fun fuel => f fuel ..`, by its body. -/
 elab "sim_unfold" : tactic => withMainContext do
   let args ← goalArgs
-  let c' ← lambdaBoundedTelescope (← etaExpand args[3]!) 1 fun xs b => do
+  let c' ← lambdaBoundedTelescope (fuelFun args[3]!) 1 fun xs b => do
     let some b' ← delta? b | throwError "sim_unfold: no definition at the head of{indentExpr b}"
     mkLambdaFVars xs (← bodyNorm b'.headBeta)
   let g ← getMainGoal
