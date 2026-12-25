@@ -107,9 +107,9 @@ macro "sim_match_parts " hl:ident sl:ident &" string " hp:ident sp:ident &" shor
     replace hw := hS.view hw hws hv
     simp only [List.set] at hS
     clear hU hws hB hV
-    obtain ⟨ps', i, hnext, hps', hi, hae, ⟨j', hj', hbe⟩, hlt⟩ :=
+    obtain ⟨ps', i, hnext, hps', hi, h_ae, ⟨j', hj', hbe⟩, hlt⟩ :=
       Equiv.parts_next (ps := ps) hj hr hsp h0 (by omega)
-    dsimp only at hnext hae hbe hlt hw hv'
+    dsimp only at hnext h_ae hbe hlt hw hv'
     rw [hnext]
     have hwz := hw.1
     sim_line
@@ -199,7 +199,7 @@ macro "sim_match_parts " hl:ident sl:ident &" string " hp:ident sp:ident &" shor
       have hl : ps'.val.length = ps.val.length + 1 := by
         rw [hps', List.length_append, List.length_singleton]
       rw [Equiv.count_next (by omega) hx, ← hl, hni, Int.toNat_natCast] at hS
-      replace hd := hd.push hsz hi hae hw
+      replace hd := hd.push hsz hi h_ae hw
       rw [← hps'] at hd
       exact ⟨rfl, _, _, hS, hd⟩
   · clear hS
@@ -261,8 +261,8 @@ macro "sim_match_parts " hl:ident sl:ident &" string " hp:ident sp:ident &" shor
     sim_norm
     rw [($hl).bne_null _ hbl]
     refine Equiv.Sim.ite (fun hq => ?_) (fun hq => ?_)
-    · have hge : ($sl).val.length ≤ (Achates.SInt.toInt b).toNat := by simpa using hq
-      rw [Equiv.list_end hb0 hge]
+    · have hup : ($sl).val.length ≤ (Achates.SInt.toInt b).toNat := by simpa using hq
+      rw [Equiv.list_end hb0 hup]
       sim_lines
       exact Equiv.Round.done ⟨e, rfl, hS⟩
     have hbl' : (Achates.SInt.toInt b).toNat < ($sl).val.length := by simpa using hq
@@ -328,8 +328,8 @@ macro "sim_match_parts " hl:ident sl:ident &" string " hp:ident sp:ident &" shor
         exact Equiv.Round.yield (_, _) rfl ⟨rfl, by omega, by omega, _, rfl, hS⟩
           (Equiv.walk_lt hx hb0 hbl')
     clear hS
-    rintro ⟨p, sc⟩ M ⟨r, _, _⟩ ⟨hpe, hp0, hpl, v, hS, hv⟩
-    cases hpe
+    rintro ⟨p, sc⟩ M ⟨r, _, _⟩ ⟨h_pe, hp0, hpl, v, hS, hv⟩
+    cases h_pe
     dsimp only at hp0 hpl hv ⊢
     obtain ⟨hv_size, _, hv_ptr, hv_len, -⟩ := id hv
     sim_line

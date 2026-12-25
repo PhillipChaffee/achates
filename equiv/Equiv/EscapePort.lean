@@ -265,7 +265,7 @@ theorem parse_escape_read {v : alloc.vec.Vec U8} {s : Slice U8} {y}
   have hpos : 0 < s.val.length := by
     rw [← hb, decide_eq_true_iff] at hb'
     exact Nat.pos_of_ne_zero hb'
-  have hge : ∀ {u : Usize}, Slice.len s ≥ u → u.val ≤ s.val.length := by
+  have hup : ∀ {u : Usize}, Slice.len s ≥ u → u.val ≤ s.val.length := by
     intro u hu
     have h1 : u.val ≤ (Slice.len s).val := hu
     rwa [Loop.slice_len_val] at h1
@@ -281,8 +281,8 @@ theorem parse_escape_read {v : alloc.vec.Vec U8} {s : Slice U8} {y}
   dsimp only at h
   repeat' split at h
   all_goals first
-    | exact parse_hex_read h (hge (u := 3#usize) (by assumption))
-    | exact parse_unicode_read h (hge (u := 5#usize) (by assumption))
+    | exact parse_hex_read h (hup (u := 3#usize) (by assumption))
+    | exact parse_unicode_read h (hup (u := 5#usize) (by assumption))
     | (cases Result.ok_injective h; exact escapeRead_none (Nat.le_refl _))
 
 /-! ## The loop over the escapes of a string -/
@@ -326,8 +326,8 @@ theorem escapes_next
   rw [rmpv_misc.common.mp_append_escaped_string_loop.eq_1, ite_eq_right (by decide)] at h
   dsimp only at h
   split at h
-  · rename_i hge
-    have h1 : (Slice.len t).val ≤ cur.val := hge
+  · rename_i hup
+    have h1 : (Slice.len t).val ≤ cur.val := hup
     rw [Loop.slice_len_val] at h1
     omega
   · rw [Equiv.index_at rfl hi, Aeneas.Std.bind_ok, ite_eq_right h1, ite_eq_right h2] at h
@@ -349,8 +349,8 @@ theorem escapes_escape
   rw [rmpv_misc.common.mp_append_escaped_string_loop.eq_1, ite_eq_right (by decide)] at h
   dsimp only at h
   split at h
-  · rename_i hge
-    have h1 : (Slice.len t).val ≤ cur.val := hge
+  · rename_i hup
+    have h1 : (Slice.len t).val ≤ cur.val := hup
     rw [Loop.slice_len_val] at h1
     omega
   · rw [Equiv.index_at rfl hi, Aeneas.Std.bind_ok, ite_eq_right (by rw [h2]; decide),

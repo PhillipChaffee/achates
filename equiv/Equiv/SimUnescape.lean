@@ -332,7 +332,7 @@ macro "sim_unescape " hd:ident &" buffer " p:ident q:ident v:ident &" fits " hf:
   have hcut := $h1
   have hspl := $h2
   have hxa := $h3
-  have hpe := $h4
+  have h_pe := $h4
   clear $h1 $h2 $h3 $h4
   sim_unfold
   sim_begin
@@ -483,12 +483,12 @@ macro "sim_unescape " hd:ident &" buffer " p:ident q:ident v:ident &" fits " hf:
     clear hU hvw hsb
     sim_line
     sim_line
-    have hpe := hpe _ (hS.statics hstat) _ (hS.tallocParent hctx) _ _ _
+    have h_pe := h_pe _ (hS.statics hstat) _ (hS.tallocParent hctx) _ _ _
       hS.world.taBstr _ _ (hS.bstrIn_regrow (j := 0) rfl hvu)
       (hS.apartRef_regrow (j := 0) rfl rfl hclu hvu) hS.world.fits hroomw
       ⟨_, hp, hroomw2⟩ hheap (hS.notStatic_regrow hstat)
-    sim_contracts hpe
-    refine Equiv.Sim.call_ok hpe (by sim_fuel_mono) hp ?_
+    sim_contracts h_pe
+    refine Equiv.Sim.call_ok h_pe (by sim_fuel_mono) hp ?_
     rintro b M4 ⟨hG, hbg, hI, hV, q2, hB, hF, hQ⟩
     replace hbg : good = b := hbg
     subst hbg

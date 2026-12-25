@@ -84,8 +84,8 @@ theorem St.wrote_store {b : Nat} {o : Int} {a : Agg}
       ∀ i, i < m.blocks.size → i ≠ b → (callerOf m.blocks.size M').blocks[i]? = m.blocks[i]? := by
   have hW := hS.world
   have hszM := hW.size
-  obtain ⟨b', o', hpe, hacc⟩ := hp
-  cases hpe
+  obtain ⟨b', o', h_pe, hacc⟩ := hp
+  cases h_pe
   have hb : b < m.blocks.size := accessOk_lt hacc
   have hmb : m.blocks[b]? = some m.blocks[b] := Array.getElem?_eq_getElem hb
   have hMb : M.blocks[b]? = some m.blocks[b] := (hW.old b hb).trans hmb
