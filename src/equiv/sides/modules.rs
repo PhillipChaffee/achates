@@ -125,6 +125,14 @@ pub(super) const STRTOLL: &str = "Equiv.Contract.strtoll";
 /// parent is a block of the memory (`Equiv.ParentsIn`), and its file.
 const PARENTS_MODULE: (&str, &str) = ("Equiv.Parents", "Equiv/Parents.lean");
 
+/// The definitions a statement's own text may name, each with its module:
+/// the frame of a call that may open another stream, and a result that is
+/// NULL or related.
+const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
+    (inner::OPENED, inner::MODULE),
+    ("Equiv.OrNull ", OR_NULL_MODULE),
+];
+
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
 pub(super) const SHAPE_MODULES: [&str; 14] = [
@@ -190,11 +198,8 @@ impl Sides {
             self.add_module(ENV_MODULE, imports, sources);
             self.add_module(opened::MODULE, imports, sources);
         }
-        if st.text.contains(inner::OPENED) {
-            self.add_module(inner::MODULE, imports, sources);
-        }
-        if st.text.contains("Equiv.OrNull ") {
-            self.add_module(OR_NULL_MODULE, imports, sources);
+        for (_, module) in TEXT_MODULES.iter().filter(|(p, _)| st.text.contains(p)) {
+            self.add_module(*module, imports, sources);
         }
         if cstr_world::applies(st) {
             cstr_world::adjust(unfold);

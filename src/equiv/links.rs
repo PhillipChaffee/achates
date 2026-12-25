@@ -635,17 +635,6 @@ pub(crate) struct Linked {
     pub(crate) unreached: Vec<String>,
 }
 
-/// A contract's hypothesis: the callee's statement with the callee's
-/// call replaced by the variable's (`call`).
-fn contract_text(h: &str, call: &str, s: &Stated) -> String {
-    let statement = s.statement.replacen(
-        &format!("(fun fuel => {} fuel", s.c),
-        &format!("(fun _ => {call}"),
-        1,
-    );
-    format!("({h} : ∀ {}, {statement})", s.binders)
-}
-
 /// A callee left a variable: the class of the binder (with its library's
 /// root) and where its contract comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1092,27 +1081,9 @@ impl<'a> Linker<'a> {
                 root,
                 libc,
             } => {
-                let Some(l) = LIBC.get(*libc) else {
-                    return Ok(());
-                };
-                let h = self.name(binder, root);
-                let rust = format!("{}.{}", self.misc_crate, l.rust);
-                out.binders.push(format!("[{class}]"));
-                let args = l.args.replace("{misc}", &self.misc_crate);
-                let head = if args.is_empty() {
-                    l.contract.to_owned()
-                } else {
-                    format!("{} {args}", l.contract)
-                };
-                out.binders
-                    .push(format!("({h} : {head} {class}.call {rust})"));
-                out.contracts.push(format!(
-                    "`{}` (libc, `{h}`, `{}`) {}",
-                    l.c, l.contract, l.words
-                ));
-                clause::assume(l.c, &h, class, out);
-                out.libc.push((h.clone(), l.contract.to_owned()));
-                out.rust.push((h, rust));
+                if let Some(l) = LIBC.get(*libc) {
+                    assume::libc(l, class, &self.name(binder, root), &self.misc_crate, out);
+                }
             }
             Leaf::Host {
                 class,
@@ -1122,7 +1093,7 @@ impl<'a> Linker<'a> {
             } => {
                 if let Some(hc) = HOST.get(*host) {
                     let h = self.name(binder, root);
-                    assume_host(hc, class, root, &h, self.world.as_ref(), out);
+                    assume::host(hc, class, root, &h, self.world.as_ref(), out);
                 }
             }
             Leaf::WorldFn {
@@ -1166,69 +1137,10 @@ impl<'a> Linker<'a> {
                 let s = (self.stated)(callee).map_err(|why| {
                     format!("a callee left a parameter has no contract ({callee}: {why})")
                 })?;
-                let h = self.name(binder, root);
-                out.binders.push(format!("[{class}]"));
-                out.binders
-                    .push(contract_text(&h, &format!("{class}.call"), &s));
-                out.contracts.push(format!(
-                    "{} (`{h}`) agrees with `{}` as its own theorem would state",
-                    s.label, s.rust
-                ));
-                out.rust.push((h, s.rust.clone()));
-                out.stated = true;
-                for r in &s.relations {
-                    if !out.relations.contains(r) {
-                        out.relations.push(r.clone());
-                    }
-                }
+                assume::stated(&s, class, &self.name(binder, root), out);
             }
         }
         Ok(())
-    }
-}
-
-/// The instance binder and the contracts of a callee the port calls
-/// through its outside world: one hypothesis `h` for each method of the
-/// world the Rust side reaches (`reached`; every method when it reaches
-/// none), named `h_<method>` where the callee has several, after the
-/// world's names where the contract takes them.
-fn assume_host(
-    hc: &HostCall,
-    class: &str,
-    root: &str,
-    h: &str,
-    reached: Option<&BTreeSet<String>>,
-    out: &mut Linked,
-) {
-    out.binders.push(format!("[{class}]"));
-    if hc.named && !out.names {
-        out.binders.push(NAMES_BINDER.to_owned());
-        out.names = true;
-    }
-    let names = if hc.named { " names" } else { "" };
-    let used = |k: &HostContract| reached.is_some_and(|r| r.contains(k.method));
-    let any = hc.contracts.iter().any(used);
-    for k in hc.contracts.iter().filter(|k| !any || used(k)) {
-        let hyp = if hc.contracts.len() > 1 {
-            format!("{h}_{}", k.method)
-        } else {
-            h.to_owned()
-        };
-        let args = k.args.replace("{c_root}", root);
-        let args = if args.is_empty() {
-            args
-        } else {
-            format!(" {args}")
-        };
-        out.binders.push(format!(
-            "({hyp} : {}{args}{names} {class}.call inst.{})",
-            k.def, k.method
-        ));
-        out.host.push((hyp.clone(), k.def.to_owned()));
-        out.contracts.push(format!(
-            "`{}` (the outside world, `{hyp}`, `{}`) {}",
-            hc.c, k.def, k.words
-        ));
     }
 }
 
@@ -1244,6 +1156,8 @@ fn applied(name: &str, args: &[String]) -> String {
 
 #[path = "links_apply.rs"]
 mod apply;
+#[path = "links_assume.rs"]
+mod assume;
 pub(crate) use apply::apply;
 
 #[path = "links_clause.rs"]
