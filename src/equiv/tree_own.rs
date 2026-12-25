@@ -1,15 +1,18 @@
 //! What a function that adds to the list of a tagged tree's node needs of
 //! the tree besides its relation ([`tree`](super::tree)): the relation
-//! says what each node reads as, and a call that moves the list's array
-//! of elements needs to know where they lie.
+//! says what each node reads as, and a call that moves an array of the
+//! list needs to know where its elements lie.
 //!
 //! `Own_<tag>` is the relation and, for a list with no keys, that the
 //! node owns its array of elements (`Equiv.Tree.OwnArr`,
 //! `Equiv/TreeGrow.lean`): the list and the array are talloc allocations
 //! in blocks of their own, and each element depends on its own bytes and
-//! on neither of the two blocks. For a node with no list it says that the
-//! union reads as a pointer, which the C side loads before it tests the
-//! tag.
+//! on neither of the two blocks. For a list with as many keys as
+//! elements it says that the node owns both arrays (`Equiv.Tree.OwnMap`,
+//! `Equiv/TreeMap.lean`): the same of the list, the elements' array and
+//! the keys' array, three blocks. For a node with no list it says that
+//! the union reads as a pointer, which the C side loads before it tests
+//! the tag.
 //!
 //! The library fixes the layout it is written for; a tree with another
 //! layout gets no such relation, and no template that needs one.
@@ -50,6 +53,30 @@ fn holds(t: &Tree) -> String {
     format!("Equiv.Tree.Holds ({} (fun _ => True))", t.rel())
 }
 
+/// The library module of the ownership of a list with keys, and its file.
+pub(crate) const MAP_MODULE: (&str, &str) = ("Equiv.TreeMap", "Equiv/TreeMap.lean");
+
+/// The relation of a key of a list at the place that holds its address:
+/// the C string there is the port's bytes, as the tree's relation says it.
+pub(crate) const KEY: &str =
+    "(fun m e (k : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) => CStrField m e 0 k.val)";
+
+/// The name of the lemma that gives the tree's relation of the list
+/// constructor `ctor` from the ownership of both its arrays, without the
+/// namespace.
+pub(crate) fn of_own_map(t: &Tree, ctor: &str) -> String {
+    format!("{}.of_ownMap_{ctor}", t.rel())
+}
+
+/// `OwnMap` of the elements `xs` and the keys `ks` of a list constructor
+/// with the tag `tag`.
+fn own_map(t: &Tree, tag: i128, xs: &str, ks: &str) -> String {
+    format!(
+        "OwnMap ({}) {KEY} (UInt.ofInt 32 {tag}) m p {xs} {ks}",
+        holds(t)
+    )
+}
+
 /// `OwnArr` of the elements `xs` of a list constructor with the tag `tag`.
 fn own_arr(t: &Tree, tag: i128, xs: &str) -> String {
     format!("OwnArr ({}) (UInt.ofInt 32 {tag}) m p {xs}", holds(t))
@@ -70,7 +97,8 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
     let mut s = format!(
         "/-- `struct {tag}` against `{rust}`, with what a function that adds to a node's list \
          needs\nbesides the relation: a list with no keys owns its array of elements \
-         (`Equiv.Tree.OwnArr`), and\nthe union of a node with no list reads as a pointer. -/\n\
+         (`Equiv.Tree.OwnArr`), a\nlist with as many keys as elements owns both arrays \
+         (`Equiv.Tree.OwnMap`), and the union\nof a node with no list reads as a pointer. -/\n\
          def {own} (m : Mem) (p : Ptr) (v : {rust}) : Prop :=\n  {hold} m p v ∧\n    \
          match v with\n",
         tag = t.tag
@@ -78,9 +106,16 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
     for v in &lists {
         let _ = writeln!(
             s,
-            "    | .{} x => x.{keys}.val = [] → {}",
+            "    | .{} x => (x.{keys}.val = [] → {}) ∧\n        \
+             (x.{keys}.val.length = x.{values}.val.length → {})",
             v.name,
-            own_arr(t, v.tag, &format!("x.{values}.val"))
+            own_arr(t, v.tag, &format!("x.{values}.val")),
+            own_map(
+                t,
+                v.tag,
+                &format!("x.{values}.val"),
+                &format!("x.{keys}.val")
+            )
         );
     }
     let _ = write!(
@@ -109,11 +144,27 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
              OwnArr.parts (R := {rel} (fun _ => True)) (fun d d' m p v hd hv => {rel}.mono _ hd hv) h\n  \
              refine ⟨d + 1, ?_⟩\n  \
              simp only [{rel}, Rel_{ltag}, true_and]\n  \
-             exact ⟨h1, l, h2, h3, h4, ⟨q, h5, h6⟩, ⟨.null, h7, .inl ⟨rfl, hk⟩⟩⟩\n",
+             exact ⟨h1, l, h2, h3, h4, ⟨q, h5, h6⟩, ⟨.null, h7, .inl ⟨rfl, hk⟩⟩⟩\n\
+             \n/-- A `{name}` that owns both its arrays is related. -/\n\
+             theorem {map_lemma} {{m : Mem}} {{p : Ptr}} {{x : {list}}}\n    \
+             (h : {map}) :\n    \
+             {hold} m p (.{name} x) := by\n  \
+             obtain ⟨d, l, q, k, h1, h2, h3, h4, h5, h6, h7, h8⟩ :=\n    \
+             OwnMap.parts (R := {rel} (fun _ => True)) (fun d d' m p v hd hv => {rel}.mono _ hd hv) h\n  \
+             refine ⟨d + 1, ?_⟩\n  \
+             simp only [{rel}, Rel_{ltag}, true_and]\n  \
+             exact ⟨h1, l, h2, h3, h4, ⟨q, h5, h6⟩, ⟨k, h7, h8⟩⟩\n",
             name = v.name,
             lemma = of_own(t, &v.name),
+            map_lemma = of_own_map(t, &v.name),
             list = l.rust,
             arr = own_arr(t, v.tag, &format!("x.{values}.val")),
+            map = own_map(
+                t,
+                v.tag,
+                &format!("x.{values}.val"),
+                &format!("x.{keys}.val")
+            ),
             ltag = l.tag,
         );
     }
@@ -165,16 +216,29 @@ mod tests {
         );
         assert!(
             s.contains(
-                "    | .Arr x => x.keys.val = [] → OwnArr (Equiv.Tree.Holds (Rel_n (fun _ => \
-                 True))) (UInt.ofInt 32 7) m p x.values.val\n"
+                "    | .Arr x => (x.keys.val = [] → OwnArr (Equiv.Tree.Holds (Rel_n (fun _ => \
+                 True))) (UInt.ofInt 32 7) m p x.values.val) ∧\n"
             ),
             "{s}"
         );
         assert!(
-            s.contains("    | .Map x => x.keys.val = [] → OwnArr"),
+            s.contains(
+                "        (x.keys.val.length = x.values.val.length → OwnMap (Equiv.Tree.Holds \
+                 (Rel_n (fun _ => True))) (fun m e (k : Aeneas.Std.alloc.vec.Vec \
+                 Aeneas.Std.U8) => CStrField m e 0 k.val) (UInt.ofInt 32 8) m p x.values.val \
+                 x.keys.val)\n"
+            ),
             "{s}"
         );
-        assert!(s.contains("(UInt.ofInt 32 8) m p x.values.val\n"), "{s}");
+        assert!(
+            s.contains("    | .Map x => (x.keys.val = [] → OwnArr"),
+            "{s}"
+        );
+        assert!(s.contains("theorem Rel_n.of_ownMap_Map "), "{s}");
+        assert!(
+            s.contains("OwnMap.parts (R := Rel_n (fun _ => True))"),
+            "{s}"
+        );
         assert!(s.contains("    | _ => ∃ q, FieldIs m p 0 Ptr q\n"), "{s}");
         assert!(s.contains("theorem Own_n.fields "), "{s}");
         assert!(

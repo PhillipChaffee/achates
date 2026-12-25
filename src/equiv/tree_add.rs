@@ -205,7 +205,7 @@ pub(crate) fn script(tree: &Tree, n: &Names, have_init: &str) -> Result<String, 
          have h_fields := {ns}.{own}.fields h_{d}\n\
          cases v_{d} with\n\
          | {ctor} x =>\n  \
-         have h_own := h_{d}.2 (h_{d}_keys x rfl)\n  \
+         have h_own := h_{d}.2.1 (h_{d}_keys x rfl)\n  \
          refine Equiv.Tree.equal_arrayAdd\n    \
          (rnew := {rnew})\n    \
          h_keeps h_statics (by decide) h_own (h_{d}_room x rfl)\n    \
@@ -216,7 +216,8 @@ pub(crate) fn script(tree: &Tree, n: &Names, have_init: &str) -> Result<String, 
          rw [← h_val] at ho\n    \
          rw [← h_i] at he\n    \
          refine ⟨_, by add_rust [{r_fn}, {r_format}, hy, h_push, h_idx], hg, ?_, ?_⟩\n    \
-         · exact ⟨{ns}.{of_own} (h_{d}_keys x rfl) ho, fun _ => ho⟩\n    \
+         · exact ⟨{ns}.{of_own} (h_{d}_keys x rfl) ho, fun _ => ho, fun h_len => by\n        \
+         simp [h_{d}_keys x rfl, h_val] at h_len⟩\n    \
          · exact he\n  \
          · add_rust [{r_fn}, {r_format}, hf]\n",
         statics = n.statics,

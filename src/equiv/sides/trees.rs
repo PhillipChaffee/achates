@@ -93,6 +93,7 @@ impl Sides {
         ];
         if self.trees.iter().any(tree_own::fits) {
             imports.push(tree_own::MODULE.0.to_owned());
+            imports.push(tree_own::MAP_MODULE.0.to_owned());
         }
         Some(tree::module(
             &imports,
@@ -264,6 +265,11 @@ impl Sides {
                 if *a == rust_ty && r_def.ret == format!("Result (Std.Usize × {rust_ty})") =>
             {
                 return self.add_goal(thm, c_def, r_def, t, reached, row);
+            }
+            [a, "Slice Std.U8", "Std.I32"]
+                if *a == rust_ty && r_def.ret == format!("Result (Std.Usize × {rust_ty})") =>
+            {
+                return self.map_add_goal(thm, c_def, r_def, t, reached, row);
             }
             _ if why.contains(&format!("↔ `{rust_ty}`")) => {
                 return Err(format!(

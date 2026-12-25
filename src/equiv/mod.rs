@@ -50,6 +50,7 @@ mod tree_add;
 mod tree_eq;
 mod tree_get;
 mod tree_make;
+mod tree_map_add;
 mod tree_own;
 mod views;
 mod walks;
