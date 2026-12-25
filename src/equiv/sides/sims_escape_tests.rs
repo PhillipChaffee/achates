@@ -65,7 +65,11 @@ fn another_c_side_is_not_the_template_s() {
         ("UInt.shl (c_5 - ", "UInt.shr (c_5 - "),
     ];
     for (from, to) in cases {
-        assert_eq!(edited(&ESCAPE, with(from, to), str::to_owned), None, "{from}");
+        assert_eq!(
+            edited(&ESCAPE, with(from, to), str::to_owned),
+            None,
+            "{from}"
+        );
     }
     // The same operations on arguments that pass another way.
     let other = Case {
