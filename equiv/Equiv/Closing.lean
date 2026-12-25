@@ -570,13 +570,13 @@ theorem eachLoop_agree (hk : ArrayKids m own q 0 count l ks) (hq : PtrIn own q)
       change ¬ (SInt.ofInt 32 _).toInt < (SInt.ofInt 32 _).toInt; omega), except_bind_ok]
     rfl
   | succ j ih =>
-    intro k hkj fuel hf M' hF s v n hn hv hel
+    intro k hkj fuel hf M' hF s v n hn hv hall
     have hklt : k < ks.length := by omega
     obtain ⟨fuel, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
     have hK := calls.keep k (Nat.le_of_lt hklt) M' hF
     obtain ⟨n', next, rest, hn', hrest, hgo'⟩ := hgo.step s v n (by omega)
     have hx : (elems v)[n.val]'(by omega) = (ks[k]'hklt).2 := by
-      have h1 := hel k (Nat.le_refl k)
+      have h1 := hall k (Nat.le_refl k)
       rw [← hl, List.getElem?_map, List.getElem?_eq_getElem hklt, Option.map_some,
         List.getElem?_eq_getElem (by omega)] at h1
       have h2 := Option.some.inj h1
@@ -597,7 +597,7 @@ theorem eachLoop_agree (hk : ArrayKids m own q 0 count l ks) (hq : PtrIn own q)
     refine ih (k + 1) (by omega) fuel (by omega) m1 hF1 (next y) (rest y) n' (by omega)
       ((hrest y).1.trans hv) fun i hi => ?_
     rw [(hrest y).2 i (by omega)]
-    exact hel i (by omega)
+    exact hall i (by omega)
 
 theorem closeEach_agree {fuel : Nat} {s : σ} {v : P} {n : Aeneas.Std.Usize} {ρ : Type}
     {f : γ → Aeneas.Std.Result ρ} {Q' : ρ → Prop} (hf : ∀ y, Q y → ∃ z, f y = .ok z ∧ Q' z)
