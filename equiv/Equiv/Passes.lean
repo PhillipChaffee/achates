@@ -1,5 +1,6 @@
 import Equiv.ArrayMember
 import Equiv.ByValue
+import Equiv.LoopTactic
 /-!
 # A loop with a literal number of passes
 
@@ -48,8 +49,6 @@ theorem usize_lit_succ {k : Nat} {hk : k < 2 ^ Aeneas.Std.UScalarTy.Usize.numBit
     Aeneas.Std.UScalar.ofNatCore_val_eq hk
   rw [Loop.usize_succ _ (by rw [hv]; exact Nat.lt_of_lt_of_le h pow32_le)]
   congr 1
-  apply Aeneas.Std.UScalar.eq_of_val_eq
-  rw [Aeneas.Std.UScalar.ofNatCore_val_eq, Aeneas.Std.UScalar.ofNatCore_val_eq, hv]
 
 /-- The port's test of a literal index against a literal bound. -/
 theorem usize_lit_lt {j k : Nat} {hj : j < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits}

@@ -264,7 +264,7 @@ fn the_function_is_the_template_at_its_own_callees() {
         assert!(haves.contains(part), "{part}\nin\n{haves}");
     }
     for part in [
-        "Equiv.Regrow.equal_envOrCwd (name := M.Statics.str_139) (dot := M.Statics.str_136)",
+        "Equiv.Regrow.equal_envOrCwd (nm := M.Statics.str_139) (dot := M.Statics.str_136)",
         "(loc1 := M.Statics.str_140) (loc2 := M.Statics.str_141)",
         "(toBstr := M.Misc.Bstr_h.bstr0) (isAbs := M.Misc.Path_utils_c.mp_path_is_absolute)",
         "(oom := M.Ta.Ta_h.ta_oom_p) (gabs := R.path_utils.mp_path_is_absolute)",

@@ -388,7 +388,7 @@ impl Shape<'_> {
         let [l0, l1, l2] = &port.loops;
         let _ = write!(
             out,
-            "exact (Equiv.Regrow.equal_envOrCwd (name := {name}) (dot := {dot})\n    \
+            "exact (Equiv.Regrow.equal_envOrCwd (nm := {name}) (dot := {dot})\n    \
              (loc1 := {first}) (loc2 := {again})\n    \
              (toBstr := {c_bstr}) (isAbs := {c_absolute})\n    \
              (oom := {oom}) (gabs := {r_absolute})\n    \

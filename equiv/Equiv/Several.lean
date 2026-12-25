@@ -131,9 +131,9 @@ theorem unchanged_of_except {m m' : Mem} (h : UnchangedExcept m m' [] []) : Unch
   obtain ⟨blk', hb, he, -, hj⟩ := h2 i hi
   have hd : blk'.data = m.blocks[i].data :=
     Array.ext_getElem? fun j => hj j fun r hr => absurd hr List.not_mem_nil
-  have he' : ({ blk' with data := blk'.data } : Block) = m.blocks[i] := by rw [hd]; exact he
+  rw [← hd] at he
   rw [hb]
-  exact congrArg some he'
+  exact congrArg some he
 
 /-- An access to a block, after a call that writes only in the regions
 `rs`: it moves and ends no block of the memory it is given. -/

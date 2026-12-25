@@ -28,7 +28,7 @@ theorem taSpace_null (m : Mem) {n : Nat} (h : n = 0) : TaSpace m .null n :=
 /-- `TaSpace` of a block of the final memory, from its size. -/
 theorem taSpace_block {M : Mem} {b n : Nat} (hb : b < M.blocks.size)
     (h : n ≤ (blockOf M b).data.size) : TaSpace M (.obj b 0) n := by
-  refine ⟨fun h => by cases h, fun b' blk he hg => ?_⟩
+  refine ⟨fun h => (nomatch h), fun b' blk he hg => ?_⟩
   cases he
   rw [Array.getElem?_eq_getElem hb] at hg
   cases hg

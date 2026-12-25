@@ -55,7 +55,7 @@ theorem fieldIs_old {α : Type} [CVal α] {M : Mem} {p : Ptr} {k : Int} {x : α}
   exact addOk_lt ha
 
 /-- The member in a memory where that block is the same. -/
-theorem fieldIs_same {α : Type} [CVal α] {M M' : Mem} {p : Ptr} {k : Int} {x : α}
+theorem fieldIs_kept {α : Type} [CVal α] {M M' : Mem} {p : Ptr} {k : Int} {x : α}
     (hb : ∀ b o, p = .obj b o → M'.blocks[b]? = M.blocks[b]?) (h : FieldIs M p k α x) :
     FieldIs M' p k α x := by
   obtain ⟨b, o, rfl, -⟩ := fieldIs_block h
@@ -204,7 +204,7 @@ theorem rInRange_eq (h : min < max) {pow : Aeneas.Std.U32}
   rw [← draws_eq]
   unfold rInRange
   rw [Aeneas.Std.massert, if_pos (u32_lt.mpr h)]
-  simp only [Aeneas.Std.bind_tc_ok, r_usub h, hp, Aeneas.Std.lift, maskOf]
+  simp only [Aeneas.Std.bind_ok, r_usub h, hp, Aeneas.Std.lift, maskOf]
   rfl
 
 /-! ## The C side's local -/
@@ -383,7 +383,7 @@ theorem equal_in_range
       simp only [← draws_eq]
       unfold rInRange
       rw [Aeneas.Std.massert, if_pos (u32_lt.mpr hlt)]
-      simp only [Aeneas.Std.bind_tc_ok, r_usub hlt, Aeneas.Std.lift, maskOf]
+      simp only [Aeneas.Std.bind_ok, r_usub hlt, Aeneas.Std.lift, maskOf]
       rfl
     rw [hr]
     unfold cInRange
@@ -399,7 +399,7 @@ theorem equal_in_range
     have hA1 := Loop.unchanged_access hU hnew
     have hE1 := except_call (except_push (rs := [(p, k)])
       { data := .replicate 4 .undef, align := 4, kind := .stack } (except_refl m _))
-      (unchangedIn_of_unchanged hU []) (fun _ h => absurd h List.not_mem_nil)
+      (Host.unchangedIn_of_unchanged hU []) (fun _ h => absurd h List.not_mem_nil)
     have hR1 : Rel M1 v := by
       refine hrel m M1 v (fun b o hp => ?_) hv
       have hb := hold b o hp
@@ -414,9 +414,7 @@ theorem equal_in_range
       rw [run_storeBytes_if, if_pos]
       unfold AccessOk at hA1 ⊢
       split at hA1
-      · rename_i blk hb
-        rw [hb]
-        simp only [Array.size_replicate]
+      · rw [Array.size_replicate]
         exact ⟨hA1.1, hA1.2.1, hA1.2.2.1, hA1.2.2.2.1, .inl (Nat.le_refl 1)⟩
       · exact hA1.elim
     rw [hund]
@@ -424,6 +422,7 @@ theorem equal_in_range
     have hI : Inv Rel m p k (wr M1 m.blocks.size 0 (Array.replicate 4 MByte.undef)) v :=
       ⟨except_wr_new hE1 (Nat.le_refl _), (accessOk_wr ..).mpr hA1, rel_local hrel hold hR1 _ _⟩
     -- the loop
+    rw [← Aeneas.Std.bind_assoc_eq]
     refine agree_bind (draws_agree (rej := fun x => x ≥ Equiv.u32 (max - min))
       (draw := drawMasked rnext (maskOf (Equiv.u32 pow)))
       (f := fun s x => rloop s (Equiv.u32 (max - min)) (maskOf (Equiv.u32 pow)) x)
@@ -461,7 +460,7 @@ theorem equal_in_range
       ⟨_, _, _, _, _, h⟩ | ⟨e, he, hu⟩ | ⟨e, he, hs, f, hf⟩
     · exact h.elim
     · rw [he]; exact .inr (.inl ⟨e, rfl, hu⟩)
-    · rw [he]; exact .inr (.inr ⟨e, rfl, hs, f, hf⟩)
+    · rw [he]; exact .inr (.inr ⟨e, rfl, hs, _, rfl⟩)
 
 end
 
@@ -478,7 +477,7 @@ macro "rel_same " "[" rel:ident "]" : tactic => `(tactic| (
   simp only [$rel:ident] at h ⊢
   casesm* _ ∧ _
   repeat' refine And.intro ?_ ?_
-  all_goals exact Equiv.fieldIs_same hb (by assumption)))
+  all_goals exact Equiv.fieldIs_kept hb (by assumption)))
 
 /-- The struct's block is one of the caller's: `hold`. -/
 macro "rel_old " "[" rel:ident "]" h:ident : tactic => `(tactic| (

@@ -46,7 +46,8 @@ theorem agree_split_view
 theorem agree_split_null
     (h : Agree (fun r m' y => Unchanged m m' ∧ NullBstr r y.1 ∧ y.2 = s) x r) :
     Agree (fun r m' y => UnchangedIn m m' rs ∧ SplitOrNull m m' p r y.1 y.2 s) x r :=
-  agree_mono h fun _ _ _ h => ⟨unchangedIn_of_unchanged h.1 _, .inr ⟨h.2.1, h.1, h.2.2⟩⟩
+  agree_mono h fun _ _ _ h => ⟨⟨h.1.1, fun i hi => ⟨_, h.1.2.1 i hi, rfl, rfl, fun _ _ => rfl⟩,
+    h.1.2.2⟩, .inr ⟨h.2.1, h.1, h.2.2⟩⟩
 
 end
 

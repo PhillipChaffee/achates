@@ -87,7 +87,8 @@ theorem wr_same {m : Mem} {b : Nat} {o : Int} {s : List Aeneas.Std.U8}
 
 theorem setSlice_whole {s w : List Aeneas.Std.U8} (h : w.length = s.length) :
     s.setSlice! 0 w = w := by
-  simp [List.setSlice!, h, ← h, List.take_of_length_le]
+  simp only [List.setSlice!, List.take_zero, List.nil_append, Nat.sub_zero, Nat.zero_add]
+  rw [← h, Nat.min_self, List.take_length, h, List.drop_length, List.append_nil]
 
 /-- The region `s` after its bytes are written with as many others. -/
 theorem wr_region {m : Mem} {b : Nat} {o : Int} {s w : List Aeneas.Std.U8}
@@ -160,7 +161,7 @@ theorem place_len {n : Nat} (hU : Unchanged (placeMem m b o w a) M) (h16 : a.byt
   rw [Loop.u_load hU (by
     unfold AccessOk
     rw [placeMem_local]
-    refine ⟨rfl, by omega, ?_, by simp, .inr ⟨by decide, by decide⟩⟩
+    refine ⟨rfl, by omega, ?_, by simp, .inr ⟨by decide, show (8 : Nat) % CVal.align U64 = 0 by decide⟩⟩
     simp only [h16]
     decide), blockOf_eq placeMem_local]
   have h1 : CVal.decode (α := U64)
@@ -175,7 +176,7 @@ theorem place_start {p : Ptr} (hU : Unchanged (placeMem m b o w a) M) (h16 : a.b
   rw [Loop.u_load hU (by
     unfold AccessOk
     rw [placeMem_local]
-    refine ⟨rfl, by omega, ?_, by simp, .inr ⟨by decide, by decide⟩⟩
+    refine ⟨rfl, by omega, ?_, by simp, .inr ⟨by decide, show (8 : Nat) % CVal.align Ptr = 0 by decide⟩⟩
     simp only [h16]
     decide), blockOf_eq placeMem_local]
   have h1 : CVal.decode (α := Ptr)
@@ -244,10 +245,7 @@ theorem place_store (h : Region m (.obj b o) s) (hU : Unchanged (placeMem m b o 
       rw [if_pos rfl, if_neg (by omega), if_pos rfl, if_neg (by omega), if_pos rfl, hb]
       simp only [Option.map_some, Option.some.injEq]
       rw [show (o + k).toNat = o.toNat + k by omega, write_set _ _ _ _ _ hk]
-    · rw [if_neg hi]
-      split
-      · rfl
-      · rw [if_neg hi, if_neg hi]
+    · simp only [if_neg hi]
   rw [h2] at h1
   unfold wr
   rw [if_pos (by omega)]

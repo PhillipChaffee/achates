@@ -106,8 +106,9 @@ theorem run_forIn_succ {β : Type} (n : Nat) (b : β) (f : Unit → β → M (Fo
       ((f () b).run m >>= fun p => match p.1 with
         | .done b => .ok (b, p.2)
         | .yield b => (forIn (Fuel.mk n) b f).run p.2) := by
-  change (f () b >>= _).run m = _
-  rw [StateT.run_bind]
+  rw [show forIn (Fuel.mk (n + 1)) b f = (f () b >>= fun r => match r with
+      | .done b => pure b
+      | .yield b => forIn (Fuel.mk n) b f) from rfl, StateT.run_bind]
   congr 1
   funext p
   rcases p with ⟨a, m'⟩

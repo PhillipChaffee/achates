@@ -95,9 +95,12 @@ theorem cut_nil (n : Nat) : cut [] n = [] := by simp [cut]
 /-- The bytes of a literal without a NUL. -/
 theorem cut_lit {bs : List Aeneas.Std.U8} (h : ∀ x ∈ bs, x ≠ 0#u8) : cut bs bs.length = bs := by
   unfold cut
-  rw [List.take_length, List.takeWhile_eq_self_iff]
-  intro x hx
-  simpa using h x hx
+  rw [List.take_length]
+  induction bs with
+  | nil => rfl
+  | cons x bs ih =>
+    rw [List.takeWhile_cons_of_pos (by simpa using h x (.head _)),
+      ih fun y hy => h y (.tail _ hy)]
 
 /-! ## The call in a run -/
 
