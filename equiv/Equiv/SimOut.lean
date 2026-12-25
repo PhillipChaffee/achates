@@ -1,4 +1,5 @@
 import Equiv.SimTactic
+import Equiv.SlotLoop
 import Equiv.SlotView
 
 /-!
@@ -47,6 +48,58 @@ theorem unchanged_of_in {b : Nat} (hlt : b < M.blocks.size) {sz : Nat}
       obtain rfl : r = _ := by simpa using hr
       exact Or.inl (Ne.symm h))
     rw [hb, Array.getElem?_eq_getElem hi', ← he, ← hdata]
+
+/-- `bstrIn_copy_back`, with where the view that was copied back points:
+into the block `v0` pointed into. -/
+theorem slotView_copy_back {m m2 : Mem} {v0 v : Agg} {ob sb : Nat} {oo so : Int}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (hst : ViewStays { m with blocks := (m.blocks.push
+      { data := v0.bytes, align := 8, kind := .stack }) } m2 (.obj m.blocks.size 0))
+    (hv0 : Agg.get Ptr v0 0 = .ok (.obj sb so))
+    (hv : IsBstr m2 v s) (hov : OtherView (.obj m.blocks.size 0) v)
+    (hby : bytesAt m2 m.blocks.size 0 16 = v.bytes)
+    (hne : ob ≠ sb) (ha : AccessOk m2 ob oo 16 8 true) (hlt : ob < m.blocks.size) :
+    SlotView { m2 with blocks := (m2.blocks.modify ob fun blk =>
+        { blk with data := write blk.data oo.toNat v.bytes }).modify m.blocks.size kill }
+      (.obj ob oo) [v0] := by
+  have h0 : CVal.decode (α := Ptr) (bytesAt { m with blocks := (m.blocks.push
+      { data := v0.bytes, align := 8, kind := .stack }) } m.blocks.size 0 8) =
+        .ok (.obj sb so) := by
+    simp only [bytesAt, blockOf, Array.getElem?_push_size, Option.getD_some]
+    exact hv0
+  obtain ⟨qo, hq⟩ := hst _ _ _ _ rfl h0
+  have e : Agg.get Ptr v 0 = CVal.decode (α := Ptr) (bytesAt m2 m.blocks.size 0 8) := by
+    show CVal.decode (v.bytes.extract 0 (0 + 8)) = _
+    rw [← hby, extract_bytesAt _ _ _ _ _ _ (le_refl _) (by omega) (by omega)]
+    rfl
+  obtain ⟨b, o, -, hp, hacc, -⟩ := bstrIn_copy_back hst hv0 hv hov hby hne ha hlt
+  cases hp
+  refine ⟨ob, oo, rfl, accessOk_lt hacc, v0, List.mem_singleton_self _, sb, so, qo, hv0, ?_⟩
+  have hf := accessOk_facts ha
+  have hsz := hv.1
+  obtain ⟨blk, hb⟩ : ∃ blk, m2.blocks[ob]? = some blk :=
+    ⟨_, Array.getElem?_eq_getElem (accessOk_lt ha)⟩
+  have hk : ({ m2 with blocks := m2.blocks.modify m.blocks.size kill } : Mem).blocks[ob]? =
+      some blk := by
+    rw [kill_get_ne m2 (by omega), hb]
+  rw [blockOf_eq hb] at hf
+  rw [copy_back_eq m2 (by omega) hf.1,
+    bytesAt_wr_in _ _ _ _ _ _ hk hf.1 (le_refl _) (by omega) (by omega)]
+  simp only [sub_self, Int.toNat_zero, Nat.zero_add]
+  rw [← hsz, Array.extract_size]
+  exact e.trans hq
+
+/-- The `bstr` copied back, where the statement also says into which block
+its view points. -/
+macro_rules
+  | `(tactic| copy_back_fact $hys $hv $hov $hby) => `(tactic| (
+      refine And.intro ?_ ?_
+      · exact Equiv.bstrIn_copy_back $hys (by assumption) $hv $hov $hby (by assumption)
+          (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
+          (by assumption)
+      · exact Equiv.slotView_copy_back $hys (by assumption) $hv $hov $hby (by assumption)
+          (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
+          (by assumption)))
 
 /-- The state after a callee that left a `struct bstr` in the function's
 local `j` and wrote nothing else. -/

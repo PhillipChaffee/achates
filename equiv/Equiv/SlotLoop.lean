@@ -851,6 +851,18 @@ macro_rules
       repeat' slot_step
       all_goals slot_at_leaf))
 
+/-- What the caller's statement says of the `bstr` copied back, from the
+callee's facts: that the callee's view stays in its block, the copy read
+whole, that it is no view of itself, and its bytes. A statement that says
+more adds a rule. -/
+syntax "copy_back_fact " ident ident ident ident : tactic
+
+macro_rules
+  | `(tactic| copy_back_fact $hys $hv $hov $hby) => `(tactic|
+      exact Equiv.bstrIn_copy_back $hys (by assumption) $hv $hov $hby (by assumption)
+        (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
+        (by assumption))
+
 open Lean Elab Tactic Meta in
 /-- The rest of a caller that passed its local copy of a `bstr` argument
 to a callee whose theorem says where the view points (`ViewStays`), from
@@ -892,10 +904,7 @@ elab "slot_copy_back" : tactic => withMainContext do
       simp only [Aeneas.Std.uncurry_apply_pair, hrust, ↓reduceIte, Equiv.except_bind_ok,
         StateT.run_pure, Equiv.except_pure, Equiv.agree_ok_ok]
       exact ⟨Equiv.unchangedIn_copy_back (by assumption) (Equiv.BstrSlot.access (by assumption))
-        hv.1, trivial, fun _ => Equiv.bstrIn_copy_back hys (by assumption) hv hov hby
-          (by assumption)
-          (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
-          (by assumption), fun _ => absurd hr (by omega)⟩
+        hv.1, trivial, fun _ => by copy_back_fact hys hv hov hby, fun _ => absurd hr (by omega)⟩
     · have hc : ¬ ($rs ≥ 0) := hr
       have hrust : ¬ (Equiv.i32 $rs ≥ 0#i32) := hr
       simp only [hc, decide_false, Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte,
