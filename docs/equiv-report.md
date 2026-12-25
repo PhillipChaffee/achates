@@ -24,10 +24,154 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 90 of 104 proved
+## Status now: 91 of 105 proved
 
-This round, nostate (`equiv-nostate`, from 2cb0c90, with main at the
-lists2 round), worked on the functions of `misc/` that keep no handle
+This round, tree (`equiv-tree`, from 143195c, main at the nostate
+round), worked on the functions that build a tagged tree: the builders
+of `misc/node.c` and the reader and writers of `misc/json.c`, 18 paired
+functions with no theorem, in that order. It states and proves the
+first, `node_init`, with a template for the maker of one node, so
+`misc/` is at 91 of 105 generated theorems (91 of the 127 functions
+paired with a Rust function); `stream/` is as it was, 70 of 113 (70 of
+147). The other 17 are open, each at the place the table below says.
+The port is not changed (rmpv 6d234bf). No theorem proved before is
+lost, the goals of the theorems the base had are the same text, and no
+proof depends on an axiom other than `propext`, `Classical.choice` and
+`Quot.sound`.
+
+| Selection | Nostate round (143195c) | Now |
+| --- | ---: | ---: |
+| `misc/` | 90 of 104 | 91 of 105 |
+| `stream/` | 70 of 113 | 70 of 113 |
+
+**What closed.** The heartbeats and seconds are those of this round's
+search (`--prove`, `--jobs 1`), and the peak memory that of the try:
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `node_init` | loop | 1,778,432 of 3M | 156.8 | 1.36 GB |
+
+**The maker of a node** (`node_init`; `src/equiv/tree_make.rs`,
+`make_goal` in `src/equiv/sides/trees.rs`, `Equiv/TreeBuild.lean`). The
+C function writes one node through `dst`, with the tag it is given,
+and for a list or a byte array allocates the zeroed struct the node
+points to (`talloc_zero`) under the pointer the parent node holds, or
+under none. The port takes the tag and the parent as an `Option` and
+returns the node. The generator takes a pair for this template by its
+types: a C side `(Ptr, I32, Ptr) → M Unit` whose port takes the tree,
+an `i32` and an `Option` of the tree and returns the tree. The theorem:
+
+```lean
+theorem node_init (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m)
+    (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8)
+    (v_dst : rmpv_misc.node.MpvNode) (format : Achates.I32) (parent : Achates.Ptr)
+    (v_parent : Option rmpv_misc.node.MpvNode)
+    (h_parent : Equiv.OrNull Equiv.IsNull
+      (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True)) m) parent v_parent) :
+    Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MadeUnder m m' parent [(dst, 16)] ∧
+        Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True)) m' dst y)
+      (fun fuel => Misc.Misc.Node_c.node_init fuel dst format parent) m
+      (rmpv_misc.node.node_init v_dst (Equiv.i32 format) v_parent)
+```
+
+In words: for every tag, the two sides fail together (the C side at
+`mp_assert`, the port at its own assertion) or both return, and then
+the node at `dst` is related to the port's node, and the memory is the
+caller's with the 16 bytes at `dst` written and with talloc
+allocations added whose parent is the pointer the parent node's union
+holds (`MadeUnder`: `GrownIn` of `Equiv/Outs.lean` under that pointer,
+NULL for no parent). The port's `dst` argument is any node (`v_dst`):
+the port does not read it. The size and the alignment of the node are
+those clang gives for the struct.
+
+The proof is a script the generator writes from the tree's description:
+it splits on the parent (none; each constructor that holds a list; any
+other, where both sides fail) and on the tag (each tag of the tree's
+enum, then every other value), and runs the struct tier on each of the
+28 cases. Three things are new in the library:
+
+- `Building m M ctx rs ks`, the frame of a call under way: the blocks
+  of `m` are kept but for the bytes of the regions `rs`, and each later
+  block that is live is one of the function's locals `ks` or a talloc
+  allocation under `ctx`. One lemma for each step the struct tier
+  leaves in the final memory (a push, a write into a new block, a write
+  inside a region, a copy of a struct, the end of a local) carries it;
+  with no local left it is `GrownIn`. `made_frame` applies them, as a
+  `struct_close` of the tier.
+- The frames of `FieldIs` over the same steps (`fieldIs_kill`,
+  `fieldIs_push`, `fieldIs_wr_apart`, `fieldIs_wr_encode`,
+  `fieldIs_wr_copy`, `fieldIs_wr_zero`, `fieldIs_pushed_zero`), which
+  `field_made` applies from the last step back to the one that set the
+  member. The C side builds the node in a local (`(struct mpv_node){
+  .format = format }`) and copies the 16 bytes to `dst`, so a member of
+  the node made is read through the copy (`bytesAt`) and then through
+  the zeros or the store in the local.
+- `tree_made`, which opens the relation at depth 2 and closes each
+  member with `field_made`. An empty list and an empty byte array are
+  the zeroed block, with NULL for their arrays.
+
+**The hypothesis and its check.** `h_dst : Equiv.Host.Writable m dst
+16 8` says that `dst` points to room for a node: 16 bytes, aligned to
+8, of an object that is alive when the call starts and may be written.
+Without it the statement is false in the model: a `dst` that is the
+block the call's own local gets (the next block's index) is written
+without undefined behaviour and is dead when the call returns. C
+callers cannot name that block; mpv's give `node_init` a node of their
+own or `&list->values[list->num]` after they grew the array.
+`docs/research/tree-check/node_init_check.c` checks both the claims
+and the hypothesis against mpv's `misc/node.c` and `ta/ta.c`, compiled
+as they are. For 12 tags (the enum's 0 to 9, then 10 and -1) and 5 parents
+(none, an array, a map, a flag node, an empty node) it compares the
+node, the allocations and the bytes around `dst` with what the port's
+`node_init` and `zero_node` give, written in the check from the port's
+code; where the port fails it checks that the C side aborts. For the
+hypothesis it builds `misc/node.c` as a shared object, so that every
+call of `node_init`, mpv's own from `node_array_add` and
+`node_map_badd` too, comes first to a `node_init` of the check that
+tests the room at `dst`. It prints "yes" for each of 61 cases and
+exits 0. Two planted bugs each make it exit 1: `-DPLANT` (the check
+claims the allocation has no talloc parent, also under a parent node:
+6 cases differ) and `-DPLANT_GROW` on the shared object (mpv's adders
+do not grow the array, so `node_init` gets no room: the room case
+differs).
+
+**What is open, and where each stops.** None of these has a theorem.
+The generator stops at `tree_goal` (`src/equiv/sides/trees.rs`): "no
+template yet: a tagged tree argument", or at the row the table names.
+Each needs a template of its own; none is blocked by a fact about the C
+or the port that makes its theorem false.
+
+| Function | Where it stops, and what it needs |
+| --- | --- |
+| `node_array_add` | The C side reads `list->num`, asks talloc for the size of the `values` allocation (`ta_get_size`), reallocates it when it is full (`ta_xrealloc_size`), calls `node_init` on the next element and returns its address; the port pushes the new node and returns its index and the tree. The relation of trees (`Rel_mpv_node_list`) says that each element can be read at `values + 16 i` and no more. Four things are missing. (1) Where things lie: `values` as NULL or the start of a live talloc allocation, and the list, the arrays and what the elements point to in blocks apart from each other. The model's `ta_realloc_size` copies the elements to a new block, frees the old one and gives every block that named it as parent the new one, so each element's relation must be moved to equal bytes at a new address, which holds only where what the element points to lies elsewhere. `Rel_mpv_node.kept` moves the relation only to a memory that keeps every block. (2) A frame for a call that frees a block of the caller's: `GrownIn` and `MadeUnder` keep each block. (3) A bound on the count: the model stops as unsupported at an allocation of 2^26 bytes, and the C side asks for `16 * 2 * (num + 1)`. (4) A result relation of the C side's pointer to the element against the port's index. `node_init`'s theorem is the step for the call: its `Writable` holds for the element after the array has grown |
+| `node_map_badd` | As `node_array_add`, with two arrays grown (`values` and `keys`) and the key copied under the list (`bstrdup0`, which has a theorem) and stored in `keys`; the C side takes the key as a `struct bstr` by value |
+| `node_map_add` | `mp_assert(key)`, `bstr0(key)`, then `node_map_badd`: a caller of that theorem, which does not exist |
+| `node_map_add_string`, `node_map_add_bstr`, `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | Each calls `node_map_add` and writes through the pointer it returns; the port calls `node_set` with the index. They need `node_map_add`'s theorem with a result that lets a store through the pointer change that one element of the tree. The first two also allocate the string under the list (`talloc_strdup`, `bstrto0`). `node_map_add_double` takes a `double` where the port takes its bits (`u64`): no statement relates a `double` argument yet |
+| `read_id` | The C side moves `*src` over an identifier with one loop; the port has a loop function for each branch of its first test (`read_id_loop0`, `read_id_loop1`). Then the C side either writes a NUL into the text and leaves the node's string a pointer into the text, or copies the identifier under `ta_parent` (`talloc_strndup`); the port always copies, and writes the NUL into its slice. The theorem needs a cursor loop, a write into the text that is given back, an allocation under a parent and a string node written through `dst`, where the three templates that do one each (`cursor_loop.rs`, `inplace.rs`, `tree_make.rs`) do not compose: the node's string and the text given back are the same bytes |
+| `read_str` | As `read_id`, and its loop reads one byte ahead (`cur[1]`); with an escape it calls `mp_append_escaped_string` on a `bstr` that holds no allocation, which that function's theorem excludes (`h_dst_held`), and that theorem is itself open |
+| `read_sub`, `json_parse` | Not generated: "callees with neither a definition nor a contract (`__errno_location`)". They call each other, so they need one theorem for both by induction on `max_depth`. `json_parse` sets `errno` to 0 twice and leaves what `strtod` left, which its caller can read; the port's `parse_number` keeps no `errno` (its `strtoll` and `strtod` return a range flag), so the theorem must leave the word of `errno` out of what it claims, as a region written. `strtoll` with base 0 and `strtod` are libc's, against the port's own parsers (`clib::strtoll`, `cfloat::strtod`): they need contracts that say what libc's give for each text, hex floats and the locale's decimal point included. `read_sub` grows the list as the adders do and keeps key strings that point into the text |
+| `write_json_str` | Generated, open at the allocation tier: "the C side loops, and no loop template of the allocation tier fits". Two loops, one inside the other; the outer appends through `bstr_xappend` and `bstr_xappend_asprintf` (`"\\u%04x"`, under the contracts of `vsnprintf`) |
+| `json_append` | Recursive over the tree, with a loop over a list's elements that calls `add_indent`, `write_json_str` and itself, and `bstr_xappend_asprintf` with `"%f"` for a double against the port's `cfloat::format_f`. It needs `write_json_str`, an induction over the tree's depth as the comparisons have, and a contract for `%f` |
+| `json_append_str`, `json_write`, `json_write_pretty` | "no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`": each wraps a `char **` in a local `bstr`, calls `json_append` and stores the buffer back. Callers of `json_append`'s theorem, which does not exist |
+
+**Next.** The relation that says where a tree lies (the first row) is
+the step that opens `node_array_add`, the other adders and
+`read_sub`: generate it beside `Rel_mpv_node` with the blocks each node
+owns, prove from it the relation the readers take (`Rel_mpv_node`), and
+prove once, by induction on the depth as `Rel_mpv_node.kept` is, that
+an element moves to equal bytes when its blocks are kept.
+
+**Found on the way.** `make -n equiv` is no dry run: the recipe names
+`$(MAKE)`, so make runs it, search and all. A goal's text must end in
+`:= by` and the line `TACTIC`: without it the try fails at `#print`.
+`equiv_struct` needs a hypothesis that is a conjunction or an
+existential (`casesm*` fails with none); the script adds one where a
+case has none.
+
+## Status after the nostate round: 90 of 104 proved
+
+The nostate round (`equiv-nostate`, from 2cb0c90, with main at the
+lists2 round) worked on the functions of `misc/` that keep no handle
 and no tagged tree: the generator's state (`random.c`), the working
 directory and the joins of two paths (`path_utils.c`), `bstr_lower`,
 `resize_append`, `bstr_split_utf8`, and the functions the report had
@@ -6717,16 +6861,16 @@ not fit. A relation of its own (`src/equiv/tree.rs`) now follows the tag
 and recurses through the lists, and the two comparisons, which call
 each other, have a template and are proved ("Status after the trees
 round"). So do the two lookups, `node_map_get` and `node_map_bget`
-("Status after the results that are NULL or related round"). The
-builders are not generated; the table of the trees round says what each
-needs. A port change would not have removed the work: the members
+("Status after the results that are NULL or related round"), and
+`node_init`, which makes one node ("Status now"). The other builders
+are not generated; "Status now" says where each stops. A port change would not have removed the work: the members
 of a C union share one offset, so they cannot be related member by
 member, and the lists would still hold nodes.
 
 ### `mp_rand_state`
 
 Since the nostate round the struct has a relation, and `mp_rand_next`
-and `mp_rand_in_range32` are proved ("Status now"). What follows is the
+and `mp_rand_in_range32` are proved ("Status after the nostate round"). What follows is the
 state before it.
 
 `mp_rand_next` has no loop: it reads and writes `s->v[0..3]` and calls
@@ -7666,7 +7810,7 @@ definition nor a contract (17 before the contract of `vsnprintf`):
 
 **Why `errno` has no contract.** (It has one since the nostate round,
 of another design than the one below, and `mp_getcwd` is proved with
-it: "Status now", "`errno`".) The report said a contract "would have
+it: "Status after the nostate round", "`errno`".) The report said a contract "would have
 to relate a word of the model's memory to the world's state `h` across
 calls". That is true of the contracts' present form, not of every form,
 so here is what it would take. The C side reaches `errno` through
@@ -8082,7 +8226,7 @@ model's memory except in the buffer it is given. Each callee's
 documentation guarantees this of the program's objects. Achates does not
 model `errno` in these contracts (a theorem whose C side reaches
 `__errno_location` takes contracts that do, since the nostate round:
-"Status now"). The world's own state (the kernel's, the logger's,
+"Status after the nostate round"). The world's own state (the kernel's, the logger's,
 FFmpeg's) is not in the model's memory: the port keeps it in `h`, not in
 its values, so a write there is no write of the model's memory. A C
 function that reads `errno` after a call needs `__errno_location`, which
