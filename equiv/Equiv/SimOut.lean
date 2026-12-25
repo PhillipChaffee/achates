@@ -67,7 +67,7 @@ theorem slotView_copy_back {m m2 : Mem} {v0 v : Agg} {ob sb : Nat} {oo so : Int}
         .ok (.obj sb so) := by
     simp only [bytesAt, blockOf, Array.getElem?_push_size, Option.getD_some]
     exact hv0
-  obtain ⟨qo, hq⟩ := hst _ _ _ _ rfl h0
+  obtain ⟨qo, hq, -⟩ := hst _ _ _ _ rfl h0
   have e : Agg.get Ptr v 0 = CVal.decode (α := Ptr) (bytesAt m2 m.blocks.size 0 8) := by
     show CVal.decode (v.bytes.extract 0 (0 + 8)) = _
     rw [← hby, extract_bytesAt _ _ _ _ _ _ (le_refl _) (by omega) (by omega)]
@@ -89,6 +89,60 @@ theorem slotView_copy_back {m m2 : Mem} {v0 v : Agg} {ob sb : Nat} {oo so : Int}
   rw [← hsz, Array.extract_size]
   exact e.trans hq
 
+/-- The 16 bytes at `p` hold a `bstr` that is the end of the `bstr` `a`: it
+points into the block `a` points into, and ends where `a` ends. So its
+start is as far into `a` as it is shorter than `a`. -/
+def SlotEnds (m : Mem) (p : Ptr) (a : Agg) : Prop :=
+  ∃ (b : Nat) (o : Int) (qb : Nat) (qo qo' : Int) (n n' : U64), p = .obj b o ∧ Agg.get Ptr a 0 = .ok (.obj qb qo) ∧
+    Agg.get U64 a 8 = .ok n ∧ CVal.decode (α := Ptr) (bytesAt m b o 8) = .ok (.obj qb qo') ∧
+    CVal.decode (α := U64) (bytesAt m b (o + 8) 8) = .ok n' ∧
+    qo' + (n'.bv.toNat : Int) = qo + (n.bv.toNat : Int)
+
+/-- `bstrIn_copy_back`, with where the view that was copied back ends:
+where `v0` ended. -/
+theorem slotEnds_copy_back {m m2 : Mem} {v0 v : Agg} {ob sb : Nat} {oo so : Int}
+    {s s0 : Aeneas.Std.Slice Aeneas.Std.U8}
+    (hst : ViewStays { m with blocks := (m.blocks.push
+      { data := v0.bytes, align := 8, kind := .stack }) } m2 (.obj m.blocks.size 0))
+    (hv0 : Agg.get Ptr v0 0 = .ok (.obj sb so)) (hs0 : IsBstr m v0 s0)
+    (hv : IsBstr m2 v s) (hby : bytesAt m2 m.blocks.size 0 16 = v.bytes)
+    (ha : AccessOk m2 ob oo 16 8 true) (hlt : ob < m.blocks.size) :
+    SlotEnds { m2 with blocks := (m2.blocks.modify ob fun blk =>
+        { blk with data := write blk.data oo.toNat v.bytes }).modify m.blocks.size kill }
+      (.obj ob oo) v0 := by
+  obtain ⟨hsz0, -, -, hl0, -⟩ := hs0
+  have h0 : CVal.decode (α := Ptr) (bytesAt { m with blocks := (m.blocks.push
+      { data := v0.bytes, align := 8, kind := .stack }) } m.blocks.size 0 8) =
+        .ok (.obj sb so) := by
+    simp only [bytesAt, blockOf, Array.getElem?_push_size, Option.getD_some]
+    exact hv0
+  have h8 : CVal.decode (α := U64) (bytesAt { m with blocks := (m.blocks.push
+      { data := v0.bytes, align := 8, kind := .stack }) } m.blocks.size (0 + 8) 8) =
+        .ok (UInt.ofNat 64 s0.length) := by
+    simp only [bytesAt, blockOf, Array.getElem?_push_size, Option.getD_some]
+    exact hl0
+  obtain ⟨qo, hq, hend⟩ := hst _ _ _ _ rfl h0
+  obtain ⟨n', hn', hsum⟩ := hend _ h8
+  have hf := accessOk_facts ha
+  have hsz := hv.1
+  obtain ⟨blk, hb⟩ : ∃ blk, m2.blocks[ob]? = some blk :=
+    ⟨_, Array.getElem?_eq_getElem (accessOk_lt ha)⟩
+  have hk : ({ m2 with blocks := m2.blocks.modify m.blocks.size kill } : Mem).blocks[ob]? =
+      some blk := by
+    rw [kill_get_ne m2 (by omega), hb]
+  rw [blockOf_eq hb] at hf
+  refine ⟨ob, oo, sb, so, qo, _, n', rfl, hv0, hl0, ?_, ?_, hsum⟩
+  · rw [copy_back_eq m2 (by omega) hf.1,
+      bytesAt_wr_in _ _ _ _ _ _ hk hf.1 (le_refl _) (by omega) (by omega)]
+    simp only [sub_self, Int.toNat_zero, Nat.zero_add]
+    rw [← hby, extract_bytesAt _ _ _ _ _ _ (le_refl _) (by omega) (by omega)]
+    exact hq
+  · rw [copy_back_eq m2 (by omega) hf.1,
+      bytesAt_wr_in _ _ _ _ _ _ hk hf.1 (by omega) (by omega) (by omega)]
+    have h88 : (oo + 8 - oo).toNat = 8 := by omega
+    rw [h88, ← hby, extract_bytesAt _ _ _ _ _ _ (le_refl _) (by omega) (by omega)]
+    exact hn'
+
 /-- The `bstr` copied back, where the statement also says into which block
 its view points. -/
 macro_rules
@@ -98,6 +152,20 @@ macro_rules
           (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
           (by assumption)
       · exact Equiv.slotView_copy_back $hys (by assumption) $hv $hov $hby (by assumption)
+          (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
+          (by assumption)))
+
+/-- The same where the statement also says where the view ends. -/
+macro_rules
+  | `(tactic| copy_back_fact $hys $hv $hov $hby) => `(tactic| (
+      refine And.intro ?_ (And.intro ?_ ?_)
+      · exact Equiv.bstrIn_copy_back $hys (by assumption) $hv $hov $hby (by assumption)
+          (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
+          (by assumption)
+      · exact Equiv.slotView_copy_back $hys (by assumption) $hv $hov $hby (by assumption)
+          (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
+          (by assumption)
+      · exact Equiv.slotEnds_copy_back $hys (by assumption) (by assumption) $hv $hby
           (Equiv.accessOk_unchangedIn (by assumption) (Equiv.BstrSlot.access (by assumption)))
           (by assumption)))
 

@@ -17,6 +17,9 @@
 //! bits: the cast back undoes the wrap. The theorems hold for both widths
 //! of `usize`, so this one is stated for an argument shorter than 2^31
 //! bytes too.
+//!
+//! The bound on what the C model allocates is here too ([`small`]): the
+//! model refuses 64 MiB or more, which no result of the port agrees with.
 
 use super::{Arg, Param, Res};
 use crate::equiv::lean::Def;
@@ -25,12 +28,43 @@ use crate::equiv::views::measures_view;
 /// The bounds on the arguments' sizes: `small`'s or `copied`'s, for what
 /// the C model allocates, and then `short`'s.
 pub(super) fn sizes(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
-    let mut out = super::small(params);
+    let mut out = small(params);
     if out.is_empty() {
         out = copied(c, params);
     }
     out.extend(short(c, params));
     out
+}
+
+/// For a function that allocates, that each slice is shorter than
+/// `Equiv.allocBound`: the C model refuses an allocation of 64 MiB or
+/// more, which no Rust result agrees with.
+fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
+    if !params
+        .iter()
+        .any(|p| matches!(p.arg, Arg::Parent | Arg::TaBstr))
+    {
+        return Vec::new();
+    }
+    params
+        .iter()
+        .filter(|p| matches!(p.arg, Arg::Bstr | Arg::CStr | Arg::Buffer | Arg::TaBstr))
+        .map(|p| {
+            if p.arg == Arg::TaBstr {
+                return super::tabuf::small(p);
+            }
+            small_slice(p.name)
+        })
+        .collect()
+}
+
+/// That the slice of the parameter `n` is shorter than
+/// `Equiv.allocBound`: the binder and the precondition in words.
+fn small_slice(n: &str) -> (String, String) {
+    (
+        format!("(h_{n}_small : s_{n}.length < Equiv.allocBound)"),
+        format!("`s_{n}` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"),
+    )
 }
 
 /// For each C string parameter that `c` copies into an allocation that no
@@ -53,7 +87,7 @@ fn copied(c: &Def, params: &[Param<'_>]) -> Vec<(String, String)> {
                     .iter()
                     .any(|of| of.strip_suffix("_v").unwrap_or(of) == p.name)
         })
-        .map(|p| super::small_slice(p.name))
+        .map(|p| small_slice(p.name))
         .collect()
 }
 

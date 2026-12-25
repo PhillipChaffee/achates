@@ -996,37 +996,6 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
     }
 }
 
-/// For a function that allocates, that each slice is shorter than
-/// `Equiv.allocBound`: the C model refuses an allocation of 64 MiB or
-/// more, which no Rust result agrees with.
-fn small(params: &[Param<'_>]) -> Vec<(String, String)> {
-    if !params
-        .iter()
-        .any(|p| matches!(p.arg, Arg::Parent | Arg::TaBstr))
-    {
-        return Vec::new();
-    }
-    params
-        .iter()
-        .filter(|p| matches!(p.arg, Arg::Bstr | Arg::CStr | Arg::Buffer | Arg::TaBstr))
-        .map(|p| {
-            if p.arg == Arg::TaBstr {
-                return tabuf::small(p);
-            }
-            small_slice(p.name)
-        })
-        .collect()
-}
-
-/// That the slice of the parameter `n` is shorter than
-/// `Equiv.allocBound`: the binder and the precondition in words.
-fn small_slice(n: &str) -> (String, String) {
-    (
-        format!("(h_{n}_small : s_{n}.length < Equiv.allocBound)"),
-        format!("`s_{n}` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"),
-    )
-}
-
 /// For each talloc buffer, where the C side reads static objects, that
 /// the buffer's `struct bstr` is not one of them (`tabuf::heap`).
 fn heaps(params: &[Param<'_>], statics: Option<&str>) -> Vec<(String, String)> {

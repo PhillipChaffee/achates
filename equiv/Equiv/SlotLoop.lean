@@ -376,29 +376,71 @@ theorem slot_agree_ub {α β : Type} (R : α → Mem → β → Prop) (msg : Str
 
 /-! ## A caller's local copy of the `bstr` -/
 
-/-- The view a `struct bstr` at `p` holds points into the same block in
-`m'` as in `m`. -/
+/-- The view a `struct bstr` at `p` holds in `m'` is the end of the one it
+held in `m`: it points into the same block, and it ends where that one
+ended. So how far the start moved is how much shorter the view is. -/
 def ViewStays (m m' : Mem) (p : Ptr) : Prop :=
   ∀ b o qb qo, p = .obj b o → CVal.decode (α := Ptr) (bytesAt m b o 8) = .ok (.obj qb qo) →
-    ∃ qo', CVal.decode (α := Ptr) (bytesAt m' b o 8) = .ok (.obj qb qo')
+    ∃ qo', CVal.decode (α := Ptr) (bytesAt m' b o 8) = .ok (.obj qb qo') ∧
+      ∀ n : U64, CVal.decode (α := U64) (bytesAt m b (o + 8) 8) = .ok n →
+        ∃ n' : U64, CVal.decode (α := U64) (bytesAt m' b (o + 8) 8) = .ok n' ∧
+          qo' + (n'.bv.toNat : Int) = qo + (n.bv.toNat : Int)
 
 theorem viewStays_refl (m : Mem) (p : Ptr) : ViewStays m m p :=
-  fun _ _ _ qo _ h => ⟨qo, h⟩
+  fun _ _ _ qo _ h => ⟨qo, h, fun n hn => ⟨n, hn, rfl⟩⟩
 
-/-- The 16 bytes written with a start in the block the old start was in. -/
-theorem viewStays_setBstr {m m' : Mem} {b vb : Nat} {blk : Block} {o po vo : Int} {n : U64}
-    {v : Agg} (h : Unchanged (setBstr m b o (.obj vb po) n) m') (hb : m.blocks[b]? = some blk)
+/-- The 16 bytes written with the view from the position `k` of the slice
+they held: the start in the block the old start was in, `k` bytes on, and
+the length `k` less. -/
+theorem viewStays_setBstr {m m' : Mem} {b vb : Nat} {blk : Block} {o vo : Int} {p : Ptr}
+    {n : U64} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {k : Aeneas.Std.Usize}
+    (h : Unchanged (setBstr m b o p n) m') (hb : m.blocks[b]? = some blk)
     (h0 : 0 ≤ o) (hn : o + 16 ≤ blk.data.size)
     (hf : CVal.decode (α := Ptr) (blk.data.extract o.toNat (o.toNat + 8)) = Agg.get Ptr v 0)
-    (hs : Agg.get Ptr v 0 = .ok (.obj vb vo)) : ViewStays m m' (.obj b o) := by
+    (hs : Agg.get Ptr v 0 = .ok (.obj vb vo))
+    (hf8 : CVal.decode (α := U64) (blk.data.extract (o + 8).toNat ((o + 8).toNat + 8)) =
+      Agg.get U64 v 8)
+    (hl : Agg.get U64 v 8 = .ok (UInt.ofNat 64 s.val.length))
+    (hp : p = .obj vb (vo + (k.val : Int))) (hk' : n = UInt.ofNat 64 (s.val.length - k.val))
+    (hk : k.val ≤ s.val.length) : ViewStays m m' (.obj b o) := by
+  subst hp hk'
   intro b' o' qb qo hp hq
   cases hp
   simp only [bytesAt, blockOf_eq hb] at hq
   rw [hf, hs] at hq
   cases hq
-  refine ⟨po, ?_⟩
-  simp only [bytesAt, blockOf_eq (setBstr_block h hb)]
-  rw [extract_bstr_start _ _ _ _ h0 hn, Loop.decode_encode_obj]
+  refine ⟨vo + (k.val : Int), ?_, fun n0 hn0 =>
+    ⟨UInt.ofNat 64 (s.val.length - k.val), ?_, ?_⟩⟩
+  · simp only [bytesAt, blockOf_eq (setBstr_block h hb)]
+    rw [extract_bstr_start _ _ _ _ h0 hn, Loop.decode_encode_obj]
+  · simp only [bytesAt, blockOf_eq (setBstr_block h hb)]
+    rw [extract_bstr_len _ _ _ _ h0 hn, Loop.decode_encode_uint (by decide)]
+  · simp only [bytesAt, blockOf_eq hb] at hn0
+    rw [hf8, hl] at hn0
+    cases hn0
+    have hlt := slice_length_lt s
+    have h64 : s.val.length < 2 ^ 64 := Nat.lt_of_lt_of_le hlt
+      (Nat.pow_le_pow_right (by decide) (by rcases System.Platform.numBits_eq with h | h <;> omega))
+    simp only [UInt.ofNat, BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt h64]
+    omega
+
+/-- A leaf's `bstr` and where its view points, from the same facts: the
+start and the length as the pass left them, equal to the position's. -/
+theorem bstrIn_stays_setBstr {m m' : Mem} {b vb : Nat} {blk : Block} {o vo : Int} {p : Ptr}
+    {n : U64} {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} {k : Aeneas.Std.Usize}
+    (h : Unchanged (setBstr m b o p n) m') (ha : AccessOk m b o 16 8 true)
+    (hr : Region m (.obj vb vo) s.val) (hne : b ≠ vb) (hb : m.blocks[b]? = some blk)
+    (h0 : 0 ≤ o) (hn : o + 16 ≤ blk.data.size)
+    (hf : CVal.decode (α := Ptr) (blk.data.extract o.toNat (o.toNat + 8)) = Agg.get Ptr v 0)
+    (hs : Agg.get Ptr v 0 = .ok (.obj vb vo))
+    (hf8 : CVal.decode (α := U64) (blk.data.extract (o + 8).toNat ((o + 8).toNat + 8)) =
+      Agg.get U64 v 8)
+    (hl : Agg.get U64 v 8 = .ok (UInt.ofNat 64 s.val.length))
+    (hp : p = .obj vb (vo + (k.val : Int))) (hk' : n = UInt.ofNat 64 (s.val.length - k.val))
+    (hk : k.val ≤ s.val.length) :
+    BstrIn m' (.obj b o) (s.drop k) ∧ ViewStays m m' (.obj b o) :=
+  ⟨bstrIn_setBstr' h ha hr hne hp hk' hk, viewStays_setBstr h hb h0 hn hf hs hf8 hl hp hk' hk⟩
 
 /-- The caller's local copy of a `bstr` value `v`, which points into
 block `b`, as a callee's `bstr` through a pointer. -/
@@ -557,7 +599,7 @@ theorem bstrIn_copy_back {m m2 : Mem} {v0 v : Agg} {ob sb : Nat} {oo so : Int}
         .ok (.obj sb so) := by
     simp only [bytesAt, blockOf, Array.getElem?_push_size, Option.getD_some]
     exact hv0
-  obtain ⟨qo, hq⟩ := hst _ _ _ _ rfl h0
+  obtain ⟨qo, hq, -⟩ := hst _ _ _ _ rfl h0
   have e : Agg.get Ptr v 0 = CVal.decode (α := Ptr) (bytesAt m2 m.blocks.size 0 8) := by
     show CVal.decode (v.bytes.extract 0 (0 + 8)) = _
     rw [← hby, extract_bytesAt _ _ _ _ _ _ (le_refl _) (by omega) (by omega)]
@@ -703,10 +745,18 @@ macro "slot_at_bstr" : tactic => `(tactic| first
 
 /-- Where the `bstr`'s view points at a leaf: into the block it pointed
 into, with the 16 bytes as they were or as the pass left them. -/
-macro "slot_at_stays" : tactic => `(tactic| first
-    | exact Equiv.viewStays_refl _ _
-    | exact Equiv.viewStays_setBstr (by first | assumption | exact Equiv.unchanged_refl _)
-        (by assumption) (by assumption) (by assumption) (by assumption) (by assumption))
+macro "slot_at_stays" : tactic => `(tactic| exact Equiv.viewStays_refl _ _)
+
+/-- The `bstr` at a leaf with where its view points, where the pass wrote
+the 16 bytes: both from the start and the length it left. -/
+macro "slot_at_both" : tactic => `(tactic| (
+    refine Equiv.bstrIn_stays_setBstr (by first | assumption | exact Equiv.unchanged_refl _)
+      (Equiv.BstrIn.access (by assumption)) (by assumption) (by assumption) (by assumption)
+      (by assumption) (by assumption) (by assumption) (by assumption) (by assumption)
+      (by assumption) ?_ ?_ ?_
+    · first | rfl | (simp only [Achates.Ptr.obj.injEq, true_and]; loop_arith)
+    · first | rfl | (refine Equiv.uint_ofNat_sub_one_eq ?_ ?_ <;> loop_arith)
+    · loop_arith))
 
 /-- A leaf: the memory is the caller's, or the caller's with the 16 bytes
 written (`setBstr`); the result is the port's; the `bstr` holds the port's
@@ -722,6 +772,7 @@ macro "slot_at_leaf" : tactic => `(tactic| (
     · slot_at_result
     · first
       | slot_at_bstr
+      | slot_at_both
       | (refine ⟨?_, ?_⟩
          · slot_at_bstr
          · slot_at_stays)))
