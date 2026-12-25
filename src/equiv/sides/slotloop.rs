@@ -29,6 +29,12 @@ use crate::equiv::shape::Passed;
 /// The module of the steps, and its file.
 pub(super) const MODULE: (&str, &str) = ("Equiv.SlotLoop", "Equiv/SlotLoop.lean");
 
+/// The module of the facts the steps build on, and its file. The step
+/// logic builds on it too (`Equiv/SimOut.lean`), without the steps, which
+/// extend the loop tier's tactics and so leave a callee's loop of another
+/// shape unproved.
+pub(super) const FACTS: (&str, &str) = ("Equiv.SlotFacts", "Equiv/SlotFacts.lean");
+
 /// The C types of the locals the template relates to the port's.
 const SCALARS: [&str; 8] = ["U8", "U16", "U32", "U64", "I8", "I16", "I32", "I64"];
 

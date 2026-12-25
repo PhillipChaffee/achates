@@ -71,7 +71,7 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 58
+proved at loop: 59
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
@@ -81,7 +81,7 @@ proved at chain: 0
 outcomes from the cache, not run again: 107
 tries this run: 0 (0 theorems with one, 0 with two)
 open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
-open:   2  budget: out of heartbeats at the top tier for its shape
+open:   1  budget: out of heartbeats at the top tier for its shape
 open:   2  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   1  loop: no invariant template fits the C loop: the C side also reads static objects; growing a talloc buffer by calls: the template takes one talloc buffer; below a search's result: the C function has 3 loops of its own, a template takes one; over tables: a loop over static tables takes only `bstr` arguments
 open:   1  loop: the script with the template's invariant does not close the theorem
@@ -261,7 +261,7 @@ mp_cancel_set_cb -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_cb`
 mp_cancel_set_parent -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_set_parent` in the Aeneas output
 mp_cancel_get_fd -> -: not matched: no `rmpv_misc.thread_tools.mp_cancel_get_fd` in the Aeneas output
 mp_append_utf8_bstr -> rmpv_misc.common.mp_append_utf8_bstr: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2
-mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, open after 1 try (loop), cached: budget: out of heartbeats at the top tier for its shape; assumes contract_av_log2, contract_strtoll
+mp_parse_escape -> rmpv_misc.common.mp_parse_escape: generated, proved at loop, 1 try (loop), cached; assumes contract_av_log2, contract_strtoll
 mp_append_escaped_string_noalloc -> -: not matched: no `rmpv_misc.common.mp_append_escaped_string_noalloc` in the Aeneas output
 mp_append_escaped_string -> rmpv_misc.common.mp_append_escaped_string: generated, open after 1 try (alloc), cached: allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit; assumes contract_av_log2, contract_strtoll
 mp_log2 -> rmpv_misc.common.mp_log2: generated, proved at tier 1, 1 try (tier 1), cached

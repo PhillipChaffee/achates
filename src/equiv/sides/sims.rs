@@ -27,6 +27,9 @@ use crate::equiv::shape::entry::RowTable;
 #[path = "sims_rows.rs"]
 pub(super) mod rows;
 
+#[path = "sims_escape.rs"]
+pub(super) mod escape;
+
 /// The module of the templates that look for the parts of a path in
 /// place.
 pub(super) const PATHS: &str = "Equiv.SimCStr";
@@ -56,12 +59,16 @@ struct Template {
     /// The script needs where the view a callee leaves ends
     /// ([`with_end`]).
     ends: bool,
+    /// The script needs where in its argument the view a callee returns
+    /// starts ([`cstr_views::tail_in_have`]). A callee that takes a
+    /// position from the end (`bstr_cut`) has no such theorem.
+    tails: bool,
     /// The end of the script, after the callees' theorems; none where the
     /// port or a callee does not fit.
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 8] = [
+const TEMPLATES: [Template; 9] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -70,6 +77,7 @@ const TEMPLATES: [Template; 8] = [
               return Mem.popFrame pure",
         layout: false,
         ends: false,
+        tails: true,
         tactic: after_last,
     },
     Template {
@@ -78,6 +86,7 @@ const TEMPLATES: [Template; 8] = [
         ops: "let call call Agg.get return",
         layout: false,
         ends: false,
+        tails: true,
         tactic: start_of,
     },
     Template {
@@ -87,6 +96,7 @@ const TEMPLATES: [Template; 8] = [
               call return Mem.loadAgg return Mem.popFrame pure",
         layout: false,
         ends: false,
+        tails: true,
         tactic: measured,
     },
     Template {
@@ -99,6 +109,7 @@ const TEMPLATES: [Template; 8] = [
               pure",
         layout: false,
         ends: false,
+        tails: true,
         tactic: validated,
     },
     Template {
@@ -109,6 +120,7 @@ const TEMPLATES: [Template; 8] = [
               Talloc.ta_free pure",
         layout: false,
         ends: false,
+        tails: true,
         tactic: directories,
     },
     Template {
@@ -123,6 +135,7 @@ const TEMPLATES: [Template; 8] = [
               Ptr.add Mem.store Mem.loadAgg call Mem.loadAgg return Mem.popFrame pure",
         layout: true,
         ends: true,
+        tails: true,
         tactic: filled,
     },
     Template {
@@ -131,6 +144,7 @@ const TEMPLATES: [Template; 8] = [
         ops: rows::COMPARE,
         layout: false,
         ends: false,
+        tails: true,
         tactic: rows::compare,
     },
     Template {
@@ -139,7 +153,17 @@ const TEMPLATES: [Template; 8] = [
         ops: rows::LOOKUP,
         layout: false,
         ends: false,
+        tails: true,
         tactic: rows::lookup,
+    },
+    Template {
+        module: escape::MODULE,
+        passed: &[Passed::Parent, Passed::TaBstr, Passed::BstrRef],
+        ops: escape::OPS,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: escape::escape,
     },
 ];
 
@@ -462,7 +486,7 @@ impl Sides {
     /// sources.
     pub(super) fn add_sim_modules(&self, imports: &BTreeSet<String>, sources: &mut String) {
         let (dir, lib) = self.project.library();
-        let modules = [PATHS, UTF8, COPY, FILL, rows::MODULE.0];
+        let modules = [PATHS, UTF8, COPY, FILL, rows::MODULE.0, escape::MODULE];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
             for file in files {
@@ -492,7 +516,9 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
         let have = if t.ends { with_end(h) } else { h }.have(site.passed);
         for (i, l) in have.lines().enumerate() {
             // The theorem's own line; those under it are its proof.
-            let line = (i == 0).then(|| cstr_views::tail_in_have(l)).flatten();
+            let line = (i == 0 && t.tails)
+                .then(|| cstr_views::tail_in_have(l))
+                .flatten();
             out.push_str(line.as_deref().unwrap_or(l));
             out.push('\n');
         }

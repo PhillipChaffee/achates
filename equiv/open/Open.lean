@@ -23,7 +23,6 @@ import Equiv.FrameSteps
 import Equiv.Framed
 import Equiv.Host
 import Equiv.IntOut
-import Equiv.LocalCStr
 import Equiv.LocalSlot
 import Equiv.Locals
 import Equiv.Measure
@@ -35,6 +34,7 @@ import Equiv.Parents
 import Equiv.Passes
 import Equiv.Printf
 import Equiv.Several
+import Equiv.SlotFacts
 import Equiv.SlotLoop
 import Equiv.SlotView
 import Equiv.SplitOrNull
@@ -43,7 +43,6 @@ import Equiv.Strings
 import Equiv.Structs
 import Equiv.TaBuf
 import Equiv.TaGrow
-import Equiv.ViewBlock
 import Equiv.ViewPos
 import Equiv.Views
 
@@ -264,96 +263,6 @@ theorem mp_rand_seed (H : Type) (inst : rmpv_misc.host.Host H) (h : H) (m : Acha
   have h_some : True ∧ True := ⟨trivial, trivial⟩
   equiv_struct [Misc.Misc.Random_c.mp_rand_seed, Misc.Misc.Random_c.splitmix64, rmpv_misc.random.mp_rand_seed, rmpv_misc.random.splitmix64, Equiv.Gen.Val_mp_rand_state, Equiv.forIn_fuel_succ]
 
-/- First error of loop:
-(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
--/
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstr_xappend`, for the proof of `mp_parse_escape`. -/
-theorem mp_parse_escape.callee_bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Misc.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q') (fun fuel => Misc.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_misc.bstr.bstr_xappend v_s s_append) := by
-  equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append]
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstr_cut`, for the proof of `mp_parse_escape`. -/
-theorem mp_parse_escape.callee_bstr_cut (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (n : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_h.bstr_cut fuel str n) m (rmpv_misc.bstr.bstr_cut s_str (Equiv.i32 n)) := by
-  equiv_tier2 [Misc.Misc.Bstr_h.bstr_cut, rmpv_misc.bstr.bstr_cut]
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstr_splice`, for the proof of `mp_parse_escape`. -/
-theorem mp_parse_escape.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
-  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstr_lstrip`, for the proof of `mp_parse_escape`. -/
-theorem mp_parse_escape.callee_bstr_lstrip (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r) (fun fuel => Misc.Misc.Bstr_c.bstr_lstrip fuel str) m (rmpv_misc.bstr.bstr_lstrip s_str) := by
-  bstr_cases h_str
-  loop_intro [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.ctype.mp_isspace] (s_str.val.length + 1)
-  loop_run
-  loop_rule (rf := fun i => rmpv_misc.bstr.bstr_lstrip_loop s_str i)
-    (inv := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d, m' = { m with blocks := m.blocks.push { data := d, align := 8, kind := .stack } } ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
-    (post := fun (_ : PUnit) m' (i : Aeneas.Std.Usize) => ∃ d, m' = { m with blocks := m.blocks.push { data := d, align := 8, kind := .stack } } ∧ d.size = 16 ∧ Achates.Agg.get Achates.Ptr ⟨d⟩ 0 = .ok (.obj h_str_b (h_str_o + i.val)) ∧ Achates.Agg.get Achates.U64 ⟨d⟩ 8 = .ok (Achates.UInt.ofNat 64 (s_str.val.length - i.val)) ∧ i.val ≤ s_str.val.length)
-    (measure := fun i => s_str.val.length - i.val) (start := 0#usize)
-    (eq := rmpv_misc.bstr.bstr_lstrip_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Ctype_h.mp_isspace, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.ctype.mp_isspace]
-  loop_run
-  all_goals view_block_leaf
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstrtoll`, for the proof of `mp_parse_escape`. -/
-theorem mp_parse_escape.callee_bstrtoll (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest) (base : Achates.I32) (h_rest_str : Equiv.OtherView rest str) (inst_strtoll : Misc.Ext.strtoll) (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(rest, 16)] ∧ y.1 = (Equiv.i64 r) ∧ Equiv.BstrIn m' rest y.2 ∧ Equiv.SlotView m' rest [str]) (fun fuel => Misc.Misc.Bstr_c.bstrtoll fuel str rest base) m (rmpv_misc.bstr.bstrtoll s_str (Equiv.i32 base)) := by
-  have h_strtoll := contract_strtoll
-  unfold Equiv.Contract.strtoll at h_strtoll
-  have h_bstr_lstrip := @mp_parse_escape.callee_bstr_lstrip
-  have h_bstr_cut := @mp_parse_escape.callee_bstr_cut
-  bstr_cases h_str
-  slot_cases h_rest
-  other_facts
-  ev_run [Misc.Misc.Bstr_c.bstrtoll, rmpv_misc.bstr.bstrtoll, rmpv_misc.clib.cstr_at, rmpv_misc.clib.digit_value, rmpv_misc.clib.is_prefix, rmpv_misc.clib.isspace, rmpv_misc.clib.scan_base_prefix, rmpv_misc.clib.scan_digits, rmpv_misc.clib.scan_integer, rmpv_misc.clib.scan_sign, rmpv_misc.clib.tolower] 0
-  slot_run
-  all_goals first | slot_leaf | loop_leaf | contract_fuel
-  contract_fuel
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `mp_append_utf8_bstr`, for the proof of `mp_parse_escape`. -/
-theorem mp_parse_escape.callee_mp_append_utf8_bstr (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (buf : Achates.Ptr) (q_buf : Achates.Ptr) (v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_buf : Equiv.TaBstr m buf q_buf v_buf.val) (codepoint : Achates.U32) (h_buf_fits : Equiv.TaFits m q_buf v_buf.val.length) (h_buf_short : Equiv.TaRoom v_buf.val) (h_buf_room : ∃ y, (rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) = .ok y ∧ Equiv.TaRoom y.val) (h_buf_heap : Equiv.NotStatic Misc.Statics.init buf) (inst_av_log2 : Misc.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' buf q_buf ∧ ∃ q', Equiv.TaBstr m' buf q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_buf q') (fun fuel => Misc.Common.Common_c.mp_append_utf8_bstr fuel talloc_ctx buf codepoint) m (rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) := by
-  have h_bstr_xappend := @mp_parse_escape.callee_bstr_xappend
-  loop_intro [Misc.Common.Common_c.mp_append_utf8_bstr, rmpv_misc.common.mp_append_utf8_bstr] 10
-  utf8_append talloc_ctx buf codepoint h_bstr_xappend contract_av_log2 rmpv_misc.common.mp_append_utf8_bstr rmpv_misc.common.mp_append_utf8_bstr_loop rmpv_misc.common.mp_log2
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- `Misc.Common.Common_c.mp_parse_escape` and `rmpv_misc.common.mp_parse_escape`. Shape: bstr pointer and talloc buffer and talloc parent arguments, truth value result, bstr given back, talloc buffer given back.
-Assumed, each a hypothesis `contract_..`:
-* `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing
-* `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing -/
-theorem mp_parse_escape (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (code : Achates.Ptr) (s_code : Aeneas.Std.Slice Aeneas.Std.U8) (h_code : Equiv.BstrIn m code s_code) (h_dst_code : Equiv.TaApartRef m dst q_dst code) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_parse_escape v_dst s_code) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) :
-    Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(code, 16)] ∧ y.1.1 = r ∧ Equiv.BstrIn m' code y.1.2 ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_dst q')
-      (fun fuel => Misc.Common.Common_c.mp_parse_escape fuel talloc_ctx dst code) m
-      (rmpv_misc.common.mp_parse_escape v_dst s_code) := by
-  have h_av_log2 := contract_av_log2
-  unfold Equiv.Contract.avLog2 at h_av_log2
-  have h_strtoll := contract_strtoll
-  unfold Equiv.Contract.strtoll at h_strtoll
-  have h_bstr_xappend := @mp_parse_escape.callee_bstr_xappend
-  have h_bstr_cut := @mp_parse_escape.callee_bstr_cut
-  have h_bstr_splice := @mp_parse_escape.callee_bstr_splice
-  have h_bstrtoll := @mp_parse_escape.callee_bstrtoll
-  have h_mp_append_utf8_bstr := @mp_parse_escape.callee_mp_append_utf8_bstr
-  bstr_in_cases h_code
-  other_facts
-  ev_run_store [Misc.Common.Common_c.mp_parse_escape, rmpv_misc.common.mp_parse_escape, rmpv_misc.common.parse_hex_escape, rmpv_misc.common.parse_surrogate_pair, rmpv_misc.common.parse_unicode_escape, rmpv_misc.common.simple_escape] 0
-  slot_run
-  all_goals first | slot_leaf | loop_leaf | contract_fuel
-  contract_fuel
-
 /- First error of alloc:
 `simp` made no progress
 -/
@@ -362,7 +271,7 @@ set_option maxHeartbeats 4000000 in
 Assumed, each a hypothesis `contract_..`:
 * `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing
 * `strtoll` (libc, `contract_strtoll`, `Equiv.Contract.strtoll`) on a C string and 8 writable bytes at `endptr`, returns the value the port's `clib::strtoll` returns (glibc's `__isoc23_strtoll`, which mpv's build calls), writes no byte but those 8, for a base of 0 or 2 to 36 leaves there the string's pointer moved by the bytes the number took, and for any other base writes nothing -/
-theorem mp_append_escaped_string [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.BstrIn m src s_src) (h_dst_src : Equiv.TaApartRef m dst q_dst src) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_append_escaped_string v_dst s_src) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_dst_held : q_dst ≠ Achates.Ptr.null) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) :
+theorem mp_append_escaped_string [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_dst : Equiv.TaBstr m dst q_dst v_dst.val) (src : Achates.Ptr) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (h_src : Equiv.BstrIn m src s_src) (h_dst_src : Equiv.TaApartRef m dst q_dst src) (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val) (h_dst_room : ∃ y, (rmpv_misc.common.mp_append_escaped_string v_dst s_src) = .ok y ∧ Equiv.TaRoom y.2.val) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_dst_held : q_dst ≠ Achates.Ptr.null) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) :
     Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(src, 16)] ∧ Equiv.OrNull (fun r => r = false ∧ Equiv.BstrIn m' src s_src) (fun r v => r = true ∧ Equiv.BstrIn m' src v) r y.1 ∧ ∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧ Equiv.TaFresh m q_dst q')
       (fun fuel => Misc.Common.Common_c.mp_append_escaped_string fuel talloc_ctx dst src) m
       (rmpv_misc.common.mp_append_escaped_string v_dst s_src) := by

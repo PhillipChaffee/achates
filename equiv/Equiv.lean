@@ -30,6 +30,7 @@ import Equiv.Global
 import Equiv.CStrBack
 import Equiv.Ring
 import Equiv.RingSteps
+import Equiv.SlotFacts
 import Equiv.SlotLoop
 import Equiv.Outs
 import Equiv.Fill

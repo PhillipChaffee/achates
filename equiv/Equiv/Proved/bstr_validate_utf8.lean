@@ -13,6 +13,7 @@ import Misc
 import MiscRec
 import Equiv.BstrRef
 import Equiv.SimUtf8
+import Equiv.SlotFacts
 import Equiv.SlotLoop
 import Equiv.SlotView
 
