@@ -164,7 +164,9 @@ macro "place_among" : tactic => `(tactic| first
   | rfl
   | (simp only [Array.size_push]; done)
   | omega_near
-  | (simp only [Array.size_push]; wr_arith))
+  | (simp only [Array.size_push]; wr_arith)
+  -- Below the first block pushed: no push is left to count.
+  | wr_arith)
 
 /-- An access of a local or of a block of the caller's, through what was
 pushed and written since. -/
@@ -179,7 +181,11 @@ macro "access_among" : tactic => `(tactic| (
     | assumption
     | (simp only [Array.size_replicate]; decide)
     | (refine ⟨rfl, ?_, ?_, fun _ => rfl, ?_⟩ <;>
-        first | decide | (simp only [Array.size_replicate]; omega) | omega)))
+        first | decide | (simp only [Array.size_replicate]; omega) | omega)
+    -- The last alternative of `first` runs with error recovery, which
+    -- would log the `⟨..⟩` above on an access that is not known and admit
+    -- the goal: this one only fails.
+    | fail "access_among: the access is not known"))
 
 macro_rules | `(tactic| wr_disch) => `(tactic| access_among)
 macro_rules

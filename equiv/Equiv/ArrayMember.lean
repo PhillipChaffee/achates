@@ -12,8 +12,8 @@ is `elt a k`, for `k` a literal.
 The port reads and writes an element with `Array.index_usize` and
 `Array.update`, which fail past the array's end. Where the index and the
 length are literals, the two lemmas on them give the element (`elt`) and
-the array with it replaced (`put`), and `elt_put` reads an element of
-that array: the relation at the end is then about the values the two sides
+the array with it replaced (`put`), and `elt_put_same` and `elt_put_other`
+read an element of that array: the relation at the end is then about the values the two sides
 computed.
 -/
 open Achates
@@ -53,32 +53,48 @@ theorem update_put {n : Aeneas.Std.Usize} (a : Aeneas.Std.Array α n) (i : Aenea
 
 /-- `index_usize_elt` at a literal index of an array of a literal length.
 Taken before the index's own rewriting (`↓`), which would write it as a bit
-vector of the platform's width. -/
+vector of the platform's width.
+
+That the index is below the length is an instance, `NeZero (n - k)`, which
+Lean finds for two literals by computing the difference. A hypothesis
+`k < n` would be for the simplifier to prove with the lemmas it was given,
+and none of the tier's is about the order of two numbers: the lemma would
+never apply. -/
 @[equiv_unfold ↓] theorem index_usize_lit {n k : Nat} {hn : n < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits}
     {hk : k < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits}
-    (a : Aeneas.Std.Array α (Aeneas.Std.UScalar.ofNatCore n hn)) (h : k < n) :
+    (a : Aeneas.Std.Array α (Aeneas.Std.UScalar.ofNatCore n hn)) [h : NeZero (n - k)] :
     Aeneas.Std.Array.index_usize a (Aeneas.Std.UScalar.ofNatCore k hk) = .ok (elt a k) := by
+  have hkn : k < n := by have := h.out; omega
   have := index_usize_elt a (Aeneas.Std.UScalar.ofNatCore k hk)
-    (by rw [Aeneas.Std.UScalar.ofNatCore_val_eq, Aeneas.Std.UScalar.ofNatCore_val_eq]; exact h)
+    (by rw [Aeneas.Std.UScalar.ofNatCore_val_eq, Aeneas.Std.UScalar.ofNatCore_val_eq]; exact hkn)
   rwa [Aeneas.Std.UScalar.ofNatCore_val_eq] at this
 
 /-- `update_put` at a literal index of an array of a literal length. -/
 @[equiv_unfold ↓] theorem update_lit {n k : Nat} {hn : n < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits}
     {hk : k < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits}
-    (a : Aeneas.Std.Array α (Aeneas.Std.UScalar.ofNatCore n hn)) (x : α) (h : k < n) :
+    (a : Aeneas.Std.Array α (Aeneas.Std.UScalar.ofNatCore n hn)) (x : α) [h : NeZero (n - k)] :
     Aeneas.Std.Array.update a (Aeneas.Std.UScalar.ofNatCore k hk) x = .ok (put a k x) := by
+  have hkn : k < n := by have := h.out; omega
   have := update_put a (Aeneas.Std.UScalar.ofNatCore k hk) x
-    (by rw [Aeneas.Std.UScalar.ofNatCore_val_eq, Aeneas.Std.UScalar.ofNatCore_val_eq]; exact h)
+    (by rw [Aeneas.Std.UScalar.ofNatCore_val_eq, Aeneas.Std.UScalar.ofNatCore_val_eq]; exact hkn)
   rwa [Aeneas.Std.UScalar.ofNatCore_val_eq] at this
 
-/-- An element of an array one of whose elements was replaced. -/
-@[equiv_unfold] theorem elt_put {n i k : Nat} {hn : n < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits}
-    (a : Aeneas.Std.Array α (Aeneas.Std.UScalar.ofNatCore n hn)) (x : α) (h : i < n) :
-    elt (put a i x) k = if i = k then x else elt a k := by
-  have hl : i < a.val.length := by
-    rw [a.property, Aeneas.Std.UScalar.ofNatCore_val_eq]; exact h
-  simp only [elt, put_val, List.getD_eq_getElem?_getD, List.getElem?_set, hl, if_true]
-  split <;> rfl
+/-- The element of an array that was replaced. -/
+@[equiv_unfold] theorem elt_put_same {n k : Nat} {hn : n < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits}
+    (a : Aeneas.Std.Array α (Aeneas.Std.UScalar.ofNatCore n hn)) (x : α) [h : NeZero (n - k)] :
+    elt (put a k x) k = x := by
+  have hl : k < a.val.length := by
+    rw [a.property, Aeneas.Std.UScalar.ofNatCore_val_eq]; have := h.out; omega
+  simp only [elt, put_val, List.getD_eq_getElem?_getD, List.getElem?_set, hl, if_true,
+    Option.getD_some]
+
+/-- Another element of an array one of whose elements was replaced: the
+two places differ, an instance as the bound above is. -/
+@[equiv_unfold] theorem elt_put_other {n i k : Nat} {hn : n < 2 ^ Aeneas.Std.UScalarTy.Usize.numBits}
+    (a : Aeneas.Std.Array α (Aeneas.Std.UScalar.ofNatCore n hn)) (x : α)
+    [h : NeZero ((i - k) + (k - i))] : elt (put a i x) k = elt a k := by
+  have hne : i ≠ k := by have := h.out; omega
+  simp only [elt, put_val, List.getD_eq_getElem?_getD, List.getElem?_set_ne hne]
 
 end
 
