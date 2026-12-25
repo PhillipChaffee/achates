@@ -525,29 +525,38 @@ def readMembers (e : Expr) : MetaM Expr :=
     let some v := s.getAppArgs[c.numParams + i]? | return .continue
     return .visit v)
 
+/-- `e` with each call unfolded that is given a structure written out for a
+class instance, the calls its body makes with that instance too, and the
+members read. -/
+partial def unfoldGiven (e : Expr) : MetaM Expr := do
+  let env ← getEnv
+  let given (a : Expr) : Bool := a.consumeMData.getAppFn.constName?.any env.isConstructor
+  Meta.transform e (pre := fun e => do
+    let f := e.getAppFn
+    unless f.isConst do return .continue
+    let info ← getFunInfoNArgs f e.getAppNumArgs
+    unless (info.paramInfo.zip e.getAppArgs).any fun (p, a) => p.isInstImplicit && given a do
+      return .continue
+    let some e' ← delta? e | return .continue
+    return .visit (← readMembers e'.headBeta))
+
 /-- `FuelMono` of a callee, as `fuel_mono` proves it. A callee that calls
-through a pointer takes the function called as a class instance; where the
-caller gives one that holds a function of its own fuel
-(`⟨lang_compare fuel⟩`), the callee's body is unfolded first and the
-instance's member read, so that `fuel_le` meets the call of that function
-and not a member of a structure, for which it has no step. -/
+through a pointer, or calls a function of another selection, takes the
+function called as a class instance; where the caller gives one that holds
+a function of its own fuel (`⟨lang_compare fuel⟩`), the callee's body is
+unfolded first, and the bodies of the functions it hands the instance on
+to, and the instance's member read, so that `fuel_le` meets the call of
+that function and not a member of a structure, for which it has no
+step. -/
 elab "sim_fuel_mono" : tactic => do
   evalTactic (← `(tactic| (intro n; simp only [])))
   withMainContext do
     let g ← getMainGoal
     let t := (← instantiateMVars (← g.getType)).consumeMData
     unless t.isAppOfArity ``Equiv.FuelLe 3 do throwError "sim_fuel_mono: not a `FuelLe`{indentExpr t}"
-    let env ← getEnv
-    let given (a : Expr) : Bool := a.consumeMData.getAppFn.constName?.any env.isConstructor
-    let l := (t.getArg! 1).consumeMData
-    let info ← getFunInfoNArgs l.getAppFn l.getAppNumArgs
-    if (info.paramInfo.zip l.getAppArgs).any fun (p, a) => p.isInstImplicit && given a then
-      let body (e : Expr) : MetaM Expr := do
-        let some e' ← delta? e.consumeMData
-          | throwError "sim_fuel_mono: no definition at the head of{indentExpr e}"
-        readMembers e'.headBeta
-      let t' := mkAppN t.getAppFn #[t.getArg! 0, ← body (t.getArg! 1), ← body (t.getArg! 2)]
-      replaceMainGoal [← g.replaceTargetDefEq t']
+    let t' := mkAppN t.getAppFn
+      #[t.getArg! 0, ← unfoldGiven (t.getArg! 1), ← unfoldGiven (t.getArg! 2)]
+    replaceMainGoal [← g.replaceTargetDefEq t']
   evalTactic (← `(tactic| fuel_le))
 
 /-- The callee the C side calls next, by its theorem `h`. The port's side

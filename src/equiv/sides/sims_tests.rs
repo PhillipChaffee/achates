@@ -174,6 +174,8 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         tables: &BTreeMap::new(),
         init: "Misc.Statics.init",
         host: &[("contract_mkdir".to_owned(), "Equiv.Host.mkdir".to_owned())],
+        contracts: &[],
+        moved: false,
     };
     script(t, &site, &statics)
 }
@@ -336,4 +338,61 @@ fn a_body_is_read_as_its_operations_in_order() {
         "Mem.alloca do let loop break-if< once if!= break else set set≥ call Mem.store return \
          Mem.popFrame pure"
     );
+}
+
+/// The theorem of `name`, a function of the port's crate `root`, with a
+/// contract about `log`.
+fn copied(root: &str, name: &str, log: &str) -> Summary {
+    let text = format!(
+        "/-- doc -/\ntheorem {name} (m : Achates.Mem) (contract_log : C {log}) :\n    \
+         Equiv.Equal (fun r m' y => True)\n      (fun fuel => C.{name} fuel) m\n      \
+         ({root}.{name}) := by\n  TACTIC\n"
+    );
+    let rust = format!("{root}.{name}");
+    Summary::of(name, &text, "its_proof".to_owned(), vec![], &rust).expect("a summary")
+}
+
+#[test]
+fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy() {
+    let r_defs = BTreeMap::new();
+    let log = "rmpv_stream.rmpv_misc.log";
+    let callees = [
+        copied("rmpv_stream.rmpv_misc", "put", log),
+        copied("rmpv_stream.rmpv_misc", "get", "its.own"),
+        copied("rmpv_stream.stream", "read", "its.own"),
+    ];
+    let contracts = [("contract_log".to_owned(), log.to_owned())];
+    let mut site = Site {
+        passed: &[],
+        callees: &callees,
+        rust: "rmpv_stream.rmpv_misc.fill",
+        r_defs: &r_defs,
+        tables: &BTreeMap::new(),
+        init: "Stream.Statics.init",
+        host: &[],
+        contracts: &contracts,
+        moved: true,
+    };
+    let tactic = "sim_fill h_put port rmpv_stream.rmpv_misc.fill";
+    let same = |f: &str| {
+        format!("show @rmpv_stream.rmpv_misc.{f} = @rmpv_misc.{f} by with_unfolding_all rfl")
+    };
+    // `read` is the selection's own: its theorem stays as it is.
+    let want = format!(
+        "rw [{}, {}] at h_put\nrw [{}] at h_get\nrw [{}] at contract_log\nrw [{}]\n\
+         sim_fill h_put port rmpv_misc.fill",
+        same("put"),
+        same("log"),
+        same("get"),
+        same("log"),
+        same("fill"),
+    );
+    assert_eq!(site.placed(tactic), want);
+    // A function the first selection has no theorem of.
+    site.moved = false;
+    assert_eq!(site.placed(tactic), tactic);
+    // A name with no crate inside a crate has nothing to move to.
+    site.moved = true;
+    site.rust = "fill";
+    assert_eq!(site.placed("sim_fill"), "sim_fill");
 }

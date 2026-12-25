@@ -344,19 +344,8 @@ impl Sides {
         }
         let rust = row.rust?;
         let Reached { c, r, .. } = self.reached(lean_name, &rust);
-        if let Some(t) = goal.transport {
-            // The other selection's proof, not this one's search.
-            let restated = self
-                .project
-                .counterpart(&self.proofs, lean_name, &rust)
-                .and_then(|p| linked::restated(&t, p));
-            let mut s = calls::Summary::of(&goal.name, &goal.text, t, self.unfold(&c, &r), &rust)?;
-            s.imports = goal.imports;
-            if let Some((tactic, merged)) = restated {
-                s.restated = Some(tactic);
-                s.merged = merged;
-            }
-            return Some(s);
+        if goal.transport.is_some() {
+            return self.transported(lean_name, &rust, goal);
         }
         let tiers = search::tiers();
         // The tier that proved it last time, if the cache has one: a
@@ -405,6 +394,42 @@ impl Sides {
                 || self.proofs.iter().any(|p| p.module == *i)
         }));
         Some(s)
+    }
+
+    /// The theorem of `lean_name`, paired with `rust`, that the other
+    /// selection's proof gives (`goal.transport`), as a step of a caller:
+    /// stated again with more facts, it is proved by that selection's own
+    /// script after the same rewrites. None for a goal without a
+    /// transport.
+    fn transported(&self, lean_name: &str, rust: &str, goal: Goal) -> Option<calls::Summary> {
+        let t = goal.transport?;
+        let Reached { c, r, .. } = self.reached(lean_name, rust);
+        let restated = self
+            .project
+            .counterpart(&self.proofs, lean_name, rust)
+            .and_then(|p| linked::restated(&t, p));
+        let mut s = calls::Summary::of(&goal.name, &goal.text, t, self.unfold(&c, &r), rust)?;
+        s.imports = goal.imports;
+        if let Some((tactic, merged)) = restated {
+            s.restated = Some(tactic);
+            s.merged = merged;
+        }
+        Some(s)
+    }
+
+    /// [`Sides::summary`] for a callee whose C side gives an instance
+    /// binder a value, where its theorem is the other selection's: the
+    /// rewrite to that selection's C side takes the binder's value with
+    /// it, and the caller's call names the same value. For a script that
+    /// takes a callee by its theorem as stated (`Equiv/Sim.lean`).
+    fn linked_summary_of(&self, lean_name: &str) -> Option<calls::Summary> {
+        let (row, goal) = self.pair(self.emitted.get(lean_name)?);
+        let (goal, reach) = goal?;
+        let fits = reach.axioms.is_empty() && !row.adjacency && !row.stated;
+        if !fits || row.linked.is_empty() {
+            return None;
+        }
+        self.transported(lean_name, &row.rust?, goal)
     }
 
     /// The theorems of the functions `c_def` calls that have one.

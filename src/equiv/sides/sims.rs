@@ -160,6 +160,12 @@ struct Site<'a> {
     /// The hypotheses of the contracts with the outside world, each with
     /// the definition of its contract.
     host: &'a [(String, String)],
+    /// The hypotheses of the contracts that name a function of the port,
+    /// each with that function.
+    contracts: &'a [(String, String)],
+    /// The first selection has a theorem of its copy of the port's
+    /// function: the lemmas of the template's module are about that copy.
+    moved: bool,
 }
 
 impl Site<'_> {
@@ -175,6 +181,65 @@ impl Site<'_> {
     /// The crate of the port's function.
     fn root(&self) -> &str {
         self.rust.split('.').next().unwrap_or(self.rust)
+    }
+
+    /// The prefix of the functions of the crate that holds the port's
+    /// function inside this selection's (`rmpv_stream.rmpv_misc.`), and
+    /// the prefix of that crate's own file (`rmpv_misc.`).
+    fn crates(&self) -> Option<(String, String)> {
+        let mut parts = self.rust.split('.');
+        let (root, inner) = (parts.next()?, parts.next()?);
+        Some((format!("{root}.{inner}."), format!("{inner}.")))
+    }
+
+    /// That this selection's copy `f` of a function of the port is the
+    /// first selection's: the two are Aeneas's translations of the same
+    /// Rust function, equal by unfolding. None for a function of another
+    /// crate.
+    fn copy_of(&self, f: &str) -> Option<String> {
+        let (here, home) = self.crates()?;
+        let name = f.strip_prefix(&here)?;
+        Some(format!(
+            "show @{f} = @{home}{name} by with_unfolding_all rfl"
+        ))
+    }
+
+    /// The template's tactic where the lemmas of its module fit: as it is,
+    /// or, for a copy of a function the first selection has a theorem of,
+    /// after the rewrites that take the callees' theorems, the contracts
+    /// that name a function of the port, and the goal to that selection's
+    /// copies, which the lemmas name.
+    fn placed(&self, tactic: &str) -> String {
+        if !self.moved {
+            return tactic.to_owned();
+        }
+        let mut out = String::new();
+        for h in self.callees {
+            let named = self
+                .contracts
+                .iter()
+                .map(|(_, f)| f.as_str())
+                .filter(|f| *f != h.rust && h.binders.contains(*f));
+            let eqs: Vec<String> = std::iter::once(h.rust.as_str())
+                .chain(named)
+                .filter_map(|f| self.copy_of(f))
+                .collect();
+            if !eqs.is_empty() {
+                let _ = writeln!(out, "rw [{}] at h_{}", eqs.join(", "), h.name);
+            }
+        }
+        for (hyp, f) in self.contracts {
+            if let Some(eq) = self.copy_of(f) {
+                let _ = writeln!(out, "rw [{eq}] at {hyp}");
+            }
+        }
+        if let Some(eq) = self.copy_of(self.rust) {
+            let _ = writeln!(out, "rw [{eq}]");
+        }
+        match self.crates() {
+            Some((here, home)) => out + &tactic.replace(&here, &home),
+            None => out + tactic,
+        }
     }
 
     /// The functions and constants of the port that the definition `name`
@@ -317,7 +382,7 @@ impl Sides {
         if row.adjacency != t.layout {
             return None;
         }
-        let mut summaries = self.summaries(c_def);
+        let mut summaries = self.steps_of(c_def);
         summaries.extend(self.search(c_def, rust, linked));
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
         let tables = &self.structs.tables;
@@ -331,6 +396,8 @@ impl Sides {
             tables,
             init: &self.project.statics_init(),
             host: &linked.host,
+            contracts: &linked.rust,
+            moved: self.moved(rust),
         };
         let script = script(t, &site, &statics)?;
         let mut s = Scripted::of(script, &summaries);
@@ -338,6 +405,30 @@ impl Sides {
         s.imports.insert(t.module.to_owned());
         reach.c_loop = CLoop::Template;
         Some(s)
+    }
+
+    /// Whether `rust` is this selection's copy of a function of the port
+    /// that the first selection has a theorem of.
+    fn moved(&self, rust: &str) -> bool {
+        let root = format!("{}.", self.project.r_root);
+        rust.strip_prefix(&root)
+            .is_some_and(|other| self.proofs.iter().any(|p| p.rust == other))
+    }
+
+    /// The theorems of the functions `c_def` calls, in the order of their
+    /// first call: [`Sides::summaries`], and besides the other
+    /// selection's theorem of a callee that takes a function of that
+    /// selection as an instance.
+    fn steps_of(&self, c_def: &Def) -> Vec<Summary> {
+        calls::callees(c_def, &self.c_defs)
+            .iter()
+            .filter_map(|n| {
+                let h = self
+                    .summary(n, false)
+                    .or_else(|| self.linked_summary_of(n))?;
+                crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)
+            })
+            .collect()
     }
 
     /// The theorem of the search that `c_def` makes with `bsearch` in a
@@ -414,7 +505,7 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
             site.rust
         );
     }
-    out.push_str(&tactic);
+    out.push_str(&site.placed(&tactic));
     Some(out)
 }
 
