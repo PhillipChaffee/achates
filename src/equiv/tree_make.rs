@@ -9,6 +9,9 @@
 //! the call made (`Equiv.Tree.MadeAt`: a caller that moves the node
 //! needs it), and the memory grown by talloc allocations under the
 //! parent's pointer, written only at the node (`Equiv.Tree.MadeUnder`).
+//! For a tree whose nodes own their lists (`tree_own::fits`) it gives the
+//! node made owned too, whatever blocks its elements must not depend on
+//! (it has none): what a function that adds to the node asks for.
 //!
 //! The proof splits on the parent's constructor and on the tag the caller
 //! passes, one case for each tag of the tree's enum and one for every
@@ -20,6 +23,7 @@ use std::fmt::Write as _;
 
 use super::lean::Def;
 use super::tree::{Payload, Tree};
+use super::tree_own;
 
 /// The library module of the template, and its file in the Lake directory.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.TreeBuild", "Equiv/TreeBuild.lean");
@@ -27,6 +31,10 @@ pub(crate) const MODULE: (&str, &str) = ("Equiv.TreeBuild", "Equiv/TreeBuild.lea
 /// The library module of what the theorem gives of the node made
 /// (`MadeAt`, `tree_made_at`), and its file.
 pub(crate) const APART: (&str, &str) = ("Equiv.TreeApart", "Equiv/TreeApart.lean");
+
+/// The library module of the ownership of the node made
+/// (`tree_made_own`), and its file.
+pub(crate) const OWNED: (&str, &str) = ("Equiv.TreeMade", "Equiv/TreeMade.lean");
 
 /// The shape of the theorem, for the report.
 pub(crate) const SHAPE: &str =
@@ -101,9 +109,14 @@ pub(crate) fn holds(tree: &Tree, ns: &str) -> String {
 /// What the theorem gives: the memory and the node made, at `m'` and `y`.
 pub(crate) fn post(tree: &Tree, ns: &str, dst: &str, parent: &str) -> String {
     let (size, align) = (tree.size, tree.align);
+    let owned = if tree_own::fits(tree) {
+        format!(" ∧ ∀ Z, {ns}.{} m' {dst} y Z", tree_own::own(tree))
+    } else {
+        String::new()
+    };
     format!(
         "Equiv.Tree.MadeUnder m m' {parent} [({dst}, {size})] ∧ \
-         Equiv.Tree.MadeAt ({}) {size} {align} m m' {dst} y",
+         Equiv.Tree.MadeAt ({}) {size} {align} m m' {dst} y{owned}",
         holds(tree, ns)
     )
 }
@@ -140,12 +153,16 @@ fn run(tree: &Tree, n: &Names, indent: &str) -> String {
         rels.push(format!("{ns}.Rel_{}", l.tag));
     }
     rels.push(format!("{ns}.{}", tree.tag_fn()));
+    let (rels, size, align) = (rels.join(", "), tree.size, tree.align);
+    let made = format!("tree_made_at [{rels}] {size} {align}");
+    let made = if tree_own::fits(tree) {
+        format!("first\n{indent}  | {made}\n{indent}  | tree_made_own [{rels}] {size} {align}")
+    } else {
+        made
+    };
     format!(
-        "{indent}equiv_struct [{}]\n{indent}all_goals tree_made_at [{}] {} {}\n",
-        unfold.join(", "),
-        rels.join(", "),
-        tree.size,
-        tree.align
+        "{indent}equiv_struct [{}]\n{indent}all_goals {made}\n",
+        unfold.join(", ")
     )
 }
 

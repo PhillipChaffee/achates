@@ -272,7 +272,8 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
          (fun M r y c h hc M' e hk hf => Equiv.Tree.cstr_key h hc hk hf)\n    \
          (fun m1 e hs1 hw1 ho1 => ?_) (fun rp m' y v hy hv hs' hg ho he => ?_) \
          (fun f hf => ?_)\n  \
-         · exact h_{init} _ hs1 _ hw1 _ _ _ _ ({ns}.{of_own} ho1)\n  \
+         · exact Equiv.Tree.equal_imp (fun _ _ _ _ h => ⟨h.1, h.2.1⟩)\n      \
+         (h_{init} _ hs1 _ hw1 _ _ _ _ ({ns}.{of_own} ho1))\n  \
          · obtain ⟨v1, h_kpush, h_kval⟩ :=\n      \
          Equiv.Tree.push_more x.{keys} v (by rw [h_len]; exact h_{d}_room x rfl)\n    \
          obtain ⟨v2, i, h_push, h_val, h_idx, h_i⟩ :=\n      \
@@ -447,7 +448,7 @@ mod tests {
             "{s}"
         );
         assert!(
-            s.contains("exact h_init _ hs1 _ hw1 _ _ _ _ (Equiv.Gen.Rel_n.of_ownMap_Map ho1)"),
+            s.contains("(h_init _ hs1 _ hw1 _ _ _ _ (Equiv.Gen.Rel_n.of_ownMap_Map ho1))"),
             "{s}"
         );
         assert!(

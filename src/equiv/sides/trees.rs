@@ -396,6 +396,9 @@ impl Sides {
         ] {
             self.add_module(m, &mut imports, &mut sources);
         }
+        if tree_own::fits(t) {
+            self.add_module(tree_make::OWNED, &mut imports, &mut sources);
+        }
         self.add_asserts(
             std::slice::from_ref(&c_def.name),
             &mut imports,
