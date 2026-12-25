@@ -1,5 +1,6 @@
 import Equiv.EscapePort
 import Equiv.SimEscape
+import Equiv.SimFill
 
 /-!
 # The escapes of a string, taken off a `bstr` into a talloc buffer
@@ -16,6 +17,7 @@ The world is `Regrow` (`Equiv/SimRegrow.lean`) in both functions.
 
 namespace Equiv
 open Achates
+
 
 /-! ## Escapes ahead -/
 
@@ -66,6 +68,15 @@ theorem run_isNull_buf {m : Mem} {q : Ptr} {v : List Aeneas.Std.U8} (h : TaBuf m
   · unfold Ptr.isNull
     simp only [StateT.run_bind, run_live hb hl, Equiv.except_bind_ok]
     rfl
+
+/-- The port's append of a vector's bytes to an empty one. -/
+theorem xappend_new {w : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} (h : TaRoom w.val) :
+    rmpv_misc.bstr.bstr_xappend (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) w.slice = .ok w := by
+  have hw : w.val.length < 2 ^ 21 := h
+  obtain ⟨y, hy, hv⟩ := xappend_ok (Aeneas.Std.alloc.vec.Vec.new Aeneas.Std.U8) w.slice (by
+    show 0 + w.val.length + 1 < 2 ^ 22
+    omega)
+  rw [hy, Aeneas.Std.alloc.vec.Vec.ext y w hv]
 
 /-- The port's cursor as C's `int`. -/
 theorem cursor_i32 {c : I32} {u : Aeneas.Std.Usize} (h0 : 0 ≤ SInt.toInt c)
@@ -164,6 +175,52 @@ theorem St.load_start (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr
     (Mem.load Ptr p).run M = .ok (q', M) := by
   obtain ⟨b, o, blk, rfl, hb, hl, h0, hn, -, hal, hbal, hd0, -⟩ := hS.world.taBstr.head
   exact run_load hb hl h0 (by change o + (8 : Nat) ≤ _; omega) (Or.inr ⟨hal, hbal⟩) hd0
+
+/-- The `struct bstr` the function moves, as a callee is given it. -/
+theorem Regrow.code_in (hW : Regrow m n p q rb ro mb q' v s M) :
+    BstrIn M (.obj rb ro) s ∧ TaApartRef M p q' (.obj rb ro) := by
+  obtain ⟨a, hacc, hby, hva, hcl⟩ := hW.code
+  have hold := hW.old rb hW.rb_lt
+  have hbyM : bytesAt M rb ro 16 = a.bytes := by
+    rw [← hby]
+    simp only [bytesAt, blockOf, hold]
+  refine ⟨⟨rb, ro, a, rfl, ?_, hbyM, ?_, hcl.2.2.1⟩, hW.apart.1, fun b o b' o' hq hr he => ?_,
+    fun b o he => ?_⟩
+  · unfold AccessOk at hacc ⊢
+    rw [hold]
+    exact hacc
+  · obtain ⟨h16, pv, hpv, hl, hr⟩ := hva
+    obtain ⟨vb, vo, rfl⟩ := region_obj hr
+    exact ⟨h16, _, hpv, hl, region_frame_at hr fun hi =>
+      hW.old vb (by rw [← hW.bsize]; exact hi)⟩
+  · cases hr
+    exact hW.rb_ne (by rw [hq, he]; rfl)
+  · cases he
+    rw [hbyM]
+    exact hW.view_apart hcl hva
+
+/-- `src->start`. -/
+theorem St.load_code (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) :
+    ∃ x, (Mem.load Ptr (.obj rb ro)).run M = .ok (x, M) ∧ Region M x s.val := by
+  obtain ⟨-, -, b, o, h, hr⟩ := hS.code_members
+  exact ⟨_, h, region_frame_at hr fun hi => hS.world.old b (by rw [← hS.world.bsize]; exact hi)⟩
+
+/-- A comparison of the buffer with a pointer to the caller's bytes: the
+layout may answer it. -/
+theorem run_eq_buf [Adjacency] {m : Mem} {q x : Ptr} {v w : List Aeneas.Std.U8}
+    (h : TaBuf m q v) (hq : q ≠ .null) (hx : Region m x w) :
+    ∃ b, (Ptr.eq q x).run m = .ok (b, m) := by
+  obtain ⟨⟨_, blk, rfl, hb, hl, -⟩, -⟩ := h.resolve_left fun h => hq h.1
+  obtain ⟨_, _, blk', rfl, hb', hl', -⟩ := hx
+  exact ⟨_, run_eq hb hl hb' hl'⟩
+
+/-- The bytes of a buffer that is no NULL, as the view its `struct bstr`
+is once read. -/
+theorem isBstr_buf {m : Mem} {q : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8} {a : Agg}
+    (h : TaBuf m q v.val) (hq : q ≠ .null) (hsz : a.bytes.size = 16)
+    (h0 : Agg.get Ptr a 0 = .ok q) (h8 : Agg.get U64 a 8 = .ok (UInt.ofNat 64 v.val.length)) :
+    IsBstr m a v.slice :=
+  ⟨hsz, q, h0, h8, (h.resolve_left fun h => hq h.1).2⟩
 
 end
 

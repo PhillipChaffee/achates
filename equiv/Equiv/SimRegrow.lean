@@ -20,7 +20,9 @@ at a new `mb`, the caller's blocks after it (`callerOf`):
 * `St.regrow_grow`: a callee grew the buffer (`TaGrown`);
 * `St.regrow_grow_local`: it also moved a `struct bstr` in a local;
 * `St.regrow_grow_moved`: it also moved the `struct bstr` at `.obj rb ro`;
-* `St.regrow_store`: a `struct bstr` stored at `.obj rb ro`.
+* `St.regrow_store`: a `struct bstr` stored at `.obj rb ro`;
+* `St.regrow_reset`: `(bstr){0}` stored at `p`, whose buffer the function
+  has read into a local.
 
 What the function leaves at its end is in the world all along: `GrownBut`
 is `TaGrownIn` of the memory now but for the function's `n` locals
@@ -82,13 +84,14 @@ section
 variable {m M M' : Mem} {n : Nat} {p q : Ptr} {rs : List (Ptr × Nat)}
 
 /-- A step that leaves each of the caller's blocks as it was, or with other
-bytes in the regions `rs`, and each block past the locals as it was or
-dead. -/
+bytes at `p` or in the regions `rs`, and each block past the locals as it
+was or dead. -/
 theorem GrownBut.step (h : GrownBut m n M p q rs) (hsz : M.blocks.size ≤ M'.blocks.size)
     (hold : ∀ i, i < m.blocks.size → M'.blocks[i]? = M.blocks[i]? ∨
       ∃ blk d, M.blocks[i]? = some blk ∧ M'.blocks[i]? = some { blk with data := d } ∧
         d.size = blk.data.size ∧
-        ∀ j : Nat, (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) → d[j]? = blk.data[j]?)
+        ∀ j : Nat, ApartAt (.obj i j) 1 p 16 → (∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2) →
+          d[j]? = blk.data[j]?)
     (hnew : ∀ i, m.blocks.size + n ≤ i → M'.blocks[i]? = M.blocks[i]? ∨
       ∀ blk, M'.blocks[i]? = some blk → blk.live = false) : GrownBut m n M' p q rs := by
   obtain ⟨h1, hq, h2, h3⟩ := h
@@ -97,7 +100,7 @@ theorem GrownBut.step (h : GrownBut m n M p q rs) (hsz : M.blocks.size ≤ M'.bl
     rcases hold i hi with e | ⟨blk, dd, hb, hb2, hs, hx⟩
     · exact ⟨blk', e.trans hb', l, r, a, kd, d, s, x, pp⟩
     · obtain rfl : blk = blk' := Option.some.inj (hb.symm.trans hb')
-      exact ⟨_, hb2, l, r, a, kd, d, hs.trans s, fun j hj hr => (hx j hr).trans (x j hj hr), pp⟩
+      exact ⟨_, hb2, l, r, a, kd, d, hs.trans s, fun j hj hr => (hx j hj hr).trans (x j hj hr), pp⟩
   · have hget : M'.blocks[i]? = some M'.blocks[i] := Array.getElem?_eq_getElem hi
     have key : M'.blocks[i]? = M.blocks[i]? ∨
         (∃ blk d, M.blocks[i]? = some blk ∧ M'.blocks[i]? = some { blk with data := d }) ∨
@@ -765,6 +768,35 @@ theorem St.regrow_statics {rs : List (Ptr × Nat)} {init : Achates.M Unit}
   have hpar' := hpar (by rw [e]; exact hp0)
   rw [callerOf_get (by omega), hb', hpar', e, ← hp0]
 
+/-! ### A store into one of the caller's blocks -/
+
+/-- A talloc parent, after other bytes in the block `b`. -/
+theorem tallocParent_write {mb mb' : Mem} {b : Nat} {ctx : Ptr}
+    (hne : ∀ i, i < mb.blocks.size → i ≠ b → mb'.blocks[i]? = mb.blocks[i]?)
+    (hb : ∃ blk d, mb.blocks[b]? = some blk ∧ mb'.blocks[b]? = some { blk with data := d })
+    (h : TallocParent mb ctx) : TallocParent mb' ctx := by
+  rcases h with h | ⟨i, blk, rfl, hi, hl, hk⟩
+  · exact .inl h
+  · by_cases he : i = b
+    · subst he
+      obtain ⟨blk', d, h1, h2⟩ := hb
+      cases h1.symm.trans hi
+      exact .inr ⟨i, _, rfl, h2, hl, hk⟩
+    · exact .inr ⟨i, blk, rfl,
+        (hne i (Array.getElem?_eq_some_iff.mp hi).1 he).trans hi, hl, hk⟩
+
+/-- The static objects, after other bytes in the block `b`, which is none of
+them. -/
+theorem staticsReady_write {mb mb' : Mem} {b : Nat} {o : Int} {init : Achates.M Unit}
+    (hsz : mb'.blocks.size = mb.blocks.size)
+    (hne : ∀ i, i < mb.blocks.size → i ≠ b → mb'.blocks[i]? = mb.blocks[i]?)
+    (h : StaticsReady init mb) (hn : NotStatic init (.obj b o)) : StaticsReady init mb' := by
+  obtain ⟨m0, h0, hx⟩ := h
+  have hb := hn m0 h0 b o rfl
+  refine ⟨m0, h0, by rw [hsz]; exact hx.1, fun i hi => ?_⟩
+  rw [hne i (Nat.lt_of_lt_of_le hi hx.1) (by omega)]
+  exact hx.2 i hi
+
 /-! ### A store of the `struct bstr` the function moves -/
 
 /-- The state after a store of the view `a'` at `.obj rb ro`; the caller's
@@ -830,7 +862,7 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
   · refine hW.grown.step (Nat.le_of_eq hsize.symm) (fun i hi => ?_) (fun i hi => .inl (hne i (by omega)))
     by_cases hir : i = rb
     · subst hir
-      refine .inr ⟨_, _, hMrb, hrb', size_write _ _ _, fun j hj => ?_⟩
+      refine .inr ⟨_, _, hMrb, hrb', size_write _ _ _, fun j _ hj => ?_⟩
       have h1 := hj _ (List.mem_singleton_self _)
       simp only [ApartAt] at h1
       rw [getElem?_write, if_neg (by rw [hsz]; omega)]
@@ -861,22 +893,140 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
     · exact hview a' s' hv hc.2.2.1
   · obtain ⟨blk, hb, hs⟩ := hS.slots i t hi
     exact ⟨blk, (hne _ (by omega)).trans hb, hs⟩
-  · rcases hctx with hctx | ⟨b, blk, rfl, hb, hlive, hkind⟩
-    · exact .inl hctx
-    · have hb_lt : b < m.blocks.size := by
-        rw [← hW.bsize]
-        exact (Array.getElem?_eq_some_iff.mp hb).1
-      by_cases hbr : b = rb
-      · subst hbr
-        have e' := Option.some.inj (hmb.symm.trans hb)
-        subst e'
-        exact .inr ⟨b, _, rfl, hcrb, hlive, hkind⟩
-      · exact .inr ⟨b, blk, rfl, (hcget b hb_lt hbr).trans hb, hlive, hkind⟩
-  · obtain ⟨m0, h0', hx⟩ := hst
-    have hns' := hns m0 h0' rb ro rfl
-    refine ⟨m0, h0', by rw [callerOf_size (by omega), ← hW.bsize]; exact hx.1, fun i hi => ?_⟩
-    rw [hcget i (by rw [← hW.bsize]; exact Nat.lt_of_lt_of_le hi hx.1) (by omega)]
-    exact hx.2 i hi
+  · exact tallocParent_write (fun i hi hir => hcget i (by rw [← hW.bsize]; exact hi) hir)
+      ⟨_, _, hmb, hcrb⟩ hctx
+  · exact staticsReady_write (by rw [callerOf_size (by omega), hW.bsize])
+      (fun i hi hir => hcget i (by rw [← hW.bsize]; exact hi) hir) hst hns
+
+/-! ### The buffer handed on -/
+
+/-- The `struct bstr` of the buffer, read whole. -/
+theorem St.head_agg (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) :
+    ∃ a, (Mem.loadAgg p 16 8).run M = .ok (a, M) ∧ a.bytes.size = 16 ∧
+      Agg.get Ptr a 0 = .ok q' ∧ Agg.get U64 a 8 = .ok (UInt.ofNat 64 v.length) := by
+  obtain ⟨b, o, blk, rfl, hb, hl, h0, hn, -, hal, hbal, hd0, hd8⟩ := hS.world.taBstr.head
+  refine ⟨⟨bytesAt M b o 16⟩, ?_, ?_, ?_, ?_⟩
+  · rw [run_loadAgg_if, if_pos]
+    unfold AccessOk
+    rw [hb]
+    exact ⟨hl, h0, by omega, nofun, Or.inr ⟨hal, hbal⟩⟩
+  · simp only [bytesAt, blockOf_eq hb, Array.size_extract]
+    omega
+  · have e : (bytesAt M b o 16).extract 0 8 = blk.data.extract o.toNat (o.toNat + 8) := by
+      simp only [bytesAt, blockOf_eq hb, Array.extract_extract]
+      congr 1; omega
+    exact (congrArg (CVal.decode (α := Ptr)) e).trans hd0
+  · have e : (bytesAt M b o 16).extract 8 16 =
+        blk.data.extract (o + 8).toNat ((o + 8).toNat + 8) := by
+      simp only [bytesAt, blockOf_eq hb, Array.extract_extract]
+      congr 1 <;> omega
+    exact (congrArg (CVal.decode (α := U64)) e).trans hd8
+
+/-- The state after a store of `(bstr){0}` at `p`: the function has no
+buffer, and the one it had is as it was. -/
+theorem St.regrow_reset {z : Agg} (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M)
+    (hn : fr.length = n) (hsz : z.bytes.size = 16) (hz0 : Agg.get Ptr z 0 = .ok .null)
+    (hz8 : Agg.get U64 z 8 = .ok 0) :
+    ∃ M', (Mem.storeAgg p z 8).run M = .ok ((), M') ∧
+      St (Regrow m n p q rb ro (callerOf m.blocks.size M') .null [] s) m.blocks.size fr M' ∧
+      TaBuf M' q' v ∧
+      (∀ ctx, TallocParent mb ctx → TallocParent (callerOf m.blocks.size M') ctx) ∧
+      (∀ init, StaticsReady init mb → NotStatic init p →
+        StaticsReady init (callerOf m.blocks.size M')) := by
+  have hW := hS.world
+  have hszM := hW.grown.1
+  obtain ⟨pb, po, blk, rfl, hpb, hpl, hp0, hpn, hpro, hpal, hpbal, -, -⟩ := id hW.head
+  have hpb_lt : pb < m.blocks.size := by
+    rw [← hW.bsize]
+    exact (Array.getElem?_eq_some_iff.mp hpb).1
+  have hMpb : M.blocks[pb]? = some blk := (hW.old pb hpb_lt).trans hpb
+  have hacc : AccessOk M pb po z.bytes.size 8 true := by
+    unfold AccessOk
+    rw [hsz, hMpb]
+    exact ⟨hpl, hp0, by omega, fun _ => hpro, Or.inr ⟨hpal, hpbal⟩⟩
+  refine ⟨_, s_storeBytes hacc, ?_⟩
+  generalize hM' : ({ M with blocks := M.blocks.modify pb fun blk =>
+    { blk with data := write blk.data po.toNat z.bytes } } : Mem) = M'
+  have hget : ∀ i, M'.blocks[i]? = if pb = i then (M.blocks[i]?).map (fun blk =>
+      { blk with data := write blk.data po.toNat z.bytes }) else M.blocks[i]? := fun i => by
+    subst hM'
+    simp only [Array.getElem?_modify]
+  have hsize : M'.blocks.size = M.blocks.size := by
+    subst hM'
+    simp only [Array.size_modify]
+  have hne : ∀ i, i ≠ pb → M'.blocks[i]? = M.blocks[i]? := fun i hi => by
+    rw [hget, if_neg (Ne.symm hi)]
+  have hpb' : M'.blocks[pb]? = some { blk with data := write blk.data po.toNat z.bytes } := by
+    rw [hget, if_pos rfl, hMpb]
+    rfl
+  have hcget : ∀ i, i < mb.blocks.size → i ≠ pb →
+      (callerOf m.blocks.size M').blocks[i]? = mb.blocks[i]? := fun i hi hir => by
+    rw [hW.bsize] at hi
+    exact (callerOf_get hi).trans ((hne i hir).trans (hW.old i hi))
+  have hcpb := (callerOf_get (M := M') hpb_lt).trans hpb'
+  have hq : ∀ b, parentOf q' = some b → M'.blocks[b]? = M.blocks[b]? := fun b hb =>
+    hne b fun he => by
+      cases q' with
+      | obj b' o' => cases hb; exact hW.other _ _ _ _ rfl rfl he.symm
+      | null => cases hb
+      | fn _ => cases hb
+      | addr _ => cases hb
+  have hz16 : (write blk.data po.toNat z.bytes).extract po.toNat (po.toNat + 16) = z.bytes :=
+    extract_write_same _ _ _ 16 hsz (by omega)
+  refine ⟨⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm, ?_, ?_, .inl ⟨rfl, rfl⟩,
+    (fun _ _ _ _ _ h => nomatch h), (fun _ _ h => nomatch h), .inr (fun _ _ h => nomatch h),
+    (fun _ h => nomatch h), hW.apart, ?_⟩, fun i t hi => ?_,
+    fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩, taBuf_at hq hW.buf,
+    fun ctx => tallocParent_write hcget ⟨_, _, hpb, hcpb⟩,
+    fun init => staticsReady_write (by rw [callerOf_size (by omega), hW.bsize]) hcget⟩
+  · refine hW.grown.step (Nat.le_of_eq hsize.symm) (fun i hi => ?_) (fun i hi => .inl (hne i (by omega)))
+    by_cases hir : i = pb
+    · subst hir
+      refine .inr ⟨_, _, hMpb, hpb', size_write _ _ _, fun j hj _ => ?_⟩
+      simp only [ApartAt] at hj
+      rw [getElem?_write, if_neg (by rw [hsz]; omega)]
+    · exact .inl (hne i hir)
+  · refine ⟨pb, po, _, rfl, hcpb, hpl, hp0, by rw [size_write]; exact hpn, hpro, hpal, hpbal, ?_, ?_⟩
+    · have e : (write blk.data po.toNat z.bytes).extract po.toNat (po.toNat + 8) =
+          z.bytes.extract 0 8 := by
+        refine Eq.trans ?_ (congrArg (fun d => d.extract 0 8) hz16)
+        simp only [Array.extract_extract]
+        congr 1 <;> omega
+      exact (congrArg (CVal.decode (α := Ptr)) e).trans hz0
+    · have e : (write blk.data po.toNat z.bytes).extract (po + 8).toNat ((po + 8).toNat + 8) =
+          z.bytes.extract 8 16 := by
+        refine Eq.trans ?_ (congrArg (fun d => d.extract 8 16) hz16)
+        simp only [Array.extract_extract]
+        congr 1 <;> omega
+      exact (congrArg (CVal.decode (α := U64)) e).trans hz8
+  · obtain ⟨a, hacc', hby, hva, hcl⟩ := hW.code
+    have hrb := hW.rb_lt
+    have h1 := hW.apart.1
+    simp only [ApartAt] at h1
+    refine ⟨a, ?_, ?_, ?_, hcl⟩
+    · by_cases hr : rb = pb
+      · subst hr
+        unfold AccessOk at hacc' ⊢
+        rw [hpb] at hacc'
+        rw [hcpb]
+        exact ⟨hacc'.1, hacc'.2.1, by rw [size_write]; exact hacc'.2.2.1, hacc'.2.2.2⟩
+      · unfold AccessOk at hacc' ⊢
+        rw [hcget rb (by rw [hW.bsize]; exact hrb) hr]
+        exact hacc'
+    · rw [← hby]
+      by_cases hr : rb = pb
+      · subst hr
+        unfold AccessOk at hacc'
+        rw [hpb] at hacc'
+        simp only [bytesAt, blockOf_eq hpb, blockOf_eq hcpb]
+        exact extract_write_other _ _ _ _ _ (by have := hacc'.2.1; rw [hsz]; omega)
+      · simp only [bytesAt, blockOf, hcget rb (by rw [hW.bsize]; exact hrb) hr]
+    · obtain ⟨h16, pv, hpv, hlen, hr⟩ := hva
+      obtain ⟨vb, vo, rfl⟩ := region_obj hr
+      exact ⟨h16, _, hpv, hlen, region_frame_at hr fun hlt =>
+        hcget vb hlt fun he => hcl.1 pb po vb vo rfl hpv he.symm⟩
+  · obtain ⟨blk', hb, hs⟩ := hS.slots i t hi
+    exact ⟨blk', (hne _ (by omega)).trans hb, hs⟩
 
 /-! ### Reads of the `struct bstr` the function moves -/
 
