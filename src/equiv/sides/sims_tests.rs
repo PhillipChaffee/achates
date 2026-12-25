@@ -6,12 +6,16 @@ use crate::equiv::lean;
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
+#[path = "sims_text_tests.rs"]
+mod text;
+
 /// The committed C and port of the functions the templates were written
 /// for.
 const PATH_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Path_utils_c.lean");
 const BSTR_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Bstr_c/Part2.lean");
 const BSTR3_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Bstr_c/Part3.lean");
 const RUST: &str = include_str!("../testdata/MiscRec/RmpvMisc.lean");
+const STREAM_RUST: &str = include_str!("../testdata/StreamRec/RmpvStream.lean");
 
 fn defs(text: &str) -> BTreeMap<String, Def> {
     lean::parse(text)
@@ -148,30 +152,44 @@ const FILLED: Case = Case {
 };
 
 /// The theorem `name`, cut short: the templates pass its arguments by
-/// place.
-fn summary(&(name, binders, relation): &(&str, &str, &str)) -> Summary {
+/// place. The port's function is the one of `r_defs` with that name.
+fn summary(
+    &(name, binders, relation): &(&str, &str, &str),
+    r_defs: &BTreeMap<String, Def>,
+) -> Summary {
+    let own = format!(".{name}");
+    let rust = r_defs.keys().find(|n| n.ends_with(&own));
+    let rust = rust.map_or(name, String::as_str);
     let text = format!(
         "/-- doc -/\ntheorem {name} (m : Achates.Mem) {binders} :\n    Equiv.Equal (fun r m' y => \
          Equiv.Unchanged m m' ∧ {relation})\n      (fun fuel => C.{name} fuel) m\n      \
          (R.{name}) := by\n  TACTIC\n"
     );
-    Summary::of(name, &text, "its_proof".to_owned(), vec![], name).expect("a summary")
+    Summary::of(name, &text, "its_proof".to_owned(), vec![], rust).expect("a summary")
 }
 
 /// The script of the case with its C and port edited.
 fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -> Option<String> {
-    let (c_defs, r_defs) = (defs(&c(case.c_text)), defs(&r(RUST)));
+    let port = if case.rust.starts_with("rmpv_stream.") {
+        STREAM_RUST
+    } else {
+        RUST
+    };
+    let (c_defs, r_defs) = (defs(&c(case.c_text)), defs(&r(port)));
+    let c_def = c_defs.get(case.c)?;
     let passed: Vec<(String, Passed)> = case
         .passed
         .iter()
         .map(|(n, p)| ((*n).to_owned(), *p))
         .collect();
-    let t = template(c_defs.get(case.c)?, &passed)?;
-    let callees: Vec<Summary> = case.callees.iter().map(summary).collect();
+    let t = template(c_def, &passed)?;
+    let callees: Vec<Summary> = case.callees.iter().map(|h| summary(h, &r_defs)).collect();
     let statics: Vec<String> = case.statics.iter().map(|s| (*s).to_owned()).collect();
     let site = Site {
+        c_def,
         passed: &passed,
         callees: &callees,
+        guards: &guards(c_def, &c_defs),
         rust: case.rust,
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
@@ -365,9 +383,12 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         copied("rmpv_stream.stream", "read", "its.own"),
     ];
     let contracts = [("contract_log".to_owned(), log.to_owned())];
+    let c_defs = defs(PATH_C);
     let mut site = Site {
+        c_def: &c_defs["Misc.Misc.Path_utils_c.mp_basename"],
         passed: &[],
         callees: &callees,
+        guards: &[],
         rust: "rmpv_stream.rmpv_misc.fill",
         r_defs: &r_defs,
         tables: &BTreeMap::new(),

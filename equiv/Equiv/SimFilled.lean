@@ -42,7 +42,7 @@ theorem St.new_block {ctx : Ptr} (hS : St (World (Kin par) m n) m.blocks.size fr
     (hn : fr.length = n) (hp : TallocParent m ctx) (hc : parentOf ctx = par) {size : U64}
     (hs : size.toNat < Mem.allocLimit) :
     ∃ b M', (Talloc.ta_alloc_size ctx size).run M = .ok (.obj b 0, M') ∧
-      TallocParent M' (.obj b 0) ∧ m.blocks.size ≤ b ∧
+      TallocParent M' (.obj b 0) ∧ m.blocks.size + n ≤ b ∧
       St (Filled par m n b size.toNat []) m.blocks.size fr M' := by
   refine ⟨_, _, run_ta_alloc_size (hS.tallocParent hp) size hs, ?_, ?_, ⟨⟨⟨?_, ?_, ?_, ?_⟩,
     hS.world.size, ?_⟩, ?_, fun M' j f hj hW => hW.modify (hn ▸ hj) f⟩⟩

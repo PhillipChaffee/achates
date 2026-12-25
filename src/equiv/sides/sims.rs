@@ -36,6 +36,9 @@ pub(super) mod text;
 #[path = "sims_scan.rs"]
 pub(super) mod scan;
 
+#[path = "sims_percent.rs"]
+pub(super) mod percent;
+
 /// The module of the templates that look for the parts of a path in
 /// place.
 pub(super) const PATHS: &str = "Equiv.SimCStr";
@@ -74,7 +77,11 @@ struct Template {
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 14] = [
+/// What a function does that returns its argument, and stops the program
+/// where that is NULL (`ta_oom_p`).
+const GUARD: &str = "let if!= Libc.abort return";
+
+const TEMPLATES: [Template; 15] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -216,15 +223,29 @@ const TEMPLATES: [Template; 14] = [
         tails: false,
         tactic: scan::scan,
     },
+    Template {
+        module: percent::MODULE,
+        passed: &[Passed::Parent, Passed::CStr, Passed::OptStr],
+        ops: percent::OPS,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: percent::percent,
+    },
 ];
 
 /// What a template's tactic is called with.
 struct Site<'a> {
+    /// The C side.
+    c_def: &'a Def,
     /// The function's parameters, and how each passes.
     passed: &'a [(String, Passed)],
     /// The theorems of the functions it calls, in the order of their
     /// first call.
     callees: &'a [Summary],
+    /// The functions it calls that only stop the program where their
+    /// argument is NULL ([`GUARD`]), by their full names.
+    guards: &'a [String],
     /// The port's function.
     rust: &'a str,
     r_defs: &'a BTreeMap<String, Def>,
@@ -247,6 +268,22 @@ impl Site<'_> {
     /// The hypothesis of the `i`th callee's theorem.
     fn callee(&self, i: usize) -> Option<String> {
         self.callees.get(i).map(|h| format!("h_{}", h.name))
+    }
+
+    /// The static objects the C side names, in the order it does.
+    fn statics(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        let words = self
+            .c_def
+            .body
+            .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'));
+        for w in words.filter(|w| w.contains("Statics.g_")) {
+            let full = format!("{}.{w}", self.c_def.name.split('.').next().unwrap_or(""));
+            if !out.contains(&full) {
+                out.push(full);
+            }
+        }
+        out
     }
 
     fn param(&self, i: usize) -> Option<&str> {
@@ -330,6 +367,21 @@ impl Site<'_> {
             .collect()
     }
 
+    /// The one constant that the definition `name` of the port names and
+    /// that is an array of bytes.
+    fn bytes_of(&self, name: &str) -> Option<String> {
+        let names = self.names(name);
+        let mut found = names.iter().filter(|n| {
+            self.r_defs
+                .get(*n)
+                .is_some_and(|d| d.params.is_empty() && d.ret.starts_with("Array Std.U8 "))
+        });
+        match (found.next(), found.next()) {
+            (Some(n), None) => Some(n.clone()),
+            _ => None,
+        }
+    }
+
     /// The one function or constant that the definition `name` of the port
     /// names and whose own name ends in `last`.
     fn named(&self, name: &str, last: &str) -> Option<String> {
@@ -371,15 +423,7 @@ fn start_of(s: &Site<'_>) -> Option<String> {
 /// own.
 fn measured(s: &Site<'_>) -> Option<String> {
     let p = s.param(0)?;
-    let names = s.names(s.rust);
-    let mut literals = names.iter().filter(|n| {
-        s.r_defs
-            .get(*n)
-            .is_some_and(|d| d.params.is_empty() && d.ret.starts_with("Array Std.U8 "))
-    });
-    let (Some(literal), None) = (literals.next(), literals.next()) else {
-        return None;
-    };
+    let literal = s.bytes_of(s.rust)?;
     Some(format!(
         "sim_measured h_{p} s_{p} h_{p}_short tail {} view {} port {} literal {literal}",
         s.callee(0)?,
@@ -470,13 +514,22 @@ impl Sides {
         }
         let mut summaries = self.steps_of(c_def);
         summaries.extend(self.search(c_def, rust, linked));
-        calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
+        let guards = guards(c_def, &self.c_defs);
+        let steps = calls::callees(c_def, &self.c_defs);
+        if !steps
+            .iter()
+            .all(|n| guards.contains(n) || summaries.iter().any(|h| h.is_of(n)))
+        {
+            return None;
+        }
         let tables = &self.structs.tables;
         let mut statics = self.statics(c_def);
         statics.retain(|n| !tables.values().any(|t| t.c == *n));
         let site = Site {
+            c_def,
             passed,
             callees: &summaries,
+            guards: &guards,
             rust,
             r_defs: &self.r_defs,
             tables,
@@ -560,6 +613,7 @@ impl Sides {
             text::COPIES,
             text::GROWN,
             scan::MODULE,
+            percent::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -569,6 +623,15 @@ impl Sides {
             }
         }
     }
+}
+
+/// The functions `c_def` calls that are a [`GUARD`]: a template runs their
+/// definitions, and the port needs none.
+fn guards(c_def: &Def, c_defs: &BTreeMap<String, Def>) -> Vec<String> {
+    calls::callees(c_def, c_defs)
+        .into_iter()
+        .filter(|n| ops(&c_defs[n].body).join(" ") == GUARD)
+        .collect()
 }
 
 /// The template that takes `c`, whose parameters pass as `passed`.
