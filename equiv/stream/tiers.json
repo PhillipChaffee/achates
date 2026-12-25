@@ -896,14 +896,14 @@
     "ring_copy": {
       "key": "9d7bac67ac091faa83cffcc377e4ad3a1e06ffe151c1c188b48f17463e127735",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3044456 kB\n/root/.local/lean/bin/lean: line 31:  1088 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3046644 kB\n/root/.local/lean/bin/lean: line 31:  2909 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 233.7,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3044456 kB\n/root/.local/lean/bin/lean: line 31:  1088 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 235.9,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3046644 kB\n/root/.local/lean/bin/lean: line 31:  2909 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -1491,14 +1491,14 @@
     "stream_seek_unbuffered": {
       "key": "97830a4e64acb603c83c32b07193bedd1d31bd8965c80dcb8ba5fcd2e1a6dacc",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005112 kB\n/root/.local/lean/bin/lean: line 31: 27501 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005096 kB\n/root/.local/lean/bin/lean: line 31: 24539 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 209.4,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005112 kB\n/root/.local/lean/bin/lean: line 31: 27501 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 210.0,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005096 kB\n/root/.local/lean/bin/lean: line 31: 24539 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -1562,15 +1562,15 @@
       "axioms": "'Equiv.StreamGen.stream_slice_get_size' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "stream_slice_open2": {
-      "key": "740f51ffcedfb9e122f63187290ee7c90b674effe10899e49104067df4b79c79",
+      "key": "83edb69b7bfa60686b1208df539f0bed965d1613c0345b35546c8d88bdfd3490",
       "proved": null,
       "reason": "struct: what the members' reads leave is not closed by tier 1's steps",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
-          "heartbeats": 64070,
-          "seconds": 9.9,
+          "heartbeats": 61770,
+          "seconds": 14.6,
           "result": "script step failed: `simp` failed: maximum number of steps exceeded",
           "first_error": "`simp` failed: maximum number of steps exceeded\n"
         }

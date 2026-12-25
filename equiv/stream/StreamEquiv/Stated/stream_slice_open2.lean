@@ -33,13 +33,16 @@ import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_get_size
 import StreamEquiv.Proved.bs_seek
 import StreamEquiv.Proved.close_f
+import StreamEquiv.Proved.free_stream
 import StreamEquiv.Proved.stream_concat_get_size
+import StreamEquiv.Proved.stream_concat_s_close
 import StreamEquiv.Proved.stream_file_get_size
 import StreamEquiv.Proved.stream_file_s_close
 import StreamEquiv.Proved.stream_file_seek
 import StreamEquiv.Proved.stream_file_write_buffer
 import StreamEquiv.Proved.stream_lavf_get_size
 import StreamEquiv.Proved.stream_lavf_seek
+import StreamEquiv.Proved.stream_slice_s_close
 import StreamEquiv.Strings
 import StreamEquiv.Structs
 
