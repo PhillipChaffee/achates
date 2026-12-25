@@ -31,6 +31,30 @@ port keeps the parts as pairs of a start and a length.
 namespace Equiv
 open Achates
 
+/-- A step whose operation is given the fuel and does not run on it. -/
+theorem Sim.step_fuel {α β γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m m' : Mem}
+    {r : Aeneas.Std.Result γ} {x : Nat → M β} {k : Nat → β → M α} {a : β}
+    (hx : ∀ f, (x f).run m = .ok (a, m')) (h : Sim P (fun f => k f a) m' r) :
+    Sim P (fun f => x f >>= k f) m r :=
+  Sim.cut (Q := fun b M _ => b = a ∧ M = m') (.inl ⟨0, a, m', fun f _ => hx f, rfl, rfl⟩)
+    (by rintro _ _ ⟨rfl, rfl⟩; exact h)
+
+/-- A loop that ends with its first round (`do { .. } while (0)`), against
+no step of the port: `Q` holds of the memory after it. -/
+theorem Sim.loop_one {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+    {r : Aeneas.Std.Result γ} {body : Nat → Unit → PUnit → M (ForInStep PUnit)}
+    {k : Nat → PUnit → M α} (Q : Mem → Prop)
+    (hbody : Sim (fun x M (_ : Aeneas.Std.Result γ) => x = .done ⟨⟩ ∧ Q M)
+      (fun f => body f () ⟨⟩) m r)
+    (hk : ∀ M, Q M → Sim P (fun f => k f ⟨⟩) M r) :
+    Sim P (fun f => forIn (Fuel.mk f) ⟨⟩ (body f) >>= k f) m r := by
+  refine Sim.loop_alone (σ := Unit) (fun _ M _ => M = m) (fun _ => 0) (fun _ M _ => Q M)
+    (s := ()) rfl ?_ fun _ M h => hk M h
+  rintro _ _ _ rfl
+  refine hbody.mono ?_
+  rintro _ M ⟨rfl, h⟩
+  exact h
+
 /-! ## The world of the function -/
 
 /-- An allocation under the block `c` whose bytes are `d`. -/
@@ -234,6 +258,13 @@ theorem St.parts_size (hS : St (Parts m n c q d) k fr M) :
   · rfl
   · exact run_ta_get_size_obj hb hl hk
 
+/-- The pointer to the array reads back as itself. -/
+theorem St.parts_code (hS : St (Parts m n c q d) k fr M) :
+    CVal.decode (CVal.encode q) = .ok q := by
+  rcases hS.world.arr with ⟨rfl, -⟩ | ⟨a, -, rfl, -⟩
+  · exact decode_encode_null
+  · exact CStr.decode_encode_obj _ _
+
 /-- `talloc_realloc_size` of the array to a larger size: it moves to a new
 block, which starts with the bytes it had. -/
 theorem St.parts_grow (hS : St (Parts m n c q d) m.blocks.size fr M) (hn : fr.length = n)
@@ -373,13 +404,23 @@ theorem St.parts_put (hS : St (Parts m n c q d) m.blocks.size fr M) (hn : fr.len
 
 end
 
+/-- A local lies in another block than a string of the caller's memory. -/
+theorem IsCStr.other_local {m : Mem} {j : Nat} {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
+    (h : IsCStr m p s) : OtherBlock (.obj (m.blocks.size + j) 0) p := by
+  obtain ⟨b, o, blk, rfl, hb, -⟩ := h
+  rintro b1 o1 b2 o2 h1 h2
+  cases h1
+  cases h2
+  have := (Array.getElem?_eq_some_iff.mp hb).1
+  omega
+
 /-! ## The elements -/
 
 /-- The first elements of the bytes `d` are the views of `m` that the
 pairs `l`, each a start and a length, cut out of `s`. -/
 def PartsAt (m : Mem) (s : Aeneas.Std.Slice Aeneas.Std.U8)
     (l : List (Aeneas.Std.Usize × Aeneas.Std.Usize)) (d : Array MByte) : Prop :=
-  16 * l.length ≤ d.size ∧ ∀ i (h : i < l.length), l[i].1.val + l[i].2.val ≤ s.val.length ∧
+  d.size < 2 ^ 26 ∧ 16 * l.length ≤ d.size ∧ ∀ i (h : i < l.length), l[i].1.val + l[i].2.val ≤ s.val.length ∧
     ∃ t : Aeneas.Std.Slice Aeneas.Std.U8, t.val = (s.val.drop l[i].1.val).take l[i].2.val ∧
       IsBstr m ⟨d.extract (16 * i) (16 * i + 16)⟩ t
 
@@ -387,7 +428,8 @@ section
 variable {m : Mem} {s : Aeneas.Std.Slice Aeneas.Std.U8}
   {l : List (Aeneas.Std.Usize × Aeneas.Std.Usize)} {d d' : Array MByte}
 
-theorem partsAt_nil : PartsAt m s [] #[] := ⟨Nat.le_refl _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+theorem partsAt_nil : PartsAt m s [] #[] :=
+  ⟨by decide, Nat.le_refl _, fun _ h => absurd h (Nat.not_lt_zero _)⟩
 
 theorem extract_same_of {a a' : Array MByte} {lo hi : Nat} (h : ∀ j, lo ≤ j → j < hi → a'[j]? = a[j]?) :
     a'.extract lo hi = a.extract lo hi := by
@@ -405,11 +447,11 @@ theorem extract_same_of {a a' : Array MByte} {lo hi : Nat} (h : ∀ j, lo ≤ j 
   · rw [ite_eq_right (by omega), ite_eq_right (by omega)]
 
 /-- The elements in a block that starts with the same bytes. -/
-theorem PartsAt.grown (h : PartsAt m s l d) (hs : d.size ≤ d'.size)
+theorem PartsAt.grown (h : PartsAt m s l d) (hs : d.size ≤ d'.size) (hb : d'.size < 2 ^ 26)
     (hd : ∀ j, j < d.size → d'[j]? = d[j]?) : PartsAt m s l d' := by
-  refine ⟨Nat.le_trans h.1 hs, fun i hi => ?_⟩
-  obtain ⟨h1, t, h2, h3⟩ := h.2 i hi
-  have := h.1
+  refine ⟨hb, Nat.le_trans h.2.1 hs, fun i hi => ?_⟩
+  obtain ⟨h1, t, h2, h3⟩ := h.2.2 i hi
+  have := h.2.1
   exact ⟨h1, t, h2, by rw [extract_same_of fun j _ hj => hd j (by omega)]; exact h3⟩
 
 /-- One more element, stored after the last. -/
@@ -418,11 +460,12 @@ theorem PartsAt.push (h : PartsAt m s l d) (hs : 16 * (l.length + 1) ≤ d.size)
     {t : Aeneas.Std.Slice Aeneas.Std.U8} (ht : t.val = (s.val.drop a.val).take b.val) {v : Agg}
     (hv : IsBstr m v t) : PartsAt m s (l ++ [(a, b)]) (write d (16 * l.length) v.bytes) := by
   have hsz := hv.1
-  refine ⟨by simp only [List.length_append, List.length_singleton, Loop.size_write]; omega,
+  refine ⟨by simpa only [Loop.size_write] using h.1,
+    by simp only [List.length_append, List.length_singleton, Loop.size_write]; omega,
     fun i hi => ?_⟩
   simp only [List.length_append, List.length_singleton] at hi
   by_cases he : i < l.length
-  · obtain ⟨h1, t, h2, h3⟩ := h.2 i he
+  · obtain ⟨h1, t, h2, h3⟩ := h.2.2 i he
     rw [List.getElem_append_left he]
     refine ⟨h1, t, h2, ?_⟩
     rw [extract_same_of (a := d) fun j _ hj => by rw [Loop.write_get, ite_eq_right (by omega)]]
@@ -434,13 +477,27 @@ theorem PartsAt.push (h : PartsAt m s l d) (hs : 16 * (l.length + 1) ≤ d.size)
     rw [Equiv.extract_write_same _ _ _ 16 hsz (by omega)]
     exact hv
 
+/-- The C side's test for no room for element `n` in the array. -/
+theorem parts_full {n k : Nat} (hn : n < 2 ^ 20) (hk : k < 2 ^ 26) :
+    decide (SInt.toU 64 (SInt.ofInt 32 (n : Int)) ≥ UInt.ofNat 64 ((UInt.ofNat 64 k).toNat / 16)) =
+      decide (k < 16 * (n + 1)) := by
+  rw [Tree.toU64_ofInt32 n (by omega)]
+  have h1 : (UInt.ofNat 64 k).toNat = k := Nat.mod_eq_of_lt (by omega)
+  have h2 : (UInt.ofNat 64 n).toNat = n := Nat.mod_eq_of_lt (by omega)
+  have h3 : (UInt.ofNat 64 (k / 16)).toNat = k / 16 := Nat.mod_eq_of_lt (by omega)
+  rw [h1]
+  refine decide_eq_decide.mpr ?_
+  show (UInt.ofNat 64 (k / 16)).toNat ≤ (UInt.ofNat 64 n).toNat ↔ _
+  rw [h2, h3]
+  omega
+
 /-- The port's part `i` of the string, and the C side's element `i`. -/
 theorem PartsAt.part (h : PartsAt m s l d) {ps : Aeneas.Std.Slice (Aeneas.Std.Usize × Aeneas.Std.Usize)}
     (hps : ps.val = l) {i : Aeneas.Std.Usize} (hi : i.val < l.length) :
     ∃ t, rmpv_misc.language.lang_part s ps i = .ok t ∧
       IsBstr m ⟨d.extract (16 * i.val) (16 * i.val + 16)⟩ t := by
   subst hps
-  obtain ⟨h1, t, h2, h3⟩ := h.2 i.val hi
+  obtain ⟨h1, t, h2, h3⟩ := h.2.2 i.val hi
   refine ⟨t, ?_, h3⟩
   have hget : Aeneas.Std.Slice.index_usize ps i = .ok ps.val[i.val] := by
     unfold Aeneas.Std.Slice.index_usize
