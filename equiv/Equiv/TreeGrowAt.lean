@@ -47,11 +47,13 @@ theorem KeptOut.mono {X Y X' Y' : Nat → Prop} {m m' : Mem} (h : KeptOut X Y m 
   obtain ⟨blk', h1, h2, h3⟩ := h i blk (fun hX => hi (hx i hlt hX)) hb
   exact ⟨blk', h1, h2, fun hp => h3 (fun j hj hY => hp j hj (hy j hY))⟩
 
-theorem KeptOut.trans {X Y : Nat → Prop} {m m1 m2 : Mem} (h1 : KeptOut X Y m m1)
-    (h2 : KeptOut X Y m1 m2) : KeptOut X Y m m2 := by
+theorem KeptOut.trans {X Y X' Y' : Nat → Prop} {m m1 m2 : Mem} (h1 : KeptOut X Y m m1)
+    (h2 : KeptOut X' Y' m1 m2) (hx : ∀ i, i < m.blocks.size → X' i → X i)
+    (hy : ∀ j, Y' j → Y j) : KeptOut X Y m m2 := by
   intro i blk hi hb
+  have hlt : i < m.blocks.size := (Array.getElem?_eq_some_iff.mp hb).1
   obtain ⟨b1, hb1, e1, x1⟩ := h1 i blk hi hb
-  obtain ⟨b2, hb2, e2, x2⟩ := h2 i b1 hi hb1
+  obtain ⟨b2, hb2, e2, x2⟩ := h2 i b1 (fun h => hi (hx i hlt h)) hb1
   refine ⟨b2, hb2, ?_, fun hp => ?_⟩
   · cases b1; cases b2; cases blk
     simp only [Block.mk.injEq] at e1 e2 ⊢
@@ -60,7 +62,7 @@ theorem KeptOut.trans {X Y : Nat → Prop} {m m1 m2 : Mem} (h1 : KeptOut X Y m m
     simp
   · have e := x1 hp
     subst e
-    exact x2 hp
+    exact x2 (fun j hj hY => hp j hj (hy j hY))
 
 /-- Every block of the first memory is in the second as it was. -/
 theorem keptOut_of_kept {X Y : Nat → Prop} {m m' : Mem} (h : CStr.Kept m.blocks m'.blocks) :
