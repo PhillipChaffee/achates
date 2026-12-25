@@ -18,9 +18,8 @@ vector the port returned, and is no NULL once an escape was read.
 namespace Equiv
 open Aeneas.Std
 
-theorem append_len {v w : alloc.vec.Vec U8} {s : Slice U8}
-    (h : rmpv_misc.bstr.bstr_xappend v s = .ok w) :
-    w.val.length = v.val.length + s.val.length := by
+theorem append_val {v w : alloc.vec.Vec U8} {s : Slice U8}
+    (h : rmpv_misc.bstr.bstr_xappend v s = .ok w) : w.val = v.val ++ s.val := by
   unfold rmpv_misc.bstr.bstr_xappend at h
   obtain ⟨b, hb, h⟩ := Equiv.bind_eq_ok h
   simp only [core.slice.Slice.is_empty, Result.ok.injEq] at hb
@@ -28,8 +27,7 @@ theorem append_len {v w : alloc.vec.Vec U8} {s : Slice U8}
   · rename_i hb'
     rw [← hb, decide_eq_true_iff] at hb'
     cases Result.ok_injective h
-    have : s.val.length = 0 := hb'
-    omega
+    rw [List.length_eq_zero_iff.mp (show s.val.length = 0 from hb'), List.append_nil]
   · obtain ⟨i, -, h⟩ := Equiv.bind_eq_ok h
     obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
     unfold alloc.vec.Vec.extend_from_slice at h
@@ -38,6 +36,11 @@ theorem append_len {v w : alloc.vec.Vec U8} {s : Slice U8}
       cases Result.ok_injective h
       simp
     · exact absurd h fail_not_ok
+
+theorem append_len {v w : alloc.vec.Vec U8} {s : Slice U8}
+    (h : rmpv_misc.bstr.bstr_xappend v s = .ok w) :
+    w.val.length = v.val.length + s.val.length := by
+  rw [append_val h, List.length_append]
 
 /-- `bstr_cut` drops bytes. -/
 theorem cut_len_le {s r : Slice U8} {n : I32} (h : rmpv_misc.bstr.bstr_cut s n = .ok r) :

@@ -434,7 +434,7 @@ macro "sim_escape_cut" : tactic => `(tactic| (
   refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hagg) _) (by sim_fuel_mono) hs1 ?_
   rintro t23 M2 ⟨hU, hvw, hsb⟩
   replace hS := Equiv.St.call hS hU
-  obtain ⟨M3, hst, hS, -, -⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
+  obtain ⟨M3, hst, hS, -⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
     (Equiv.Clear.same hacl hsb)
   refine Equiv.Sim.step hst ?_
   refine Equiv.Sim.leaf ?_
@@ -705,7 +705,7 @@ macro "sim_escape " hd:ident &" fits " hf:ident &" short " hsh:ident &" room " h
   refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hagg) 6) (by sim_fuel_mono) hcode1 ?_
   rintro t66 M2 ⟨hU, hvw, hsb⟩
   replace hS := Equiv.St.call hS hU
-  obtain ⟨M3, hst, hS, hct, hsr⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
+  obtain ⟨M3, hst, hS, -, hct, hsr⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
     (Equiv.Clear.same hacl hsb)
   refine Equiv.Sim.step hst ?_
   replace hctx := hct _ hctx

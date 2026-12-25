@@ -774,6 +774,8 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
     (hsz : a'.bytes.size = 16) (hv : IsBstr mb a' s') (hc : Clear m p q rb ro a') :
     ∃ M', (Mem.storeAgg (.obj rb ro) a' 8).run M = .ok ((), M') ∧
       St (Regrow m n p q rb ro (callerOf m.blocks.size M') q' v s') m.blocks.size fr M' ∧
+      (∀ x t, IsBstr mb x t → OtherView (.obj rb ro) x →
+        IsBstr (callerOf m.blocks.size M') x t) ∧
       (∀ ctx, TallocParent mb ctx → TallocParent (callerOf m.blocks.size M') ctx) ∧
       (∀ init, StaticsReady init mb → NotStatic init (.obj rb ro) →
         StaticsReady init (callerOf m.blocks.size M')) := by
@@ -814,9 +816,17 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
   have hcrb := (callerOf_get (M := M') hrb).trans hrb'
   have hq : ∀ b, parentOf q' = some b → M'.blocks[b]? = M.blocks[b]? := fun b hb =>
     hne b fun he => hW.rb_ne (he ▸ hb)
+  have hview : ∀ x t, IsBstr mb x t → OtherView (.obj rb ro) x →
+      IsBstr (callerOf m.blocks.size M') x t := fun x t hx ho => by
+    obtain ⟨hsz16, pv, hp, hlen, hr⟩ := hx
+    obtain ⟨vb, vo, rfl⟩ := region_obj hr
+    have hvb_lt : vb < mb.blocks.size := region_lt hr
+    exact ⟨hsz16, _, hp, hlen, region_frame_at hr fun _ =>
+      hcget vb (by rw [← hW.bsize]; exact hvb_lt) (fun he => ho rb ro vb vo rfl hp he.symm)⟩
   refine ⟨⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm, ?_, ?_, taBuf_at hq hW.buf,
     hW.other, taFits_at hq hW.fits, hW.fresh, hW.away, hW.apart, ?_⟩, fun i t hi => ?_,
-    fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩, fun ctx hctx => ?_, fun init hst hns => ?_⟩
+    fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩, hview, fun ctx hctx => ?_,
+    fun init hst hns => ?_⟩
   · refine hW.grown.step (Nat.le_of_eq hsize.symm) (fun i hi => ?_) (fun i hi => .inl (hne i (by omega)))
     by_cases hir : i = rb
     · subst hir
@@ -848,11 +858,7 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
       exact ⟨hl, h0, by rw [size_write]; exact hn16, hro, hal⟩
     · simp only [bytesAt, blockOf_eq hcrb]
       exact extract_write_same _ _ _ 16 hsz (by omega)
-    · obtain ⟨hsz16, pv, hp, hlen, hr⟩ := hv
-      obtain ⟨vb, vo, rfl⟩ := region_obj hr
-      have hvb_lt : vb < mb.blocks.size := region_lt hr
-      exact ⟨hsz16, _, hp, hlen, region_frame_at hr fun _ =>
-        hcget vb (by rw [← hW.bsize]; exact hvb_lt) (fun he => hc.2.2.1 rb ro vb vo rfl hp he.symm)⟩
+    · exact hview a' s' hv hc.2.2.1
   · obtain ⟨blk, hb, hs⟩ := hS.slots i t hi
     exact ⟨blk, (hne _ (by omega)).trans hb, hs⟩
   · rcases hctx with hctx | ⟨b, blk, rfl, hb, hlive, hkind⟩
