@@ -19,7 +19,7 @@ const BODY: &str = "if!= Mem.loadAgg return else Mem.loadAgg call return Mem.pop
 
 /// An allocated `struct bstr` result that may be the argument instead, as
 /// a statement ends, and the same with the block it lies in.
-const ALLOCATED: &str = "(fun r v => Equiv.IsBstr m' r v.slice) r y)";
+pub(super) const ALLOCATED: &str = "(fun r v => Equiv.IsBstr m' r v.slice) r y)";
 const FRESH: &str = "(fun r v => Equiv.IsBstr m' r v.slice ∧ Equiv.FreshBstr m r) r y)";
 
 /// Whether the template takes a function whose arguments pass as `passed`
@@ -82,7 +82,3 @@ pub(super) fn hand_on(s: &Site<'_>) -> Option<String> {
         opened.join(", ")
     ))
 }
-
-#[cfg(test)]
-#[path = "sims_hand_on_tests.rs"]
-mod tests;

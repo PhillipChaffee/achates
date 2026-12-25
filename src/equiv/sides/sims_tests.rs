@@ -6,6 +6,12 @@ use crate::equiv::lean;
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
+#[path = "sims_split_tests.rs"]
+mod split;
+
+#[path = "sims_hand_on_tests.rs"]
+mod hand_on;
+
 /// The committed C and port of the functions the templates were written
 /// for.
 const PATH_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Path_utils_c.lean");

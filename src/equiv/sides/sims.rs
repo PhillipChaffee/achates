@@ -33,6 +33,9 @@ pub(super) mod escape;
 #[path = "sims_hand_on.rs"]
 pub(super) mod hand_on;
 
+#[path = "sims_split.rs"]
+pub(super) mod split;
+
 /// The module of the templates that look for the parts of a path in
 /// place.
 pub(super) const PATHS: &str = "Equiv.SimCStr";
@@ -93,7 +96,7 @@ struct Template {
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 10] = [
+const TEMPLATES: [Template; 11] = [
     Template {
         module: PATHS,
         takes: Takes::Exact(
@@ -207,6 +210,15 @@ const TEMPLATES: [Template; 10] = [
         tails: false,
         fresh: false,
         tactic: escape::escape,
+    },
+    Template {
+        module: split::MODULE,
+        takes: Takes::Exact(&[Passed::Bstr, Passed::BstrOut], split::OPS),
+        layout: false,
+        ends: false,
+        tails: false,
+        fresh: false,
+        tactic: split::split,
     },
     Template {
         module: hand_on::MODULE,
@@ -550,6 +562,7 @@ impl Sides {
             rows::MODULE.0,
             escape::MODULE,
             hand_on::MODULE,
+            split::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
