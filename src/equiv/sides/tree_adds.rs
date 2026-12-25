@@ -13,6 +13,7 @@ use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree::Tree;
 use crate::equiv::{opened, tree_add, tree_make, tree_own};
 
+mod keyed;
 mod map;
 
 impl Sides {

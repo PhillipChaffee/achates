@@ -16,7 +16,7 @@ use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree::{self, CTree, Payload, Tree};
 use crate::equiv::tree_eq::{self, Names, Side};
 use crate::equiv::tree_get;
-use crate::equiv::{opened, tree_make, tree_own};
+use crate::equiv::{opened, tree_key_add, tree_make, tree_own};
 
 /// The library module the relations and proofs of trees use, and its file
 /// in the Lake directory.
@@ -94,6 +94,7 @@ impl Sides {
         if self.trees.iter().any(tree_own::fits) {
             imports.push(tree_own::MODULE.0.to_owned());
             imports.push(tree_own::MAP_MODULE.0.to_owned());
+            imports.push(tree_own::KEPT_MODULE.0.to_owned());
         }
         Some(tree::module(
             &imports,
@@ -269,7 +270,11 @@ impl Sides {
             [a, "Slice Std.U8", "Std.I32"]
                 if *a == rust_ty && r_def.ret == format!("Result (Std.Usize × {rust_ty})") =>
             {
-                return self.map_add_goal(thm, c_def, r_def, t, reached, row);
+                return if tree_key_add::params(c_def).is_ok() {
+                    self.key_add_goal(thm, c_def, r_def, t, reached, row)
+                } else {
+                    self.map_add_goal(thm, c_def, r_def, t, reached, row)
+                };
             }
             _ if why.contains(&format!("↔ `{rust_ty}`")) => {
                 return Err(format!(

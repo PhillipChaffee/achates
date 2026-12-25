@@ -56,6 +56,10 @@ fn holds(t: &Tree) -> String {
 /// The library module of the ownership of a list with keys, and its file.
 pub(crate) const MAP_MODULE: (&str, &str) = ("Equiv.TreeMap", "Equiv/TreeMap.lean");
 
+/// The library module of the ownership in a memory that keeps every
+/// block, and its file.
+pub(crate) const KEPT_MODULE: (&str, &str) = ("Equiv.TreeCall", "Equiv/TreeCall.lean");
+
 /// The relation of a key of a list at the place that holds its address:
 /// the C string there is the port's bytes, as the tree's relation says it.
 pub(crate) const KEY: &str =
@@ -132,6 +136,19 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
          | exact ⟨hr.2.1, ho⟩\n      \
          | exact ⟨hr.2.1, hr.2.2.choose, hr.2.2.choose_spec.1⟩\n",
         tag_fn = t.tag_fn()
+    );
+    let _ = write!(
+        s,
+        "\n/-- The node is owned in a memory that keeps every block of the one it was owned \
+         in. -/\n\
+         theorem {own}.kept {{m m' : Mem}} (hk : CStr.Kept m.blocks m'.blocks) {{p : Ptr}} \
+         {{v : {rust}}}\n    \
+         (h : {own} m p v) : {own} m' p v := by\n  \
+         obtain ⟨⟨d, hr⟩, ho⟩ := h\n  \
+         refine ⟨⟨d, {rel}.kept _ hk d p v hr⟩, ?_⟩\n  \
+         cases v <;> first\n    \
+         | exact ⟨fun h0 => ownArr_kept hk (ho.1 h0), fun hl => ownMap_kept hk (ho.2 hl)⟩\n    \
+         | exact ho.imp (fun q hq => kept_fieldIs hk hq)\n"
     );
     for v in &lists {
         let _ = write!(
@@ -235,6 +252,10 @@ mod tests {
             "{s}"
         );
         assert!(s.contains("theorem Rel_n.of_ownMap_Map "), "{s}");
+        assert!(
+            s.contains("theorem Own_n.kept {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks)"),
+            "{s}"
+        );
         assert!(
             s.contains("OwnMap.parts (R := Rel_n (fun _ => True))"),
             "{s}"
