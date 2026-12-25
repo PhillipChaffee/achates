@@ -19,6 +19,7 @@ import Equiv.NullView
 import Equiv.OrNull
 import Equiv.Parents
 import Equiv.SimFill
+import Equiv.SlotFacts
 import Equiv.SlotLoop
 import Equiv.SlotView
 import Equiv.Views

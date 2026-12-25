@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 98 of 107 generated theorems proved (98 of
+State: `misc/` 99 of 107 generated theorems proved (99 of
 the 127 C functions paired with a Rust function), three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
@@ -54,7 +54,11 @@ pointer ("Status after the tree round"), and `node_array_add`, which
 grows the array of a tree's list with talloc, has `node_init` write the
 next element and returns its address against the port's index, through
 a relation that says where a list's array lies and a library theorem
-for the whole function ("Status now"),
+for the whole function ("Status after the tree2 round"), and
+`mp_parse_escape`, an escape taken off a `bstr` through a pointer and
+appended to a talloc buffer, in a world where the caller's memory
+changes, by following the port's equation beside the C side's steps
+("Status now"),
 and `mp_dirname`, `bstr_validate_utf8`, `lang_compare` with
 `canonicalize`, `mp_mkdirp` and `bstr_sanitize_utf8_latin1`, each proved
 a step of the C side and of the port at a time (`Equiv/Sim.lean` and
@@ -73,7 +77,7 @@ takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
 blocker in the report: the tree2 round's (the other adders of
-`node.c` and `json.c`'s writers and reader) in "Status now", the
+`node.c` and `json.c`'s writers and reader) in "Status after the tree2 round", the
 strings round's three (`mp_parse_escape`,
 `mp_append_escaped_string`, `mp_match_lang`) in "Status after the
 strings round", the nostate
@@ -1077,16 +1081,42 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   the script shows they are in one block; `Template.ends` asks for
   `SlotEnds` in the callees' theorems (`blocks::with_end`). Next, in
   the order it pays:
-  - `mp_parse_escape`, then `mp_append_escaped_string`: a world in
-    which the caller's memory changes (`Still` and `Filling` keep the
-    caller's blocks, and the view steps need `Quiet`), with the frame
-    `TaGrownIn` at the end. The report lists the other steps they need.
+  - `mp_parse_escape` is proved (report, "Status now"): the world
+    `Regrow` (`Equiv/SimRegrow.lean`), in which the caller's memory
+    changes and stays `Quiet` at its current blocks, and the script
+    `sim_escape` (`Equiv/SimEscape.lean`,
+    `src/equiv/sides/sims_escape.rs`), which follows the port's
+    equation `port = .ok y0` (from the room hypothesis) beside the C
+    side's steps: `sim_escape_if` rewrites the equation at each test,
+    `Sim.call_ok` takes a callee whose port result the equation gives.
+    Use this for any function whose statement has a room hypothesis.
+  - `bstr_split_utf8`: a template of the step logic. `St.call_out`
+    and the sign split of `sim_validate` are there; it needs a world
+    for one store through `out_next` (`Regrow` without the buffer;
+    `St.regrow_store`'s proof is the model) and a leaf for
+    `SplitOrNull`.
+  - `mp_append_escaped_string`: open `mp_append_escaped_string_noalloc`
+    (the port writes its loop inline), a loop rule over `Regrow`, with
+    `mp_parse_escape`'s theorem as the step at a backslash.
+  - A callee's proof depends on what its caller's file imports. Two
+    traps met here: the steps of `Equiv/SlotLoop.lean` extend the loop
+    tier's tactics and break a callee's loop of another shape (the
+    step logic imports `Equiv/SlotFacts.lean` alone for that reason);
+    and `macro_rules` alternatives are tried newest first, in the
+    order the modules load, so a module whose leaf must come first
+    imports the modules it must precede (`Equiv/LocalCStrView.lean`).
+    The alternative of `slot_bstr` in `Equiv/Views.lean` has no
+    `with_reducible` and can use a whole budget before it fails; it
+    is not changed, because every theorem with a view imports it.
+  - `Template.tails` (`sims.rs`): whether the callees' theorems say
+    where in the argument a view starts (`TailAt`). `bstr_cut` has no
+    such theorem.
   - `mp_match_lang`: the three items under "Lists of C strings" below.
   - A template that misses after `pilot/` is regenerated: compare the
     C side's operations (`sims::ops`) with the template's `ops` string.
     The match is exact on purpose: a script has one step for each
     operation.
-- The adders of `node.c` and `json.c` (report, "Status now", which has
+- The adders of `node.c` and `json.c` (report, "Status after the tree2 round", which has
   each one's stop in a table). `node_array_add` is proved by the
   template of `src/equiv/tree_add.rs` (`add_goal` in
   `src/equiv/sides/tree_adds.rs`) over `Equiv/TreeGrow.lean`:

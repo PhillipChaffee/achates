@@ -24,9 +24,249 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 98 of 107 proved
+## Status now: 99 of 107 proved
 
-This round, tree2 (`equiv-tree2`, from 755c772, merged with main at the
+This round, escape (`equiv-escape`, from the strings round, 1cd9e05,
+merged with main at the tree2 round, 5da1744, before its full searches),
+had five targets, in this order: `mp_parse_escape`, `bstr_split_utf8`,
+`mp_append_escaped_string`, `mp_iconv_to_utf8` (both selections) and
+`mp_match_lang`. It proves the first. `misc/` is at 99 of 107 generated
+theorems (99 of the 127 functions paired with a Rust function);
+`stream/` is as it was, 71 of 113 (71 of 147). The other four targets
+are open, each at the place the table below says; the round wrote no
+code for them. The port is not changed (rmpv 6d234bf). No theorem
+proved before is lost, and no statement of a proved theorem changed. No
+proof depends on an axiom other than `propext`, `Classical.choice` and
+`Quot.sound`.
+
+| Selection | Tree2 round (5da1744) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 98 of 107 | 99 of 107 | 99 of 127 |
+| `stream/` | 71 of 113 | 71 of 113 | 71 of 147 |
+
+**What closed.** The figures are those of this round's first full
+search of `misc/` (`--prove`, `--jobs 1`). The heartbeats are the sum
+over the theorem's file, which proves the theorems of six callees
+first, each under a budget of 3,000,000:
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `mp_parse_escape` | loop | 3,410,009, its file's sum (3M each) | 248.9 | 1.35 GB |
+
+With its callees' theorems given, the script of `mp_parse_escape`
+itself takes about 42,000 heartbeats. The rest of the sum is the
+callees: `bstr_xappend` (1.9M), `bstr_cut`, `bstr_splice`,
+`bstr_lstrip`, `bstrtoll` and `mp_append_utf8_bstr`.
+
+**The theorem**, with the two contracts shortened:
+
+```lean
+theorem mp_parse_escape (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m)
+    (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx)
+    (dst : Achates.Ptr) (q_dst : Achates.Ptr) (v_dst : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)
+    (h_dst : Equiv.TaBstr m dst q_dst v_dst.val)
+    (code : Achates.Ptr) (s_code : Aeneas.Std.Slice Aeneas.Std.U8)
+    (h_code : Equiv.BstrIn m code s_code)
+    (h_dst_code : Equiv.TaApartRef m dst q_dst code)
+    (h_dst_fits : Equiv.TaFits m q_dst v_dst.val.length) (h_dst_short : Equiv.TaRoom v_dst.val)
+    (h_dst_room : ∃ y, (rmpv_misc.common.mp_parse_escape v_dst s_code) = .ok y ∧
+      Equiv.TaRoom y.2.val)
+    (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst)
+    (h_code_heap : Equiv.NotStatic Misc.Statics.init code)
+    [Misc.Ext.av_log2] (contract_av_log2 : ..) [Misc.Ext.strtoll] (contract_strtoll : ..) :
+    Equiv.Equal (fun r m' y => Equiv.TaGrownIn m m' dst q_dst [(code, 16)] ∧ y.1.1 = r ∧
+        Equiv.BstrIn m' code y.1.2 ∧
+        ∃ q', Equiv.TaBstr m' dst q' y.2.val ∧ Equiv.TaFits m' q' y.2.val.length ∧
+          Equiv.TaFresh m q_dst q')
+      (fun fuel => Misc.Common.Common_c.mp_parse_escape fuel talloc_ctx dst code) m
+      (rmpv_misc.common.mp_parse_escape v_dst s_code)
+```
+
+In words: `dst` points to a `struct bstr` whose talloc buffer holds the
+bytes of `v_dst`, and `code` to a `struct bstr` that views the bytes of
+`s_code`. Then the C side returns where the port does, with the port's
+truth value. After the call `code` views the slice the port gives back,
+and `dst` holds the vector the port gives back, in the buffer it had or
+in a block the call made. Nothing else changed but the buffer, the 16
+bytes at `dst` and at `code`, and new talloc blocks. This is the
+statement of the outputs round ("Status after the outputs round",
+below) with one more
+hypothesis, `h_code_heap`.
+
+**The hypotheses and their check.** In plain words:
+
+| Hypothesis | In plain words | Checker, and its planted bug |
+| --- | --- | --- |
+| `h_statics` | the variables at file scope and the string literals are as the program's start left them (the C side's `assert`s read their messages) | none: it is about the memory given |
+| `h_talloc_ctx` | `talloc_ctx` is NULL or a live talloc allocation | `docs/research/tabuf-check/xappend_check.c`, whose cases take both; planted: 7 of its 11 cases differ |
+| `h_dst`, `h_code` | `dst` holds a talloc buffer with the vector's bytes; `code` holds a view of the slice's bytes | `docs/research/outs-check/outs_check.c`: 10 cases of `mp_parse_escape` against the port's results; planted (`-DPLANT`): `code` kept wherever the C side returns false, the surrogate case differs |
+| `h_dst_code` | the 16 bytes at `code`, and the bytes it views, are apart from the 16 bytes at `dst` and from its buffer (Rust's `&mut Vec<u8>` and `&[u8]`) | the same cases, each built so |
+| `h_dst_fits`, `h_dst_short`, `h_dst_room` | the buffer holds at most max(1 MiB, twice the bytes plus 1); the vector is shorter than 2 MiB; the port returns, and its vector is shorter than 2 MiB | `docs/research/tabuf-check/bound_check.c` and `room_check.c`; planted (`-DPLANT=1`, `=2`): 382 and 6030 cases differ |
+| `h_dst_heap` | `dst` points to a local or an allocation, not to a variable at file scope or a string literal | none ("Status after the appends round": it is about the argument) |
+| `h_code_heap`, new | the same of `code` | `docs/research/outs-check/code_local_check.py`, new: every call of `mp_parse_escape` in mpv's C files passes the address of a local `bstr` as `code` (there is one call, `mp_append_escaped_string_noalloc`'s, with its local `t`); planted: that local made `static` (`--plant static`), and a second caller that passes a variable at file scope (`--plant global`); each is caught |
+| `contract_av_log2`, `contract_strtoll` | as for `mp_append_utf8_bstr` and `bstrtoll`, which the function calls | `docs/research/contract-check/av_log2_check.c` and `strtoll_check.c`, each with its planted bug |
+
+**Why `h_code_heap`.** On the path of a UTF-16 surrogate pair the C
+side moves `*code` past the first `\uNNNN` (`*code = bstr_cut(*code,
+6)`), reads the second one, and then calls `mp_append_utf8_bstr`. That
+callee's theorem assumes the static objects as the initialiser left
+them (`StaticsReady`), which says that every static block is unchanged.
+After the store to `*code` this holds only where `code` is no static
+object. The rule is the generator's, by shape (`heaps` in
+`src/equiv/shape.rs`): where the C side reads static objects, a
+`struct bstr` it writes through a pointer beside a talloc buffer gets
+the hypothesis the buffer's `struct bstr` has. It adds `h_src_heap` to
+the open statement of `mp_append_escaped_string` too, and changes no
+other statement. Like `h_dst_heap` it is a fact about the argument. For
+`mp_parse_escape` mpv has one caller, and the checker reads it.
+
+**How it is proved** (`src/equiv/sides/sims_escape.rs`,
+`Equiv/SimRegrow.lean`, `Equiv/SimEscape.lean`). The function was open
+since the misc2 round: out of heartbeats at the top tier, with its
+seven locals, five callees and about 160 operations. It is now a
+template of the step logic of the strings round (`Equiv/Sim.lean`),
+with three things that logic did not have:
+
+* **A world in which the caller's memory changes** (`Regrow`,
+  `Equiv/SimRegrow.lean`). `Still` and `Filling` keep the caller's
+  blocks as they were, and the steps that read a view need that
+  (`Quiet`). `Regrow m n p q rb ro mb q' v s` names a memory `mb`, the
+  caller's blocks as they are now: `TaGrownIn` from the start, with the
+  buffer at `q'` holding `v` and the 16 bytes at `(rb, ro)` holding a
+  view of `s`. The world is `Quiet` at `mb`, so every view step works
+  on it. Two rules move `mb`: a callee that grows the buffer
+  (`St.regrow_grow`), and a store of a `struct bstr` to `*code`
+  (`St.regrow_store`, which also gives `TallocParent` and, for a `code`
+  that is no static object, `StaticsReady` in the new memory). The
+  leaf (`St.left_regrow`) gives the theorem's relation from the world.
+* **The port's equation in place of the port's term.** The room
+  hypothesis says that the port returns: `port = .ok y0`. The script
+  rewrites the goal's port side to `.ok y0` and then follows that
+  equation beside the C side: it opens the port's function in the
+  equation, takes each `bind` apart (`r_bind_ok`), and at each test
+  rewrites the equation with the branch the C side took
+  (`sim_escape_if`). So each callee is a step of the C side alone whose
+  port result is already known (`Sim.call_ok`), and the room each
+  growing callee needs is the hypothesis itself. At the end the
+  equation says what `y0` is.
+* **A `switch` that sets a local** (`Sim.cut_char`): the C side's ten
+  cases set `replace`; the port calls `simple_escape`. The script
+  proves the `switch` once, as "the local holds what the port's
+  function returns", and goes on from there (`Sim.cut`).
+
+The template takes a function by how its arguments pass (a talloc
+parent, a talloc buffer, a `struct bstr` through a pointer) and by the
+exact list of its C side's operations, as the other eight do
+(`sims::ops`). Its tactic `sim_escape` is given the statement's
+hypotheses and the five callees' theorems by name; the port's four
+helper functions are opened by the head of the equation
+(`sim_port_open`), not by name. It takes one function.
+
+**Three things in the library and the generator that stopped the
+function before the script ran.** Each is fixed by a rule, and each
+would have stopped any other caller of the same callees:
+
+* `Equiv/SlotLoop.lean` held both the facts of a `bstr` moved through
+  a pointer and the steps that extend the loop tier's tactics
+  (`pass_leaf`, `inv_close`, `inv_fact`, `sym_step_loop`). The step
+  logic builds on the facts (`Equiv/SimOut.lean`), so every theorem a
+  template proves had the steps too, and beside them the loop of a
+  callee of another shape runs out of its budget: `bstr_lstrip`,
+  358,231 heartbeats without them, over 3,000,000 with them. The facts
+  are now in `Equiv/SlotFacts.lean`, which `SimOut` imports; the steps
+  stay in `SlotLoop`, for the theorems of that shape. The six proved
+  theorems that reach either module were searched again and are proved
+  as before (`bstr_decode_partial_utf8`, `bstr_decode_utf8`,
+  `bstr_validate_utf8`, `bstr_sanitize_utf8_latin1`, `lang_compare`,
+  `canonicalize`).
+* `bstrtoll` had not been a callee of a theorem that says where its
+  views lie. For a caller that pops its locals its theorem also says
+  `SlotView m' rest [str]`: the rest lies in the block of `bstrtoll`'s
+  own argument. That takes two callees' facts (`bstr_cut`'s view of
+  `bstr_lstrip`'s view), where the leaf of `Equiv/SlotView.lean` looks
+  for one; and on the way there that leaf calls `slot_bstr`, whose
+  alternative in `Equiv/Views.lean` (a length stored alone) unifies
+  without `with_reducible` and uses the whole budget on this memory
+  before it fails. `Equiv/LocalCStrView.lean` has the leaf
+  (`cstr_view_leaf`): 256,479 heartbeats. It is imported by
+  `Equiv/SimEscape.lean` alone. `Views.lean` is not changed: every
+  theorem with a view imports it.
+* A template's callees were all stated with where in its argument the
+  view starts (`TailAt`, `cstr_views::tail_in_have`). `bstr_cut` takes
+  a position from the end for a negative `n`, and has no such theorem
+  (`grind` fails on it). `Template.tails` says whether the script needs
+  it; this template does not.
+
+**Where the other four targets stop.** None is a "cannot": each names
+what is not built. The round did not work on them beyond the search.
+
+| Function | Its try in this round's search | What it needs |
+| --- | --- | --- |
+| `bstr_split_utf8` | loop tier: "`simp` made no progress" (199.2 s, 2,669,283 of 3M, 0.91 GB), after the call of `bstr_decode_utf8`, as before | A template of the step logic. The steps exist: the callee that leaves a view in a local (`St.call_out`), and the branch on the sign of its result (`sim_validate`). What is missing is a world for its one store through `out_next`, a block of the caller: `Regrow` without the buffer, with `St.regrow_store`'s proof as the model, and a leaf for `SplitOrNull` |
+| `mp_append_escaped_string` | allocation tier: "`simp` made no progress" (152.0 s, 3,975,348 of 4M), as before | Its loop is in `mp_append_escaped_string_noalloc`, which the port writes inline, so the template must open that callee. Each pass appends (`bstr_xappend`) and at a backslash calls `mp_parse_escape`, whose theorem is now there to take as the step, in the world `Regrow`, whose rules are the ones a pass needs. Then the "guarantee copy" under `Adjacency`. `h_dst_held` stays: where `dst` holds no allocation and `src` has no escape, mpv leaves `dst` a view into `src` (`outs_check.c`, the 3 "view" cases), so the theorem cannot cover that case as the C is. json's `read_str` calls it with `unescaped = {0}`, but only for a string with an escape, where C allocates at the first append; a statement for that path would assume "no allocation, and an escape before the end or the first quote", and needs the loop's proof first |
+| `mp_iconv_to_utf8` (`misc/` and `stream/`) | allocation tier: stops at the C side's first `Achates.Mem.zero` (17.0 s, 227,077 heartbeats), as before | A rule for `Mem.zero` of a local at that tier, or a template of the step logic, then the sanitizer's theorem as the step of its one working path |
+| `mp_match_lang` | tier 2m: stops at the first `@forIn` (18.0 s, 214,216 heartbeats), as before | The three items of "Lists of C strings" ("Status after the lists2 round"): it has three loops of its own |
+
+**Templates that take one function.** `sim_escape` takes
+`mp_parse_escape` alone. The eight of the strings round are as they
+were: each takes one function, and the sanitizer's also takes
+`stream/`'s copy. `mp_append_escaped_string` would be the second user
+of `Regrow` and of the port's equation, not of `sim_escape`.
+
+**Checks.**
+
+* The search of each selection, twice, on the merged tree (`--prove`,
+  `--jobs 1`, one Lean process under a 3 GB watchdog). `misc/`: 107
+  theorems; the first run took 98 from the cache and searched 9 (the
+  six that reach `SlotLoop` or `SimOut`, all proved as before;
+  `mp_parse_escape`, proved; `bstr_split_utf8` and
+  `mp_append_escaped_string`, open as before); the second took all 107
+  from the cache. `stream/`: 113 theorems; the first run took 108 from
+  the cache and searched 5 (its copies of `bstr_sanitize_utf8_latin1`,
+  `bstr_decode_utf8` and `bstr_decode_partial_utf8`, proved as before,
+  and the two the watchdog stops, `ring_copy` and
+  `stream_seek_unbuffered`); the second tried those two again, and the
+  two `tiers.json` differ in those two theorems' seconds and kill
+  lines alone.
+* With its callees' theorems given, `sim_escape` on the generated
+  statement: 42,373 heartbeats.
+* `docs/research/outs-check/code_local_check.py` on rmpv's
+  `formal/.mpv`: "1 calls, 0 not of a local, as expected", exit 0; with
+  `--plant static` and `--plant global` the check fails and the program
+  says the planted bug is caught.
+* `docs/research/outs-check/outs_check.c`, built and run again as its
+  header says: "27 cases, 3 outside the hypothesis, 0 differ", exit 0;
+  with `-DPLANT`, "8 differ", exit 1.
+* The generator's tests of the new parts (`cargo test`): the template
+  takes `mp_parse_escape` from the committed `pilot/misc` and writes
+  the tactic call; it takes no C side with a `case` less, with `*code`
+  not stored after the append, or with the surrogates joined another
+  way, nor other arguments or fewer callees
+  (`src/equiv/sides/sims_escape_tests.rs`); the statement has
+  `h_other_heap` beside `h_dst_heap` where the C side reads static
+  objects, and not otherwise (`src/equiv/truthout_tests.rs`).
+* `lake build Equiv StreamEquiv` under the watchdog builds the six
+  proof modules that changed and `mp_parse_escape`'s, each with its
+  check of the proof's axioms (`#guard_msgs` over `#print axioms`), and
+  then `lake build --no-build Equiv StreamEquiv` says "All targets
+  up-to-date (4433 jobs)".
+* `./gates code`: "all gates pass" (format, lint, doc, tests, coverage,
+  cognitive, file-length), with the test that the committed proofs are
+  what the generator writes. `./gates hygiene`: everything passes but
+  the link check, which fails on `github.com`'s answer 403 to eight
+  links of other documents.
+
+**Not verified.** Nothing ran the proved theorem against compiled C
+beyond `outs_check.c`'s 10 cases of `mp_parse_escape`, which were
+written for the statement of the outputs round. `h_dst_heap` has no
+checker, as before. The checker of
+`h_code_heap` reads mpv's sources by pattern (a call's third argument
+and a declaration in the same function body); it does not compile
+them. The four open targets were searched and not worked on.
+
+## Status after the tree2 round: 98 of 107 proved
+
+The tree2 round (`equiv-tree2`, from 755c772, merged with main at the
 strings round, 1cd9e05, before its last search), worked on the
 functions that add to a tagged tree: the adders of `misc/node.c`, then
 the writers and the reader of `misc/json.c`, 17 paired functions with

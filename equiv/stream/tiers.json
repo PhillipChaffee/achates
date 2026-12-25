@@ -86,28 +86,28 @@
       "axioms": "'Equiv.StreamGen.bstr_decode_hex' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_partial_utf8": {
-      "key": "24f3c345a5c1fd515e966690404d1ff53bd1ec504d88847bc0ab75d1c8cc1600",
+      "key": "8ca9eb4e694df42671a5d4161a18bc9390c031c1e4c4aff1c1026e1cd556d60f",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 128,
-          "seconds": 2.8,
+          "seconds": 2.6,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.StreamGen.bstr_decode_partial_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_utf8": {
-      "key": "42bb9c528930d084a6eb29bd6d35234feb1594893437d8b184927885980dfa73",
+      "key": "0605018f885c8b3a1df6491198e0571d04fb040e426f0bd4b90f54f76583e1a0",
       "proved": 8,
       "tries": [
         {
           "tier": 8,
           "budget": 1000000,
           "heartbeats": 163,
-          "seconds": 3.0,
+          "seconds": 2.9,
           "result": "proved"
         }
       ],
@@ -240,14 +240,14 @@
       "axioms": "'Equiv.StreamGen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "6b67b4193a5c3b93a5873bbb205933ce701ba06c9229f358594e488fc76efad9",
+      "key": "399d66dc02eabb97951650655aae29958865f3aaa69a0cdbad8ee855dad7f198",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2156534,
-          "seconds": 163.2,
+          "heartbeats": 2156533,
+          "seconds": 154.0,
           "result": "proved"
         }
       ],
@@ -882,14 +882,14 @@
     "ring_copy": {
       "key": "6478ced37f918aabb04ea37faee6b79eb6b075aa13cb129b1f6aedd741e45ba0",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3042252 kB\n/root/.local/lean/bin/lean: line 33:  3795 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3046544 kB\n/root/.local/lean/bin/lean: line 33: 27417 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 327.7,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3042252 kB\n/root/.local/lean/bin/lean: line 33:  3795 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 238.1,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3046544 kB\n/root/.local/lean/bin/lean: line 33: 27417 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },
@@ -1479,14 +1479,14 @@
     "stream_seek_unbuffered": {
       "key": "2a666390929827a3ba0488056492000601f87dbc8108901b1e6ffe4fc47c5c86",
       "proved": null,
-      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000880 kB\n/root/.local/lean/bin/lean: line 33: 13262 Killed                  \"$real\" \"$@\" 9>&-",
+      "reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3007004 kB\n/root/.local/lean/bin/lean: line 33:   670 Killed                  \"$real\" \"$@\" 9>&-",
       "tries": [
         {
           "tier": 9,
           "budget": 4000000,
           "heartbeats": null,
-          "seconds": 285.9,
-          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3000880 kB\n/root/.local/lean/bin/lean: line 33: 13262 Killed                  \"$real\" \"$@\" 9>&-"
+          "seconds": 197.8,
+          "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3007004 kB\n/root/.local/lean/bin/lean: line 33:   670 Killed                  \"$real\" \"$@\" 9>&-"
         }
       ]
     },

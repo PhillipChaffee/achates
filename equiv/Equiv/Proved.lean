@@ -94,6 +94,7 @@ import Equiv.Proved.splitmix64
 import Equiv.Proved.mp_rand_next
 import Equiv.Proved.mp_rand_in_range32
 import Equiv.Proved.mp_append_utf8_bstr
+import Equiv.Proved.mp_parse_escape
 import Equiv.Proved.mp_log2
 import Equiv.Proved.mp_round_next_power_of_2
 

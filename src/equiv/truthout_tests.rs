@@ -183,6 +183,13 @@ fn a_bstr_moved_against_a_pair_beside_a_talloc_buffer() {
     // Each pair of pointers once: from the buffer's side.
     assert!(!st.text.contains("h_other_dst"));
     assert!(!st.text.contains("_held"));
+    // Where the C side reads the static objects, neither `struct bstr` is
+    // one of them: it may write the second before it grows the first.
+    assert!(!st.text.contains("NotStatic"));
+    let st = statement("t", &c, &p, &r, Some("S.init"), false, &StructArgs::new()).unwrap();
+    assert!(st.text.contains(
+        "(h_dst_heap : Equiv.NotStatic S.init dst) (h_other_heap : Equiv.NotStatic S.init other)"
+    ));
     assert_eq!(st.back, [1]);
     assert_eq!(
         st.shape,

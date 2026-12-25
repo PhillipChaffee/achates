@@ -86,28 +86,28 @@
       "axioms": "'Equiv.Gen.bstr_decode_hex' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_partial_utf8": {
-      "key": "2598ded2712ef73a34662cd80020f35c89972ff059eeba938af656476c01e71a",
+      "key": "99ee0b342966834cc1a0e12431861a6ff9bc039a128d8888f1f18874baf8df85",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2122077,
-          "seconds": 192.7,
+          "heartbeats": 2122080,
+          "seconds": 152.9,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.bstr_decode_partial_utf8' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_decode_utf8": {
-      "key": "d6366c91b1820a587bad7ad3b43e4ea43c6320221bb6585ca1cea99256fafd14",
+      "key": "4b4b16fcb8f96d49367fd3d56ff33f1d675522b65f0b61279c02160a2884071e",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2207314,
-          "seconds": 200.1,
+          "heartbeats": 2207308,
+          "seconds": 160.8,
           "result": "proved"
         }
       ],
@@ -310,14 +310,14 @@
       "axioms": "'Equiv.Gen.bstr_parse_utf8_code_length' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_sanitize_utf8_latin1": {
-      "key": "c01ff37a203dc74899d889e74ca27e4b43ff217a6bfa7e53340adf5282576785",
+      "key": "08a9a209de2b670f76ed3e617648e80ab2a80f13f4cc6b4be6a6540dbd8f74d3",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 4376737,
-          "seconds": 394.8,
+          "heartbeats": 4376736,
+          "seconds": 312.2,
           "result": "proved"
         }
       ],
@@ -366,15 +366,15 @@
       "axioms": "'Equiv.Gen.bstr_split_tok' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_split_utf8": {
-      "key": "fc0d0657fc07865fa7fac0cdf453095568bc427804b22b71fc215f869a76264e",
+      "key": "c8372eeab0603d5222df61da60b24651e3b925ec996464cbbfbfb73680a40222",
       "proved": null,
       "reason": "loop: the script with the template's invariant does not close the theorem",
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2669290,
-          "seconds": 197.7,
+          "heartbeats": 2669283,
+          "seconds": 199.2,
           "result": "script step failed: `simp` made no progress",
           "first_error": "`simp` made no progress\n\nNote: The target expression is not type-correct under the `implicit` transparency level, which may have triggered the failure. This is usually caused by unfolding of semireducible definitions in prior tactic steps. Use `set_option linter.tacticCheckInstances true` to investigate the source of the issue.\nFull error:\n  Application type mismatch: The argument\n    instDecidableEqBool\n      (decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n        Achates.Ptr.obj h_out_next_b h_out_next_o != Achates.Ptr.null)\n      true\n  has type\n    Decidable\n      ((decide ((r_bstr_decode_partial_utf8, m'✝).1 ≥ 0) &&\n"
         }
@@ -451,14 +451,14 @@
       "axioms": "'Equiv.Gen.bstr_strip_linebreaks' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "bstr_validate_utf8": {
-      "key": "e4db52ccac49e2a7155bb927933598378cc80da5f5b4d9dd3354aa187181847e",
+      "key": "f2c4e91b5ad2406c68946fd075d976f16cfcb497d5f76df4c6f483318cbce82d",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 2314816,
-          "seconds": 240.6,
+          "heartbeats": 2314727,
+          "seconds": 165.0,
           "result": "proved"
         }
       ],
@@ -661,14 +661,14 @@
       "axioms": "'Equiv.Gen.bstrtoll' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "canonicalize": {
-      "key": "6305bc6451ca0a99025c0dc603bfc2b9e40354525f7f9a5b364aae3737c8953e",
+      "key": "6b06c461be50a0eec63746c5a82733258c92c46472123441057cffa0dc26039b",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 684097,
-          "seconds": 56.8,
+          "heartbeats": 683278,
+          "seconds": 51.4,
           "result": "proved"
         }
       ],
@@ -773,29 +773,29 @@
       "axioms": "'Equiv.Gen.json_skip_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "lang_compare": {
-      "key": "e27b9c007b4d9781e18240423fb995cc43faa949aceb80b132f4e0a841937ae3",
+      "key": "afa4ae33e81d18b8187715148777b9ff16ac9ac1d27deeb9c162def40adf95bf",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 618436,
-          "seconds": 55.5,
+          "heartbeats": 617686,
+          "seconds": 47.4,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.lang_compare' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_append_escaped_string": {
-      "key": "1b802fdb2ff2fd6f3ae1eaac54d400645e29c4218eecc375c59468f8fcc00a8a",
+      "key": "9f1121bf7e07e295a8c90af6508201e8afb275ba51596535a55bed4338d17925",
       "proved": null,
       "reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
       "tries": [
         {
           "tier": 10,
           "budget": 4000000,
-          "heartbeats": 3971822,
-          "seconds": 135.8,
+          "heartbeats": 3975348,
+          "seconds": 152.0,
           "result": "script step failed: `simp` made no progress",
           "first_error": "`simp` made no progress\n"
         }
@@ -1099,19 +1099,18 @@
       "axioms": "'Equiv.Gen.mp_natural_sort_cmp' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_parse_escape": {
-      "key": "125a4744ec8115045a54707ce68b5867d3a72a78c9d7b5ad40acf4739cf95062",
-      "proved": null,
-      "reason": "budget: out of heartbeats at the top tier for its shape",
+      "key": "59cd751a7ba84c65c77c4ee71c847d64934c8e099f2aa3d2e5572b8c8cbd3714",
+      "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 6004916,
-          "seconds": 344.9,
-          "result": "out of heartbeats at `whnf`",
-          "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n"
+          "heartbeats": 3410009,
+          "seconds": 248.9,
+          "result": "proved"
         }
-      ]
+      ],
+      "axioms": "'Equiv.Gen.mp_parse_escape' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "mp_path_exists": {
       "key": "af4031988a7cbf27170d48248df7b1325e7e60a936e27398270ee936d050e68a",
