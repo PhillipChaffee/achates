@@ -98,7 +98,7 @@ theorem St.load_in (hS : St W k fr M) {p : Ptr}
   have ha' : AccessOk M b o 16 8 false := by
     unfold AccessOk
     rw [hM]
-    exact ⟨hl, h0, hsz, fun h => by cases h, hal⟩
+    exact ⟨hl, h0, hsz, nofun, hal⟩
   have hd : m.blocks[b].data.extract o.toNat (o.toNat + 16) = v.bytes := by
     rw [← hby]
     simp only [bytesAt, blockOf_eq hg]
@@ -107,7 +107,7 @@ theorem St.load_in (hS : St W k fr M) {p : Ptr}
   exact congrArg (fun d => Except.ok (Agg.mk d, M)) hd
 
 /-- The static objects, inside the function. -/
-theorem St.statics (hS : St W k fr M) {init : M Unit}
+theorem St.statics (hS : St W k fr M) {init : Achates.M Unit}
     (h : StaticsReady init m) : StaticsReady init M := h.frame hS.old
 
 /-- A `struct bstr` of the caller's behind a pointer, inside the
@@ -142,8 +142,8 @@ end
 
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.statics $hS (by assumption))
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.bstrIn $hS (by assumption))
-macro_rules | `(tactic| sim_arg $hS) =>
-  `(tactic| exact Equiv.St.bstrIn_local $hS rfl (by assumption))
+macro_rules
+  | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.bstrIn_local $hS rfl (by assumption))
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.bstrSlot $hS rfl)
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.IsBstr.other_local (by assumption))
 

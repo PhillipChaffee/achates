@@ -122,7 +122,7 @@ theorem usize_add {a b : Aeneas.Std.Usize} (h : a.val + b.val < 2 ^ 32) :
 theorem count_succ (k : Nat) : UInt.ofNat 64 k + SInt.toU 64 (1 : I32) = UInt.ofNat 64 (k + 1) := by
   have h1 : SInt.toU 64 (1 : I32) = UInt.ofNat 64 1 := by decide
   rw [h1]
-  exact congrArg UInt.mk (BitVec.ofNat_add 64 k 1).symm
+  exact congrArg UInt.mk (BitVec.ofNat_add k 1).symm
 
 theorem uint64_half {k : Nat} (h : k < 2 ^ 64) :
     UInt.div (UInt.ofNat 64 k) (SInt.toU 64 (2 : I32)) = .ok (UInt.ofNat 64 (k / 2)) := by
@@ -145,7 +145,7 @@ theorem mid_ok {lo up : Aeneas.Std.Usize} {c : Nat} (hlt : lo.val < up.val) (hc 
     exact hv
   refine ⟨i, idx, hi, hidx, by omega, by omega, ?_⟩
   have hadd : UInt.ofNat 64 lo.val + UInt.ofNat 64 up.val = UInt.ofNat 64 (lo.val + up.val) :=
-    congrArg UInt.mk (BitVec.ofNat_add 64 _ _).symm
+    congrArg UInt.mk (BitVec.ofNat_add _ _).symm
   rw [hadd, uint64_half (by omega), hv']
 
 /-! ## Slices and arrays -/
@@ -232,8 +232,9 @@ theorem neg_missing (b : I32) (s : Aeneas.Std.Slice Aeneas.Std.U8) :
         (Aeneas.Std.core.num.Usize.wrapping_sub (Aeneas.Std.IScalar.hcast .Usize (i32 b))
           (Aeneas.Std.Slice.len s))) =
       i32 (UInt.toS 32 (UInt.neg (SInt.toU 64 b - UInt.ofNat 64 s.length))) := by
-  have hl : (Aeneas.Std.Slice.len s).bv = BitVec.ofNat _ s.length := by
-    rw [← Aeneas.Std.UScalar.BitVec_ofNat_val, Loop.slice_len_val]
+  have hl : (Aeneas.Std.Slice.len s).bv = BitVec.ofNat _ s.length :=
+    (Aeneas.Std.Usize.BitVec_ofNat_val _).symm.trans
+      (congrArg (BitVec.ofNat _) (Loop.slice_len_val s))
   show (⟨((0#_ : BitVec _) - (b.bv.signExtend _ - (Aeneas.Std.Slice.len s).bv)).setWidth 32⟩ :
     Aeneas.Std.I32) = ⟨(-(b.bv.signExtend 64 - BitVec.ofNat 64 s.length)).setWidth 32⟩
   rw [hl, BitVec.zero_sub]

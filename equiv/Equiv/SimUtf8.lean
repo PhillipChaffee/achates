@@ -109,7 +109,7 @@ theorem index_from_len {s y : Aeneas.Std.Slice Aeneas.Std.U8} {i : Aeneas.Std.Us
     subst h
     have hle' : i.val ≤ s.val.length := hle
     rw [drop_val, List.length_drop]
-    omega
+    exact Nat.sub_add_cancel hle'
   · exact absurd h (by simp)
 
 open Aeneas.Std in

@@ -367,7 +367,7 @@ def simStep (ifs : Bool) : TacticM Unit := do
       if x.getAppArgs.any (·.consumeMData.isConstOf ``Achates.Once.mk) then
         evalTactic (← `(tactic| refine Equiv.Sim.once ?_))
       else throwError "sim_step: a loop, which the script gives a rule"
-    | ``liftM | ``monadLift | ``MonadLift.monadLift | ``MonadLiftT.monadLift =>
+    | ``liftM | ``monadLift | ``MonadLift.monadLift =>
       pureStep x.appArg!.consumeMData
     | _ =>
       let d ← stateHyp ``Equiv.St

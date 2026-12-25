@@ -437,7 +437,7 @@ theorem Region.of_trace {init : M Unit} {m : Mem} {b : Nat} {evs : List Ev} {Q :
       simp only at h2 h3
       subst h2
       refine Region.of_block (hb.trans h1) hx ?_
-      rw [h3, List.take_of_length_le (by rw [List.length_map]; exact Nat.le_refl _)]
+      rw [h3, List.take_of_length_le (by rw [List.length_map])]
 
 end Equiv
 

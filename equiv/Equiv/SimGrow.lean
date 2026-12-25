@@ -175,7 +175,7 @@ theorem Filling.grow (h : Filling par m n q v M) (hj : j < n) (hm : ParentsIn m)
     · cases q' with
       | obj b' o =>
         cases hb
-        have := hQ b' o rfl
+        have := hQ _ o rfl
         omega
       | _ => cases hb
 
@@ -269,7 +269,7 @@ theorem St.taApart (hS : St (Filling par m n q v) m.blocks.size fr M) {a : Agg}
   omega
 
 /-- A local is no static object. -/
-theorem notStatic_local {init : M Unit} (h : StaticsReady init m) (j : Nat) :
+theorem notStatic_local {init : Achates.M Unit} (h : StaticsReady init m) (j : Nat) :
     NotStatic init (.obj (m.blocks.size + j) 0) := by
   intro m0 h0 b o hp
   cases hp
@@ -344,8 +344,8 @@ macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.tallocParent $h
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.taBstr $hS rfl rfl)
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.St.taApart $hS (by assumption))
 macro_rules | `(tactic| sim_arg $hS) => `(tactic| exact ($hS).world.fits)
-macro_rules | `(tactic| sim_arg $hS) =>
-  `(tactic| exact Equiv.notStatic_local (by assumption) _)
+macro_rules
+  | `(tactic| sim_arg $hS) => `(tactic| exact Equiv.notStatic_local (by assumption) _)
 
 /-- `Loose` of a function's locals. -/
 macro "loose" : tactic =>

@@ -134,28 +134,26 @@ theorem St.store {n al : Nat} {Q Q' : Array MByte → Prop} (hS : St W k fr M)
 
 /-! ### Members of a `struct bstr` -/
 
+theorem agg_get {α : Type} [CVal α] (d : Array MByte) (off : Nat) :
+    Agg.get α ⟨d⟩ off = CVal.decode (d.extract off (off + CVal.size α)) := rfl
+
 theorem get_ptr_store {d : Array MByte} (hd : d.size = 16) {x : Ptr}
     (hx : CVal.decode (CVal.encode x) = .ok x) :
     Agg.get Ptr ⟨write d 0 (CVal.encode x)⟩ 0 = .ok x := by
-  show CVal.decode ((write d 0 (CVal.encode x)).extract 0 (0 + 8)) = _
-  rw [extract_write_same _ _ _ 8 (CStr.size_encode_ptr _) (by omega), hx]
+  rw [agg_get, extract_write_same _ _ _ (CVal.size Ptr) (CStr.size_encode_ptr x)
+    (by rw [hd]; exact (by decide : 0 + 8 ≤ 16)), hx]
 
 theorem get_len_store_ptr {d : Array MByte} (x : Ptr) :
     Agg.get U64 ⟨write d 0 (CVal.encode x)⟩ 8 = Agg.get U64 ⟨d⟩ 8 := by
-  show CVal.decode ((write d 0 (CVal.encode x)).extract 8 (8 + 8)) = _
-  rw [extract_write_other _ _ _ _ _ (Or.inr (by rw [CStr.size_encode_ptr]))]
-  rfl
+  rw [agg_get, agg_get, extract_write_other _ _ _ _ _ (Or.inr (by rw [CStr.size_encode_ptr]))]
 
 theorem get_ptr_store_len {d : Array MByte} (bs : Array MByte) :
     Agg.get Ptr ⟨write d 8 bs⟩ 0 = Agg.get Ptr ⟨d⟩ 0 := by
-  show CVal.decode ((write d 8 bs).extract 0 (0 + 8)) = _
-  rw [extract_write_other _ _ _ _ _ (Or.inl (by omega))]
-  rfl
+  rw [agg_get, agg_get, extract_write_other _ _ _ _ _ (Or.inl (by decide))]
 
-theorem get_len_store {d : Array MByte} (hd : d.size = 16) (x : U64) :
-    Agg.get U64 ⟨write d 8 (CVal.encode x)⟩ 8 = .ok x := by
-  show CVal.decode ((write d 8 (CVal.encode x)).extract 8 (8 + 8)) = _
-  rw [extract_write_same _ _ _ 8 (CStr.size_encode_uint _) (by omega), CStr.decode_encode_u64]
+theorem get_len_store {d bs : Array MByte} (hd : d.size = 16) (hs : bs.size = CVal.size U64) :
+    Agg.get U64 ⟨write d 8 bs⟩ 8 = CVal.decode bs := by
+  rw [agg_get, extract_write_same _ _ _ _ hs (by rw [hd]; exact (by decide : 8 + 8 ≤ 16))]
 
 theorem decode_encode_null : CVal.decode (α := Ptr) (CVal.encode Ptr.null) = .ok .null := rfl
 
@@ -165,10 +163,13 @@ theorem decode_encode_null : CVal.decode (α := Ptr) (CVal.encode Ptr.null) = .o
 theorem St.open_agg {v : Agg} {p : Ptr} {n : U64} (hS : St W k fr M) (hj : fr[j]? = some (aggS v))
     (hp : Agg.get Ptr v 0 = .ok p) (hn : Agg.get U64 v 8 = .ok n) :
     St W k (fr.set j (bstrS (some p) (some n))) M :=
-  hS.retype hj fun blk _ ⟨hl, hro, hal, hsz, h⟩ => ⟨hl, hro, hal, hsz, by
-    have hv : (⟨blk.data⟩ : Agg) = v := by rw [h]
-    rw [hv]
-    exact ⟨fun x hx => by cases hx; exact hp, fun x hx => by cases hx; exact hn⟩⟩
+  hS.retype hj fun blk _ ⟨hl, hro, hal, hsz, h⟩ => by
+    have hv : (⟨blk.data⟩ : Agg) = v := congrArg Agg.mk h
+    refine ⟨hl, hro, hal, hsz, fun x hx => ?_, fun x hx => ?_⟩
+    · cases hx
+      exact (congrArg (Agg.get Ptr · 0) hv).trans hp
+    · cases hx
+      exact (congrArg (Agg.get U64 · 8) hv).trans hn
 
 theorem St.load_ptr {p : Ptr} {n : Option U64} (hS : St W k fr M)
     (hj : fr[j]? = some (bstrS (some p) n)) :
@@ -235,7 +236,7 @@ theorem St.store_ptr {p : Option Ptr} {n : Option U64} {x : Ptr} (hS : St W k fr
     (hj : fr[j]? = some (bstrS p n)) (hx : CVal.decode (CVal.encode x) = .ok x) :
     ∃ M', (Mem.store (.obj (k + j) 0) x).run M = .ok ((), M') ∧
       St W k (fr.set j (bstrS (some x) n)) M' := by
-  rw [store_ptr]
+  rw [Equiv.store_ptr]
   refine hS.store hj (le_refl _) (by rw [CStr.size_encode_ptr]; decide) (Or.inr ⟨rfl, rfl⟩) ?_
   rintro d hd ⟨-, hn⟩
   refine ⟨fun y hy => ?_, fun y hy => ?_⟩
@@ -253,7 +254,7 @@ theorem St.store_len {p : Option Ptr} {n : Option U64} {x : U64} (hS : St W k fr
   refine ⟨fun y hy => ?_, fun y hy => ?_⟩
   · exact (get_ptr_store_len _).trans (hp y hy)
   · cases hy
-    exact get_len_store hd x
+    exact (get_len_store hd (CStr.size_encode_uint x)).trans (CStr.decode_encode_u64 x)
 
 theorem St.zero_len {p : Option Ptr} {n : Option U64} (hS : St W k fr M)
     (hj : fr[j]? = some (bstrS p n)) :
@@ -263,9 +264,7 @@ theorem St.zero_len {p : Option Ptr} {n : Option U64} (hS : St W k fr M)
   rintro d hd ⟨hp, -⟩
   refine ⟨fun y hy => (get_ptr_store_len _).trans (hp y hy), fun y hy => ?_⟩
   cases hy
-  show CVal.decode ((write d 8 (Array.replicate 8 (.byte 0))).extract 8 (8 + 8)) = _
-  rw [extract_write_same _ _ _ 8 (by simp) (by omega)]
-  rfl
+  exact (get_len_store hd (by rw [Array.size_replicate]; rfl)).trans rfl
 
 theorem St.undefine {n al : Nat} {Q : Array MByte → Prop} (hS : St W k fr M)
     (hj : fr[j]? = some (slotS n al Q)) :
@@ -277,7 +276,7 @@ theorem St.undefine {n al : Nat} {Q : Array MByte → Prop} (hS : St W k fr M)
 theorem St.raw_bstr {Q : Array MByte → Prop} (hS : St W k fr M)
     (hj : fr[j]? = some (slotS 16 8 Q)) : St W k (fr.set j (bstrS none none)) M :=
   hS.retype hj fun _ _ ⟨hl, hro, hal, hsz, _⟩ => ⟨hl, hro, hal, hsz,
-    fun _ h => by cases h, fun _ h => by cases h⟩
+    And.intro (fun _ h => nomatch h) (fun _ h => nomatch h)⟩
 
 /-- Any local as one that holds nothing: a loop's next round does not read
 what the last one left there. -/
@@ -300,7 +299,6 @@ theorem St.store_val {α : Type} [CVal α] {v : Option α} {x : α} (hS : St W k
       Mem.storeBytes (.obj (k + j) 0) (CVal.encode x) (CVal.align α) := by
     unfold Mem.store
     rw [hn]
-    rfl
   rw [he]
   refine hS.store hj (le_refl _) (by rw [hsz]; simp) (Or.inr ⟨Nat.zero_mod _, Nat.mod_self _⟩) ?_
   intro d hd _ y hy
@@ -525,7 +523,7 @@ def Left (ps : List Ptr) (R : α → Mem → γ → Prop) (a : α) (M : Mem) (r 
 /-- A function: its body, then the end of its locals. -/
 theorem Sim.body {R : α → Mem → γ → Prop} {ps : List Ptr} {c : Nat → M α} {M : Mem}
     {r : Aeneas.Std.Result γ} (h : Sim (Left ps R) c M r) :
-    Sim (Ret R) (fun f => c f >>= fun a => Mem.popFrame ps >>= fun _ => (pure a : M α)) M r := by
+    Sim (Ret R) (fun f => c f >>= fun a => Mem.popFrame ps >>= fun _ => (pure a : Achates.M α)) M r := by
   refine Sim.cut h ?_
   rintro a M' ⟨y, hy, M'', hrun, hR⟩
   exact Sim.step hrun (Sim.leaf ⟨y, hy, hR⟩)

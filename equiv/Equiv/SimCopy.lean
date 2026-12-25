@@ -1,5 +1,6 @@
 import Equiv.SimCStr
 import Equiv.RingSteps
+import Equiv.Parents
 import Equiv.Host
 
 /-!
@@ -54,7 +55,7 @@ theorem ParentsIn.live {m M : Mem} (h : ParentsIn m) (hU : Unchanged m M) : Live
 /-- A block pushed onto the caller's memory, as the function's own. -/
 theorem copied_push {m : Mem} {blk : Block} {bs : List Aeneas.Std.U8} (h : strS bs blk) :
     Copied m bs { m with blocks := m.blocks.push blk } := by
-  refine ⟨⟨by simp, fun i hi => ?_, fun i b hi hb => ?_⟩, fun j t hj => ?_,
+  refine ⟨⟨by simp, fun i hi => ?_, fun i b hi hb => ?_, fun _ h => h⟩, fun j t hj => ?_,
     fun M' j f hj hW => hW.modify (by simpa using hj) f⟩
   · simp only [Array.getElem?_push, if_neg (show ¬ i = m.blocks.size by omega)]
   · have := (Array.getElem?_eq_some_iff.mp hb).1
@@ -80,8 +81,10 @@ theorem run_ta_xstrdup {m : Mem} {p : Ptr} {bs : List Aeneas.Std.U8}
     rw [List.take_left']
     · exact hz
     · rfl
-  refine ⟨_, ?_, copied_push (blk := { data := ((bs ++ [⟨0⟩]).map byte).toArray, align := 16,
-    kind := .talloc, parent := none }) ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
+  let blk : Block := {
+    data := ((bs ++ [(⟨0⟩ : Aeneas.Std.U8)]).map byte).toArray, align := 16, kind := .talloc,
+    parent := none }
+  refine ⟨_, ?_, copied_push (blk := blk) ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
   unfold Talloc.ta_xstrdup
   rw [if_neg (by simp)]
   simp only [StateT.run_bind]
@@ -128,7 +131,8 @@ theorem Copied.store (hS : Copied m bs M) {i : Nat} (hi : i < bs.length) (v : I8
       obtain rfl : q = 0 := by omega
       simp only [Array.getElem_ofFn, Nat.mul_zero, Nat.shiftRight_zero, List.getElem_toArray,
         List.getElem_cons_zero]
-      congr 1
+      exact congrArg (fun x => MByte.byte (UInt8.ofBitVec x))
+        ((BitVec.ofNat_toNat 8 v.bv).trans (BitVec.setWidth_eq _))
   have hacc : AccessOk M (m.blocks.size + 0) (i : Int) (CVal.encode v).size 1 true := by
     unfold AccessOk
     rw [hb]
@@ -200,9 +204,11 @@ theorem mem_ne_zero {l : List Aeneas.Std.U8} (h : Loop.cnt l = l) : ∀ x ∈ l,
 
 theorem cnt_self {l : List Aeneas.Std.U8} (h : ∀ x ∈ l, x ≠ 0#u8) : Loop.cnt l = l := by
   unfold Loop.cnt
-  rw [List.takeWhile_eq_self_iff]
-  intro x hx
-  simpa using h x hx
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    rw [List.takeWhile_cons, if_pos (by simpa using h a List.mem_cons_self),
+      ih fun x hx => h x (List.mem_cons_of_mem _ hx)]
 
 /-- The port's `strchr` from index `i` on: the first byte that is `c`, or
 the first NUL. -/
@@ -379,7 +385,7 @@ theorem set_back {bs : List Aeneas.Std.U8} {i : Nat} {x z : Aeneas.Std.U8}
 
 /-- The copy cut at byte `i`, as the C string of the bytes before. -/
 theorem Copied.cut {m M : Mem} {bs : List Aeneas.Std.U8} {i : Nat}
-    (hS : Copied m ((bs ++ [⟨0⟩]).set i ⟨0⟩) M) (hi : i < bs.length)
+    (hS : Copied m ((bs ++ [(⟨0⟩ : Aeneas.Std.U8)]).set i ⟨0⟩) M) (hi : i < bs.length)
     {s : Aeneas.Std.Slice Aeneas.Std.U8} (hs : s.val = bs.take i) :
     IsCStr M (.obj m.blocks.size 0) s := by
   have h := Loop.region_take hS.region (i + 1)

@@ -66,7 +66,8 @@ live where it was not. -/
 theorem KinStep.modify {b : Nat} {f : Block → Block} (h : M'.blocks = M.blocks.modify b f)
     (hf : ∀ blk, (f blk).kind = blk.kind ∧ (f blk).parent = blk.parent ∧
       ((f blk).live = true → blk.live = true)) : KinStep par k M M' := by
-  have hg : ∀ i blk', M'.blocks[i]? = some blk' → ∃ blk, M.blocks[i]? = some blk ∧
+  have hg : ∀ (i : Nat) (blk' : Block), M'.blocks[i]? = some blk' →
+      ∃ blk : Block, M.blocks[i]? = some blk ∧
       blk'.kind = blk.kind ∧ blk'.parent = blk.parent ∧
       (blk'.live = true → blk.live = true) := by
     intro i blk' hi
@@ -131,7 +132,8 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
       cases hl'
     · rename_i hne
       exact ⟨fun h => hne h.symm, _, rfl, (Option.some.inj hb').symm⟩
-  refine ⟨by simp only [regrown_size]; omega, fun i hi h => ?_, fun hlive ha i blk hi hb' hl' hk' => ?_⟩
+  refine ⟨by simp only [regrown_size]; omega, fun i hi h => ?_,
+    fun hlive ha i blk hi hb' hl' hk' => ?_⟩
   · obtain ⟨blk, hb', hl'⟩ := h
     obtain ⟨-, blk0, h0, rfl⟩ := hg i blk hi hb' hl'
     exact ⟨blk0, h0, by rwa [reparent_live] at hl'⟩
@@ -356,11 +358,10 @@ theorem KeepsKin.discard {f : M α} (h : KeepsKin par k f) :
     rw [this] at hr
     cases hr
   | ok p =>
-    obtain ⟨b, M1⟩ := p
     have := run_discard hf
     rw [this] at hr
     cases hr
-    exact h.out hp M b M1 hM hf
+    exact h.out hp M _ _ hM hf
 
 end
 
@@ -431,7 +432,7 @@ partial def kinRun : TacticM Unit := withMainContext do
   if let some (_, rule) := kinRules.find? (·.1 == op) then
     let gs ← g.apply (← mkConstWithFreshMVarLevels rule)
     replaceMainGoal gs
-    focus <| allGoals kinRun
+    allGoals kinRun
     return
   if (← getEnv).isProjectionFn op then
     for d in ← getLCtx do

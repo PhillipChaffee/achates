@@ -50,7 +50,7 @@ theorem IsCStr.content {m : Mem} {p : Ptr} {s y : Aeneas.Std.Slice Aeneas.Std.U8
     simp only [rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, h_len,
       Aeneas.Std.bind_ok, h_cut]
   rw [hc] at hy
-  injection hy with hy
+  simp only [Aeneas.Std.Result.ok.injEq] at hy
   subst hy
   exact h_nul.1
 
@@ -63,8 +63,13 @@ theorem IsCStr.region {m : Mem} {p : Ptr} {s : Aeneas.Std.Slice Aeneas.Std.U8}
 
 theorem cnt_cnt (l : List Aeneas.Std.U8) : Loop.cnt (Loop.cnt l) = Loop.cnt l := by
   unfold Loop.cnt
-  rw [List.takeWhile_takeWhile]
-  simp
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    by_cases h : (a != 0#u8) = true
+    · rw [List.takeWhile_cons, if_pos h, List.takeWhile_cons, if_pos h, ih]
+    · rw [List.takeWhile_cons, if_neg h]
+      rfl
 
 /-! ## A view inside its argument -/
 
@@ -87,6 +92,7 @@ theorem TailAt.tailIn {a r : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8} {j : In
     (h1 : j ≤ s.length) : TailIn a s r y := by
   intro hs
   obtain ⟨b, o, k, ha, hr, hy, hk⟩ := h he hs
+  have hs : s.length = s.val.length := rfl
   exact ⟨b, o, k, ha, hr, hy, by have := hk h0 h1; omega⟩
 
 theorem SameBlock.self {m : Mem} {a : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8}
@@ -129,9 +135,11 @@ theorem len_sub_end {s y : Aeneas.Std.Slice Aeneas.Std.U8} {k : Nat} (hy : y.val
   have h2 : (Aeneas.Std.Slice.len y).bv.toNat = s.val.length - k := by
     have : (Aeneas.Std.Slice.len y).bv.toNat = y.val.length := by simp
     rw [this, hy, List.length_drop]
-  refine ⟨_, usub_ok _ _ (by omega), ?_⟩
-  show (_ - _ : BitVec _).toNat = k
-  rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def]; omega)]
+  have h3 : (Aeneas.Std.Slice.len y).bv.toNat ≤ (Aeneas.Std.Slice.len s).bv.toNat := by
+    rw [h1, h2]
+    exact Nat.sub_le _ _
+  refine ⟨_, usub_ok _ _ h3, (BitVec.toNat_sub_of_le (BitVec.le_def.mpr h3)).trans ?_⟩
+  rw [h1, h2]
   omega
 
 end Equiv
