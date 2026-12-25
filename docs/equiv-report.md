@@ -80,7 +80,18 @@ allocated after the destructor's block; and a tree with two
 destructors, or one that is not known at the call, still stops as
 `unsupported`. 19 definitions carry it (`mp_thread_pool_create` in
 `misc/`, 18 in `stream/`). Both pilots are emitted again, and every
-proof was run again against them: none broke.
+proof was run again against them: none broke. `achates check` ran
+again on the functions whose emitted code changed and on the Makefile's
+fast list, against mpv's compiled C (48 functions of `stream/`, 2000
+inputs each: 58,300 compared, 0 disagreements, and each function's
+counts as in the committed `pilot/stream/check.json`;
+`mp_thread_pool_create`: 0 disagreements). `pilot/*/check.json` are
+not written again. `pilot/stream-checks`, the scenario on a live
+`struct stream`, did not build on main: since the classes of calls
+through a pointer that names no function of the selection were added
+(the indirect round), `StreamChecks.lean` had no instance of the three
+its calls reach, and no gate builds it. It has them now, and
+`make pilot-build` passes.
 
 **The frame of a call that may open another stream**
 (`equiv/Equiv/Dtor.lean`). `Opened` and `Rebuffered` say that every
