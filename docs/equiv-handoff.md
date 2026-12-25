@@ -1425,10 +1425,15 @@ world's methods its Rust side reaches ("The outside world" there). Branch
     but not taken: the linker needs a contract with no port function
     (`av_aes_alloc`) and one with a function of the `stream` crate
     that takes no world (`aes.rs`). `stream_aes_ctr.c`'s `open2` then
-    needs a frame that allows the destructor it sets on its `priv`.
+    needs a frame that allows the destructor it sets on its `priv`
+    (since the handles round there is one, `OpenedInner` of
+    `Equiv/Dtor.lean`, and a contract with no port function,
+    `src/equiv/calleefn.rs`, which `av_free` uses).
   - `free_stream`: in the model, only an `aes_ctr` stream has a block
-    with a destructor (`docs/research/destructor-check/destructor_check.py`),
-    so its theorem can take that no block under the stream has one.
+    with a destructor (`docs/research/destructor-check/destructor_check.py`).
+    Proved in the handles round: the emitted C runs that destructor,
+    and the theorem takes `Equiv.TaTree` (at most that one under each
+    stream), not that no block has one.
 - Lists of C strings (report, "Status after the lists round" and
   "Status now"): `Equiv/StrList.lean` (`StrList`, `NewStrList`, `Made`,
   `ListOnly`, and the contract `Host.strList` of the FFmpeg lists, which
@@ -1481,7 +1486,8 @@ world's methods its Rust side reaches ("The outside world" there). Branch
   the byte loops `rb64` and `wb64`; `ta_oom_p` and `ta_oom_s` have no
   counterpart, as a Rust allocation that fails aborts in the allocator;
   `stream_aes_ctr.c`'s `priv_destructor` is a talloc destructor, which
-  the model never runs. Most callees with neither take or return
+  the model's `ta_free` never runs (since the handles round the emitted
+  C that frees a stream runs it, `lean/Achates/Destructor.lean`). Most callees with neither take or return
   FFmpeg's objects (`AVAES`, `AVDictionary`, `AVIOContext`'s `error`,
   the strings `av_opt_get` allocates), which the model's memory does
   not hold and the port has as values, so a contract would have no

@@ -554,7 +554,9 @@ impl Closing {
              most one block under it has a destructor, `priv_destructor` of `stream_aes_ctr.c`, \
              with NULL or FFmpeg's AES state in its `aes`), runs on the backend its `{}` is of \
              (`{closes}`), and reads no block of the trees of the ones it keeps, nor does one of \
-             two kept side by side read the other's; `rs` lists their first blocks",
+             two kept side by side read the other's; `rs` lists their first blocks \
+             (`docs/research/struct-check/close_tree_check.c` checks the trees, the pointers \
+             between them and the destructors on mpv's streams)",
             self.cycle.member.field
         )];
         match link {

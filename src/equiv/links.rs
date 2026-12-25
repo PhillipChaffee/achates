@@ -17,7 +17,10 @@
 //!   `Equiv/Contracts.lean`; for a function of the selection, the
 //!   statement of the callee's own theorem.
 //!
-//! A callee that gets neither (a libc or `FFmpeg` function the port reaches
+//! A C callee that no call of the port stands for (`av_free`) gets a
+//! contract about the C side alone ([`super::calleefn`]).
+//!
+//! A callee that gets none of these (a libc or `FFmpeg` function the port reaches
 //! through a module Aeneas left opaque, a function of another selection
 //! that is not emitted) leaves the caller without a theorem, and the row
 //! says which.

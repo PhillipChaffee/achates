@@ -21,6 +21,8 @@
 //! reach (`stream_cb.c`'s `s_close`, whose `close_fn` has the C type of
 //! `stream_aes_ctr.c`'s `priv_destructor`, which calls `av_free`): a
 //! client's function is none of the selection's, so those arms never run.
+//! A theorem whose call can reach that destructor (`free_stream`'s) takes
+//! the contract of `av_free` ([`super::calleefn`]).
 
 use std::collections::BTreeSet;
 
