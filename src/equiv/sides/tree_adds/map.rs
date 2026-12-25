@@ -77,6 +77,11 @@ impl Sides {
             }
         };
         let call = tree_add::maker_call(&r_def.body, &r_maker, &given)?;
+        let mut given_node = given.clone();
+        if let Some(first) = given_node.first_mut() {
+            first.1 = format!("v_{dst}");
+        }
+        let made = tree_add::maker_call(&r_def.body, &r_maker, &given_node)?;
         let copied = tree_add::maker_call(&r_def.body, &r_copy, &given)?;
         if copied != format!("{r_copy} s_{key}") {
             return Err("the port copies other than its key".to_owned());
@@ -93,6 +98,7 @@ impl Sides {
             statics: self.project.statics_init(),
             ctor,
             rnew: format!("open {open} in {call}"),
+            rmade: format!("open {open} in {made}"),
             init: maker.name.clone(),
             rdup: format!("open {open} in {copied}"),
             r_dup: copy.rust.clone(),

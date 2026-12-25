@@ -70,6 +70,8 @@ pub(crate) struct Names {
     /// The port's call of the maker, on the node `({rust}.{ctor} x)`,
     /// with the names of the port's root open.
     pub(crate) rnew: String,
+    /// The same call on the node `v_<dst>` the theorem takes.
+    pub(crate) rmade: String,
     /// The maker's theorem, as the script's `have` names it.
     pub(crate) init: String,
     /// The port's copy of the key `s_<key>`, with the names of the
@@ -205,12 +207,26 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
          (h_{k}_out : ∀ x, v_{d} = .{ctor} x → Equiv.Tree.BstrOut m {d} {k}) \
          ({f} : Achates.I32) :\n    \
          Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' {d} ∧ {ns}.{own} m' {d} y.2 ∧ \
-         Equiv.Tree.ElemAt m' {d} r y.1.val)\n      \
+         Equiv.Tree.ElemAt m' {d} r y.1.val ∧ {last})\n      \
          (fun fuel => {c} fuel {d} {k} {f}) m\n      \
          ({r} v_{d} s_{k} (Equiv.i32 {f})) := by\n  TACTIC\n",
         statics = n.statics,
         c = n.c_fn,
         r = n.r_fn,
+        last = last(tree, ctor, &n.rmade)?,
+    ))
+}
+
+/// What the theorem says of the tree the port returns, at `y`: it is a
+/// `ctor` with as many keys as elements, whose element at the index the
+/// port returns is what the port's maker `rmade` made.
+pub(crate) fn last(tree: &Tree, ctor: &str, rmade: &str) -> Result<String, String> {
+    let l = tree.list.as_ref().ok_or("a tree with no list")?;
+    let keys = &l.keys.as_ref().ok_or("a list with no keys member")?.0;
+    let values = &l.values.0;
+    Ok(format!(
+        "∃ x e, y.2 = .{ctor} x ∧ x.{keys}.val.length = x.{values}.val.length ∧ \
+         x.{values}.val[y.1.val]? = some e ∧ ({rmade}) = .ok e"
     ))
 }
 
@@ -253,9 +269,10 @@ pub(crate) fn script(tree: &Tree, n: &Names, haves: &str) -> Result<String, Stri
          rw [← h_val, ← h_kval] at ho\n    \
          rw [← h_i] at he\n    \
          refine ⟨_, by add_rust [{r_fn}, {r_format}, hy, hv, h_kpush, h_push, h_idx], hg, \
-         ?_, ?_⟩\n    \
+         ?_, ?_, ?_⟩\n    \
          · exact ⟨{ns}.{of_own} ho, fun h_none => by simp [h_kval] at h_none, fun _ => ho⟩\n    \
-         · exact he\n  \
+         · exact he\n    \
+         · exact ⟨_, y, rfl, by simp [h_kval, h_val, h_len], by simp [h_val, h_i], hy⟩\n  \
          · add_rust [{r_fn}, {r_format}, hf]\n",
         statics = n.statics,
         rnew = n.rnew,
@@ -329,6 +346,7 @@ mod tests {
             statics: "M.Statics.init".to_owned(),
             ctor: "Map".to_owned(),
             rnew: "open r in init N.None (Equiv.i32 format) (some (r.N.Map x))".to_owned(),
+            rmade: "open r in init N.None (Equiv.i32 format) (some v_dst)".to_owned(),
             init: "init".to_owned(),
             rdup: "open r in dup s_key".to_owned(),
             r_dup: "r.dup".to_owned(),

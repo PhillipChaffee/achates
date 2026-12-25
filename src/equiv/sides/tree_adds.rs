@@ -15,6 +15,7 @@ use crate::equiv::{opened, tree_add, tree_make, tree_own};
 
 mod keyed;
 mod map;
+mod set;
 
 impl Sides {
     /// The theorem of the maker of a node of `t` that `c_def` calls, and

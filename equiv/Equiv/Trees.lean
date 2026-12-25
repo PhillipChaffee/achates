@@ -141,6 +141,15 @@ theorem Own_mpv_node.fields {m : Mem} {p : Ptr} {v : rmpv_misc.node.MpvNode} (h 
       | exact ⟨hr.2.1, ho⟩
       | exact ⟨hr.2.1, hr.2.2.choose, hr.2.2.choose_spec.1⟩
 
+/-- The tag member of a related node holds its constructor's tag. -/
+theorem Rel_mpv_node.tag_member {m : Mem} {p : Ptr} {v : rmpv_misc.node.MpvNode}
+    (h : Equiv.Tree.Holds (Rel_mpv_node (fun _ => True)) m p v) :
+    FieldIs m p 8 U32 (UInt.ofInt 32 (Tag_mpv_node v)) := by
+  obtain ⟨d, hr⟩ := h
+  cases d with
+  | zero => exact hr.elim
+  | succ d => cases v <;> simp only [Rel_mpv_node] at hr <;> exact hr.2.1
+
 /-- The node is owned in a memory that keeps every block of the one it was owned in. -/
 theorem Own_mpv_node.kept {m m' : Mem} (hk : CStr.Kept m.blocks m'.blocks) {p : Ptr} {v : rmpv_misc.node.MpvNode}
     (h : Own_mpv_node m p v) : Own_mpv_node m' p v := by

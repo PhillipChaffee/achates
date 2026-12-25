@@ -21,7 +21,7 @@ use std::fmt::Write as _;
 
 use super::lean::Def;
 use super::tree::{Payload, Tree};
-use super::tree_own;
+use super::{tree_map_add, tree_own};
 
 /// The library module of the script's steps, and its file in the Lake
 /// directory.
@@ -68,6 +68,10 @@ pub(crate) struct Names {
     pub(crate) add: String,
     pub(crate) r_add: String,
     pub(crate) r_format: String,
+    /// The port's call of its maker of a node in the adder, on the node
+    /// `v_<dst>` and the tag the theorem takes, with the names of the
+    /// port's root open.
+    pub(crate) rmade: String,
 }
 
 /// The C parameters of a map's adder that takes its key as a C string,
@@ -152,12 +156,13 @@ pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> Result<String, Str
          (h_{k}_out : ∀ x, v_{d} = .{ctor} x → Equiv.Tree.MapOut m {d} {k}) \
          ({f} : Achates.I32) :\n    \
          Equiv.Equal (fun r m' y => Equiv.Tree.MapGrown m m' {d} ∧ {ns}.{own} m' {d} y.2 ∧ \
-         Equiv.Tree.ElemAt m' {d} r y.1.val)\n      \
+         Equiv.Tree.ElemAt m' {d} r y.1.val ∧ {last})\n      \
          (fun fuel => {c} fuel {d} {k} {f}) m\n      \
          ({r} v_{d} s_{k} (Equiv.i32 {f})) := by\n  TACTIC\n",
         statics = n.statics,
         c = n.c_fn,
         r = n.r_fn,
+        last = tree_map_add::last(tree, ctor, &n.rmade)?,
     ))
 }
 
@@ -256,6 +261,7 @@ mod tests {
             add: "badd".to_owned(),
             r_add: "r.badd".to_owned(),
             r_format: "r.format".to_owned(),
+            rmade: "open r in init N.None (Equiv.i32 format) (some v_dst)".to_owned(),
         }
     }
 
@@ -314,7 +320,9 @@ mod tests {
         assert!(
             s.contains(
                 "Equiv.Tree.MapGrown m m' dst ∧ Equiv.Gen.Own_n m' dst y.2 ∧ \
-                 Equiv.Tree.ElemAt m' dst r y.1.val"
+                 Equiv.Tree.ElemAt m' dst r y.1.val ∧ ∃ x e, y.2 = .Map x ∧ \
+                 x.keys.val.length = x.values.val.length ∧ x.values.val[y.1.val]? = some e ∧ \
+                 (open r in init N.None (Equiv.i32 format) (some v_dst)) = .ok e)"
             ),
             "{s}"
         );

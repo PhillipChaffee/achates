@@ -53,6 +53,7 @@ mod tree_key_add;
 mod tree_make;
 mod tree_map_add;
 mod tree_own;
+mod tree_set;
 mod views;
 mod walks;
 mod world;

@@ -35,19 +35,16 @@ impl Sides {
 
     /// The theorem of the map's adder `c_def` calls, and the port's
     /// adder; or why there is none.
-    fn map_adder_of(&self, c_def: &Def) -> Result<(calls::Summary, &Def), String> {
+    fn map_adder_of(&self, c_def: &Def) -> Result<(calls::Summary, &Def, &Def), String> {
         calls::callees(c_def, &self.c_defs)
             .iter()
-            .filter(|n| {
-                self.c_defs
-                    .get(*n)
-                    .is_some_and(|d| tree_map_add::params(d).is_ok())
-            })
-            .filter_map(|n| self.summary(n, false))
-            .filter(|s| s.statement.contains(tree_key_add::ADDED))
-            .find_map(|s| {
+            .filter_map(|n| self.c_defs.get(n))
+            .filter(|d| tree_map_add::params(d).is_ok())
+            .filter_map(|d| Some((self.summary(&d.name, false)?, d)))
+            .filter(|(s, _)| s.statement.contains(tree_key_add::ADDED))
+            .find_map(|(s, d)| {
                 let r = self.r_defs.get(&s.rust)?;
-                Some((s, r))
+                Some((s, d, r))
             })
             .ok_or_else(|| {
                 "the C side calls no adder to a tagged tree's map that has a theorem".to_owned()
@@ -77,10 +74,25 @@ impl Sides {
         }
         let (dst, key, format) = tree_key_add::params(c_def)?;
         let view = self.key_view_of(c_def)?;
-        let (add, r_add) = self.map_adder_of(c_def)?;
+        let (add, c_add, r_add) = self.map_adder_of(c_def)?;
         let ctor = tree_add::ctor(t, &r_add.body)?;
         let root = format!("{}.", self.project.r_root);
         let rust_ty = t.rust.strip_prefix(&root).unwrap_or(&t.rust);
+        let (_, r_maker) = self.maker_of(c_add, t)?;
+        let given: Vec<(String, String)> = match r_add.params.as_slice() {
+            [(node, _), _, (tag, _)] => vec![
+                (node.clone(), format!("v_{dst}")),
+                (tag.clone(), format!("(Equiv.i32 {format})")),
+            ],
+            _ => {
+                return Err(
+                    "a map's adder whose port takes other than the node, a key and a tag"
+                        .to_owned(),
+                );
+            }
+        };
+        let made = tree_add::maker_call(&r_add.body, &r_maker, &given)?;
+        let open = root.trim_end_matches('.');
         let names = tree_key_add::Names {
             ns: self.project.namespace(),
             c_fn: c_def.name.clone(),
@@ -95,6 +107,7 @@ impl Sides {
             add: add.name.clone(),
             r_add: add.rust.clone(),
             r_format: self.format_of(r_add, rust_ty)?,
+            rmade: format!("open {open} in {made}"),
         };
         let lake = &self.project.lake_dir;
         let read = |f: &str| crate::fsx::read_to_string(&lake.join(f)).unwrap_or_default();

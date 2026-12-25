@@ -55,14 +55,18 @@ def OwnMap {α κ : Type} (R : Mem → Ptr → α → Prop) (K : Mem → Ptr →
 `p` does to the memory: every block but the list's and its two arrays' is
 kept, but for its talloc parent where that was the block of an array (the
 children of an allocation that moves follow it); each block made that is
-live is a talloc allocation. -/
+live is a talloc allocation; each array is afterwards in the block it was
+in or in one the call made. -/
 def MapGrown (m m' : Mem) (p : Ptr) : Prop :=
   ∀ l q k, FieldIs m p 0 Ptr l → FieldIs m l 8 Ptr q → FieldIs m l 16 Ptr k →
     m.blocks.size ≤ m'.blocks.size ∧
     KeptOut (fun i => parentOf l = some i ∨ parentOf q = some i ∨ parentOf k = some i)
       (fun i => parentOf q = some i ∨ parentOf k = some i) m m' ∧
     (∀ i blk, m.blocks.size ≤ i → m'.blocks[i]? = some blk → blk.live = true →
-      blk.kind = .talloc)
+      blk.kind = .talloc) ∧
+    (∀ l' q' k' b, FieldIs m' p 0 Ptr l' → FieldIs m' l' 8 Ptr q' → FieldIs m' l' 16 Ptr k' →
+      b < m.blocks.size → (parentOf q' = some b → parentOf q = some b) ∧
+        (parentOf k' = some b → parentOf k = some b))
 
 /-- `s` points into none of the three blocks of the map of the node at
 `p`: its list, its array of elements and its array of keys. A call that
@@ -1172,7 +1176,19 @@ theorem equal_mapAdd {α κ β : Type} {R : Mem → Ptr → α → Prop} {K Kd :
     obtain rfl := fieldIs_inj hlist hl'
     obtain rfl := fieldIs_inj hvals hq'
     obtain rfl := fieldIs_inj hkeys hk'
-    refine ⟨L7.size_le, L7.kept.mono (fun i _ hx => ?_) (fun _ hy => hy), fun i blk hi hb hlive => ?_⟩
+    refine ⟨L7.size_le, L7.kept.mono (fun i _ hx => ?_) (fun _ hy => hy), fun i blk hi hb hlive => ?_,
+      fun l2 q2 k2 b hl2 hq2 hk2 hb => ?_⟩
+    rotate_left 2
+    · obtain rfl := fieldIs_inj hlist7 hl2
+      obtain rfl := fieldIs_inj L7.vals hq2
+      obtain rfl := fieldIs_inj L7.keys hk2
+      refine ⟨fun e => ?_, fun e => ?_⟩
+      · rw [parentOf_obj] at e
+        cases e
+        exact L7.old1 hb
+      · rw [parentOf_obj] at e
+        cases e
+        exact L7.old2 hb
     · rcases hx with e | e | e
       · exact .inl (by rw [e]; rfl)
       · exact .inr (.inl e)

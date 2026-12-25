@@ -146,7 +146,7 @@ theorem mapGrown_unchanged {α κ : Type} {R : Mem → Ptr → α → Prop} {K :
   obtain rfl := fieldIs_inj hlist hl
   obtain rfl := fieldIs_inj hvals hq
   obtain rfl := fieldIs_inj hkeys hkk
-  obtain ⟨hsz, hkept, hnew⟩ := hg _ _ _ (kept_fieldIs hk hlist) (kept_fieldIs hk hvals)
+  obtain ⟨hsz, hkept, hnew, hwhere⟩ := hg _ _ _ (kept_fieldIs hk hlist) (kept_fieldIs hk hvals)
     (kept_fieldIs hk hkeys)
   have hold : ∀ i, (parentOf (Ptr.obj bl 0) = some i ∨ parentOf q0 = some i ∨
       parentOf k0 = some i) → i < m.blocks.size := by
@@ -161,7 +161,8 @@ theorem mapGrown_unchanged {α κ : Type} {R : Mem → Ptr → α → Prop} {K :
       · cases e
       · rw [parentOf_obj] at e; cases e; exact ht _ hbv
   refine ⟨Nat.le_trans hu.1 hsz, (keptOut_of_kept hk).trans hkept (fun _ _ h => h) (fun _ h => h),
-    fun i blk hi hb hlive => ?_⟩
+    fun i blk hi hb hlive => ?_,
+    fun l2 q2 k2 b hl2 hq2 hk2 hb => hwhere l2 q2 k2 b hl2 hq2 hk2 (Nat.lt_of_lt_of_le hb hu.1)⟩
   by_cases hi' : m'.blocks.size ≤ i
   · exact hnew i blk hi' hb hlive
   · have hlt : i < m'.blocks.size := by omega

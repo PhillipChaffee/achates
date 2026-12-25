@@ -139,6 +139,20 @@ pub(crate) fn text(t: &Tree) -> Option<String> {
     );
     let _ = write!(
         s,
+        "\n/-- The tag member of a related node holds its constructor's tag. -/\n\
+         theorem {rel}.tag_member {{m : Mem}} {{p : Ptr}} {{v : {rust}}}\n    \
+         (h : Equiv.Tree.Holds ({rel} (fun _ => True)) m p v) :\n    \
+         FieldIs m p {kind_at} {kind_ty} (UInt.ofInt 32 ({tag_fn} v)) := by\n  \
+         obtain ⟨d, hr⟩ := h\n  \
+         cases d with\n  \
+         | zero => exact hr.elim\n  \
+         | succ d => cases v <;> simp only [{rel}] at hr <;> exact hr.2.1\n",
+        kind_at = t.kind_at,
+        kind_ty = t.kind_ty,
+        tag_fn = t.tag_fn(),
+    );
+    let _ = write!(
+        s,
         "\n/-- The node is owned in a memory that keeps every block of the one it was owned \
          in. -/\n\
          theorem {own}.kept {{m m' : Mem}} (hk : CStr.Kept m.blocks m'.blocks) {{p : Ptr}} \

@@ -276,6 +276,9 @@ impl Sides {
                     self.map_add_goal(thm, c_def, r_def, t, reached, row)
                 };
             }
+            [a, "Slice Std.U8", _] if *a == rust_ty && r_def.ret == format!("Result {rust_ty}") => {
+                return self.set_goal(thm, c_def, r_def, t, reached, row);
+            }
             _ if why.contains(&format!("↔ `{rust_ty}`")) => {
                 return Err(format!(
                     "a tagged tree argument (`{}`), which only the comparison template takes",
