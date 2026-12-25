@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 97 of 106 generated theorems proved (97 of
+State: `misc/` 98 of 107 generated theorems proved (98 of
 the 127 C functions paired with a Rust function), three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
@@ -50,7 +50,11 @@ the world's answer fits, and `mp_path_join_bstr` and `mp_path_join`,
 two paths joined with `ta_asprintf` ("Status after the nostate round"),
 and `node_init`, the maker of one node of a tagged tree, written through
 a pointer with its list or byte array allocated under the parent node's
-pointer ("Status after the tree round"),
+pointer ("Status after the tree round"), and `node_array_add`, which
+grows the array of a tree's list with talloc, has `node_init` write the
+next element and returns its address against the port's index, through
+a relation that says where a list's array lies and a library theorem
+for the whole function ("Status after the tree2 round"),
 and `mp_dirname`, `bstr_validate_utf8`, `lang_compare` with
 `canonicalize`, `mp_mkdirp` and `bstr_sanitize_utf8_latin1`, each proved
 a step of the C side and of the port at a time (`Equiv/Sim.lean` and
@@ -68,9 +72,11 @@ The misc5 round states and proves `bstr_xappend_vasprintf`, which
 takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
-blocker in the report: the strings round's three (`mp_parse_escape`,
-`mp_append_escaped_string`, `mp_match_lang`) in "Status after the strings round", the
-tree round's in "Status after the tree round", the nostate
+blocker in the report: the tree2 round's (the other adders of
+`node.c` and `json.c`'s writers and reader) in "Status after the tree2 round", the
+strings round's three (`mp_parse_escape`,
+`mp_append_escaped_string`, `mp_match_lang`) in "Status after the
+strings round", the nostate
 round's in "Status after the nostate round", the lists2
 round's in "Status after the lists2 round", the misc5
 round's in "Status after the misc5 round", the lists round's in "Status after the lists round", and the
@@ -1066,6 +1072,23 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `with_reducible assumption`.
 - A named hole (`?a`) in `refine` can be an existing metavariable's
   name and then takes its type. Use `?_`.
+- `achates equiv` without `--prove` writes `results.json` and
+  `open/Open.lean` as if nothing were proved. To see a statement
+  without a search, run it and then `git checkout` those two files.
+- Aeneas writes a Rust struct as an inductive type with one
+  constructor: `{ x with f := v }` fails ("is not a structure"). Let
+  the port's evaluation give the value (`refine ⟨_, by add_rust [..],
+  ..⟩`, `tree_add.rs`), or name the constructor.
+- `decide` refuses a goal that mentions a variable of the case
+  ("Expected type must not contain free variables"), as in
+  `Tag_mpv_node (.String x) ≠ 7`: unfold the function first.
+- `slot_ok` does not look under the end of a local (`kill`): a proof
+  about the memory after a function returned needs
+  `accessOk_kill_ne` (`Equiv/TreeApart.lean`).
+- `ta_get_parent` answers only for the child made last: ta keeps the
+  parent in the first of the list of children. A check that asks for
+  an allocation's parent walks `prev` to that child
+  (`docs/research/tree-check/node_add_check.c`, `parent_of`).
 
 ## Open
 
@@ -1170,24 +1193,48 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     C side's operations (`sims::ops`) with the template's `ops` string.
     The match is exact on purpose: a script has one step for each
     operation.
-- The tree round's targets that are open (report, "Status after the tree
-  round", which has each one's stop in a table): the adders of `node.c`
-  (`node_array_add`, `node_map_badd`, `node_map_add` and the five typed
-  ones) need a relation that says where a tree lies (each list, array
-  and string its own live talloc allocation, apart from the others), a
-  lemma that moves an element's relation to equal bytes in a new block
-  (the model's `ta_realloc_size` moves the array and frees the old
-  block), a frame for a call that frees a block of the caller's, and a
-  result relation of a pointer to an element against the port's index.
-  `node_init`'s theorem is the step for their call of it, once it also
-  says that the list of the node made is a block the call made: the
-  adders store the count after the call. `json.c`'s
-  `read_id` and `read_str` join a cursor loop, a write into the text
-  and a string node that points into that text; `read_sub` and
-  `json_parse` call each other and libc's `strtoll` and `strtod`;
-  `write_json_str` has two nested loops; `json_append` recurses over
-  the tree and prints a double with `%f`; `json_append_str`,
-  `json_write` and `json_write_pretty` wrap it.
+- The adders of `node.c` and `json.c` (report, "Status after the tree2 round", which has
+  each one's stop in a table). `node_array_add` is proved by the
+  template of `src/equiv/tree_add.rs` (`add_goal` in
+  `src/equiv/sides/tree_adds.rs`) over `Equiv/TreeGrow.lean`:
+  - `Apart R n al X m p v` and `MadeAt` (`Equiv/TreeApart.lean`): a
+    node related wherever its bytes are while the blocks outside `X`
+    are kept. `Apart.move` carries it to another address and memory.
+    `node_init`'s theorem gives `MadeAt` (`tree_made_at`).
+  - `OwnArr`, and the generated `Own_<tag>` (`src/equiv/tree_own.rs`,
+    in `Equiv/Trees.lean`): a list with no keys owns its array. The
+    library is written for the layout of `struct mpv_node` (16-byte
+    nodes, the list's members at 0, 8 and 16); `tree_own::fits` says
+    whether a tree has it.
+  - `addC` is the C side with the maker left open; the emitted function
+    equals it by unfolding. `equal_arrayAdd` and `equal_addReject` are
+    the two cases of the script; `grow_run` is the growth
+    (`MP_TARRAY_GROW`), `tail_done` the call of the maker and the
+    count.
+  - Not there yet: a theorem that the node `node_init` makes for a
+    list is owned (`Own_<tag>`). `node_init`'s result says what the
+    node reads as and that it depends on blocks the call made, not
+    that the list is one of those blocks. A caller that makes an array
+    and adds to it (`read_sub`) needs it; `tree_made_at` has the facts
+    at hand (the list is the block `talloc_zero` pushed).
+  - `node_map_badd` is next, and the row of the report's table lists
+    what it needs: `grow_run` over the element's size and the member's
+    offset (the keys' array is a second owned array, of C strings);
+    `OwnArr` over the set of blocks the elements are apart from (three
+    for a map) and with the keys' pointer; `bstrdup0`'s theorem with
+    the block of its result (`Grown` and `IsCStr` do not say that the
+    copy is in a block the call made); the key's local. Its first
+    growth is `growC` and its end is `tailC`, as they are.
+    `node_map_add` and the five typed adders follow from it with two
+    small templates (a caller of an adder; an adder and a store
+    through `ElemAt`).
+  - `json.c`: as after the tree round. `read_id` and `read_str` join a
+    cursor loop, a write into the text and a string node that points
+    into that text; `read_sub` and `json_parse` call each other and
+    libc's `strtoll` and `strtod`; `write_json_str` has two nested
+    loops; `json_append` recurses over the tree and prints a double
+    with `%f`; `json_append_str`, `json_write` and `json_write_pretty`
+    wrap it.
 - The nostate round's targets that are open (report, "Status after the
   nostate round", which has each one's stop in full): `mp_rand_seed` runs to the struct
   tier's closers, where `value_loaded` (`Equiv/ByValue.lean`) does not
@@ -1326,10 +1373,9 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     statement assumes room for the node at `dst`
     (`Equiv.Host.Writable`): without it the statement is false in the
     model, where `dst` may be the block the call's own local gets. The
-    `node_*_add*` functions and `json.c`'s `read_id` still need an
-    ownership part of the relation (which blocks a tree owns, under
-    which talloc parent) and the growth of a talloc array against a
-    `Vec`.
+    `node_array_add` is proved since the tree2 round (the first item
+    of "Open"); the other `node_*_add*` functions and `json.c`'s
+    `read_id` wait for the map's adder.
 - Shapes with no template (report, "Shapes with no template, and why"):
   each function of those groups has its reason there. An integer through
   a pointer has a template (`src/equiv/byref.rs`; `splitmix64` is

@@ -5,14 +5,16 @@
 //!
 //! The theorem takes room for a node at the pointer, and the parent as
 //! NULL or a related tree. It gives the new node related at the pointer,
-//! and the memory grown by talloc allocations under the parent's pointer,
-//! written only at the node (`Equiv.Tree.MadeUnder`).
+//! and related wherever its bytes are in a memory that keeps the blocks
+//! the call made (`Equiv.Tree.MadeAt`: a caller that moves the node
+//! needs it), and the memory grown by talloc allocations under the
+//! parent's pointer, written only at the node (`Equiv.Tree.MadeUnder`).
 //!
 //! The proof splits on the parent's constructor and on the tag the caller
 //! passes, one case for each tag of the tree's enum and one for every
 //! other value, and runs the struct tier on each case; the relation of
-//! the node made is closed member by member (`tree_made`,
-//! `Equiv/TreeBuild.lean`).
+//! the node made is closed member by member (`tree_made_at`,
+//! `Equiv/TreeApart.lean`).
 
 use std::fmt::Write as _;
 
@@ -21,6 +23,10 @@ use super::tree::{Payload, Tree};
 
 /// The library module of the template, and its file in the Lake directory.
 pub(crate) const MODULE: (&str, &str) = ("Equiv.TreeBuild", "Equiv/TreeBuild.lean");
+
+/// The library module of what the theorem gives of the node made
+/// (`MadeAt`, `tree_made_at`), and its file.
+pub(crate) const APART: (&str, &str) = ("Equiv.TreeApart", "Equiv/TreeApart.lean");
 
 /// The shape of the theorem, for the report.
 pub(crate) const SHAPE: &str =
@@ -87,11 +93,18 @@ pub(crate) fn preconditions(tree: &Tree, n: &Names) -> Vec<String> {
     ]
 }
 
-/// The relation of the tree with no property of its nodes, at a memory.
-fn holds(tree: &Tree, ns: &str, mem: &str) -> String {
+/// The relation of the tree with no property of its nodes.
+pub(crate) fn holds(tree: &Tree, ns: &str) -> String {
+    format!("Equiv.Tree.Holds ({ns}.{} (fun _ => True))", tree.rel())
+}
+
+/// What the theorem gives: the memory and the node made, at `m'` and `y`.
+pub(crate) fn post(tree: &Tree, ns: &str, dst: &str, parent: &str) -> String {
+    let (size, align) = (tree.size, tree.align);
     format!(
-        "Equiv.Tree.Holds ({ns}.{} (fun _ => True)) {mem}",
-        tree.rel()
+        "Equiv.Tree.MadeUnder m m' {parent} [({dst}, {size})] ∧ \
+         Equiv.Tree.MadeAt ({}) {size} {align} m m' {dst} y",
+        holds(tree, ns)
     )
 }
 
@@ -99,16 +112,15 @@ fn holds(tree: &Tree, ns: &str, mem: &str) -> String {
 pub(crate) fn statement(thm: &str, tree: &Tree, n: &Names) -> String {
     let (d, f, p) = (&n.dst, &n.format, &n.parent);
     let (size, align, rust) = (tree.size, tree.align, &tree.rust);
-    let before = holds(tree, &n.ns, "m");
-    let after = holds(tree, &n.ns, "m'");
+    let before = format!("{} m", holds(tree, &n.ns));
+    let after = post(tree, &n.ns, d, p);
     format!(
         "/-- `{c}` and `{r}`. Shape: {SHAPE}. -/\n\
          theorem {thm} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics} m) \
          ({d} : Achates.Ptr) (h_{d} : Equiv.Host.Writable m {d} {size} {align}) \
          (v_{d} : {rust}) ({f} : Achates.I32) ({p} : Achates.Ptr) (v_{p} : Option {rust}) \
          (h_{p} : Equiv.OrNull Equiv.IsNull ({before}) {p} v_{p}) :\n    \
-         Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MadeUnder m m' {p} [({d}, {size})] ∧ \
-         {after} {d} y)\n      \
+         Equiv.Equal (fun (_ : Unit) m' y => {after})\n      \
          (fun fuel => {c} fuel {d} {f} {p}) m\n      \
          ({r} v_{d} (Equiv.i32 {f}) v_{p}) := by\n  TACTIC\n",
         statics = n.statics,
@@ -129,7 +141,7 @@ fn run(tree: &Tree, n: &Names, indent: &str) -> String {
     }
     rels.push(format!("{ns}.{}", tree.tag_fn()));
     format!(
-        "{indent}equiv_struct [{}]\n{indent}all_goals tree_made [{}] {} {}\n",
+        "{indent}equiv_struct [{}]\n{indent}all_goals tree_made_at [{}] {} {}\n",
         unfold.join(", "),
         rels.join(", "),
         tree.size,
@@ -272,8 +284,8 @@ mod tests {
         );
         assert!(
             s.contains(
-                "Equiv.Tree.MadeUnder m m' parent [(dst, 16)] ∧ Equiv.Tree.Holds \
-                 (Equiv.Gen.Rel_n (fun _ => True)) m' dst y"
+                "Equiv.Tree.MadeUnder m m' parent [(dst, 16)] ∧ Equiv.Tree.MadeAt \
+                 (Equiv.Tree.Holds (Equiv.Gen.Rel_n (fun _ => True))) 16 8 m m' dst y"
             ),
             "{s}"
         );
@@ -298,7 +310,7 @@ mod tests {
         assert!(!s.contains("| None x"), "{s}");
         assert!(
             s.contains(
-                "all_goals tree_made [Equiv.Gen.Rel_n, Equiv.Gen.Rel_nl, Equiv.Gen.Tag_n] 16 8"
+                "all_goals tree_made_at [Equiv.Gen.Rel_n, Equiv.Gen.Rel_nl, Equiv.Gen.Tag_n] 16 8"
             ),
             "{s}"
         );

@@ -27,7 +27,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 ## Status now: @@misc_head@@ proved in `misc/`, @@stream_head@@ in `stream/`
 
 This round, handles (`equiv-handles`, from 2cb0c90, with main at the
-strings round, 1cd9e05, merged before its search), worked on
+tree2 round, 5da1744, merged before its search), worked on
 what a theorem may say of the memory after a call that frees a stream or
 opens one: the destructors under a stream, the functions that close a
 stream that wraps others, and `free_stream`. It makes the emitted C run
@@ -43,9 +43,9 @@ on an axiom other than `propext`, `Classical.choice` and `Quot.sound`.
 The work on the dispatchers (`stream_create` and its callers) and on
 callee theorems as steps is not done; where each target stops is below.
 
-| Selection | Lists2 round (2cb0c90) | Strings round (main, 1cd9e05) | Now |
+| Selection | Lists2 round (2cb0c90) | Tree2 round (main, 5da1744) | Now |
 | --- | ---: | ---: | ---: |
-| `misc/` | 83 of 92 | 97 of 106 | @@misc_head@@ |
+| `misc/` | 83 of 92 | 98 of 107 | @@misc_head@@ |
 | `stream/` | 69 of 111 | 71 of 113 | @@stream_head@@ |
 
 **What closed.** The heartbeats and seconds are those of this round's
@@ -250,17 +250,233 @@ have.
 `misc/` @@misc_search@@ (`--jobs 1`, one Lean process at a time under a
 3 GB limit, beside two other rounds' Lean on 4 cores). Every key of the
 cache changed, because the runtime gained `Destructor.lean`, so every
-theorem was tried again. Before the merges of the nostate, tree and
-strings rounds, a
+theorem was tried again. Before the merges of the four rounds that
+ended first (nostate, tree, strings, tree2), a
 search of `misc/` on this round's own base proved the same 83 of 92 as
 before it (87 minutes); every module of both selections' proofs was
 also built again against the emitted C with the destructors' run (175
 modules, one at a time, 2 h 42 min), and none failed. The heaviest modules are as before
 (`stream_rebase_position` 2.89 GB, `stream_drop_buffers` 2.80 GB).
 
+## Status after the tree2 round: 98 of 107 proved
+
+That round, tree2 (`equiv-tree2`, from 755c772, merged with main at the
+strings round, 1cd9e05, before its last search), worked on the
+functions that add to a tagged tree: the adders of `misc/node.c`, then
+the writers and the reader of `misc/json.c`, 17 paired functions with
+no proof, in that order. It states and proves the first,
+`node_array_add`, with a template for a function that adds an element
+to the list of a tree's node, and a library theorem for the whole of
+such a function. `misc/` is at 98 of 107 generated theorems (98 of the
+127 functions paired with a Rust function); `stream/` is as it was, 71
+of 113 (71 of 147). The other 16 are open, each at the place the table
+below says. The port is not changed (rmpv 6d234bf). No theorem proved
+before is lost. One statement changed: `node_init` now gives more (the
+node it makes is related wherever its bytes are), and is proved again.
+No proof depends on an axiom other than `propext`, `Classical.choice`
+and `Quot.sound`.
+
+| Selection | Strings round (1cd9e05) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 97 of 106 | 98 of 107 | 98 of 127 |
+| `stream/` | 71 of 113 | 71 of 113 | 71 of 147 |
+
+**What closed.** The heartbeats and seconds are those of this round's
+search (`--prove`, `--jobs 1`); the heartbeats are the sum over the
+theorem's file, which proves the theorem of `node_init` again as it
+states it, each under a budget of 3,000,000. The peak memory is that of
+the try:
+
+| Theorem | Tier | Heartbeats | Seconds | Peak memory |
+| --- | --- | ---: | ---: | ---: |
+| `node_array_add` | loop | 1,973,599 | 197.5 | 1.39 GB |
+| `node_init` (stated again) | loop | 1,788,175 of 3M | 168.3 | 1.39 GB |
+
+`node_init`'s figures are those of this round's first full search; the
+last one, after a hypothesis was renamed in `Equiv/TreeGrow.lean`, took
+it from the cache and searched `node_array_add` alone.
+
+**A function that adds an element to a node's list**
+(`node_array_add`; `src/equiv/tree_add.rs`, `add_goal` in
+`src/equiv/sides/tree_adds.rs`, `src/equiv/tree_own.rs`,
+`Equiv/TreeGrow.lean`, `Equiv/TreeApart.lean`). The C side loads the
+node's list, stops at `mp_assert` unless the tag is
+`MPV_FORMAT_NODE_ARRAY` and the list is not NULL, grows the array of
+elements when it is full (`MP_TARRAY_GROW`: `ta_get_size`, then
+`ta_xrealloc_size` to twice the count and two more), has `node_init`
+write the next element under the node, counts it and returns its
+address. The port asserts the tag, has its `node_init` make the node,
+pushes it and returns its index and the tree. The generator takes a
+pair for this template by its types: a C side `(Ptr, I32) → M Ptr`
+whose port takes the tree and an `i32` and returns `(usize, tree)`;
+the list it adds to is the one whose tag the port's assertion names,
+and the maker is the C callee whose theorem gives `MadeAt`. The
+theorem:
+
+```lean
+theorem node_array_add (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m)
+    (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode)
+    (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst)
+    (h_dst_keys : ∀ x, v_dst = .NodeArray x → x.keys.val = [])
+    (h_dst_room : ∀ x, v_dst = .NodeArray x → x.values.val.length < Equiv.Tree.addBound)
+    (format : Achates.I32) :
+    Equiv.Equal (fun r m' y => Equiv.Tree.ListGrown m m' dst ∧
+        Equiv.Gen.Own_mpv_node m' dst y.2 ∧ Equiv.Tree.ElemAt m' dst r y.1.val)
+      (fun fuel => Misc.Misc.Node_c.node_array_add fuel dst format) m
+      (rmpv_misc.node.node_array_add v_dst (Equiv.i32 format))
+```
+
+In words: for every node and every tag, the two sides fail together
+(the C side at `mp_assert`, its own or `node_init`'s; the port at its
+assertions) or both return. Then the node at `dst` is related to the
+tree the port returns and owns its list again (`Own_mpv_node`), the
+pointer the C side returns is the address of the element at the index
+the port returns (`ElemAt`: the list's `values` plus 16 times the
+index), and the memory is the caller's but for the list's block and
+the block of its array (`ListGrown`: every other block is kept, an
+allocation whose talloc parent was the array that moved follows it,
+and each block the call made that is live is a talloc allocation).
+
+**Where a tree lies.** The relation of trees (`Rel_mpv_node`) says what
+each node reads as, not where it lies, and a call that moves the array
+needs the second. Two definitions say it:
+
+* `Apart R n al X m p v` (`Equiv/TreeApart.lean`): `v` is related at
+  `p`, and at any `p'` in any memory `m'` that keeps every block
+  outside `X` and has at `p'` the `n` bytes `m` has at `p`. It says
+  that the node depends on its own bytes and on blocks outside `X`.
+  `MadeAt R n al m m' p v` is `R m' p v` with `Apart` for `X` the
+  blocks `m` had: what a maker gives, since everything the new node
+  points to is in blocks the call made.
+* `OwnArr R tag m p xs` (`Equiv/TreeGrow.lean`): the node at `p` has
+  the tag `tag`; its union holds the start of a live talloc allocation
+  that may be written, the list, in another block than the node; the
+  list holds the count of `xs`, no keys (NULL), and for its elements
+  NULL with none, or the start of a live talloc allocation of its own
+  with room for them, where each element is `Apart` from the list's
+  block and the array's.
+
+`Own_mpv_node` is generated beside `Rel_mpv_node` (`Equiv/Trees.lean`):
+the relation, and `OwnArr` for a list with no keys, and for a node with
+no list that its union reads as a pointer. `Rel_mpv_node.of_own_NodeArray`
+gives the relation back from `OwnArr`, which is how the adder hands
+`node_init` its parent.
+
+**The library theorem.** `Equiv.Tree.addC` is the C side of such a
+function with the maker left open; the emitted `node_array_add` is
+`addC` of `node_init`, the tag 7, the three strings and the line of the
+assertion and the place talloc records, by unfolding (Lean finds the
+parameters by unification). `equal_arrayAdd` proves `addC` against any
+port result, from the maker's theorem at the memory after the growth
+(`hinit`) and from what the port does with the maker's node (`hok`,
+`hfail`). Its proof follows the C side: the growth either keeps the
+array (`ta_get_size` says there is room) or moves it to a new block
+(`regrown`), and in both cases every element is still related, by
+`Apart`; the maker writes the next 16 bytes, which `MadeUnder` frames
+and `MadeAt` moves to the array's block; the count is stored. The
+count is under `addBound` (2^21 - 1), so the size the C side asks for
+is under the 2^26 bytes at which the C model refuses an allocation.
+`equal_addReject` is the other case: the tag is another one, the three
+strings of `__assert_fail` are read, and the C side stops where the
+port's assertion fails.
+
+`node_init`'s template now gives `MadeAt` in place of the relation
+alone (`tree_made_at`, `Equiv/TreeApart.lean`): the script is the
+same 28 cases, and each member is closed either through the copy to
+`dst` (the bytes are the same at `p'`) or in a block the call made (it
+is kept).
+
+**The hypotheses and their check.** In plain words:
+
+1. `h_dst : Own_mpv_node m dst v_dst`. The node is related to the
+   port's tree. If it is a list with no keys, the node's union points
+   to the start of a talloc allocation (the list) that does not hold
+   the node; the list's `keys` is NULL; its `values` is NULL with no
+   element, or the start of a talloc allocation of its own with room
+   for the elements; and nothing an element points to, at any depth,
+   lies in the list's allocation or in the array's. If it is no list,
+   the eight bytes of its union are written (the C side loads
+   `dst->u.list` before it tests the tag).
+2. `h_dst_keys`: an array node has no keys in the port's tree. The C
+   side adds an element and no key, and the port keeps the keys it had.
+3. `h_dst_room`: an array node has fewer than 2^21 - 1 elements. When
+   the array is full the C side asks talloc for twice the count and two
+   more elements of 16 bytes, and the C model refuses an allocation of
+   2^26 bytes or more.
+
+`docs/research/tree-check/node_add_check.c` checks them, and the
+theorem's claims, against mpv's `misc/node.c` and `ta/ta.c`, compiled
+as they are. It builds arrays with mpv's own makers (`node_init`,
+`node_array_add`, and a string set the way `node_map_add_string` sets
+one), with arrays in arrays, and before each of 464 calls of
+`node_array_add` it tests the hypotheses on the real memory (it tracks
+`malloc` to know where each talloc allocation starts and ends). After
+each call it tests the claims: the result is the element at the old
+count, the count is one more, the old elements hold the same bytes,
+the new element is what `node_init` makes, the node and the keys are
+as they were, nothing is freed, the array is grown to exactly twice
+the count and two more when it was full and is in place otherwise, the
+node is owned again, and each allocation an element held keeps its
+talloc parent. It then checks that a node of each other tag, and an
+array node with a NULL list, stops at `mp_assert`. It prints two lines
+of "yes" and exits 0. Three planted bugs each make it exit 1:
+`-DPLANT_GROW` (mpv's adders do not grow the array: the adds crash),
+`-DPLANT_KEYS` (the list is given an array of keys: hypothesis 2
+fails) and `-DPLANT_INSIDE` (an element is given a string that lies in
+the array of elements: the last part of hypothesis 1 fails).
+
+**What is open, and where each stops.** None of these has a proof.
+None is blocked by a fact about the C or the port that makes its
+theorem false.
+
+| Function | Where it stops, and what it needs |
+| --- | --- |
+| `node_map_badd` | "no template yet: a tagged tree argument". The C side is `node_array_add`'s with three things more: the key, a `struct bstr` by value, is kept in a local (16 bytes, ended at the return) and `mp_assert(key.start)` reads it; the array of keys is grown the same way (8 bytes an element, at byte 16 of the list); and `bstrdup0` copies the key under the list and the copy is stored in `keys[num]`. Its tail is `Equiv.Tree.tailC`, and its first growth `Equiv.Tree.growC`, as they are. It needs: `OwnArr` with the keys (a second owned array whose elements are C strings, each element of either array `Apart` from three blocks, not two); `grow_run` over the element size and the member's offset (16 and 8 are written into it now); the frame of one array over the growth of the other; `bstrdup0`'s theorem as a second open callee, with more than it gives now: it gives `Grown` and `IsCStr` of the result, which do not say that the copy lies in a block the call made, and the keys' array is owned only if each key lies outside the list's blocks (it also needs the key shorter than `allocBound`, and the key's own bytes outside the list's blocks, since the growth may free them); and `equal_arrayAdd`'s proof again over those steps |
+| `node_map_add` | `mp_assert(key)`, `bstr0(key)`, then `node_map_badd`: a caller of that theorem, which does not exist. The tiers that take callers do not take a tree argument, so it needs a small template of its own |
+| `node_map_add_string`, `node_map_add_bstr`, `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | Each calls `node_map_add` and writes through the pointer it returns; the port calls `node_set` with the index. `ElemAt` and `Own_mpv_node` of the adder's result are what they need from it: the store changes the 16 bytes of one element, which is `Apart`, so the node is owned again with that element replaced. For a `double` the relation compares the bits (`Payload::Bits`), so the argument is related by its bits. They wait for `node_map_add` |
+| `read_id`, `read_str`, `read_sub`, `json_parse` | As after the tree round. `read_str` also needs `mp_append_escaped_string`, which the escape round works on |
+| `write_json_str`, `json_append`, `json_append_str`, `json_write`, `json_write_pretty` | As after the tree round: not started this round |
+
+**Not there yet: the maker's node, owned.** `node_init`'s theorem
+says what the node it makes reads as, and that it depends on blocks
+the call made. It does not say that the list of a node it makes is one
+of those blocks, so `Own_mpv_node` of that node does not follow from
+it, and a caller that makes an array and then adds to it (`read_sub`)
+cannot yet chain the two theorems. `node_array_add`'s own result is
+owned, so a chain of adds composes. The facts are at hand where
+`tree_made_at` closes the node (the list is the block `talloc_zero`
+pushed).
+
+**Next.** `node_map_badd`, by the route its row gives. In order: (1)
+split `grow_run` into a statement about the memory alone (the member at
+an offset holds an array of elements of a size; after the growth the
+list's block differs in that member only, the array is the same block
+or a new one with the same first bytes, every other block is kept but
+for the parent of the old array's children) and the step that moves the
+elements by `Apart`; (2) let `OwnArr` take the set of blocks its
+elements are apart from, and the keys' pointer, so that a map is two
+owned arrays over the same three blocks; (3) give the allocation tier's
+theorem of a function that copies a string the block of its result; (4)
+the theorem of the map's adder over those, with the key's local. The
+rest of the adders follow from it with two small templates (a caller of
+an adder; an adder and a store through its result).
+
+**Found on the way.** `achates equiv` without `--prove` rewrites
+`equiv/results.json` and `equiv/open/Open.lean` as if nothing were
+proved; restore them (`git checkout`) or run with `--prove`. Aeneas
+writes a Rust struct as an inductive type with one constructor, so
+Lean's `{ x with f := v }` does not take it ("is not a structure"):
+the adder's script lets the port's own evaluation give the result
+(`refine ⟨_, by add_rust [..], ..⟩`). `ta_get_parent` answers only for
+the child made last (ta keeps the parent in the first of the list of
+children); the check walks to that child. A proof step that must see
+through the end of a local needs `accessOk_kill_ne`: `slot_ok` does not
+look under `kill`. `decide` refuses a goal that mentions a variable of
+the case (`Tag_mpv_node (.String x)`): unfold the tag first.
+
 ## Status after the strings round: 97 of 106 proved
 
-That round, strings (`equiv-strings`, from 2cb0c90, merged with main at
+The strings round (`equiv-strings`, from 2cb0c90, merged with main at
 the tree round, 755c772, before its last search), worked on the last
 open string functions of `misc/`: `mp_dirname`, `bstr_validate_utf8`,
 `canonicalize` with `lang_compare`, `mp_mkdirp`,
