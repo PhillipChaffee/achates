@@ -126,6 +126,7 @@ impl Sides {
             opened::MODULE,
             tree_make::MODULE,
             tree_make::APART,
+            tree_make::OWNED,
             tree_own::MODULE,
         ] {
             self.add_module(m, &mut imports, &mut sources);

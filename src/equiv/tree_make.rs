@@ -333,6 +333,25 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_node_that_owns_its_list_is_given_owned_for_any_set_of_blocks() {
+        let mut t = tree();
+        assert!(!statement("init", &t, &names()).contains("Own_n"));
+        if let Some(l) = &mut t.list {
+            l.keys = Some(("keys".to_owned(), 16));
+        }
+        let s = statement("init", &t, &names());
+        assert!(
+            s.contains("dst y ∧ ∀ Z, Equiv.Gen.Own_n m' dst y Z)"),
+            "{s}"
+        );
+        let s = script(&t, &names());
+        assert!(
+            s.contains("| tree_made_own [Equiv.Gen.Rel_n, Equiv.Gen.Rel_nl, Equiv.Gen.Tag_n] 16 8"),
+            "{s}"
+        );
+    }
+
     fn c_def(params: &[(&str, &str)], ret: &str) -> Def {
         Def {
             name: "M.init".to_owned(),

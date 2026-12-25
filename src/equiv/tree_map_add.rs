@@ -502,6 +502,14 @@ mod tests {
             h.statement
         );
         assert_eq!(h.tactic, "equiv_alloc_new [M.dup, r.dup]");
+        // A theorem that takes the static objects ready too.
+        let mut ready = copy();
+        ready.binders = ready.binders.replacen(
+            ") (",
+            ") (h_statics : Equiv.StaticsReady M.Statics.init m) (",
+            1,
+        );
+        assert!(with_new_block(&ready).is_some());
         let mut other = copy();
         other.tactic = "equiv_tier2 [M.dup]".to_owned();
         assert!(with_new_block(&other).is_none());
@@ -515,16 +523,17 @@ mod tests {
     #[test]
     fn the_preconditions_name_the_ownership_the_counts_and_the_key() {
         let p = preconditions(&tree(), &names());
-        assert!(p[0].contains("`Equiv.Gen.Own_n`"), "{p:?}");
+        assert!(p[0].contains("`Z` is any set of blocks"), "{p:?}");
+        assert!(p[1].contains("`Equiv.Gen.Own_n`"), "{p:?}");
         assert!(
-            p[1].contains("a `Map` has as many keys as elements"),
+            p[2].contains("a `Map` has as many keys as elements"),
             "{p:?}"
         );
-        assert!(p[2].contains("fewer than 2^21 - 1 elements"), "{p:?}");
+        assert!(p[3].contains("fewer than 2^21 - 1 elements"), "{p:?}");
         assert!(
-            p[3].contains("`key` is a `struct bstr` of live bytes"),
+            p[4].contains("`key` is a `struct bstr` of live bytes"),
             "{p:?}"
         );
-        assert!(p[4].contains("none of the three blocks"), "{p:?}");
+        assert!(p[5].contains("none of the three blocks"), "{p:?}");
     }
 }

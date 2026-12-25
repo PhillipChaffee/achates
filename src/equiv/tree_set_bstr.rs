@@ -272,3 +272,164 @@ pub(crate) fn script(
     );
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn def(params: &[(&str, &str)], ret: &str, body: &str) -> Def {
+        Def {
+            name: "M.set".to_owned(),
+            params: params
+                .iter()
+                .map(|(n, t)| ((*n).to_owned(), (*t).to_owned()))
+                .collect(),
+            ret: ret.to_owned(),
+            body: body.to_owned(),
+            axiom: false,
+            text: String::new(),
+        }
+    }
+
+    const C: [(&str, &str); 4] = [
+        ("fuel", "Nat"),
+        ("dst", "Ptr"),
+        ("key", "Ptr"),
+        ("val", "Agg"),
+    ];
+
+    const C_BODY: &str = "do\n  let val_p ← Mem.alloca 16 8\n  let result : Unit ← (do\n    \
+         let mut dst_v : Ptr := dst\n    let mut key_v : Ptr := key\n    \
+         Mem.storeAgg val_p val 8\n    let t1 : Ptr ← Mem.load Ptr val_p\n    \
+         let t3 : Ptr ← M.add fuel dst_v key_v (0 : I32)\n    let mut entry_1 : Ptr := t3\n    \
+         let t6 : Ptr ← Mem.load Ptr dst_v\n    let t7 : Agg ← Mem.loadAgg val_p 16 8\n    \
+         let t8 : Ptr ← B.dup fuel t6 t7\n    Mem.store entry_1 t8\n    pure ()\n    \
+         : M Unit)\n  Mem.popFrame [val_p]\n  pure result\n";
+
+    #[test]
+    fn the_c_side_copies_the_struct_it_keeps_after_the_adder_s_call() {
+        let (c, copier) = c_side(&def(&C, "M Unit", C_BODY)).expect("a setter");
+        assert_eq!((c.tag.as_str(), c.val.as_str()), ("0", "val"));
+        assert_eq!(copier, "B.dup");
+        // No copy of the value, another key, a value of another type, a result.
+        let other = C_BODY.replace("B.dup fuel t6 t7", "B.dup fuel t6 t1");
+        assert!(c_side(&def(&C, "M Unit", &other)).is_err());
+        let other = C_BODY.replace("M.add fuel dst_v key_v", "M.add fuel dst_v val_v");
+        assert!(c_side(&def(&C, "M Unit", &other)).is_err());
+        let mut ptr = C;
+        ptr[3].1 = "Ptr";
+        assert!(c_side(&def(&ptr, "M Unit", C_BODY)).is_err());
+        assert!(c_side(&def(&C, "M Ptr", C_BODY)).is_err());
+    }
+
+    const R: [(&str, &str); 3] = [
+        ("dst", "node.N"),
+        ("key", "Slice Std.U8"),
+        ("val", "Slice Std.U8"),
+    ];
+
+    const R_BODY: &str = "do\n  let (entry, dst1) ← node.add dst key node.F_NONE\n  \
+         let v ← bstr.dup val\n  node.set dst1 entry (node.N.String v)\n";
+
+    #[test]
+    fn the_port_sets_the_element_to_its_copy_of_the_bytes() {
+        let r = r_side(&def(&R, "Result node.N", R_BODY)).expect("a setter");
+        assert_eq!(r.constant, "node.F_NONE");
+        assert_eq!(r.setter, "node.set");
+        assert_eq!(r.copy, "bstr.dup SV");
+        assert_eq!(r.element, "(node.N.String V0)");
+        assert_eq!(r.tail, "node.set y.2 y.1 (node.N.String V0)");
+        // A port that copies the key.
+        let other = R_BODY.replace("dup val", "dup key");
+        assert!(r_side(&def(&R, "Result node.N", &other)).is_err());
+    }
+
+    fn tree() -> Tree {
+        use crate::equiv::tree::{List, Payload, Variant};
+        Tree {
+            tag: "n".to_owned(),
+            rust: "r.N".to_owned(),
+            size: 16,
+            align: 8,
+            kind_at: 8,
+            kind_ty: "U32".to_owned(),
+            variants: vec![Variant {
+                name: "Map".to_owned(),
+                constant: "F_MAP".to_owned(),
+                tag: 8,
+                payload: Payload::List,
+            }],
+            list: Some(List {
+                tag: "nl".to_owned(),
+                rust: "r.NL".to_owned(),
+                count_at: 0,
+                values: ("values".to_owned(), 8),
+                keys: Some(("keys".to_owned(), 16)),
+            }),
+            whole: None,
+            consts: Vec::new(),
+        }
+    }
+
+    fn names() -> Names {
+        Names {
+            ns: "Equiv.Gen".to_owned(),
+            c_fn: "M.set".to_owned(),
+            r_fn: "r.set_bstr".to_owned(),
+            root: "r".to_owned(),
+            c: c_side(&def(&C, "M Unit", C_BODY)).expect("a setter").0,
+            r: r_side(&def(&R, "Result node.N", R_BODY)).expect("a setter"),
+            statics: "M.Statics.init".to_owned(),
+            ctor: "Map".to_owned(),
+            ctor_tag: 8,
+            c_add: "M.add".to_owned(),
+            add: "add".to_owned(),
+            r_add: "r.node.add".to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_statement_carries_the_blocks_the_elements_do_not_depend_on() {
+        let s = statement("set", &tree(), &names()).expect("a statement");
+        assert!(
+            s.contains("(Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size)"),
+            "{s}"
+        );
+        assert!(s.contains("(h_dst : Equiv.Gen.Own_n m dst v_dst Z)"), "{s}");
+        assert!(
+            s.contains("(h_val_out : ∀ x, v_dst = .Map x → Equiv.Tree.BstrOut m dst val)"),
+            "{s}"
+        );
+        assert!(s.contains("∧ Equiv.Gen.Own_n m' dst y Z)"), "{s}");
+        assert_eq!(preconditions(&tree(), &names()).len(), 5);
+    }
+
+    #[test]
+    fn the_adder_s_theorem_is_taken_with_the_local_among_the_blocks() {
+        let copier = |statics| Copier {
+            c_fn: "M.B.dup".to_owned(),
+            thm: "dup".to_owned(),
+            statics,
+        };
+        let have = "have h_add (m : Achates.Mem) : True := by\n  trivial\n";
+        let s = script(&tree(), &names(), &copier(true), have).expect("a script");
+        assert!(s.starts_with(have), "{s}");
+        assert!(
+            s.contains("h_add m1 hs1 (fun b => Z b ∨ b = m.blocks.size)"),
+            "{s}"
+        );
+        assert!(
+            s.contains("h_dup m1 hs1 l hl1 val s_val hv1 h_val_small"),
+            "{s}"
+        );
+        assert!(
+            s.contains("(ccopy := fun fuel l a => M.B.dup fuel l a)"),
+            "{s}"
+        );
+        let s = script(&tree(), &names(), &copier(false), have).expect("a script");
+        assert!(
+            s.contains("h_dup m1 l hl1 val s_val hv1 h_val_small"),
+            "{s}"
+        );
+    }
+}

@@ -83,6 +83,7 @@ impl Sides {
             opened::MODULE,
             tree_make::MODULE,
             tree_make::APART,
+            tree_make::OWNED,
             tree_own::MODULE,
             tree_map_add::GROW_MODULE,
             tree_own::MAP_MODULE,
