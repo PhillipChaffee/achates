@@ -7,6 +7,7 @@ use crate::equiv::lean;
 /// for.
 const PATH_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Path_utils_c.lean");
 const BSTR_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Bstr_c/Part2.lean");
+const BSTR3_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Bstr_c/Part3.lean");
 const RUST: &str = include_str!("../testdata/MiscRec/RmpvMisc.lean");
 
 fn defs(text: &str) -> BTreeMap<String, Def> {
@@ -22,7 +23,8 @@ struct Case {
     /// The C module and function, and the port's.
     c: &'static str,
     rust: &'static str,
-    passed: (&'static str, Passed),
+    /// Its parameters, and how each passes.
+    passed: &'static [(&'static str, Passed)],
     /// The functions it calls, in order, each with the binders after `m`
     /// and the end of the relation of its theorem.
     callees: &'static [(&'static str, &'static str, &'static str)],
@@ -50,7 +52,7 @@ const AFTER_LAST: Case = Case {
     c_text: PATH_C,
     c: "Misc.Misc.Path_utils_c.mp_basename_bstr",
     rust: "rmpv_misc.path_utils.mp_basename_bstr",
-    passed: ("path", Passed::Bstr),
+    passed: &[("path", Passed::Bstr)],
     callees: &[FIND, SPLICE],
     statics: &[],
 };
@@ -58,7 +60,7 @@ const START_OF: Case = Case {
     c_text: PATH_C,
     c: "Misc.Misc.Path_utils_c.mp_basename",
     rust: "rmpv_misc.path_utils.mp_basename",
-    passed: ("path", Passed::CStr),
+    passed: &[("path", Passed::CStr)],
     callees: &[
         BSTR0,
         (
@@ -73,7 +75,7 @@ const MEASURED: Case = Case {
     c_text: PATH_C,
     c: "Misc.Misc.Path_utils_c.mp_dirname",
     rust: "rmpv_misc.path_utils.mp_dirname",
-    passed: ("path", Passed::CStr),
+    passed: &[("path", Passed::CStr)],
     callees: &[
         (
             "mp_basename",
@@ -88,7 +90,7 @@ const DIRECTORIES: Case = Case {
     c_text: PATH_C,
     c: "Misc.Misc.Path_utils_c.mp_mkdirp",
     rust: "rmpv_misc.path_utils.mp_mkdirp",
-    passed: ("dir", Passed::CStr),
+    passed: &[("dir", Passed::CStr)],
     callees: &[(
         "mp_path_exists",
         "(path : Achates.Ptr) (s_path : T) (h_path : Equiv.IsCStr m path s_path)",
@@ -96,22 +98,47 @@ const DIRECTORIES: Case = Case {
     )],
     statics: &[],
 };
+const DECODE: (&str, &str, &str) = (
+    "bstr_decode_utf8",
+    "(s : Achates.Agg) (s_s : T) (h_s : Equiv.IsBstr m s s_s) (out_next : Achates.Ptr) \
+     (h_out_next : Equiv.BstrSlot m out_next)",
+    "(0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2)",
+);
 const VALIDATED: Case = Case {
     c_text: BSTR_C,
     c: "Misc.Misc.Bstr_c.bstr_validate_utf8",
     rust: "rmpv_misc.bstr.bstr_validate_utf8",
-    passed: ("s", Passed::Bstr),
+    passed: &[("s", Passed::Bstr)],
     callees: &[
-        (
-            "bstr_decode_utf8",
-            "(s : Achates.Agg) (s_s : T) (h_s : Equiv.IsBstr m s s_s) (out_next : Achates.Ptr) \
-             (h_out_next : Equiv.BstrSlot m out_next)",
-            "(0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2)",
-        ),
+        DECODE,
         (
             "bstr_parse_utf8_code_length",
             "(b : Achates.U8)",
             "y = i32 r",
+        ),
+    ],
+    statics: &[],
+};
+
+const FILLED: Case = Case {
+    c_text: BSTR3_C,
+    c: "Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1",
+    rust: "rmpv_misc.bstr.bstr_sanitize_utf8_latin1",
+    passed: &[("talloc_ctx", Passed::Parent), ("s", Passed::Bstr)],
+    callees: &[
+        DECODE,
+        (
+            "bstr_xappend",
+            "(talloc_ctx : Achates.Ptr) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : V) \
+             (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : T) \
+             (h_append : Equiv.IsBstr m append s_append)",
+            "Equiv.TaGrown m m' s q_s",
+        ),
+        (
+            "mp_append_utf8_bstr",
+            "(talloc_ctx : Achates.Ptr) (buf : Achates.Ptr) (q_buf : Achates.Ptr) (v_buf : V) \
+             (h_buf : Equiv.TaBstr m buf q_buf v_buf.val) (codepoint : Achates.U32)",
+            "Equiv.TaGrown m m' buf q_buf",
         ),
     ],
     statics: &[],
@@ -131,7 +158,11 @@ fn summary(&(name, binders, relation): &(&str, &str, &str)) -> Summary {
 /// The script of the case with its C and port edited.
 fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -> Option<String> {
     let (c_defs, r_defs) = (defs(&c(case.c_text)), defs(&r(RUST)));
-    let passed = [(case.passed.0.to_owned(), case.passed.1)];
+    let passed: Vec<(String, Passed)> = case
+        .passed
+        .iter()
+        .map(|(n, p)| ((*n).to_owned(), *p))
+        .collect();
     let t = template(c_defs.get(case.c)?, &passed)?;
     let callees: Vec<Summary> = case.callees.iter().map(summary).collect();
     let statics: Vec<String> = case.statics.iter().map(|s| (*s).to_owned()).collect();
@@ -189,6 +220,13 @@ fn each_template_takes_the_function_it_was_written_for() {
             "sim_validate h_s s_s decode h_bstr_decode_utf8 length h_bstr_parse_utf8_code_length \
              port rmpv_misc.bstr.bstr_validate_utf8_loop cutoff rmpv_misc.bstr.validate_cutoff_loop",
         ),
+        (
+            &FILLED,
+            "sim_fill h_s s_s short h_s_small parent talloc_ctx h_talloc_ctx parents h_parents \
+             statics h_statics mem m arg s decode h_bstr_decode_utf8 append h_bstr_xappend put \
+             h_mp_append_utf8_bstr port rmpv_misc.bstr.bstr_sanitize_utf8_latin1 \
+             loop rmpv_misc.bstr.bstr_sanitize_utf8_latin1_loop",
+        ),
     ];
     for (case, end) in cases {
         let s = of(case);
@@ -219,6 +257,16 @@ fn the_callees_theorems_say_where_the_views_they_return_lie() {
         next.contains("Equiv.BstrIn m' out_next y.2 ∧ Equiv.SlotView m' out_next [s])"),
         "{next}"
     );
+    // A function that keeps a pointer into its argument's bytes is also
+    // told where the view ends.
+    let filled = of(&FILLED);
+    assert!(
+        filled.contains(
+            "Equiv.BstrIn m' out_next y.2 ∧ Equiv.SlotView m' out_next [s] ∧ \
+             Equiv.SlotEnds m' out_next s)"
+        ),
+        "{filled}"
+    );
 }
 
 #[test]
@@ -237,13 +285,15 @@ fn a_c_side_with_another_operation_is_no_template_s() {
             "(decide (n_3 ≤ bytes_2))",
         ),
         (&VALIDATED, "if j19 then break", "if j19 then"),
+        // The two pointers tested the other way.
+        (&FILLED, "Ptr.ne first_ok_3 t24", "Ptr.eq first_ok_3 t24"),
     ];
     for (case, from, to) in cases {
         assert_eq!(edited(case, with(from, to), str::to_owned), None, "{from}");
     }
     // The same operations on an argument that passes another way.
     let other = Case {
-        passed: ("path", Passed::CStr),
+        passed: &[("path", Passed::CStr)],
         ..AFTER_LAST
     };
     assert_eq!(edited(&other, str::to_owned, str::to_owned), None);
@@ -262,6 +312,11 @@ fn a_port_without_the_part_a_template_names_is_no_template_s() {
             &VALIDATED,
             "def bstr.validate_cutoff_loop",
             "def bstr.validate_cutoff_loop2",
+        ),
+        (
+            &FILLED,
+            "def bstr.bstr_sanitize_utf8_latin1_loop",
+            "def bstr.bstr_sanitize_utf8_latin1_loop2",
         ),
     ];
     for (case, from, to) in cases {

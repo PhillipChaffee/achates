@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use super::{Row, Scripted, Sides, cache, loops, sha256};
-use crate::equiv::blocks::with_block;
+use crate::equiv::blocks::{with_block, with_end};
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::cstr_views;
 use crate::equiv::lean::Def;
@@ -38,6 +38,10 @@ pub(super) const UTF8: &str = "Equiv.SimUtf8";
 /// The module of the template that cuts a copy of a C string in place.
 pub(super) const COPY: &str = "Equiv.SimCopy";
 
+/// The module of the template that fills a `struct bstr` of its own with
+/// talloc memory.
+pub(super) const FILL: &str = "Equiv.SimFill";
+
 /// A template: the functions it takes, and how its tactic is called.
 struct Template {
     module: &'static str,
@@ -45,24 +49,35 @@ struct Template {
     passed: &'static [Passed],
     /// What the C side does, a word for each operation ([`ops`]).
     ops: &'static str,
+    /// The C side compares two pointers, which the layout may answer
+    /// (`Achates.Adjacency`): the template shows that both point into one
+    /// block, where the answer is the offsets'.
+    layout: bool,
+    /// The script needs where the view a callee leaves ends
+    /// ([`with_end`]).
+    ends: bool,
     /// The end of the script, after the callees' theorems; none where the
     /// port or a callee does not fit.
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 7] = [
+const TEMPLATES: [Template; 8] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
         ops: "Mem.alloca Mem.alloca do Mem.storeAgg Mem.undefine Mem.loadAgg call Mem.store \
               Mem.load if< Mem.loadAgg return Mem.loadAgg Mem.load SInt.add Ptr.add Mem.load call \
               return Mem.popFrame pure",
+        layout: false,
+        ends: false,
         tactic: after_last,
     },
     Template {
         module: PATHS,
         passed: &[Passed::CStr],
         ops: "let call call Agg.get return",
+        layout: false,
+        ends: false,
         tactic: start_of,
     },
     Template {
@@ -70,6 +85,8 @@ const TEMPLATES: [Template; 7] = [
         passed: &[Passed::CStr],
         ops: "Mem.alloca do let Mem.store call Ptr.diff Ptr.add Mem.store Ptr.add Mem.load if== \
               call return Mem.loadAgg return Mem.popFrame pure",
+        layout: false,
+        ends: false,
         tactic: measured,
     },
     Template {
@@ -80,6 +97,8 @@ const TEMPLATES: [Template; 7] = [
               break-if< let once Ptr.add Mem.load if≥ Ptr.add Mem.load return Mem.load Ptr.add \
               Mem.load let if!= set break break-if let SInt.add set return return Mem.popFrame \
               pure",
+        layout: false,
+        ends: false,
         tactic: validated,
     },
     Template {
@@ -88,18 +107,38 @@ const TEMPLATES: [Template; 7] = [
         ops: "let call if return Talloc.ta_xstrdup let Ptr.add let loop break-if!= Libc.strchr \
               set if!= let Mem.store Ext.mkdir.call if!= let Ptr.add set let Mem.store \
               Talloc.ta_free pure",
+        layout: false,
+        ends: false,
         tactic: directories,
+    },
+    Template {
+        module: FILL,
+        passed: &[Passed::Parent, Passed::Bstr],
+        ops: "Mem.alloca Mem.alloca Mem.alloca Mem.alloca Mem.alloca do let Mem.storeAgg \
+              Mem.store Ptr.add Mem.zero Mem.loadAgg Mem.storeAgg Mem.load let loop Ptr.add \
+              Mem.load break-if!= Mem.loadAgg call let if< Mem.undefine Mem.store Mem.load \
+              Ptr.diff Ptr.add Mem.store Mem.loadAgg call Mem.load Ptr.add Mem.load call Mem.load \
+              Ptr.add Mem.store Ptr.add Mem.load let Mem.store Mem.load set Mem.load if!= \
+              Mem.loadAgg return Mem.load Ptr.ne if Mem.undefine Mem.store Mem.load Ptr.diff \
+              Ptr.add Mem.store Mem.loadAgg call Mem.loadAgg return Mem.popFrame pure",
+        layout: true,
+        ends: true,
+        tactic: filled,
     },
     Template {
         module: rows::MODULE.0,
         passed: &[Passed::BstrRead, Passed::Entry],
         ops: rows::COMPARE,
+        layout: false,
+        ends: false,
         tactic: rows::compare,
     },
     Template {
         module: rows::MODULE.0,
         passed: &[Passed::Bstr],
         ops: rows::LOOKUP,
+        layout: false,
+        ends: false,
         tactic: rows::lookup,
     },
 ];
@@ -238,6 +277,26 @@ fn directories(s: &Site<'_>) -> Option<String> {
     ))
 }
 
+/// A copy of a `bstr` argument with each byte that is no UTF-8 replaced:
+/// the first callee decodes a character, the second appends the bytes
+/// before a wrong byte to the function's own `struct bstr`, the third the
+/// byte as a character. The port has the loop in a function of its own.
+fn filled(s: &Site<'_>) -> Option<String> {
+    let (ctx, p) = (s.param(0)?, s.param(1)?);
+    let r_loop = format!("{}_loop", s.rust);
+    if !s.r_defs.contains_key(&r_loop) {
+        return None;
+    }
+    Some(format!(
+        "sim_fill h_{p} s_{p} short h_{p}_small parent {ctx} h_{ctx} parents h_parents statics \
+         h_statics mem m arg {p} decode {} append {} put {} port {} loop {r_loop}",
+        s.callee(0)?,
+        s.callee(1)?,
+        s.callee(2)?,
+        s.rust
+    ))
+}
+
 impl Sides {
     /// The script of the first template that takes `c_def`, with the
     /// theorems of the functions it calls, each stated with where the view
@@ -251,10 +310,13 @@ impl Sides {
         row: &Row,
         reach: &mut Reach,
     ) -> Option<Scripted> {
-        if row.adjacency || !reach.axioms.is_empty() {
+        if !reach.axioms.is_empty() {
             return None;
         }
         let t = template(c_def, passed)?;
+        if row.adjacency != t.layout {
+            return None;
+        }
         let mut summaries = self.summaries(c_def);
         summaries.extend(self.search(c_def, rust, linked));
         calls::all_have_theorems(c_def, &summaries, &self.c_defs, None).ok()?;
@@ -309,7 +371,7 @@ impl Sides {
     /// sources.
     pub(super) fn add_sim_modules(&self, imports: &BTreeSet<String>, sources: &mut String) {
         let (dir, lib) = self.project.library();
-        let modules = [PATHS, UTF8, COPY, rows::MODULE.0];
+        let modules = [PATHS, UTF8, COPY, FILL, rows::MODULE.0];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
             for file in files {
@@ -335,7 +397,8 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
     let tactic = (t.tactic)(site)?;
     let mut out = String::new();
     for h in site.callees {
-        let have = with_block(h).have(site.passed);
+        let h = with_block(h);
+        let have = if t.ends { with_end(h) } else { h }.have(site.passed);
         for (i, l) in have.lines().enumerate() {
             // The theorem's own line; those under it are its proof.
             let line = (i == 0).then(|| cstr_views::tail_in_have(l)).flatten();

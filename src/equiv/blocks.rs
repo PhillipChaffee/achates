@@ -131,6 +131,24 @@ fn with_block_facts(mut h: Summary, block: &str, bstrs: &[&str]) -> Summary {
     h
 }
 
+/// The callee's theorem `h` ([`with_block`]'s) with where the view it
+/// leaves behind a pointer ends: where the view of its one `bstr` argument
+/// ended (`Equiv.SlotEnds`, `Equiv/SimOut.lean`). A caller that keeps a
+/// pointer into the argument's bytes tells from it how far the view moved.
+/// The script of the callee's theorem proves the statement with it.
+pub(crate) fn with_end(mut h: Summary) -> Summary {
+    let bstrs = named(&h.binders, " : Equiv.IsBstr m ");
+    let [arg] = bstrs.as_slice() else {
+        return h;
+    };
+    for p in named(&h.binders, " : Equiv.BstrSlot m ") {
+        let view = format!("Equiv.SlotView m' {p} [{arg}]");
+        let end = format!("Equiv.SlotEnds m' {p} {arg}");
+        h.statement = after_fact(&h.statement, &view, &end);
+    }
+    h
+}
+
 /// The names the binders of type `ty` give their values, in order:
 /// `str` of `(h_str : Equiv.IsBstr m str s_str)`.
 fn named<'a>(binders: &'a str, ty: &str) -> Vec<&'a str> {
@@ -569,6 +587,30 @@ mod tests {
             "Equiv.UnchangedIn m m' [(rest, 16)] ∧ Equiv.BstrIn m' rest y",
         );
         assert!(!s.contains("SlotView"));
+    }
+
+    #[test]
+    fn a_bstr_left_in_a_slot_ends_where_the_one_bstr_argument_ends() {
+        let ended = |binders: &str| {
+            let text = format!(
+                "theorem f (m : Achates.Mem) {binders} :\n    \
+                 Equiv.Equal (fun r m' y => Equiv.BstrIn m' rest y.2)\n      \
+                 (fun fuel => C) m\n      (R) := by\n  TACTIC\n"
+            );
+            Summary::of("f", &text, "prove_it".to_owned(), Vec::new(), "r")
+                .map(|h| with_end(with_block(&h)).statement)
+                .unwrap_or_default()
+        };
+        let one = "(str : Achates.Agg) (s_str : S) (h_str : Equiv.IsBstr m str s_str) \
+                   (rest : Achates.Ptr) (h_rest : Equiv.BstrSlot m rest)";
+        assert!(ended(one).contains(
+            "Equiv.BstrIn m' rest y.2 ∧ Equiv.SlotView m' rest [str] ∧ \
+             Equiv.SlotEnds m' rest str)"
+        ));
+        // Two arguments the view may be of: no one end.
+        let two = format!("(a : Achates.Agg) (s_a : S) (h_a : Equiv.IsBstr m a s_a) {one}");
+        let s = ended(&two);
+        assert!(s.contains("Equiv.SlotView m' rest [a, str])") && !s.contains("SlotEnds"));
     }
 
     #[test]

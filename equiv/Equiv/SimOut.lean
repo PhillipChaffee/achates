@@ -101,16 +101,15 @@ def SlotEnds (m : Mem) (p : Ptr) (a : Agg) : Prop :=
 /-- `bstrIn_copy_back`, with where the view that was copied back ends:
 where `v0` ended. -/
 theorem slotEnds_copy_back {m m2 : Mem} {v0 v : Agg} {ob sb : Nat} {oo so : Int}
-    {s s0 : Aeneas.Std.Slice Aeneas.Std.U8}
+    {s : Aeneas.Std.Slice Aeneas.Std.U8} {n0 : U64}
     (hst : ViewStays { m with blocks := (m.blocks.push
       { data := v0.bytes, align := 8, kind := .stack }) } m2 (.obj m.blocks.size 0))
-    (hv0 : Agg.get Ptr v0 0 = .ok (.obj sb so)) (hs0 : IsBstr m v0 s0)
+    (hv0 : Agg.get Ptr v0 0 = .ok (.obj sb so)) (hl0 : Agg.get U64 v0 8 = .ok n0)
     (hv : IsBstr m2 v s) (hby : bytesAt m2 m.blocks.size 0 16 = v.bytes)
     (ha : AccessOk m2 ob oo 16 8 true) (hlt : ob < m.blocks.size) :
     SlotEnds { m2 with blocks := (m2.blocks.modify ob fun blk =>
         { blk with data := write blk.data oo.toNat v.bytes }).modify m.blocks.size kill }
       (.obj ob oo) v0 := by
-  obtain ⟨hsz0, -, -, hl0, -⟩ := hs0
   have h0 : CVal.decode (α := Ptr) (bytesAt { m with blocks := (m.blocks.push
       { data := v0.bytes, align := 8, kind := .stack }) } m.blocks.size 0 8) =
         .ok (.obj sb so) := by
@@ -118,7 +117,7 @@ theorem slotEnds_copy_back {m m2 : Mem} {v0 v : Agg} {ob sb : Nat} {oo so : Int}
     exact hv0
   have h8 : CVal.decode (α := U64) (bytesAt { m with blocks := (m.blocks.push
       { data := v0.bytes, align := 8, kind := .stack }) } m.blocks.size (0 + 8) 8) =
-        .ok (UInt.ofNat 64 s0.length) := by
+        .ok n0 := by
     simp only [bytesAt, blockOf, Array.getElem?_push_size, Option.getD_some]
     exact hl0
   obtain ⟨qo, hq, hend⟩ := hst _ _ _ _ rfl h0

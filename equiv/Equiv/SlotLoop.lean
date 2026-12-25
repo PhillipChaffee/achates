@@ -921,10 +921,20 @@ the callee's result on: where the result is not negative, the C side
 copies the copy back through its out pointer and the port returns the
 callee's slice; else both return the argument as it was. -/
 elab "slot_copy_back" : tactic => withMainContext do
+  -- The callee's facts whole: its result is taken apart first.
   let mut found : Option (Expr × Expr × Expr) := none
+  -- The facts where a module the proof imports took them apart
+  -- (`written_slot_facts`, `Equiv/LocalSlot.lean`): each by itself.
+  let mut stays : Option Expr := none
+  let mut inAt : Option (Expr × Expr) := none
+  let mut res : Option Expr := none
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let ty := (← instantiateMVars d.type).consumeMData
+    if ty.isAppOfArity ``Equiv.ViewStays 3 then stays := some d.toExpr
+    if ty.isAppOfArity ``Equiv.BstrIn 3 then inAt := some (d.toExpr, ty.getArg! 1)
+    if let some (_, lhs, rhs) := ty.eq? then
+      if lhs.isFVar && rhs.isAppOfArity ``Equiv.i32 1 then res := some (rhs.getArg! 0)
     unless ty.isAppOfArity ``And 2 do continue
     let rest := ty.getArg! 1
     unless rest.isAppOfArity ``And 2 && (rest.getArg! 1).isAppOfArity ``Equiv.ViewStays 3 do
@@ -932,30 +942,41 @@ elab "slot_copy_back" : tactic => withMainContext do
     let some (_, lhs, rhs) := (ty.getArg! 0).eq? | continue
     unless lhs.isAppOfArity ``Prod.fst 3 && rhs.isAppOfArity ``Equiv.i32 1 do continue
     found := some (d.toExpr, lhs.getArg! 2, rhs.getArg! 0)
-  let some (h, y, r) := found
-    | throwError "slot_copy_back: no callee result that says `ViewStays`"
-  unless y.isFVar do throwError "slot_copy_back: the callee's result is not a local"
-  let hs ← Term.exprToSyntax h
-  let ys ← Term.exprToSyntax y
+  let (hyb, hys) := (mkIdent `hyb, mkIdent `hys)
+  let r ← match found, stays, inAt, res with
+    | some (h, y, r), _, _, _ =>
+      unless y.isFVar do throwError "slot_copy_back: the callee's result is not a local"
+      let hs ← Term.exprToSyntax h
+      let ys ← Term.exprToSyntax y
+      evalTactic (← `(tactic| (
+        obtain ⟨hy1, $hyb, $hys⟩ := $hs
+        rcases hy : $ys with ⟨y1, y2⟩
+        subst hy
+        try dsimp only at hy1
+        try dsimp only at $hyb:ident
+        subst hy1)))
+      pure r
+    | none, some s, some (b, _), some r =>
+      let ss ← Term.exprToSyntax s
+      let bs ← Term.exprToSyntax b
+      evalTactic (← `(tactic| (
+        have $hys := $ss
+        have $hyb := $bs)))
+      pure r
+    | _, _, _, _ => throwError "slot_copy_back: no callee result that says `ViewStays`"
   let rs ← Term.exprToSyntax r
   evalTactic (← `(tactic| (
-    obtain ⟨hy1, hyb, hys⟩ := $hs
-    rcases hy : $ys with ⟨y1, y2⟩
-    subst hy
-    try dsimp only at hy1
-    try dsimp only at hyb
-    subst hy1
     by_cases hr : 0 ≤ Achates.SInt.toInt $rs
     · have hc : $rs ≥ 0 := hr
       have hrust : Equiv.i32 $rs ≥ 0#i32 := hr
-      obtain ⟨v, hrun, hv, hov, hby⟩ := Equiv.BstrIn.loadAgg hyb
+      obtain ⟨v, hrun, hv, hov, hby⟩ := Equiv.BstrIn.loadAgg $hyb
       simp only [hc, decide_true, Bool.true_and, Bool.and_true, ↓reduceIte, StateT.run_bind, hrun,
         Equiv.except_bind_ok]
       rw [Equiv.run_store_back (by assumption) (by assumption) hv.1]
       simp only [Aeneas.Std.uncurry_apply_pair, hrust, ↓reduceIte, Equiv.except_bind_ok,
         StateT.run_pure, Equiv.except_pure, Equiv.agree_ok_ok]
       exact ⟨Equiv.unchangedIn_copy_back (by assumption) (Equiv.BstrSlot.access (by assumption))
-        hv.1, trivial, fun _ => by copy_back_fact hys hv hov hby, fun _ => absurd hr (by omega)⟩
+        hv.1, trivial, fun _ => by copy_back_fact $hys hv hov hby, fun _ => absurd hr (by omega)⟩
     · have hc : ¬ ($rs ≥ 0) := hr
       have hrust : ¬ (Equiv.i32 $rs ≥ 0#i32) := hr
       simp only [hc, decide_false, Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte,
