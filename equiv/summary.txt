@@ -1,6 +1,6 @@
 C functions (selection and header helpers): 180
 paired with a Rust function: 127
-theorems generated: 106
+theorems generated: 107
 theorems for every `Adjacency` (the C side compares pointers the layout may make equal): 7 (bstr_sanitize_utf8_latin1, mp_iconv_to_utf8, node_map_get, node_map_bget, bstr_equals0, bstr_equals, mp_append_escaped_string)
 theorems with callees given their emitted definitions: 2
 theorems that assume contracts about callees: 35
@@ -58,9 +58,10 @@ theorems that assume contracts about callees: 35
     1  generated: size and talloc buffer the port does not take and talloc parent arguments, no result, room made in a talloc buffer
     1  generated: struct pointer arguments, scalar result, struct given back
     2  generated: tagged tree and key arguments, a node of the tree or NULL as the result
+    1  generated: tagged tree and tag arguments, the address of a new element of the node's list as the result
     2  generated: tagged tree arguments, truth value result
     1  generated: talloc parent arguments and the outside world, optional C string result
-   11  no template yet: a tagged tree argument
+   10  no template yet: a tagged tree argument
     3  no template yet: argument `ptr<ptr<char:i8>>` ↔ `alloc.vec.Vec Std.U8`
     6  not generated: callees with neither a definition nor a contract
     1  not generated: the port calls mp_msg through its outside world, which the Rust side does not take
@@ -70,7 +71,7 @@ proved at tier 1: 4
 proved at tier 2: 11
 proved at tier 3: 3
 proved at tables: 2
-proved at loop: 57
+proved at loop: 58
 proved at tier 2m: 1
 proved at enum: 9
 proved at transport: 0
@@ -78,7 +79,7 @@ proved at struct: 5
 proved at alloc: 4
 proved at chain: 0
 outcomes from the cache, not run again: 106
-tries this run: 0 (0 theorems with one, 0 with two)
+tries this run: 1 (1 theorems with one, 0 with two)
 open:   3  allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
 open:   2  budget: out of heartbeats at the top tier for its shape
 open:   2  loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit
@@ -196,7 +197,7 @@ mp_guess_lang_from_filename -> rmpv_misc.language.mp_guess_lang_from_filename: g
 bsearch -> -: not matched: no `rmpv_misc.stdlib_bsearch.bsearch` in the Aeneas output
 mp_natural_sort_cmp -> rmpv_misc.natural_sort.mp_natural_sort_cmp: generated, proved at loop, 1 try (loop), cached
 node_init -> rmpv_misc.node.node_init: generated, proved at loop, 1 try (loop), cached
-node_array_add -> rmpv_misc.node.node_array_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
+node_array_add -> rmpv_misc.node.node_array_add: generated, proved at loop, 1 try (loop)
 node_map_add -> rmpv_misc.node.node_map_add: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 node_map_badd -> rmpv_misc.node.node_map_badd: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes
 node_map_add_string -> rmpv_misc.node.node_map_add_string: no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes

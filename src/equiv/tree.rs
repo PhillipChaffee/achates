@@ -684,6 +684,10 @@ pub(crate) fn module(imports: &[String], ns: &str, trees: &[Tree]) -> String {
     for t in trees {
         s.push_str(&t.text());
         s.push('\n');
+        if let Some(own) = super::tree_own::text(t) {
+            s.push_str(&own);
+            s.push('\n');
+        }
     }
     let _ = writeln!(s, "end {ns}");
     s

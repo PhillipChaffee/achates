@@ -2993,8 +2993,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1778431,
-        "seconds": 157.0,
+        "heartbeats": 1788175,
+        "seconds": 168.3,
         "result": "proved"
       }
     ],
@@ -3004,9 +3004,13 @@
     "c": "node_array_add",
     "file": "../.mpv/misc/node.c",
     "rust": "rmpv_misc.node.node_array_add",
-    "status": "no template yet: a tagged tree argument (`Rel_mpv_node`), which only the comparison template takes",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "tagged tree and tag arguments, the address of a new element of the node's list as the result",
+    "preconditions": [
+      "`dst` is a node related to depth some `d` (`Equiv.Tree.Holds`); where it has a list with no keys, it owns the list's array of elements: the list and the array are talloc allocations that may be written, in blocks of their own, the list holds no array of keys (NULL), and each element is related wherever its 16 bytes are while the blocks other than the list's and the array's are kept (`Equiv.Tree.OwnArr`); the union of a node with no list reads as a pointer (`Equiv.Gen.Own_mpv_node`)",
+      "a `NodeArray` has no keys (`h_dst_keys`): the C side adds an element and no key, and the port keeps the keys it had",
+      "it has fewer than 2^21 - 1 elements (`h_dst_room`, `Equiv.Tree.addBound`): the C side asks talloc for twice the count and two more elements of 16 bytes when the array is full, and the C model refuses an allocation of 2^26 bytes"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -3015,10 +3019,18 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 1973599,
+        "seconds": 197.5,
+        "result": "proved"
+      }
+    ],
     "cached": false
   },
   {
@@ -3192,8 +3204,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1189357,
-        "seconds": 73.9,
+        "heartbeats": 1190206,
+        "seconds": 100.5,
         "result": "proved"
       }
     ],
@@ -3223,8 +3235,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1182426,
-        "seconds": 73.9,
+        "heartbeats": 1183275,
+        "seconds": 95.1,
         "result": "proved"
       }
     ],
@@ -3254,8 +3266,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 63048,
-        "seconds": 7.7,
+        "heartbeats": 63067,
+        "seconds": 10.0,
         "result": "proved"
       }
     ],
@@ -3284,8 +3296,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 61676,
-        "seconds": 7.6,
+        "heartbeats": 61694,
+        "seconds": 11.6,
         "result": "proved"
       }
     ],

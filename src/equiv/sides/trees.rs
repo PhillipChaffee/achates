@@ -16,11 +16,11 @@ use crate::equiv::search::{CLoop, Reach};
 use crate::equiv::tree::{self, CTree, Payload, Tree};
 use crate::equiv::tree_eq::{self, Names, Side};
 use crate::equiv::tree_get;
-use crate::equiv::{opened, tree_make};
+use crate::equiv::{opened, tree_make, tree_own};
 
 /// The library module the relations and proofs of trees use, and its file
 /// in the Lake directory.
-const TREE_LIBRARY: (&str, &str) = ("Equiv.Tree", "Equiv/Tree.lean");
+pub(super) const TREE_LIBRARY: (&str, &str) = ("Equiv.Tree", "Equiv/Tree.lean");
 
 /// The shape of a comparison's theorem, for the report.
 const SHAPE: &str = "tagged tree arguments, truth value result";
@@ -83,14 +83,17 @@ impl Sides {
     }
 
     /// The module of the trees' relations, if there are any.
-    fn trees_text(&self) -> Option<String> {
+    pub(super) fn trees_text(&self) -> Option<String> {
         if self.trees.is_empty() {
             return None;
         }
-        let imports = [
+        let mut imports = vec![
             TREE_LIBRARY.0.to_owned(),
             self.project.rust_library().to_owned(),
         ];
+        if self.trees.iter().any(tree_own::fits) {
+            imports.push(tree_own::MODULE.0.to_owned());
+        }
         Some(tree::module(
             &imports,
             &self.project.namespace(),
@@ -122,7 +125,11 @@ impl Sides {
     }
 
     /// The direct callees of `name` among `defs`.
-    fn callees<'a>(defs: &'a BTreeMap<String, Def>, name: &str, root: &str) -> Vec<&'a Def> {
+    pub(super) fn callees<'a>(
+        defs: &'a BTreeMap<String, Def>,
+        name: &str,
+        root: &str,
+    ) -> Vec<&'a Def> {
         lean::reach_until(defs, name, &[root], &|_| true)
             .into_iter()
             .filter(|n| n != name)
@@ -253,6 +260,11 @@ impl Sides {
             {
                 return self.make_goal(thm, c_def, r_def, t, reached, row);
             }
+            [a, "Std.I32"]
+                if *a == rust_ty && r_def.ret == format!("Result (Std.Usize × {rust_ty})") =>
+            {
+                return self.add_goal(thm, c_def, r_def, t, reached, row);
+            }
             _ if why.contains(&format!("↔ `{rust_ty}`")) => {
                 return Err(format!(
                     "a tagged tree argument (`{}`), which only the comparison template takes",
@@ -366,6 +378,7 @@ impl Sides {
             super::LOCALS_MODULE,
             opened::MODULE,
             tree_make::MODULE,
+            tree_make::APART,
         ] {
             self.add_module(m, &mut imports, &mut sources);
         }

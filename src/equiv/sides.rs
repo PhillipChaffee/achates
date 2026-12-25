@@ -43,6 +43,7 @@ mod slotloop;
 mod strlist;
 mod tokens;
 mod transport;
+mod tree_adds;
 mod trees;
 mod utf8;
 

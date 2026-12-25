@@ -64,6 +64,7 @@ import Equiv.Proved.lang_compare
 import Equiv.Proved.canonicalize
 import Equiv.Proved.mp_natural_sort_cmp
 import Equiv.Proved.node_init
+import Equiv.Proved.node_array_add
 import Equiv.Proved.node_map_get
 import Equiv.Proved.node_map_bget
 import Equiv.Proved.equal_mpv_value
