@@ -459,7 +459,7 @@ elab "tr_rule" : tactic => withMainContext do
     if let some x := e'.nat? then return x
     if let some x := e'.rawNatLit? then return x
     if e'.isConstOf ``Nat.zero then return 0
-    throwError "tr_rule: block number {e} is not a literal"
+    throwError "tr_rule: {e} is not a block number, in{indentExpr f}"
   let same (e : Expr) : MetaM Bool := do return (← lit e) == (← lit (t.getArg! 1))
   let block (p : Expr) : MetaM Expr := do
     let p ← whnfD p
@@ -468,6 +468,10 @@ elab "tr_rule" : tactic => withMainContext do
   -- The rule for the block followed, and the one for any other.
   let pick (e : Expr) (own other : TSyntax `tactic) : TacticM Unit := do
     evalTactic (if (← same e) then own else other)
+  -- Whether `f` is the operation `op` on another block than the one followed.
+  let other (op : Name) (arity : Nat) (b : MetaM Expr) : MetaM Bool := do
+    unless f.isAppOfArity op arity do return false
+    return !(← same (← b))
   if f.isConst then
     let some f' ← delta? f | throwError "tr_rule: cannot unfold {f}"
     replaceMainGoal [← g.replaceTargetDefEq (mkAppN t.getAppFn (t.getAppArgs.set! 2 f'))]
@@ -483,10 +487,10 @@ elab "tr_rule" : tactic => withMainContext do
     pick (f.getArg! 0) (← `(tactic| exact Equiv.Tr.new _ _ _))
       (← `(tactic| exact Equiv.Tr.of_eff fun pre =>
         Equiv.Eff.allocStatic_other _ _ pre (by decide)))
-  else if f.isAppOfArity ``Achates.Mem.allocString 3 && !(← same (f.getArg! 0)) then
+  else if ← other ``Achates.Mem.allocString 3 (pure (f.getArg! 0)) then
     evalTactic (← `(tactic|
       exact Equiv.Tr.of_eff fun pre => Equiv.Eff.allocString_other _ _ pre (by decide)))
-  else if f.isAppOfArity ``Achates.Mem.allocOpaque 3 && !(← same (f.getArg! 0)) then
+  else if ← other ``Achates.Mem.allocOpaque 3 (pure (f.getArg! 0)) then
     evalTactic (← `(tactic|
       exact Equiv.Tr.of_eff fun pre => Equiv.Eff.allocOpaque_other _ _ pre (by decide)))
   else if f.isAppOfArity ``Achates.Mem.setReadonly 1 then
@@ -502,7 +506,7 @@ elab "tr_rule" : tactic => withMainContext do
   else if f.isAppOfArity ``Achates.Mem.zero 2 then
     pick (← block (f.getArg! 0)) (← `(tactic| exact Equiv.Tr.zero _ _ _))
       (← `(tactic| exact Equiv.Tr.of_eff fun pre => Equiv.Eff.zero_other _ _ pre (by decide)))
-  else if f.isAppOfArity ``Achates.Mem.storeList 4 && !(← same (← block (f.getArg! 2))) then
+  else if ← other ``Achates.Mem.storeList 4 (block (f.getArg! 2)) then
     evalTactic (← `(tactic|
       exact Equiv.Tr.of_eff fun pre => Equiv.Eff.storeList_other _ _ pre (by decide)))
   else if f.isAppOfArity ``Achates.Ptr.add 3 then
