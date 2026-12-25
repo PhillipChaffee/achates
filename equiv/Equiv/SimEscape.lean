@@ -426,12 +426,12 @@ set_option hygiene false in
 /-- `*code = bstr_cut(*code, n); return true;` where the port's cut
 returned `s1` (`hs1`). -/
 macro "sim_escape_cut" : tactic => `(tactic| (
-  obtain ⟨a, hla, hasz, hav, hacl⟩ := Equiv.St.code_agg hS
+  obtain ⟨a, hla, hasz, hagg, hacl⟩ := Equiv.St.code_agg hS
   refine Equiv.Sim.step hla ?_
-  refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hav) _) (by sim_fuel_mono) hs1 ?_
+  refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hagg) _) (by sim_fuel_mono) hs1 ?_
   rintro t23 M2 ⟨hU, hvw, hsb⟩
   replace hS := Equiv.St.call hS hU
-  obtain ⟨M3, hst, hS, -, -⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hav)
+  obtain ⟨M3, hst, hS, -, -⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
     (Equiv.Clear.same hacl hsb)
   refine Equiv.Sim.step hst ?_
   refine Equiv.Sim.leaf ?_
@@ -463,13 +463,13 @@ set_option hygiene false in
 `num` the local in slot `j`: `tn` is what C's `bstrtoll` returned and `num`
 the rest the port's left, which slot `j` holds. -/
 macro "sim_escape_num " j:num : tactic => `(tactic| (
-  obtain ⟨a, hla, hasz, hav, hacl⟩ := Equiv.St.code_agg hS
+  obtain ⟨a, hla, hasz, hagg, hacl⟩ := Equiv.St.code_agg hS
   refine Equiv.Sim.step hla ?_
   obtain ⟨s, hs, hy0⟩ := Equiv.r_bind_ok hy0
-  refine Equiv.Sim.call_ok (hspl _ a _ (hS.bstr hav) _ _) (by sim_fuel_mono) hs ?_
+  refine Equiv.Sim.call_ok (hspl _ a _ (hS.bstr hagg) _ _) (by sim_fuel_mono) hs ?_
   rintro tv M2 ⟨hU, hvw, hsb⟩
   replace hS := Equiv.St.call hS hU
-  have hvs := hS.view hvw hsb hav
+  have hvs := hS.view hvw hsb hagg
   have hsz := hvw.1
   clear hvw hU hla
   sim_line
@@ -484,7 +484,7 @@ macro "sim_escape_num " j:num : tactic => `(tactic| (
   obtain ⟨hnsz, np, hnp, hnn, hnr⟩ := id hvnum
   replace hS := hS.open_agg (j := $j) rfl hnp hnn
   simp only [List.set_cons_succ, List.set_cons_zero] at hS
-  clear hU hB hV hbt hs hsb hsz hav hacl hasz
+  clear hU hB hV hbt hs hsb hsz hagg hacl hasz
   sim_port_at hy0 []))
 
 set_option hygiene false in
@@ -693,18 +693,18 @@ macro "sim_escape " hd:ident &" fits " hf:ident &" short " hsh:ident &" room " h
   obtain ⟨i4, hi4, hy0⟩ := Equiv.r_bind_ok hy0
   obtain rfl := Equiv.i32_sum hi4 6 rfl
   obtain ⟨code1, hcode1, hy0⟩ := Equiv.r_bind_ok hy0
-  obtain ⟨a, hla, hasz, hav, hacl⟩ := Equiv.St.code_agg hS
+  obtain ⟨a, hla, hasz, hagg, hacl⟩ := Equiv.St.code_agg hS
   refine Equiv.Sim.step hla ?_
   refine Equiv.Sim.lift_ok (a := 6) rfl ?_
-  refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hav) 6) (by sim_fuel_mono) hcode1 ?_
+  refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hagg) 6) (by sim_fuel_mono) hcode1 ?_
   rintro t66 M2 ⟨hU, hvw, hsb⟩
   replace hS := Equiv.St.call hS hU
-  obtain ⟨M3, hst, hS, hct, hsr⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hav)
+  obtain ⟨M3, hst, hS, hct, hsr⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
     (Equiv.Clear.same hacl hsb)
   refine Equiv.Sim.step hst ?_
   replace hctx := hct _ hctx
   replace hstat := hsr _ hstat hcheap
-  clear hU hvw hsb hla hav hacl hasz hst hct hsr
+  clear hU hvw hsb hla hagg hacl hasz hst hct hsr
   sim_escape_num 4
   sim_escape_u32 cp2 hcp2
   simp only [Equiv.ite_or, Equiv.ite_or_same] at hy0
