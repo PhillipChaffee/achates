@@ -86,11 +86,21 @@ theorem random_step {H γ δ : Type} {f : Ptr → U64 → M I32}
 end Equiv.Host
 
 /-- `random_step` at the goal's call: the contract and the promise of
-random bytes are hypotheses, and the seed is 0 on this path. -/
-macro "random_call" : tactic => `(tactic| (
-  refine Equiv.Host.random_step (by assumption) (by assumption) ?hcond ?hw ?hok
-  case hcond => first | assumption | (simp_all; done) | bvk
-  case hw => first | assumption | access_among
-  case hok => intro _ _ _ _ _ _ _ _ _))
+random bytes are hypotheses, and the seed is 0 on this path.
+
+The struct tier runs its last step with error recovery, under which a
+`case` that fails logs the error and admits its goal. The step is
+therefore the first of two alternatives, where it only fails. -/
+macro "random_call" : tactic => `(tactic| first
+  | (refine Equiv.Host.random_step (by assumption) (by assumption) ?hcond ?hw ?hok
+     case hcond =>
+       first
+         | assumption
+         | (unfold Achates.UInt.toNat; simp only [*]; rfl)
+         | (simp_all; done)
+         | bvk
+     case hw => first | assumption | access_among
+     case' hok => intro _ _ _ _ _ _ _ _ _)
+  | fail "random_call: not a call for random bytes")
 
 macro_rules | `(tactic| struct_step) => `(tactic| random_call)
