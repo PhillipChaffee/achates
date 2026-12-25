@@ -1,0 +1,202 @@
+//! What a function that adds to the list of a tagged tree's node needs of
+//! the tree besides its relation ([`tree`](super::tree)): the relation
+//! says what each node reads as, and a call that moves the list's array
+//! of elements needs to know where they lie.
+//!
+//! `Own_<tag>` is the relation and, for a list with no keys, that the
+//! node owns its array of elements (`Equiv.Tree.OwnArr`,
+//! `Equiv/TreeGrow.lean`): the list and the array are talloc allocations
+//! in blocks of their own, and each element depends on its own bytes and
+//! on neither of the two blocks. For a node with no list it says that the
+//! union reads as a pointer, which the C side loads before it tests the
+//! tag.
+//!
+//! The library fixes the layout it is written for; a tree with another
+//! layout gets no such relation, and no template that needs one.
+
+use std::fmt::Write as _;
+
+use super::tree::{Payload, Tree};
+
+/// The library module of the ownership, and its file in the Lake
+/// directory.
+pub(crate) const MODULE: (&str, &str) = ("Equiv.TreeGrow", "Equiv/TreeGrow.lean");
+
+/// Whether `t` has the layout `Equiv/TreeGrow.lean` is written for: a
+/// 16-byte node aligned to 8 with the union first and a 32-bit unsigned
+/// tag at byte 8, and a list struct of the count, the elements' array
+/// and the keys' array at bytes 0, 8 and 16.
+pub(crate) fn fits(t: &Tree) -> bool {
+    let list = t.list.as_ref().is_some_and(|l| {
+        l.count_at == 0 && l.values.1 == 8 && l.keys.as_ref().is_some_and(|k| k.1 == 16)
+    });
+    list && t.size == 16 && t.align == 8 && t.kind_at == 8 && t.kind_ty == "U32"
+}
+
+/// The name of the relation, without the namespace.
+pub(crate) fn own(t: &Tree) -> String {
+    format!("Own_{}", t.tag)
+}
+
+/// The name of the lemma that gives the tree's relation of the list
+/// constructor `ctor` from its ownership, without the namespace.
+pub(crate) fn of_own(t: &Tree, ctor: &str) -> String {
+    format!("{}.of_own_{ctor}", t.rel())
+}
+
+/// The relation of the tree with no property of its nodes, as the module
+/// of the relations writes it.
+fn holds(t: &Tree) -> String {
+    format!("Equiv.Tree.Holds ({} (fun _ => True))", t.rel())
+}
+
+/// `OwnArr` of the elements `xs` of a list constructor with the tag `tag`.
+fn own_arr(t: &Tree, tag: i128, xs: &str) -> String {
+    format!("OwnArr ({}) (UInt.ofInt 32 {tag}) m p {xs}", holds(t))
+}
+
+/// The Lean definitions of the ownership of `t`, for the module of the
+/// relations; nothing for a tree the library is not written for.
+pub(crate) fn text(t: &Tree) -> Option<String> {
+    let l = t.list.as_ref().filter(|_| fits(t))?;
+    let (values, keys) = (&l.values.0, &l.keys.as_ref()?.0);
+    let (rust, rel, own) = (&t.rust, t.rel(), own(t));
+    let hold = holds(t);
+    let lists: Vec<_> = t
+        .variants
+        .iter()
+        .filter(|v| v.payload == Payload::List)
+        .collect();
+    let mut s = format!(
+        "/-- `struct {tag}` against `{rust}`, with what a function that adds to a node's list \
+         needs\nbesides the relation: a list with no keys owns its array of elements \
+         (`Equiv.Tree.OwnArr`), and\nthe union of a node with no list reads as a pointer. -/\n\
+         def {own} (m : Mem) (p : Ptr) (v : {rust}) : Prop :=\n  {hold} m p v ∧\n    \
+         match v with\n",
+        tag = t.tag
+    );
+    for v in &lists {
+        let _ = writeln!(
+            s,
+            "    | .{} x => x.{keys}.val = [] → {}",
+            v.name,
+            own_arr(t, v.tag, &format!("x.{values}.val"))
+        );
+    }
+    let _ = write!(
+        s,
+        "    | _ => ∃ q, FieldIs m p 0 Ptr q\n\n\
+         /-- The tag of a node and its union read as a pointer. -/\n\
+         theorem {own}.fields {{m : Mem}} {{p : Ptr}} {{v : {rust}}} (h : {own} m p v) :\n    \
+         FieldIs m p 8 U32 (UInt.ofInt 32 ({tag_fn} v)) ∧ ∃ q, FieldIs m p 0 Ptr q := by\n  \
+         obtain ⟨⟨d, hr⟩, ho⟩ := h\n  \
+         cases d with\n  \
+         | zero => exact hr.elim\n  \
+         | succ d =>\n    \
+         cases v <;> simp only [{rel}] at hr <;> first\n      \
+         | exact ⟨hr.2.1, ho⟩\n      \
+         | exact ⟨hr.2.1, hr.2.2.choose, hr.2.2.choose_spec.1⟩\n",
+        tag_fn = t.tag_fn()
+    );
+    for v in &lists {
+        let _ = write!(
+            s,
+            "\n/-- A `{name}` with no keys that owns its array is related. -/\n\
+             theorem {lemma} {{m : Mem}} {{p : Ptr}} {{x : {list}}} (hk : x.{keys}.val = [])\n    \
+             (h : {arr}) :\n    \
+             {hold} m p (.{name} x) := by\n  \
+             obtain ⟨d, l, q, h1, h2, h3, h4, h5, h6, h7⟩ :=\n    \
+             OwnArr.parts (R := {rel} (fun _ => True)) (fun d d' m p v hd hv => {rel}.mono _ hd hv) h\n  \
+             refine ⟨d + 1, ?_⟩\n  \
+             simp only [{rel}, Rel_{ltag}, true_and]\n  \
+             exact ⟨h1, l, h2, h3, h4, ⟨q, h5, h6⟩, ⟨.null, h7, .inl ⟨rfl, hk⟩⟩⟩\n",
+            name = v.name,
+            lemma = of_own(t, &v.name),
+            list = l.rust,
+            arr = own_arr(t, v.tag, &format!("x.{values}.val")),
+            ltag = l.tag,
+        );
+    }
+    Some(s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::equiv::tree::{List, Variant};
+
+    pub(crate) fn tree() -> Tree {
+        let variant = |name: &str, tag: i128, payload: Payload| Variant {
+            name: name.to_owned(),
+            constant: format!("r.F_{}", name.to_uppercase()),
+            tag,
+            payload,
+        };
+        Tree {
+            tag: "n".to_owned(),
+            rust: "r.N".to_owned(),
+            size: 16,
+            align: 8,
+            kind_at: 8,
+            kind_ty: "U32".to_owned(),
+            variants: vec![
+                variant("None", 0, Payload::Unit),
+                variant("Arr", 7, Payload::List),
+                variant("Map", 8, Payload::List),
+            ],
+            list: Some(List {
+                tag: "nl".to_owned(),
+                rust: "r.NL".to_owned(),
+                count_at: 0,
+                values: ("values".to_owned(), 8),
+                keys: Some(("keys".to_owned(), 16)),
+            }),
+            whole: None,
+            consts: vec!["r.F_NONE".to_owned(), "r.F_ARR".to_owned()],
+        }
+    }
+
+    #[test]
+    fn a_list_with_no_keys_owns_its_array_and_another_node_reads_as_a_pointer() {
+        let s = text(&tree()).expect("the library's layout");
+        assert!(
+            s.contains("def Own_n (m : Mem) (p : Ptr) (v : r.N) : Prop :=\n"),
+            "{s}"
+        );
+        assert!(
+            s.contains(
+                "    | .Arr x => x.keys.val = [] → OwnArr (Equiv.Tree.Holds (Rel_n (fun _ => \
+                 True))) (UInt.ofInt 32 7) m p x.values.val\n"
+            ),
+            "{s}"
+        );
+        assert!(
+            s.contains("    | .Map x => x.keys.val = [] → OwnArr"),
+            "{s}"
+        );
+        assert!(s.contains("(UInt.ofInt 32 8) m p x.values.val\n"), "{s}");
+        assert!(s.contains("    | _ => ∃ q, FieldIs m p 0 Ptr q\n"), "{s}");
+        assert!(s.contains("theorem Own_n.fields "), "{s}");
+        assert!(
+            s.contains("theorem Rel_n.of_own_Arr {m : Mem} {p : Ptr} {x : r.NL}"),
+            "{s}"
+        );
+        assert!(s.contains("theorem Rel_n.of_own_Map "), "{s}");
+        assert!(s.contains("simp only [Rel_n, Rel_nl, true_and]"), "{s}");
+    }
+
+    #[test]
+    fn a_tree_of_another_layout_gets_no_ownership() {
+        let mut t = tree();
+        t.kind_at = 0;
+        assert!(!fits(&t));
+        assert!(text(&t).is_none());
+        let mut t = tree();
+        t.list.as_mut().expect("a list").keys = None;
+        assert!(text(&t).is_none());
+        let mut t = tree();
+        t.list = None;
+        assert!(text(&t).is_none());
+        assert!(fits(&tree()));
+    }
+}
