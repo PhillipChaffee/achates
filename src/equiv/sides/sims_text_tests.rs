@@ -1,12 +1,13 @@
-use super::{Case, Passed, edited, of, with};
+use super::{Case, Passed, defs, edited, of, with};
 use crate::equiv::calls::Summary;
-use crate::equiv::sides::sims::text;
+use crate::equiv::sides::sims::{null, text};
 
 const STREAM_C: &str = concat!(
     include_str!("../../../pilot/stream/Stream/Stream/Stream_c.lean"),
     include_str!("../../../pilot/stream/Stream/Ta/Ta_h.lean")
 );
 const FILE_C: &str = include_str!("../../../pilot/stream/Stream/Stream/Stream_file_c.lean");
+const LAVF_C: &str = include_str!("../../../pilot/stream/Stream/Stream/Stream_lavf_c.lean");
 const PATH_C: &str = include_str!("../../../pilot/misc/Misc/Misc/Path_utils_c.lean");
 
 const HEX2DEC: (&str, &str, &str) = ("hex2dec", "(c : Achates.I8)", "r = Equiv.i32 y");
@@ -99,6 +100,28 @@ const PERCENT: Case = Case {
     statics: &[],
 };
 
+const LISTED: Case = Case {
+    c_text: LAVF_C,
+    c: "Stream.Stream.Stream_lavf_c.normalize_url",
+    rust: "rmpv_stream.stream_lavf.normalize_url",
+    passed: &[("ta_parent", Passed::Parent), ("filename", Passed::CStr)],
+    callees: &[
+        ("bstr0", "(s : Achates.Ptr)", "Equiv.IsBstr m' r y"),
+        SPLIT,
+        (
+            "bstr_equals0",
+            "(str1 : Achates.Agg) (str2 : Achates.Ptr)",
+            "y = r",
+        ),
+        (
+            "mp_url_escape",
+            "(talloc_ctx : Achates.Ptr) (url : Achates.Ptr) (ok : Achates.Ptr)",
+            "Equiv.IsCStr m' r y.slice",
+        ),
+    ],
+    statics: &["Stream.Statics.str_270"],
+};
+
 #[test]
 fn each_template_takes_the_function_it_was_written_for() {
     let cases = [
@@ -147,6 +170,17 @@ fn each_template_takes_the_function_it_was_written_for() {
              content rmpv_stream.rmpv_misc.clib.cstr find rmpv_stream.rmpv_misc.clib.strchr byte \
              rmpv_stream.rmpv_misc.clib.cstr_at",
         ),
+        (
+            &LISTED,
+            "sim_listed h_filename filename s_filename short h_filename_small parent ta_parent \
+             h_ta_parent statics h_statics whole h_bstr0 rmpv_stream.rmpv_misc.bstr.bstr0 split \
+             h_mp_split_proto same h_bstr_equals0 rmpv_stream.rmpv_misc.bstr.bstr_equals0 inner \
+             rmpv_stream.rmpv_misc.bstr.bstr_equals rewrite h_mp_url_escape list \
+             Stream.Statics.g_Stream_Stream_lavf_c_http_like rmpv_stream.stream_lavf.http_like \
+             test rmpv_stream.stream_lavf.is_http_like loop \
+             rmpv_stream.stream_lavf.is_http_like_loop port \
+             rmpv_stream.stream_lavf.normalize_url",
+        ),
     ];
     for (case, tactic) in cases {
         let s = of(case);
@@ -169,6 +203,8 @@ fn another_c_side_is_not_a_template_s() {
         (&PERCENT, "SInt.rem", "SInt.div"),
         // A NULL from the allocator does not stop the program.
         (&PERCENT, "    Libc.abort\n", ""),
+        // The list read from its end.
+        (&LISTED, "SInt.add t10", "SInt.sub t10"),
     ];
     for (case, from, to) in cases {
         assert_eq!(edited(case, with(from, to), str::to_owned), None, "{from}");
@@ -187,6 +223,7 @@ fn a_port_without_the_part_a_template_names_is_no_template_s() {
             "def stream.URL_DEFAULT_OK",
             "def stream.DEFAULT_OK",
         ),
+        (&LISTED, "is_http_like_loop", "is_http_like_from"),
     ];
     for (case, from, to) in cases {
         let (now, then) = (of(case), edited(case, str::to_owned, with(from, to)));
@@ -222,4 +259,31 @@ fn a_callee_that_allocates_is_also_told_to_return_a_block_it_made() {
     // What it leaves in a local that the caller does not read again.
     let s = made("Equiv.BstrIn m' out y.2 ∧ Equiv.SlotOrNull m' out [s] ∧ P");
     assert!(s.contains("Equiv.BstrIn m' out y.2 ∧ P)"), "{s}");
+}
+
+/// The theorem of `mp_split_proto` with `out` for its out-pointer.
+fn split(out: &str) -> Summary {
+    let c = defs(PATH_C).remove("Misc.Misc.Path_utils_c.mp_split_proto");
+    let text = format!(
+        "theorem mp_split_proto (path : Achates.Agg) :\n    Equiv.Equal (fun r m' y => P)\n      \
+         (fun fuel => C.mp_split_proto fuel path {out}) m\n      (R.f s_path) := by\n  TACTIC\n"
+    );
+    let own = "have h_mp_is_url := by\n  a\nhave h_bstr_split_tok := by\n  \
+               static_strings [y]\n  b\nstatic_strings [x]\nbstr_cases h_path\nslot_run";
+    let h = Summary::of("mp_split_proto", &text, own.to_owned(), vec![], "R.f").expect("a summary");
+    null::at_null(h, &c.expect("its definition"))
+}
+
+#[test]
+fn a_split_at_null_has_a_script_of_its_own() {
+    let h = split("Achates.Ptr.null");
+    assert_eq!(
+        h.tactic,
+        "have h_mp_is_url := by\n  a\nhave h_bstr_split_tok := by\n  static_strings [y]\n  b\n\
+         static_strings [x]\nsim_split_null h_path path s_path short h_path_short statics \
+         h_statics test h_mp_is_url cut h_bstr_split_tok port R.f"
+    );
+    assert_eq!(h.imports, [null::MODULE]);
+    let h = split("out_url");
+    assert!(h.tactic.ends_with("slot_run"), "{}", h.tactic);
 }

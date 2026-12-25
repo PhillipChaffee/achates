@@ -373,7 +373,10 @@ macro "sim_percent_loop " loop:ident k:term:max g:term:max " => " t:tacticSeq : 
       refine Equiv.Sim.step_ex (hS.put rfl (by omega) 0#u8) (fun _ hS => ?_)
       refine Equiv.Sim.leaf ?_
       obtain ⟨hS, hB⟩ := hS.filled_str rfl
-      exact hS.left_vec rfl hw rfl hB0 hB (fun _ hG hB => ⟨hG, hB⟩)
+      exact hS.left_vec rfl hw rfl hB0 hB (fun _ hG hB => by
+        first
+        | exact ⟨hG, hB⟩
+        | exact ⟨hG, hB, _, _, rfl, Nat.le_trans (Nat.le_add_right _ _) hB0⟩)
   ))
 
 set_option hygiene false in

@@ -39,6 +39,12 @@ pub(super) mod scan;
 #[path = "sims_percent.rs"]
 pub(super) mod percent;
 
+#[path = "sims_null.rs"]
+pub(super) mod null;
+
+#[path = "sims_listed.rs"]
+pub(super) mod listed;
+
 /// The module of the templates that look for the parts of a path in
 /// place.
 pub(super) const PATHS: &str = "Equiv.SimCStr";
@@ -81,7 +87,7 @@ struct Template {
 /// where that is NULL (`ta_oom_p`).
 const GUARD: &str = "let if!= Libc.abort return";
 
-const TEMPLATES: [Template; 15] = [
+const TEMPLATES: [Template; 16] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -231,6 +237,15 @@ const TEMPLATES: [Template; 15] = [
         ends: false,
         tails: false,
         tactic: percent::percent,
+    },
+    Template {
+        module: listed::MODULE,
+        passed: &[Passed::Parent, Passed::CStr],
+        ops: listed::OPS,
+        layout: true,
+        ends: false,
+        tails: false,
+        tactic: listed::listed,
     },
 ];
 
@@ -557,16 +572,19 @@ impl Sides {
     /// The theorems of the functions `c_def` calls, in the order of their
     /// first call: [`Sides::summaries`], and besides the other
     /// selection's theorem of a callee that takes a function of that
-    /// selection as an instance.
+    /// selection as an instance. A callee may take the layout's answers
+    /// where `c_def` has them.
     fn steps_of(&self, c_def: &Def) -> Vec<Summary> {
+        let layout = c_def.text.contains("[Adjacency]");
         calls::callees(c_def, &self.c_defs)
             .iter()
             .filter_map(|n| {
                 let h = self
-                    .summary(n, false)
-                    .or_else(|| self.linked_summary_of(n))
-                    .or_else(|| self.step(n, false, true))?;
-                crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)
+                    .summary(n, layout)
+                    .or_else(|| self.linked_summary_of(n, layout))
+                    .or_else(|| self.step(n, layout, true))?;
+                let h = crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)?;
+                Some(null::at_null(h, self.c_defs.get(n)?))
             })
             .collect()
     }
@@ -614,6 +632,8 @@ impl Sides {
             text::GROWN,
             scan::MODULE,
             percent::MODULE,
+            listed::MODULE,
+            null::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -649,7 +669,7 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
     let tactic = (t.tactic)(site)?;
     let mut out = String::new();
     for h in site.callees {
-        let h = if t.module == text::GROWN {
+        let h = if [text::GROWN, listed::MODULE].contains(&t.module) {
             text::made(h)
         } else {
             with_block(h)

@@ -100,11 +100,12 @@ impl Sides {
     /// binder a value, where its theorem is the other selection's: the
     /// rewrite to that selection's C side takes the binder's value with
     /// it, and the caller's call names the same value. For a script that
-    /// takes a callee by its theorem as stated (`Equiv/Sim.lean`).
-    pub(super) fn linked_summary_of(&self, lean_name: &str) -> Option<Summary> {
+    /// takes a callee by its theorem as stated (`Equiv/Sim.lean`); with
+    /// `adjacency`, also one that takes the layout's answers.
+    pub(super) fn linked_summary_of(&self, lean_name: &str, adjacency: bool) -> Option<Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;
-        let fits = reach.axioms.is_empty() && !row.adjacency && !row.stated;
+        let fits = reach.axioms.is_empty() && (adjacency || !row.adjacency) && !row.stated;
         if !fits || row.linked.is_empty() {
             return None;
         }
