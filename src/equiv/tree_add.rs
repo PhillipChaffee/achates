@@ -6,7 +6,7 @@
 //! returns its index and the tree.
 //!
 //! The theorem takes the node with its list owned (`Own_<tag>`,
-//! [`tree_own`](super::tree_own)). It gives the node owned again with the
+//! [`tree_own`]). It gives the node owned again with the
 //! longer list, the address the C side returned as the one of the element
 //! at the port's index, and what the call did to the memory
 //! (`Equiv.Tree.ListGrown`).
