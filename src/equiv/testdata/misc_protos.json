@@ -967,8 +967,8 @@
     "file": "language.c",
     "function": "lang_compare",
     "params": [
-      "ptr<const void>",
-      "ptr<const void>"
+      "ptr<const struct bstr>",
+      "ptr<const struct lang>"
     ],
     "ret": "int:i32"
   },

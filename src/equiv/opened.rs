@@ -96,6 +96,7 @@ pub(crate) fn opens(st: &Statement) -> bool {
 /// arguments; `root` is the port's root namespace.
 pub(crate) fn unfold(st: &Statement, structs: &StructArgs, root: &str) -> Vec<String> {
     let variants: BTreeSet<String> = structs
+        .relations
         .values()
         .flatten()
         .flat_map(|s| s.backends.values())
@@ -140,7 +141,7 @@ pub(crate) fn open(
     };
     let p = p.clone();
     st.text = st.text.replacen(FRAME, &format!("{OPENED}{p} ["), 1);
-    let Some(rel) = structs.values().flatten().find(|s| {
+    let Some(rel) = structs.relations.values().flatten().find(|s| {
         st.text
             .contains(&format!("(h_{p} : {} m {p} v_{p})", s.rel))
     }) else {

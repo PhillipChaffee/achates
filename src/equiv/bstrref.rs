@@ -5,13 +5,19 @@
 //! it (`rest` of `bstr_splitchar(bstr str, bstr *rest, char c)`). The 16
 //! bytes there hold a `bstr` whose bytes are in another block
 //! (`Equiv.BstrIn`, `Equiv/BstrRef.lean`); before an output, they need
-//! only be 16 bytes the C side may write (`Equiv.BstrSlot`).
+//! only be 16 bytes the C side may write (`Equiv.BstrSlot`). Or the C side
+//! only reads it, through a pointer to `const`, and the port takes the
+//! slice (`key` of `lang_compare(const void *key, const void *lang)`,
+//! `structs::read_as`): the 16 bytes hold a `bstr` as for the first.
 
 use super::{Arg, Param, Res};
 use crate::equiv::nullbstr::null_returns;
 
 /// The C type of such a parameter.
 const IR: &str = "ptr<struct bstr>";
+
+/// Its C type where the C side only reads it.
+const READ: &str = "ptr<const struct bstr>";
 
 /// The Rust type of the slice it stands for.
 const RUST: &str = "Slice Std.U8";
@@ -22,7 +28,14 @@ const SIZE: u32 = 16;
 /// The kind of the C parameter `ir` (Lean type `c_lean`) that the port
 /// takes as `rust`, if it points to a `bstr` the port takes as a slice.
 pub(super) fn arg(c_lean: &str, ir: &str, rust: &str) -> Option<Arg<'static>> {
-    (c_lean == "Ptr" && ir == IR && rust == RUST).then_some(Arg::BstrRef)
+    if c_lean != "Ptr" || rust != RUST {
+        return None;
+    }
+    match ir {
+        IR => Some(Arg::BstrRef),
+        READ => Some(Arg::BstrRead),
+        _ => None,
+    }
 }
 
 /// The C parameters, by their indices in `irs` (their C types), that the
@@ -255,6 +268,11 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
             )),
         );
     }
+    let may = if p.arg == Arg::BstrRead {
+        "`struct bstr`"
+    } else {
+        "`struct bstr` the C side may read and write"
+    };
     (
         format!(
             "({n} : Achates.Ptr) (s_{n} : Aeneas.Std.Slice Aeneas.Std.U8) (h_{n} : Equiv.BstrIn m {n} s_{n})"
@@ -262,7 +280,7 @@ pub(super) fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option
         format!("s_{n}"),
         "bstr pointer",
         Some(format!(
-            "`{n}` (`{ir}`) points to a `struct bstr` the C side may read and write, a view of `s_{n}` in another block"
+            "`{n}` (`{ir}`) points to a {may}, a view of `s_{n}` in another block"
         )),
     )
 }

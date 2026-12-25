@@ -42,7 +42,7 @@ use anyhow::Result;
 
 use super::{
     Scripted, Sides, cstr_world, cursor_loop, fill, in_range, inplace, passes, printf, regrow,
-    sha256, shape, slotloop, utf8,
+    sha256, shape, sims, slotloop, utf8,
 };
 use crate::equiv::lean::Def;
 use crate::equiv::prove::Goal;
@@ -98,7 +98,8 @@ const SEVERAL_MODULE: (&str, &str) = ("Equiv.Several", "Equiv/Several.lean");
 
 /// The modules a statement imports where it names a predicate of theirs,
 /// in the order their text enters its sources.
-const NAMED_MODULES: [(&str, (&str, &str)); 21] = [
+const NAMED_MODULES: [(&str, (&str, &str)); 22] = [
+    ("Equiv.Entry ", sims::rows::MODULE),
     // `errno`'s word, and the contracts of the callees that may set it,
     // which build on those of the world's other callees.
     (errno::RELATION, super::HOST_MODULE),
@@ -173,7 +174,7 @@ const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 14] = [
+pub(super) const SHAPE_MODULES: [&str; 19] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -188,6 +189,11 @@ pub(super) const SHAPE_MODULES: [&str; 14] = [
     MOVED_MODULE.0,
     strloop::MODULE.0,
     LOCAL_CSTR_MODULE.0,
+    sims::PATHS,
+    sims::UTF8,
+    sims::COPY,
+    sims::FILL,
+    sims::rows::MODULE.0,
 ];
 
 impl Sides {
@@ -346,6 +352,7 @@ impl Sides {
         self.add_with(utf8::MODULE, &utf8::LEMMAS, imports, sources);
         // So do the printf template's theorems.
         self.add_with(printf::MODULE, &printf::LEMMAS, imports, sources);
+        self.add_sim_modules(imports, sources);
     }
 
     /// The text of `module` in the theorem's sources where a script imports

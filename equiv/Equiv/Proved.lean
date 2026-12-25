@@ -19,6 +19,8 @@ import Equiv.Proved.bstr_lower
 import Equiv.Proved.bstr_parse_utf8_code_length
 import Equiv.Proved.bstr_decode_partial_utf8
 import Equiv.Proved.bstr_decode_utf8
+import Equiv.Proved.bstr_validate_utf8
+import Equiv.Proved.bstr_sanitize_utf8_latin1
 import Equiv.Proved.resize_append
 import Equiv.Proved.bstr_xappend
 import Equiv.Proved.bstr_xappend_asprintf
@@ -58,6 +60,8 @@ import Equiv.Proved.mp_isalnum
 import Equiv.Proved.mp_isalpha
 import Equiv.Proved.mp_isdigit
 import Equiv.Proved.mp_islower
+import Equiv.Proved.lang_compare
+import Equiv.Proved.canonicalize
 import Equiv.Proved.mp_natural_sort_cmp
 import Equiv.Proved.node_init
 import Equiv.Proved.node_map_get
@@ -69,6 +73,7 @@ import Equiv.Proved.bstr_equals
 import Equiv.Proved.bstrto0
 import Equiv.Proved.mp_basename_bstr
 import Equiv.Proved.mp_basename
+import Equiv.Proved.mp_dirname
 import Equiv.Proved.mp_path_strip_trailing_separator
 import Equiv.Proved.split_ext
 import Equiv.Proved.mp_strip_ext
@@ -81,6 +86,7 @@ import Equiv.Proved.mp_path_exists
 import Equiv.Proved.mp_path_isdir
 import Equiv.Proved.mp_is_url
 import Equiv.Proved.mp_split_proto
+import Equiv.Proved.mp_mkdirp
 import Equiv.Proved.bstr_find0
 import Equiv.Proved.rotl_u64
 import Equiv.Proved.splitmix64

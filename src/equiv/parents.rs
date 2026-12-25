@@ -34,6 +34,11 @@
 //! frees: the model's `ta_realloc_size` gives the children of the array
 //! it moves the new block, live or freed, so only the hypothesis keeps
 //! every block of the caller's memory as it was.
+//!
+//! So does a statement whose frame is `Equiv.Grown` (a call that leaves
+//! its caller an allocation) where the function reaches a
+//! `ta_xrealloc_size`: the buffer it leaves was moved on the way
+//! (`bstr_sanitize_utf8_latin1` appends to a `struct bstr` of its own).
 
 use std::collections::BTreeMap;
 
@@ -57,6 +62,13 @@ const BINDERS_END: &str = " :\n    Equiv.Equal";
 /// The frame of a call that grows a list (`src/equiv/shape.rs`).
 const MADE: &str = "Equiv.Made m m' ";
 
+/// The frame of a call that leaves its caller an allocation.
+const GROWN: &str = "Equiv.Grown m m' ";
+
+/// A call of the C model's `realloc`, which moves an allocation and
+/// gives its children the new parent.
+const REALLOC: &str = "Talloc.ta_xrealloc_size ";
+
 /// The binder and the precondition in words, for `c`, where it calls
 /// `ta_free` itself.
 pub(super) fn held(c: &Def) -> Vec<(String, String)> {
@@ -68,18 +80,23 @@ pub(super) fn held(c: &Def) -> Vec<(String, String)> {
 
 /// `st`, the statement of `c`, with the hypothesis where `c` does not
 /// call `ta_free` itself but a function of `c_defs` it reaches by name
-/// frees one of its own locals (an allocation that function made), or
-/// where the frame of `st` is `Made`.
+/// frees one of its own locals (an allocation that function made),
+/// where the frame of `st` is `Made`, or where it is `Grown` and a
+/// function `c` reaches moves an allocation: the buffer `c` leaves its
+/// caller was grown on the way, and a block of the caller's that named a
+/// block the memory does not hold as its parent could be taken for a
+/// child of the buffer that moved.
 pub(crate) fn reached(st: &mut Statement, c: &Def, c_defs: &BTreeMap<String, Def>) {
     if c.body.contains(FREE) {
         return;
     }
-    let frees = st.text.contains(MADE)
-        || lean::reach(c_defs, &c.name, &[])
-            .iter()
-            .filter_map(|n| c_defs.get(n))
-            .any(frees_local);
-    if !frees {
+    let callees: Vec<&Def> = lean::reach(c_defs, &c.name, &[])
+        .iter()
+        .filter_map(|n| c_defs.get(n))
+        .collect();
+    let frees = st.text.contains(MADE) || callees.iter().any(|d| frees_local(d));
+    let moves = st.text.contains(GROWN) && callees.iter().any(|d| d.body.contains(REALLOC));
+    if !frees && !moves {
         return;
     }
     st.text = st
@@ -216,6 +233,42 @@ mod tests {
             assert!(!st.text.contains(BINDER), "{f}");
             assert!(st.preconditions.is_empty(), "{f}");
         }
+    }
+
+    #[test]
+    fn a_call_that_leaves_a_buffer_it_grew_assumes_the_parents_are_held() {
+        let mut defs = defs();
+        for (name, body) in [
+            (
+                "M.B.append",
+                "  let t3 : Ptr ← Talloc.ta_xrealloc_size ctx t1 t2\n",
+            ),
+            ("M.B.fill", "  M.B.append fuel talloc_ctx new_1 t12\n"),
+        ] {
+            let d = Def {
+                name: name.to_owned(),
+                ..def(body)
+            };
+            defs.insert(d.name.clone(), d);
+        }
+        let grown = |f: &str| {
+            let mut st = statement();
+            st.text = st.text.replace(" R)", &format!(" {GROWN}talloc_ctx ∧ R)"));
+            reached(&mut st, &defs[f], &defs);
+            st
+        };
+        let st = grown("M.B.fill");
+        assert!(
+            st.text
+                .contains(&format!("(m : Achates.Mem) {BINDER}{BINDERS_END}"))
+        );
+        assert_eq!(st.preconditions, vec![WHY.to_owned()]);
+        // An allocation that no call moves: `bstrdup0`'s.
+        assert!(!grown("M.B.fill_buffer").text.contains(BINDER));
+        // A buffer moved, where the statement leaves the caller none.
+        let mut st = statement();
+        reached(&mut st, &defs["M.B.fill"], &defs);
+        assert!(!st.text.contains(BINDER));
     }
 
     #[test]

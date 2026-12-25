@@ -9,9 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use super::{Scripted, Sides};
+use super::{Record, Scripted, Sides};
 use crate::equiv::lean::Def;
 use crate::equiv::search::{CLoop, Reach};
+use crate::equiv::shape::entry::{RowTable, array_of_structs};
 use crate::equiv::{calls, shape, tabloop};
 use crate::ir::TranslationUnit;
 use crate::types::{QualType, Type};
@@ -110,6 +111,11 @@ impl Global {
     }
 }
 
+/// The last part of a dotted name, and how it compares ([`norm`]).
+fn last(d: &Def) -> String {
+    norm(d.name.rsplit('.').next().unwrap_or(&d.name))
+}
+
 /// A name without case and underscores, for comparing a C name with a
 /// Rust one (`mp_path_separators`, `MP_PATH_SEPARATORS`).
 fn norm(name: &str) -> String {
@@ -152,6 +158,64 @@ pub(crate) fn fact(c: &str, kind: &CObject, r: &Def) -> Result<String, String> {
 }
 
 impl Sides {
+    /// The C name and the type of the static object of the Lean name `c`
+    /// (`Misc.Statics.g_Misc_Language_c_langmap`).
+    fn object(&self, c: &str) -> Option<(&str, &CObject)> {
+        let short = c.rsplit('.').next().unwrap_or(c);
+        let tail = short.strip_prefix("g_").unwrap_or(short);
+        let (key, kind) = self
+            .c_objects
+            .iter()
+            .filter(|(k, _)| {
+                k.strip_prefix('=').map_or_else(
+                    || tail.ends_with(&format!("_{k}")) || tail == k.as_str(),
+                    |v| tail == v,
+                )
+            })
+            .max_by_key(|(k, _)| k.len())?;
+        let var = key
+            .strip_prefix('=')
+            .unwrap_or_else(|| key.split_once("_c_").map_or(key.as_str(), |(_, v)| v));
+        Some((var, kind))
+    }
+
+    /// The static arrays of the C structs `records` that the port keeps as
+    /// arrays of its own structs (of the Aeneas file `text`), by the tag of
+    /// the struct. A struct with two such arrays has none: a pointer to it
+    /// does not say which one it points into.
+    pub(super) fn row_tables(
+        &self,
+        records: &BTreeMap<String, Record>,
+        text: &str,
+    ) -> BTreeMap<String, RowTable> {
+        let mut found: BTreeMap<String, Vec<RowTable>> = BTreeMap::new();
+        for c in self.c_defs.keys().filter(|n| n.contains(".Statics.g_")) {
+            let Some((var, CObject::Other(ty))) = self.object(c) else {
+                continue;
+            };
+            let Some((tag, len)) = array_of_structs(ty) else {
+                continue;
+            };
+            let Some(record) = records.get(tag) else {
+                continue;
+            };
+            let port = (self.project.r_root.as_str(), text);
+            let made = self
+                .r_defs
+                .values()
+                .filter(|d| d.params.is_empty() && last(d) == norm(var))
+                .filter_map(|r| RowTable::of(c, (record, len), r, port).ok());
+            found.entry(tag.to_owned()).or_default().extend(made);
+        }
+        found
+            .into_iter()
+            .filter_map(|(tag, tables)| {
+                let [table] = <[RowTable; 1]>::try_from(tables).ok()?;
+                Some((tag, table))
+            })
+            .collect()
+    }
+
     /// The static objects `c_def` names itself (`Statics.g_..`), each with
     /// its counterpart among the definitions of `rust`'s module and those
     /// under it (`language.tables`), by name without case and underscores,
@@ -164,28 +228,14 @@ impl Sides {
             if !c_def.body.contains(&format!("Statics.{short}")) {
                 continue;
             }
-            let tail = short.strip_prefix("g_").unwrap_or(short);
-            let Some((key, kind)) = self
-                .c_objects
-                .iter()
-                .filter(|(k, _)| {
-                    k.strip_prefix('=').map_or_else(
-                        || tail.ends_with(&format!("_{k}")) || tail == k.as_str(),
-                        |v| tail == v,
-                    )
-                })
-                .max_by_key(|(k, _)| k.len())
-            else {
+            let Some((var, kind)) = self.object(c) else {
                 return Err(format!("the static object `{c}` has no C type"));
             };
-            let var = key
-                .strip_prefix('=')
-                .unwrap_or_else(|| key.split_once("_c_").map_or(key.as_str(), |(_, v)| v));
             let Some(r) = self
                 .r_defs
                 .values()
                 .filter(|d| d.name.starts_with(&format!("{module}.")))
-                .find(|d| norm(d.name.rsplit('.').next().unwrap_or(&d.name)) == norm(var))
+                .find(|d| last(d) == norm(var))
             else {
                 return Err(format!(
                     "the static object `{c}` has no counterpart in `{module}`"

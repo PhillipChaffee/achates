@@ -16,6 +16,7 @@ import Equiv.LocalSlot
 import Equiv.Measure
 import Equiv.NullBstr
 import Equiv.NullView
+import Equiv.SimCStr
 import Equiv.SlotView
 import Equiv.Views
 
@@ -50,14 +51,9 @@ set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_basename_bstr`, for the proof of `mp_strip_ext`. -/
 theorem mp_strip_ext.callee_mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [path] r ∧ Equiv.Tail path s_path r y) (fun fuel => Misc.Misc.Path_utils_c.mp_basename_bstr fuel path) m (rmpv_misc.path_utils.mp_basename_bstr s_path) := by
-  have h_memrchr := contract_memrchr
-  unfold Equiv.Contract.memrchr at h_memrchr
   have h_bstrrchr := @mp_strip_ext.callee_bstrrchr
   have h_bstr_splice := @mp_strip_ext.callee_bstr_splice
-  bstr_cases h_path
-  ev_run [Misc.Misc.Path_utils_c.mp_basename_bstr, rmpv_misc.path_utils.mp_basename_bstr] 0
-  calls_run
-  contract_fuel
+  sim_after_last h_path s_path find h_bstrrchr cut h_bstr_splice port rmpv_misc.path_utils.mp_basename_bstr
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in

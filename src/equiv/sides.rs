@@ -40,6 +40,7 @@ mod pointers;
 mod printf;
 mod regrow;
 mod relations;
+mod sims;
 mod slotloop;
 mod strlist;
 mod tokens;
@@ -220,6 +221,7 @@ impl Sides {
         };
         let text = crate::fsx::read_to_string(&opts.rust_lean)?;
         sides.relate(records, &text);
+        sides.structs.tables = sides.row_tables(records, &text);
         sides.add_trees(trees, &text);
         Ok(sides)
     }
@@ -234,6 +236,22 @@ impl Sides {
             function.to_owned(),
             self.project.rust(file, function),
         ))
+    }
+
+    /// Whether the C function of the Lean name `c` takes a pointer to an
+    /// entry of a static array ([`shape::entry`]): it reads the array
+    /// though its body does not name it.
+    fn takes_entry(&self, c: &str) -> bool {
+        let Some((file, function, _)) = self.emitted.get(c).and_then(|e| self.names_of(e)) else {
+            return false;
+        };
+        let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
+        self.protos.get(&(base, function)).is_some_and(|p| {
+            p.params
+                .iter()
+                .filter_map(|ir| structs::pointee_tag(ir))
+                .any(|tag| self.structs.tables.contains_key(tag))
+        })
     }
 
     /// Why `rust` is not a Rust function to pair with, if it is not.
@@ -269,7 +287,7 @@ impl Sides {
                 CLoop::None
             },
             c_scans: c_bodies().any(|d| search::SCANS.iter().any(|s| d.body.contains(s))),
-            reads_statics: c_bodies().any(|d| d.body.contains("Statics.")),
+            reads_statics: c_bodies().any(|d| d.body.contains("Statics.")) || self.takes_entry(c),
             axioms: r_reach
                 .iter()
                 .filter(|n| self.r_defs.get(*n).is_some_and(|d| d.axiom))
@@ -341,19 +359,8 @@ impl Sides {
         }
         let rust = row.rust?;
         let Reached { c, r, .. } = self.reached(lean_name, &rust);
-        if let Some(t) = goal.transport {
-            // The other selection's proof, not this one's search.
-            let restated = self
-                .project
-                .counterpart(&self.proofs, lean_name, &rust)
-                .and_then(|p| linked::restated(&t, p));
-            let mut s = calls::Summary::of(&goal.name, &goal.text, t, self.unfold(&c, &r), &rust)?;
-            s.imports = goal.imports;
-            if let Some((tactic, merged)) = restated {
-                s.restated = Some(tactic);
-                s.merged = merged;
-            }
-            return Some(s);
+        if goal.transport.is_some() {
+            return self.transported(lean_name, &rust, goal);
         }
         let tiers = search::tiers();
         // The tier that proved it last time, if the cache has one: a
@@ -730,6 +737,9 @@ impl Sides {
         if st.passed.iter().any(|(_, k)| *k == shape::Passed::StrList)
             && let Some(s) = self.strlist_script(c_def, rust, st, linked, reach)
         {
+            return Some(s);
+        }
+        if let Some(s) = self.sim_script(c_def, rust, (&st.passed, linked), row, reach) {
             return Some(s);
         }
         if linked.binders.is_empty() && linked.emitted.is_empty() {

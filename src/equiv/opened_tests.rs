@@ -39,10 +39,13 @@ fn structs() -> StructArgs {
         own: Some("N.Own_stream".to_owned()),
         backends: BTreeMap::from([("stream_bstr".to_owned(), backend)]),
     };
-    BTreeMap::from([(
-        ("stream".to_owned(), "r.stream_h.Stream".to_owned()),
-        Ok(arg),
-    )])
+    StructArgs {
+        relations: BTreeMap::from([(
+            ("stream".to_owned(), "r.stream_h.Stream".to_owned()),
+            Ok(arg),
+        )]),
+        ..StructArgs::new()
+    }
 }
 
 fn statement() -> Statement {
@@ -116,7 +119,7 @@ fn an_open_on_a_backend_whose_predicate_takes_the_worlds_value_claims_only_the_f
     let mut st = statement();
     let (c, r) = (def("S.C.open_cb", C_OPEN), def("r.open_cb", R_OPEN));
     let mut structs = structs();
-    for arg in structs.values_mut().flatten() {
+    for arg in structs.relations.values_mut().flatten() {
         for b in arg.backends.values_mut() {
             b.takes = Some(crate::equiv::world::Takes::Callbacks);
         }
