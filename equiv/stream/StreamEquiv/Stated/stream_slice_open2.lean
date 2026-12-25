@@ -28,7 +28,7 @@ import Equiv.Ring
 import Equiv.RingSteps
 import Equiv.Round
 import Equiv.StrList
-import StreamEquiv.Closing
+import StreamEquiv.Closings
 import StreamEquiv.Proved.bs_fill_buffer
 import StreamEquiv.Proved.bs_get_size
 import StreamEquiv.Proved.bs_seek
