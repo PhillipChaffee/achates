@@ -50,6 +50,28 @@ impl Sides {
         Ok((ctor, tag))
     }
 
+    /// The port's maker of a node that the adder's theorem `add` names,
+    /// with the functions it calls, by full name; or why there is none.
+    fn makers_of(&self, add: &calls::Summary, t: &Tree) -> Result<Vec<String>, String> {
+        let root = &self.project.r_root;
+        let made = format!("(open {root} in ");
+        let maker = add
+            .statement
+            .split_once(&made)
+            .and_then(|(_, s)| s.split_whitespace().next())
+            .map(|short| format!("{root}.{short}"))
+            .ok_or("the adder's theorem names no maker of a node")?;
+        let mut makers = vec![maker.clone()];
+        makers.extend(
+            Self::callees(&self.r_defs, &maker, root)
+                .into_iter()
+                .filter(|d| !d.axiom && !d.recursive())
+                .map(|d| d.name.clone())
+                .filter(|n| !t.consts.contains(n)),
+        );
+        Ok(makers)
+    }
+
     /// The goal of `c_def` and `r_def` when the C side adds an element to
     /// the map of a node of the tree `t` and stores a scalar through its
     /// address, and the port sets the element at the index its adder
@@ -81,21 +103,7 @@ impl Sides {
         let (c_add, add) = self.key_adder_of(c_def)?;
         let root = self.project.r_root.clone();
         let (ctor, ctor_tag) = Self::added_ctor(&add, t)?;
-        let made = format!("(open {root} in ");
-        let maker = add
-            .statement
-            .split_once(&made)
-            .and_then(|(_, s)| s.split_whitespace().next())
-            .map(|short| format!("{root}.{short}"))
-            .ok_or("the adder's theorem names no maker of a node")?;
-        let mut makers = vec![maker.clone()];
-        makers.extend(
-            Self::callees(&self.r_defs, &maker, &root)
-                .into_iter()
-                .filter(|d| !d.axiom && !d.recursive())
-                .map(|d| d.name.clone())
-                .filter(|n| !t.consts.contains(n)),
-        );
+        let maker = self.makers_of(&add, t)?;
         let names = tree_set::Names {
             ns: self.project.namespace(),
             c_fn: c_def.name.clone(),
@@ -109,7 +117,7 @@ impl Sides {
             c_add: c_add.name.clone(),
             add: add.name.clone(),
             r_add: add.rust.clone(),
-            maker: makers,
+            maker,
         };
         let lake = &self.project.lake_dir;
         let read = |f: &str| crate::fsx::read_to_string(&lake.join(f)).unwrap_or_default();

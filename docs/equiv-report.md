@@ -279,8 +279,8 @@ inductive type with one constructor (see "Status after the tree2
 round"), so the setters' scripts let the port's own evaluation give
 the result. A continuation passed to `ev_bind_mono` must be a closed
 term or an earlier `have`: a `?_` filled later leaves "No goals" at
-its bullet. The spell check rejects the hypothesis names `hel`, `henc`
-and `hve` in Lean files.
+its bullet. The spell check reads the short
+names of hypotheses in Lean files too, and rejects some of them.
 
 ## Status after the handles round: 99 of 107 proved in `misc/`, 75 of 114 in `stream/`
 

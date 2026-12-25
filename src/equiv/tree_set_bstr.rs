@@ -78,9 +78,9 @@ pub(crate) fn c_side(c_def: &Def) -> Result<(CSide, String), String> {
     let Some(copy) = body.iter().find_map(|l| {
         let given = format!(" {}", l.strip_prefix("let ")?.strip_suffix(&read)?);
         body.iter().find_map(|l| {
-            let (_, called) = l.strip_prefix("let ")?.split_once(" : Ptr ← ")?;
-            let (callee, _) = called.strip_suffix(&given)?.split_once(" fuel ")?;
-            Some(callee)
+            let (_, call) = l.strip_prefix("let ")?.split_once(" : Ptr ← ")?;
+            let (copier, _) = call.strip_suffix(&given)?.split_once(" fuel ")?;
+            Some(copier)
         })
     }) else {
         return no("does not have a function copy the `struct bstr` it keeps");
