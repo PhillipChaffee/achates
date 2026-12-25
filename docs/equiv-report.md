@@ -55,8 +55,12 @@ the try:
 
 | Theorem | Tier | Heartbeats | Seconds | Peak memory |
 | --- | --- | ---: | ---: | ---: |
-| `node_array_add` | loop | 1,973,599 | 182.1 | 1.41 GB |
+| `node_array_add` | loop | 1,973,599 | 197.5 | 1.39 GB |
 | `node_init` (stated again) | loop | 1,788,175 of 3M | 168.3 | 1.39 GB |
+
+`node_init`'s figures are those of this round's first full search; the
+last one, after a hypothesis was renamed in `Equiv/TreeGrow.lean`, took
+it from the cache and searched `node_array_add` alone.
 
 **A function that adds an element to a node's list**
 (`node_array_add`; `src/equiv/tree_add.rs`, `add_goal` in
