@@ -31,6 +31,8 @@ mod inplace;
 pub(crate) mod intout;
 #[path = "lengths.rs"]
 mod lengths;
+#[path = "optstr.rs"]
+mod optstr;
 #[path = "parents.rs"]
 pub(crate) mod parents;
 #[path = "printf.rs"]
@@ -126,6 +128,8 @@ enum Arg<'a> {
     /// `bstr` argument's bytes through; Rust takes a position, and gives
     /// back the stored pointer's or the same (`viewpos`).
     ViewPos,
+    /// A C string that may be NULL; Rust takes an `Option` (`optstr`).
+    OptStr,
     /// A NULL-terminated array of C strings the C side reads; Rust takes
     /// the strings' bytes as a slice of vectors (`strlist`).
     StrList,
@@ -225,6 +229,8 @@ pub(crate) enum Passed {
     Cursor,
     /// A NULL-terminated array of C strings (`Equiv.StrList`).
     StrList,
+    /// A C string that may be NULL (`Equiv.OptCStr`).
+    OptStr,
     /// A `va_list` (`Equiv.Contract.VaHolds`).
     VaList,
     /// The variadic arguments (`Equiv.Contract.ArgsAre`).
@@ -430,6 +436,7 @@ fn arg<'a>(c_lean: &str, ir: &str, rust: &str, structs: &'a StructArgs) -> Resul
     match (c_lean, rust) {
         ("Agg", "Slice Std.U8" | "alloc.vec.Vec Std.U8") if ir == "struct bstr" => Ok(Arg::Bstr),
         ("Ptr", "Slice Std.U8") if is_char_ptr(ir) => Ok(Arg::CStr),
+        _ if optstr::is(c_lean, ir, rust) => Ok(Arg::OptStr),
         ("Ptr", "Slice Std.U8") if matches!(ir, "ptr<void>" | "ptr<const void>") => Ok(Arg::Buffer),
         _ => Err(format!("argument `{ir}` ↔ `{rust}`")),
     }
@@ -1037,6 +1044,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::TaBstr | Arg::TaRoom => Passed::TaBstr,
         Arg::Size => Passed::Size,
         Arg::StrList => Passed::StrList,
+        Arg::OptStr => Passed::OptStr,
         Arg::VaList(_) => Passed::VaList,
         Arg::VaArgs(_) => Passed::VaArgs,
         Arg::Dropped => Passed::Dropped,
@@ -1149,6 +1157,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::ViewPos => viewpos::param_text(p),
         Arg::StrList => strlist::param_text(p),
+        Arg::OptStr => optstr::param_text(p),
         Arg::VaList(_) | Arg::VaArgs(_) => printf::param_text(p),
     }
 }

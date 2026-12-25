@@ -347,6 +347,19 @@ theorem len_ne_zero_test (s : Aeneas.Std.Slice Aeneas.Std.U8) :
   rw [bne_iff_ne, not_iff_not, ← zero_eq_test s, beq_iff_eq]
   exact eq_comm
 
+open Aeneas.Std in
+/-- `&s[s.len()..]`. -/
+theorem index_from_end (s : Aeneas.Std.Slice Aeneas.Std.U8) :
+    ∃ e : Aeneas.Std.Slice Aeneas.Std.U8,
+      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice
+        Aeneas.Std.U8) s { start := Aeneas.Std.Slice.len s } = .ok e ∧ e.val = [] := by
+  refine ⟨s.drop (Aeneas.Std.Slice.len s), ?_, ?_⟩
+  · simp only [core.slice.index.Slice.index, core.slice.index.SliceIndexRangeFromUsizeSlice.index]
+    exact ite_eq_left (Nat.le_of_eq (Loop.slice_len_val s))
+  · rw [drop_val]
+    show List.drop (Aeneas.Std.Slice.len s).val s.val = []
+    rw [Loop.slice_len_val, List.drop_length]
+
 theorem zero_gt_test (s : Aeneas.Std.Slice Aeneas.Std.U8) :
     ¬ decide (UInt.ofNat 64 0 > UInt.ofNat 64 s.length) = true := by
   rw [decide_eq_true_eq]
@@ -448,7 +461,7 @@ macro "sim_text_rest " h:ident s:ident &" short " hl:ident &" parent " ctx:ident
     sim_port [$r:ident]
     refine Equiv.Sim.call ($split _ (hS.statics $hst) _ _ (hS.bstr $h) _ _ (hS.bstrIn_local rfl $h) (Equiv.IsBstr.other_local $h)
       (Nat.lt_trans $hl (by decide))) (by sim_fuel_mono) ?_
-    rintro t M ⟨proto, rest⟩ hy ⟨hU, hr, -, hB⟩
+    rintro t M ⟨proto, rest⟩ hy ⟨hU, hr, hB⟩
     obtain ⟨v, hS, hv⟩ := hS.call_left rfl hU hB
     have hts : t.bytes.size = 16 := hr.elim (·.1) (·.1)
     refine Equiv.Sim.step_ex (hS.fill rfl hts) (fun M3 h => ?_)
@@ -497,5 +510,44 @@ macro "sim_text_rest " h:ident s:ident &" short " hl:ident &" parent " ctx:ident
     sim_norm
     exact Equiv.Sim.leaf ((hS.grown rfl rfl (hG.rewritten hU6 hb)).left_grown rfl rfl rfl hsize (.inr hn) (hw.content hc2)
       (fun _ hG hy hn => by first | exact ⟨hG, hy⟩ | exact ⟨hG, hy, hn⟩))))
+
+open Lean in
+set_option hygiene false in
+/-- A URL taken as a file's name, or copied where it has no scheme. The
+arguments are those of `sim_text_rest`, with the view `v` itself; `rest` is
+the theorem of the callee for a URL with a scheme and `copy` that of the
+copy. -/
+macro "sim_text_either " h:ident v:ident s:ident &" short " hl:ident &" parent " ctx:ident hp:ident
+    &" statics " hst:ident &" split " split:ident &" rest " rest:ident &" copy " copy:ident
+    &" port " r:ident : tactic =>
+  `(tactic| (
+    refine Equiv.Sim.equal ?_
+    sim_unfold
+    have hsz := And.left $h
+    sim_begin
+    replace hS := hS.kin rfl (Equiv.parentOf $ctx)
+    sim_steps
+    obtain ⟨e, he, hev⟩ := Equiv.index_from_end $s
+    sim_port [$r:ident, he]
+    refine Equiv.Sim.call ($split _ (hS.statics $hst) _ _ (hS.bstr $h) _ _ (hS.nullIn rfl hev)
+      (Equiv.IsBstr.other_local $h) (Nat.lt_trans $hl (by decide))) (by sim_fuel_mono) ?_
+    rintro t M2 ⟨proto, rest⟩ - ⟨hU, hr⟩
+    replace hS : Equiv.St (Equiv.World (Equiv.Kin (Equiv.parentOf $ctx)) m 2) m.blocks.size [Equiv.aggS $v, Equiv.rawS 16 8] M2 := hS.call_raw rfl hU
+    have hrl := hr.len
+    have hsize := hS.world.size
+    sim_line
+    sim_port []
+    sim_if Equiv.len_ne_zero_test _
+    · sim_steps
+      refine Equiv.Sim.call_end ($rest _ (hS.statics $hst) _ (hS.tallocParent $hp) _ _ (hS.bstr $h) $hl _ (by assumption)) (by sim_fuel_mono) rfl ?_
+      rintro p M3 y - ⟨hG, hy, hn⟩
+      exact Equiv.Sim.leaf ((hS.grown rfl rfl hG).left_grown rfl rfl rfl hsize hn hy
+        (fun _ hG hy hn => by first | exact ⟨hG, hy⟩ | exact ⟨hG, hy, hn⟩))
+    · sim_steps
+      sim_port []
+      refine Equiv.Sim.call ($copy _ (hS.statics $hst) _ (hS.tallocParent $hp) _ _ (hS.bstr $h) $hl) (by sim_fuel_mono) ?_
+      rintro p M3 y - ⟨hG, hy, hn⟩
+      exact Equiv.Sim.leaf ((hS.grown rfl rfl hG).left_grown (y := some y) rfl rfl rfl hsize (.inr hn) hy
+        (fun _ hG hy hn => by first | exact ⟨hG, hy⟩ | exact ⟨hG, hy, hn⟩))))
 
 end Equiv

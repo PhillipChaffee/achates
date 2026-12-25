@@ -33,6 +33,9 @@ pub(super) mod escape;
 #[path = "sims_text.rs"]
 pub(super) mod text;
 
+#[path = "sims_scan.rs"]
+pub(super) mod scan;
+
 /// The module of the templates that look for the parts of a path in
 /// place.
 pub(super) const PATHS: &str = "Equiv.SimCStr";
@@ -71,7 +74,7 @@ struct Template {
     tactic: fn(&Site<'_>) -> Option<String>,
 }
 
-const TEMPLATES: [Template; 13] = [
+const TEMPLATES: [Template; 14] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -204,6 +207,15 @@ const TEMPLATES: [Template; 13] = [
         tails: false,
         tactic: text::either,
     },
+    Template {
+        module: scan::MODULE,
+        passed: &[Passed::Bstr],
+        ops: scan::OPS,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: scan::scan,
+    },
 ];
 
 /// What a template's tactic is called with.
@@ -316,6 +328,17 @@ impl Site<'_> {
             .map(|w| format!("{}.{w}", self.root()))
             .filter(|n| self.r_defs.contains_key(n))
             .collect()
+    }
+
+    /// The one function or constant that the definition `name` of the port
+    /// names and whose own name ends in `last`.
+    fn named(&self, name: &str, last: &str) -> Option<String> {
+        let names = self.names(name);
+        let mut found = names.iter().filter(|n| n.rsplit('.').next() == Some(last));
+        match (found.next(), found.next()) {
+            (Some(n), None) => Some(n.clone()),
+            _ => None,
+        }
     }
 }
 
@@ -536,6 +559,7 @@ impl Sides {
             text::MODULE,
             text::COPIES,
             text::GROWN,
+            scan::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();

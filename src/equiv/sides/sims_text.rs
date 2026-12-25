@@ -68,19 +68,6 @@ pub(super) fn made(h: &Summary) -> Summary {
     h
 }
 
-impl Site<'_> {
-    /// The one function or constant that the definition `name` of the port
-    /// names and whose own name ends in `last`.
-    fn named(&self, name: &str, last: &str) -> Option<String> {
-        let names = self.names(name);
-        let mut found = names.iter().filter(|n| n.rsplit('.').next() == Some(last));
-        match (found.next(), found.next()) {
-            (Some(n), None) => Some(n.clone()),
-            _ => None,
-        }
-    }
-}
-
 /// The loop's function. The port's loop writes a byte with a function of
 /// its own, the only one it names besides the read and the callee's.
 pub(super) fn decode(s: &Site<'_>) -> Option<String> {
@@ -150,7 +137,7 @@ pub(super) fn rest(s: &Site<'_>) -> Option<String> {
 pub(super) fn either(s: &Site<'_>) -> Option<String> {
     let (ctx, p) = (s.param(0)?, s.param(1)?);
     Some(format!(
-        "sim_text_either h_{p} s_{p} short h_{p}_small parent {ctx} h_{ctx} statics h_statics \
+        "sim_text_either h_{p} {p} s_{p} short h_{p}_small parent {ctx} h_{ctx} statics h_statics \
          split {} rest {} copy {} port {}",
         s.callee(0)?,
         s.callee(1)?,
