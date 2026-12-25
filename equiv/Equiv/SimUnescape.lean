@@ -224,4 +224,389 @@ theorem isBstr_buf {m : Mem} {q : Ptr} {v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.
 
 end
 
+/-! ## The scripts -/
+
+/-- `h`, a callee's theorem applied to all but the contracts of the
+functions of libc it reaches, applied to the caller's. -/
+macro "sim_contracts " h:ident : tactic => `(tactic|
+  repeat replace $h := $h (by first | infer_instance | assumption))
+
+set_option hygiene false in
+/-- The end of the string, from the state `hS` at the C side's test: the C
+side moves the caller's `struct bstr` to it, and appends the bytes before
+it to the buffer, which is no NULL (`hheld'`). -/
+macro "sim_unescape_stop" : tactic => `(tactic| (
+  have hci := Equiv.cursor_i32 h0 hcv
+  sim_port_at hy0 [if_true, hci]
+  obtain ⟨rest, hrest, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain ⟨s, hs, hy0⟩ := Equiv.r_bind_ok hy0
+  obtain ⟨w, hw, hy0⟩ := Equiv.r_bind_ok hy0
+  cases Equiv.ok_inj hy0
+  have hwl := Equiv.append_len hw
+  have hsmall : s.length < 2 * Equiv.allocBound :=
+    Nat.lt_of_le_of_lt (m := w.val.length) (show s.val.length ≤ _ by omega) hroom
+  sim_line
+  sim_line
+  refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hv) c) (by sim_fuel_mono) hrest ?_
+  rintro r1 M1 ⟨hU, hvw, hsb⟩
+  replace hS := Equiv.St.call hS hU
+  obtain ⟨M2, hst, hS, hvk, hct, hsr⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hv)
+    (Equiv.Clear.same hcl hsb)
+  refine Equiv.Sim.step hst ?_
+  replace hctx := hct _ hctx
+  replace hstat := hsr _ hstat hsrc
+  replace hv := hvk _ _ hv hcl.2.2.1
+  clear hU hvw hsb hst hct hsr hvk
+  sim_line
+  sim_line
+  refine Equiv.Sim.call_ok (hspl _ a _ (hS.bstr hv) _ _) (by sim_fuel_mono) hs ?_
+  rintro r2 M3 ⟨hU, hvw, hsb⟩
+  replace hS := Equiv.St.call hS hU
+  have hvs := hS.view hvw hsb hv
+  have hcls := Equiv.Clear.same hcl hsb
+  have hsz := hvw.1
+  clear hU hvw hsb
+  sim_line
+  refine Equiv.Sim.step (Equiv.St.load_start hS) ?_
+  refine Equiv.Sim.step (Equiv.run_isNull_buf hS.world.buf) ?_
+  sim_norm
+  refine Equiv.Sim.ite (fun h => absurd (eq_of_beq h) hheld') (fun _ => ?_)
+  sim_line
+  by_cases hs0 : s.val.length = 0
+  · refine Equiv.Sim.call_ok (hxa0 _ _ _ s (hS.bstr hvs) hs0) (by sim_fuel_mono) rfl ?_
+    rintro _ M4 hU
+    replace hS := Equiv.St.call hS hU
+    have hwv : w.val = v.val := by
+      rw [Equiv.append_val hw, List.length_eq_zero_iff.mp hs0, List.append_nil]
+    rw [← hwv] at hS
+    sim_lines
+    exact Equiv.Round.done ⟨_, _, _, _, hS, Or.inr ⟨rfl, rfl, hheld'⟩⟩
+  · refine Equiv.Sim.call_ok (hxa _ (hS.statics hstat) _ (hS.tallocParent hctx) _ _ _
+      hS.world.taBstr _ _ (hS.bstr hvs) (hS.world.view_apart hcls hvs) hS.world.fits
+      hshort hsmall ⟨_, hw, hroom⟩ hheap) (by sim_fuel_mono) hw ?_
+    rintro _ M4 ⟨hG, q1, hB, hF, hQ⟩
+    replace hS := Equiv.St.regrow_grow hS rfl (by loose) hG hB hF hQ
+    sim_lines
+    exact Equiv.Round.done ⟨_, _, _, _, hS, Or.inr ⟨rfl, rfl,
+      Equiv.taBuf_ne_null hB.2.2.2.1 (by omega)⟩⟩))
+
+set_option hygiene false in
+/-- The loop. `hd` says that `p` is the `struct bstr` of a talloc buffer `q`
+of the bytes of `v`, `hf` that its allocation is not too large, `hr` that
+the port returns few bytes, `hh` that the `struct bstr` is no static
+object, `ho` that the buffer is not the talloc parent `ctx` itself, and
+`hq` that it holds an allocation or an escape is ahead. `hc` says that the
+other `struct bstr` is a view of `s`, `ha` that the two are apart, and
+`hch` that it is no static object. The callees are the cut, the splice, the
+append of a `bstr`, which is the C function `cxa`, and the escape taken off
+a `bstr`. -/
+macro "sim_unescape " hd:ident &" buffer " p:ident q:ident v:ident &" fits " hf:ident
+    &" room " hr:ident &" heap " hh:ident &" beside " ho:ident
+    &" held " hq:ident &" code " hc:ident s:ident &" apart " ha:ident &" moved " hch:ident
+    &" parent " hpar:ident ctx:ident &" statics " hst:ident init:ident &" mem " m:ident
+    &" cut " h1:ident &" splice " h2:ident &" xappend " h3:ident cxa:ident &" escape " h4:ident
+    &" port " rf:ident &" loop " rl:ident : tactic => `(tactic| (
+  have h_keeps : Equiv.Keeps $init := by keeps_run
+  obtain ⟨sb, so, -, rfl, -⟩ := id $hc
+  obtain ⟨y0, hy0, hroom⟩ := $hr
+  -- The append of no byte leaves the buffer.
+  have hxa0 : ∀ M (p : Achates.Ptr) (a : Achates.Agg) (t : Aeneas.Std.Slice Aeneas.Std.U8),
+      Equiv.IsBstr M a t → t.val.length = 0 →
+      Equiv.Equal (fun _ M' (_ : Unit) => Equiv.Unchanged M M')
+        (fun fuel => $cxa fuel $ctx p a) M (.ok ()) := by
+    intro M p a t hv ht
+    obtain ⟨hv_size, _, hv_ptr, hv_len, -⟩ := hv
+    replace ht : t.length = 0 := ht
+    rw [ht] at hv_len
+    refine Equiv.Sim.equal ?_
+    sim_unfold
+    sim_begin
+    sim_lines
+    exact hS.left rfl rfl fun M' hU => hU
+  refine Equiv.Sim.equal ?_
+  rw [hy0]
+  unfold $rf at hy0
+  obtain ⟨⟨v1, t1, cur1, ok1⟩, hl0, hy0⟩ := Equiv.bind_eq_ok hy0
+  have hsrc := $hch
+  have hheap := $hh
+  have hcut := $h1
+  have hspl := $h2
+  have hxa := $h3
+  have hpe := $h4
+  clear $h1 $h2 $h3 $h4
+  sim_unfold
+  sim_begin
+  replace hS := Equiv.St.regrow hS rfl $hd $hf $hc $ha
+  obtain ⟨a, hla, hasz, hagg, hacl⟩ := Equiv.St.code_agg hS
+  sim_lines
+  refine Equiv.Sim.step hla ?_
+  sim_lines
+  replace hagg : Equiv.IsBstr _ _ _ := hagg
+  have hlen1 := Equiv.escapes_len ($v, $s, 0#usize, true, false) _ hl0
+  have hroom1 : Equiv.TaRoom v1.val := by
+    cases ok1 with
+    | false =>
+      cases Equiv.ok_inj (hy0 : Aeneas.Std.Result.ok (none, v1) = _)
+      exact hroom
+    | true =>
+      obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok (f := fun _ => _) hy0
+      obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
+      obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
+      obtain ⟨_, -, h⟩ := Equiv.bind_eq_ok h
+      obtain ⟨w, hw, h⟩ := Equiv.bind_eq_ok h
+      cases Equiv.ok_inj h
+      have := Equiv.append_len hw
+      exact Nat.lt_of_le_of_lt (m := w.val.length) (by omega) hroom
+  refine Equiv.Sim.loop_alone
+    (σ := Aeneas.Std.Slice Aeneas.Std.U8 × Aeneas.Std.Usize)
+    (fun b M x => b = (none, false) ∧ ∃ mb q' v a c,
+      Equiv.St (Equiv.Regrow $m 2 $p $q sb so mb q' v.val $s) ($m).blocks.size
+        [Equiv.aggS a, Equiv.valS Achates.I32 (some c)] M ∧
+      Equiv.IsBstr mb a x.1 ∧ Equiv.Clear $m $p $q sb so a ∧
+      0 ≤ Achates.SInt.toInt c ∧ x.2.val = (Achates.SInt.toInt c).toNat ∧
+      $rl v x.1 x.2 true false = .ok (v1, t1, cur1, ok1) ∧
+      Equiv.StaticsReady $init mb ∧ Equiv.TallocParent mb $ctx ∧
+      Equiv.Held q' x.1.val x.2.val)
+    (fun x => x.1.val.length - x.2.val)
+    (fun b M _ => ∃ mb q' s fr,
+      Equiv.St (Equiv.Regrow $m 2 $p $q sb so mb q' y0.2.val s) ($m).blocks.size fr M ∧
+      (b = (none, true) ∧ y0.1 = none ∧ s = $s ∨
+        b = (some true, false) ∧ y0.1 = some s ∧ q' ≠ Achates.Ptr.null))
+    (s := ($s, 0#usize))
+    ⟨rfl, _, _, $v, a, 0, hS, hagg, hacl, by decide, rfl, hl0, $hst, $hpar,
+      Equiv.held_start $hq⟩ ?_ ?_
+  · clear hS
+    rintro _ M ⟨t, cur⟩ ⟨rfl, mb, q', v, a, c, hS, hv, hcl, h0, hcv, hl, hstat, hctx, hheld⟩
+    dsimp only at hv hcv hl hheld ⊢
+    have hlenv := Equiv.escapes_len (v, t, cur, true, false) _ hl
+    dsimp only at hlenv
+    have hshort : Equiv.TaRoom v.val := Nat.lt_of_le_of_lt hlenv hroom1
+    obtain ⟨hvsz, pv, hvp, hvl, hvr⟩ := id hv
+    obtain ⟨vb, vo, rfl⟩ := Equiv.region_obj hvr
+    clear hl0 hlen1 hla hagg hacl hasz
+    sim_line
+    sim_line
+    sim_line
+    sim_norm
+    refine Equiv.Sim.ite (fun hq => ?_) (fun hq => ?_)
+    on_goal 2 =>
+      have hstop : t.val.length ≤ cur.val := by
+        rw [hcv]
+        exact (Equiv.cursor_ge h0 t).mp (by simpa using hq)
+      have hheld' := hheld.stop (.inl hstop)
+      rw [Equiv.escapes_stop hl (.inl hstop)] at hy0
+      sim_unescape_stop
+    have hlt : (Achates.SInt.toInt c).toNat < t.val.length := by
+      refine Nat.lt_of_not_le fun h => ?_
+      rw [(Equiv.cursor_ge h0 t).mpr h] at hq
+      exact absurd hq (by decide)
+    have hlt' : cur.val < t.val.length := by omega
+    have hbyte : t.val[(Achates.SInt.toInt c).toNat] = t.val[cur.val] := by simp only [hcv]
+    sim_line
+    sim_line
+    sim_line
+    sim_line
+    rw [hbyte]
+    sim_norm
+    rw [Equiv.byte_test _ 34#u8 34 (by decide)]
+    refine Equiv.Sim.ite (fun hq34 => ?_) (fun hq34 => ?_)
+    · replace hq34 := of_decide_eq_true hq34
+      have hstop : t.val.length ≤ cur.val ∨ ∃ hi : cur.val < t.val.length, t.val[cur.val] = 34#u8 :=
+        .inr ⟨hlt', hq34⟩
+      have hheld' := hheld.stop hstop
+      rw [Equiv.escapes_stop hl hstop] at hy0
+      sim_unescape_stop
+    replace hq34 : ¬ t.val[cur.val] = 34#u8 := fun h => hq34 (decide_eq_true h)
+    sim_line
+    sim_line
+    sim_line
+    sim_line
+    rw [hbyte]
+    sim_norm
+    rw [Equiv.byte_test _ 92#u8 92 (by decide)]
+    refine Equiv.Sim.ite (fun hq92 => ?_) (fun hq92 => ?_)
+    on_goal 2 =>
+      replace hq92 : ¬ t.val[cur.val] = 92#u8 := fun h => hq92 (decide_eq_true h)
+      obtain ⟨cur', hcur, hl⟩ := Equiv.escapes_next hl hlt' hq34 hq92
+      sim_lines
+      have hval : Achates.SInt.toInt x = Achates.SInt.toInt c + 1 := (Equiv.sadd_int hx).1
+      refine Equiv.Round.yield (t, cur') rfl ⟨rfl, _, _, v, a, x, hS, hv, hcl, by omega,
+        by dsimp only; omega, hl, hstat, hctx, ?_⟩ (by dsimp only; omega)
+      dsimp only
+      rw [hcur]
+      exact hheld.next hlt' hq92
+    replace hq92 := of_decide_eq_true hq92
+    obtain ⟨s, w, i4, u, good, rest, w2, hs, hw, hi4, hu, hp, hl⟩ := Equiv.escapes_escape hl hlt' hq92
+    have hci := Equiv.cursor_i32 h0 hcv
+    rw [hci] at hs hi4
+    obtain ⟨hp1, hp2, hp3⟩ := Equiv.parse_escape_read hp
+    have hlw := Equiv.append_len hw
+    have hlw2 := Equiv.escapes_len (w2, rest, 0#usize, good, !good) _ hl
+    dsimp only at hp1 hp2 hp3 hlw2
+    have hroomw2 : Equiv.TaRoom w2.val := Nat.lt_of_le_of_lt hlw2 hroom1
+    have hroomw : Equiv.TaRoom w.val := Nat.lt_of_le_of_lt hp1 hroomw2
+    have hsmall : s.length < 2 * Equiv.allocBound :=
+      Nat.lt_of_le_of_lt (m := w.val.length) (show s.val.length ≤ _ by omega) hroomw
+    sim_line
+    sim_line
+    refine Equiv.Sim.call_ok (hspl _ a _ (hS.bstr hv) _ _) (by sim_fuel_mono) hs ?_
+    rintro r1 M1 ⟨hU, hvw, hsb⟩
+    replace hS := Equiv.St.call hS hU
+    have hvs := hS.view hvw hsb hv
+    have hcls := Equiv.Clear.same hcl hsb
+    clear hU hvw hsb
+    refine Equiv.Sim.call_ok (hxa _ (hS.statics hstat) _ (hS.tallocParent hctx) _ _ _
+      hS.world.taBstr _ _ (hS.bstr hvs) (hS.world.view_apart hcls hvs) hS.world.fits
+      hshort hsmall ⟨_, hw, hroomw⟩ hheap) (by sim_fuel_mono) hw ?_
+    rintro _ M2 ⟨hG, q1, hB, hF, hQ⟩
+    have hGn := Equiv.taGrownIn_of_taGrown [] hG
+    replace hv := hS.world.view_grown hGn hv hcl.1 hcl.2.1 (fun _ h => nomatch h)
+    replace hstat := hS.regrow_statics hGn hstat h_keeps hheap (fun _ h => nomatch h)
+    replace hctx := hS.regrow_parent hGn hctx $ho
+    replace hS := Equiv.St.regrow_grow hS rfl (by loose) hG hB hF hQ
+    clear hG hGn hB hF hQ hvs hcls
+    sim_line
+    sim_line
+    sim_line
+    have hi4' : i4 = Equiv.i32 x := (Equiv.ok_inj ((Equiv.i32_add hx).symm.trans hi4)).symm
+    subst hi4'
+    have hval : Achates.SInt.toInt x = Achates.SInt.toInt c + 1 := (Equiv.sadd_int hx).1
+    have hul := Equiv.cut_len hu (show 0 ≤ Achates.SInt.toInt x by omega)
+      (show Achates.SInt.toInt x ≤ _ by omega)
+    replace hul : (u.val.length : Int) + Achates.SInt.toInt x = t.val.length := hul
+    refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hv) x) (by sim_fuel_mono) hu ?_
+    rintro r2 M3 ⟨hU, hvw, hsb⟩
+    replace hS := Equiv.St.call hS hU
+    have hvu := hS.view hvw hsb hv
+    have hclu := Equiv.Clear.same hcl hsb
+    have hsz := hvw.1
+    clear hU hvw hsb
+    sim_line
+    sim_line
+    have hpe := hpe _ (hS.statics hstat) _ (hS.tallocParent hctx) _ _ _
+      hS.world.taBstr _ _ (hS.bstrIn_regrow (j := 0) rfl hvu)
+      (hS.apartRef_regrow (j := 0) rfl rfl hclu hvu) hS.world.fits hroomw
+      ⟨_, hp, hroomw2⟩ hheap (hS.notStatic_regrow hstat)
+    sim_contracts hpe
+    refine Equiv.Sim.call_ok hpe (by sim_fuel_mono) hp ?_
+    rintro b M4 ⟨hG, hbg, hI, hV, q2, hB, hF, hQ⟩
+    replace hbg : good = b := hbg
+    subst hbg
+    replace hstat := hS.regrow_statics hG hstat h_keeps hheap
+      (fun _ h => .inr ⟨0, 0, by cases List.mem_singleton.mp h; rfl⟩)
+    replace hctx := hS.regrow_parent hG hctx $ho
+    obtain ⟨a', hS, hv', hcl'⟩ := Equiv.St.regrow_grow_local hS rfl (by loose) (j := 0) rfl hvu hclu
+      hG hI hV hB hF hQ
+    cases good with
+    | false =>
+      rw [Equiv.escapes_done hl] at hy0
+      cases Equiv.ok_inj (hy0 : Aeneas.Std.Result.ok (none, w2) = _)
+      sim_norm
+      sim_lines
+      exact Equiv.Round.done ⟨_, _, _, _, hS, Or.inl ⟨rfl, rfl, rfl⟩⟩
+    | true =>
+      obtain ⟨hp3, hp4⟩ := hp3 rfl
+      sim_norm
+      sim_lines
+      exact Equiv.Round.yield (rest, 0#usize) rfl ⟨rfl, _, _, w2, a', 0, hS, hv', hcl', by decide,
+        rfl, hl, hstat, hctx, Or.inl (Equiv.taBuf_ne_null hB.2.2.2.1 (Nat.zero_lt_of_lt hp3))⟩
+        (show rest.val.length - 0 < t.val.length - cur.val by omega)
+  · clear hS
+    rintro _ M ⟨mb, q', s, fr, hS, ⟨rfl, hn, rfl⟩ | ⟨rfl, hn, hne⟩⟩
+    · sim_lines
+      exact Equiv.St.left_regrow (n := 2) hS rfl rfl (fun M' hG hB hV hT hF hQ =>
+        ⟨hG, hV, by rw [hn]; exact ⟨rfl, hB⟩, _, nofun, hT, hF, hQ⟩)
+    · sim_lines
+      exact Equiv.St.left_regrow (n := 2) hS rfl rfl (fun M' hG hB hV hT hF hQ =>
+        ⟨hG, hV, by rw [hn]; exact ⟨rfl, hB⟩, _, fun _ => hne, hT, hF, hQ⟩)))
+
+set_option hygiene false in
+/-- The function around the loop: where the loop left the buffer's `struct
+bstr` as a view of the other's bytes, the C side copies them. The buffer is
+no NULL there, so no byte of it is a byte of the other's; but the layout may
+answer the C side's comparison of the two pointers, where one is the end of
+its bytes, and the copy is then one of the buffer. The names are
+`sim_unescape`'s, and `hsh` says that the buffer's bytes are few; the
+callees are the loop's function and the append of a `bstr`. -/
+macro "sim_unescaped " hd:ident &" fits " hf:ident &" short " hsh:ident &" room " hr:ident
+    &" heap " hh:ident &" beside " ho:ident &" held " hq:ident &" code " hc:ident
+    &" apart " ha:ident &" moved " hch:ident &" parent " hpar:ident
+    &" statics " hst:ident init:ident &" work " h1:ident &" xappend " h2:ident : tactic =>
+  `(tactic| (
+  have h_keeps : Equiv.Keeps $init := by keeps_run
+  obtain ⟨sb, so, -, rfl, -⟩ := id $hc
+  obtain ⟨y0, hy0, hroom⟩ := id $hr
+  refine Equiv.Sim.equal ?_
+  rw [hy0]
+  have hxa := $h2
+  have hna := $h1
+  sim_unfold
+  sim_begin
+  replace hS := Equiv.St.regrow hS rfl $hd $hf $hc $ha
+  sim_norm
+  have hna := hna _ (hS.statics $hst) _ (hS.tallocParent $hpar) _ _ _
+    hS.world.taBstr _ _ hS.world.code_in.1 hS.world.code_in.2 hS.world.fits $hsh $hr $hh
+    $hch $ho $hq
+  sim_contracts hna
+  refine Equiv.Sim.call_ok hna (by sim_fuel_mono) hy0 ?_
+  rintro r M1 ⟨hG, hV, hr, q', hne, hB, hF, hQ⟩
+  have hstat := hS.regrow_statics hG $hst h_keeps $hh
+    (fun _ h => .inl (by cases List.mem_singleton.mp h; exact $hch))
+  have hctx := hS.regrow_parent hG $hpar $ho
+  obtain ⟨y1, y2⟩ := y0
+  cases y1 with
+  | none =>
+    obtain ⟨rfl, hI⟩ := hr
+    replace hS := Equiv.St.regrow_grow_moved hS rfl (by loose) hG hI hV hB hF hQ
+    sim_lines
+    exact Equiv.St.left_regrow (n := 2) hS rfl rfl fun M' hG hB hV hT hF hQ =>
+      ⟨hG, ⟨rfl, hB⟩, _, hT, hF, hQ⟩
+  | some t =>
+    obtain ⟨rfl, hI⟩ := hr
+    replace hne := hne rfl
+    replace hS := Equiv.St.regrow_grow_moved hS rfl (by loose) hG hI hV hB hF hQ
+    dsimp only at hS hroom
+    sim_norm
+    refine Equiv.Sim.step (Equiv.St.load_start hS) ?_
+    sim_norm
+    refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd (by simp [hne]) h)
+    refine Equiv.Sim.step (Equiv.St.load_start hS) ?_
+    sim_norm
+    obtain ⟨x, hx, hxr⟩ := hS.load_code
+    refine Equiv.Sim.step hx ?_
+    sim_norm
+    obtain ⟨same, he⟩ := Equiv.run_eq_buf hS.world.buf hne hxr
+    refine Equiv.Sim.step he ?_
+    sim_norm
+    cases same with
+    | false =>
+      sim_norm
+      sim_lines
+      exact Equiv.St.left_regrow (n := 2) hS rfl rfl fun M' hG hB hV hT hF hQ =>
+        ⟨hG, ⟨rfl, hB⟩, _, hT, hF, hQ⟩
+    | true =>
+      sim_norm
+      obtain ⟨w, hw, hw_size, hw_ptr, hw_len⟩ := hS.head_agg
+      refine Equiv.Sim.step hw ?_
+      clear hx hxr he hw
+      sim_lines
+      obtain ⟨M3, hst, hS, hbuf, hct, hsr⟩ := Equiv.St.regrow_reset hS rfl hv_size hv_ptr hv_len
+      refine Equiv.Sim.step hst ?_
+      replace hctx := hct _ hctx
+      replace hstat := hsr _ hstat $hh
+      sim_line
+      have hvw := Equiv.isBstr_buf hbuf hne hw_size hw_ptr hw_len
+      have hy := Equiv.xappend_new hroom
+      refine Equiv.Sim.call_ok (hxa _ (hS.statics hstat) _ (hS.tallocParent hctx) _ _ (Aeneas.Std.alloc.vec.Vec.new _)
+        hS.world.taBstr _ _ hvw ⟨fun b o vb vo h1 h2 => ?_, fun _ _ _ _ h => nomatch h⟩ hS.world.fits
+        (show (0 : Nat) < 2 * Equiv.allocBound by decide) hroom ⟨_, hy, hroom⟩ $hh) (by sim_fuel_mono) hy ?_
+      · rw [hw_ptr] at h2
+        cases h2
+        exact hB.2.2.2.2 _ _ _ _ h1 rfl
+      rintro _ M4 ⟨hG, q1, hB, hF, hQ⟩
+      replace hS := Equiv.St.regrow_grow hS rfl (by loose) hG hB hF hQ
+      sim_lines
+      exact Equiv.St.left_regrow (n := 2) hS rfl rfl fun M' hG hB hV hT hF hQ =>
+        ⟨hG, ⟨rfl, hB⟩, _, hT, hF, hQ⟩))
+
 end Equiv
