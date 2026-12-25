@@ -40,6 +40,7 @@ mod regrow;
 mod relations;
 mod slotloop;
 mod strlist;
+mod tokens;
 mod transport;
 mod trees;
 mod utf8;
@@ -994,7 +995,7 @@ impl Sides {
         if linked.stated {
             self.add_contract_modules(&text, &mut imports, &mut sources);
         }
-        let goal = Goal {
+        let goal = tokens::quoted(Goal {
             name: thm,
             text,
             unfold,
@@ -1004,7 +1005,7 @@ impl Sides {
             imports: imports.into_iter().collect(),
             prelude,
             aux: None,
-        };
+        });
         (goal, reach)
     }
 
