@@ -99,7 +99,7 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) @@stream_count@@ (report, "Status now": the handles round
+`equiv/stream/`) 75 of 114 (report, "Status now": the handles round
 proves `free_stream` and the three closing functions that call it back,
 and makes the emitted C run a stream's destructor; "Status after the
 strings round": the strings

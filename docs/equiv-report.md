@@ -24,7 +24,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: @@misc_head@@ proved in `misc/`, @@stream_head@@ in `stream/`
+## Status now: 98 of 107 proved in `misc/`, 75 of 114 in `stream/`
 
 This round, handles (`equiv-handles`, from 2cb0c90, with main at the
 tree2 round, 5da1744, merged before its search), worked on
@@ -35,8 +35,8 @@ a talloc destructor (`src/emit/destructors.rs`,
 `lean/Achates/Destructor.lean`), gives the calls that free streams a
 frame in which blocks die (`equiv/Equiv/Freed.lean`), and proves
 `free_stream` and the `s_close` of `stream_slice.c`, `stream_aes_ctr.c`
-and `stream_concat.c`, so `stream/` is at @@stream_head@@ theorems (of 147
-paired functions), and `misc/` stays at @@misc_head@@ (of 127 paired). The
+and `stream_concat.c`, so `stream/` is at 75 of 114 theorems (of 147
+paired functions), and `misc/` stays at 98 of 107 (of 127 paired). The
 port is unchanged. One contract and two hypotheses are new, each with a
 checker (below). No theorem proved before is lost, and no proof depends
 on an axiom other than `propext`, `Classical.choice` and `Quot.sound`.
@@ -45,18 +45,18 @@ callee theorems as steps is not done; where each target stops is below.
 
 | Selection | Lists2 round (2cb0c90) | Tree2 round (main, 5da1744) | Now |
 | --- | ---: | ---: | ---: |
-| `misc/` | 83 of 92 | 98 of 107 | @@misc_head@@ |
-| `stream/` | 69 of 111 | 71 of 113 | @@stream_head@@ |
+| `misc/` | 83 of 92 | 98 of 107 | 98 of 107 |
+| `stream/` | 69 of 111 | 71 of 113 | 75 of 114 |
 
 **What closed.** The heartbeats and seconds are those of this round's
 search (`--prove`, `--jobs 1`):
 
 | Theorem | Tier | Heartbeats | Seconds |
 | --- | --- | ---: | ---: |
-| `free_stream` | closing | @@free_stream@@ |
-| `stream_slice.c`'s `s_close` | closing | @@stream_slice_s_close@@ |
-| `stream_aes_ctr.c`'s `s_close` | closing | @@stream_aes_ctr_s_close@@ |
-| `stream_concat.c`'s `s_close` | closing | @@stream_concat_s_close@@ |
+| `free_stream` | chain | 60,146 | 7.1 |
+| `stream_slice.c`'s `s_close` | chain | 61,903 | 7.1 |
+| `stream_aes_ctr.c`'s `s_close` | chain | 61,900 | 7.1 |
+| `stream_concat.c`'s `s_close` | chain | 62,279 | 7.4 |
 
 `free_stream` had no statement before ("argument `ptr<struct stream>` ↔
 `Option stream_h.Stream`"); the three closing functions had one with the
@@ -110,7 +110,7 @@ it. Both frames also say now that the call stored no pointer to an old
 block other than static memory in an old block (`NoNewAlias`,
 `equiv/Equiv/Alias.lean`), which a caller that ends a local after the
 call needs; `stream_bstr_open2` is proved again with it (struct tier,
-@@stream_bstr_open2@@).
+1,275,132 heartbeats, 84.3 s).
 `docs/research/destructor-check/destructor_check.py --model` checks
 `Dtor.lean`'s claims against the emitted C: one destructor is set, on a
 block the same function has just made with `talloc_zero`, large enough
@@ -237,26 +237,36 @@ have.
 
 | Target | Where it stops |
 | --- | --- |
-| Callee theorems as steps: `stream_memory.c`'s and `stream_env.c`'s `open2`, `parse_slice_range` | Not built. Stated as before; the struct tier stops as before (@@open2s@@). With each callee's theorem given by hand as a step, the first two stop at their first call, `bstr0(stream->url)`, inside the block of the local `data`: the tier writes the memory as one explicit term and carries a fact only across `Unchanged`, and `local_assoc` brings only a call of the world out of a local's block. A tool for straight-line functions with locals and calls is designed, not written (`docs/equiv-handoff.md`, "Open"). It needs five library changes first: `Grown` and `GrownIn` must say that a new block has no destructor (`Opened` needs it of what `bstrdup` makes); a `ParentsIn` for live blocks only; the results of `bstrdup`, `bstrdup0`, `bstrto0` and `bstr_decode_hex` stated as new blocks; `bstr0` stated with the block of its view and `bstr_eatstart0` with where its view lies; and `special_arg`'s `Bstr` case with a view that is not NULL. The statements are also false as they stand on a URL, a `special_arg` or an environment string of 2^26 bytes or more, which the model refuses as `unsupported`: each needs a bound as a checked hypothesis, and the stream as a talloc parent. |
+| Callee theorems as steps: `stream_memory.c`'s and `stream_env.c`'s `open2`, `parse_slice_range` | Not built. Stated as before; the struct tier stops as before (`stream_memory.c`'s `open2` at 998,531 heartbeats, `stream_env.c`'s at 482,997, `parse_slice_range` at 294,291). With each callee's theorem given by hand as a step, the first two stop at their first call, `bstr0(stream->url)`, inside the block of the local `data`: the tier writes the memory as one explicit term and carries a fact only across `Unchanged`, and `local_assoc` brings only a call of the world out of a local's block. A tool for straight-line functions with locals and calls is designed, not written (`docs/equiv-handoff.md`, "Open"). It needs five library changes first: `Grown` and `GrownIn` must say that a new block has no destructor (`Opened` needs it of what `bstrdup` makes); a `ParentsIn` for live blocks only; the results of `bstrdup`, `bstrdup0`, `bstrto0` and `bstr_decode_hex` stated as new blocks; `bstr0` stated with the block of its view and `bstr_eatstart0` with where its view lies; and `special_arg`'s `Bstr` case with a view that is not NULL. The statements are also false as they stand on a URL, a `special_arg` or an environment string of 2^26 bytes or more, which the model refuses as `unsupported`: each needs a bound as a checked hypothesis, and the stream as a talloc parent. |
 | The lost round's 7 statements (`stream_create`, `open_output_stream`, `stream_concat_open`, `stream_memory_open`, `stream_read_file`, `stream_read_file2`, `stream_print_proto_list`) | Not rebuilt: "argument `ptr<struct mpv_global>` ↔ `global.MpvGlobal`" and the others, as in the table of `equiv/stream/summary.txt`. They need the relations of that round again (a pointer or NULL against an `Option`, an array and its count against a `Vec`, a `struct stream **` output, a stream made under no parent, and the global and `mp_cancel` as named handles). With them, that round found the struct tier's first `simp` past its cap of steps on the first three and tier 1's on `stream_memory_open`, and the statements of the two `stream_read_file` past 3 GB. |
-| `stream_slice.c`'s `open2` | Stated, with `OpenedInner`; its contracts elaborate again. The struct tier's first `simp` passes its cap of steps (@@stream_slice_open2@@). Past it: `parse_slice_range`, the dispatcher `stream_create_with_args`, and `free_stream`, which it calls on the inner stream. A caller of `free_stream` holds the three closing functions as contracts, so it needs `free_stream`'s theorem with those three left as hypotheses; that form is not generated. |
+| `stream_slice.c`'s `open2` | Stated, with `OpenedInner`; its contracts elaborate again. The struct tier's first `simp` passes its cap of steps (61,770 heartbeats). Past it: `parse_slice_range`, the dispatcher `stream_create_with_args`, and `free_stream`, which it calls on the inner stream. A caller of `free_stream` holds the three closing functions as contracts, so it needs `free_stream`'s theorem with those three left as hypotheses; that form is not generated. |
 | `stream_create_instance`, `stream_create_with_args` | No statement. `sinfo` against the port's `StreamInfoRef` (15 variants, each a C static object; `Concat` is not in `stream_list`). `stream_create_instance` also calls `stream_resize_buffer`, which is open (out of heartbeats at its top tier), frees the log `mp_log_new` made (its contract must then say the result is a new block the model frees, with the destructor `destroy_log` left to the world), and with `STREAM_SILENT` loads `mp_null_log`, an extern object whose bytes the model leaves opaque. |
 | `stream_print_proto_list` | No statement (the global's logger). Its callee `stream_get_proto_list` is open (three nested loops through `get_safe_protocols`), and the loop templates take no callee with a contract. |
 | `open_cb` | "callees with neither a definition nor a contract (`mp_cancel_new`)". C makes three calls (`mp_cancel_new`, `mp_cancel_set_parent`, `mp_cancel_set_cb`) where the port makes one, `mp_cancel_new_child`, whose real implementation (rmpv's `real/cancel.rs`) is those three in a row. So this is not a difference of behaviour: it needs a contract that relates a run of three C calls to one call of the world, a kind the linker does not have. `mp_streamcb_lookup` and the client's `open_fn` need contracts too. |
 | `load_cookies_from` | "parameter lists differ: C has 4, Rust has 3": C takes a talloc parent the port has no use for. Then C's linked list against the port's `Vec`. |
 | `stream_aes_ctr.c`'s `open2`, `parse_url`, `apply_keystream`, `fill_buffer` | As before: the contracts of `av_aes_alloc`, `av_aes_init` and `av_aes_crypt` are checked and not taken. `av_aes_alloc` can now have a contract of the new kind (`src/equiv/calleefn.rs`); it is not written. |
 
-**Costs.** The search of `stream/` took @@stream_search@@ and of
-`misc/` @@misc_search@@ (`--jobs 1`, one Lean process at a time under a
-3 GB limit, beside two other rounds' Lean on 4 cores). Every key of the
-cache changed, because the runtime gained `Destructor.lean`, so every
-theorem was tried again. Before the merges of the four rounds that
-ended first (nostate, tree, strings, tree2), a
-search of `misc/` on this round's own base proved the same 83 of 92 as
-before it (87 minutes); every module of both selections' proofs was
-also built again against the emitted C with the destructors' run (175
-modules, one at a time, 2 h 42 min), and none failed. The heaviest modules are as before
-(`stream_rebase_position` 2.89 GB, `stream_drop_buffers` 2.80 GB).
+**Costs.** Every key of the cache changed, because the runtime gained
+`Destructor.lean`, so every theorem was tried again (`--jobs 1`, one
+Lean process at a time under a 3 GB limit, beside other rounds' Lean on
+4 cores). Main moved four times while this round ended (the nostate,
+tree, strings and tree2 rounds); after each merge the search went on
+from the cache. For `misc/`, the search after the first merge tried all
+104 theorems in 130 minutes, the one after the strings round 17 in 37
+minutes, the one after the tree2 round 6 in 9 minutes. For `stream/`,
+one run tried 107 of the 114 theorems in 70 minutes (62 of tries); a
+run that the third merge stopped had tried the other 7. On the final
+tree each search then ran twice: `misc/` took 9 minutes (the 6 tries)
+and 19 seconds (nothing to try), `stream/` 9 and 8 minutes, of which 7
+each are the two tries the watchdog stops (`ring_copy`,
+`stream_seek_unbuffered`), which no cache keeps, as on main. The two
+summaries of each differ only in the counts of tries. Before the
+merges, a search of `misc/` on this round's own base proved the same 83
+of 92 as before it (87 minutes); every module of both selections'
+proofs was also built again against the emitted C with the destructors'
+run (175 modules, one at a time, 2 h 42 min), and none failed. The
+heaviest modules are as before (`stream_rebase_position` 2.89 GB,
+`stream_drop_buffers` 2.80 GB).
 
 ## Status after the tree2 round: 98 of 107 proved
 
