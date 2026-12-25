@@ -723,20 +723,8 @@ impl Sides {
         {
             return Some(s);
         }
-        let plain = linked.binders.is_empty() && linked.emitted.is_empty();
-        if plain && st.bstr_slots() {
-            return self
-                .steps_script(c_def, rust, &st.passed, row, reach)
-                .map(slotloop::restated)
-                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
-                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach))
-                .or_else(|| self.scan_steps_script(c_def, rust, &st.passed, row, reach));
-        }
-        if plain && st.writes_bytes() {
-            return self.inplace_script(c_def, rust, &st.passed, row, reach);
-        }
-        if plain {
-            return self.loop_script(c_def, rust, &st.passed, row, reach);
+        if linked.binders.is_empty() && linked.emitted.is_empty() {
+            return self.plain_script(c_def, rust, st, row, reach);
         }
         if printf::takes(&st.passed) {
             return match self.printf_script(c_def, rust, &st.passed, linked, reach) {
@@ -747,26 +735,41 @@ impl Sides {
                 }
             };
         }
-        if let Some(s) = self.passes_script(c_def, rust, reach) {
-            return Some(s);
-        }
-        if let Some(s) = self.asprintf_script(c_def, rust, linked, reach) {
-            return Some(s);
-        }
-        if let Some(s) = self.regrow_script(c_def, rust, st, linked, reach) {
-            return Some(s);
-        }
-        if let Some(s) = self.linked_script(c_def, rust, &st.passed, linked, reach) {
-            return Some(s);
-        }
-        if let Some(s) = self.utf8_script(c_def, rust, &st.passed, linked, reach) {
-            return Some(s);
-        }
-        let s = self.contract_script(c_def, rust, &st.passed, linked, reach);
+        let s = self
+            .passes_script(c_def, rust, reach)
+            .or_else(|| self.asprintf_script(c_def, rust, linked, reach))
+            .or_else(|| self.regrow_script(c_def, rust, st, linked, reach))
+            .or_else(|| self.linked_script(c_def, rust, &st.passed, linked, reach))
+            .or_else(|| self.utf8_script(c_def, rust, &st.passed, linked, reach))
+            .or_else(|| self.contract_script(c_def, rust, &st.passed, linked, reach));
         if s.is_none() && reach.c_loop == CLoop::Untried {
             reach.c_loop = CLoop::NoTemplate(LINKED_LOOP.to_owned());
         }
         s
+    }
+
+    /// The script where no callee is left a variable or given its
+    /// definition, by what the statement passes.
+    fn plain_script(
+        &self,
+        c_def: &Def,
+        rust: &str,
+        st: &shape::Statement,
+        row: &Row,
+        reach: &mut Reach,
+    ) -> Option<Scripted> {
+        if st.bstr_slots() {
+            return self
+                .steps_script(c_def, rust, &st.passed, row, reach)
+                .map(slotloop::restated)
+                .or_else(|| self.slot_loop_script(c_def, rust, &st.passed, row, reach))
+                .or_else(|| self.fill_loop_script(c_def, rust, &st.passed, row, reach))
+                .or_else(|| self.scan_steps_script(c_def, rust, &st.passed, row, reach));
+        }
+        if st.writes_bytes() {
+            return self.inplace_script(c_def, rust, &st.passed, row, reach);
+        }
+        self.loop_script(c_def, rust, &st.passed, row, reach)
     }
 
     /// The methods of the port's outside world that the definitions

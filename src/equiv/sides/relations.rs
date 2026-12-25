@@ -21,25 +21,7 @@ impl Sides {
             .iter()
             .filter_map(|(lean, e)| Some((self.names_of(e)?.2, lean.clone())))
             .collect();
-        let mut wanted = BTreeSet::new();
-        let mut returned = BTreeSet::new();
-        for e in self.emitted.values() {
-            let Some((file, function, rust)) = self.names_of(e) else {
-                continue;
-            };
-            let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
-            let (Some(proto), Some(r_def)) =
-                (self.protos.get(&(base, function)), self.r_defs.get(&rust))
-            else {
-                continue;
-            };
-            for (ir, (_, rt)) in proto.params.iter().zip(&r_def.params) {
-                if let Some(tag) = structs::pointee_tag(ir) {
-                    wanted.insert((tag.to_owned(), rt.clone()));
-                }
-            }
-            returned.extend(byvalue::tag(&proto.ret).map(ToOwned::to_owned));
-        }
+        let (wanted, returned) = self.asked();
         let addressed = addressed(&self.c_defs);
         let targets = self.targets(&addressed);
         let port = Port {
@@ -112,6 +94,32 @@ impl Sides {
                 self.specials.push(sp);
             }
         }
+    }
+
+    /// Each C struct a paired C function takes a pointer to, by its tag,
+    /// with the Rust type its counterpart takes there, and the tags of the
+    /// structs such a function returns by value.
+    fn asked(&self) -> (BTreeSet<(String, String)>, BTreeSet<String>) {
+        let mut wanted = BTreeSet::new();
+        let mut returned = BTreeSet::new();
+        for e in self.emitted.values() {
+            let Some((file, function, rust)) = self.names_of(e) else {
+                continue;
+            };
+            let base = file.rsplit('/').next().unwrap_or(&file).to_owned();
+            let (Some(proto), Some(r_def)) =
+                (self.protos.get(&(base, function)), self.r_defs.get(&rust))
+            else {
+                continue;
+            };
+            for (ir, (_, rt)) in proto.params.iter().zip(&r_def.params) {
+                if let Some(tag) = structs::pointee_tag(ir) {
+                    wanted.insert((tag.to_owned(), rt.clone()));
+                }
+            }
+            returned.extend(byvalue::tag(&proto.ret).map(ToOwned::to_owned));
+        }
+        (wanted, returned)
     }
 
     /// The module of the relations, if there are any.

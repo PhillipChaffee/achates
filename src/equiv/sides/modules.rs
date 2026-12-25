@@ -313,53 +313,41 @@ impl Sides {
                 self.add_module(module, imports, sources);
             }
         }
-        if imports.contains(cursor_loop::MODULE.0) {
-            self.add_module(cursor_loop::MODULE, imports, sources);
-        }
+        self.add_with(cursor_loop::MODULE, &[], imports, sources);
         // The fill loop's tactics build on its lemmas, whose text enters
         // the key with theirs.
-        if imports.contains(fill::MODULE.0) {
-            self.add_module(fill::LEMMAS, imports, sources);
-            self.add_module(fill::MODULE, imports, sources);
-        }
-        if imports.contains(inplace::MODULE.0) {
-            self.add_module(inplace::MODULE, imports, sources);
-        }
-        if imports.contains(passes::MODULE.0) {
-            self.add_module(passes::MODULE, imports, sources);
-        }
+        self.add_with(fill::MODULE, &[fill::LEMMAS], imports, sources);
+        self.add_with(inplace::MODULE, &[], imports, sources);
+        self.add_with(passes::MODULE, &[], imports, sources);
         // The theorem of a shape that draws until a number is in range
         // builds on the loop rule and on the lemmas of checked
         // subtraction, whose text enters the key with its own.
-        if imports.contains(in_range::MODULE.0) {
-            for module in in_range::LEMMAS {
-                self.add_module(module, imports, sources);
-            }
-            self.add_module(in_range::MODULE, imports, sources);
-        }
+        self.add_with(in_range::MODULE, &in_range::LEMMAS, imports, sources);
         // So does the theorem of a shape that asks with a larger and larger
         // buffer, on the loop rule for a passage of fuel and on the lemmas
         // of allocations, frames and strings.
-        if imports.contains(regrow::MODULE.0) {
-            for module in regrow::LEMMAS {
-                self.add_module(module, imports, sources);
-            }
-            self.add_module(regrow::MODULE, imports, sources);
-        }
+        self.add_with(regrow::MODULE, &regrow::LEMMAS, imports, sources);
         // The UTF-8 template's tactic builds on the steps of a frame of
         // locals, whose text enters the key with its own.
-        if imports.contains(utf8::MODULE.0) {
-            for module in utf8::LEMMAS {
-                self.add_module(module, imports, sources);
-            }
-            self.add_module(utf8::MODULE, imports, sources);
-        }
+        self.add_with(utf8::MODULE, &utf8::LEMMAS, imports, sources);
         // So do the printf template's theorems.
-        if imports.contains(printf::MODULE.0) {
-            for module in printf::LEMMAS {
-                self.add_module(module, imports, sources);
+        self.add_with(printf::MODULE, &printf::LEMMAS, imports, sources);
+    }
+
+    /// The text of `module` in the theorem's sources where a script imports
+    /// it, after the text of the modules it builds on (`lemmas`).
+    fn add_with(
+        &self,
+        module: (&str, &str),
+        lemmas: &[(&str, &str)],
+        imports: &mut BTreeSet<String>,
+        sources: &mut String,
+    ) {
+        if imports.contains(module.0) {
+            for lemma in lemmas {
+                self.add_module(*lemma, imports, sources);
             }
-            self.add_module(printf::MODULE, imports, sources);
+            self.add_module(module, imports, sources);
         }
     }
 
