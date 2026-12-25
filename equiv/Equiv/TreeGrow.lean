@@ -529,7 +529,7 @@ theorem grow_run {α : Type} {R : Mem → Ptr → α → Prop} {m : Mem} {bp bl 
   simp only [CVal.size] at hk3
   have hPtr : CVal.noBytes (Ptr.obj m.blocks.size 0) = none := rfl
   have hesz : (CVal.encode (Ptr.obj m.blocks.size 0)).size = 8 := by simp [CVal.encode]
-  rcases hv with ⟨rfl, rfl⟩ | ⟨bv, rfl, hvl, hvp, hvb, hvsz, hve⟩
+  rcases hv with ⟨rfl, rfl⟩ | ⟨bv, rfl, hvl, hvp, hvb, hvsz, hvel⟩
   · -- no array yet
     have r4 : (Talloc.ta_get_size .null).run m = .ok (0, m) := run_ta_get_size_null m
     have r5 : SInt.toU 64 (SInt.ofInt 32 (([] : List α).length : Int)) ≥
@@ -625,7 +625,7 @@ theorem grow_run {α : Type} {R : Mem → Ptr → α → Prop} {m : Mem} {bp bl 
         refine ⟨reparent bv m.blocks.size blk, ?_, reparent_but_parent _ _ _, fun hj => ?_⟩
         · rw [hMget, if_neg (by omega), if_neg hib, hb]; rfl
         · exact reparent_other _ _ _ (hj bv rfl)
-      · refine ⟨bv, old, rfl, hob, hvsz, fun k hk => ?_, hve i hi⟩
+      · refine ⟨bv, old, rfl, hob, hvsz, fun k hk => ?_, hvel i hi⟩
         rw [reparent_data]
         simp only [moved]
         rw [Loop.write_get]
@@ -635,7 +635,7 @@ theorem grow_run {α : Type} {R : Mem → Ptr → α → Prop} {m : Mem} {bp bl 
     · have r5' : ¬ (UInt.ofNat 64 ((UInt.ofNat 64 old.data.size).toNat / 16)).toNat ≤
           (UInt.ofNat 64 xs.length).toNat := by rw [← hnumU]; exact r5
       rw [toNat_ofNat64, toNat_ofNat64, toNat_ofNat64] at r5'
-      exact ⟨m, bv, mid_keep hbl hnum hvals hkeys hvl hvp hvb (by rw [blockOf_eq hob]; omega) hve,
+      exact ⟨m, bv, mid_keep hbl hnum hvals hkeys hvl hvp hvb (by rw [blockOf_eq hob]; omega) hvel,
         fun k => run_growC_keep r1 r2 r3 r4 r5⟩
 
 /-! ## The new element is made and counted -/
@@ -751,8 +751,8 @@ theorem tail_done {α : Type} {R : Mem → Ptr → α → Prop} {m m1 m2 : Mem} 
   have hkeys2 : FieldIs m2 (.obj bl 0) 16 Ptr .null :=
     fieldIs_block (fun blk hb => hoth bl blk (fun e => hnebl e.symm) hb) hmid.keys
   -- the array's block keeps all but the new element's bytes
-  obtain ⟨vb2, hvb2, hve, hvsz, hvby⟩ := grownIn_block hg hvb
-  obtain ⟨v1, v2, v3, v4, v5, -⟩ := block_but_data hve
+  obtain ⟨vb2, hvb2, hvd, hvsz, hvby⟩ := grownIn_block hg hvb
+  obtain ⟨v1, v2, v3, v4, v5, -⟩ := block_but_data hvd
   obtain ⟨kb, hkb, -, -, hk3, -, -⟩ := fieldIs_blk.mp hkeys2
   rw [hlb2] at hkb
   cases hkb

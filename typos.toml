@@ -8,6 +8,8 @@ extend-ignore-re = [
   # mpv's name for the byte array member of `mpv_node`'s union, as
   # src/equiv/testdata/misc_trees.json records it.
   '"ba"',
+  # The same member, read in C (docs/research/tree-check).
+  'u\.ba\b',
 ]
 
 [default.extend-words]
