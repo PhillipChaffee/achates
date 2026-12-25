@@ -739,15 +739,15 @@
     "contracts": [],
     "linked": [],
     "proved": null,
-    "open_reason": "lean exited with exit status: 137 and no report: ",
+    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3019828 kB\n/root/.local/lean/bin/lean: line 25: 22278 Killed                  \"$real\" \"$@\" 9>&-",
     "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 215.0,
-        "result": "stopped: lean exited with exit status: 137 and no report: "
+        "seconds": 223.2,
+        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3019828 kB\n/root/.local/lean/bin/lean: line 25: 22278 Killed                  \"$real\" \"$@\" 9>&-"
       }
     ],
     "cached": false
@@ -1572,15 +1572,15 @@
       "Misc.Common.Common_c.mp_round_next_power_of_2"
     ],
     "proved": null,
-    "open_reason": "lean exited with exit status: 137 and no report: ",
+    "open_reason": "lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB\n/root/.local/lean/bin/lean: line 25: 29638 Killed                  \"$real\" \"$@\" 9>&-",
     "first_error": "",
     "tries": [
       {
         "tier": 9,
         "budget": 4000000,
         "heartbeats": null,
-        "seconds": 184.5,
-        "result": "stopped: lean exited with exit status: 137 and no report: "
+        "seconds": 198.5,
+        "result": "stopped: lean exited with exit status: 137 and no report: lean-guarded: killed at RssAnon 3005136 kB\n/root/.local/lean/bin/lean: line 25: 29638 Killed                  \"$real\" \"$@\" 9>&-"
       }
     ],
     "cached": false
@@ -4942,9 +4942,17 @@
     "c": "resize_append",
     "file": "../.mpv/misc/bstr.c",
     "rust": "rmpv_stream.rmpv_misc.bstr.resize_append",
-    "status": "no template yet: argument `unsigned long:u64` ↔ `Std.Usize`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "size and talloc buffer the port does not take and talloc parent arguments, no result, room made in a talloc buffer",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`s` (`ptr<struct bstr>`) points to a `struct bstr` the C side may read and write, in another block than its `start` `q_s`, which is NULL with no bytes or the start of a live talloc allocation the C side may write, holding the bytes `b_s` first; its `len` is their number",
+      "the port's `usize` `n_append_min` is the same number as the `size_t` `append_min`: both have 64 bits on the target, so every `size_t` is one",
+      "the allocation at `q_s` holds at most 1 MiB or twice the number of the bytes `b_s` and one byte, whichever is more, and there are fewer than 2 MiB of them: the C model refuses to allocate 64 MiB or more",
+      "`append_min` is at most 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`s` points to a local or an allocation, not to a variable at file scope or a string literal"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
@@ -4953,11 +4961,19 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
+    "proved": "alloc",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 432307,
+        "seconds": 30.6,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "bstr_xappend",
@@ -5251,22 +5267,39 @@
     "c": "mp_iconv_to_utf8",
     "file": "../.mpv/misc/charset_conv.c",
     "rust": "rmpv_stream.rmpv_misc.charset_conv.mp_iconv_to_utf8",
-    "status": "no template yet: logger: the C side takes a `struct mp_log`, which the port drops",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and bstr and scalar and unread logger arguments, allocated bstr or none result",
+    "preconditions": [
+      "the memory holds the static objects as `Stream.Statics.init` leaves them",
+      "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes",
+      "`cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_cp` and then a NUL",
+      "`s_buf` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": true,
     "rust_axioms": [],
-    "contracts": [],
-    "linked": [],
+    "contracts": [
+      "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
+    ],
+    "linked": [
+      "Misc.Common.Common_c.mp_log2"
+    ],
     "proved": null,
-    "open_reason": null,
-    "first_error": null,
-    "tries": [],
-    "cached": false
+    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Stream.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  inst✝ : Stream.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Stream.Ext.av_log2.call rmpv_stream.rmpv_misc.common.mp_log2\n  w✝⁴ : ℕ\n",
+    "tries": [
+      {
+        "tier": 10,
+        "budget": 4000000,
+        "heartbeats": 226314,
+        "seconds": 16.5,
+        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_append_utf8_bstr",
