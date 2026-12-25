@@ -565,7 +565,8 @@ impl Closing {
             None => out.push(format!(
                 "where the port's `{}` returns, the world's `{}` returns on the struct it gives \
                  back (`h_free`): the real one drops the entries of its tables that the struct's \
-                 handles name, and panics on a handle with no entry",
+                 handles name, and panics on a handle with no entry \
+                 (`docs/research/contract-check/stream_free_check.rs` checks that it returns)",
                 short(&self.port.close),
                 self.port.free
             )),
