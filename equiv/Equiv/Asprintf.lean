@@ -21,8 +21,12 @@ says what the text is (`Contract.Spelled`), for a format of plain bytes,
 * `join_step`: the steps a function that joins strings this way needs next
   to tier 3's: the calls of `talloc_strndup` on its short paths, and the
   port's vector (`push`, `extend_from_slice`).
+* `test_split`, `arg_split`: a test the C side is at, and a pointer it
+  chooses, taken one case at a time before the run goes on, so that the
+  C side's term stays one path's.
 * `join_leaf`: the two strings are one, and the memory grew by the C
-  side's.
+  side's (`fra_push_dead`, `grown_dead`: past the locals of calls that
+  returned).
 * `grown_after`, `bstr0_short`: what `mp_path_join` needs of its two calls
   of `bstr0` before it hands their views to such a function.
 -/
@@ -214,7 +218,84 @@ theorem bstr0_short {m : Mem} {p : Ptr} {s y : Aeneas.Std.Slice Aeneas.Std.U8}
   subst hy
   exact h3
 
+/-- A push of a block that is dead already: a local of a call that
+returned, as the loop tier's run keeps it. -/
+theorem fra_push_dead {par : Option Nat} {bs0 bs : Array Block} {k : Nat} {L : List Nat}
+    (h : FrA par bs0 bs k L) (x : Block) : FrA par bs0 (bs.push (kill x)) (k + 1) L := by
+  obtain ⟨hs, hk, hl⟩ := h
+  refine ⟨by rw [Array.size_push, hs]; omega, CStr.kept_push hk _, ?_⟩
+  intro i hi h
+  rw [CStr.liveAt_push] at h
+  split_ifs at h with he
+  · exact absurd h Bool.false_ne_true
+  · have hlt : i < bs.size := by
+      unfold CStr.liveAt at h
+      rcases Nat.lt_or_ge i bs.size with h1 | h1
+      · exact h1
+      · rw [Array.getElem?_eq_none h1] at h; cases h
+    rcases hl i hi h with h1 | h1
+    · exact .inl h1
+    · exact .inr (ownedAt_push h1 hlt _)
+
 end Equiv
+
+/-- `grown_live` for a memory whose dead locals were pushed dead. -/
+macro "grown_dead" : tactic => `(tactic| (
+  apply Equiv.grown_of_fra
+  · try dsimp only
+    repeat' (first
+      | ((with_reducible apply Equiv.fra_push_owned)
+         on_goal 2 => rfl
+         on_goal 2 => rfl)
+      | (with_reducible apply Equiv.fra_push_dead)
+      | (with_reducible apply Equiv.fra_push)
+      | ((with_reducible apply Equiv.fra_kill); on_goal 2 => omega)
+      | ((with_reducible apply Equiv.fra_modify)
+         on_goal 2 => omega
+         on_goal 2 => (intro _; exact ⟨rfl, rfl, rfl⟩))
+      | (with_reducible exact Equiv.fra_refl _ _))
+  · (try simp only [Nat.add_assoc, Nat.reduceAdd, Nat.add_sub_cancel_left, Nat.sub_self,
+      Nat.zero_add]) <;> first | rfl | decide))
+
+open Lean Elab Tactic Meta in
+/-- Where the C side is at a test: one case for each way it goes, before
+the run goes on. The run's own split comes last among its steps, when both
+branches hold every later step of the function, and its `split` then
+passes `simp`'s step limit (`mp_path_join_bstr`). The test is also put in
+the port's form (a length that is or is not 0), which settles the port's
+own test of it, and a case that contradicts an earlier test is closed. -/
+elab "test_split" : tactic => withMainContext do
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless goal.isAppOfArity ``Equiv.Agree 5 do throwError "test_split: not an Agree goal"
+  let c := goal.getArg! 3
+  unless c.isAppOfArity ``ite 5 do throwError "test_split: the C side is at no test"
+  let cond ← Term.exprToSyntax (c.getArg! 1)
+  evalTactic (← `(tactic| (
+    by_cases hsplit : $cond
+    all_goals (
+      simp only [hsplit, ↓reduceIte]
+      try simp only [equiv_nat, equiv_loop_nat] at hsplit)
+    all_goals (try simp (disch := assumption) only [Nat.mod_eq_of_lt] at hsplit)
+    all_goals (try simp only [Aeneas.Std.Slice.length, hsplit, ↓reduceIte, eq_self, decide_true,
+      decide_false, Bool.false_eq_true])
+    all_goals (try (exfalso; split_contra)))))
+
+open Lean Elab Tactic Meta in
+/-- Where the C side chooses between two pointers by a test (`c ? "" :
+"/"` as an argument): one case for each. -/
+elab "arg_split" : tactic => withMainContext do
+  let goal := (← instantiateMVars (← getMainTarget)).consumeMData
+  unless goal.isAppOfArity ``Equiv.Agree 5 do throwError "arg_split: not an Agree goal"
+  let c := goal.getArg! 3
+  let some t := c.find? fun e =>
+      e.isAppOfArity ``ite 5 && !e.hasLooseBVars && (e.getArg! 0).isConstOf ``Achates.Ptr
+    | throwError "arg_split: the C side chooses no pointer"
+  let cond ← Term.exprToSyntax (t.getArg! 1)
+  evalTactic (← `(tactic| (
+    by_cases hsplit : $cond
+    all_goals (
+      simp only [hsplit, ↓reduceIte]
+      try simp only [Equiv.Loop.sofBool_bne0, Bool.not_eq_true] at hsplit))))
 
 open Lean Elab Tactic Meta in
 /-- For each `cut bs n` in the goal, that it is no longer than `bs`. -/
@@ -266,6 +347,8 @@ macro "asprintf_step" : tactic => `(tactic|
 /-- A step of a function that joins strings with `ta_asprintf`, against a
 port that builds the bytes in a vector. -/
 macro "join_step" : tactic => `(tactic| first
+  | test_split
+  | arg_split
   | asprintf_step
   | sym_step_talloc
   | rw [Equiv.strndup_ok]
@@ -280,7 +363,7 @@ macro "join_leaf" : tactic => `(tactic| (
   first
     | exact ⟨Equiv.grown_after (by assumption) (by assumption), by assumption⟩
     | (refine ⟨?_, ?_⟩
-       · grown_live
+       · first | grown_live | grown_dead
        · refine Equiv.isCStr_block ?_ ?_ ?_
          · simp only [Array.size_modify, Array.size_push]; omega
          · alloc_block

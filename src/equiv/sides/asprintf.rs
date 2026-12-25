@@ -6,7 +6,11 @@
 //!
 //! The port has none of the literals the C side passes (the format, `""`
 //! and `"/"`), so the script states the bytes of each, from the statement's
-//! hypothesis on the static objects.
+//! hypothesis on the static objects. It also states the fact of each
+//! character table the C side reads that the port has as a slice constant,
+//! which tier 3's own tactic would look for inside the theorem: every such
+//! proof is a theorem of its own, since two of them in one theorem pass
+//! 3 GB.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -39,6 +43,7 @@ impl Sides {
     pub(super) fn asprintf_script(
         &self,
         c_def: &Def,
+        rust: &str,
         linked: &Linked,
         reach: &mut Reach,
     ) -> Option<Scripted> {
@@ -55,9 +60,17 @@ impl Sides {
         if reached.iter().any(loops) {
             return None;
         }
-        let mut s = Scripted::of(script(&literals(&self.c_defs, c_def)), &[]);
+        let tables: Vec<(String, String)> = self
+            .globals(c_def, rust)
+            .ok()?
+            .into_iter()
+            .filter(|g| g.fact == format!("Equiv.IsCStr m {} {}", g.c, g.rust))
+            .map(|g| (g.c, g.rust))
+            .collect();
+        let mut s = Scripted::of(script(&literals(&self.c_defs, c_def), &tables), &[]);
         let strndup = self.r_defs.keys().filter(|n| n.ends_with(STRNDUP));
         s.folded.extend(strndup.cloned());
+        s.folded.extend(tables.into_iter().map(|(_, r)| r));
         reach.c_loop = CLoop::Template;
         Some(s)
     }
@@ -96,25 +109,37 @@ fn literal(line: &str) -> Option<(u64, Vec<u8>)> {
     (whole && !bytes.contains(&0)).then_some((block.parse().ok()?, bytes))
 }
 
-/// The script: the bytes of each literal, then tier 3 with the module's
-/// steps. Each literal's fact is stated for every memory that holds the
-/// static objects, on one line, so that its proof becomes a theorem of its
-/// own (`prove::hoist`).
-fn script(literals: &[Literal]) -> String {
+/// The script: the bytes of each literal, the fact of each character table
+/// (`tables`: the C object and the port's slice constant, which stays
+/// folded), then tier 3's run with the module's steps. Each fact is stated
+/// for every memory that holds the static objects, on one line, so that
+/// its proof becomes a theorem of its own (`prove::hoist`).
+fn script(literals: &[Literal], tables: &[(String, String)]) -> String {
     let mut s = String::new();
+    let init = |name: &str| name.rsplit_once('.').map_or("", |(s, _)| s).to_owned();
     for (k, (name, bytes)) in literals.iter().enumerate() {
         let list: Vec<String> = bytes.iter().map(|b| format!("{b}#u8")).collect();
-        let statics = name.rsplit_once('.').map_or("", |(s, _)| s);
         let _ = write!(
             s,
-            "have h_literal_{k} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {statics}.init m) : \
+            "have h_literal_{k} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {}.init m) : \
              Equiv.Region m {name} (([{}] : List Aeneas.Std.U8) ++ [⟨0⟩]) := by\n  \
              static_region h_statics\nspecialize h_literal_{k} m h_statics\n\
              unfold {name} at h_literal_{k}\n",
+            init(name),
             list.join(", ")
         );
     }
-    s.push_str("equiv_tier3 [UNFOLD, Equiv.miscCopy]");
+    for (k, (c, rust)) in tables.iter().enumerate() {
+        let _ = write!(
+            s,
+            "have h_static_{k} (m : Achates.Mem) (h_statics : Equiv.StaticsReady {}.init m) : \
+             Equiv.IsCStr m {c} {rust} := by\n  static_region h_statics\n\
+             specialize h_static_{k} m h_statics\n\
+             simp only [Equiv.IsCStr, {c}] at h_static_{k}\n",
+            init(c),
+        );
+    }
+    s.push_str("loop_cases\nloop_intro [UNFOLD, Equiv.miscCopy] 0\nloop_run");
     s
 }
 
@@ -154,10 +179,13 @@ mod tests {
 
     #[test]
     fn the_script_states_each_literal() {
-        let s = script(&[
-            ("M.Statics.str_7".to_owned(), b"%s".to_vec()),
-            ("M.Statics.str_8".to_owned(), vec![]),
-        ]);
+        let s = script(
+            &[
+                ("M.Statics.str_7".to_owned(), b"%s".to_vec()),
+                ("M.Statics.str_8".to_owned(), vec![]),
+            ],
+            &[("M.Statics.g_seps".to_owned(), "r.SEPS".to_owned())],
+        );
         assert!(s.starts_with(
             "have h_literal_0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady M.Statics.init m) \
              : Equiv.Region m M.Statics.str_7 (([37#u8, 115#u8] : List Aeneas.Std.U8) ++ [⟨0⟩]) \
@@ -165,6 +193,13 @@ mod tests {
              unfold M.Statics.str_7 at h_literal_0\n"
         ));
         assert!(s.contains(") : Equiv.Region m M.Statics.str_8 (([] : "));
-        assert!(s.ends_with("\nequiv_tier3 [UNFOLD, Equiv.miscCopy]"));
+        // The table's fact, with the port's constant folded in it.
+        assert!(s.contains(
+            "have h_static_0 (m : Achates.Mem) (h_statics : Equiv.StaticsReady M.Statics.init m) \
+             : Equiv.IsCStr m M.Statics.g_seps r.SEPS := by\n  static_region h_statics\n\
+             specialize h_static_0 m h_statics\n\
+             simp only [Equiv.IsCStr, M.Statics.g_seps] at h_static_0\n"
+        ));
+        assert!(s.ends_with("\nloop_cases\nloop_intro [UNFOLD, Equiv.miscCopy] 0\nloop_run"));
     }
 }

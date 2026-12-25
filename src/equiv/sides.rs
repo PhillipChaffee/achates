@@ -749,7 +749,7 @@ impl Sides {
         if let Some(s) = self.passes_script(c_def, rust, reach) {
             return Some(s);
         }
-        if let Some(s) = self.asprintf_script(c_def, linked, reach) {
+        if let Some(s) = self.asprintf_script(c_def, rust, linked, reach) {
             return Some(s);
         }
         if let Some(s) = self.regrow_script(c_def, rust, st, linked, reach) {
