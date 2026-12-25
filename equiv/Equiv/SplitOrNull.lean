@@ -76,3 +76,16 @@ macro_rules | `(tactic| slot_leaf) => `(tactic| split_null_leaf)
 macro_rules
   | `(tactic| slot_leaf) => `(tactic| (refine Equiv.agree_split_view ?_
                                        slot_leaf))
+
+/-- A local the caller made is 16 bytes a callee may fill, where no call
+came before this one: the memory is the caller's with its locals pushed,
+and the block is one of them (`bstr_split_utf8`'s `rest`, the second of
+three). `Equiv/LocalSlot.lean` has the rule for a memory an earlier call
+left. -/
+macro_rules
+  | `(tactic| bstr_arg) => `(tactic| (
+      target_is Equiv.BstrSlot
+      refine Equiv.BstrSlot.of_unchanged (Equiv.unchanged_refl _) ?_
+      simp only [Array.getElem?_push, Array.size_push]
+      simp
+      done))
