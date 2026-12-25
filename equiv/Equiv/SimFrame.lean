@@ -79,13 +79,13 @@ theorem St.update (hS : St W k fr M) (hj : fr[j]? = some s) {f : Block → Block
   simp only [Array.getElem?_modify]
   by_cases h : j = i
   · subst h
-    rw [if_pos rfl, if_pos hlt] at hi
+    rw [ite_eq_left rfl, ite_eq_left hlt] at hi
     cases hi
     obtain ⟨blk, hb, hs⟩ := hS.slots j s hj
-    exact ⟨f blk, by rw [if_pos rfl, hb]; rfl, hf blk hs⟩
-  · rw [if_neg h] at hi
+    exact ⟨f blk, by rw [ite_eq_left rfl, hb]; rfl, hf blk hs⟩
+  · rw [ite_eq_right h] at hi
     obtain ⟨blk, hb, hs⟩ := hS.slots i t hi
-    exact ⟨blk, by rw [if_neg (by omega)]; exact hb, hs⟩
+    exact ⟨blk, by rw [ite_eq_right (by omega)]; exact hb, hs⟩
 
 /-- Another fact about a local, from what is known of it. -/
 theorem St.retype (hS : St W k fr M) (hj : fr[j]? = some s)
@@ -95,11 +95,11 @@ theorem St.retype (hS : St W k fr M) (hj : fr[j]? = some s)
   rw [List.getElem?_set] at hi
   by_cases h : j = i
   · subst h
-    rw [if_pos rfl, if_pos hlt] at hi
+    rw [ite_eq_left rfl, ite_eq_left hlt] at hi
     cases hi
     obtain ⟨blk, hb, h1⟩ := hS.slots j s hj
     exact ⟨blk, hb, hs blk hb h1⟩
-  · rw [if_neg h] at hi
+  · rw [ite_eq_right h] at hi
     exact hS.slots i t hi
 
 theorem St.access {n al : Nat} {Q : Array MByte → Prop} (hS : St W k fr M)
@@ -218,7 +218,7 @@ theorem St.loadAgg_bstr {p : Ptr} {n : U64} (hS : St W k fr M)
       exact ⟨hl, hro, hal, hsz', rfl⟩
   refine ⟨⟨blk.data⟩, M, ?_, hS', hsz, hp p rfl, hn n rfl⟩
   refine hS'.loadAgg (j := j) ?_
-  rw [List.getElem?_set, if_pos rfl, if_pos (List.getElem?_eq_some_iff.mp hj).1]
+  rw [List.getElem?_set, ite_eq_left rfl, ite_eq_left (List.getElem?_eq_some_iff.mp hj).1]
 
 theorem St.add8 {Q : Array MByte → Prop} (hS : St W k fr M) (hj : fr[j]? = some (slotS 16 8 Q)) :
     (Ptr.add (.obj (k + j) 0) 1 8).run M = .ok (.obj (k + j) 8, M) := by
@@ -330,9 +330,9 @@ theorem World.modify (h : World D m n M) (hj : j < n) (f : Block → Block) :
     World D m n { M with blocks := M.blocks.modify (m.blocks.size + j) f } := by
   refine ⟨by simpa only [Array.size_modify] using h.size, fun i hi => ?_, fun i blk hi hb => ?_,
     h.dead⟩
-  · simp only [Array.getElem?_modify, if_neg (show ¬ m.blocks.size + j = i by omega)]
+  · simp only [Array.getElem?_modify, ite_eq_right (show ¬ m.blocks.size + j = i by omega)]
     exact h.old i hi
-  · simp only [Array.getElem?_modify, if_neg (show ¬ m.blocks.size + j = i by omega)] at hb
+  · simp only [Array.getElem?_modify, ite_eq_right (show ¬ m.blocks.size + j = i by omega)] at hb
     exact h.past i blk hi hb
 
 /-- `World` after a callee that leaves its caller's memory as it is. -/
@@ -381,12 +381,12 @@ theorem Begin.alloca {m M : Mem} {fr : List Slot} (h : Begin m fr M) {j : Nat}
   refine ⟨_, by rw [s_alloca n al M hn, h.size], ?_, fun i hi => ?_, fun i s hs => ?_⟩
   · simp only [Array.size_push, List.length_append, List.length_singleton, h.size]
     omega
-  · simp only [Array.getElem?_push, h.size, if_neg (show ¬ i = m.blocks.size + fr.length by omega)]
+  · simp only [Array.getElem?_push, h.size, ite_eq_right (show ¬ i = m.blocks.size + fr.length by omega)]
     exact h.old i hi
   · simp only [Array.getElem?_push, h.size]
     by_cases hi : i < fr.length
     · rw [List.getElem?_append_left hi] at hs
-      rw [if_neg (by omega)]
+      rw [ite_eq_right (by omega)]
       exact h.slots i s hs
     · have hi' : i = fr.length := by
         have := (List.getElem?_eq_some_iff.mp hs).1
@@ -395,7 +395,7 @@ theorem Begin.alloca {m M : Mem} {fr : List Slot} (h : Begin m fr M) {j : Nat}
       subst hi'
       rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self] at hs
       cases hs
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       exact ⟨_, rfl, rfl, rfl, rfl, by simp, trivial⟩
 
 /-- The state of a function that leaves its caller's memory as it is, once
@@ -474,18 +474,18 @@ theorem run_popFrame (M : Mem) (k n : Nat) :
   refine ⟨_, s_popFrame _ _, ?_⟩
   simp only
   induction n with
-  | zero => exact ⟨rfl, fun i => by rw [if_neg (by omega)]; rfl⟩
+  | zero => exact ⟨rfl, fun i => by rw [ite_eq_right (by omega)]; rfl⟩
   | succ n ih =>
     rw [localsOf_succ, List.foldl_append]
     simp only [List.foldl_cons, List.foldl_nil]
     refine ⟨by rw [Array.size_modify]; exact ih.1, fun i => ?_⟩
     rw [Array.getElem?_modify, ih.2 i]
     by_cases h1 : k + n = i
-    · rw [if_pos h1, if_neg (by omega), if_pos (by omega)]
-    · rw [if_neg h1]
+    · rw [ite_eq_left h1, ite_eq_right (by omega), ite_eq_left (by omega)]
+    · rw [ite_eq_right h1]
       by_cases h2 : k ≤ i ∧ i < k + n
-      · rw [if_pos h2, if_pos (by omega)]
-      · rw [if_neg h2, if_neg (by omega)]
+      · rw [ite_eq_left h2, ite_eq_left (by omega)]
+      · rw [ite_eq_right h2, ite_eq_right (by omega)]
 
 /-- The end of a function that left its caller's memory as it is. -/
 theorem St.pop {m M : Mem} {n : Nat} {fr : List Slot} (hS : St (Still m n) m.blocks.size fr M) :
@@ -494,12 +494,12 @@ theorem St.pop {m M : Mem} {n : Nat} {fr : List Slot} (hS : St (Still m n) m.blo
   refine ⟨M', hrun, ?_, fun i hi => ?_, fun i hi hk => ?_⟩
   · have := hS.world.size
     omega
-  · rw [hget, if_neg (by omega), hS.world.old i hi, Array.getElem?_eq_getElem hi]
+  · rw [hget, ite_eq_right (by omega), hS.world.old i hi, Array.getElem?_eq_getElem hi]
   · have hb : M'.blocks[i]? = some M'.blocks[i] := Array.getElem?_eq_getElem hi
     have hg := hget i
     rw [hb] at hg
     by_cases h : m.blocks.size ≤ i ∧ i < m.blocks.size + n
-    · rw [if_pos h] at hg
+    · rw [ite_eq_left h] at hg
       cases hM : M.blocks[i]? with
       | none => rw [hM] at hg; cases hg
       | some blk =>
@@ -507,7 +507,7 @@ theorem St.pop {m M : Mem} {n : Nat} {fr : List Slot} (hS : St (Still m n) m.blo
         simp only [Option.map_some, Option.some.injEq] at hg
         rw [hg]
         rfl
-    · rw [if_neg h] at hg
+    · rw [ite_eq_right h] at hg
       exact hS.world.past i _ (by omega) hg.symm
 
 /-! ## The function as a body between its locals' start and end -/

@@ -39,9 +39,9 @@ theorem unchanged_of_in {b : Nat} (hlt : b < M.blocks.size) {sz : Nat}
   simp only [Array.getElem?_modify]
   by_cases h : b = i
   · subst h
-    rw [if_pos rfl, hb', Array.getElem?_eq_getElem hi']
+    rw [ite_eq_left rfl, hb', Array.getElem?_eq_getElem hi']
     rfl
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     obtain ⟨blk, hb, he, -, hd⟩ := h2 i hi'
     have hdata : blk.data = M.blocks[i].data := Array.ext_getElem? fun q => hd q (by
       intro r hr

@@ -261,9 +261,9 @@ macro "sim_validate " h:ident s:ident &" decode " hd:ident &" length " hl:ident
                   (Achates.SInt.toInt n - Achates.SInt.toInt k).toNat by omega)
             · rintro _ M y - ⟨_, k, rfl, hS, ⟨rfl, rfl⟩ | ⟨x, rfl, rfl, hne⟩⟩
               · sim_lines
-                exact Equiv.Round.done ⟨v, _, _, rfl, hS, if_neg (by decide)⟩
+                exact Equiv.Round.done ⟨v, _, _, rfl, hS, ite_eq_right (by decide)⟩
               · sim_lines
-                exact Equiv.Round.done ⟨v, _, _, rfl, hS, if_pos (bne_iff_ne.mpr hne)⟩
+                exact Equiv.Round.done ⟨v, _, _, rfl, hS, ite_eq_left (bne_iff_ne.mpr hne)⟩
           · sim_lines
             exact Equiv.Round.done ⟨v, _, _, rfl, hS, rfl⟩
         · sim_lines

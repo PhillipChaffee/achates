@@ -54,7 +54,7 @@ at `q`. -/
 theorem St.diff_view (hS : St W k fr M) {b : Nat} {o : Int}
     {bs : List Aeneas.Std.U8} (hr : Region m (.obj b o) bs) {i : Nat} (hi : i < 2 ^ 63) :
     (Ptr.diff (.obj b (o + (i : Int))) (.obj b o) 1).run M = .ok (SInt.ofInt 64 (i : Int), M) := by
-  rw [Loop.run_diff_rg hr hS.old i, if_neg (by omega)]
+  rw [Loop.run_diff_rg hr hS.old i, ite_eq_right (by omega)]
 
 /-- The value C makes of a pointer to a string and a length, as a view of
 the string's first bytes. -/

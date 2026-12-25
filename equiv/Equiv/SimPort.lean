@@ -128,7 +128,7 @@ theorem uint64_half {k : Nat} (h : k < 2 ^ 64) :
     UInt.div (UInt.ofNat 64 k) (SInt.toU 64 (2 : I32)) = .ok (UInt.ofNat 64 (k / 2)) := by
   have h2 : (SInt.toU 64 (2 : I32)).toNat = 2 := by decide
   unfold UInt.div
-  rw [if_neg (by rw [h2]; decide), uint64_toNat h, h2]
+  rw [ite_eq_right (by rw [h2]; decide), uint64_toNat h, h2]
   rfl
 
 /-- `(lo + up) / 2`, the middle of a range of a table of `c` entries. -/
@@ -158,7 +158,7 @@ theorem index_to_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) (d : Aeneas.Std.Usize)
       { «end» := d } = .ok y ∧ y.val = s.val.take d.val := by
   simp only [Aeneas.Std.core.slice.index.Slice.index,
     Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index]
-  rw [if_pos h]
+  rw [ite_eq_left h]
   exact ⟨_, rfl, by rw [Aeneas.Std.Slice.from_val]; simp [List.slice]⟩
 
 /-- `a[i]` of an array. -/

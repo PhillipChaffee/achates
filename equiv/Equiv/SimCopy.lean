@@ -57,7 +57,7 @@ theorem copied_push {m : Mem} {blk : Block} {bs : List Aeneas.Std.U8} (h : strS 
     Copied m bs { m with blocks := m.blocks.push blk } := by
   refine ⟨⟨by simp, fun i hi => ?_, fun i b hi hb => ?_, fun _ h => h⟩, fun j t hj => ?_,
     fun M' j f hj hW => hW.modify (by simpa using hj) f⟩
-  · simp only [Array.getElem?_push, if_neg (show ¬ i = m.blocks.size by omega)]
+  · simp only [Array.getElem?_push, ite_eq_right (show ¬ i = m.blocks.size by omega)]
   · have := (Array.getElem?_eq_some_iff.mp hb).1
     simp only [Array.size_push] at this
     omega
@@ -86,7 +86,7 @@ theorem run_ta_xstrdup {m : Mem} {p : Ptr} {bs : List Aeneas.Std.U8}
     parent := none }
   refine ⟨_, ?_, copied_push (blk := blk) ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
   unfold Talloc.ta_xstrdup
-  rw [if_neg (by simp)]
+  rw [ite_eq_right (by simp)]
   simp only [StateT.run_bind]
   rw [Loop.run_cstr h (fun _ _ => rfl)]
   simp only [except_bind_ok]
@@ -152,9 +152,9 @@ theorem Copied.store (hS : Copied m bs M) {i : Nat} (hi : i < bs.length) (v : I8
     List.getElem?_map, List.getElem?_set]
   by_cases h : i = q
   · subst h
-    rw [if_pos (by omega), if_pos rfl, if_pos hi, Nat.sub_self]
+    rw [ite_eq_left (by omega), ite_eq_left rfl, ite_eq_left hi, Nat.sub_self]
     rfl
-  · rw [if_neg (by omega), if_neg h]
+  · rw [ite_eq_right (by omega), ite_eq_right h]
 
 /-- `ta_free (p)` for the copy `p`. -/
 theorem Copied.free (hS : Copied m bs M) (hp : LiveParents m) :
@@ -183,14 +183,14 @@ theorem Copied.free (hS : Copied m bs M) (hp : LiveParents m) :
     fun i hi hk => ?_⟩
   · simp only [Array.size_modify]
     omega
-  · simp only [Array.getElem?_modify, if_neg (show ¬ m.blocks.size = i by omega)]
+  · simp only [Array.getElem?_modify, ite_eq_right (show ¬ m.blocks.size = i by omega)]
     rw [hS.world.old i hi, Array.getElem?_eq_getElem hi]
   · simp only [Array.size_modify] at hi
     simp only [Array.getElem_modify]
     by_cases h1 : m.blocks.size = i
-    · rw [if_pos h1]
+    · rw [ite_eq_left h1]
       rfl
-    · rw [if_neg h1]
+    · rw [ite_eq_right h1]
       exact hS.world.past i _ (by omega) (Array.getElem?_eq_getElem hi)
 
 end
@@ -207,7 +207,7 @@ theorem cnt_self {l : List Aeneas.Std.U8} (h : ∀ x ∈ l, x ≠ 0#u8) : Loop.c
   induction l with
   | nil => rfl
   | cons a l ih =>
-    rw [List.takeWhile_cons, if_pos (by simpa using h a List.mem_cons_self),
+    rw [List.takeWhile_cons, ite_eq_left (by simpa using h a List.mem_cons_self),
       ih fun x hx => h x (List.mem_cons_of_mem _ hx)]
 
 /-- The port's `strchr` from index `i` on: the first byte that is `c`, or
@@ -250,7 +250,7 @@ theorem strchr_loop_index (s : Aeneas.Std.Slice Aeneas.Std.U8) (c : Aeneas.Std.U
     have hlt' : i.val < s.val.length := by omega
     rw [rmpv_misc.clib.strchr_loop.eq_1]
     unfold rmpv_misc.clib.cstr_at
-    rw [if_pos (by simpa [r_ult, BitVec.lt_def] using hlt'), index_ok s i hlt']
+    rw [ite_eq_left (by simpa [r_ult, BitVec.lt_def] using hlt'), index_ok s i hlt']
     simp only [Aeneas.Std.bind_ok, result_bind_ok]
     rw [List.drop_eq_getElem_cons hlt, ← Loop.cnt_get s.val i.val hlt, List.map_cons,
       List.cons_append, List.findIdx?_cons]
@@ -267,7 +267,7 @@ theorem strchr_loop_index (s : Aeneas.Std.Slice Aeneas.Std.U8) (c : Aeneas.Std.U
       obtain ⟨o, ho, hos⟩ := ih j (by omega)
       refine ⟨o, by simp only [hc, hnz, ↓reduceIte, hj, Aeneas.Std.bind_ok, result_bind_ok, ho],
         ?_⟩
-      rw [hos, hjv, if_neg (by simpa using hc'), Option.map_map]
+      rw [hos, hjv, ite_eq_right (by simpa using hc'), Option.map_map]
       congr 1
       funext q
       simp only [Function.comp]
@@ -349,7 +349,7 @@ theorem strchr_past {M : Mem} {b n : Nat} {blk : Block} (hb : M.blocks[b]? = som
   simp only [StateT.run_bind]
   rw [hadd]
   simp only [except_bind_ok, Mem.loadByte, StateT.run_bind]
-  rw [run_loadBytes_if, if_neg hacc]
+  rw [run_loadBytes_if, ite_eq_right hacc]
   rfl
 
 /-! ## The bytes before the cut -/
@@ -361,14 +361,14 @@ theorem take_set_nul {bs : List Aeneas.Std.U8} {i : Nat} (hi : i < bs.length)
   intro q
   rw [List.getElem?_take, List.getElem?_set]
   by_cases h : q < i
-  · rw [if_pos (by omega), if_neg (by omega), List.getElem?_append_left (by omega),
-      List.getElem?_append_left (by simp; omega), List.getElem?_take, if_pos h]
+  · rw [ite_eq_left (by omega), ite_eq_right (by omega), List.getElem?_append_left (by omega),
+      List.getElem?_append_left (by simp; omega), List.getElem?_take, ite_eq_left h]
   · by_cases h1 : q = i
     · subst h1
-      rw [if_pos (by omega), if_pos rfl, if_pos (by simp; omega),
+      rw [ite_eq_left (by omega), ite_eq_left rfl, ite_eq_left (by simp; omega),
         List.getElem?_append_right (by simp)]
       simp [Nat.min_eq_left (Nat.le_of_lt hi)]
-    · rw [if_neg (by omega), List.getElem?_eq_none (by simp; omega)]
+    · rw [ite_eq_right (by omega), List.getElem?_eq_none (by simp; omega)]
 
 /-- A byte written over with a NUL and then with what it was. -/
 theorem set_back {bs : List Aeneas.Std.U8} {i : Nat} {x z : Aeneas.Std.U8}
@@ -380,8 +380,8 @@ theorem set_back {bs : List Aeneas.Std.U8} {i : Nat} {x z : Aeneas.Std.U8}
   rw [List.getElem?_set]
   by_cases h1 : i = q
   · subst h1
-    rw [if_pos rfl, if_pos (by simp; omega), List.getElem?_append_left hi, h]
-  · rw [if_neg h1]
+    rw [ite_eq_left rfl, ite_eq_left (by simp; omega), List.getElem?_append_left hi, h]
+  · rw [ite_eq_right h1]
 
 /-- The copy cut at byte `i`, as the C string of the bytes before. -/
 theorem Copied.cut {m M : Mem} {bs : List Aeneas.Std.U8} {i : Nat}
@@ -453,10 +453,10 @@ macro "sim_mkdirs " h:ident s:ident &" short " hl:ident &" parents " hp:ident
     by_cases h0 : y1.val.length = 0
     · -- Of the empty path C reads the byte past the NUL.
       have hs0 : (y1.val ++ [(⟨0⟩ : Aeneas.Std.U8)]).length = 1 := by simp [h0]
-      refine Equiv.Sim.step (hS.add (i := 0) (j := 1) rfl (by omega)) ?_
+      refine Equiv.Sim.step (Equiv.Copied.add hS (i := 0) (j := 1) rfl (by omega)) ?_
       sim_lines
       refine Equiv.Sim.loop_alone (σ := Unit)
-        (fun b M _ => b = .obj M1.blocks.size ((0 + 1 : Nat) : Int) ∧
+        (fun b M _ => b = Achates.Ptr.obj M1.blocks.size ((0 + 1 : Nat) : Int) ∧
           Equiv.Copied M1 (y1.val ++ [⟨0⟩]) M) (fun _ => 0) (fun _ _ _ => False) (s := ())
         ⟨rfl, hS⟩ ?_ (fun _ _ h => h.elim)
       rintro _ M _ ⟨rfl, hS⟩
@@ -465,27 +465,28 @@ macro "sim_mkdirs " h:ident s:ident &" short " hl:ident &" parents " hp:ident
         (by rw [hbd]; simp [h0]) (47 : Achates.I32)
       sim_norm
       exact Equiv.Sim.undef he1 he2
-    refine Equiv.Sim.port (if_neg h0) ?_
-    refine Equiv.Sim.step (hS.add (i := 0) (j := 1) rfl (by simp)) ?_
+    refine Equiv.Sim.port (ite_eq_right h0) ?_
+    refine Equiv.Sim.step (Equiv.Copied.add hS (i := 0) (j := 1) rfl (by simp)) ?_
     sim_lines
     refine Equiv.Sim.loop_end (rf := fun t => $rl _ t.1 y1 t.2.1 t.2.2) (s := (w1, 1#usize, true))
       (fun b M t => Equiv.Copied M1 (y1.val ++ [⟨0⟩]) M ∧ t.2.1.val ≤ y1.val.length ∧
-        (t.2.2 = true ∧ b = .obj M1.blocks.size (t.2.1.val : Int) ∨ t.2.2 = false ∧ b = .null))
+        (t.2.2 = true ∧ b = Achates.Ptr.obj M1.blocks.size (t.2.1.val : Int) ∨
+          t.2.2 = false ∧ b = Achates.Ptr.null))
       (fun t => 2 * (y1.val.length - t.2.1.val) + t.2.2.toNat)
       (fun _ M p => Equiv.Copied M1 (y1.val ++ [⟨0⟩]) M ∧ ∃ w, p = .ok w)
       ⟨hS, (show 1 ≤ y1.val.length by omega), Or.inl ⟨rfl, rfl⟩⟩ ?_ ?_
     · rintro _ M ⟨w, i, _⟩ ⟨hS, hle, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
-      · refine Equiv.Sim.port (($r1 _ _ _ _ _).trans (if_pos rfl)) ?_
+      · refine Equiv.Sim.port (($r1 _ _ _ _ _).trans (ite_eq_left rfl)) ?_
         obtain ⟨t, ht, htv⟩ := Equiv.index_from_val y1 i hle
         have hle' : i.val ≤ y1.val.length := hle
         sim_norm
-        rcases Equiv.strchr_both (c := (47 : Achates.I32)) (x := 47#u8) hS.region hcc hle' htv rfl
+        rcases Equiv.strchr_both (c := (47 : Achates.I32)) (x := 47#u8) (Equiv.Copied.region hS) hcc hle' htv rfl
             (by decide) with ⟨hC, hR⟩ | ⟨d, hC, hR, hd, hdx⟩
         · -- The last name.
           sim_port [ht, rmpv_misc.clib.strchr, hR]
           refine Equiv.Sim.step hC ?_
           sim_lines
-          refine Equiv.Sim.call_eq (hmk _ w _ y1 _ hS.region hnz)
+          refine Equiv.Sim.call_eq (hmk _ w _ y1 _ (Equiv.Copied.region hS) hnz)
             (Equiv.FuelMono.of_const fun _ _ => rfl) rfl ?_
           rintro _ M' ⟨_, w'⟩ - ⟨hU', -⟩
           replace hS := hS.call hU'
@@ -503,7 +504,7 @@ macro "sim_mkdirs " h:ident s:ident &" short " hl:ident &" parents " hp:ident
           sim_port [ht, rmpv_misc.clib.strchr, hR, hj, hy, hj1, hj2]
           refine Equiv.Sim.step hC ?_
           sim_lines
-          refine Equiv.Sim.step_ex (hS.store (by simp; omega) _) (fun M hS => ?_)
+          refine Equiv.Sim.step_ex (Equiv.Copied.store hS (by simp; omega) _) (fun M hS => ?_)
           have hcut := Equiv.Copied.cut hS hd (by rw [hyv, hjv])
           have hynz : ∀ b ∈ y.val, b ≠ ⟨0⟩ := fun b hb =>
             hnz b (List.mem_of_mem_take (by rw [← hyv]; exact hb))
@@ -514,9 +515,9 @@ macro "sim_mkdirs " h:ident s:ident &" short " hl:ident &" parents " hp:ident
           replace hS := hS.call hU'
           sim_port []
           sim_lines
-          refine Equiv.Sim.step (hS.add (j := 1) rfl (by simp; omega)) ?_
+          refine Equiv.Sim.step (Equiv.Copied.add hS (j := 1) rfl (by simp; omega)) ?_
           sim_lines
-          refine Equiv.Sim.step_ex (hS.store (by simp; omega) _) (fun M hS => ?_)
+          refine Equiv.Sim.step_ex (Equiv.Copied.store hS (by simp; omega) _) (fun M hS => ?_)
           replace hS : Equiv.Copied M1 (y1.val ++ [⟨0⟩]) M := by
             rw [← Equiv.set_back (z := ⟨0⟩) hdx]
             exact hS
@@ -532,6 +533,6 @@ macro "sim_mkdirs " h:ident s:ident &" short " hl:ident &" parents " hp:ident
         exact Equiv.Round.done ⟨hS, _, rfl⟩
     · rintro _ M ⟨hS, w, hw⟩
       sim_norm
-      refine Equiv.Sim.step_ex (hS.free hlive) (fun M' hU' => ?_)
+      refine Equiv.Sim.step_ex (Equiv.Copied.free hS hlive) (fun M' hU' => ?_)
       sim_lines
       exact ⟨w, hw, Equiv.unchanged_trans hU hU'⟩))

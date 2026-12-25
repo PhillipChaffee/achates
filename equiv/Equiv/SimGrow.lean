@@ -71,7 +71,7 @@ theorem Filling.modify (h : Filling par m n q v M) (hj : j < n) (f : Block → B
   have hq : ∀ b, parentOf q = some b →
       (M.blocks.modify (m.blocks.size + j) f)[b]? = M.blocks[b]? := fun b hb => by
     have := h.past b hb
-    rw [Array.getElem?_modify, if_neg (by omega)]
+    rw [Array.getElem?_modify, ite_eq_right (by omega)]
   exact ⟨h.world.modify hj f, taBuf_at hq h.buf, taFits_at hq h.fits, h.past⟩
 
 instance : Quiet (Filling par m n q v) m :=
@@ -212,7 +212,7 @@ theorem St.grow {p0 : Option Ptr} {n0 : Option U64}
   rw [List.getElem?_set] at hi
   by_cases h : j = i
   · subst h
-    rw [if_pos rfl, if_pos hjn] at hi
+    rw [ite_eq_left rfl, ite_eq_left hjn] at hi
     cases hi
     obtain ⟨blk, hb, hl, hro, hal, hsz', -⟩ := hS.slots _ _ hj
     obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
@@ -227,7 +227,7 @@ theorem St.grow {p0 : Option Ptr} {n0 : Option U64}
       exact hp
     · cases hx
       exact hlen
-  · rw [if_neg h] at hi
+  · rw [ite_eq_right h] at hi
     obtain ⟨blk, hb, hs⟩ := hS.slots i s hi
     have hin : i < n := by
       have := (List.getElem?_eq_some_iff.mp hi).1
@@ -296,11 +296,11 @@ theorem St.pop_filling (hS : St (Filling par m n q v) m.blocks.size fr M) {ctx :
     hS.world.buf⟩
   · have := hW.size
     omega
-  · rw [hget, if_neg (by omega), hW.old i hi, Array.getElem?_eq_getElem hi]
+  · rw [hget, ite_eq_right (by omega), hW.old i hi, Array.getElem?_eq_getElem hi]
   · have hg := hget i
     rw [Array.getElem?_eq_getElem hi] at hg
     by_cases h : m.blocks.size ≤ i ∧ i < m.blocks.size + n
-    · rw [if_pos h] at hg
+    · rw [ite_eq_left h] at hg
       cases hM : M.blocks[i]? with
       | none => rw [hM] at hg; cases hg
       | some blk =>
@@ -308,11 +308,11 @@ theorem St.pop_filling (hS : St (Filling par m n q v) m.blocks.size fr M) {ctx :
         simp only [Option.map_some, Option.some.injEq] at hg
         rw [hg] at hl
         cases hl
-    · rw [if_neg h] at hg
+    · rw [ite_eq_right h] at hg
       rw [hc]
       exact hW.past i _ (by omega) hg.symm hl
   · have := hS.world.past b hb
-    rw [hget, if_neg (by omega)]
+    rw [hget, ite_eq_right (by omega)]
 
 /-- The end of the function's body, for `Sim.body`. -/
 theorem St.left_filling {α γ : Type} {R : α → Mem → γ → Prop} {ps : List Ptr} {a : α}

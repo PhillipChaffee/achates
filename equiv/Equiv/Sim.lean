@@ -282,18 +282,18 @@ theorem Sim.tail {c : Nat → M α} (h : Sim P (fun f => c f >>= fun a => Pure.p
 theorem Sim.ite {p : Prop} [Decidable p] {a b : Nat → M α} (ht : p → Sim P a m r)
     (he : ¬p → Sim P b m r) : Sim P (fun f => if p then a f else b f) m r := by
   by_cases h : p
-  · simp only [if_pos h]
+  · simp only [ite_eq_left h]
     exact ht h
-  · simp only [if_neg h]
+  · simp only [ite_eq_right h]
     exact he h
 
 theorem Sim.ite_bind {p : Prop} [Decidable p] {a b : Nat → M β} {k : Nat → β → M α}
     (ht : p → Sim P (fun f => a f >>= k f) m r) (he : ¬p → Sim P (fun f => b f >>= k f) m r) :
     Sim P (fun f => (if p then a f else b f) >>= k f) m r := by
   by_cases h : p
-  · simp only [if_pos h]
+  · simp only [ite_eq_left h]
     exact ht h
-  · simp only [if_neg h]
+  · simp only [ite_eq_right h]
     exact he h
 
 /-- The port's `let x ← if .. ; ..`, as an `if` with the rest in each
@@ -310,9 +310,9 @@ theorem Sim.ite_same {p q : Prop} [Decidable p] [Decidable q] {a b : Nat → M �
     (he : ¬p → ¬q → Sim P b m rb) :
     Sim P (fun f => if p then a f else b f) m (if q then ra else rb) := by
   refine Sim.ite (fun hp => ?_) (fun hp => ?_)
-  · rw [if_pos (h.mp hp)]
+  · rw [ite_eq_left (h.mp hp)]
     exact ht hp (h.mp hp)
-  · rw [if_neg (mt h.mpr hp)]
+  · rw [ite_eq_right (mt h.mpr hp)]
     exact he hp (mt h.mpr hp)
 
 /-- `Sim.ite_same` with more of the C side after the `if`. -/
@@ -322,9 +322,9 @@ theorem Sim.ite_bind_same {p q : Prop} [Decidable p] [Decidable q] {a b : Nat �
     (he : ¬p → ¬q → Sim P (fun f => b f >>= k f) m rb) :
     Sim P (fun f => (if p then a f else b f) >>= k f) m (if q then ra else rb) := by
   refine Sim.ite_bind (fun hp => ?_) (fun hp => ?_)
-  · rw [if_pos (h.mp hp)]
+  · rw [ite_eq_left (h.mp hp)]
     exact ht hp (h.mp hp)
-  · rw [if_neg (mt h.mpr hp)]
+  · rw [ite_eq_right (mt h.mpr hp)]
     exact he hp (mt h.mpr hp)
 
 /-- An `if` of both sides, where C tests what the port tests negated. -/

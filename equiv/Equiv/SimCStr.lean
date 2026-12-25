@@ -37,7 +37,7 @@ theorem bstr0_ok (s : Aeneas.Std.Slice Aeneas.Std.U8) :
     simp only [rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen, strlen_cnt,
       Aeneas.Std.bind_ok, Aeneas.Std.core.slice.index.Slice.index,
       Aeneas.Std.core.slice.index.SliceIndexRangeToUsizeSlice.index]
-    rw [if_pos (by rw [Aeneas.Std.UScalar.ofNatCore_val_eq]; exact hle)]
+    rw [ite_eq_left (by rw [Aeneas.Std.UScalar.ofNatCore_val_eq]; exact hle)]
     exact ⟨_, rfl⟩
   obtain ⟨y, hy⟩ := hx
   exact ⟨y, hy, bstr0_cnt hy⟩
@@ -67,8 +67,8 @@ theorem cnt_cnt (l : List Aeneas.Std.U8) : Loop.cnt (Loop.cnt l) = Loop.cnt l :=
   | nil => rfl
   | cons a l ih =>
     by_cases h : (a != 0#u8) = true
-    · rw [List.takeWhile_cons, if_pos h, List.takeWhile_cons, if_pos h, ih]
-    · rw [List.takeWhile_cons, if_neg h]
+    · rw [List.takeWhile_cons, ite_eq_left h, List.takeWhile_cons, ite_eq_left h, ih]
+    · rw [List.takeWhile_cons, ite_eq_right h]
       rfl
 
 /-! ## A view inside its argument -/
@@ -169,7 +169,7 @@ macro "sim_after_last " h:ident s:ident &" find " hf:ident &" cut " hc:ident &" 
     rintro sep _ _ hpos ⟨hU, rfl⟩
     replace hS := hS.call hU
     sim_steps
-    · refine hS.left rfl (if_pos ((Equiv.i32_neg_iff _).mpr (of_decide_eq_true hc)))
+    · refine hS.left rfl (ite_eq_left ((Equiv.i32_neg_iff _).mpr (of_decide_eq_true hc)))
         fun M' hU' => ?_
       have hB := hview.still hU'
       have hb := Equiv.SameBlock.self hview
@@ -180,7 +180,7 @@ macro "sim_after_last " h:ident s:ident &" find " hf:ident &" cut " hc:ident &" 
         hc (decide_eq_true ((Equiv.i32_neg_iff _).mp hlt))
       have hadd : (Equiv.i32 sep + 1#i32 : Aeneas.Std.Result Aeneas.Std.I32) =
           .ok (Equiv.i32 x) := Equiv.i32_add hx
-      sim_port [if_neg hn, hadd, Aeneas.Std.lift, Equiv.result_bind_ok,
+      sim_port [ite_eq_right hn, hadd, Aeneas.Std.lift, Equiv.result_bind_ok,
         ← Equiv.Loop.i32_toS_len]
       sim_call $hc
       rintro t _ y hy ⟨hU, hB, hb, ht⟩

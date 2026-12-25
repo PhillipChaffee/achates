@@ -72,7 +72,7 @@ theorem i32_add {a b c : I32} (h : SInt.add a b = .ok c) :
   · rename_i hn
     cases h
     rw [r_iadd]
-    exact if_neg hn
+    exact ite_eq_right hn
 
 /-- An `int` test against 0, in C and in the port. -/
 theorem i32_neg_iff (a : I32) : i32 a < 0#i32 ↔ a < (0 : I32) := by
@@ -81,7 +81,7 @@ theorem i32_neg_iff (a : I32) : i32 a < 0#i32 ↔ a < (0 : I32) := by
 
 theorem List.getElem?_set_some {α : Type _} {l : List α} {j : Nat} {a b : α} (h : l[j]? = some a) :
     (l.set j b)[j]? = some b := by
-  rw [List.getElem?_set, if_pos rfl, if_pos (List.getElem?_eq_some_iff.mp h).1]
+  rw [List.getElem?_set, ite_eq_left rfl, ite_eq_left (List.getElem?_eq_some_iff.mp h).1]
 
 end Equiv
 

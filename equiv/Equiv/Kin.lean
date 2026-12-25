@@ -92,7 +92,7 @@ theorem KinStep.push {x : Block} (h : M'.blocks = M.blocks.push x)
     (hx : x.kind = .talloc → x.parent = par) : KinStep par k M M' := by
   refine ⟨by rw [h, Array.size_push]; omega, fun i hi hl => ?_, fun _ ha i blk hi hb hl hk => ?_⟩
   · obtain ⟨blk, hb, hl⟩ := hl
-    rw [h, Array.getElem?_push, if_neg (by omega)] at hb
+    rw [h, Array.getElem?_push, ite_eq_right (by omega)] at hb
     exact ⟨blk, hb, hl⟩
   · rw [h, Array.getElem?_push] at hb
     split at hb
@@ -124,7 +124,7 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
       blk.live = true → i ≠ b ∧ ∃ blk0, M.blocks[i]? = some blk0 ∧
         blk = reparent b M.blocks.size blk0 := by
     intro i blk hi hb' hl'
-    rw [regrown_getElem?, if_neg (by omega)] at hb'
+    rw [regrown_getElem?, ite_eq_right (by omega)] at hb'
     have hM : M.blocks[i]? = some M.blocks[i] := Array.getElem?_eq_getElem hi
     rw [hM] at hb' ⊢
     split at hb'
@@ -145,7 +145,7 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
         (reparent b M.blocks.size blk0).parent = par := by
       intro blk0 h0
       unfold reparent
-      rw [if_neg ?_]
+      rw [ite_eq_right ?_]
       · exact h0
       · rw [h0]
         intro he
@@ -159,7 +159,7 @@ theorem KinStep.regrown {b : Nat} {old : Block} (hpar : ∀ c, par = some c → 
     · have hb2 : (Equiv.regrown M.blocks b old n)[i]? = some blk := hb'
       have hi' := (Array.getElem?_eq_some_iff.mp hb2).1
       rw [regrown_size] at hi'
-      rw [regrown_getElem?, if_pos (by omega)] at hb2
+      rw [regrown_getElem?, ite_eq_left (by omega)] at hb2
       obtain rfl := Option.some.inj hb2
       exact hsame _ (ha b old hbk hb hl hk)
 
@@ -476,7 +476,7 @@ theorem KeepsKin.ta_alloc_size {ctx : Ptr} {size : U64} (hc : parentOf ctx = par
     · unfold Talloc.ta_alloc_size at h
       simp only [StateT.run_bind, run_discard (run_block hp _), except_bind_ok] at h
       unfold Mem.alloc at h
-      rw [if_pos (Nat.le_of_not_lt hs)] at h
+      rw [ite_eq_left (Nat.le_of_not_lt hs)] at h
       cases h
   · obtain ⟨s, hs⟩ := run_ta_alloc_size_ub hp size
     rw [hs] at h
@@ -490,17 +490,17 @@ theorem KeepsKin.ta_realloc_size {ctx p : Ptr} {size : U64} (hc : parentOf ctx =
   by_cases hs : size.toNat < Mem.allocLimit
   case neg =>
     unfold Talloc.ta_realloc_size at h
-    rw [if_pos (Nat.le_of_not_lt hs)] at h
+    rw [ite_eq_left (Nat.le_of_not_lt hs)] at h
     cases h
   by_cases h0 : size.toNat = 0
   · unfold Talloc.ta_realloc_size at h
-    rw [if_neg (by omega), if_pos h0] at h
+    rw [ite_eq_right (by omega), ite_eq_left h0] at h
     exact (KeepsKin.bind (KeepsKin.ta_free p) fun _ => KeepsKin.pure _).out hpar M q M' hM h
   by_cases hp : TallocParent M p
   case neg =>
     obtain ⟨s, hs'⟩ := run_block_ub hp "ta_realloc_size"
     unfold Talloc.ta_realloc_size at h
-    rw [if_neg (by omega), if_neg h0] at h
+    rw [ite_eq_right (by omega), ite_eq_right h0] at h
     simp only [StateT.run_bind, hs', except_bind_error] at h
     cases h
   rcases hp with rfl | ⟨b, old, rfl, hb, hl, hk⟩
@@ -510,7 +510,7 @@ theorem KeepsKin.ta_realloc_size {ctx p : Ptr} {size : U64} (hc : parentOf ctx =
       exact KinStep.push rfl fun _ => hc
     · obtain ⟨s, hs'⟩ := run_ta_alloc_size_ub hctx size
       unfold Talloc.ta_realloc_size at h
-      rw [if_neg (by omega), if_neg h0] at h
+      rw [ite_eq_right (by omega), ite_eq_right h0] at h
       simp only [StateT.run_bind] at h
       rw [show (Talloc.block "ta_realloc_size" Ptr.null).run M = .ok (none, M) from rfl] at h
       simp only [except_bind_ok] at h
@@ -519,10 +519,10 @@ theorem KeepsKin.ta_realloc_size {ctx p : Ptr} {size : U64} (hc : parentOf ctx =
   · by_cases hne : old.data.size = size.toNat
     · have hT : TallocParent M (.obj b 0) := .inr ⟨b, old, rfl, hb, hl, hk⟩
       unfold Talloc.ta_realloc_size at h
-      rw [if_neg (by omega), if_neg h0] at h
+      rw [ite_eq_right (by omega), ite_eq_right h0] at h
       simp only [StateT.run_bind, run_block hT, except_bind_ok, parentOf] at h
       simp only [StateT.run_get, except_pure, except_bind_ok, hb] at h
-      rw [if_pos hne] at h
+      rw [ite_eq_left hne] at h
       cases h
       exact KinStep.refl _ _ _
     · rw [run_ta_realloc_obj hb hl hk size h0 hs hne] at h

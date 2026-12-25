@@ -223,7 +223,7 @@ theorem Tr.new (b size align : Nat) :
 
 theorem Tr.ro (b : Nat) : Tr b (Mem.setReadonly b) (fun _ => True) [.ro] := by
   refine ⟨fun m r m' h => ⟨trivial, ?_⟩⟩
-  rw [setReadonly_ok h, Array.getElem?_modify, if_pos rfl]
+  rw [setReadonly_ok h, Array.getElem?_modify, ite_eq_left rfl]
   rfl
 
 theorem Tr.write (b : Nat) (off : Int) {bs : Array MByte} {al : Nat} {bytes : List Nat}
@@ -231,7 +231,7 @@ theorem Tr.write (b : Nat) (off : Int) {bs : Array MByte} {al : Nat} {bytes : Li
     Tr b (Mem.storeBytes (.obj b off) bs al) (fun _ => True) [.wr off.toNat bytes] := by
   refine ⟨fun m r m' h => ⟨trivial, ?_⟩⟩
   subst hb
-  rw [storeBytes_ok h, Array.getElem?_modify, if_pos rfl]
+  rw [storeBytes_ok h, Array.getElem?_modify, ite_eq_left rfl]
   rfl
 
 theorem rawBytes_zero (n : Nat) : rawBytes (List.replicate n 0) = Array.replicate n (.byte 0) := by
