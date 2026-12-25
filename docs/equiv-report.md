@@ -24,7 +24,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: @@misc_head@@ proved in `misc/`, @@stream_head@@ in `stream/`
+## Status now: 99 of 107 proved in `misc/`, 75 of 114 in `stream/`
 
 This round, handles (`equiv-handles`, from 2cb0c90, with main at the
 escape round, fc25d66, merged before its last search), worked on
@@ -35,8 +35,8 @@ a talloc destructor (`src/emit/destructors.rs`,
 `lean/Achates/Destructor.lean`), gives the calls that free streams a
 frame in which blocks die (`equiv/Equiv/Freed.lean`), and proves
 `free_stream` and the `s_close` of `stream_slice.c`, `stream_aes_ctr.c`
-and `stream_concat.c`, so `stream/` is at @@stream_head@@ theorems (of 147
-paired functions), and `misc/` stays at @@misc_head@@ (of 127 paired). The
+and `stream_concat.c`, so `stream/` is at 75 of 114 theorems (of 147
+paired functions), and `misc/` stays at 99 of 107 (of 127 paired). The
 port is unchanged. One contract and two hypotheses are new, each with a
 checker (below). No theorem proved before is lost, and no proof depends
 on an axiom other than `propext`, `Classical.choice` and `Quot.sound`.
@@ -45,8 +45,8 @@ callee theorems as steps is not done; where each target stops is below.
 
 | Selection | Lists2 round (2cb0c90) | Escape round (main, fc25d66) | Now |
 | --- | ---: | ---: | ---: |
-| `misc/` | 83 of 92 | 99 of 107 | @@misc_head@@ |
-| `stream/` | 69 of 111 | 71 of 113 | @@stream_head@@ |
+| `misc/` | 83 of 92 | 99 of 107 | 99 of 107 |
+| `stream/` | 69 of 111 | 71 of 113 | 75 of 114 |
 
 **What closed.** The heartbeats and seconds are those of this round's
 search (`--prove`, `--jobs 1`):
@@ -249,18 +249,20 @@ have.
 **Costs.** Every key of the cache changed, because the runtime gained
 `Destructor.lean`, so every theorem was tried again (`--jobs 1`, one
 Lean process at a time under a 3 GB limit, beside other rounds' Lean on
-4 cores). Main moved four times while this round ended (the nostate,
-tree, strings and tree2 rounds); after each merge the search went on
-from the cache. For `misc/`, the search after the first merge tried all
-104 theorems in 130 minutes, the one after the strings round 17 in 37
-minutes, the one after the tree2 round 6 in 9 minutes. For `stream/`,
-one run tried 107 of the 114 theorems in 70 minutes (62 of tries); a
-run that the third merge stopped had tried the other 7. On the final
-tree each search then ran twice: `misc/` took 9 minutes (the 6 tries)
-and 19 seconds (nothing to try), `stream/` 9 and 8 minutes, of which 7
-each are the two tries the watchdog stops (`ring_copy`,
-`stream_seek_unbuffered`), which no cache keeps, as on main. The two
-summaries of each differ only in the counts of tries. Before the
+4 cores). Main moved five times while this round ended (the nostate,
+tree, strings, tree2 and escape rounds); after each merge the search
+went on from the cache. For `misc/`, the search after the first merge
+tried all 104 theorems in 130 minutes, the one after the strings round
+17 in 37 minutes, the one after the tree2 round 6 in 9 minutes, the one
+after the escape round 9 in 32 minutes. For `stream/`, one run tried
+107 of the 114 theorems in 70 minutes (62 of tries); a run that the
+third merge stopped had tried the other 7, and the run after the escape
+round tried 5 in 13 minutes. On the final tree each search ran twice:
+the second run of `misc/` took 20 seconds (nothing to try), that of
+`stream/` 9 minutes, of which 8 are the two tries the watchdog stops
+(`ring_copy`, `stream_seek_unbuffered`), which no cache keeps, as on
+main. The two summaries of each differ only in which outcomes come
+from the cache and in the numbers of those two tries. Before the
 merges, a search of `misc/` on this round's own base proved the same 83
 of 92 as before it (87 minutes); every module of both selections'
 proofs was also built again against the emitted C with the destructors'
