@@ -634,8 +634,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2122075,
-        "seconds": 136.5,
+        "heartbeats": 2122077,
+        "seconds": 192.7,
         "result": "proved"
       }
     ],
@@ -664,8 +664,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2178360,
-        "seconds": 141.4,
+        "heartbeats": 2207314,
+        "seconds": 200.1,
         "result": "proved"
       }
     ],
@@ -694,8 +694,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2638429,
-        "seconds": 247.0,
+        "heartbeats": 2669290,
+        "seconds": 197.7,
         "result": "script step failed: `simp` made no progress"
       }
     ],
@@ -715,16 +715,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: the C function has 2 loops of its own, a template takes one; with loops inside: a walk template takes two C strings; with calls as steps: the C function has 2 loops of its own, a template takes one",
-    "first_error": "tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  left✝² : s.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr s 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)\n  right✝ : Region m w✝ ↑s_s\n  h_len : (↑s_s).length < 18446744073709551616\n  x✝¹ : ℕ\n  x✝ : 0 ≤ x✝¹\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 12131,
-        "seconds": 3.0,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2314816,
+        "seconds": 240.6,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -739,7 +739,8 @@
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
       "`s` (`struct bstr`) is a view of `s_s`: its start is an object pointer to live memory holding those bytes",
-      "`s_s` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+      "`s_s` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -751,16 +752,16 @@
       "`av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  talloc_ctx : Achates.Ptr\n  h_talloc_ctx : TallocParent m talloc_ctx\n  s : Achates.Agg\n  s_s : Aeneas.Std.Slice Aeneas.Std.U8\n  h_s_small : (↑s_s).length < allocBound\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n  left✝² : s.bytes.size = 16\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 10,
-        "budget": 4000000,
-        "heartbeats": 110261,
-        "seconds": 9.6,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 4376737,
+        "seconds": 394.8,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -1585,7 +1586,8 @@
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes",
       "`cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_cp` and then a NUL",
-      "`s_buf` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+      "`s_buf` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1599,13 +1601,13 @@
     "linked": [],
     "proved": null,
     "open_reason": "allocation: the C side loops, and no loop template of the allocation tier fits: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n  w✝⁴ : ℕ\n",
+    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  inst✝¹ : Achates.Adjacency\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  log : Achates.Ptr\n  buf : Achates.Agg\n  s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8\n  flags : Achates.I32\n  h_buf_small : (↑s_buf).length < allocBound\n  h_parents : ParentsIn m\n  inst✝ : Misc.Ext.av_log2\n  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2\n",
     "tries": [
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 226147,
-        "seconds": 22.3,
+        "heartbeats": 227077,
+        "seconds": 17.0,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -2781,19 +2783,33 @@
     "c": "lang_compare",
     "file": "../.mpv/misc/language.c",
     "rust": "rmpv_misc.language.lang_compare",
-    "status": "no template yet: argument `ptr<const void>` ↔ `Std.Usize`",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "bstr pointer and table entry arguments, scalar result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`key` (`ptr<const struct bstr>`) points to a `struct bstr`, a view of `s_key` in another block",
+      "`lang` (`ptr<const struct lang>`) points to entry `i_lang` of the static array `g_Misc_Language_c_langmap`, 206 structs of 8 bytes"
+    ],
     "assumptions": [],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 618436,
+        "seconds": 55.5,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "canonicalize",
@@ -2814,16 +2830,16 @@
     "linked": [
       "Misc.Misc.Language_c.lang_compare"
     ],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  lang : Achates.Agg\n  s_lang : Aeneas.Std.Slice Aeneas.Std.U8\n  inst✝¹ : Misc.Ext.strncasecmp\n  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp\n  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»\n  left✝² : lang.bytes.size = 16\n  w✝ : Achates.Ptr\n  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝\n  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 2,
-        "budget": 4000000,
-        "heartbeats": 76899,
-        "seconds": 6.7,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 684097,
+        "seconds": 56.8,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3383,8 +3399,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 494550,
-        "seconds": 38.6,
+        "heartbeats": 570537,
+        "seconds": 55.1,
         "result": "proved"
       }
     ],
@@ -3413,8 +3429,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 686030,
-        "seconds": 50.2,
+        "heartbeats": 578463,
+        "seconds": 56.9,
         "result": "proved"
       }
     ],
@@ -3438,16 +3454,16 @@
       "`memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: the script with the template's invariant does not close the theorem",
-    "first_error": "The main goal is\n  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)\n    (do\n      let p ←\n        do\n          let p ←\n            StateT.run (Misc.Misc.Path_utils_c.mp_basename fuel (Achates.Ptr.obj h_path_b h_path_o))\n                {\n                  blocks :=\n                    m.blocks.push\n                      {\n                        data :=\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 738335,
-        "seconds": 59.8,
-        "result": "script step failed: The main goal is"
+        "heartbeats": 624753,
+        "seconds": 73.0,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3508,8 +3524,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1417774,
-        "seconds": 126.3,
+        "heartbeats": 1322372,
+        "seconds": 182.3,
         "result": "proved"
       }
     ],
@@ -3540,8 +3556,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1521333,
-        "seconds": 139.1,
+        "heartbeats": 1423720,
+        "seconds": 214.4,
         "result": "proved"
       }
     ],
@@ -3572,8 +3588,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1183565,
-        "seconds": 105.3,
+        "heartbeats": 1088130,
+        "seconds": 149.3,
         "result": "proved"
       }
     ],
@@ -3719,8 +3735,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 160910,
-        "seconds": 31.6,
+        "heartbeats": 160904,
+        "seconds": 30.9,
         "result": "proved"
       }
     ],
@@ -3881,6 +3897,7 @@
     "shape": "C string arguments and the outside world, no result",
     "preconditions": [
       "`dir` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_dir` and then a NUL",
+      "`s_dir` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
       "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
     ],
     "assumptions": [
@@ -3894,16 +3911,16 @@
       "`stat` (the outside world, `contract_stat`, `Equiv.Host.stat`) given a path with no NUL byte, returns 0 exactly where the world's `stat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_dev` (byte 0), `st_ino` (byte 8) and `st_mode` (byte 24) as the world's `stat` returns them"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "struct: what the members' reads leave is not closed by tier 1's steps",
-    "first_error": "unsolved goals\nH : Type\ninst : rmpv_misc.host.Host H\nh : H\nm : Achates.Mem\ns_dir : Aeneas.Std.Slice Aeneas.Std.U8\nh_parents : ParentsIn m\ninst✝¹ : Misc.Ext.mkdir\ncontract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir\ninst✝ : Misc.Ext.stat\ncontract_stat : Host.stat Misc.Ext.stat.call inst.stat\nx✝¹ : ℕ\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 9,
-        "budget": 4000000,
-        "heartbeats": 17041,
-        "seconds": 3.5,
-        "result": "unsolved goals"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 52433,
+        "seconds": 9.7,
+        "result": "proved"
       }
     ],
     "cached": true

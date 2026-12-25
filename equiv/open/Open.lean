@@ -18,8 +18,6 @@ import Equiv.ArrayMember
 import Equiv.Assert
 import Equiv.BstrRef
 import Equiv.ByValue
-import Equiv.CStrViews
-import Equiv.CStrWorld
 import Equiv.Entropy
 import Equiv.FrameSteps
 import Equiv.Framed
@@ -132,52 +130,6 @@ theorem bstr_split_utf8 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.S
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  s : Achates.Agg
-  s_s : Aeneas.Std.Slice Aeneas.Std.U8
-  left✝² : s.bytes.size = 16
-  w✝ : Achates.Ptr
-  left✝¹ : Achates.Agg.get Achates.Ptr s 0 = Except.ok w✝
-  left✝ : Achates.Agg.get Achates.U64 s 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_s).length)
-  right✝ : Region m w✝ ↑s_s
-  h_len : (↑s_s).length < 18446744073709551616
-  x✝¹ : ℕ
-  x✝ : 0 ≤ x✝¹
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_c.bstr_validate_utf8` and `rmpv_misc.bstr.bstr_validate_utf8`. Shape: bstr arguments, scalar result. -/
-theorem bstr_validate_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r))
-      (fun fuel => Misc.Misc.Bstr_c.bstr_validate_utf8 fuel s) m
-      (rmpv_misc.bstr.bstr_validate_utf8 s_s) := by
-  equiv_tier2 [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_c.bstr_validate_utf8, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_validate_utf8, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.bstr.validate_cutoff, rmpv_misc.common.mp_log2]
-
-/- First error of alloc:
-tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  inst✝¹ : Achates.Adjacency
-  m : Achates.Mem
-  h_statics : StaticsReady Misc.Statics.init m
-  talloc_ctx : Achates.Ptr
-  h_talloc_ctx : TallocParent m talloc_ctx
-  s : Achates.Agg
-  s_s : Aeneas.Std.Slice Aeneas.Std.U8
-  h_s_small : (↑s_s).length < allocBound
-  inst✝ : Misc.Ext.av_log2
-  contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2
-  left✝² : s.bytes.size = 16
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1` and `rmpv_misc.bstr.bstr_sanitize_utf8_latin1`. Shape: bstr and talloc parent arguments, allocated bstr or none result.
-Assumed, each a hypothesis `contract_..`:
-* `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing -/
-theorem bstr_sanitize_utf8_latin1 [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (h_s_small : s_s.length < Equiv.allocBound) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) :
-    Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.OrNull (· = s) (fun r v => Equiv.IsBstr m' r v.slice) r y)
-      (fun fuel => Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1 fuel talloc_ctx s) m
-      (rmpv_misc.bstr.bstr_sanitize_utf8_latin1 s_s) := by
-  equiv_alloc [Misc.Common.Common_c.mp_append_utf8_bstr, Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_decode_partial_utf8, Misc.Misc.Bstr_c.bstr_decode_utf8, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1, Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.bstr_decode_utf8, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_sanitize_utf8_latin1, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence, rmpv_misc.bstr.resize_append, rmpv_misc.common.mp_append_utf8_bstr]
-
 /- First error of alloc:
 tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule applies to it, or its rule's side condition could not be shown
   inst✝¹ : Achates.Adjacency
@@ -188,15 +140,15 @@ tier 2: symbolic execution stopped at `Achates.Mem.zero` on the C side: no rule 
   s_buf s_cp : Aeneas.Std.Slice Aeneas.Std.U8
   flags : Achates.I32
   h_buf_small : (↑s_buf).length < allocBound
+  h_parents : ParentsIn m
   inst✝ : Misc.Ext.av_log2
   contract_av_log2 : Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2
-  w✝⁴ : ℕ
 -/
 set_option maxHeartbeats 4000000 in
 /-- `Misc.Misc.Charset_conv_c.mp_iconv_to_utf8` and `rmpv_misc.charset_conv.mp_iconv_to_utf8`. Shape: C string and bstr and scalar and unread logger arguments, allocated bstr or none result.
 Assumed, each a hypothesis `contract_..`:
 * `av_log2` (libc, `contract_av_log2`, `Equiv.Contract.avLog2`) (`FFmpeg`'s, which libavutil's `PUT_UTF8` calls) returns the floor of the base-2 logarithm, 0 for 0, what the port's `mp_log2` returns on any value with the same floor, and writes nothing -/
-theorem mp_iconv_to_utf8 [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (log : Achates.Ptr) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (flags : Achates.I32) (h_buf_small : s_buf.length < Equiv.allocBound) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) :
+theorem mp_iconv_to_utf8 [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (log : Achates.Ptr) (buf : Achates.Agg) (s_buf : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_buf : Equiv.IsBstr m buf s_buf) (cp : Achates.Ptr) (s_cp : Aeneas.Std.Slice Aeneas.Std.U8) (h_cp : Equiv.IsCStr m cp s_cp) (flags : Achates.I32) (h_buf_small : s_buf.length < Equiv.allocBound) (h_parents : Equiv.ParentsIn m) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) :
     Equiv.Equal (fun r m' y => Equiv.Grown m m' Achates.Ptr.null ∧ Equiv.OrNull (· = buf) (fun r v => Equiv.IsBstr m' r v.slice) r y)
       (fun fuel => Misc.Misc.Charset_conv_c.mp_iconv_to_utf8 fuel log buf cp flags) m
       (rmpv_misc.charset_conv.mp_iconv_to_utf8 s_buf s_cp (Equiv.i32 flags)) := by
@@ -237,32 +189,6 @@ theorem write_json_str (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.St
       (fun fuel => Misc.Misc.Json_c.write_json_str fuel b str) m
       (rmpv_misc.json.write_json_str v_b s_str) := by
   equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.bstr_xappend_asprintf, Misc.Misc.Bstr_c.bstr_xappend_vasprintf, Misc.Misc.Bstr_c.resize_append, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Json_c.write_json_str, Misc.Statics.g_Misc_Json_c_special_escape, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, Misc.Statics.str_87, Misc.Statics.str_88, Misc.Statics.str_89, Misc.Statics.str_90, Misc.Statics.str_91, Misc.Statics.str_92, Misc.Statics.str_93, Misc.Statics.str_94, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append, rmpv_misc.clib.cstr_at, rmpv_misc.json.hex_digit, rmpv_misc.json.scan_plain, rmpv_misc.json.special_escape, rmpv_misc.json.write_json_str]
-
-/- First error of tier 2:
-tier 2: symbolic execution stopped at `@Achates.UInt.div` on the C side: no rule applies to it, or its rule's side condition could not be shown
-  m : Achates.Mem
-  h_statics : StaticsReady Misc.Statics.init m
-  lang : Achates.Agg
-  s_lang : Aeneas.Std.Slice Aeneas.Std.U8
-  inst✝¹ : Misc.Ext.strncasecmp
-  contract_strncasecmp : Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp
-  inst✝ : Misc.Ext.«int(*)(const_void*,const_void*)»
-  left✝² : lang.bytes.size = 16
-  w✝ : Achates.Ptr
-  left✝¹ : Achates.Agg.get Achates.Ptr lang 0 = Except.ok w✝
-  left✝ : Achates.Agg.get Achates.U64 lang 8 = Except.ok (Achates.UInt.ofNat 64 (↑s_lang).length)
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Language_c.canonicalize` and `rmpv_misc.language.canonicalize`. Shape: bstr arguments, bstr view result.
-Callees given their emitted definitions: `Misc.Misc.Language_c.lang_compare`.
-For every function the selection does not define, called through a pointer of: `int(*)(const_void*,const_void*)` (`Misc.Ext.«int(*)(const_void*,const_void*)»`).
-Assumed, each a hypothesis `contract_..`:
-* `strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8) -/
-theorem canonicalize (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (lang : Achates.Agg) (s_lang : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_lang : Equiv.IsBstr m lang s_lang) [Misc.Ext.strncasecmp] (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) [Misc.Ext.«int(*)(const_void*,const_void*)»] :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
-      (fun fuel => @Misc.Misc.Language_c.canonicalize ⟨Misc.Misc.Language_c.lang_compare fuel⟩ _ fuel lang) m
-      (rmpv_misc.language.canonicalize s_lang) := by
-  equiv_tier2 [Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Language_c.canonicalize, Misc.Misc.Language_c.lang_compare, Misc.Statics.g_Misc_Language_c_langmap, Misc.Sys.Stdlib_bsearch_h.bsearch, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.clib.cstr_at, rmpv_misc.clib.tolower, rmpv_misc.language.canonicalize, rmpv_misc.language.lang_compare, rmpv_misc.language.tables.LANGMAP]
 
 /- First error of tier 2m:
 tier 2: symbolic execution stopped at `@forIn` on the C side: no rule applies to it, or its rule's side condition could not be shown
@@ -314,119 +240,6 @@ theorem mp_guess_lang_from_filename (m : Achates.Mem) (h_statics : Equiv.Statics
       (fun fuel => Misc.Misc.Language_c.mp_guess_lang_from_filename fuel «name» lang_start flags) m
       (rmpv_misc.language.mp_guess_lang_from_filename s_name) := by
   equiv_tier2m [Misc.Misc.Bstr_c.bstr_lstrip, Misc.Misc.Bstr_c.bstr_splice, Misc.Misc.Bstr_c.bstr_strip, Misc.Misc.Bstr_c.bstrcasecmp, Misc.Misc.Bstr_c.bstrrchr, Misc.Misc.Bstr_c.bstrspn, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstrcasecmp0, Misc.Misc.Ctype_h.mp_isalpha, Misc.Misc.Ctype_h.mp_islower, Misc.Misc.Ctype_h.mp_isspace, Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Language_c.mp_guess_lang_from_filename, Misc.Misc.Path_utils_c.mp_basename_bstr, Misc.Misc.Path_utils_c.mp_strip_ext, Misc.Misc.Path_utils_c.split_ext, Misc.Statics.s_Misc_Language_c_mp_guess_lang_from_filename_suffixes, Misc.Statics.str_111, Misc.Statics.str_112, Misc.Statics.str_136, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_lstrip, rmpv_misc.bstr.bstr_splice, rmpv_misc.bstr.bstr_strip, rmpv_misc.bstr.bstrcasecmp, rmpv_misc.bstr.bstrcasecmp0, rmpv_misc.bstr.bstrrchr, rmpv_misc.bstr.bstrspn, rmpv_misc.clib.cstr, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.clib.tolower, rmpv_misc.ctype.mp_isalpha, rmpv_misc.ctype.mp_islower, rmpv_misc.ctype.mp_isspace, rmpv_misc.ctype.mp_isupper, rmpv_misc.language.TRACK_DEFAULT, rmpv_misc.language.TRACK_FORCED, rmpv_misc.language.TRACK_HEARING_IMPAIRED, rmpv_misc.language.closing_delimiter, rmpv_misc.language.is_hearing_impaired_tag, rmpv_misc.language.lang_scan_step, rmpv_misc.language.mp_guess_lang_from_filename, rmpv_misc.language.skip_alpha_backwards, rmpv_misc.language.suffix_flags, rmpv_misc.path_utils.mp_basename_bstr, rmpv_misc.path_utils.mp_strip_ext, rmpv_misc.path_utils.split_ext]
-
-/- First error of loop:
-The main goal is
-  Agree (fun r m' y => Unchanged m m' ∧ IsBstr m' r y)
-    (do
-      let p ←
-        do
-          let p ←
-            StateT.run (Misc.Misc.Path_utils_c.mp_basename fuel (Achates.Ptr.obj h_path_b h_path_o))
-                {
-                  blocks :=
-                    m.blocks.push
-                      {
-                        data :=
--/
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstr0`, for the proof of `mp_dirname`. -/
-theorem mp_dirname.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r ∧ Equiv.StartsAt s r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
-  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstrrchr`, for the proof of `mp_dirname`. -/
-theorem mp_dirname.callee_bstrrchr (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (c : Achates.I32) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrrchr fuel str c) m (rmpv_misc.bstr.bstrrchr s_str (Equiv.i32 c)) := by
-  have h_memrchr := contract_memrchr
-  unfold Equiv.Contract.memrchr at h_memrchr
-  bstr_cases h_str
-  ev_run [Misc.Misc.Bstr_c.bstrrchr, rmpv_misc.bstr.bstrrchr] 0
-  calls_run
-  contract_fuel
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstr_splice`, for the proof of `mp_dirname`. -/
-theorem mp_dirname.callee_bstr_splice (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (start : Achates.I32) (v_end : Achates.I32) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [str] r ∧ Equiv.TailAt str s_str r y (Equiv.i32 start).val v_end) (fun fuel => Misc.Misc.Bstr_c.bstr_splice fuel str start v_end) m (rmpv_misc.bstr.bstr_splice s_str (Equiv.i32 start) (Equiv.i32 v_end)) := by
-  equiv_tier2m [Misc.Misc.Bstr_c.bstr_splice, rmpv_misc.bstr.bstr_splice]
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `mp_basename_bstr`, for the proof of `mp_dirname`. -/
-theorem mp_dirname.callee_mp_basename_bstr (m : Achates.Mem) (path : Achates.Agg) (s_path : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_path : Equiv.IsBstr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.SameBlock [path] r ∧ Equiv.Tail path s_path r y) (fun fuel => Misc.Misc.Path_utils_c.mp_basename_bstr fuel path) m (rmpv_misc.path_utils.mp_basename_bstr s_path) := by
-  have h_memrchr := contract_memrchr
-  unfold Equiv.Contract.memrchr at h_memrchr
-  have h_bstrrchr := @mp_dirname.callee_bstrrchr
-  have h_bstr_splice := @mp_dirname.callee_bstr_splice
-  bstr_cases h_path
-  ev_run [Misc.Misc.Path_utils_c.mp_basename_bstr, rmpv_misc.path_utils.mp_basename_bstr] 0
-  calls_run
-  contract_fuel
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `mp_basename`, for the proof of `mp_dirname`. -/
-theorem mp_dirname.callee_mp_basename (m : Achates.Mem) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) (inst_memrchr : Misc.Ext.memrchr) (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.CTail path s_path r y) (fun fuel => Misc.Misc.Path_utils_c.mp_basename fuel path) m (rmpv_misc.path_utils.mp_basename s_path) := by
-  have h_memrchr := contract_memrchr
-  unfold Equiv.Contract.memrchr at h_memrchr
-  have h_bstr0 := @mp_dirname.callee_bstr0
-  have h_mp_basename_bstr := @mp_dirname.callee_mp_basename_bstr
-  cstr_cases h_path
-  ev_run [Misc.Misc.Path_utils_c.mp_basename, rmpv_misc.path_utils.mp_basename] 0
-  calls_run
-  contract_fuel
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- The theorem of `bstr0`, for the proof of `mp_dirname`. -/
-theorem mp_dirname.callee_bstr0' (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
-  equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
-
-set_option Elab.async false in
-set_option maxHeartbeats 3000000 in
-/-- `Misc.Misc.Path_utils_c.mp_dirname` and `rmpv_misc.path_utils.mp_dirname`. Shape: C string arguments, bstr view result.
-Assumed, each a hypothesis `contract_..`:
-* `memrchr` (libc, `contract_memrchr`, `Equiv.Contract.memrchr`) returns, for a count at most the length of the bytes it reads, the pointer to the last of those bytes equal to `(unsigned char) c` or NULL, as the port's `clib::memrchr` finds it, and writes nothing -/
-theorem mp_dirname (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (path : Achates.Ptr) (s_path : Aeneas.Std.Slice Aeneas.Std.U8) (h_path : Equiv.IsCStr m path s_path) (h_path_short : s_path.length < 2 ^ 31) [Misc.Ext.memrchr] (contract_memrchr : Equiv.Contract.memrchr Misc.Ext.memrchr.call rmpv_misc.clib.memrchr) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y)
-      (fun fuel => Misc.Misc.Path_utils_c.mp_dirname fuel path) m
-      (rmpv_misc.path_utils.mp_dirname s_path) := by
-  have h_memrchr := contract_memrchr
-  unfold Equiv.Contract.memrchr at h_memrchr
-  have h_mp_basename := @mp_dirname.callee_mp_basename
-  have h_bstr0 := @mp_dirname.callee_bstr0'
-  static_strings [Misc.Statics.str_136, rmpv_misc.path_utils.mp_dirname]
-  cstr_cases h_path
-  ev_run [Misc.Misc.Path_utils_c.mp_dirname, rmpv_misc.path_utils.DOT, rmpv_misc.path_utils.mp_dirname] 0
-  calls_run
-  contract_fuel
-
-/- First error of struct:
-unsolved goals
-H : Type
-inst : rmpv_misc.host.Host H
-h : H
-m : Achates.Mem
-s_dir : Aeneas.Std.Slice Aeneas.Std.U8
-h_parents : ParentsIn m
-inst✝¹ : Misc.Ext.mkdir
-contract_mkdir : Host.mkdir Misc.Ext.mkdir.call inst.mkdir
-inst✝ : Misc.Ext.stat
-contract_stat : Host.stat Misc.Ext.stat.call inst.stat
-x✝¹ : ℕ
--/
-set_option maxHeartbeats 4000000 in
-/-- `Misc.Misc.Path_utils_c.mp_mkdirp` and `rmpv_misc.path_utils.mp_mkdirp`. Shape: C string arguments and the outside world, no result.
-Assumed, each a hypothesis `contract_..`:
-* `mkdir` (the outside world, `contract_mkdir`, `Equiv.Host.mkdir`) given a path with no NUL byte, returns what the world's `mkdir` returns for the same mode, and writes no byte of the model's memory
-* `stat` (the outside world, `contract_stat`, `Equiv.Host.stat`) given a path with no NUL byte, returns 0 exactly where the world's `stat` says it succeeded, writes no byte of the model's memory but the 144 bytes of the `struct stat` it is handed, and there, on success, leaves `st_dev` (byte 0), `st_ino` (byte 8) and `st_mode` (byte 24) as the world's `stat` returns them -/
-theorem mp_mkdirp (H : Type) (inst : rmpv_misc.host.Host H) (h : H) (m : Achates.Mem) (dir : Achates.Ptr) (s_dir : Aeneas.Std.Slice Aeneas.Std.U8) (h_dir : Equiv.IsCStr m dir s_dir) (h_parents : Equiv.ParentsIn m) [Misc.Ext.mkdir] (contract_mkdir : Equiv.Host.mkdir Misc.Ext.mkdir.call inst.mkdir) [Misc.Ext.stat] (contract_stat : Equiv.Host.stat Misc.Ext.stat.call inst.stat) :
-    Equiv.Equal (fun r m' y => Equiv.Unchanged m m')
-      (fun fuel => Misc.Misc.Path_utils_c.mp_mkdirp fuel dir) m
-      (rmpv_misc.path_utils.mp_mkdirp inst h s_dir) := by
-  equiv_struct [Misc.Misc.Path_utils_c.mp_mkdirp, Misc.Misc.Path_utils_c.mp_path_exists, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr_at, rmpv_misc.clib.strchr, rmpv_misc.clib.strlen, rmpv_misc.path_utils.mp_mkdirp, rmpv_misc.path_utils.mp_path_exists, Equiv.isCStr_world]
 
 /- First error of loop:
 (deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached
