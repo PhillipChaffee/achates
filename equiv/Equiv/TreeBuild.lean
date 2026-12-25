@@ -195,7 +195,7 @@ regions. -/
 theorem grownIn_of_building {m M : Mem} {ctx : Ptr} {rs : List (Ptr × Nat)}
     (h : Building m M ctx rs []) : GrownIn m M ctx rs := by
   obtain ⟨hs, hk, hn, -⟩ := h
-  exact ⟨hs, hk, fun i hi hge hl => hn i _ hge List.not_mem_nil (Array.getElem?_eq_getElem hi) hl⟩
+  exact ⟨hs, hk, fun i hi hnew hl => hn i _ hnew List.not_mem_nil (Array.getElem?_eq_getElem hi) hl⟩
 
 /-! ## A member's read, through the steps of a call
 

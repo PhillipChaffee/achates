@@ -49,7 +49,7 @@ search (`--prove`, `--jobs 1`), and the peak memory that of the try:
 
 | Theorem | Tier | Heartbeats | Seconds | Peak memory |
 | --- | --- | ---: | ---: | ---: |
-| `node_init` | loop | 1,778,431 of 3M | 205.4 | 1.36 GB |
+| `node_init` | loop | 1,778,431 of 3M | 157.0 | 1.36 GB |
 
 **The maker of a node** (`node_init`; `src/equiv/tree_make.rs`,
 `make_goal` in `src/equiv/sides/trees.rs`, `Equiv/TreeBuild.lean`). The
@@ -90,7 +90,7 @@ other, where both sides fail) and on the tag (each tag of the tree's
 enum, then every other value), and runs the struct tier on each of the
 28 cases. Three things are new in the library:
 
-- `Building m M ctx rs ks`, the frame of a call under way: the blocks
+* `Building m M ctx rs ks`, the frame of a call under way: the blocks
   of `m` are kept but for the bytes of the regions `rs`, and each later
   block that is live is one of the function's locals `ks` or a talloc
   allocation under `ctx`. One lemma for each step the struct tier
@@ -98,7 +98,7 @@ enum, then every other value), and runs the struct tier on each of the
   inside a region, a copy of a struct, the end of a local) carries it;
   with no local left it is `GrownIn`. `made_frame` applies them, as a
   `struct_close` of the tier.
-- The frames of `FieldIs` over the same steps (`fieldIs_kill`,
+* The frames of `FieldIs` over the same steps (`fieldIs_kill`,
   `fieldIs_push`, `fieldIs_wr_apart`, `fieldIs_wr_encode`,
   `fieldIs_wr_copy`, `fieldIs_wr_zero`, `fieldIs_pushed_zero`), which
   `field_made` applies from the last step back to the one that set the
@@ -106,7 +106,7 @@ enum, then every other value), and runs the struct tier on each of the
   .format = format }`) and copies the 16 bytes to `dst`, so a member of
   the node made is read through the copy (`bytesAt`) and then through
   the zeros or the store in the local.
-- `tree_made`, which opens the relation at depth 2 and closes each
+* `tree_made`, which opens the relation at depth 2 and closes each
   member with `field_made`. An empty list and an empty byte array are
   the zeroed block, with NULL for their arrays.
 

@@ -176,6 +176,15 @@ static bool owned_by(void *child, void *owner)
     return same;
 }
 
+/* Whether the pointer in the node's union, whichever member holds it,
+   points to a zeroed talloc allocation of `size` bytes under `owner`. */
+static bool pointee_is(const struct mpv_node *node, void *owner, size_t size)
+{
+    void *made;
+    memcpy(&made, &node->u, sizeof(made));
+    return made && owned_by(made, owner) && ta_get_size(made) == size && zeroed(made, size);
+}
+
 /* One case: `parent_format` is -1 for no parent. */
 static bool agrees(int format, int parent_format)
 {
@@ -214,7 +223,7 @@ static bool agrees(int format, int parent_format)
     long m0 = mallocs, f0 = frees;
     node_init(&s.dst, format, pp);
     long made = mallocs - m0, freed = frees - f0;
-    bool ok = s.dst.format == format && freed == 0 &&
+    bool ok = (int)s.dst.format == format && freed == 0 &&
               !memcmp(s.lo, guard, 16) && !memcmp(s.hi, guard, 16) &&
               (!pp || !memcmp(&before, &parent, sizeof(parent)));
     switch (want) {
@@ -223,14 +232,10 @@ static bool agrees(int format, int parent_format)
         ok = ok && made == 0 && zeroed(&s.dst.u, sizeof(s.dst.u));
         break;
     case LIST:
-        ok = ok && made == 1 && s.dst.u.list && owned_by(s.dst.u.list, owner) &&
-             ta_get_size(s.dst.u.list) == sizeof(struct mpv_node_list) &&
-             zeroed(s.dst.u.list, sizeof(struct mpv_node_list));
+        ok = ok && made == 1 && pointee_is(&s.dst, owner, sizeof(struct mpv_node_list));
         break;
     case BYTES:
-        ok = ok && made == 1 && s.dst.u.ba && owned_by(s.dst.u.ba, owner) &&
-             ta_get_size(s.dst.u.ba) == sizeof(struct mpv_byte_array) &&
-             zeroed(s.dst.u.ba, sizeof(struct mpv_byte_array));
+        ok = ok && made == 1 && pointee_is(&s.dst, owner, sizeof(struct mpv_byte_array));
         break;
     case FAILS:
         break;
