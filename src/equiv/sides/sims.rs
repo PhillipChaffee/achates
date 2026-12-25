@@ -187,7 +187,7 @@ const TEMPLATES: [Template; 13] = [
         tactic: text::copied,
     },
     Template {
-        module: text::COPIES,
+        module: text::GROWN,
         passed: &[Passed::Parent, Passed::Bstr],
         ops: text::REST,
         layout: false,
@@ -196,7 +196,7 @@ const TEMPLATES: [Template; 13] = [
         tactic: text::rest,
     },
     Template {
-        module: text::COPIES,
+        module: text::GROWN,
         passed: &[Passed::Parent, Passed::Bstr],
         ops: text::EITHER,
         layout: false,
@@ -488,7 +488,8 @@ impl Sides {
             .filter_map(|n| {
                 let h = self
                     .summary(n, false)
-                    .or_else(|| self.linked_summary_of(n))?;
+                    .or_else(|| self.linked_summary_of(n))
+                    .or_else(|| self.step(n, false, true))?;
                 crate::equiv::blocks::at_calls(h, c_def, n, &self.c_defs)
             })
             .collect()
@@ -534,6 +535,7 @@ impl Sides {
             escape::MODULE,
             text::MODULE,
             text::COPIES,
+            text::GROWN,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -560,7 +562,11 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
     let tactic = (t.tactic)(site)?;
     let mut out = String::new();
     for h in site.callees {
-        let h = with_block(h);
+        let h = if t.module == text::GROWN {
+            text::made(h)
+        } else {
+            with_block(h)
+        };
         let have = if t.ends { with_end(h) } else { h }.have(site.passed);
         for (i, l) in have.lines().enumerate() {
             // The theorem's own line; those under it are its proof.

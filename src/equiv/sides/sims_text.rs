@@ -5,12 +5,17 @@
 //! (`Equiv/SimTextCopy.lean`).
 
 use super::Site;
+use crate::equiv::calls::Summary;
 
 /// The module of the loop's facts and tactic.
 pub(crate) const MODULE: &str = "Equiv.SimText";
 
-/// The module of the callers' facts and tactics.
+/// The module of the facts and the tactic of a caller without locals.
 pub(crate) const COPIES: &str = "Equiv.SimTextCopy";
+
+/// The module of the facts and tactics of a caller with locals, whose
+/// callees allocate.
+pub(crate) const GROWN: &str = "Equiv.SimGrown";
 
 /// A loop over a string and its NUL that copies a byte down, or puts one
 /// byte for a mark and the two digits after it, where both are digits.
@@ -35,6 +40,33 @@ pub(super) const REST: &str = "Mem.alloca Mem.alloca do let Mem.storeAgg Mem.loa
 pub(super) const EITHER: &str = "Mem.alloca Mem.alloca do let Mem.storeAgg Mem.loadAgg \
     Mem.undefine Mem.store Ptr.add Mem.zero call Agg.get if!= Mem.loadAgg call return else \
     Mem.loadAgg call return Mem.popFrame pure";
+
+/// A string that a callee made, in its statement, and one that may be NULL.
+const MADE: &str = "Equiv.IsCStr m' r y.slice)";
+const MADE_OR_NULL: &str = "Equiv.OptCStr m' r (y.map (·.val)))";
+
+/// What a callee leaves in a local of its caller's that held `(bstr){0}`.
+const LOCAL: &str = " ∧ Equiv.SlotOrNull ";
+
+/// The callee's theorem `h` as the templates of [`GROWN`] use it: with the
+/// fact that the string it returns lies in a block it made, which its
+/// proof has at its leaves (`Equiv.NewPtr`), and without what it leaves in
+/// a local that the caller does not read again.
+pub(super) fn made(h: &Summary) -> Summary {
+    let mut h = h.clone();
+    if h.statement.contains("Equiv.Grown m m' ") {
+        for (fact, new) in [(MADE, "NewPtr"), (MADE_OR_NULL, "NewOrNull")] {
+            let more = format!("{} ∧ Equiv.{new} m r)", &fact[..fact.len() - 1]);
+            h.statement = h.statement.replacen(fact, &more, 1);
+        }
+    }
+    if let Some((before, after)) = h.statement.split_once(LOCAL)
+        && let Some((_, rest)) = after.split_once(']')
+    {
+        h.statement = format!("{before}{rest}");
+    }
+    h
+}
 
 impl Site<'_> {
     /// The one function or constant that the definition `name` of the port
@@ -85,17 +117,32 @@ pub(super) fn copied(s: &Site<'_>) -> Option<String> {
     ))
 }
 
-/// The rest of a URL, copied and rewritten by the last callee.
+/// The rest of a URL, copied and rewritten by the last callee. The port
+/// copies and rewrites it with a function of its own, which the C side's
+/// is a part of.
 pub(super) fn rest(s: &Site<'_>) -> Option<String> {
     let (ctx, p) = (s.param(0)?, s.param(1)?);
+    let [split, compare, _, rewrite] = s.callees else {
+        return None;
+    };
+    let names = s.names(s.rust);
+    let again = names.iter().find(|n| s.names(n).contains(&rewrite.rust))?;
     Some(format!(
-        "sim_text_rest h_{p} s_{p} short h_{p}_small parent h_{ctx} statics h_statics split {} \
-         compare {} copy {} rewrite {} port {}",
+        "sim_text_rest h_{p} s_{p} short h_{p}_small parent {ctx} h_{ctx} statics h_statics split \
+         {} {} compare {} {} whole {} inner {} copy {} rewrite {} port {} again {again} content \
+         {} length {} cut {}",
         s.callee(0)?,
+        split.rust,
         s.callee(1)?,
+        compare.rust,
+        s.named(&compare.rust, "bstr0")?,
+        s.named(&compare.rust, "bstrcasecmp")?,
         s.callee(2)?,
         s.callee(3)?,
-        s.rust
+        s.rust,
+        s.named(again, "cstr")?,
+        s.named(again, "strlen")?,
+        s.named(again, "cstr_prefix")?
     ))
 }
 
@@ -103,8 +150,8 @@ pub(super) fn rest(s: &Site<'_>) -> Option<String> {
 pub(super) fn either(s: &Site<'_>) -> Option<String> {
     let (ctx, p) = (s.param(0)?, s.param(1)?);
     Some(format!(
-        "sim_text_either h_{p} s_{p} short h_{p}_small parent h_{ctx} statics h_statics split {} \
-         rest {} copy {} port {}",
+        "sim_text_either h_{p} s_{p} short h_{p}_small parent {ctx} h_{ctx} statics h_statics \
+         split {} rest {} copy {} port {}",
         s.callee(0)?,
         s.callee(1)?,
         s.callee(2)?,

@@ -57,6 +57,12 @@ theorem strdup_new {m : Mem} {ctx p : Ptr} {s c : Aeneas.Std.Slice Aeneas.Std.U8
   refine ⟨_, Regrow.run_ta_xstrdup hc (h.content hy) hnz hl, ?_, Regrow.region_new _ _ _ rfl rfl⟩
   exact grown_of_fra (k := 1) (fra_push_owned (fra_refl _ _) _ rfl rfl) rfl
 
+theorem vec_deref (v : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) :
+    Aeneas.Std.alloc.vec.Vec.deref v = v.slice := by
+  apply Aeneas.Std.Slice.ext
+  rw [Aeneas.Std.alloc.vec.Vec.deref, Aeneas.Std.Slice.from_val]
+  rfl
+
 theorem vec_deref_mk (y : Aeneas.Std.Slice Aeneas.Std.U8) :
     Aeneas.Std.alloc.vec.Vec.deref { slice := y } = y := by
   apply Aeneas.Std.Slice.ext

@@ -90,6 +90,12 @@ impl Sides {
         Some(s)
     }
 
+    /// [`Sides::step`] for a callee whose C side has no instance binder
+    /// given an emitted definition.
+    pub(super) fn summary(&self, lean_name: &str, adjacency: bool) -> Option<Summary> {
+        self.step(lean_name, adjacency, false)
+    }
+
     /// [`Sides::summary`] for a callee whose C side gives an instance
     /// binder a value, where its theorem is the other selection's: the
     /// rewrite to that selection's C side takes the binder's value with

@@ -344,8 +344,9 @@ impl Sides {
     /// objects, the layout's answers unless `adjacency`, axioms of the
     /// Rust side), or whose loop no template takes. With `adjacency`, the
     /// caller takes the layout's answers (`[Achates.Adjacency]`) too, and
-    /// gives them on.
-    fn summary(&self, lean_name: &str, adjacency: bool) -> Option<calls::Summary> {
+    /// gives them on. With `linked`, the caller gives the callee's instance
+    /// binders the same emitted definitions.
+    fn step(&self, lean_name: &str, adjacency: bool, linked: bool) -> Option<calls::Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;
         // A callee that reads the static objects is a step too: its
@@ -354,7 +355,7 @@ impl Sides {
         let plain = reach.axioms.is_empty()
             && (adjacency || !row.adjacency)
             && !row.stated
-            && row.linked.is_empty();
+            && (linked || row.linked.is_empty());
         if !plain || matches!(reach.c_loop, CLoop::NoTemplate(_) | CLoop::Untried) {
             return None;
         }

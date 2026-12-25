@@ -245,7 +245,7 @@ theorem i32_len {k : Nat} (h : k < 2 ^ Aeneas.Std.UScalarTy.numBits .Usize) :
   rfl
 
 /-- A `char` as an `int`, not a given ASCII character. -/
-theorem char_ne_test (x : Aeneas.Std.U8) {c : I32} {u : Aeneas.Std.U8}
+theorem text_ne_test (x : Aeneas.Std.U8) {c : I32} {u : Aeneas.Std.U8}
     (h : SInt.toS 32 (Loop.cI8 u) = c) : (SInt.toS 32 (Loop.cI8 x) != c) = true ↔ x ≠ u := by
   rw [bne_iff_ne, ← h]
   refine not_congr ⟨fun h1 => ?_, fun h1 => by rw [h1]⟩
@@ -257,11 +257,11 @@ theorem char_ne_test (x : Aeneas.Std.U8) {c : I32} {u : Aeneas.Std.U8}
   exact congrArg _ h3
 
 /-- The same test, negated in both. -/
-theorem char_is_test (x : Aeneas.Std.U8) {c : I32} {u : Aeneas.Std.U8}
+theorem text_is_test (x : Aeneas.Std.U8) {c : I32} {u : Aeneas.Std.U8}
     (h : SInt.toS 32 (Loop.cI8 u) = c) :
     (!(SInt.toS 32 (Loop.cI8 x) != c)) = true ↔ ¬ (x != u) = true := by
   rw [Bool.not_eq_true', Bool.eq_false_iff, bne_iff_ne (a := x)]
-  exact not_congr (char_ne_test x h)
+  exact not_congr (text_ne_test x h)
 
 /-- `a >= 0 && b >= 0` in C, and in the port one test after the other. -/
 theorem both_nonneg (a b : I32) : (decide (a ≥ (0 : I32)) && decide (b ≥ (0 : I32))) = true ↔
@@ -359,7 +359,7 @@ macro "sim_text_decode " h:ident s:ident &" digit " hx:ident &" port " r:ident &
       refine Equiv.Sim.step (Equiv.Text.add hS h0i (by omega)) ?_
       refine Equiv.Sim.step (Equiv.Text.load hS h0i (by omega)) ?_
       sim_port [Equiv.text_at hat w h0i]
-      sim_if Equiv.char_is_test _ (u := 37#u8) (by decide)
+      sim_if Equiv.text_is_test _ (u := 37#u8) (by decide)
       · refine Equiv.Sim.lift Equiv.ssub_undef (fun x hx => ?_)
         sim_port [show (Equiv.i32 len - 3#i32 : Aeneas.Std.Result Aeneas.Std.I32) = _ from Equiv.i32_sub hx]
         have hxv := (Equiv.ssub_int hx).1
