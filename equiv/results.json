@@ -24,7 +24,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 247424,
-        "seconds": 20.4,
+        "seconds": 24.0,
         "result": "proved"
       }
     ],
@@ -55,7 +55,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 535952,
-        "seconds": 37.0,
+        "seconds": 37.5,
         "result": "proved"
       }
     ],
@@ -113,7 +113,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 74046,
-        "seconds": 7.1,
+        "seconds": 6.8,
         "result": "proved"
       }
     ],
@@ -171,7 +171,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 131001,
-        "seconds": 11.6,
+        "seconds": 12.0,
         "result": "proved"
       }
     ],
@@ -201,8 +201,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 547933,
-        "seconds": 42.9,
+        "heartbeats": 547939,
+        "seconds": 42.8,
         "result": "proved"
       }
     ],
@@ -230,7 +230,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 358385,
-        "seconds": 27.2,
+        "seconds": 29.9,
         "result": "proved"
       }
     ],
@@ -257,8 +257,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 959290,
-        "seconds": 71.2,
+        "heartbeats": 959292,
+        "seconds": 71.6,
         "result": "proved"
       }
     ],
@@ -289,8 +289,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 965619,
-        "seconds": 70.9,
+        "heartbeats": 965621,
+        "seconds": 72.8,
         "result": "proved"
       }
     ],
@@ -328,8 +328,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1326363,
-        "seconds": 116.3,
+        "heartbeats": 1326361,
+        "seconds": 99.0,
         "result": "proved"
       }
     ],
@@ -357,7 +357,7 @@
         "tier": 6,
         "budget": 4000000,
         "heartbeats": 316736,
-        "seconds": 27.7,
+        "seconds": 28.0,
         "result": "proved"
       }
     ],
@@ -388,8 +388,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 852383,
-        "seconds": 62.0,
+        "heartbeats": 852377,
+        "seconds": 63.0,
         "result": "proved"
       }
     ],
@@ -436,8 +436,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1616090,
-        "seconds": 116.1,
+        "heartbeats": 1616085,
+        "seconds": 110.9,
         "result": "proved"
       }
     ],
@@ -467,8 +467,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 724361,
-        "seconds": 93.2,
+        "heartbeats": 724358,
+        "seconds": 85.7,
         "result": "proved"
       }
     ],
@@ -499,8 +499,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 279643,
-        "seconds": 23.7,
+        "heartbeats": 279645,
+        "seconds": 30.1,
         "result": "proved"
       }
     ],
@@ -532,7 +532,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 169995,
-        "seconds": 14.4,
+        "seconds": 14.9,
         "result": "proved"
       }
     ],
@@ -560,7 +560,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 184046,
-        "seconds": 16.8,
+        "seconds": 17.8,
         "result": "proved"
       }
     ],
@@ -607,7 +607,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 67889,
-        "seconds": 8.6,
+        "seconds": 9.2,
         "result": "proved"
       }
     ],
@@ -634,8 +634,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2122075,
-        "seconds": 154.7,
+        "heartbeats": 2122077,
+        "seconds": 162.1,
         "result": "proved"
       }
     ],
@@ -664,8 +664,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2207311,
-        "seconds": 173.0,
+        "heartbeats": 2207313,
+        "seconds": 145.3,
         "result": "proved"
       }
     ],
@@ -695,11 +695,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2585162,
-        "seconds": 182.9,
+        "seconds": 163.7,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_validate_utf8",
@@ -722,8 +722,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2279559,
-        "seconds": 179.3,
+        "heartbeats": 2279558,
+        "seconds": 156.6,
         "result": "proved"
       }
     ],
@@ -740,7 +740,7 @@
       "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
       "`s` (`struct bstr`) is a view of `s_s`: its start is an object pointer to live memory holding those bytes",
       "`s_s` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -759,12 +759,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4328476,
-        "seconds": 268.7,
+        "heartbeats": 4328468,
+        "seconds": 282.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "resize_append",
@@ -797,7 +797,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 430252,
-        "seconds": 28.0,
+        "seconds": 28.3,
         "result": "proved"
       }
     ],
@@ -835,8 +835,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1894225,
-        "seconds": 135.0,
+        "heartbeats": 1894224,
+        "seconds": 139.9,
         "result": "proved"
       }
     ],
@@ -881,7 +881,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 316,
-        "seconds": 2.3,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -956,8 +956,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1179679,
-        "seconds": 85.0,
+        "heartbeats": 1179675,
+        "seconds": 77.1,
         "result": "proved"
       }
     ],
@@ -987,8 +987,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1087543,
-        "seconds": 67.6,
+        "heartbeats": 1087541,
+        "seconds": 71.1,
         "result": "proved"
       }
     ],
@@ -1014,7 +1014,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38201,
-        "seconds": 6.5,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -1033,7 +1033,7 @@
       "`out` (`ptr<struct bstr>`) points to 16 bytes the C side may write a `struct bstr` into",
       "the bytes of `out` and of `hex` are apart, as Rust's borrow rules make them",
       "`s_hex` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1050,8 +1050,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 914546,
-        "seconds": 66.9,
+        "heartbeats": 914536,
+        "seconds": 67.0,
         "result": "proved"
       }
     ],
@@ -1083,8 +1083,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1393552,
-        "seconds": 121.5,
+        "heartbeats": 1393553,
+        "seconds": 101.4,
         "result": "proved"
       }
     ],
@@ -1117,7 +1117,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 1411480,
-        "seconds": 103.3,
+        "seconds": 106.9,
         "result": "proved"
       }
     ],
@@ -1172,8 +1172,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196703,
-        "seconds": 18.0,
+        "heartbeats": 196704,
+        "seconds": 19.7,
         "result": "proved"
       }
     ],
@@ -1203,7 +1203,7 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52989,
+        "heartbeats": 52990,
         "seconds": 7.1,
         "result": "proved"
       }
@@ -1235,7 +1235,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 82149,
-        "seconds": 8.8,
+        "seconds": 9.2,
         "result": "proved"
       }
     ],
@@ -1297,7 +1297,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 565848,
-        "seconds": 37.2,
+        "seconds": 45.6,
         "result": "proved"
       }
     ],
@@ -1327,8 +1327,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324095,
-        "seconds": 25.3,
+        "heartbeats": 324093,
+        "seconds": 26.1,
         "result": "proved"
       }
     ],
@@ -1361,7 +1361,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 6062,
-        "seconds": 3.0,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
@@ -1413,7 +1413,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 54294,
-        "seconds": 8.6,
+        "seconds": 7.4,
         "result": "proved"
       }
     ],
@@ -1439,7 +1439,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17201,
-        "seconds": 4.4,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -1488,7 +1488,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 150114,
-        "seconds": 28.4,
+        "seconds": 30.1,
         "result": "proved"
       }
     ],
@@ -1518,8 +1518,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1384407,
-        "seconds": 140.7,
+        "heartbeats": 1384409,
+        "seconds": 161.7,
         "result": "proved"
       }
     ],
@@ -1550,7 +1550,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 375289,
-        "seconds": 44.5,
+        "seconds": 45.6,
         "result": "proved"
       }
     ],
@@ -1587,7 +1587,7 @@
       "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes",
       "`cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_cp` and then a NUL",
       "`s_buf` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -1606,12 +1606,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4333162,
-        "seconds": 283.7,
+        "heartbeats": 4333166,
+        "seconds": 263.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "bstr_startswith0",
@@ -1638,7 +1638,7 @@
         "tier": 2,
         "budget": 4000000,
         "heartbeats": 55263,
-        "seconds": 7.4,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -1666,7 +1666,7 @@
         "tier": 4,
         "budget": 8000000,
         "heartbeats": 189116,
-        "seconds": 28.4,
+        "seconds": 31.8,
         "result": "proved"
       }
     ],
@@ -1720,7 +1720,7 @@
         "tier": 0,
         "budget": 400000,
         "heartbeats": 368,
-        "seconds": 2.6,
+        "seconds": 2.2,
         "result": "proved"
       }
     ],
@@ -1746,7 +1746,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 732,
-        "seconds": 3.0,
+        "seconds": 2.5,
         "result": "proved"
       }
     ],
@@ -1773,8 +1773,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130887,
-        "seconds": 10.7,
+        "heartbeats": 130886,
+        "seconds": 11.3,
         "result": "proved"
       }
     ],
@@ -1807,7 +1807,7 @@
         "tier": 6,
         "budget": 4000000,
         "heartbeats": 133922,
-        "seconds": 11.9,
+        "seconds": 12.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -1838,8 +1838,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 354111,
-        "seconds": 27.2,
+        "heartbeats": 354112,
+        "seconds": 31.0,
         "result": "proved"
       }
     ],
@@ -2423,7 +2423,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 178271,
-        "seconds": 14.1,
+        "seconds": 15.0,
         "result": "proved"
       }
     ],
@@ -2456,12 +2456,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 10417,
-        "seconds": 3.8,
+        "heartbeats": 10418,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "read_str",
@@ -2496,12 +2496,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 284706,
-        "seconds": 74.5,
+        "heartbeats": 284702,
+        "seconds": 74.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "read_sub",
@@ -2541,8 +2541,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 412059,
-        "seconds": 79.2,
+        "heartbeats": 412068,
+        "seconds": 65.3,
         "result": "proved"
       }
     ],
@@ -2586,8 +2586,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 412068,
-        "seconds": 71.0,
+        "heartbeats": 412080,
+        "seconds": 81.6,
         "result": "proved"
       }
     ],
@@ -2627,8 +2627,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 289506,
-        "seconds": 108.4,
+        "heartbeats": 289508,
+        "seconds": 96.6,
         "result": "proved"
       }
     ],
@@ -2663,7 +2663,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2215346,
-        "seconds": 170.4,
+        "seconds": 171.6,
         "result": "proved"
       }
     ],
@@ -2702,8 +2702,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 223874,
-        "seconds": 72.5,
+        "heartbeats": 517421,
+        "seconds": 156.2,
         "result": "proved"
       }
     ],
@@ -2742,7 +2742,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 7860,
-        "seconds": 3.4,
+        "seconds": 3.2,
         "result": "proved"
       }
     ],
@@ -2781,7 +2781,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 353,
-        "seconds": 2.3,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -2820,7 +2820,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 354,
-        "seconds": 2.1,
+        "seconds": 2.9,
         "result": "proved"
       }
     ],
@@ -2846,7 +2846,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 38195,
-        "seconds": 6.8,
+        "seconds": 6.5,
         "result": "proved"
       }
     ],
@@ -2872,7 +2872,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 28069,
-        "seconds": 5.6,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
@@ -2898,7 +2898,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 17365,
-        "seconds": 5.3,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -2924,7 +2924,7 @@
         "tier": 7,
         "budget": 4000000,
         "heartbeats": 16907,
-        "seconds": 3.7,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -2956,7 +2956,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 617684,
-        "seconds": 50.4,
+        "seconds": 50.1,
         "result": "proved"
       }
     ],
@@ -2988,8 +2988,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 682250,
-        "seconds": 50.6,
+        "heartbeats": 682252,
+        "seconds": 52.1,
         "result": "proved"
       }
     ],
@@ -3006,7 +3006,7 @@
       "`langs` (`ptr<ptr<char:i8>>`) points to an array that holds, for each vector of `s_langs` in order, a pointer to live memory holding its bytes and then a NUL, and then NULL",
       "`lang` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_lang` and then a NUL",
       "`s_lang` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -3028,12 +3028,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2071396,
-        "seconds": 200.3,
+        "heartbeats": 2071387,
+        "seconds": 196.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_guess_lang_from_filename",
@@ -3067,7 +3067,7 @@
         "tier": 6,
         "budget": 4000000,
         "heartbeats": 275616,
-        "seconds": 25.2,
+        "seconds": 25.9,
         "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
       }
     ],
@@ -3113,8 +3113,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1683093,
-        "seconds": 128.3,
+        "heartbeats": 1683092,
+        "seconds": 108.3,
         "result": "proved"
       }
     ],
@@ -3146,7 +3146,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2260696,
-        "seconds": 165.7,
+        "seconds": 163.1,
         "result": "proved"
       }
     ],
@@ -3178,8 +3178,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2452133,
-        "seconds": 176.8,
+        "heartbeats": 2452135,
+        "seconds": 168.5,
         "result": "proved"
       }
     ],
@@ -3214,11 +3214,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2718820,
-        "seconds": 181.4,
+        "seconds": 188.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_badd",
@@ -3250,11 +3250,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2708804,
-        "seconds": 183.4,
+        "seconds": 180.9,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_string",
@@ -3285,11 +3285,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2866926,
-        "seconds": 197.3,
+        "seconds": 236.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_bstr",
@@ -3320,11 +3320,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2900728,
-        "seconds": 200.9,
+        "seconds": 245.6,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_int64",
@@ -3354,11 +3354,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2784624,
-        "seconds": 189.9,
+        "seconds": 202.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_double",
@@ -3389,11 +3389,11 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2784894,
-        "seconds": 188.9,
+        "seconds": 201.8,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_add_flag",
@@ -3422,12 +3422,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2784169,
-        "seconds": 195.9,
+        "heartbeats": 2784168,
+        "seconds": 202.4,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "node_map_get",
@@ -3453,8 +3453,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1190205,
-        "seconds": 79.1,
+        "heartbeats": 1190203,
+        "seconds": 73.7,
         "result": "proved"
       }
     ],
@@ -3484,8 +3484,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1183274,
-        "seconds": 82.0,
+        "heartbeats": 1183275,
+        "seconds": 73.0,
         "result": "proved"
       }
     ],
@@ -3516,7 +3516,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 63067,
-        "seconds": 8.7,
+        "seconds": 8.0,
         "result": "proved"
       }
     ],
@@ -3546,7 +3546,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 61694,
-        "seconds": 9.2,
+        "seconds": 8.3,
         "result": "proved"
       }
     ],
@@ -3576,8 +3576,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154735,
-        "seconds": 69.6,
+        "heartbeats": 1154732,
+        "seconds": 71.3,
         "result": "proved"
       }
     ],
@@ -3607,8 +3607,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854182,
-        "seconds": 58.7,
+        "heartbeats": 854184,
+        "seconds": 58.0,
         "result": "proved"
       }
     ],
@@ -3642,7 +3642,7 @@
         "tier": 10,
         "budget": 4000000,
         "heartbeats": 14567,
-        "seconds": 3.8,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -3671,8 +3671,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 570531,
-        "seconds": 43.3,
+        "heartbeats": 570530,
+        "seconds": 41.9,
         "result": "proved"
       }
     ],
@@ -3701,8 +3701,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 578399,
-        "seconds": 41.8,
+        "heartbeats": 578401,
+        "seconds": 43.3,
         "result": "proved"
       }
     ],
@@ -3733,8 +3733,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 624605,
-        "seconds": 51.0,
+        "heartbeats": 624606,
+        "seconds": 50.9,
         "result": "proved"
       }
     ],
@@ -3763,7 +3763,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 96783,
-        "seconds": 19.5,
+        "seconds": 22.4,
         "result": "proved"
       }
     ],
@@ -3796,8 +3796,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1322371,
-        "seconds": 126.2,
+        "heartbeats": 1322374,
+        "seconds": 130.6,
         "result": "proved"
       }
     ],
@@ -3828,8 +3828,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1423721,
-        "seconds": 165.3,
+        "heartbeats": 1423715,
+        "seconds": 137.9,
         "result": "proved"
       }
     ],
@@ -3860,8 +3860,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1088123,
-        "seconds": 109.0,
+        "heartbeats": 1088126,
+        "seconds": 110.9,
         "result": "proved"
       }
     ],
@@ -3890,7 +3890,7 @@
         "tier": 3,
         "budget": 1000000,
         "heartbeats": 86108,
-        "seconds": 19.5,
+        "seconds": 20.6,
         "result": "proved"
       }
     ],
@@ -3927,8 +3927,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2174002,
-        "seconds": 82.7,
+        "heartbeats": 2174006,
+        "seconds": 84.8,
         "result": "proved"
       }
     ],
@@ -3966,7 +3966,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 2237970,
-        "seconds": 85.1,
+        "seconds": 86.5,
         "result": "proved"
       }
     ],
@@ -3981,7 +3981,7 @@
     "preconditions": [
       "the memory holds the static objects as `Misc.Statics.init` leaves them",
       "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it",
       "`p_errno` is the address of the C side's `errno`, which the program may write",
       "`errno` is none of the static objects of the translation",
       "the path of the working directory fits in 1 MiB: the world's `getcwd` does not fail with `ERANGE` for a buffer of that size or more",
@@ -4008,7 +4008,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 160904,
-        "seconds": 29.0,
+        "seconds": 29.8,
         "result": "proved"
       }
     ],
@@ -4060,7 +4060,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 26153,
-        "seconds": 4.3,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -4090,7 +4090,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 35547,
-        "seconds": 4.4,
+        "seconds": 4.6,
         "result": "proved"
       }
     ],
@@ -4120,8 +4120,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1832041,
-        "seconds": 178.2,
+        "heartbeats": 783590,
+        "seconds": 77.4,
         "result": "proved"
       }
     ],
@@ -4154,8 +4154,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4002110,
-        "seconds": 355.7,
+        "heartbeats": 2008095,
+        "seconds": 171.5,
         "result": "proved"
       }
     ],
@@ -4170,7 +4170,7 @@
     "preconditions": [
       "`dir` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_dir` and then a NUL",
       "`s_dir` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
-      "every block, live or freed, names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and a freed block keeps its parent"
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -4190,8 +4190,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 52431,
-        "seconds": 5.9,
+        "heartbeats": 52383,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
@@ -4221,8 +4221,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 565001,
-        "seconds": 44.8,
+        "heartbeats": 564996,
+        "seconds": 45.7,
         "result": "proved"
       }
     ],
@@ -4248,7 +4248,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 40127,
-        "seconds": 5.5,
+        "seconds": 5.6,
         "result": "proved"
       }
     ],
@@ -4276,7 +4276,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 10279,
-        "seconds": 3.3,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
@@ -4307,7 +4307,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 3000700,
-        "seconds": 186.7,
+        "seconds": 151.0,
         "result": "out of heartbeats at `whnf`"
       }
     ],
@@ -4335,7 +4335,7 @@
         "tier": 9,
         "budget": 4000000,
         "heartbeats": 354910,
-        "seconds": 24.2,
+        "seconds": 25.0,
         "result": "proved"
       }
     ],
@@ -4385,7 +4385,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 964302,
-        "seconds": 74.7,
+        "seconds": 60.3,
         "result": "proved"
       }
     ],
@@ -4896,12 +4896,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2011763,
-        "seconds": 125.9,
+        "heartbeats": 2011764,
+        "seconds": 114.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_parse_escape",
@@ -4938,12 +4938,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 3444199,
-        "seconds": 233.7,
+        "heartbeats": 3444200,
+        "seconds": 245.2,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_append_escaped_string_noalloc",
@@ -5003,12 +5003,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 5720349,
-        "seconds": 367.8,
+        "heartbeats": 5720365,
+        "seconds": 337.0,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "mp_log2",
@@ -5030,7 +5030,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 19424,
-        "seconds": 4.2,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
@@ -5056,7 +5056,7 @@
         "tier": 1,
         "budget": 8000000,
         "heartbeats": 615631,
-        "seconds": 40.4,
+        "seconds": 40.3,
         "result": "proved"
       }
     ],
