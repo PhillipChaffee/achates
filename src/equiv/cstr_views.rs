@@ -114,6 +114,13 @@ fn moved<'a>(
     all
 }
 
+/// Whether some `return` of `c` names a string literal of the C side.
+pub(crate) fn returns_literal(c: &Def) -> bool {
+    c.body
+        .lines()
+        .any(|l| l.trim().starts_with("return Statics."))
+}
+
 /// Fails unless exactly one of the parameters (whether each is a C
 /// string) is a C string: the one the result points into.
 pub(crate) fn one_string(strings: impl Iterator<Item = bool>) -> Result<(), String> {

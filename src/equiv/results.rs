@@ -68,6 +68,10 @@ fn result_rel(sig: &Signature<'_>, y: &str) -> (Option<String>, &'static str) {
         Res::Bstr => (Some(format!("Equiv.IsBstr m' r {y}")), "bstr view"),
         Res::Unit => (None, "no"),
         Res::CStr => (Some(format!("Equiv.IsCStr m' r {y}.slice")), "C string"),
+        Res::CBytes => (
+            Some(format!("Equiv.IsCStr m' r {y}")),
+            "C string argument or literal",
+        ),
         Res::OptCStr => (
             Some(format!("Equiv.OptCStr m' r ({y}.map (·.val))")),
             "optional C string",

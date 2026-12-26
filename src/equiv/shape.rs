@@ -118,6 +118,12 @@ enum Arg<'a> {
     /// A logger the C side never reads; Rust takes nothing for it
     /// (`dropped`).
     Dropped,
+    /// A talloc parent the C side never reads; Rust takes nothing for it
+    /// (`dropped`).
+    NoParent,
+    /// A logger; Rust takes its own, which nothing relates to it, of the
+    /// crate it names (`dropped`).
+    Logger(&'a str),
     /// A pointer, or NULL, to an integer of this Achates type the C side
     /// only writes; Rust takes nothing for it and returns the integer
     /// (`intout`).
@@ -273,6 +279,9 @@ enum Res<'a> {
     /// A `char *` into the one C string argument and the port's slice of
     /// the rest of that string (`Equiv.CTail`).
     CTail,
+    /// A `char *` to a C string, an argument's or a literal, and the
+    /// port's slice of the bytes before its NUL.
+    CBytes,
     /// A `struct bstr` and the port's vector of its bytes, which the C
     /// side allocated.
     BstrOwned,
@@ -570,7 +579,8 @@ struct Signature<'a> {
 /// never reads.
 fn untaken(c: &Def, (n, ir): (&str, &str)) -> Option<Arg<'static>> {
     if PARENTS.contains(&n) {
-        return Some(Arg::Parent);
+        let unread = dropped::copied_only(c, n);
+        return Some(if unread { Arg::NoParent } else { Arg::Parent });
     }
     dropped::unread(c, n, ir).then_some(Arg::Dropped)
 }
@@ -609,10 +619,10 @@ fn signature<'a>(
         .iter()
         .map(|((n, _), ir)| (n.as_str(), *ir))
         .collect();
-    dropped::check(c, &named)?;
     let parents = named.iter().filter(|(n, _)| PARENTS.contains(n)).count();
     let missing = named.iter().filter(|p| untaken(c, **p).is_some()).count();
     let (host, r_params) = host_params(rust);
+    dropped::check(c, &named, r_params)?;
     let cursors = cursor::count(&c_params, r_params);
     let extra = (c_params.len() + cursors).saturating_sub(r_params.len() + missing);
     let outs = outputs(c, &named, extra);
@@ -678,6 +688,8 @@ fn signature<'a>(
             c,
             params.iter().filter(|p| p.arg == Arg::CStr).map(|p| p.name),
         )?)),
+        // A string of the C side's own, too: no position in an argument.
+        Res::CTail if cstr_views::returns_literal(c) => Res::CBytes,
         r => r,
     };
     if result == Res::CTail {
@@ -814,6 +826,9 @@ fn rust_arg<'a>(
     structs: &'a StructArgs,
 ) -> Result<(&'a str, Arg<'a>), String> {
     if let Some(a) = printf::arg(ct, ir, rt, root) {
+        return Ok((rt, a));
+    }
+    if let Some(a) = dropped::logger(ct, ir, rt, root) {
         return Ok((rt, a));
     }
     match cursor::position(ct, ir, rt, rest) {
@@ -1057,7 +1072,7 @@ fn passed(p: &Param<'_>) -> (String, Passed) {
         Arg::OptStr => Passed::OptStr,
         Arg::VaList(_) => Passed::VaList,
         Arg::VaArgs(_) => Passed::VaArgs,
-        Arg::Dropped => Passed::Dropped,
+        Arg::Dropped | Arg::NoParent | Arg::Logger(_) => Passed::Dropped,
         Arg::IntOut(_) => Passed::IntOut,
         Arg::ViewPos => Passed::ViewPos,
         Arg::Columns => Passed::Columns,
@@ -1164,7 +1179,7 @@ fn param_text(p: &Param<'_>) -> (String, String, &'static str, Option<String>) {
         Arg::TaBstr => tabuf::param_text(p),
         Arg::BstrBytes => inplace::param_text(p),
         Arg::TaRoom | Arg::Size => taroom::param_text(p),
-        Arg::Dropped => dropped::param_text(p),
+        Arg::Dropped | Arg::NoParent | Arg::Logger(_) => dropped::param_text(p),
         Arg::IntOut(ty) => intout::param_text(p, ty),
         Arg::ViewPos => viewpos::param_text(p),
         Arg::Columns => columns::param_text(p),

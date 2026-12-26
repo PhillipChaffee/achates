@@ -235,8 +235,21 @@ impl Sides {
         Some((
             file.to_owned(),
             function.to_owned(),
-            self.project.rust(file, function),
+            self.rust_of(e, file, function),
         ))
+    }
+
+    /// The Rust function to pair the C function `c_name` of `file` with,
+    /// whose `status.json` entry is `e`: the naming rule's, or the one that
+    /// logs for it ([`super::logged`]).
+    fn rust_of(&self, e: &Value, file: &str, c_name: &str) -> String {
+        let rust = self.project.rust(file, c_name);
+        let logs = e
+            .get("lean")
+            .and_then(Value::as_str)
+            .and_then(|n| self.c_defs.get(n))
+            .and_then(|c| super::logged::partner(c, c_name, &rust, &self.r_defs));
+        logs.map_or(rust, str::to_owned)
     }
 
     /// Whether the C function of the Lean name `c` takes a pointer to an
@@ -831,7 +844,7 @@ impl Sides {
     pub(super) fn pair(&self, e: &Value) -> (Row, Option<(Goal, Reach)>) {
         let get = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
         let (c_name, file, lean_name) = (get("function"), get("file"), get("lean"));
-        let rust = self.project.rust(&file, &c_name);
+        let rust = self.rust_of(e, &file, &c_name);
         let mut row = Row::new(&c_name, &file, e);
         if let Some(why) = self.unmatched(&rust, &c_name) {
             row.status = why;
