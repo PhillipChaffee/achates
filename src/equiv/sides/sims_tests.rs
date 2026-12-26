@@ -12,8 +12,19 @@ mod guess_tests;
 #[path = "sims_lists_tests.rs"]
 mod lists;
 
+#[path = "sims_match_tests.rs"]
+mod parts;
 #[path = "sims_text_tests.rs"]
 mod text;
+
+#[path = "sims_split_tests.rs"]
+mod split;
+
+#[path = "sims_unescape_tests.rs"]
+mod unescape;
+
+#[path = "sims_hand_on_tests.rs"]
+mod hand_on;
 
 /// The committed C and port of the functions the templates were written
 /// for.
@@ -157,9 +168,14 @@ const FILLED: Case = Case {
     statics: &[],
 };
 
+/// [`summary_of`] for a callee whose port the script does not name.
+fn summary(h: &(&str, &str, &str)) -> Summary {
+    summary_of(h, &BTreeMap::new())
+}
+
 /// The theorem `name`, cut short: the templates pass its arguments by
 /// place. The port's function is the one of `r_defs` with that name.
-fn summary(
+fn summary_of(
     &(name, binders, relation): &(&str, &str, &str),
     r_defs: &BTreeMap<String, Def>,
 ) -> Summary {
@@ -182,20 +198,25 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         RUST
     };
     let (c_defs, r_defs) = (defs(&c(case.c_text)), defs(&r(port)));
-    let c_def = c_defs.get(case.c)?;
     let passed: Vec<(String, Passed)> = case
         .passed
         .iter()
         .map(|(n, p)| ((*n).to_owned(), *p))
         .collect();
+    let c_def = c_defs.get(case.c)?;
     let t = template(c_def, &passed)?;
-    let callees: Vec<Summary> = case.callees.iter().map(|h| summary(h, &r_defs)).collect();
+    let callees: Vec<Summary> = case
+        .callees
+        .iter()
+        .map(|h| summary_of(h, &r_defs))
+        .collect();
+    let unfolded = t.unfolded(calls::missing(c_def, &callees, &c_defs))?;
     let statics: Vec<String> = case.statics.iter().map(|s| (*s).to_owned()).collect();
     let site = Site {
         c_def,
         passed: &passed,
         callees: &callees,
-        guards: &guards(c_def, &c_defs),
+        unfolded: &unfolded,
         rust: case.rust,
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
@@ -213,7 +234,7 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         )],
         moved: false,
         guess: (t.module == guess::MODULE).then(|| {
-            let step = |name| summary(&(name, "(s : Achates.Agg)", "y = r"), &r_defs);
+            let step = |name| summary_of(&(name, "(s : Achates.Agg)", "y = r"), &r_defs);
             guess::Guess {
                 test: step("bstr_startswith0"),
                 tables: String::new(),
@@ -413,7 +434,7 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         c_def: &c_defs["Misc.Misc.Path_utils_c.mp_basename"],
         passed: &[],
         callees: &callees,
-        guards: &[],
+        unfolded: &[],
         rust: "rmpv_stream.rmpv_misc.fill",
         r_defs: &r_defs,
         tables: &BTreeMap::new(),

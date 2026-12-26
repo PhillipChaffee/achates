@@ -57,12 +57,13 @@ def valS (α : Type) [CVal α] (v : Option α) : Slot :=
 /-! ## The state of a function -/
 
 /-- The memory `M` inside a function: `W` holds of it, and the slot `fr[j]`
-of its block `k + j`, the function's local `j`. A write into a local keeps
-`W`. -/
+of its block `k + j`, the function's local `j`. A write into a local, which
+changes the bytes of its block and nothing else of it, keeps `W`. -/
 structure St (W : Mem → Prop) (k : Nat) (fr : List Slot) (M : Mem) : Prop where
   world : W M
   slots : ∀ (j : Nat) (s : Slot), fr[j]? = some s → ∃ blk, M.blocks[k + j]? = some blk ∧ s blk
-  keep : ∀ (M : Mem) (j : Nat) (f : Block → Block), j < fr.length → W M →
+  keep : ∀ (M : Mem) (j : Nat) (f : Block → Block), j < fr.length →
+    (∀ blk, M.blocks[k + j]? = some blk → { f blk with data := blk.data } = blk) → W M →
     W { M with blocks := M.blocks.modify (k + j) f }
 
 section
@@ -70,10 +71,11 @@ variable {W : Mem → Prop} {k : Nat} {fr : List Slot} {M : Mem} {j : Nat} {s s'
 
 /-- A write into a local: the others are as they were. -/
 theorem St.update (hS : St W k fr M) (hj : fr[j]? = some s) {f : Block → Block}
+    (hd : ∀ blk, M.blocks[k + j]? = some blk → { f blk with data := blk.data } = blk)
     (hf : ∀ blk, s blk → s' (f blk)) :
     St W k (fr.set j s') { M with blocks := M.blocks.modify (k + j) f } := by
   have hlt : j < fr.length := (List.getElem?_eq_some_iff.mp hj).1
-  refine ⟨hS.keep _ _ _ hlt hS.world, fun i t hi => ?_, fun M' i g h =>
+  refine ⟨hS.keep _ _ _ hlt hd hS.world, fun i t hi => ?_, fun M' i g h =>
     hS.keep M' i g (by simpa using h)⟩
   rw [List.getElem?_set] at hi
   simp only [Array.getElem?_modify]
@@ -128,7 +130,7 @@ theorem St.store {n al : Nat} {Q Q' : Array MByte → Prop} (hS : St W k fr M)
     ∃ M', (Mem.storeBytes (.obj (k + j) off) bs a).run M = .ok ((), M') ∧
       St W k (fr.set j (slotS n al Q')) M' := by
   refine ⟨_, s_storeBytes (hS.access hj h0 h1 ha), ?_⟩
-  refine hS.update hj fun blk hs => ?_
+  refine hS.update hj (fun _ _ => rfl) fun blk hs => ?_
   obtain ⟨hl, hro, hal, hsz, h⟩ := hs
   exact ⟨hl, hro, hal, (size_write _ _ _).trans hsz, hQ _ hsz h⟩
 
@@ -369,16 +371,21 @@ structure Begin (m : Mem) (fr : List Slot) (M : Mem) : Prop where
   old : ∀ i, i < m.blocks.size → M.blocks[i]? = m.blocks[i]?
   slots : ∀ (j : Nat) (s : Slot), fr[j]? = some s →
     ∃ blk, M.blocks[m.blocks.size + j]? = some blk ∧ s blk
+  bare : ∀ (i : Nat) (blk : Block), m.blocks.size ≤ i → M.blocks[i]? = some blk →
+    blk.parent = none
 
 theorem Begin.nil (m : Mem) : Begin m [] m :=
-  ⟨rfl, fun _ _ => rfl, fun _ _ h => by simp at h⟩
+  ⟨rfl, fun _ _ => rfl, fun _ _ h => by simp at h, fun i blk hi hb => by
+    have := (Array.getElem?_eq_some_iff.mp hb).1
+    omega⟩
 
 theorem Begin.alloca {m M : Mem} {fr : List Slot} (h : Begin m fr M) {j : Nat}
     (hj : fr.length = j) {n al : Nat} (hn : n < Mem.allocLimit) :
     ∃ M', (Mem.alloca n al).run M = .ok (.obj (m.blocks.size + j) 0, M') ∧
       Begin m (fr ++ [rawS n al]) M' := by
   subst hj
-  refine ⟨_, by rw [s_alloca n al M hn, h.size], ?_, fun i hi => ?_, fun i s hs => ?_⟩
+  refine ⟨_, by rw [s_alloca n al M hn, h.size], ?_, fun i hi => ?_, fun i s hs => ?_,
+    fun i blk hi hb => ?_⟩
   · simp only [Array.size_push, List.length_append, List.length_singleton, h.size]
     omega
   · simp only [Array.getElem?_push, h.size, ite_eq_right (show ¬ i = m.blocks.size + fr.length by omega)]
@@ -397,6 +404,11 @@ theorem Begin.alloca {m M : Mem} {fr : List Slot} (h : Begin m fr M) {j : Nat}
       cases hs
       rw [ite_eq_left rfl]
       exact ⟨_, rfl, rfl, rfl, rfl, by simp, trivial⟩
+  · simp only [Array.getElem?_push] at hb
+    split at hb
+    · cases hb
+      rfl
+    · exact h.bare i blk hi hb
 
 /-- The state of a function that leaves its caller's memory as it is, once
 its locals are made. -/
@@ -404,7 +416,7 @@ theorem Begin.st {m M : Mem} {fr : List Slot} (h : Begin m fr M) {n : Nat} (hn :
     St (Still m n) m.blocks.size fr M := by
   subst hn
   refine ⟨⟨Nat.le_of_eq h.size.symm, h.old, fun i blk hi hb => ?_, fun _ h => h⟩, h.slots,
-    fun M' j f hj hW => hW.modify hj f⟩
+    fun M' j f hj _ hW => hW.modify hj f⟩
   have := (Array.getElem?_eq_some_iff.mp hb).1
   have := h.size
   omega

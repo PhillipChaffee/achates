@@ -148,10 +148,6 @@ theorem ite_or {α : Sort _} {p q : Prop} [Decidable p] [Decidable q] {a b : α}
 
 /-! ## Casts -/
 
-/-- `(uint32_t)` of a `long long`. -/
-theorem hcast_u32 (t : I64) :
-    Aeneas.Std.IScalar.hcast .U32 (i64 t) = u32 (SInt.toU 32 t) := rfl
-
 /-- `(char)` of a `long long`, as the port's byte. -/
 theorem hcast_char (t : I64) :
     (Aeneas.Std.IScalar.hcast .U8 (i64 t)).bv = (SInt.toS 8 t).bv := rfl
@@ -208,13 +204,6 @@ theorem len_not_lt {s : Aeneas.Std.Slice Aeneas.Std.U8} {u : Aeneas.Std.Usize} {
   have h1 : ¬ (Aeneas.Std.Slice.len s).val < u.val := h
   rw [Loop.slice_len_val, hk] at h1
   omega
-
-/-- What a passed test of `s.len >= u` leaves. -/
-theorem len_ge {s : Aeneas.Std.Slice Aeneas.Std.U8} {u : Aeneas.Std.Usize} {k : Nat}
-    (h : Aeneas.Std.Slice.len s ≥ u) (hk : u.val = k) : k ≤ s.val.length := by
-  have h1 : u.val ≤ (Aeneas.Std.Slice.len s).val := h
-  rw [Loop.slice_len_val, hk] at h1
-  exact h1
 
 /-- `p[i]` of a view, for an index that is a number. -/
 theorem St.load_byte_at {W : Mem → Prop} {m : Mem} [Quiet W m] {k : Nat} {fr : List Slot} {M : Mem}
@@ -420,7 +409,10 @@ macro "sim_escape_end" : tactic => `(tactic| (
   sim_norm
   cases Equiv.ok_inj hy0
   refine Equiv.Sim.leaf ?_
-  exact Equiv.St.left_regrow hS rfl rfl (fun M' hG hB hT hF hQ => ⟨hG, rfl, hB, _, hT, hF, hQ⟩)))
+  exact Equiv.St.left_regrow hS rfl rfl (fun M' hG hB hV hT hF hQ => by
+    first
+      | exact ⟨hG, rfl, hB, _, hT, hF, hQ⟩
+      | exact ⟨hG, rfl, hB, hV, _, hT, hF, hQ⟩)))
 
 set_option hygiene false in
 /-- `*code = bstr_cut(*code, n); return true;` where the port's cut
@@ -431,11 +423,14 @@ macro "sim_escape_cut" : tactic => `(tactic| (
   refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hagg) _) (by sim_fuel_mono) hs1 ?_
   rintro t23 M2 ⟨hU, hvw, hsb⟩
   replace hS := Equiv.St.call hS hU
-  obtain ⟨M3, hst, hS, -, -⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
+  obtain ⟨M3, hst, hS, -⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
     (Equiv.Clear.same hacl hsb)
   refine Equiv.Sim.step hst ?_
   refine Equiv.Sim.leaf ?_
-  exact Equiv.St.left_regrow hS rfl rfl (fun M' hG hB hT hF hQ => ⟨hG, rfl, hB, _, hT, hF, hQ⟩)))
+  exact Equiv.St.left_regrow hS rfl rfl (fun M' hG hB hV hT hF hQ => by
+    first
+      | exact ⟨hG, rfl, hB, _, hT, hF, hQ⟩
+      | exact ⟨hG, rfl, hB, hV, _, hT, hF, hQ⟩)))
 
 set_option hygiene false in
 /-- `bstr_xappend(talloc_ctx, dst, (bstr){&c, 1})` for the local `char` in
@@ -699,7 +694,7 @@ macro "sim_escape " hd:ident &" fits " hf:ident &" short " hsh:ident &" room " h
   refine Equiv.Sim.call_ok (hcut _ a _ (hS.bstr hagg) 6) (by sim_fuel_mono) hcode1 ?_
   rintro t66 M2 ⟨hU, hvw, hsb⟩
   replace hS := Equiv.St.call hS hU
-  obtain ⟨M3, hst, hS, hct, hsr⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
+  obtain ⟨M3, hst, hS, -, hct, hsr⟩ := Equiv.St.regrow_store hS rfl hvw.1 (hS.view hvw hsb hagg)
     (Equiv.Clear.same hacl hsb)
   refine Equiv.Sim.step hst ?_
   replace hctx := hct _ hctx

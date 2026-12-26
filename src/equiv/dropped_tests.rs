@@ -115,7 +115,6 @@ fn guess(body: &str) -> Result<Statement, String> {
     let r = Def {
         name: "R.net.guess".to_owned(),
         params: pairs(&[
-            ("H", "Type _"),
             ("hostHostInst", "host.Host H"),
             ("h", "H"),
             ("log", "msg.MpLog"),
@@ -164,6 +163,7 @@ fn a_logger_both_sides_take_is_any_pointer_and_any_logger() {
 #[test]
 fn a_talloc_parent_that_is_read_is_not_dropped() {
     let body = format!("{LOGS}\n    let t9 : Ptr ← Talloc.ta_alloc_size talloc_ctx_v 8");
-    let why = guess(&body).unwrap_err();
-    assert!(why.contains("parameter lists differ"), "{why}");
+    let st = guess(&body).unwrap();
+    let parent = "(h_talloc_ctx : Equiv.TallocParent m talloc_ctx)";
+    assert!(st.text.contains(parent), "{}", st.text);
 }

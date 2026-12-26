@@ -8,7 +8,8 @@ applies the one rule for it (`Equiv/Sim.lean`, `Equiv/SimFrame.lean`,
 `Equiv/SimView.lean`). It never searches: an operation with no rule is an
 error that names it. The rest of the function stays one term.
 
-* `sim_begin`: the locals made at the function's start, then its body.
+* `sim_begin`: the locals made at the function's start, then its body;
+  `sim_begin_as st` for a world other than `Still`.
 * `sim_step`: one operation; `sim_steps`: as many as have a rule.
 * `sim_lines`: as many as have a rule, up to the next `if`; `sim_if h`: an
   `if` of both sides, on conditions that `h` relates.
@@ -449,8 +450,9 @@ elab "sim_unfold" : tactic => withMainContext do
   replaceMainGoal [← g.replaceTargetDefEq (mkAppN (mkConst ``Equiv.Sim) (args.set! 3 c'))]
 
 /-- The locals made at the start of a function called at the goal's memory:
-the state after them is `hS`, and the goal is the function's body. -/
-elab "sim_begin" : tactic => do
+the state after them is `hS`, which `st` gives from what `Begin` says, and
+the goal is the function's body. -/
+def simBegin (st : Ident) : TacticM Unit := do
   let hB := mkIdent `hS
   withMainContext do
     let m ← Term.exprToSyntax (← goalArgs)[4]!
@@ -467,8 +469,16 @@ elab "sim_begin" : tactic => do
     j := j + 1
   let n := Syntax.mkNumLit (toString j)
   evalTactic (← `(tactic| (
-    replace $hB := Equiv.Begin.st $hB (n := $n) rfl
+    replace $hB := $st $hB (n := $n) rfl
     try refine Equiv.Sim.body ?_)))
+
+/-- The locals made at the start of a function that leaves its caller's
+memory as it is (`Still`). -/
+elab "sim_begin" : tactic => simBegin (mkIdent ``Equiv.Begin.st)
+
+/-- `sim_begin` for another world: `st` gives the state from what `Begin`
+says of the memory once the locals are made. -/
+elab "sim_begin_as " st:ident : tactic => simBegin st
 
 /-- The port's side of the goal, simplified with the rules given and with
 its own steps that give a value (`let x ← lift v`, a pair taken apart, a

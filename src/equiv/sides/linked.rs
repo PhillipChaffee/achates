@@ -90,18 +90,40 @@ impl Sides {
         Some(s)
     }
 
-    /// [`Sides::step`] for a callee whose C side has no instance binder
-    /// given an emitted definition.
+    /// The theorem of the emitted C function `lean_name`, to use as a
+    /// step where a caller calls it ([`Sides::step_of`]), for a
+    /// callee that gives its instance binders no value.
     pub(super) fn summary(&self, lean_name: &str, adjacency: bool) -> Option<Summary> {
-        self.step(lean_name, adjacency, false)
+        self.step_of(lean_name, adjacency, false)
+    }
+
+    /// [`Sides::summary`] for a callee whose C side gives instance binders
+    /// values, emitted definitions of the other selection, where its
+    /// theorem is this selection's own: the caller's theorem gives its
+    /// binders the definitions `given`, those of the callee among them, so
+    /// the caller's call names the values that the callee's theorem does.
+    /// For a script that takes a callee by its theorem as stated
+    /// (`Equiv/Sim.lean`).
+    pub(super) fn given_summary(
+        &self,
+        lean_name: &str,
+        adjacency: bool,
+        given: &[String],
+    ) -> Option<Summary> {
+        let (row, _) = self.pair(self.emitted.get(lean_name)?);
+        if row.linked.is_empty() || !row.linked.iter().all(|n| given.contains(n)) {
+            return None;
+        }
+        self.step_of(lean_name, adjacency, true)
     }
 
     /// [`Sides::summary`] for a callee whose C side gives an instance
     /// binder a value, where its theorem is the other selection's: the
     /// rewrite to that selection's C side takes the binder's value with
     /// it, and the caller's call names the same value. For a script that
-    /// takes a callee by its theorem as stated (`Equiv/Sim.lean`); with
-    /// `adjacency`, also one that takes the layout's answers.
+    /// takes a callee by its theorem as stated (`Equiv/Sim.lean`). With
+    /// `adjacency`, the caller takes the layout's answers, and so may the
+    /// callee.
     pub(super) fn linked_summary_of(&self, lean_name: &str, adjacency: bool) -> Option<Summary> {
         let (row, goal) = self.pair(self.emitted.get(lean_name)?);
         let (goal, reach) = goal?;

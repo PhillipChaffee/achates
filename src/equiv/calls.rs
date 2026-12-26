@@ -142,6 +142,18 @@ pub(crate) fn called<'a>(l: &str, c: &Def, c_defs: &'a BTreeMap<String, Def>) ->
         .collect()
 }
 
+/// The functions `c` calls that have no theorem among `summaries`, in the
+/// order of their first call.
+pub(crate) fn missing(
+    c: &Def,
+    summaries: &[Summary],
+    c_defs: &BTreeMap<String, Def>,
+) -> Vec<String> {
+    let mut out = callees(c, c_defs);
+    out.retain(|n| !summaries.iter().any(|s| s.is_of(n)));
+    out
+}
+
 /// Fails unless every function `c` calls has a theorem among `summaries`;
 /// `none` is what to say where it calls none, if that is a failure too.
 pub(crate) fn all_have_theorems(
@@ -150,14 +162,9 @@ pub(crate) fn all_have_theorems(
     c_defs: &BTreeMap<String, Def>,
     none: Option<&str>,
 ) -> Result<(), String> {
-    let called = callees(c, c_defs);
-    let missing: Vec<&str> = called
-        .iter()
-        .filter(|n| !summaries.iter().any(|s| s.is_of(n)))
-        .map(String::as_str)
-        .collect();
+    let missing = missing(c, summaries, c_defs);
     match none {
-        Some(none) if called.is_empty() => Err(none.to_owned()),
+        Some(none) if callees(c, c_defs).is_empty() => Err(none.to_owned()),
         _ if missing.is_empty() => Ok(()),
         _ => Err(format!(
             "no theorem to use as a step for `{}`",

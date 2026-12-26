@@ -27,7 +27,7 @@ pub(super) fn percent(s: &Site<'_>) -> Option<String> {
     let test = names
         .iter()
         .find(|n| **n != r_loop && s.bytes_of(n).is_some())?;
-    let [guard] = s.guards else { return None };
+    let [guard] = s.unfolded else { return None };
     let [copied, digits] = &s.statics()[..] else {
         return None;
     };

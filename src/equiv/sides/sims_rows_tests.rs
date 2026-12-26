@@ -62,7 +62,7 @@ fn of(c: &Def, rust: &str, passed: &[(&str, Passed)], callee: Summary) -> Option
         c_def: c,
         passed: &passed,
         callees: &callees,
-        guards: &[],
+        unfolded: &[],
         rust,
         r_defs: &r_defs,
         tables: &[("lang".to_owned(), table())].into(),

@@ -24,9 +24,145 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 | `equiv/results.json`, `equiv/summary.txt` | Generated: what happened to each of the 180 C functions, with each theorem's tries |
 | `equiv/tiers.json` | Generated: the search cache, per theorem the outcome, tries, budgets and times under a key of what they depend on |
 
-## Status now: 106 of 114 proved in `misc/`, 75 of 114 in `stream/`
+## Status now: 110 of 114 proved in `misc/`, 76 of 114 in `stream/`
 
-This round, tree3 (`equiv-tree3`, from the tree2 round, 5da1744, merged
+This round, escape2 (`equiv-escape2`, from the escape round, fc25d66,
+merged with main at the handles round, 7195e9d, and at the tree3 round,
+3e3f087, before its last searches),
+took the four targets the escape round left: `mp_iconv_to_utf8` (both
+selections), `bstr_split_utf8`, `mp_append_escaped_string` and
+`mp_match_lang`. All are proved, each by a new template of the step
+logic (`equiv/Equiv/Sim.lean`). `misc/` is at 110 of 114 generated
+theorems (110 of the 127 functions paired with a Rust function),
+`stream/` at 76 of 114 (76 of 147). The port is not changed (rmpv
+6d234bf). Two statements that were open changed, `mp_append_escaped_string`'s
+and `mp_match_lang`'s; no statement of a theorem proved before did. No
+theorem proved before is lost, and no proof depends on an axiom other
+than `propext`, `Classical.choice` and `Quot.sound`.
+
+| Selection | Tree3 round (main, 3e3f087) | Now | Now, of the paired functions |
+| --- | ---: | ---: | ---: |
+| `misc/` | 106 of 114 | 110 of 114 | 110 of 127 |
+| `stream/` | 75 of 114 | 76 of 114 | 76 of 147 |
+
+**What closed.** The figures are those of this round's full searches
+(`--prove`, `--jobs 1`); `misc/`'s are of the search of all 107 theorems
+before the merge of the tree3 round, which the search after it took from
+the cache. The heartbeats are the sum over the theorem's
+file, which first proves the theorems of its callees, each under a
+budget of its own:
+
+| Theorem | Tier | Heartbeats | Seconds | Template |
+| --- | --- | ---: | ---: | --- |
+| `mp_iconv_to_utf8` (`misc/`) | loop | 4,332,732 | 285.1 | `sims_hand_on.rs`, `Equiv/SimHandOn.lean` |
+| `mp_iconv_to_utf8` (`stream/`) | @t2@ | @h2@ | @s2@ | the same |
+| `bstr_split_utf8` | loop | 2,585,165 | 182.7 | `sims_split.rs`, `Equiv/SimSplit.lean` |
+| `mp_append_escaped_string` | loop | 5,622,046 | 428.8 | `sims_unescape.rs`, `Equiv/SimUnescape.lean` |
+| `mp_match_lang` | loop | 2,071,394 | 187.6 | `sims_match.rs`, `Equiv/SimMatch.lean` |
+
+Each template takes a function by how its arguments pass and by the
+exact list of its C side's operations (`sims::ops`), but for the first,
+which takes a class of functions: any that returns its one `struct bstr`
+argument where a flag is set, and else what one callee returns for it,
+whatever its other arguments are. It takes two functions, the two copies
+of `mp_iconv_to_utf8`. **The other three take one function each**, and
+the script of `mp_match_lang` names the port's loop functions, as its
+lemmas are about them.
+
+**`mp_iconv_to_utf8`: a callee's allocation handed on.** In a build
+without iconv, which is this one, the C side returns its argument or
+what `bstr_sanitize_utf8_latin1(NULL, buf)` returns. The callee's
+theorem is the step. Two facts were missing. The callee asks that every
+block's parent is a block (`ParentsIn`) of a memory in which the
+caller's locals are already made: `Pristine` is the world of a function
+that has called nothing yet, whose locals have no parent. And the result
+must not lie in one of the caller's locals, which end before it is read:
+the callee is stated again with where an allocated result lies
+(`FreshBstr`, a block made after the call), which its own script proves.
+
+**`bstr_split_utf8`: one store through the caller's pointer.** `Wrote`
+(`Equiv/SimSplit.lean`) is the world after it: the caller's blocks are
+those of a memory that is the one at the call but for the 16 bytes
+written, and every rule for a view works on that memory.
+
+**`mp_append_escaped_string`: the work is in a C function that has no
+port.** `mp_append_escaped_string_noalloc` has the loop; the port writes
+it inline and leaves out the copy the C caller makes. The generator
+states the caller's own theorem about that function, with two facts more
+(the `struct bstr` moved stays in its block; the buffer is no NULL where
+the function returns true), proves it by `sim_unescape`, and takes it as
+the step of the caller (`Sides::work`, `sim_unescaped`). The loop runs
+in the world `Regrow` of the escape round, with `mp_parse_escape`'s
+theorem as the step at a backslash.
+
+**`mp_match_lang`: an array of the function's own, and a loop in a
+loop.** The C side splits `lang` at `-` and appends each part, a `struct
+bstr`, to a talloc array under a context it made; then it splits each
+string of the list and compares part by part; then it frees the context.
+The port keeps the parts as pairs of a start and a length.
+
+* `Parts m n c q d` (`Equiv/SimParts.lean`) is the world: the caller's
+  blocks as they were, and past the locals two live blocks, the context
+  `c` and the array `q` under it, of the bytes `d`. There is one rule
+  for each thing the C side does with them: make the context, move the
+  array to a larger block, write and read an element, free both.
+* `PartsAt m s l d` relates the array to the port's vector: the first
+  elements of `d` are the views that the pairs `l` cut out of `s`.
+* `Equiv/SplitPort.lean` and `Equiv/MatchPort.lean` say what the port's
+  loops do in one pass, among them that each pair is a part of `s`.
+* `canonicalize` may return a view of a static table, not of its
+  argument, so the template takes a callee that reads the static objects
+  as it is stated, without where its view lies (`parts::as_stated`).
+  `ta_oom_p`, which has no port and no theorem, is unfolded
+  (`Template.unfolded`).
+* The theorem of `bstr_split` says for this caller which block both of
+  its views lie in, and each is a view of a view. The leaf of
+  `Equiv/LocalCStrView.lean` (the escape round's, for `bstrtoll`) now
+  covers a function that also returns such a view: 288,877 heartbeats,
+  where the older leaves ran past 3,000,000.
+
+**The hypotheses that are new, and their checks.** In plain words:
+
+| Theorem, hypothesis | In plain words | Checker, and its planted bug |
+| --- | --- | --- |
+| `mp_append_escaped_string`, `h_dst_held` (weaker than before) | the buffer of `dst` holds a talloc allocation already, or `src` has a backslash before its closing quote. It was the first half alone, which json's `read_str` does not meet | `docs/research/outs-check/held_check.py`, new: runs both callers mpv has, compiled as they are, on 200,000 random strings each. `read_str`: 75,736 calls, 0 outside. `expand_escaped_string` (`player/command.c`): 193,177 calls, 86,592 outside (below). Planted: `read_str` calls it for every string (`--plant held`), a third caller (`--plant caller`); each is caught |
+| `mp_append_escaped_string`, `h_dst_ctx` | the buffer is not itself the talloc parent the call is given: a growth may free the buffer, and the next allocation would be made under it | the same program: 0 calls outside at either caller. Planted: the caller passes its buffer as the parent (`--plant parent`); it is caught |
+| `mp_match_lang`, `h_lang_small` | `lang` is shorter than 1 MiB. It is a limit of the C model, not of mpv: the model refuses an allocation of 64 MiB or more, and the array takes 16 bytes for as little as two bytes of `lang` | `docs/research/match-check/match_check.c`, new: mpv's own `language.c` against the port's function on 200,060 cases, 75,655 with a match, tags of up to 4 MiB among them: 0 differ, so the bound hides no difference. Planted (`-DPLANT`, the function sees the first 2^20 - 1 bytes of a string): 26 of the 48 cases of 2^20 bytes or more differ, no shorter one does |
+
+`mp_iconv_to_utf8` and `bstr_split_utf8` have the statements they had.
+Without `h_lang_small` the open statement of `mp_match_lang` was false:
+from about 2^21 parts on the model stops as `unsupported`, which agrees
+with no result of the port. The rule that adds it is by shape
+(`takes_apart` in `src/equiv/short.rs`: a C string that a function views
+as a `struct bstr` and whose parts it appends to an array in a context
+of its own), and adds nothing to any other statement.
+
+**A bug in mpv that the first hypothesis leaves out.** Where `dst` holds
+no allocation and `src` has no escape before its closing quote,
+`mp_append_escaped_string` leaves `dst` a view into the bytes of `src`,
+though its comment promises a copy. `expand_escaped_string` starts with
+no buffer and appends to it next. On the text `a"b` that append asks
+talloc for the size of memory talloc never made, and mpv stops at an
+assertion in `ta/ta.c` (`h->canary == CANARY`);
+`held_check.py --view` runs mpv's own code to that point. The port
+returns a vector and has no such case. The theorem says nothing of that
+call. mpv is not changed here.
+
+**What is left open in `misc/`** (4 of the 114 generated theorems). No
+round has shown that one of them cannot be proved. `term_disp_width` and
+`mp_guess_lang_from_filename` have nested loops over static tables
+("Status after the nostate round"), `mp_rand_seed` stops at the struct
+tier's closers (the same section), and `write_json_str` has two nested
+loops that append ("Status after the misc5 round"). The step logic now
+has every part that the loops of these need, a loop inside a loop among
+them, but no template takes them. The other 13 paired functions have no
+statement; `equiv/summary.txt` gives the reason for each.
+
+**Checks.** @checks@
+
+## Status after the tree3 round: 106 of 114 proved in `misc/`, 75 of 114 in `stream/`
+
+That round, tree3 (`equiv-tree3`, from the tree2 round, 5da1744, merged
 with main at the escape round, fc25d66, and at the handles round,
 7195e9d, before its full searches), worked on the seven functions of
 `misc/node.c` that add to a node's map, and proves all seven:
@@ -1020,14 +1156,14 @@ theorem false.
 
 | Function | Where it stops, and what it needs |
 | --- | --- |
-| `node_map_badd` | (Proved in the tree3 round, "Status now".) "no template yet: a tagged tree argument". The C side is `node_array_add`'s with three things more: the key, a `struct bstr` by value, is kept in a local (16 bytes, ended at the return) and `mp_assert(key.start)` reads it; the array of keys is grown the same way (8 bytes an element, at byte 16 of the list); and `bstrdup0` copies the key under the list and the copy is stored in `keys[num]`. Its tail is `Equiv.Tree.tailC`, and its first growth `Equiv.Tree.growC`, as they are. It needs: `OwnArr` with the keys (a second owned array whose elements are C strings, each element of either array `Apart` from three blocks, not two); `grow_run` over the element size and the member's offset (16 and 8 are written into it now); the frame of one array over the growth of the other; `bstrdup0`'s theorem as a second open callee, with more than it gives now: it gives `Grown` and `IsCStr` of the result, which do not say that the copy lies in a block the call made, and the keys' array is owned only if each key lies outside the list's blocks (it also needs the key shorter than `allocBound`, and the key's own bytes outside the list's blocks, since the growth may free them); and `equal_arrayAdd`'s proof again over those steps |
-| `node_map_add` | (Proved in the tree3 round, "Status now".) `mp_assert(key)`, `bstr0(key)`, then `node_map_badd`: a caller of that theorem, which does not exist. The tiers that take callers do not take a tree argument, so it needs a small template of its own |
-| `node_map_add_string`, `node_map_add_bstr`, `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | (Proved in the tree3 round, "Status now".) Each calls `node_map_add` and writes through the pointer it returns; the port calls `node_set` with the index. `ElemAt` and `Own_mpv_node` of the adder's result are what they need from it: the store changes the 16 bytes of one element, which is `Apart`, so the node is owned again with that element replaced. For a `double` the relation compares the bits (`Payload::Bits`), so the argument is related by its bits. They wait for `node_map_add` |
+| `node_map_badd` | (Proved in the tree3 round, "Status after the tree3 round".) "no template yet: a tagged tree argument". The C side is `node_array_add`'s with three things more: the key, a `struct bstr` by value, is kept in a local (16 bytes, ended at the return) and `mp_assert(key.start)` reads it; the array of keys is grown the same way (8 bytes an element, at byte 16 of the list); and `bstrdup0` copies the key under the list and the copy is stored in `keys[num]`. Its tail is `Equiv.Tree.tailC`, and its first growth `Equiv.Tree.growC`, as they are. It needs: `OwnArr` with the keys (a second owned array whose elements are C strings, each element of either array `Apart` from three blocks, not two); `grow_run` over the element size and the member's offset (16 and 8 are written into it now); the frame of one array over the growth of the other; `bstrdup0`'s theorem as a second open callee, with more than it gives now: it gives `Grown` and `IsCStr` of the result, which do not say that the copy lies in a block the call made, and the keys' array is owned only if each key lies outside the list's blocks (it also needs the key shorter than `allocBound`, and the key's own bytes outside the list's blocks, since the growth may free them); and `equal_arrayAdd`'s proof again over those steps |
+| `node_map_add` | (Proved in the tree3 round, "Status after the tree3 round".) `mp_assert(key)`, `bstr0(key)`, then `node_map_badd`: a caller of that theorem, which does not exist. The tiers that take callers do not take a tree argument, so it needs a small template of its own |
+| `node_map_add_string`, `node_map_add_bstr`, `node_map_add_int64`, `node_map_add_double`, `node_map_add_flag` | (Proved in the tree3 round, "Status after the tree3 round".) Each calls `node_map_add` and writes through the pointer it returns; the port calls `node_set` with the index. `ElemAt` and `Own_mpv_node` of the adder's result are what they need from it: the store changes the 16 bytes of one element, which is `Apart`, so the node is owned again with that element replaced. For a `double` the relation compares the bits (`Payload::Bits`), so the argument is related by its bits. They wait for `node_map_add` |
 | `read_id`, `read_str`, `read_sub`, `json_parse` | As after the tree round. `read_str` also needs `mp_append_escaped_string`, which the escape round works on |
 | `write_json_str`, `json_append`, `json_append_str`, `json_write`, `json_write_pretty` | As after the tree round: not started this round |
 
 **Not there yet: the maker's node, owned.** (Done in the tree3 round,
-"Status now".) `node_init`'s theorem
+"Status after the tree3 round".) `node_init`'s theorem
 says what the node it makes reads as, and that it depends on blocks
 the call made. It does not say that the list of a node it makes is one
 of those blocks, so `Own_mpv_node` of that node does not follow from
@@ -5419,7 +5555,7 @@ port's translation):
 | --- | --- |
 | `av_bswap32`, `av_bswap64` | FFmpeg's `static inline` functions of the system header `libavutil/bswap.h` (lines 68 and 75). The C side reaches them only through the macros `AV_RB64` and `AV_WB64` (`libavutil/intreadwrite.h`) in `stream_aes_ctr.c`'s `apply_keystream`, as calls of the emitted header functions. The port writes those macros as the byte loops `rb64` and `wb64` (`crates/stream/src/stream_aes_ctr.rs`). A Rust `av_bswap64` written only so that the rows pair would be dead code in the port. Their one caller, `apply_keystream`, stops at `av_aes_crypt` (below) |
 | `ta_oom_p`, `ta_oom_s` | `ta/ta.h`'s wrappers (lines 161 and 174) that abort where an allocation returned NULL, behind the `ta_x*` macros. In Rust an allocation that fails aborts in the allocator, so the port has no such step. The model's allocations succeed, so in a caller the C side runs their emitted definitions and the `abort` branch is never taken |
-| `stream_aes_ctr.c`'s `priv_destructor` | The talloc destructor that `open2` sets (`stream_aes_ctr.c:144`): `av_free(p->aes)`. In the port, `Priv.aes` is an `Option<AvAes>`, dropped with the record, and nothing runs. The model never runs a destructor: freeing an allocation that has one fails as unsupported (the assumption `talloc-model`, `pilot/stream/summary.txt`). (Since the handles round the emitted `free_stream` and closing functions run it, `ta_free_run` of `lean/Achates/Destructor.lean`, and the contract `Host.avFree` says what its call of `av_free` does: "Status now".) |
+| `stream_aes_ctr.c`'s `priv_destructor` | The talloc destructor that `open2` sets (`stream_aes_ctr.c:144`): `av_free(p->aes)`. In the port, `Priv.aes` is an `Option<AvAes>`, dropped with the record, and nothing runs. The model never runs a destructor: freeing an allocation that has one fails as unsupported (the assumption `talloc-model`, `pilot/stream/summary.txt`). (Since the handles round the emitted `free_stream` and closing functions run it, `ta_free_run` of `lean/Achates/Destructor.lean`, and the contract `Host.avFree` says what its call of `av_free` does: "Status after the tree3 round".) |
 | `bstr_xappend_asprintf`, `bstr_xappend_vasprintf` (the copies beside `stream/`) | `rmpv_stream`'s translation has no copy of them: the port's `stream/` formats with its own `printf.rs` and never calls them, so Aeneas leaves them out. In `misc/` they have no template (the parameter lists differ, and a `va_list` against `cprintf::PrintfArg`) |
 
 **Callees with neither a definition nor a contract.** The linker names

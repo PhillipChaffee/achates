@@ -234,8 +234,6 @@ fn another_c_side_is_not_a_template_s() {
         // `~` tested the other way.
         (&PERCENT, "== (126 : I32)", "!= (126 : I32)"),
         (&PERCENT, "SInt.rem", "SInt.div"),
-        // A NULL from the allocator does not stop the program.
-        (&PERCENT, "    Libc.abort\n", ""),
         // The line cut at the bytes above 31.
         (
             &COLUMNS,

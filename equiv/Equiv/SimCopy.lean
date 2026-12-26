@@ -56,7 +56,7 @@ theorem ParentsIn.live {m M : Mem} (h : ParentsIn m) (hU : Unchanged m M) : Live
 theorem copied_push {m : Mem} {blk : Block} {bs : List Aeneas.Std.U8} (h : strS bs blk) :
     Copied m bs { m with blocks := m.blocks.push blk } := by
   refine ⟨⟨by simp, fun i hi => ?_, fun i b hi hb => ?_, fun _ h => h⟩, fun j t hj => ?_,
-    fun M' j f hj hW => hW.modify (by simpa using hj) f⟩
+    fun M' j f hj _ hW => hW.modify (by simpa using hj) f⟩
   · simp only [Array.getElem?_push, ite_eq_right (show ¬ i = m.blocks.size by omega)]
   · have := (Array.getElem?_eq_some_iff.mp hb).1
     simp only [Array.size_push] at this
@@ -140,7 +140,8 @@ theorem Copied.store (hS : Copied m bs M) {i : Nat} (hi : i < bs.length) (v : I8
     rw [he, hsz]
     simp only [List.size_toArray, List.length_singleton]
     omega
-  refine ⟨_, s_storeBytes hacc, hS.update hj (s' := strS (bs.set i ⟨v.bv⟩)) fun blk' hs => ?_⟩
+  refine ⟨_, s_storeBytes hacc, hS.update hj (s' := strS (bs.set i ⟨v.bv⟩))
+    (fun _ _ => rfl) fun blk' hs => ?_⟩
   obtain ⟨hl', hro', hk, hdt, hp, hd'⟩ := hs
   refine ⟨hl', hro', hk, hdt, hp, ?_⟩
   show write blk'.data (i : Int).toNat (CVal.encode v) = _

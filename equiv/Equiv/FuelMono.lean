@@ -66,6 +66,14 @@ theorem FuelLe.bind {α β : Type} {x x' : M α} {f f' : α → M β} (hx : Fuel
     | error e => exact Or.inr rfl
     | ok p => exact hf p.1 p.2
 
+theorem FuelLe.ite {α : Type} {p : Prop} [Decidable p] {x x' y y' : M α} (hx : FuelLe x x')
+    (hy : FuelLe y y') : FuelLe (if p then x else y) (if p then x' else y') := by
+  by_cases h : p
+  · rw [if_pos h, if_pos h]
+    exact hx
+  · rw [if_neg h, if_neg h]
+    exact hy
+
 theorem FuelLe.loop {β : Type} {body body' : β → M (ForInStep β)}
     (hb : ∀ b, FuelLe (body b) (body' b)) :
     ∀ n b, FuelLe (Fuel.loop body n b) (Fuel.loop body' (n + 1) b) := by
@@ -108,13 +116,27 @@ partial def Equiv.fuelZeta (e : Expr) : Expr :=
       Equiv.fuelZeta e'.headBeta
     else e'
 
+open Lean Meta in
+/-- The type, the value and the body of the outer `let` or `have` of `e`. -/
+def Equiv.fuelLet? (e : Expr) : Option (Expr × Expr × Expr) :=
+  match e.consumeMData with
+  | .letE _ t v b _ => some (t, v, b)
+  | e' =>
+    if e'.isAppOfArity ``letFun 4 then
+      match (e'.getArg! 3).consumeMData with
+      | .lam _ _ b _ => some (e'.getArg! 0, e'.getArg! 2, b)
+      | _ => none
+    else none
+
 open Lean Elab Tactic Meta in
 /-- Proves `FuelLe x y` where `y` is `x` at one more fuel, by the steps of
 `x`: a step that does not change (`FuelLe.refl`), a bind
 (`FuelLe.bind`), a loop over the fuel or a block run once
-(`FuelLe.forIn_fuel`, `FuelLe.forIn_once`), a branch (`split`), a `let`
-or `have` (substituted), or a call of a function whose body is such
-steps (unfolded). -/
+(`FuelLe.forIn_fuel`, `FuelLe.forIn_once`), a branch (`FuelLe.ite`, or
+`split`), a `let` or `have` of a value that is the same on both sides (any value will do: a
+`switch` reads the number of its case once per case, and that number is
+as many nested tests), another `let` or `have` (substituted), or a call of
+a function whose body is such steps (unfolded). -/
 partial def Equiv.fuelLe : TacticM Unit := withMainContext do
   let t := (← instantiateMVars (← getMainTarget)).consumeMData
   unless t.isAppOfArity ``Equiv.FuelLe 3 do throwError "fuel_le: not a FuelLe goal: {t}"
@@ -126,6 +148,16 @@ partial def Equiv.fuelLe : TacticM Unit := withMainContext do
   if l == r || (← withReducible (isDefEq l r)) then
     evalTactic (← `(tactic| exact Equiv.FuelLe.refl _))
     return
+  if let (some (ty, v, b), some (_, v', b')) := (Equiv.fuelLet? l, Equiv.fuelLet? r) then
+    if v == v' && !ty.consumeMData.isForall then
+      let g ← getMainGoal
+      let all := .forallE `x ty (mkAppN t.getAppFn #[t.getArg! 0, b, b']) .default
+      let g' ← mkFreshExprSyntheticOpaqueMVar all (← g.getTag)
+      g.assign (.app g' v)
+      let (_, g') ← g'.mvarId!.intro1
+      replaceMainGoal [g']
+      Equiv.fuelLe
+      return
   let (l', r') := (Equiv.fuelZeta l, Equiv.fuelZeta r)
   if l' != l || r' != r then
     let g ← getMainGoal
@@ -142,7 +174,10 @@ partial def Equiv.fuelLe : TacticM Unit := withMainContext do
       | refine Equiv.FuelLe.forIn_once (fun _ _ => ?_)))
     return
   if l.isAppOf ``ite || l.isAppOf ``dite || (← isMatcherApp l) then
-    again (← `(tactic| split))
+    -- `split` simplifies the whole goal, each `let` in it substituted.
+    again (← `(tactic| first
+      | refine Equiv.FuelLe.ite ?_ ?_
+      | split))
     return
   let some f := l.getAppFn.constName? | throwError "fuel_le: no step for {l}"
   let some _ := ((← getEnv).find? f).bind (·.value?) | throwError "fuel_le: {f} has no body"

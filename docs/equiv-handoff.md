@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 106 of 114 generated theorems proved (106 of
+State: `misc/` 110 of 114 generated theorems proved (110 of
 the 127 C functions paired with a Rust function), three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
@@ -65,29 +65,33 @@ string key, and `node_map_add_int64`, `node_map_add_double`,
 `node_map_add_flag`, `node_map_add_string` and `node_map_add_bstr`,
 which call that and store a value through the address it returns, the
 last with its value in a local that lives across the call ("Status
-now"),
+after the tree3 round"),
 and `mp_dirname`, `bstr_validate_utf8`, `lang_compare` with
 `canonicalize`, `mp_mkdirp` and `bstr_sanitize_utf8_latin1`, each proved
 a step of the C side and of the port at a time (`Equiv/Sim.lean` and
-the templates of `src/equiv/sides/sims.rs`, "Status after the strings round").
+the templates of `src/equiv/sides/sims.rs`, "Status after the strings round"),
+and, by four more templates of that kind, `mp_iconv_to_utf8`, which
+hands on what a callee allocated, `bstr_split_utf8`, which stores
+through a pointer of its caller's, `mp_append_escaped_string`, whose
+loop is in a C function without a port, and `mp_match_lang`, which keeps
+the parts of a string in a talloc array of its own and has a loop in a
+loop (the escape2 round, "Status now").
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
 `stream_read_complete`, an allocation beside the outside world
 ("Status after the outputs round"); `bstr_decode_hex` and `stream/`'s
-copy of it are proved since the misc3 round, and the other three are
-open. The lists round states three more, which take a list of C strings
+copy of it are proved since the misc3 round, `mp_parse_escape` since the
+escape round, `mp_append_escaped_string` since the escape2 round, and
+the fourth is open. The lists round states three more, which take a list of C strings
 (`bstr_find_in_list0`, `bstr_in_list0`, `mp_match_lang`); the lists2
-round proves the first two, and `mp_match_lang` is open.
+round proves the first two, and the escape2 round `mp_match_lang`.
 The misc5 round states and proves `bstr_xappend_vasprintf`, which
 takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
 blocker in the report: the tree2 round's (`json.c`'s writers and reader) in
-"Status after the tree2 round", the
-strings round's three (`mp_parse_escape`,
-`mp_append_escaped_string`, `mp_match_lang`) in "Status after the
-strings round", the nostate
+"Status after the tree2 round", the nostate
 round's in "Status after the nostate round", the lists2
 round's in "Status after the lists2 round", the misc5
 round's in "Status after the misc5 round", the lists round's in "Status after the lists round", and the
@@ -110,7 +114,8 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 75 of 114 (report, "Status after the handles round": the handles round
+`equiv/stream/`) 76 of 114 (report, "Status now": the escape2 round
+proves its copy of `mp_iconv_to_utf8`; "Status after the handles round": the handles round
 proves `free_stream` and the three closing functions that call it back,
 and makes the emitted C run a stream's destructor; "Status after the
 strings round": the strings
@@ -1204,14 +1209,25 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     side's steps: `sim_escape_if` rewrites the equation at each test,
     `Sim.call_ok` takes a callee whose port result the equation gives.
     Use this for any function whose statement has a room hypothesis.
-  - `bstr_split_utf8`: a template of the step logic. `St.call_out`
-    and the sign split of `sim_validate` are there; it needs a world
-    for one store through `out_next` (`Regrow` without the buffer;
-    `St.regrow_store`'s proof is the model) and a leaf for
-    `SplitOrNull`.
-  - `mp_append_escaped_string`: open `mp_append_escaped_string_noalloc`
-    (the port writes its loop inline), a loop rule over `Regrow`, with
-    `mp_parse_escape`'s theorem as the step at a backslash.
+  - `bstr_split_utf8`, `mp_iconv_to_utf8`, `mp_append_escaped_string`
+    and `mp_match_lang` are proved (report, "Status now"). What to use
+    again: `Wrote` (`Equiv/SimSplit.lean`) for a store through a
+    caller's pointer; `Pristine` and `Making` (`Equiv/SimHandOn.lean`)
+    for a function that calls one that allocates; `Parts`
+    (`Equiv/SimParts.lean`) for a talloc array in a context of the
+    function's own; `Sides::work` (`sims_unescape.rs`) for a C function
+    without a port whose loop the port writes inline; `Sim.loop_one`
+    (`SimParts`) for a `do { .. } while (0)`; `Sim.loop_both` inside
+    `Sim.loop_both` for nested loops (`Equiv/SimMatch.lean`).
+  - `read_str` (`json.c`) can take `mp_append_escaped_string` as a step
+    now: `h_dst_held` holds of a buffer that starts as `{0}` where the
+    string has an escape before its closing quote, which is when
+    `read_str` calls it.
+  - `Template.facts` is a callee's theorem as the script takes it, most
+    often `with_block` and what the script needs besides; a callee that
+    may return a view of a static object must not go through
+    `with_block` (`parts::as_stated`). `Template.unfolded` names the
+    callees without a theorem that the script unfolds.
   - A callee's proof depends on what its caller's file imports. Two
     traps met here: the steps of `Equiv/SlotLoop.lean` extend the loop
     tier's tactics and break a callee's loop of another shape (the
@@ -1225,12 +1241,11 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - `Template.tails` (`sims.rs`): whether the callees' theorems say
     where in the argument a view starts (`TailAt`). `bstr_cut` has no
     such theorem.
-  - `mp_match_lang`: the three items under "Lists of C strings" below.
   - A template that misses after `pilot/` is regenerated: compare the
     C side's operations (`sims::ops`) with the template's `ops` string.
     The match is exact on purpose: a script has one step for each
     operation.
-- The adders of `node.c` and `json.c` (report, "Status now" and
+- The adders of `node.c` and `json.c` (report, "Status after the tree3 round" and
   "Status after the tree2 round", which have
   each one's stop in a table). `node_array_add` is proved by the
   template of `src/equiv/tree_add.rs` (`add_goal` in
@@ -1255,7 +1270,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     caller that makes an array or a map and adds to it (`read_sub`)
     gets the adder's hypothesis from the maker's theorem.
   - The map's adders are proved since the tree3 round (report,
-    "Status now"). `OwnMap`
+    "Status after the tree3 round"). `OwnMap`
     (`Equiv/TreeMap.lean`) is a node whose list owns two arrays, and
     the generated `Own_<tag>` holds it beside `OwnArr`.
     `Equiv/TreeGrowAt.lean` has the growth of one member of a list for
@@ -1296,10 +1311,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   nostate round", which has each one's stop in full): `mp_rand_seed` runs to the struct
   tier's closers, where `value_loaded` (`Equiv/ByValue.lean`) does not
   read the unrolled loop's stores, whose offsets are not computed;
-  `bstr_split_utf8` takes its call of `bstr_decode_utf8` and needs a
-  step that opens the callee's claim by the sign of its result;
-  `mp_iconv_to_utf8` is stated without its logger and calls
-  `bstr_sanitize_utf8_latin1`; `term_disp_width` and
+  `bstr_split_utf8` and `mp_iconv_to_utf8` are proved (the escape2
+  round); `term_disp_width` and
   `mp_guess_lang_from_filename` are stated and have nested loops, which
   no template takes; `mp_hash_to_bstr` needs a contract for the six
   `av_hash_*` calls; `mp_mkostemps`, `mp_save_to_file` and
@@ -1444,8 +1457,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     like): the same callee step, for their loop callees.
     `bstr_decode_utf8` writes only where its result is not negative,
     and has a statement that says so (report, "Status after the tables round"). `bstr_split_utf8`
-    returns before its store, so its result does not show whether it
-    wrote: no statement.
+    returns before its store: stated with `SplitOrNull` since the
+    nostate round and proved since the escape2 round.
   - `mp_rand_next`: a struct relation for an array member (`uint64_t
     v[4]`) and struct-tier steps for `Array.index_usize` and
     `Array.update`. It has no loop.
@@ -1481,15 +1494,9 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
       are stated, with a result kind for a truth value and a `struct
       bstr` given back through a pointer (`src/equiv/truthout.rs`) and
       the frames `GrownIn` and `TaGrownIn` (`Equiv/Outs.lean`).
-      `bstr_decode_hex` is proved (the misc3 round). `mp_parse_escape`
-      stops on the size of its C term at the loop tier (report, "Status
-      after the misc4 round"). The size is no obstacle under the step
-      logic of the strings round, which has not tried it: what it needs
-      there is a world in which the caller's memory changes (the stores
-      through `code`, the growth of the caller's `dst`), the `switch` as
-      one step, and steps for callees that take the address of a local
-      (report, "Status after the strings round", "Where `mp_parse_escape` stops").
-      `mp_append_escaped_string` waits for it.
+      `bstr_decode_hex` is proved (the misc3 round), `mp_parse_escape`
+      since the escape round and `mp_append_escaped_string` since the
+      escape2 round.
 - Allocation under a talloc parent (report, the section of that name):
   the template, the `alloc` tier and `Equiv/Alloc.lean`. What is left:
   - A parent and an output through a pointer. `bstr_xappend` is proved
@@ -1524,7 +1531,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     calls, returns a `bool` and moves `*code`, where the port returns
     the two as a pair. Both have theorems since the outputs round
     (`src/equiv/truthout.rs`; report, "Status after the outputs
-    round"), open, as does `bstr_decode_hex`. A call that reaches
+    round"), as does `bstr_decode_hex`; all three are proved now. A call that reaches
     `stream_resize_buffer` has a frame of `TaGrown`'s shape now,
     `Rebuffered` (the ring, below): the call may make talloc blocks and
     kill the ring it replaces.
@@ -1970,13 +1977,9 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     index whose pass may append to a talloc array under NULL, and the
     walk of a static table (`safe_protos`, `stream_list`) as a step.
     The lists2 round's search is the innermost step, not the template.
-  - `mp_match_lang`: `canonicalize` is proved since the strings round
-    (`bstr_split` since the misc4 round), but its theorem is no step of
-    a caller yet: `Sides::summary` gives none for a callee whose
-    statement holds a function behind a pointer (`row.linked`). Then a
-    relation for a talloc array of `struct bstr` against the port's
-    vector of slices, and a template for nested loops (report, "Status
-    now", "Where `mp_match_lang` stops").
+  - `mp_match_lang` is proved since the escape2 round (report, "Status
+    now"): a step logic template (`src/equiv/sides/sims_match.rs`), not
+    a loop template.
   - `stream_slice_open2`: its statement elaborates since the lists2
     round, its 18 stated contracts being definitions
     (`StreamEquiv/Stated/stream_slice_open2.lean`, `src/equiv/stated.rs`).

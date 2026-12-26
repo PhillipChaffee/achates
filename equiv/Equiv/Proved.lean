@@ -19,6 +19,7 @@ import Equiv.Proved.bstr_lower
 import Equiv.Proved.bstr_parse_utf8_code_length
 import Equiv.Proved.bstr_decode_partial_utf8
 import Equiv.Proved.bstr_decode_utf8
+import Equiv.Proved.bstr_split_utf8
 import Equiv.Proved.bstr_validate_utf8
 import Equiv.Proved.bstr_sanitize_utf8_latin1
 import Equiv.Proved.resize_append
@@ -45,6 +46,7 @@ import Equiv.Proved.mp_isupper
 import Equiv.Proved.mp_charset_is_utf8
 import Equiv.Proved.mp_charset_is_utf16
 import Equiv.Proved.ms_bom_guess
+import Equiv.Proved.mp_iconv_to_utf8
 import Equiv.Proved.bstr_startswith0
 import Equiv.Proved.ucdLookup
 import Equiv.Proved.ucdGraphemeJoins
@@ -62,6 +64,7 @@ import Equiv.Proved.mp_isdigit
 import Equiv.Proved.mp_islower
 import Equiv.Proved.lang_compare
 import Equiv.Proved.canonicalize
+import Equiv.Proved.mp_match_lang
 import Equiv.Proved.mp_natural_sort_cmp
 import Equiv.Proved.node_init
 import Equiv.Proved.node_array_add
@@ -102,6 +105,7 @@ import Equiv.Proved.mp_rand_next
 import Equiv.Proved.mp_rand_in_range32
 import Equiv.Proved.mp_append_utf8_bstr
 import Equiv.Proved.mp_parse_escape
+import Equiv.Proved.mp_append_escaped_string
 import Equiv.Proved.mp_log2
 import Equiv.Proved.mp_round_next_power_of_2
 

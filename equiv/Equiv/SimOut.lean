@@ -169,12 +169,14 @@ macro_rules
           (by assumption)))
 
 /-- The state after a callee that left a `struct bstr` in the function's
-local `j` and wrote nothing else. -/
-theorem St.call_out {Q : Array MByte → Prop} {a : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8}
+local `j` and wrote nothing else: a view of the caller's bytes, in the
+block of the argument `a`. -/
+theorem St.call_out_block {Q : Array MByte → Prop} {a : Agg}
+    {s y : Aeneas.Std.Slice Aeneas.Std.U8}
     (hS : St W k fr M) (hj : fr[j]? = some (slotS 16 8 Q))
     (hU : UnchangedIn M M' [(.obj (k + j) 0, 16)]) (hB : BstrIn M' (.obj (k + j) 0) y)
     (hV : SlotView M' (.obj (k + j) 0) [a]) (ha : IsBstr m a s) :
-    ∃ v, St W k (fr.set j (aggS v)) M' ∧ IsBstr m v y := by
+    ∃ v, St W k (fr.set j (aggS v)) M' ∧ IsBstr m v y ∧ SameBlock [a] v := by
   have hjn : j < fr.length := (List.getElem?_eq_some_iff.mp hj).1
   obtain ⟨blk, hb, hl, hro, hal, hsz, -⟩ := hS.slots _ _ hj
   obtain ⟨hlt, hblk⟩ := Array.getElem?_eq_some_iff.mp hb
@@ -189,14 +191,29 @@ theorem St.call_out {Q : Array MByte → Prop} {a : Agg} {s y : Aeneas.Std.Slice
     simp only [bytesAt, blockOf, hb', Option.getD_some]
     exact (extract_all _ _ hsz').symm
   have hS' : St W k (fr.set j (aggS v)) M' := by
-    refine St.call (m := m) (hS.update hj (f := fun _ => blk') fun blk0 hs0 => ?_) hU'
+    refine St.call (m := m) (hS.update hj (f := fun _ => blk') (fun blk0 hb0 => ?_)
+      fun blk0 hs0 => ?_) hU'
+    · rw [hb] at hb0
+      cases hb0
+      exact he
     refine ⟨?_, ?_, ?_, hsz', hdata⟩
     · exact (congrArg Block.live he).trans hl
     · exact (congrArg Block.readonly he).trans hro
     · exact (congrArg Block.align he).trans hal
-  refine ⟨v, hS', hS'.view hv ?_ ha⟩
-  rw [hby] at hs
-  exact hs
+  have hsb : SameBlock [a] v := by
+    rw [hby] at hs
+    exact hs
+  exact ⟨v, hS', hS'.view hv hsb ha, hsb⟩
+
+/-- The state after a callee that left a `struct bstr` in the function's
+local `j` and wrote nothing else. -/
+theorem St.call_out {Q : Array MByte → Prop} {a : Agg} {s y : Aeneas.Std.Slice Aeneas.Std.U8}
+    (hS : St W k fr M) (hj : fr[j]? = some (slotS 16 8 Q))
+    (hU : UnchangedIn M M' [(.obj (k + j) 0, 16)]) (hB : BstrIn M' (.obj (k + j) 0) y)
+    (hV : SlotView M' (.obj (k + j) 0) [a]) (ha : IsBstr m a s) :
+    ∃ v, St W k (fr.set j (aggS v)) M' ∧ IsBstr m v y := by
+  obtain ⟨v, hS', hv, -⟩ := hS.call_out_block hj hU hB hV ha
+  exact ⟨v, hS', hv⟩
 
 /-- A local of the function, as the place a callee leaves a `struct bstr`
 in. -/
