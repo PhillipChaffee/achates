@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 17] = [
+pub(crate) const MODULES: [&str; 18] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -41,6 +41,7 @@ pub(crate) const MODULES: [&str; 17] = [
     "TreeWrap",
     "TreeLeaf",
     "TreeFile",
+    "TreeTable",
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
@@ -65,6 +66,10 @@ const LEAF: &str = "TreeLeaf";
 /// The module of the proof engine of a backend's function that reads again
 /// and has a local of its own.
 const RETRY: &str = "TreeFile";
+
+/// The one a proof imports whose function looks its first bytes up in a
+/// static table.
+const TABLE: &str = "TreeTable";
 
 /// What the theorem's file opens before the theorem.
 pub(crate) const OPEN: &str = "open Achates Equiv Equiv.TreeTactic Equiv.SimTactic\n";
@@ -120,6 +125,9 @@ pub(crate) enum Shape {
     Leaf,
     /// Such a read, tried a number of times: one loop.
     Retries,
+    /// A look at the stream's first bytes, in a local, and one loop over a
+    /// static table of strings for one that they start with.
+    Looks,
 }
 
 /// The member of the struct that points to a backend's function, and the
@@ -203,6 +211,8 @@ impl Shape {
             Self::Byte
         } else if !loops {
             Self::Steps
+        } else if c.body.contains("Mem.alloca ") && c.body.contains("Ptr.add Statics.") {
+            Self::Looks
         } else if pointers < 2 {
             let counted = c
                 .params
@@ -235,6 +245,7 @@ impl Shape {
             Self::Finds => Some(include_str!("owned/find.lean")),
             Self::Leaf => Some(include_str!("owned/leaf.lean")),
             Self::Retries => Some(include_str!("owned/retry.lean")),
+            Self::Looks => Some(include_str!("owned/look.lean")),
             Self::Steps => None,
         }
     }
@@ -257,6 +268,7 @@ impl Shape {
             Self::Finds => "stream by its blocks, a seek in the streams it wraps",
             Self::Leaf => "stream by its blocks, a read from outside",
             Self::Retries => "stream by its blocks, a loop that reads from outside",
+            Self::Looks => "stream by its blocks, a loop over a static table",
         }
     }
 }
@@ -268,6 +280,7 @@ impl Shape {
             Self::Passes | Self::Strung | Self::Finds => WRAPPER,
             Self::Leaf => LEAF,
             Self::Retries => RETRY,
+            Self::Looks => TABLE,
             _ => ENGINE,
         }
     }
@@ -699,6 +712,27 @@ impl Form<'_> {
         out
     }
 
+    /// The static table the C function reads and the one the port does, by
+    /// their full names.
+    fn tables(&self) -> Option<(String, String)> {
+        let after = |body: &str, op: &str| {
+            let (_, rest) = body.split_once(op)?;
+            rest.split_whitespace().next().map(str::to_owned)
+        };
+        let statics = self.init.strip_suffix("Statics.init")?;
+        Some((
+            format!(
+                "{statics}Statics.{}",
+                after(&self.c.body, "Ptr.add Statics.")?
+            ),
+            format!(
+                "{}.{}",
+                self.root,
+                after(&self.r.body, "Array.index_usize ")?
+            ),
+        ))
+    }
+
     /// The proof.
     pub(crate) fn script(&self) -> String {
         let mut out = String::new();
@@ -711,6 +745,7 @@ impl Form<'_> {
         }
         let buffer = self.buffer().map_or("BUF", |b| b.ptr);
         let numbers: Vec<&str> = self.numbers().map(|(n, _)| n).collect();
+        let tables = self.tables().unwrap_or_default();
         let text = self.shape.text().unwrap_or(RUN).replace("BACK\n", &back);
         for word in words(&text) {
             let word = match word.strip_prefix("PORT_") {
@@ -725,6 +760,8 @@ impl Form<'_> {
                 "INIT" => &self.init,
                 "ROOT" => self.root,
                 "BUF" => buffer,
+                "CTABLE" => &tables.0,
+                "RTABLE" => &tables.1,
                 "NUM1" => numbers.first().copied().unwrap_or(word),
                 "NUM2" => numbers.get(1).copied().unwrap_or(word),
                 _ => word,
