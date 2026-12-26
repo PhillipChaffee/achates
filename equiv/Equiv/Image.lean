@@ -78,6 +78,13 @@ variable (a b : Aeneas.Std.U32) (x y : Aeneas.Std.I32) (p q : Aeneas.Std.I64)
   change (⟨BitVec.signExtend 32 (BitVec.setWidth 32 b)⟩ : Aeneas.Std.U32) = ⟨b⟩
   exact congrArg _ ((BitVec.signExtend_eq _).trans (BitVec.setWidth_eq b))
 
+/-- An `unsigned` through `int64_t` and back. -/
+@[img] theorem u32_long : Aeneas.Std.IScalar.hcast .U32 (Aeneas.Std.UScalar.hcast .I64 a) = a := by
+  obtain ⟨b⟩ := a
+  change (⟨BitVec.signExtend 32 (BitVec.setWidth 64 b)⟩ : Aeneas.Std.U32) = ⟨b⟩
+  refine congrArg _ ((BitVec.signExtend_eq_setWidth_of_le _ (by decide)).trans ?_)
+  exact (BitVec.setWidth_setWidth_of_le _ (by decide)).trans (BitVec.setWidth_eq b)
+
 @[img] theorem img_lt32 : (imU32 a < imU32 b) = (a < b) := rfl
 @[img] theorem img_le32 : (imU32 a ≤ imU32 b) = (a ≤ b) := rfl
 @[img] theorem img_gt32 : (imU32 a > imU32 b) = (a > b) := rfl

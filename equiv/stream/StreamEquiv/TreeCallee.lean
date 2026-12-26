@@ -65,6 +65,20 @@ theorem Held.fn {α β γ δ : Type} (hS : Held init wd K d m0 N0 W b r pp P v n
   obtain ⟨r', pp', P', -, hS'⟩ := hS.call hT hm (fun _ _ h => h.elim) (fun _ _ h => h) (fun _ _ h => h.elim)
   exact hk M y r' pp' P' x hq hS'
 
+/-- The state with whatever ring and blocks the stream `v` has now: what a
+loop over calls keeps. -/
+def Runs (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Nat) (m0 : Mem) (N0 : List Nat)
+    (W : Nat → Nat → Prop) (b : Nat) (v : stream_h.Stream) (m : Mem) : Prop :=
+  ∃ r pp P, Held init wd K d m0 N0 W b r pp P v (numsOf v) v.buffer.val v.buf_end.val v.buffer_mask.val m
+
+theorem Held.runs (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {v' : stream_h.Stream}
+    (hv : v' = withNums v n v'.buffer) (hb : v'.buffer.val = buf) (he : e = n.stop.val)
+    (hk : k = n.mask.val) : Runs init wd K d m0 N0 W b v' m := by
+  obtain ⟨b', r', pp', P', h1, h2, h3⟩ := (h.tree_of hv hb he hk).held h.kept Nowhere
+  cases h1
+  cases h2
+  exact ⟨r, pp', P, h3.struct, h3.ring, h3.back, h3.nodup, h3.apart, h3.kept, h.moved⟩
+
 /-- What a read of the caller's buffer of `len` bytes at `p` says: the port's
 number `x'` is C's, not negative, and the first `x'` bytes are the port's. -/
 def Got (p : Ptr) (len : Int) (t : List Aeneas.Std.U8) (x : Achates.I32) (m' : Mem)

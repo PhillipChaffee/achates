@@ -24,6 +24,8 @@ theorem port_split {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → P
   · rw [ite_eq_left h]; exact h1 h
   · rw [ite_eq_right h]; exact h2 h
 
+theorem known {p q : Prop} (h : q) (k : q → p) : p := k h
+
 /-- Half of an `unsigned`. -/
 def udiv2 (x : Aeneas.Std.U32) : Aeneas.Std.U32 := ⟨BitVec.ofNat 32 (x.val / 2)⟩
 
@@ -245,15 +247,55 @@ def portStep : TacticM Unit := do
           | refine Equiv.port_split (fun _ => ?_) (fun _ => ?_))))
   if x.isAppOf ``Aeneas.Std.massert then
     return ← evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.massert_ok ?h_num) _) ?_; case h_num => tree_num))
-  evalTactic (← `(tactic| first
-    | refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.udiv_two _) _) ?_
-    | (refine Equiv.Sim.port (Equiv.bind_ok_of ?h_num _) ?_; case h_num => assumption)))
+  withMainContext do
+    -- The C side has done the same checked operation.
+    for h in ← getLCtx do
+      if h.isImplementationDetail then continue
+      let some (_, l, _) := (← instantiateMVars h.type).eq? | continue
+      if l.consumeMData == x || (l.getAppFn == x.getAppFn && (← withReducible <| isDefEq l x)) then
+        let h ← Term.exprToSyntax h.toExpr
+        return ← evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of $h _) ?_))
+    evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_of (Equiv.udiv_two _) _) ?_))
 
-/-- The end of the C side, against the port's. -/
+/-- What a loop keeps: the state, and what else its rounds share. -/
+macro "tree_runs" : tactic => `(tactic| first
+  | exact ⟨_, _, _, $(mkIdent `hS)⟩
+  | exact ($(mkIdent `hS)).runs rfl rfl rfl rfl
+  | exact ($(mkIdent `hS)).runs rfl rfl (by assumption) rfl
+  | exact (($(mkIdent `hS)).stop (.inl (Nat.zero_le _))).runs rfl rfl rfl rfl
+  | (refine ⟨?h_q, ?h_i⟩
+     case h_q => first | rfl | tree_num
+     case h_i => first
+      | exact ⟨_, _, _, $(mkIdent `hS)⟩
+      | exact ($(mkIdent `hS)).runs rfl rfl rfl rfl))
+
+/-- What a round of a loop leaves less of. -/
+macro "tree_less" : tactic => `(tactic| (
+  try clear $(mkIdent `hS)
+  dsimp only
+  first
+    | img_omega
+    | (simp only [Bool.not_eq_false, Bool.not_eq_true, Equiv.StreamGen.avail] at *
+       simp only [*, forall_const, reduceCtorEq, false_implies] at *
+       img_omega)))
+
+/-- The end of the C side, against the port's: of a round of a loop, or of
+the function. -/
 def leafStep : TacticM Unit := do
   evalTactic (← `(tactic| (
     subst $(mkIdent `hP)
+    try dsimp only [Equiv.Round]
     first
+      | (first
+          | refine Equiv.Sim.leaf ⟨(_, _, _, _, _), rfl, ?h_i, ?h_l⟩
+          | refine Equiv.Sim.leaf ⟨(_, _, _, _), rfl, ?h_i, ?h_l⟩
+          | refine Equiv.Sim.leaf ⟨(_, _, _), rfl, ?h_i, ?h_l⟩
+          | refine Equiv.Sim.leaf ⟨(_, _), rfl, ?h_i, ?h_l⟩
+          | refine Equiv.Sim.leaf ⟨_, rfl, ?h_i, ?h_l⟩
+         case h_i => tree_runs
+         case h_l => tree_less)
+      | (refine Equiv.Sim.leaf ⟨_, rfl, ?h_i⟩
+         case h_i => tree_runs)
       | (refine Equiv.Sim.leaf ⟨_, rfl, Equiv.StreamGen.Wrote.after ?h_w $(mkIdent `hS) rfl ?h_a⟩
          case h_w => assumption
          case h_a => held_after)
@@ -261,9 +303,36 @@ def leafStep : TacticM Unit := do
          case h_q => first | exact trivial | rfl | tree_num
          case h_a => held_after))))
 
+/-- The value of a `?:` inside `e`. -/
+def pickOf (e : Expr) : Option Expr :=
+  e.find? fun x => x.isAppOfArity ``ite 5 && !x.hasLooseBVars
+
+/-- A `?:` among the operands of the C side's next operation: decided by what
+is known, or both cases. -/
+def pickStep : TacticM Unit := do
+  imgHead
+  withMainContext do
+    let some x ← nextOp | throwError "tree_run: no operation"
+    let some e := pickOf x | return
+    let c ← Term.exprToSyntax (e.getArg! 1)
+    evalTactic (← `(tactic| first
+      | (refine Equiv.known (q := $c) ?h_num (fun h_num => ?_)
+         case h_num => tree_num
+         rw [ite_eq_left h_num]; clear h_num)
+      | (refine Equiv.known (q := ¬ $c) ?h_num (fun h_num => ?_)
+         case h_num => tree_num
+         rw [ite_eq_right h_num]; clear h_num)
+      | (refine (Classical.em $c).elim ?_ ?_
+         on_goal 1 =>
+           intro h_num
+           rw [ite_eq_left h_num]
+         on_goal 2 =>
+           intro h_num
+           rw [ite_eq_right h_num])))
+
 /-- What the C side does next. -/
 inductive Next where
-  | step | test | math | half | call | tail | leaf
+  | pick | step | test | math | half | call | tail | leaf
 
 def cNext : TacticM Next := do
   simNorm
@@ -274,6 +343,7 @@ def cNext : TacticM Next := do
     if b.isAppOfArity ``Bind.bind 6 then
       let x := (b.getArg! 4).consumeMData
       if x.isAppOf ``ite then return .test
+      if (pickOf x).isSome && !x.isAppOf ``Bind.bind then return .pick
       if (x.find? fun e => mathRules.any fun (n, _) => e.isAppOf n).isSome && x.isAppOf ``liftM then return .math
       if (x.find? (·.isAppOf ``Achates.UInt.div)).isSome && x.isAppOf ``liftM then return .half
       if let some n := x.getAppFn.constName? then
@@ -288,6 +358,7 @@ then the port's. -/
 def runStep : TacticM Unit := do
   match ← cNext with
   | .step => treeStep
+  | .pick => pickStep
   | .test => cTest
   | .math => evalTactic (← `(tactic| tree_math z hz hzv))
   | .half =>
@@ -306,7 +377,15 @@ def runStep : TacticM Unit := do
     else evalTactic (← `(tactic| (refine Equiv.Sim.port (Equiv.bind_ok_self _).symm ?_; tree_call)))
   | .leaf =>
     portNorm
-    if (← goalArgs)[5]!.consumeMData.isAppOf ``Aeneas.Std.Result.ok then leafStep else portStep
+    let r := (← goalArgs)[5]!.consumeMData
+    if r.isAppOf ``Aeneas.Std.bind || r.isAppOf ``ite then portStep
+    else
+      -- A loop of the port's that ends a round after the C side's.
+      let .lam _ _ b _ := (← goalArgs)[3]! | throwError "tree_run: no end"
+      if (b.find? (·.isConstOf ``ForInStep.done)).isSome && !r.isAppOf ``Aeneas.Std.Result.ok then
+        let some f := r.getAppFn.constName? | throwError "tree_run: no loop{indentExpr r}"
+        evalTactic (← `(tactic| unfold $(mkIdent f)))
+      else leafStep
 
 /-- The proof of a body without loops; what it has no step for stays. -/
 partial def treeRun (dbg : Bool := false) : TacticM Unit := do

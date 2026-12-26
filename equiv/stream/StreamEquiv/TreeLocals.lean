@@ -1,0 +1,145 @@
+import StreamEquiv.TreeRun
+
+/-! # Objects of a function's own
+
+A C function's arrays and structs are blocks it makes when it starts and
+ends when it returns; the port has values for them. `Locals m0 N0 L M` says
+that from `m0` to `M` only the blocks `L` were made, `Locals.push` steps
+over one more, and `Locals.pop` ends them: a function's body is then proved
+as of a function that is handed them, and may write them.
+-/
+
+namespace Equiv
+open Achates
+
+/-- The bytes of the blocks `L`. -/
+def InBlocks (L : List Nat) : Nat → Nat → Prop := fun i _ => i ∈ L
+
+theorem moved_push_stack {m : Mem} (A : List Nat) {x : Block} (hx : x.kind ≠ .talloc) (W : Nat → Nat → Prop) :
+    Moved m { m with blocks := m.blocks.push x } A (m.blocks.size :: A) W := by
+  refine ⟨by simp, fun i hi _ => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩, fun i hi => ?_,
+    fun i hi hn => absurd (List.mem_cons_of_mem _ hi) hn, fun i hi hs hn => ?_, fun i hi hl hk => ?_⟩
+  · rw [push_get_lt m x hi, Array.getElem?_eq_getElem hi]
+  · rcases List.mem_cons.mp hi with rfl | h
+    · exact .inr (Nat.le_refl _)
+    · exact .inl h
+  · simp only [Array.size_push] at hi
+    exact absurd (by simp; omega) hn
+  · simp only [Array.size_push] at hi ⊢
+    by_cases h : i < m.blocks.size
+    · simp only [Array.getElem_push, h, dite_true] at hl hk ⊢
+      exact .inl ⟨trivial, hl, hk, trivial⟩
+    · simp only [Array.getElem_push, h, dite_false] at hl hk
+      exact absurd hk hx
+
+theorem moved_killAll {m : Mem} {L A A' : List Nat} (hL : ∀ i ∈ L, i ∈ A)
+    (hA' : ∀ i ∈ A', i ∈ A ∧ i ∉ L) (hA : ∀ i ∈ A, i ∉ A' → i ∈ L) (W : Nat → Nat → Prop) :
+    Moved m (killAll m L) A A' W := by
+  have hs := killAll_size m L
+  have hget : ∀ i (h : i < (killAll m L).blocks.size), (killAll m L).blocks[i]? =
+      if i ∈ L then (m.blocks[i]?).map kill else m.blocks[i]? := fun i _ => killAll_get m L i
+  have hin : ∀ i (h : i < (killAll m L).blocks.size), i ∈ L → (killAll m L).blocks[i].live = false := by
+    intro i h hi
+    have h1 := hget i h
+    rw [Array.getElem?_eq_getElem h, ite_eq_left hi, Array.getElem?_eq_getElem (hs ▸ h)] at h1
+    rw [Option.some.inj h1]
+    rfl
+  have hout : ∀ i (h : i < (killAll m L).blocks.size), i ∉ L → (killAll m L).blocks[i] = m.blocks[i]'(hs ▸ h) := by
+    intro i h hi
+    have h1 := hget i h
+    rw [Array.getElem?_eq_getElem h, ite_eq_right hi, Array.getElem?_eq_getElem (hs ▸ h)] at h1
+    exact Option.some.inj h1
+  refine ⟨Nat.le_of_eq hs.symm, fun i hi hn => ⟨m.blocks[i], ?_, rfl, rfl, fun _ _ => rfl⟩,
+    fun i hi => .inl (hA' i hi).1, fun i hi hn h => hin i h (hA i hi hn),
+    fun i h hge => absurd h (by omega), fun i h hl hk => ?_⟩
+  · rw [hget i (by omega), ite_eq_right (fun h => hn (hL i h)), Array.getElem?_eq_getElem hi]
+  · by_cases hi : i ∈ L
+    · rw [hin i h hi] at hl; cases hl
+    · rw [hout i h hi] at hl hk ⊢
+      exact .inl ⟨hs ▸ h, hl, hk, rfl⟩
+
+namespace StreamGen
+open rmpv_stream
+
+variable {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m0 M m : Mem} {N0 L : List Nat}
+  {v : stream_h.Stream} {s : Ptr}
+
+/-- From `m0`, where the stream at `s` has the blocks `N0`, a function has
+made the blocks `L` for its own objects and done no more. -/
+structure Locals (init : Achates.M Unit) (wd : World) (K : Nat → Prop) (d : Nat) (m0 : Mem) (s : Ptr)
+    (v : stream_h.Stream) (N0 L : List Nat) (M : Mem) : Prop where
+  tree : Tree wd K d M s v N0
+  kept : KeptIn init K M
+  moved : Moved m0 M N0 (L ++ N0) Nowhere
+  apart : ∀ i ∈ L, i ∉ N0 ∧ ¬ K i ∧ i < M.blocks.size
+
+theorem Locals.none (h : Tree wd K d m0 s v N0) (hk : KeptIn init K m0) :
+    Locals init wd K d m0 s v N0 [] m0 := ⟨h, hk, Moved.refl _ _ _, by simp⟩
+
+/-- `Tree` where a call left the stream's blocks alone. -/
+theorem Tree.moved {m' : Mem} {A A' : List Nat} {W : Nat → Nat → Prop} (h : Tree wd K d m s v N0)
+    (hm : Moved m m' A A' W) (hK : Off K m A W) (hN : ∀ i ∈ N0, i ∉ A ∧ ∀ j, ¬ W i j) :
+    Tree wd K d m' s v N0 :=
+  ⟨h.node.moved hm hK (fun hP hb => hb.moved hm hK hP) hN, h.nodup,
+    fun i hi => ⟨hm.lt (h.apart i hi).1, (h.apart i hi).2⟩⟩
+
+/-- One more object. -/
+theorem Locals.push (h : Locals init wd K d m0 s v N0 L M) {sz al : Nat} (hsz : sz < Mem.allocLimit) :
+    ∃ M' nb, (Mem.alloca sz al).run M = .ok (.obj nb 0, M') ∧ Locals init wd K d m0 s v N0 (L ++ [nb]) M' ∧
+      Host.Writable M' (.obj nb 0) sz al ∧ Outside K N0 (.obj nb 0) ∧ nb ∉ L ∧
+      Moved M M' [] [nb] Nowhere := by
+  have hx : Moved M { M with blocks := M.blocks.push { data := Array.replicate sz .undef, align := al, kind := .stack } }
+      [] [M.blocks.size] Nowhere := moved_push_stack [] (by simp) Nowhere
+  have hoff : Off K M [] Nowhere := h.kept.off (by simp) fun _ _ h => h.elim
+  have hN : M.blocks.size ∉ N0 := fun hc => absurd (h.tree.apart _ hc).1 (by omega)
+  have hK : ¬ K M.blocks.size := fun hc => absurd (h.kept.1 _ hc) (by omega)
+  have hL : M.blocks.size ∉ L := fun hc => absurd (h.apart _ hc).2.2 (by omega)
+  refine ⟨_, _, s_alloca sz al M hsz, ⟨h.tree.moved hx hoff (fun i _ => ⟨by simp, fun _ h => h⟩),
+      h.kept.moved hx (by simp) (fun _ _ h => h.elim), ?_, fun i hi => ?_⟩, ⟨_, _, rfl, ?_⟩, ?_, hL, hx⟩
+  · refine h.moved.trans (hx.widen (by simp) (by simp) (fun i hi => ?_) (fun i hi hn => ?_) (fun _ _ h => h.elim))
+    · simp only [List.mem_append, List.mem_singleton] at hi ⊢; tauto
+    · simp only [List.mem_append, List.mem_singleton] at hi hn; tauto
+  · rcases List.mem_append.mp hi with hi | hi
+    · exact ⟨(h.apart i hi).1, (h.apart i hi).2.1, hx.lt (h.apart i hi).2.2⟩
+    · simp only [List.mem_singleton] at hi
+      subst hi
+      exact ⟨hN, hK, by simp⟩
+  · unfold AccessOk
+    rw [push_get_new]
+    refine ⟨rfl, Int.le_refl _, by simp, fun _ => rfl, ?_⟩
+    rcases Nat.lt_or_ge 1 al with h1 | h1
+    · exact .inr ⟨by simp, Nat.mod_self _⟩
+    · exact .inl h1
+  · rintro c o hc
+    cases hc
+    exact ⟨hN, hK⟩
+
+/-- The objects end where the function returns. -/
+theorem Locals.pop {α γ : Type} (h : Locals init wd K d m0 s v N0 L M) {body : Nat → Achates.M α}
+    {g : Aeneas.Std.Result γ} {Q : α → γ → Prop} {f : γ → stream_h.Stream}
+    (hb : Sim (Ret fun x m' y => Q x y ∧ After wd K d M s N0 (InBlocks L) m' (f y)) body M g) :
+    Sim (Ret fun x m' y => Q x y ∧ After wd K d m0 s N0 Nowhere m' (f y))
+      (fun fu => body fu >>= fun x => Mem.popFrame (L.map fun b => .obj b 0) >>= fun _ => pure x) M g := by
+  refine Sim.cut hb ?_
+  rintro x m' ⟨y, hy, hq, N', hT, hm⟩
+  refine Sim.step (run_popFrame_map m' L) ?_
+  have hN' : ∀ i ∈ N', i ∉ L := fun i hi hl => by
+    rcases hm.own i hi with h1 | h1
+    · exact (h.apart i hl).1 h1
+    · exact absurd (h.apart i hl).2.2 (by omega)
+  have hx : Moved m' (killAll m' L) (L ++ N') N' Nowhere :=
+    moved_killAll (by simp +contextual) (fun i hi => ⟨by simp [hi], hN' i hi⟩)
+      (fun i hi hn => (List.mem_append.mp hi).resolve_right hn) _
+  have hx' : Moved m' (killAll m' L) L [] Nowhere :=
+    moved_killAll (fun _ h => h) (by simp) (fun i hi _ => hi) _
+  have hkept : KeptIn init K m' := h.kept.moved hm (fun i hi => (h.tree.apart i hi).2)
+    (fun i j hi => (h.apart i hi).2.1)
+  refine Sim.leaf ⟨y, hy, hq, N', hT.moved hx' (hkept.off (fun i hi => (h.apart i hi).2.1) fun _ _ h => h.elim)
+    (fun i hi => ⟨hN' i hi, fun _ h => h⟩), ?_⟩
+  refine h.moved.trans (Moved.trans (hm.widen (by simp +contextual) (by simp +contextual) (fun i hi => ?_)
+    (fun i hi hn => ?_) (fun i j hi => .inl (by simp only [List.mem_append]; exact .inl hi))) hx)
+  · simp only [List.mem_append] at hi ⊢; tauto
+  · simp only [List.mem_append, not_or] at hi hn; tauto
+
+end StreamGen
+end Equiv
