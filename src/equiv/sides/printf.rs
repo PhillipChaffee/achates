@@ -179,7 +179,7 @@ fn rust_side<'a>(
 
 /// The hypotheses of `vsnprintf`'s contract and of its clause on the
 /// `va_list`s among the binders of `linked`.
-fn contract(linked: &Linked) -> Result<(&str, String), String> {
+pub(super) fn contract(linked: &Linked) -> Result<(&str, String), String> {
     let (h, _) = linked
         .libc
         .iter()

@@ -1,5 +1,6 @@
 import Equiv.SimGrow
 import Equiv.Outs
+import Equiv.TaEnded
 
 /-!
 # A function that grows its caller's talloc buffer and moves its caller's `bstr`
@@ -9,7 +10,7 @@ import Equiv.Outs
 caller's, so the caller's blocks are not as they were at the call, which
 is what every other world of `Equiv/SimFrame.lean` says (`Quiet`).
 
-`Regrow m n p q rb ro mb q' v s` is the world of such a function. `m` is
+`Regrow m k0 n p q rb ro mb q' v s` is the world of such a function. `m` is
 the memory at the call, `p` the `struct bstr` whose buffer was `q`, and
 `.obj rb ro` the `struct bstr` it moves. The caller's blocks are those of
 `mb` now, so the world is `Quiet` at `mb`, and every rule for a view of the
@@ -284,7 +285,7 @@ buffer of the `struct bstr` at `p`, which was `q` at the call, and moves the
 `struct bstr` at `.obj rb ro`. The caller's blocks are those of `mb` now;
 the buffer is `q'`, of the bytes `v`, and the `struct bstr` at `.obj rb ro`
 is a view of `s`. -/
-structure Regrow (m : Mem) (n : Nat) (p q : Ptr) (rb : Nat) (ro : Int) (mb : Mem) (q' : Ptr)
+structure Regrow (m : Mem) (k0 n : Nat) (p q : Ptr) (rb : Nat) (ro : Int) (mb : Mem) (q' : Ptr)
     (v : List Aeneas.Std.U8) (s : Aeneas.Std.Slice Aeneas.Std.U8) (M : Mem) : Prop where
   bsize : mb.blocks.size = m.blocks.size
   old : ∀ i, i < m.blocks.size → M.blocks[i]? = mb.blocks[i]?
@@ -294,23 +295,24 @@ structure Regrow (m : Mem) (n : Nat) (p q : Ptr) (rb : Nat) (ro : Int) (mb : Mem
   other : OtherBlock p q'
   fits : TaFits M q' v.length
   fresh : TaFresh m q q'
+  ends : TaEnd m q k0 → TaEnd M q' v.length
   away : ∀ b, parentOf q' = some b → b < m.blocks.size ∨ m.blocks.size + n ≤ b
   apart : ApartAt p 16 (.obj rb ro) 16 ∧ OtherBlock q (.obj rb ro)
   code : ∃ a, AccessOk mb rb ro 16 8 true ∧ bytesAt mb rb ro 16 = a.bytes ∧ IsBstr mb a s ∧
     Clear m p q rb ro a
 
 section
-variable {m M M' mb : Mem} {n j : Nat} {p q q' : Ptr} {rb : Nat} {ro : Int}
+variable {m M M' mb : Mem} {n j k0 : Nat} {p q q' : Ptr} {rb : Nat} {ro : Int}
   {v : List Aeneas.Std.U8} {s : Aeneas.Std.Slice Aeneas.Std.U8} {fr : List Slot}
 
-theorem Regrow.rb_lt (h : Regrow m n p q rb ro mb q' v s M) : rb < m.blocks.size := by
+theorem Regrow.rb_lt (h : Regrow m k0 n p q rb ro mb q' v s M) : rb < m.blocks.size := by
   obtain ⟨a, hacc, -⟩ := h.code
   rw [← h.bsize]
   exact accessOk_lt hacc
 
 /-- The buffer is in another block than the `struct bstr` the function
 moves. -/
-theorem Regrow.rb_ne (h : Regrow m n p q rb ro mb q' v s M) : parentOf q' ≠ some rb := by
+theorem Regrow.rb_ne (h : Regrow m k0 n p q rb ro mb q' v s M) : parentOf q' ≠ some rb := by
   intro he
   have hlt := h.rb_lt
   rcases h.fresh with rfl | hf
@@ -326,17 +328,18 @@ theorem Regrow.rb_ne (h : Regrow m n p q rb ro mb q' v s M) : parentOf q' ≠ so
     | addr _ => cases he
 
 /-- The `struct bstr` of the buffer, in the memory now. -/
-theorem Regrow.taBstr (h : Regrow m n p q rb ro mb q' v s M) : TaBstr M p q' v :=
+theorem Regrow.taBstr (h : Regrow m k0 n p q rb ro mb q' v s M) : TaBstr M p q' v :=
   (h.head.at fun b o hp => h.old b (by rw [← h.bsize]; exact h.head.lt b o hp)).bstr h.buf h.other
 
-theorem Regrow.modify (h : Regrow m n p q rb ro mb q' v s M) (hj : j < n) (f : Block → Block) :
-    Regrow m n p q rb ro mb q' v s { M with blocks := M.blocks.modify (m.blocks.size + j) f } := by
+theorem Regrow.modify (h : Regrow m k0 n p q rb ro mb q' v s M) (hj : j < n) (f : Block → Block) :
+    Regrow m k0 n p q rb ro mb q' v s { M with blocks := M.blocks.modify (m.blocks.size + j) f } :=
+        by
   have hq : ∀ b, parentOf q' = some b →
       (M.blocks.modify (m.blocks.size + j) f)[b]? = M.blocks[b]? := fun b hb => by
     have := h.away b hb
     rw [Array.getElem?_modify, ite_eq_right (by omega)]
   refine ⟨h.bsize, fun i hi => ?_, ?_, h.head, taBuf_at hq h.buf, h.other, taFits_at hq h.fits,
-    h.fresh, h.away, h.apart, h.code⟩
+    h.fresh, fun he => taEnd_at hq (h.ends he), h.away, h.apart, h.code⟩
   · simp only [Array.getElem?_modify, ite_eq_right (show ¬ m.blocks.size + j = i by omega)]
     exact h.old i hi
   · refine h.grown.step (by simp only [Array.size_modify]; exact Nat.le_refl _)
@@ -344,12 +347,13 @@ theorem Regrow.modify (h : Regrow m n p q rb ro mb q' v s M) (hj : j < n) (f : B
     · simp only [Array.getElem?_modify, ite_eq_right (show ¬ m.blocks.size + j = i by omega)]
     · simp only [Array.getElem?_modify, ite_eq_right (show ¬ m.blocks.size + j = i by omega)]
 
-theorem Regrow.call (h : Regrow m n p q rb ro mb q' v s M) (hU : Unchanged M M') :
-    Regrow m n p q rb ro mb q' v s M' := by
+theorem Regrow.call (h : Regrow m k0 n p q rb ro mb q' v s M) (hU : Unchanged M M') :
+    Regrow m k0 n p q rb ro mb q' v s M' := by
   have ho := sameOld_of_unchanged hU
   have hsz := h.grown.1
   refine ⟨h.bsize, fun i hi => (ho i (by omega)).trans (h.old i hi), ?_, h.head,
-    taBuf_same ho h.buf, h.other, taFits_same ho h.buf h.fits, h.fresh, h.away, h.apart, h.code⟩
+    taBuf_same ho h.buf, h.other, taFits_same ho h.buf h.fits, h.fresh,
+    fun he => taEnd_same ho h.buf (h.ends he), h.away, h.apart, h.code⟩
   refine h.grown.step hU.1 (fun i hi => .inl (ho i (by omega))) (fun i hi => ?_)
   by_cases hlt : i < M.blocks.size
   · exact .inl (ho i hlt)
@@ -357,7 +361,7 @@ theorem Regrow.call (h : Regrow m n p q rb ro mb q' v s M) (hU : Unchanged M M')
     obtain ⟨hlt', rfl⟩ := Array.getElem?_eq_some_iff.mp hb
     exact hU.2.2 i hlt' (by omega)
 
-instance : Quiet (Regrow m n p q rb ro mb q' v s) mb :=
+instance : Quiet (Regrow m k0 n p q rb ro mb q' v s) mb :=
   ⟨fun h => by have := h.grown.1; have := h.bsize; omega,
     fun h i hi => h.old i (by rw [← h.bsize]; exact hi), fun h hU => h.call hU⟩
 
@@ -367,12 +371,13 @@ instance : Quiet (Regrow m n p q rb ro mb q' v s) mb :=
 theorem St.regrow (hS : St (Still m n) m.blocks.size fr M) (hn : fr.length = n)
     (hb : TaBstr m p q v) (hf : TaFits m q v.length) (hc : BstrIn m (.obj rb ro) s)
     (ha : TaApartRef m p q (.obj rb ro)) :
-    St (Regrow m n p q rb ro m q v s) m.blocks.size fr M := by
+    St (Regrow m v.length n p q rb ro m q v s) m.blocks.size fr M := by
   have hW := hS.world
   have ho : SameOld m M := hW.old
   have hq := taOwned_of_taBuf hb.2.2.2.1
   refine ⟨⟨rfl, hW.old, ⟨hW.size, fun i hi => (hq i hi).1, fun i hi _ => ?_, fun i hi hc hl => ?_⟩,
     hb.head, taBuf_same ho hb.2.2.2.1, hb.2.2.2.2, taFits_same ho hb.2.2.2.1 hf, taFresh_self m q,
+    fun he => taEnd_same ho hb.2.2.2.1 he,
     fun b hb' => .inl (hq b hb').1, ⟨ha.1, ha.2.1⟩, ?_⟩, hS.slots,
     fun M' j f hj _ hW' => hW'.modify (by omega) f⟩
   · exact ⟨m.blocks[i], (hW.old i hi).trans (Array.getElem?_eq_getElem hi), rfl, rfl, rfl, rfl,
@@ -425,7 +430,7 @@ theorem TaGrownIn.apartBlock {b : Nat} {o : Int} {rs : List (Ptr × Nat)}
 
 /-- The buffer now, where it is in a block of the caller's: the one the
 function was given. -/
-theorem Regrow.buf_old (hW : Regrow m n p q rb ro mb q' v s M) {i : Nat}
+theorem Regrow.buf_old (hW : Regrow m k0 n p q rb ro mb q' v s M) {i : Nat}
     (hi : i < m.blocks.size) (he : parentOf q' = some i) : parentOf q = some i := by
   rcases hW.fresh with rfl | hf
   · exact he
@@ -438,7 +443,7 @@ theorem Regrow.buf_old (hW : Regrow m n p q rb ro mb q' v s M) {i : Nat}
 /-- A view of the caller's memory that is clear of the `struct bstr` of the
 buffer, of the buffer and of the regions `rs`, after the buffer grew. -/
 theorem Regrow.view_grown {rs : List (Ptr × Nat)} {a : Agg} {t : Aeneas.Std.Slice Aeneas.Std.U8}
-    (hW : Regrow m n p q rb ro mb q' v s M) (hG : TaGrownIn M M' p q' rs) (hv : IsBstr mb a t)
+    (hW : Regrow m k0 n p q rb ro mb q' v s M) (hG : TaGrownIn M M' p q' rs) (hv : IsBstr mb a t)
     (hp : OtherView p a) (hq : OtherView q a) (hr : ∀ r ∈ rs, OtherView r.1 a) :
     IsBstr (callerOf m.blocks.size M') a t := by
   obtain ⟨pb, po, pblk, rfl, hpb, -⟩ := id hW.head
@@ -466,7 +471,7 @@ theorem Regrow.view_grown {rs : List (Ptr × Nat)} {a : Agg} {t : Aeneas.Std.Sli
 
 /-- The `struct bstr` the function moves, after a callee that grew the
 buffer and wrote the regions `rs`, all in locals. -/
-theorem Regrow.code_grown {rs : List (Ptr × Nat)} (hW : Regrow m n p q rb ro mb q' v s M)
+theorem Regrow.code_grown {rs : List (Ptr × Nat)} (hW : Regrow m k0 n p q rb ro mb q' v s M)
     (hG : TaGrownIn M M' p q' rs)
     (hr : ∀ r ∈ rs, ∀ i, parentOf r.1 = some i → m.blocks.size ≤ i) :
     ∃ a, AccessOk (callerOf m.blocks.size M') rb ro 16 8 true ∧
@@ -511,7 +516,7 @@ theorem Regrow.code_grown {rs : List (Ptr × Nat)} (hW : Regrow m n p q rb ro mb
 /-- A local after a callee that grew the buffer and wrote the regions `rs`
 in other blocks: it holds what it held. -/
 theorem St.slot_grown {rs : List (Ptr × Nat)} {i : Nat} {t : Slot}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
     (hL : Loose fr) (hG : TaGrownIn M M' p q' rs) (hi : fr[i]? = some t)
     (hr : ∀ r ∈ rs, parentOf r.1 ≠ some (m.blocks.size + i)) :
     ∃ blk, M'.blocks[m.blocks.size + i]? = some blk ∧ t blk := by
@@ -535,17 +540,18 @@ those of the `struct bstr` the function moves: the caller's blocks are
 those it left. `hcode` is that `struct bstr` now, and `hsl` the locals. -/
 theorem St.regrow_grown {q'' : Ptr} {w : List Aeneas.Std.U8} {rs : List (Ptr × Nat)}
     {fr' : List Slot} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr'.length = n)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr'.length = n)
     (hG : TaGrownIn M M' p q' rs)
     (hrs : ∀ i j : Nat, i < m.blocks.size → ApartAt (.obj i j) 1 (.obj rb ro) 16 →
       ∀ r ∈ rs, ApartAt (.obj i j) 1 r.1 r.2)
-    (hB : TaBstr M' p q'' w) (hF : TaFits M' q'' w.length) (hQ : TaFresh M q' q'')
+    (hB : TaBstr M' p q'' w) (hF : TaFits M' q'' w.length)
+    (hQ : TaFreshEnd M M' q' v.length q'' w.length)
     (hcode : ∃ a, AccessOk (callerOf m.blocks.size M') rb ro 16 8 true ∧
       bytesAt (callerOf m.blocks.size M') rb ro 16 = a.bytes ∧
       IsBstr (callerOf m.blocks.size M') a s' ∧ Clear m p q rb ro a)
     (hsl : ∀ i t, fr'[i]? = some t →
       ∃ blk, M'.blocks[m.blocks.size + i]? = some blk ∧ t blk) :
-    St (Regrow m n p q rb ro (callerOf m.blocks.size M') q'' w s') m.blocks.size fr' M' := by
+    St (Regrow m k0 n p q rb ro (callerOf m.blocks.size M') q'' w s') m.blocks.size fr' M' := by
   have hW := hS.world
   have hsz := hW.grown.1
   have hsz' := hG.1
@@ -556,9 +562,10 @@ theorem St.regrow_grown {q'' : Ptr} {w : List Aeneas.Std.U8} {rs : List (Ptr × 
   refine ⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm,
     hW.grown.grow hW.fresh hG fun i j hi h => hrs i j hi (h _ (List.mem_singleton_self _)),
     hB.head.at fun b o hp => by cases hp; exact callerOf_get hpb_lt, hB.2.2.2.1, hB.2.2.2.2, hF,
-    taFresh_trans hW.fresh (by omega) hQ, fun b hb => ?_, hW.apart, hcode⟩, hsl,
+    taFresh_trans hW.fresh (by omega) hQ.1, fun he => hQ.2 (hW.ends he), fun b hb => ?_, hW.apart,
+        hcode⟩, hsl,
     fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩
-  rcases hQ with rfl | hQ
+  rcases hQ.1 with rfl | hQ
   · exact hW.away b hb
   · cases q'' with
     | obj b' o => cases hb; have := hQ _ o rfl; exact .inr (by omega)
@@ -568,10 +575,11 @@ theorem St.regrow_grown {q'' : Ptr} {w : List Aeneas.Std.U8} {rs : List (Ptr × 
 
 /-- The same for a callee that wrote nothing but the buffer. -/
 theorem St.regrow_grow {q'' : Ptr} {w : List Aeneas.Std.U8}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
     (hL : Loose fr) (hG : TaGrown M M' p q') (hB : TaBstr M' p q'' w)
-    (hF : TaFits M' q'' w.length) (hQ : TaFresh M q' q'') :
-    St (Regrow m n p q rb ro (callerOf m.blocks.size M') q'' w s) m.blocks.size fr M' := by
+    (hF : TaFits M' q'' w.length)
+    (hQ : TaFreshEnd M M' q' v.length q'' w.length) :
+    St (Regrow m k0 n p q rb ro (callerOf m.blocks.size M') q'' w s) m.blocks.size fr M' := by
   have hG' := taGrownIn_of_taGrown [] hG
   exact hS.regrow_grown hn hG' (fun _ _ _ _ _ h => nomatch h) hB hF hQ
     (hS.world.code_grown hG' fun _ h => nomatch h)
@@ -589,13 +597,14 @@ theorem isBstr_callerOf {a' : Agg} {t : Aeneas.Std.Slice Aeneas.Std.U8} {k : Nat
 in the local `j`, a view of the caller's bytes: `a'` is that view now. -/
 theorem St.regrow_grow_local {q'' : Ptr} {w : List Aeneas.Std.U8} {a : Agg}
     {t t' : Aeneas.Std.Slice Aeneas.Std.U8}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
     (hL : Loose fr) (hj : fr[j]? = some (aggS a)) (ha : IsBstr mb a t) (hcl : Clear m p q rb ro a)
     (hG : TaGrownIn M M' p q' [(.obj (m.blocks.size + j) 0, 16)])
     (hI : BstrIn M' (.obj (m.blocks.size + j) 0) t')
     (hV : SlotSame M M' (.obj (m.blocks.size + j) 0)) (hB : TaBstr M' p q'' w)
-    (hF : TaFits M' q'' w.length) (hQ : TaFresh M q' q'') :
-    ∃ a', St (Regrow m n p q rb ro (callerOf m.blocks.size M') q'' w s) m.blocks.size
+    (hF : TaFits M' q'' w.length)
+    (hQ : TaFreshEnd M M' q' v.length q'' w.length) :
+    ∃ a', St (Regrow m k0 n p q rb ro (callerOf m.blocks.size M') q'' w s) m.blocks.size
         (fr.set j (aggS a')) M' ∧
       IsBstr (callerOf m.blocks.size M') a' t' ∧ Clear m p q rb ro a' := by
   have hW := hS.world
@@ -656,11 +665,11 @@ theorem St.regrow_grow_local {q'' : Ptr} {w : List Aeneas.Std.U8} {a : Agg}
 the function moves. -/
 theorem St.regrow_grow_moved {q'' : Ptr} {w : List Aeneas.Std.U8}
     {s' : Aeneas.Std.Slice Aeneas.Std.U8}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
     (hL : Loose fr) (hG : TaGrownIn M M' p q' [(.obj rb ro, 16)]) (hI : BstrIn M' (.obj rb ro) s')
     (hV : SlotSame M M' (.obj rb ro)) (hB : TaBstr M' p q'' w) (hF : TaFits M' q'' w.length)
-    (hQ : TaFresh M q' q'') :
-    St (Regrow m n p q rb ro (callerOf m.blocks.size M') q'' w s') m.blocks.size fr M' := by
+    (hQ : TaFreshEnd M M' q' v.length q'' w.length) :
+    St (Regrow m k0 n p q rb ro (callerOf m.blocks.size M') q'' w s') m.blocks.size fr M' := by
   have hW := hS.world
   have hrb := hW.rb_lt
   obtain ⟨a, hacc0, hby0, hva, hcl⟩ := hW.code
@@ -698,7 +707,7 @@ theorem St.regrow_grow_moved {q'' : Ptr} {w : List Aeneas.Std.U8}
 /-- The talloc parent of the caller's after a callee that grew the buffer,
 where the parent is not the buffer the function was given. -/
 theorem St.regrow_parent {rs : List (Ptr × Nat)} {ctx : Ptr}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (hG : TaGrownIn M M' p q' rs)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hG : TaGrownIn M M' p q' rs)
     (h : TallocParent mb ctx) (ho : OtherBlock ctx q) :
     TallocParent (callerOf m.blocks.size M') ctx := by
   have hW := hS.world
@@ -726,7 +735,7 @@ theorem St.regrow_parent {rs : List (Ptr × Nat)} {ctx : Ptr}
 `struct bstr` of the buffer, the buffer (a talloc allocation) or in the
 regions `rs`, and none has a parent. -/
 theorem St.regrow_statics {rs : List (Ptr × Nat)} {init : Achates.M Unit}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (hG : TaGrownIn M M' p q' rs)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hG : TaGrownIn M M' p q' rs)
     (h : StaticsReady init mb) (hk : Keeps init) (hp : NotStatic init p)
     (hr : ∀ r ∈ rs, NotStatic init r.1 ∨ ∃ j o, r.1 = .obj (m.blocks.size + j) o) :
     StaticsReady init (callerOf m.blocks.size M') := by
@@ -802,10 +811,10 @@ theorem staticsReady_write {mb mb' : Mem} {b : Nat} {o : Int} {init : Achates.M 
 /-- The state after a store of the view `a'` at `.obj rb ro`; the caller's
 talloc parent and the static objects are as they were. -/
 theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) (hn : fr.length = n)
     (hsz : a'.bytes.size = 16) (hv : IsBstr mb a' s') (hc : Clear m p q rb ro a') :
     ∃ M', (Mem.storeAgg (.obj rb ro) a' 8).run M = .ok ((), M') ∧
-      St (Regrow m n p q rb ro (callerOf m.blocks.size M') q' v s') m.blocks.size fr M' ∧
+      St (Regrow m k0 n p q rb ro (callerOf m.blocks.size M') q' v s') m.blocks.size fr M' ∧
       (∀ x t, IsBstr mb x t → OtherView (.obj rb ro) x →
         IsBstr (callerOf m.blocks.size M') x t) ∧
       (∀ ctx, TallocParent mb ctx → TallocParent (callerOf m.blocks.size M') ctx) ∧
@@ -856,7 +865,8 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
     exact ⟨hsz16, _, hp, hlen, region_frame_at hr fun _ =>
       hcget vb (by rw [← hW.bsize]; exact hvb_lt) (fun he => ho rb ro vb vo rfl hp he.symm)⟩
   refine ⟨⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm, ?_, ?_, taBuf_at hq hW.buf,
-    hW.other, taFits_at hq hW.fits, hW.fresh, hW.away, hW.apart, ?_⟩, fun i t hi => ?_,
+    hW.other, taFits_at hq hW.fits, hW.fresh, fun he => taEnd_at hq (hW.ends he), hW.away, hW.apart,
+        ?_⟩, fun i t hi => ?_,
     fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩, hview, fun ctx hctx => ?_,
     fun init hst hns => ?_⟩
   · refine hW.grown.step (Nat.le_of_eq hsize.symm) (fun i hi => ?_) (fun i hi => .inl (hne i (by omega)))
@@ -901,7 +911,7 @@ theorem St.regrow_store {a' : Agg} {s' : Aeneas.Std.Slice Aeneas.Std.U8}
 /-! ### The buffer handed on -/
 
 /-- The `struct bstr` of the buffer, read whole. -/
-theorem St.head_agg (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) :
+theorem St.head_agg (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) :
     ∃ a, (Mem.loadAgg p 16 8).run M = .ok (a, M) ∧ a.bytes.size = 16 ∧
       Agg.get Ptr a 0 = .ok q' ∧ Agg.get U64 a 8 = .ok (UInt.ofNat 64 v.length) := by
   obtain ⟨b, o, blk, rfl, hb, hl, h0, hn, -, hal, hbal, hd0, hd8⟩ := hS.world.taBstr.head
@@ -924,11 +934,11 @@ theorem St.head_agg (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M
 
 /-- The state after a store of `(bstr){0}` at `p`: the function has no
 buffer, and the one it had is as it was. -/
-theorem St.regrow_reset {z : Agg} (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M)
+theorem St.regrow_reset {z : Agg} (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M)
     (hn : fr.length = n) (hsz : z.bytes.size = 16) (hz0 : Agg.get Ptr z 0 = .ok .null)
     (hz8 : Agg.get U64 z 8 = .ok 0) :
     ∃ M', (Mem.storeAgg p z 8).run M = .ok ((), M') ∧
-      St (Regrow m n p q rb ro (callerOf m.blocks.size M') .null [] s) m.blocks.size fr M' ∧
+      St (Regrow m k0 n p q rb ro (callerOf m.blocks.size M') .null [] s) m.blocks.size fr M' ∧
       TaBuf M' q' v ∧
       (∀ ctx, TallocParent mb ctx → TallocParent (callerOf m.blocks.size M') ctx) ∧
       (∀ init, StaticsReady init mb → NotStatic init p →
@@ -975,7 +985,7 @@ theorem St.regrow_reset {z : Agg} (hS : St (Regrow m n p q rb ro mb q' v s) m.bl
     extract_write_same _ _ _ 16 hsz (by omega)
   refine ⟨⟨⟨callerOf_size (by omega), fun i hi => (callerOf_get hi).symm, ?_, ?_, .inl ⟨rfl, rfl⟩,
     (fun _ _ _ _ _ h => nomatch h), (fun _ _ h => nomatch h), .inr (fun _ _ h => nomatch h),
-    (fun _ h => nomatch h), hW.apart, ?_⟩, fun i t hi => ?_,
+    (fun _ => taEnd_null _ _), (fun _ h => nomatch h), hW.apart, ?_⟩, fun i t hi => ?_,
     fun M1 i f hi _ hW1 => hW1.modify (by omega) f⟩, taBuf_at hq hW.buf,
     fun ctx => tallocParent_write hcget ⟨_, _, hpb, hcpb⟩,
     fun init => staticsReady_write (by rw [callerOf_size (by omega), hW.bsize]) hcget⟩
@@ -1031,7 +1041,7 @@ theorem St.regrow_reset {z : Agg} (hS : St (Regrow m n p q rb ro mb q' v s) m.bl
 /-! ### Reads of the `struct bstr` the function moves -/
 
 /-- The `struct bstr` at `.obj rb ro`, read whole. -/
-theorem St.code_agg (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) :
+theorem St.code_agg (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) :
     ∃ a, (Mem.loadAgg (.obj rb ro) 16 8).run M = .ok (a, M) ∧ a.bytes.size = 16 ∧
       IsBstr mb a s ∧ Clear m p q rb ro a := by
   have hW := hS.world
@@ -1052,7 +1062,7 @@ theorem St.code_agg (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M
 
 /-- The members of the `struct bstr` at `.obj rb ro`: a pointer to the
 bytes of `s` in the caller's memory, and their number. -/
-theorem St.code_members (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M) :
+theorem St.code_members (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M) :
     (Ptr.add (.obj rb ro) 1 8).run M = .ok (.obj rb (ro + 8), M) ∧
     (Mem.load U64 (.obj rb (ro + 8))).run M = .ok (UInt.ofNat 64 s.length, M) ∧
     ∃ b o, (Mem.load Ptr (.obj rb ro)).run M = .ok (.obj b o, M) ∧ Region mb (.obj b o) s.val := by
@@ -1100,10 +1110,11 @@ theorem St.code_members (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size 
 what is left is what its theorem says of the caller's memory. -/
 theorem St.left_regrow {α γ : Type} {R : α → Mem → γ → Prop} {ps : List Ptr} {a : α}
     {r : Aeneas.Std.Result γ} {y : γ}
-    (hS : St (Regrow m n p q rb ro mb q' v s) m.blocks.size fr M)
+    (hS : St (Regrow m k0 n p q rb ro mb q' v s) m.blocks.size fr M)
     (hps : ps = localsOf m.blocks.size n) (hr : r = .ok y)
     (h : ∀ M', TaGrownIn m M' p q [(.obj rb ro, 16)] → BstrIn M' (.obj rb ro) s →
-      SlotSame m M' (.obj rb ro) → TaBstr M' p q' v → TaFits M' q' v.length → TaFresh m q q' → R a M' y) :
+      SlotSame m M' (.obj rb ro) → TaBstr M' p q' v → TaFits M' q' v.length →
+      TaFreshEnd m M' q k0 q' v.length → R a M' y) :
     Left ps R a M r := by
   subst hps
   have hW := hS.world
@@ -1115,7 +1126,8 @@ theorem St.left_regrow {α γ : Type} {R : α → Mem → γ → Prop} {ps : Lis
     have := hW.away b hb
     rw [hget, if_neg (by omega)]
   obtain ⟨a0, hacc, hby, hva, hcl⟩ := hW.code
-  refine ⟨y, hr, M', hrun, h M' (hW.grown.pop hsz hget) ?_ ?_ ?_ (taFits_at hq hW.fits) hW.fresh⟩
+  refine ⟨y, hr, M', hrun, h M' (hW.grown.pop hsz hget) ?_ ?_ ?_ (taFits_at hq hW.fits)
+    ⟨hW.fresh, fun he => taEnd_at hq (hW.ends he)⟩⟩
   · exact BstrIn.frame ⟨rb, ro, a0, rfl, hacc, hby, hva, hcl.2.2.1⟩ hold
   · intro b o he
     cases he

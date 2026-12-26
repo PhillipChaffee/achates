@@ -179,7 +179,11 @@ impl Sides {
     /// search, as its caller's script states and proves it, with the
     /// modules its proof imports and its Rust function; with
     /// `imported_only`, only where its module states it as now.
-    fn callee_have(&self, c: &str, imported_only: bool) -> Option<(String, Vec<String>, String)> {
+    pub(super) fn callee_have(
+        &self,
+        c: &str,
+        imported_only: bool,
+    ) -> Option<(String, Vec<String>, String)> {
         let (row, goal) = self.pair(self.emitted.get(c)?);
         let ((g, _), rust) = (goal?, row.rust?);
         let tier = search::tiers()

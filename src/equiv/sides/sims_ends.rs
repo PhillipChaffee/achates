@@ -170,13 +170,13 @@ impl Sides {
     /// this module knows. `given` is what the instance arguments of the
     /// caller's theorem are.
     fn with_ends(&self, n: &str, h: &Summary, given: &[String]) -> Summary {
-        self.ended(n, h, given)
+        self.with_view_end(n, h, given)
             .unwrap_or_else(|| with_end(&slotloop::stays(h)))
     }
 
     /// `h` proved by one of [`TEMPLATES`]; none where no template takes
     /// it.
-    fn ended(&self, n: &str, h: &Summary, given: &[String]) -> Option<Summary> {
+    fn with_view_end(&self, n: &str, h: &Summary, given: &[String]) -> Option<Summary> {
         let c = self.c_defs.get(n)?;
         let passed = passed(c, h);
         let kinds: Vec<Passed> = passed.iter().map(|(_, k)| *k).collect();

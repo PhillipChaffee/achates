@@ -245,6 +245,17 @@ impl Project {
         self.out.join(self.proved_lib()).join("Strings.lean")
     }
 
+    /// The module of the bytes of the string literals the selection's
+    /// writers of trees append (`sides/tree_args.rs`).
+    pub(crate) fn literals_module(&self) -> String {
+        format!("{}.Literals", self.proved_lib())
+    }
+
+    /// The file of [`Self::literals_module`].
+    pub(crate) fn literals_file(&self) -> PathBuf {
+        self.out.join(self.proved_lib()).join("Literals.lean")
+    }
+
     /// The module of the contracts the theorem `thm` states as its callees'
     /// theorems ([`super::stated`]).
     pub(crate) fn stated_module(&self, thm: &str) -> String {

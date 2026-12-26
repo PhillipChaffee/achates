@@ -18,6 +18,7 @@ use super::{Row, Scripted, Sides, asprintf, cache, loops, sha256};
 use crate::equiv::blocks::with_block;
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::cstr_views;
+use crate::equiv::ended::with_nul;
 use crate::equiv::lean::Def;
 use crate::equiv::links::Linked;
 use crate::equiv::search::{CLoop, Reach};
@@ -36,6 +37,9 @@ mod ends;
 
 #[path = "sims_escape.rs"]
 pub(super) mod escape;
+
+#[path = "sims_writer.rs"]
+pub(super) mod writer;
 
 #[path = "sims_text.rs"]
 pub(super) mod text;
@@ -289,7 +293,7 @@ const TEMPLATES: [Template; 36] = [
         ),
         layout: false,
         tails: false,
-        facts: with_block,
+        facts: |h| with_nul(with_block(h)),
         texts: false,
         unfolded: &[],
         tactic: escape::escape,
@@ -925,6 +929,9 @@ impl Sides {
             return None;
         }
         let passed = st.passed.as_slice();
+        if let Some(s) = self.writer_script(c_def, rust, (passed, linked), reach) {
+            return Some(s);
+        }
         let t = template(c_def, passed)?;
         if row.adjacency && !t.layout {
             return None;
@@ -1067,6 +1074,9 @@ impl Sides {
             FILL,
             rows::MODULE.0,
             escape::MODULE,
+            writer::STRING,
+            writer::TREE,
+            writer::TALLOC_STRING,
             text::MODULE,
             text::COPIES,
             text::GROWN,
@@ -1100,6 +1110,7 @@ impl Sides {
                 *sources = sha256::hex(format!("{sources}\n{text}").as_bytes());
             }
         }
+        self.add_imported_callees(imports, sources);
     }
 }
 
@@ -1148,7 +1159,7 @@ fn script(t: &Template, site: &Site<'_>) -> Option<String> {
 /// function, `let` and `set` for a variable made and set, `if` with the
 /// comparison it makes, and the loops and jumps by their own names. An
 /// `if` that only leaves the loop is `break-if`.
-fn ops(body: &str) -> Vec<String> {
+pub(super) fn ops(body: &str) -> Vec<String> {
     body.lines().map(str::trim).filter_map(op).collect()
 }
 
@@ -1162,9 +1173,10 @@ fn compared(word: &str, e: &str) -> String {
 }
 
 /// The operation of one line of a body ([`ops`]); none for a line that
-/// only closes a block.
+/// only closes a block, or that starts or ends a group of functions that
+/// call each other, which the parser leaves in the body before it.
 fn op(line: &str) -> Option<String> {
-    if line.is_empty() || line.starts_with(": M ") {
+    if matches!(line, "" | "mutual" | "end") || line.starts_with(": M ") {
         return None;
     }
     if line == loops::FUEL_LOOP {

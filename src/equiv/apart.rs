@@ -90,7 +90,7 @@ pub(super) fn apartness(
         out.extend(from_own(params, gp));
         for (k, o) in params.iter().enumerate() {
             if k == g
-                || matches!(o.arg, Arg::Scalar(_) | Arg::Parent)
+                || matches!(o.arg, Arg::Scalar(_) | Arg::Parent | Arg::Tree(_))
                 || (back.contains(&k) && !read_only(o) && (k < g || carried == Some(g)))
             {
                 continue;
