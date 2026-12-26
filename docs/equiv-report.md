@@ -128,29 +128,29 @@ name `stream_read_complete`'s loop on the port's side
 | Theorem | Heartbeats of 8,000,000 | Seconds |
 | --- | ---: | ---: |
 | `ring_copy` | 51,848 | 6.9 |
-| `stream_resize_buffer` | 388,185 | 30.3 |
+| `stream_resize_buffer` | 388,185 | 27.2 |
 | `stream_read_unbuffered` | 11,041 | 4.2 |
-| `stream_read_more` | 322,237 | 22.8 |
-| `stream_read_partial` | 42,954 | 6.1 |
-| `stream_read_char_fallback` | 29,458 | 6.4 |
-| `stream_read` | 48,242 | 6.6 |
-| `stream_peek` | 12,975 | 3.9 |
-| `stream_read_peek` | 9,431 | 2.9 |
+| `stream_read_more` | 322,237 | 34.8 |
+| `stream_read_partial` | 42,954 | 6.9 |
+| `stream_read_char_fallback` | 29,458 | 6.1 |
+| `stream_read` | 48,242 | 9.3 |
+| `stream_peek` | 12,975 | 4.7 |
+| `stream_read_peek` | 9,431 | 3.7 |
 | `stream_write_buffer` | 43,972 | 4.8 |
-| `stream_skip_read` | 51,375 | 9.8 |
-| `stream_seek_unbuffered` | 231,754 | 23.1 |
-| `stream_seek` | 800,258 | 54.1 |
-| `stream_seek_skip` | 60,172 | 8.7 |
-| `stream_skip_bom` | 129,949 | 38.0 |
-| `stream_read_complete` | 189,703 | 24.7 |
-| `stream_aes_ctr.c`'s `seek` | 14,128 | 3.9 |
+| `stream_skip_read` | 51,375 | 7.9 |
+| `stream_seek_unbuffered` | 231,754 | 27.1 |
+| `stream_seek` | 800,258 | 68.4 |
+| `stream_seek_skip` | 60,172 | 10.3 |
+| `stream_skip_bom` | 129,949 | 35.1 |
+| `stream_read_complete` | 189,703 | 17.4 |
+| `stream_aes_ctr.c`'s `seek` | 14,128 | 5.9 |
 | `stream_cb.c`'s `fill_buffer` | 20,881 | 3.3 |
-| `stream_concat.c`'s `fill_buffer` | 83,043 | 10.4 |
-| `stream_concat.c`'s `seek` | 68,767 | 9.6 |
+| `stream_concat.c`'s `fill_buffer` | 83,043 | 11.7 |
+| `stream_concat.c`'s `seek` | 68,767 | 8.8 |
 | `stream_file.c`'s `fill_buffer` | 451,308 | 32.4 |
 | `stream_lavf.c`'s `fill_buffer` | 10,272 | 3.2 |
-| `stream_slice.c`'s `fill_buffer` | 69,104 | 14.6 |
-| `stream_slice.c`'s `seek` | 21,093 | 5.5 |
+| `stream_slice.c`'s `fill_buffer` | 69,104 | 12.5 |
+| `stream_slice.c`'s `seek` | 21,093 | 6.1 |
 
 **The hypotheses, and their checks.** In plain words:
 
