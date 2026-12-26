@@ -699,7 +699,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_validate_utf8",
@@ -764,7 +764,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "resize_append",
@@ -1611,7 +1611,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith0",
@@ -2461,7 +2461,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "read_str",
@@ -2501,7 +2501,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "read_sub",
@@ -2546,7 +2546,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_parse",
@@ -2591,7 +2591,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "write_json_str",
@@ -2632,7 +2632,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "add_indent",
@@ -2702,8 +2702,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 517421,
-        "seconds": 156.2,
+        "heartbeats": 223882,
+        "seconds": 77.6,
         "result": "proved"
       }
     ],
@@ -2742,7 +2742,7 @@
         "tier": 5,
         "budget": 3000000,
         "heartbeats": 7860,
-        "seconds": 3.2,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
@@ -2785,7 +2785,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_write_pretty",
@@ -2824,7 +2824,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_isalnum",
@@ -3033,7 +3033,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_guess_lang_from_filename",
@@ -3218,7 +3218,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_badd",
@@ -3254,7 +3254,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_string",
@@ -3289,7 +3289,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_bstr",
@@ -3324,7 +3324,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_int64",
@@ -3358,7 +3358,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_double",
@@ -3393,7 +3393,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_add_flag",
@@ -3427,7 +3427,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "node_map_get",
@@ -4901,7 +4901,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_parse_escape",
@@ -4943,7 +4943,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_append_escaped_string_noalloc",
@@ -5008,7 +5008,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_log2",

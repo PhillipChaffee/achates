@@ -758,28 +758,28 @@
       "axioms": "'Equiv.Gen.is_valid_partial_sequence' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_append": {
-      "key": "74f7c893ecbb3ee0ab5ec2b014834eba0eb72490632fe765503f8f3e3800a2ec",
+      "key": "7c8e2c2ef7dedf7cf52f93d9f57e4b8d44002341c9920756785c5a75c7252afc",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
-          "heartbeats": 517421,
-          "seconds": 156.2,
+          "heartbeats": 223882,
+          "seconds": 77.6,
           "result": "proved"
         }
       ],
       "axioms": "'Equiv.Gen.json_append' depends on axioms: [propext, Classical.choice, Quot.sound]"
     },
     "json_append_str": {
-      "key": "a706b6e61bfca089ad3bad673c3e20526db2c5cb38f616c63e45cc3e17591e09",
+      "key": "5ab26cd4f1937d84edd9be7eb79c439bb101be65fc943a9fe009db9f8acb0387",
       "proved": 5,
       "tries": [
         {
           "tier": 5,
           "budget": 3000000,
           "heartbeats": 7860,
-          "seconds": 3.2,
+          "seconds": 3.5,
           "result": "proved"
         }
       ],

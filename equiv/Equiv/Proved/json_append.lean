@@ -18,6 +18,7 @@ import Equiv.Printf
 import Equiv.Proved.add_indent
 import Equiv.Proved.bstr_xappend
 import Equiv.Proved.bstr_xappend_asprintf
+import Equiv.Proved.write_json_str
 import Equiv.SimWriteStr
 import Equiv.SimWriteTree
 import Equiv.SlotView
@@ -61,10 +62,7 @@ set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `write_json_str`, for the proof of `json_append`. -/
 theorem json_append.callee_write_json_str (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (b : Achates.Ptr) (q_b : Achates.Ptr) (v_b : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_b : Equiv.TaBstr m b q_b v_b.val) (str : Achates.Ptr) (s_str : Aeneas.Std.Slice Aeneas.Std.U8) (h_str : Equiv.IsCStr m str s_str) (h_b_str : Equiv.TaApartPtr b q_b str) (h_b_fits : Equiv.TaFits m q_b v_b.val.length) (h_b_short : Equiv.TaRoom v_b.val) (h_str_small : s_str.length < Equiv.allocBound) (h_b_room : ∃ y, (rmpv_misc.json.write_json_str v_b s_str) = .ok y ∧ Equiv.TaRoom y.val) (h_b_heap : Equiv.NotStatic Misc.Statics.init b) (inst_vsnprintf : Misc.Ext.vsnprintf) (contract_vsnprintf : Equiv.Contract.vsnprintf ⟨rmpv_misc.cprintf.PrintfArg.Int, rmpv_misc.cprintf.PrintfArg.UInt, rmpv_misc.cprintf.PrintfArg.Long, rmpv_misc.cprintf.PrintfArg.ULong, rmpv_misc.cprintf.PrintfArg.Double, rmpv_misc.cprintf.PrintfArg.Str⟩ rmpv_misc.cprintf.PrintfError.Failed Misc.Ext.vsnprintf.call rmpv_misc.cprintf.vsnprintf) (contract_vsnprintf_va : Equiv.Contract.vaKept Misc.Ext.vsnprintf.call) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' b q_b ∧ ∃ q', Equiv.TaBstr m' b q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_b q') (fun fuel => Misc.Misc.Json_c.write_json_str fuel b str) m (rmpv_misc.json.write_json_str v_b s_str) := by
-  have h_bstr0 := @json_append.callee_bstr0
-  have h_bstr_xappend := @json_append.callee_bstr_xappend
-  have h_bstr_xappend_asprintf := @json_append.callee_bstr_xappend_asprintf
-  sim_write_str buf h_b h_b_fits str h_str s_str small h_str_small apart h_b_str room h_b_room heap h_b_heap statics h_statics append h_bstr_xappend whole h_bstr0 print h_bstr_xappend_asprintf by contract_vsnprintf contract_vsnprintf_va quote Misc.Statics.str_90 quoted Misc.Statics.str_91 slashed Misc.Statics.str_92 letter Misc.Statics.str_93 hex Misc.Statics.str_94 table Misc.Statics.g_Misc_Json_c_special_escape
+  apply Equiv.Gen.write_json_str <;> assumption
 
 set_option Elab.async false in
 set_option maxHeartbeats 3000000 in
