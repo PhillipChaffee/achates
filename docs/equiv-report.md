@@ -26,7 +26,7 @@ make equiv-build   # only check the committed proofs and their axioms (about 15 
 
 ## Status now: 119 of 122 proved in `misc/`, 116 of 121 in `stream/`
 
-This round, ring (`equiv-ring`, from the urls round, a3ba587, merged with
+This round, ring (`equiv-ring`, from main at the urls round, merged with
 main at the json round, c816b37, before its last searches), took the ring
 buffer of `stream/stream.c` and the reads and seeks built on it: 24
 functions, all stated before and none proved. All 24 are proved. Their
@@ -37,7 +37,7 @@ The port is not changed (rmpv 6d234bf). No theorem proved before is lost,
 and no proof depends on an axiom other than `propext`,
 `Classical.choice` and `Quot.sound`.
 
-| Selection | Urls round (a3ba587) | Json round (main) | Now | Now, of the paired functions |
+| Selection | Urls round | Json round (main) | Now | Now, of the paired functions |
 | --- | ---: | ---: | ---: | ---: |
 | `misc/` | 110 of 114 | 119 of 122 | 119 of 122 | 119 of 127 |
 | `stream/` | 92 of 121 | 92 of 121 | 116 of 121 | 116 of 148 |
@@ -199,8 +199,13 @@ tried again. No proved theorem takes those contracts. The
 other 27 paired functions have no statement; `equiv/stream/summary.txt`
 gives the reason for each.
 
-**Checks.** One full search of `stream/` and one of `misc/` on the merge
-with the json round. CHECKS2
+**Checks.** A full search of `stream/` and one of `misc/` on the merge
+with the json round, then a second of both that took every result from the
+cache and changed nothing. The axioms of each of the 235 proofs
+are the three above, and no generated file has a `sorry`. The code gates
+pass. So do the hygiene gates, but for the link check, which GitHub
+answers with 403 here. The checkers in the table ran with 0 differences,
+and each of their planted bugs was found.
 
 ## Status after the json round: 119 of 122 proved in `misc/`, 92 of 121 in `stream/`
 
