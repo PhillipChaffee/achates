@@ -74,7 +74,7 @@ theorem bstr0_len {s y : Aeneas.Std.Slice Aeneas.Std.U8}
   obtain ⟨_, -, h⟩ := bind_eq_ok h
   exact port_to_len h
 
-theorem cut_len {s y : Aeneas.Std.Slice Aeneas.Std.U8} {n : Aeneas.Std.I32}
+theorem bstr_cut_len {s y : Aeneas.Std.Slice Aeneas.Std.U8} {n : Aeneas.Std.I32}
     (h : rmpv_misc.bstr.bstr_cut s n = .ok y) : y.length ≤ s.length := by
   unfold rmpv_misc.bstr.bstr_cut at h
   repeat (first | exact port_from_len h | obtain ⟨_, -, h⟩ := bind_eq_ok h)
@@ -84,7 +84,7 @@ theorem split_tok_right {s t : Aeneas.Std.Slice Aeneas.Std.U8}
     (h : rmpv_misc.bstr.bstr_split_tok s t = .ok y) : y.2.2.length ≤ s.length := by
   unfold rmpv_misc.bstr.bstr_split_tok at h
   repeat (first
-    | (obtain ⟨_, h1, h⟩ := bind_eq_ok h; have h2 := cut_len h1)
+    | (obtain ⟨_, h1, h⟩ := bind_eq_ok h; have h2 := bstr_cut_len h1)
     | (obtain ⟨_, -, h⟩ := bind_eq_ok h))
   cases Aeneas.Std.Result.ok_injective h
   exact h2

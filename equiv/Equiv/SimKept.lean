@@ -230,9 +230,11 @@ theorem accessOk_same_block {b : Nat} {off : Int} {sz al : Nat} {w : Bool}
 
 /-- The state over a memory with the same bytes written into the same block
 of the caller's. -/
-theorem St.wr_old (hS : St (Keeping par rs m n) m.blocks.size fr M) (hn : fr.length = n) {b : Nat}
+theorem St.wr_old (hS : St (Keeping par rs m n) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = n) {b : Nat}
     (hb : b < m.blocks.size) (off : Int) (bs : Array MByte) :
-    St (Keeping par rs (wr m b off bs) n) m.blocks.size fr (wr M b off bs) := by
+    St (Keeping par rs (wr m b off bs) n) k fr (wr M b off bs) := by
+  subst hk
   have hW := hS.world
   have hne : ∀ i, i ≠ b → (wr M b off bs).blocks[i]? = M.blocks[i]? := fun i hi => by
     rw [wr_getElem?, ite_eq_right (fun h => hi h.2.symm)]
@@ -257,24 +259,28 @@ theorem St.wr_old (hS : St (Keeping par rs m n) m.blocks.size fr M) (hn : fr.len
     exact this
 
 /-- A store into the caller's memory. -/
-theorem St.put_old (hS : St (Keeping par rs m n) m.blocks.size fr M) (hn : fr.length = n) {b : Nat}
+theorem St.put_old (hS : St (Keeping par rs m n) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = n) {b : Nat}
     {off : Int} {bs : Array MByte} {al : Nat} (ha : AccessOk m b off bs.size al true) :
     (Mem.storeBytes (.obj b off) bs al).run M = .ok ((), wr M b off bs) ∧
-      St (Keeping par rs (wr m b off bs) n) m.blocks.size fr (wr M b off bs) := by
+      St (Keeping par rs (wr m b off bs) n) k fr (wr M b off bs) := by
+  subst hk
   have hb := accessOk_lt ha
-  refine ⟨?_, hS.wr_old hn hb off bs⟩
+  refine ⟨?_, hS.wr_old rfl hn hb off bs⟩
   rw [run_storeBytes_if, ite_eq_left (accessOk_same_block (hS.world.world.old b hb) ha)]
 
 /-- `memcpy` from a buffer the function keeps into the caller's memory. -/
-theorem St.copy_old (hS : St (Keeping par rs m n) m.blocks.size fr M) (hn : fr.length = n) {b c : Nat}
+theorem St.copy_old (hS : St (Keeping par rs m n) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = n) {b c : Nat}
     {off : Int} {bs : List Aeneas.Std.U8} {len : U64} (hr : (c, bs) ∈ rs)
     (hl : len.toNat ≤ bs.length) (ha : ∀ w, AccessOk m b off len.toNat 1 w) :
     (Libc.memcpy (.obj b off) (.obj c 0) len).run M =
         .ok (.obj b off, wr M b off (bytesAt M c 0 len.toNat)) ∧
       (bytesAt M c 0 len.toNat).size = len.toNat ∧
-      St (Keeping par rs (wr m b off (bytesAt M c 0 len.toNat)) n) m.blocks.size fr
+      St (Keeping par rs (wr m b off (bytesAt M c 0 len.toNat)) n) k fr
         (wr M b off (bytesAt M c 0 len.toNat)) ∧
       Region (wr m b off (bytesAt M c 0 len.toNat)) (.obj b off) (bs.take len.toNat) := by
+  subst hk
   have hb := accessOk_lt (ha true)
   obtain ⟨hk1, hk2⟩ := hS.world.kept _ hr
   dsimp only at hk1 hk2
@@ -284,7 +290,7 @@ theorem St.copy_old (hS : St (Keeping par rs m n) m.blocks.size fr M) (hn : fr.l
     have := LocalCStr.access_of_region (n := len.toNat) hk2 hl
     exact this
   have hz := size_bytesAt hs
-  refine ⟨?_, hz, hS.wr_old hn hb off _, ?_⟩
+  refine ⟨?_, hz, hS.wr_old rfl hn hb off _, ?_⟩
   · rw [run_memcpy_if, ite_eq_left (ha' _), ite_eq_left hs, ite_eq_right (fun h => by omega),
       ite_eq_left (ha' _)]
   · have hby := bytesAt_region hk2 0 len.toNat (by omega)
@@ -306,12 +312,62 @@ theorem St.copy_old (hS : St (Keeping par rs m n) m.blocks.size fr M) (hn : fr.l
     · exact hw.elim
 
 /-- A pointer stored into the caller's memory. -/
-theorem St.put_ptr (hS : St (Keeping par rs m n) m.blocks.size fr M) (hn : fr.length = n) {b : Nat}
+theorem St.put_ptr (hS : St (Keeping par rs m n) k fr M) (hk : k = m.blocks.size)
+    (hn : fr.length = n) {b : Nat}
     {off : Int} (ha : AccessOk m b off 8 8 true) (x : Ptr) :
     (Mem.store (.obj b off) x).run M = .ok ((), wr M b off (CVal.encode x)) ∧
-      St (Keeping par rs (wr m b off (CVal.encode x)) n) m.blocks.size fr
+      St (Keeping par rs (wr m b off (CVal.encode x)) n) k fr
         (wr M b off (CVal.encode x)) :=
-  hS.put_old hn (by rw [CStr.size_encode_ptr]; exact ha)
+  hS.put_old hk hn (by rw [CStr.size_encode_ptr]; exact ha)
+
+/-- The address of a slot of a struct of the caller's. -/
+theorem St.addr {W : Mem → Prop} [Quiet W m] (hS : St W k fr M) {b : Nat} {o : Int} {s al : Nat}
+    {w : Bool} (h : AccessOk m b o s al w) :
+    (Ptr.add (.obj b 0) 1 o).run M = .ok (.obj b o, M) := by
+  have hb := accessOk_lt h
+  have h2 : AddOk M b 0 1 o := by
+    unfold AccessOk at h
+    unfold AddOk
+    rw [hS.old b hb]
+    split at h
+    · obtain ⟨hl, h0, hn, -, -⟩ := h
+      simp only [Nat.cast_one, Int.mul_one, Int.zero_add]
+      exact ⟨hl, h0, by omega⟩
+    · exact h.elim
+  have := s_add h2
+  simpa only [Nat.cast_one, Int.mul_one, Int.zero_add] using this
+
+/-- A part of a slot, for a read or a write. -/
+theorem accessOk_part {b : Nat} {o : Int} {n al : Nat} {w : Bool} (h : AccessOk m b o n al w)
+    (k n' al' : Nat) (hkn : k + n' ≤ n) (hal : al' ≤ 1 ∨ (1 < al ∧ al' ∣ al ∧ al' ∣ k)) :
+    AccessOk m b (o + k) n' al' w := by
+  have h2 := Tree.accessOk_slot (k := (k : Int)) (n' := n') (al' := al') h (by omega) (by omega)
+    (hal.imp_right fun ⟨h1, h2, h3⟩ => ⟨h1, Nat.mod_eq_zero_of_dvd h2,
+      Nat.mod_eq_zero_of_dvd (by simpa using h3)⟩)
+  unfold AccessOk at h h2 ⊢
+  split at h
+  · rename_i blk hb
+    rw [hb] at h2
+    exact ⟨h2.1, h2.2.1, h2.2.2.1, h.2.2.2.1, h2.2.2.2.2⟩
+  · exact h.elim
+
+/-- The slot a pointer was stored in holds it, for a pointer that reads
+back as itself. -/
+theorem fieldIs_put {b : Nat} {o : Int} (ha : AccessOk m b o 8 8 true) {x : Ptr}
+    (hd : CVal.decode (α := Ptr) (CVal.encode x) = .ok x) :
+    FieldIs (wr m b o (CVal.encode x)) (.obj b 0) o Ptr x := by
+  have h := Tree.fieldIs_wr_encode (o' := o) (k := 0) ha (rfl : x = x) (by simp) (Int.le_refl _)
+    (by simp [CVal.size]) (.inr ⟨by decide, by decide, by simp⟩)
+    (by rw [CStr.size_encode_ptr]; rfl) hd
+  rw [fieldIs_obj_iff] at h ⊢
+  refine ⟨(addOk_wr ..).mpr ?_, by simpa using h.2⟩
+  unfold AccessOk at ha
+  unfold AddOk
+  split at ha
+  · obtain ⟨hl, h0, hn, -, -⟩ := ha
+    simp only [Nat.cast_one, Int.mul_one, Int.zero_add]
+    exact ⟨hl, h0, by omega⟩
+  · exact ha.elim
 
 theorem staticsReady_wr {init : Achates.M Unit} (h : StaticsReady init m) {b : Nat} {o : Int}
     (hb : NotStatic init (.obj b o)) (off : Int) (bs : Array MByte) :
@@ -340,6 +396,20 @@ theorem isBstr_wr {v : Agg} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : IsBstr m v
   obtain ⟨c, x, rfl⟩ := region_obj hr
   have := hb _ _ _ _ rfl hp
   exact ⟨hz, _, hp, hl, region_at_block (by rw [wr_getElem?, ite_eq_right (fun h => this h.2)]) hr⟩
+
+/-- A view into the block of a C string is not in another block. -/
+theorem otherView_same {a v : Agg} {p q : Ptr} (h : SameBlock [a] v) (ha : PtrBlock [p] a)
+    (hq : OtherBlock q p) : OtherView q v := by
+  obtain ⟨_, hm, b, o, o', h1, h2⟩ := h
+  obtain rfl := List.mem_singleton.mp hm
+  obtain ⟨c, x, x', h3, h4⟩ := ha
+  obtain rfl := List.mem_singleton.mp h3
+  rw [h1] at h4
+  cases h4
+  rintro b1 o1 b2 o2 he h5
+  rw [h2] at h5
+  cases h5
+  exact hq _ _ _ _ he rfl
 
 /-- What the function's stores and its callees' allocations come to. -/
 theorem grownIn_of_writes {mb : Mem} {ctx : Ptr} {ws : List (Ptr × Nat)} (hU : UnchangedIn m mb ws)

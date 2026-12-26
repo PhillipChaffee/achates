@@ -48,6 +48,8 @@ pub(super) const APPLY: Whole = Whole {
 const KEPT: (&str, &str) = ("Equiv.SimKept", "Equiv/SimKept.lean");
 const PORT: (&str, &str) = ("Equiv.CtrPort", "Equiv/CtrPort.lean");
 const NEW_BLOCK: (&str, &str) = ("Equiv.TreeKey", "Equiv/TreeKey.lean");
+/// The string literals of a selection with hundreds of static objects.
+const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
 
 /// The steps of the callee that fills an allocation with what it decodes.
 const OR_NULL: (&str, &str) = ("Equiv.OrNull", "Equiv/OrNull.lean");
@@ -69,7 +71,7 @@ pub(super) const PARSE_URL: Whole = Whole {
           Libc.memcpy Ptr.add Mem.loadAgg call Mem.store return Mem.popFrame pure",
     c: &["Ptr"],
     rust: &["host.Host H", "H", "stream_h.Stream"],
-    modules: &[CIPHER, KEPT, PORT, NEW_BLOCK, OR_NULL, FILLED],
+    modules: &[CIPHER, KEPT, PORT, LITERALS, NEW_BLOCK, OR_NULL, FILLED],
     structs: false,
     adjacency: false,
     shape: "struct pointer and the outside world, scalar result, struct given back",

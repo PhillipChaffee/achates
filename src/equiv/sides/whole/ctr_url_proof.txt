@@ -1,2 +1,211 @@
--- @E0@ @B0@ @S1@ @S2@ @T0@ @T1@ @T2@ @T3@ @T4@ @Equiv.Host.mpMsg@ @Equiv.Host.aesAlloc@ @Equiv.Host.aesInit@
-fail "unfinished"
+static_strings_once [@T0@, @T1@, @T2@, @T3@, @T4@, @R@, rmpv_stream.stream_aes_ctr.parse_params]
+have hP : ∀ c, some stream = some c → c < m.blocks.size := by
+  rintro c ⟨⟩
+  exact Equiv.accessOk_lt h_path_rw
+have hpar : Equiv.parentOf (.obj stream 0) = some stream := rfl
+have h_path' : Equiv.IsCStr m path (Aeneas.Std.alloc.vec.Vec.deref v_stream.path) := Equiv.CtrPort.cstr_deref h_path
+have h_url' : Equiv.IsCStr m url (Aeneas.Std.alloc.vec.Vec.deref v_stream.url) := Equiv.CtrPort.cstr_deref h_url
+have h_fail : ∀ {rs fr M lit} {s : Aeneas.Std.Slice Aeneas.Std.U8} {ps : List Achates.Ptr} {R : Achates.I32 → Achates.Mem → Aeneas.Std.I32 × H × rmpv_stream.stream_h.Stream → Prop},
+    Equiv.St (Equiv.Keeping (some stream) rs m 4) m.blocks.size fr M → Equiv.IsCStr m lit s →
+    ps = Equiv.localsOf m.blocks.size 4 →
+    (∀ m' h1, Equiv.Grown m m' (.obj stream 0) → R 0 m' (0#i32, h1, v_stream)) →
+    Equiv.Sim (Equiv.Left ps R) (fun _ => do
+        let t10 ← (Achates.Ptr.obj stream 0).add 1 152
+        let t11 ← Achates.Mem.load Achates.Ptr t10
+        let t12 ← (Achates.Ptr.obj stream 0).add 1 88
+        let t13 ← Achates.Mem.load Achates.Ptr t12
+        Stream.Ext.mp_msg.call t11 1 lit [Achates.VArg.ptr "char" t13]
+        pure 0) M (do
+        let h1 ← inst.mp_msg h v_stream.log rmpv_stream.msg.MSGL_ERR s (Aeneas.Std.Array.make 1#usize [rmpv_stream.rmpv_misc.cprintf.CArg.Str (some (Aeneas.Std.alloc.vec.Vec.deref v_stream.url))]).to_slice
+        .ok (rmpv_stream.stream_h.STREAM_ERROR, h1, v_stream)) := by
+  intro rs fr M lit s ps R hS hl hps hR
+  refine Equiv.Sim.step (hS.member h_log).1 ?_
+  sim_norm
+  refine Equiv.Sim.step (hS.member h_log).2 ?_
+  sim_norm
+  refine Equiv.Sim.step (hS.member h_url_at).1 ?_
+  sim_norm
+  refine Equiv.Sim.step (hS.member h_url_at).2 ?_
+  sim_norm
+  rw [← Equiv.CtrPort.lev_err]
+  refine Equiv.Sim.call (@Equiv.Host.mpMsg@ _ h log v_stream.log 1 _ _ [Achates.VArg.ptr "char" url] _ (hS.cstr hl) (Equiv.CtrPort.msg_args "char" (hS.cstr h_url'))) (by sim_fuel_mono) ?_
+  rintro _ M' h1 - hU
+  exact Equiv.Sim.leaf ((hS.call hU).left_kept rfl hpar hps rfl fun M2 hG _ => Equiv.CtrPort.stream_error ▸ hR _ _ hG)
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_begin_as Equiv.Begin.pristine
+replace hS := hS.keeping rfl h_parents (some stream)
+sim_steps
+refine Equiv.Sim.step (hS.member h_priv).1 ?_
+sim_norm
+refine Equiv.Sim.step (hS.member h_priv).2 ?_
+sim_steps
+refine Equiv.Sim.step (hS.member h_path_at).1 ?_
+sim_norm
+refine Equiv.Sim.step (hS.member h_path_at).2 ?_
+refine Equiv.Sim.port (Equiv.CtrPort.parse_url_steps inst h v_stream p h_backend) ?_
+refine Equiv.Sim.call (@B0@ _ _ _ (hS.cstr h_path')) (by sim_fuel_mono) ?_
+rintro a M1 y h_y ⟨hU, ha, hab⟩
+replace hS := hS.call hU
+replace ha := hS.view_ptr ha hab h_path'
+have hy1 := Equiv.bstr0_len ((show @rmpv_stream.rmpv_misc.bstr.bstr0 = @rmpv_misc.bstr.bstr0 by with_unfolding_all rfl) ▸ h_y)
+have hy2 : y.length < Equiv.allocBound := Nat.lt_of_le_of_lt hy1 (by rw [Equiv.CtrPort.deref_len]; exact h_path_small)
+sim_steps
+refine Equiv.Sim.call (@E0@ _ _ _ (hS.bstr ha) _ _ (hS.cstr h_static_0) _ (hS.bstrSlot (j := 0) rfl) _ (hS.bstrSlot (j := 1) rfl)
+  (Equiv.IsBstr.other_local ha) (Equiv.IsCStr.null_other_local h_static_0) (Or.inl (by omega)) (Equiv.IsBstr.other_local ha) (Equiv.IsCStr.null_other_local h_static_0) (Nat.lt_trans hy2 (by decide))) (by sim_fuel_mono) ?_
+rintro r M2 ⟨b, l, u⟩ h_split ⟨hU, rfl, hB1, hV1, hB2, hV2⟩
+dsimp only at hB1 hB2
+obtain ⟨pa, ul, hS, hp, hpb, hu, hub⟩ := hS.call_out_both (i := 0) (j := 1) rfl rfl (by decide) hU hB1 hV1 hB2 hV2 ha
+replace hS : Equiv.St (Equiv.Keeping (some stream) [] m 4) m.blocks.size [Equiv.aggS pa, Equiv.aggS ul, Equiv.rawS 16 8, Equiv.rawS 16 8] M2 := hS
+clear hU hB1 hV1 hB2 hV2
+have hu1 : u.length < Equiv.allocBound := Nat.lt_of_le_of_lt (Equiv.split_tok_right ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ h_split)) hy2
+have hl1 : l.length < Equiv.allocBound := Nat.lt_of_le_of_lt (Equiv.split_tok_left ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ h_split)) hy2
+have hus := And.left hu
+obtain ⟨-, up, hup, hul, hur⟩ := id hu
+dsimp only at hu hul hur hp ⊢
+sim_steps
+· have hu0 : u.length = 0 := (Equiv.len_zero_test (Nat.lt_trans hu1 (by decide))).mp hc
+  refine Equiv.Sim.port (ite_eq_right (fun h => h.2 hu0)) (h_fail hS h_static_1 rfl fun m' h1 hG => ⟨rfl, .inl ⟨rfl, hG, rfl⟩⟩)
+rotate_left
+· obtain rfl : b = false := by simpa using hc
+  refine Equiv.Sim.port (ite_eq_right (fun h => absurd h.1 (by decide))) (h_fail hS h_static_1 rfl fun m' h1 hG => ⟨rfl, .inl ⟨rfl, hG, rfl⟩⟩)
+have hu0 : ¬ u.length = 0 := fun h => hc ((Equiv.len_zero_test (Nat.lt_trans hu1 (by decide))).mpr h)
+obtain rfl : b = true := by simpa using ‹(!!b) = true›
+clear hc h_split
+refine Equiv.Sim.port (ite_eq_left ⟨rfl, hu0⟩) ?_
+refine Equiv.Sim.call (@E0@ _ _ _ (hS.bstr hp) _ _ (hS.cstr h_static_2) _ (hS.bstrSlot (j := 2) rfl) _ (hS.bstrSlot (j := 3) rfl)
+  (Equiv.IsBstr.other_local hp) (Equiv.IsCStr.null_other_local h_static_2) (Or.inl (by omega)) (Equiv.IsBstr.other_local hp) (Equiv.IsCStr.null_other_local h_static_2) (Nat.lt_trans hl1 (by decide))) (by sim_fuel_mono) ?_
+rintro r M3 ⟨b, l2, u2⟩ h_split2 ⟨hU, rfl, hB1, hV1, hB2, hV2⟩
+dsimp only at hB1 hB2
+obtain ⟨kv, iv, hS, hk, hkb, hi, hib⟩ := hS.call_out_both (i := 2) (j := 3) rfl rfl (by decide) hU hB1 hV1 hB2 hV2 hp
+replace hS : Equiv.St (Equiv.Keeping (some stream) [] m 4) m.blocks.size [Equiv.aggS pa, Equiv.aggS ul, Equiv.aggS kv, Equiv.aggS iv] M3 := hS
+dsimp only at hk hi ⊢
+have hk1 : l2.length < Equiv.allocBound := Nat.lt_of_le_of_lt (Equiv.split_tok_left ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ h_split2)) hl1
+have hi1 : u2.length < Equiv.allocBound := Nat.lt_of_le_of_lt (Equiv.split_tok_right ((show @rmpv_stream.rmpv_misc.bstr.bstr_split_tok = @rmpv_misc.bstr.bstr_split_tok by with_unfolding_all rfl) ▸ h_split2)) hl1
+have hks := And.left hk
+have his := And.left hi
+obtain ⟨-, kp, hkp, hkl, hkr⟩ := id hk
+obtain ⟨-, ip, hip, hil, hir⟩ := id hi
+have hk3 : l2.length < 2 ^ 64 := Nat.lt_trans hk1 (by decide)
+have hi3 : u2.length < 2 ^ 64 := Nat.lt_trans hi1 (by decide)
+sim_steps
+rotate_left
+· refine Equiv.Sim.port (ite_eq_right (Equiv.CtrPort.key_out hk3 (by assumption) (by assumption) hc)) ?_
+  sim_norm
+  exact h_fail hS h_static_3 rfl fun m' h1 hG => ⟨rfl, .inl ⟨rfl, hG, rfl⟩⟩
+all_goals
+  have hlen : l2.length = 32 ∨ l2.length = 48 ∨ l2.length = 64 := by
+    refine Equiv.CtrPort.key_in hk3 ?_
+    first
+    | exact .inl hc
+    | exact .inr (.inl hc)
+    | exact .inr (.inr hc)
+  clear hc
+  refine Equiv.Sim.port (ite_eq_left hlen) ?_
+  refine Equiv.Sim.call (@S1@ _ (hS.statics h_statics) _ (hS.tallocParent h_stream) _ _ (hS.bstr hk) _ (hS.bstrSlot (j := 2) rfl) (Equiv.IsBstr.other_local hk) hk1 hS.world.parents) (by sim_fuel_mono) ?_
+  rintro r M4 (_ | key) h_key h_or
+  · obtain ⟨rfl, hG⟩ := h_or
+    replace hS := hS.kept_grown hpar hP hG
+    sim_steps
+    exact h_fail hS h_static_3 rfl fun m' h1 hG => ⟨rfl, .inl ⟨rfl, hG, rfl⟩⟩
+  obtain ⟨rfl, hG, hB, hN⟩ := h_or
+  obtain ⟨kv2, kb, hS, hkb1, hkb2, hkb3⟩ := hS.keep_new rfl (j := 2) rfl hpar hP hG hB hN
+  replace hS : Equiv.St (Equiv.Keeping (some stream) [(kb, key.slice.val)] m 4) m.blocks.size [Equiv.aggS pa, Equiv.aggS ul, Equiv.aggS kv2, Equiv.aggS iv] M4 := hS
+  have hkv2 := And.left hkb3
+  sim_steps
+  refine Equiv.Sim.step (a := (32 : Achates.I32)) (m' := M4) (by rfl) ?_
+  sim_steps
+  swap
+  · refine Equiv.Sim.port (ite_eq_right (fun h => hc ((Equiv.CtrPort.iv_in hi3).mpr h))) ?_
+    sim_norm
+    exact h_fail hS h_static_4 rfl fun m' h1 hG => ⟨rfl, .inl ⟨rfl, hG, rfl⟩⟩
+  have hilen : u2.length = 32 := (Equiv.CtrPort.iv_in hi3).mp hc
+  clear hc hG hB hN
+  refine Equiv.Sim.port (ite_eq_left hilen) ?_
+  refine Equiv.Sim.call (@S1@ _ (hS.statics h_statics) _ (hS.tallocParent h_stream) _ _ (hS.bstr hi) _ (hS.bstrSlot (j := 3) rfl) (Equiv.IsBstr.other_local hi) hi1 hS.world.parents) (by sim_fuel_mono) ?_
+  rintro r M5 (_ | ctr) h_ctr h_or
+  · obtain ⟨rfl, hG⟩ := h_or
+    replace hS := hS.kept_grown hpar hP hG
+    sim_steps
+    exact h_fail hS h_static_4 rfl fun m' h1 hG => ⟨rfl, .inl ⟨rfl, hG, rfl⟩⟩
+  obtain ⟨rfl, hG, hB, hN⟩ := h_or
+  obtain ⟨iv2, ib, hS, hib1, hib2, hib3⟩ := hS.keep_new rfl (j := 3) rfl hpar hP hG hB hN
+  replace hS : Equiv.St (Equiv.Keeping (some stream) [(ib, ctr.slice.val), (kb, key.slice.val)] m 4) m.blocks.size [Equiv.aggS pa, Equiv.aggS ul, Equiv.aggS kv2, Equiv.aggS iv2] M5 := hS
+  have hiv2 := And.left hib3
+  clear hG hB hN
+  sim_steps
+  refine Equiv.Sim.step (hS.addr h_priv_rw) ?_
+  sim_norm
+  obtain ⟨ax, M6, hrun, hU, hnn, hno, hdec, hbl⟩ := @Equiv.Host.aesAlloc@ M5
+  refine Equiv.Sim.step hrun ?_
+  replace hS := hS.call hU
+  have ha8 : Equiv.AccessOk m pb 8 8 8 true := Equiv.accessOk_part h_priv_rw 0 8 8 (by omega) (.inr (by decide))
+  refine Equiv.Sim.step (hS.put_ptr rfl rfl ha8 ax).1 ?_
+  have hf := Equiv.fieldIs_put ha8 hdec
+  replace hS := (hS.put_ptr rfl rfl ha8 ax).2
+  sim_norm
+  refine Equiv.Sim.step (hS.member hf).1 ?_
+  sim_norm
+  refine Equiv.Sim.step (hS.member hf).2 ?_
+  sim_steps
+  swap
+  · exact absurd (by simpa using hnn) hc
+  clear hc hf
+  obtain ⟨bits, hbits, hbv, hbo⟩ := Equiv.CtrPort.key_bits (Equiv.CtrPort.half_len h_key (Nat.lt_trans hk1 (by decide))) hlen
+  rw [← Equiv.CtrPort.slice_len] at hbv
+  sim_steps
+  have hf := Equiv.fieldIs_put ha8 hdec
+  refine Equiv.Sim.step (hS.member hf).1 ?_
+  sim_norm
+  refine Equiv.Sim.step (hS.member hf).2 ?_
+  sim_steps
+  refine Equiv.Sim.port (r' := Equiv.CtrPort.install h v_stream p u key ctr) rfl ?_
+  refine Equiv.Sim.port (Equiv.CtrPort.install_bits h v_stream p u key ctr hbits hbv) ?_
+  refine Equiv.Sim.call (@Equiv.Host.aesInit@ _ ax _ _ _ hbl (Equiv.CtrPort.deref_slice key ▸ hS.kept (.tail _ (.head _)))) (by sim_fuel_mono) ?_
+  rintro ar M7 (_ | ks) h_init ⟨hU, har⟩
+  · exact absurd h_init (Equiv.CtrPort.init_ne_none (hbv ▸ hbo))
+  replace hS := hS.call hU
+  obtain ⟨har, hck⟩ := har
+  have hctr : ctr.slice.val.length = 16 := by
+    have h := Equiv.CtrPort.half_len h_ctr (Nat.lt_trans hi1 (by decide))
+    rw [hilen] at h
+    exact (Equiv.CtrPort.slice_len ctr).trans h
+  obtain ⟨cb, hcb, hfin⟩ := Equiv.CtrPort.finish_some h v_stream p u ctr ks (by rw [show ctr.val.length = _ from (Equiv.CtrPort.slice_len ctr).symm]; exact Nat.le_of_eq hctr.symm)
+  refine Equiv.Sim.port hfin ?_
+  have hneg : ¬ decide (ar < 0) = true := Equiv.CtrPort.not_neg_of har
+  sim_steps
+  · exact absurd (by assumption) hneg
+  have ha16 : ∀ w, Equiv.AccessOk (Equiv.wr m pb 8 (Achates.CVal.encode ax)) pb 16 16 1 w := fun w =>
+    (Equiv.accessOk_wr ..).mpr (Equiv.accessOk_part (Equiv.CtrPort.any_write h_priv_rw w) 8 16 1 (by omega) (.inl (by decide)))
+  refine Equiv.Sim.step (hS.addr (ha16 true)) ?_
+  sim_steps
+  have h16 : (Achates.SInt.toU 64 (16 : Achates.I32)).toNat = 16 := by decide
+  have hcp := hS.copy_old (b := pb) (off := 16) (len := Achates.SInt.toU 64 (16 : Achates.I32)) (Equiv.wr_size ..).symm rfl (.head _) (by rw [h16, hctr]) (by rw [h16]; exact ha16)
+  rw [h16] at hcp
+  obtain ⟨hcrun, hcsz, hS2, hcr⟩ := hcp
+  refine Equiv.Sim.step hcrun ?_
+  clear hcrun hS
+  generalize Equiv.bytesAt M7 ib 0 16 = cs at hcsz hS2 hcr ⊢
+  have hS := hS2
+  clear hS2
+  have ha96 : Equiv.AccessOk (Equiv.wr (Equiv.wr m pb 8 (Achates.CVal.encode ax)) pb 16 cs) stream 96 8 8 true :=
+    (Equiv.accessOk_wr ..).mpr ((Equiv.accessOk_wr ..).mpr h_path_rw)
+  sim_norm
+  refine Equiv.Sim.step (hS.addr ha96) ?_
+  sim_steps
+  have hou : Equiv.OtherView (.obj pb 0) ul := Equiv.otherView_same hub hab h_path_priv
+  refine Equiv.Sim.call (@S2@ _ (hS.statics (Equiv.staticsReady_wr (Equiv.staticsReady_wr h_statics h_priv_heap _ _) h_priv_heap _ _)) _ (hS.tallocParent (Equiv.tallocParent_wr (Equiv.tallocParent_wr h_stream _ _ _) _ _ _)) _ _ (hS.bstr (Equiv.isBstr_wr (Equiv.isBstr_wr hu hou _ _) hou _ _)) hu1) (by sim_fuel_mono) ?_
+  rintro q M9 v h_dup ⟨hG, hq, qb, qo, rfl, hqb⟩
+  have hqb2 := hS.world.world.size
+  have hqb3 : m.blocks.size + 4 ≤ qb := by
+    simp only [Equiv.wr_size] at hqb hqb2
+    omega
+  replace hS := hS.kept_grown hpar (fun c hc => by simpa only [Equiv.wr_size] using hP c hc) hG
+  sim_norm
+  refine Equiv.Sim.step (hS.put_ptr (by simp only [Equiv.wr_size]) rfl ha96 _).1 ?_
+  replace hS := (hS.put_ptr (by simp only [Equiv.wr_size]) rfl ha96 (.obj qb qo)).2
+  refine Equiv.Sim.leaf (hS.left_kept (by simp only [Equiv.wr_size]) hpar rfl rfl fun M' hG hsame => ?_)
+  have hd := Equiv.CtrPort.url_done h_priv_rw h_path_rw h_priv_stream hdec hcsz hcr hq ⟨qb, qo, rfl, hqb3⟩ hG (fun i hi => hsame i (.inr (by simpa only [Equiv.wr_size] using hi)))
+  obtain ⟨hd1, hd2, hd3, hd4, hd5, hd6⟩ := hd
+  rw [(Equiv.CtrPort.deref_slice ctr).symm.trans (Equiv.Tree.deref_val ctr), ← hcb] at hd3
+  exact ⟨Equiv.CtrPort.stream_ok, .inr ⟨Equiv.CtrPort.stream_ok, hd1, ax, ks, _, v, _, rfl, rfl, rfl, hck, hd2, hd3, hd4, hd5, hd6⟩⟩
