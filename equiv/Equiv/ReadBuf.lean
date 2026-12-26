@@ -3,13 +3,13 @@ import Equiv.LoopTactic
 /-!
 # A caller's buffer that both sides fill from the front
 
-What a read leaves of a caller's buffer is `Filled`: the first `n` bytes
+What a read leaves of a caller's buffer is `BufFilled`: the first `n` bytes
 hold what the port's buffer holds there, and the port's bytes past them are
 those it was handed; the C side's bytes past them may be undefined. It is
 `Host.ReadInto` without its frame, which `Moved` says with the rest of what
 a read of a stream changes. The rules here grow the filled part: by one
 `memcpy` against the port's `copy_from_slice` into a subslice
-(`Filled.copy`), and by a callee that reads into the rest (`Filled.into`).
+(`BufFilled.copy`), and by a callee that reads into the rest (`BufFilled.into`).
 -/
 
 namespace Equiv
@@ -132,7 +132,7 @@ theorem drop_setSlice {s d : List Aeneas.Std.U8} {k n : Nat} (hn : n = d.length)
 /-- After a read of `n` of the `len` bytes at `buf`, from the port's buffer
 `s` to `s'`: at most `len`, the first `n` (none where `n` is negative) are
 those of `s'`, and `s'` past them is `s`. -/
-structure Filled (m : Mem) (buf : Ptr) (len n : Int) (s s' : List Aeneas.Std.U8) : Prop where
+structure BufFilled (m : Mem) (buf : Ptr) (len n : Int) (s s' : List Aeneas.Std.U8) : Prop where
   le : n ≤ len
   length : s'.length = s.length
   region : Region m buf (s'.take n.toNat)
@@ -141,19 +141,19 @@ structure Filled (m : Mem) (buf : Ptr) (len n : Int) (s s' : List Aeneas.Std.U8)
 variable {m m' : Mem} {b : Nat} {o : Int} {len n k : Int} {s s' s1 : List Aeneas.Std.U8}
 
 /-- Nothing read, or an error. -/
-theorem Filled.none {al : Nat} (hw : Writable m (.obj b o) len.toNat al) (h0 : n ≤ len) (hn : n ≤ 0)
-    (s : List Aeneas.Std.U8) : Filled m (.obj b o) len n s s :=
+theorem BufFilled.none {al : Nat} (hw : Writable m (.obj b o) len.toNat al) (h0 : n ≤ len) (hn : n ≤ 0)
+    (s : List Aeneas.Std.U8) : BufFilled m (.obj b o) len n s s :=
   ⟨h0, rfl, by rw [show n.toNat = 0 by omega]; exact hw.nil, rfl⟩
 
 /-- The same at any pointer. -/
-theorem Filled.none' {al : Nat} {p : Ptr} (hw : Writable m p len.toNat al) (h0 : n ≤ len)
-    (hn : n ≤ 0) (s : List Aeneas.Std.U8) : Filled m p len n s s := by
+theorem BufFilled.none' {al : Nat} {p : Ptr} (hw : Writable m p len.toNat al) (h0 : n ≤ len)
+    (hn : n ≤ 0) (s : List Aeneas.Std.U8) : BufFilled m p len n s s := by
   obtain ⟨b, o, rfl, _⟩ := id hw
-  exact Filled.none hw h0 hn s
+  exact BufFilled.none hw h0 hn s
 
-theorem Filled.moved {A A' : List Nat} {W : Nat → Nat → Prop} (h : Filled m (.obj b o) len n s s')
+theorem BufFilled.moved {A A' : List Nat} {W : Nat → Nat → Prop} (h : BufFilled m (.obj b o) len n s s')
     (hm : Moved m m' A A' W) (hA : b ∉ A) (hW : ∀ j : Nat, o ≤ j → (j : Int) < o + n → ¬ W b j) :
-    Filled m' (.obj b o) len n s s' := by
+    BufFilled m' (.obj b o) len n s s' := by
   refine ⟨h.le, h.length, ?_, h.rest⟩
   obtain ⟨_, _, blk, he, hb, hl, h0, hsz, hd⟩ := h.region
   cases he
@@ -168,12 +168,12 @@ theorem Filled.moved {A A' : List Nat} {W : Nat → Nat → Prop} (h : Filled m 
     exact h4 _ (hW _ (by omega) (by omega))
 
 /-- One `memcpy` of `d` right after what is filled. -/
-theorem Filled.copy (h : Filled m (.obj b o) len k s s1) (hk : 0 ≤ k)
+theorem BufFilled.copy (h : BufFilled m (.obj b o) len k s s1) (hk : 0 ≤ k)
     (hw : Writable m (.obj b o) len.toNat 1) (hlen : len ≤ s.length) {r : Nat} {i : Int}
     {d : List Aeneas.Std.U8} (hr : Region m (.obj r i) d) (hbr : b ≠ r) {c : U64}
     (hc : c.toNat = d.length) (hle : k + d.length ≤ len) :
     ∃ m', (Libc.memcpy (.obj b (o + k)) (.obj r i) c).run m = .ok (.obj b (o + k), m') ∧
-      Filled m' (.obj b o) len (k + d.length) s (s1.setSlice! k.toNat d) ∧
+      BufFilled m' (.obj b o) len (k + d.length) s (s1.setSlice! k.toNat d) ∧
       ∀ A, Moved m m' A A (Span (.obj b (o + k)) d.length) := by
   have hw' : Writable m (.obj b (o + k)) d.length 1 := by
     have := hw.sub (k := k.toNat) (l := d.length) (by omega)
@@ -210,10 +210,10 @@ theorem Filled.copy (h : Filled m (.obj b o) len k s s1) (hk : 0 ≤ k)
 
 /-- A callee's read into the bytes after what is filled: the port hands it
 the rest of its buffer and puts back what it returns. -/
-theorem Filled.into (h : Filled m (.obj b o) len k s s1) (hk : 0 ≤ k) {t' : List Aeneas.Std.U8}
-    (h' : Filled m' (.obj b (o + k)) (len - k) n (s1.drop k.toNat) t') (hn : 0 ≤ n)
+theorem BufFilled.into (h : BufFilled m (.obj b o) len k s s1) (hk : 0 ≤ k) {t' : List Aeneas.Std.U8}
+    (h' : BufFilled m' (.obj b (o + k)) (len - k) n (s1.drop k.toNat) t') (hn : 0 ≤ n)
     (hlen : len ≤ s.length) (hp : Region m' (.obj b o) (s1.take k.toNat)) :
-    Filled m' (.obj b o) len (k + n) s (s1.setSlice! k.toNat t') := by
+    BufFilled m' (.obj b o) len (k + n) s (s1.setSlice! k.toNat t') := by
   have hl := h.length
   have hl' := h'.length
   have hle := h.le
@@ -282,13 +282,13 @@ theorem RingAt.sub {r : Nat} {t : List Aeneas.Std.U8} {e mk : Nat} (h : RingAt m
 
 /-- One `memcpy` of `n` bytes from byte `i` of a ring right after what is
 filled: undefined where the ring ends before them. -/
-theorem Filled.ring (h : Filled m (.obj b o) len k s s1) (hk : 0 ≤ k)
+theorem BufFilled.ring (h : BufFilled m (.obj b o) len k s s1) (hk : 0 ≤ k)
     (hw : Writable m (.obj b o) len.toNat 1) (hlen : len ≤ s.length) {r : Nat} {i j : Nat}
     {t : List Aeneas.Std.U8} {e mk : Nat} (hr : RingAt m r t e mk) (hbr : b ≠ r) {c : U64}
     (hc : c.toNat = j) (hle : k + j ≤ len) (he : i + j ≤ t.length → j = 0 ∨ i + j ≤ e) :
     (∃ a m', (Libc.memcpy (.obj b (o + k)) (.obj r i) c).run m = .ok (a, m') ∧
       (i + j ≤ t.length ∧
-        Filled m' (.obj b o) len (k + j) s (s1.setSlice! k.toNat ((t.drop i).take j)) ∧
+        BufFilled m' (.obj b o) len (k + j) s (s1.setSlice! k.toNat ((t.drop i).take j)) ∧
         ∀ A, Moved m m' A A (Span (.obj b (o + k)) j))) ∨
     ∃ e, (Libc.memcpy (.obj b (o + k)) (.obj r i) c).run m = .error e ∧ Undefined e := by
   by_cases hin : i + j ≤ t.length
@@ -372,7 +372,7 @@ theorem usize_i32 {x : Aeneas.Std.I32} (h : 0 ≤ x.val) :
   rw [Equiv.Loop.hcast_usize x h, Aeneas.Std.UScalar.ofNatCore_val_eq]
 
 /-- A sum of offsets into a buffer, as a `usize`. -/
-theorem usize_sum {x y : Aeneas.Std.Usize} (h : x.val + y.val < 2 ^ 32) :
+theorem usize_add_lt {x y : Aeneas.Std.Usize} (h : x.val + y.val < 2 ^ 32) :
     ∃ z : Aeneas.Std.Usize, (x + y : Aeneas.Std.Result Aeneas.Std.Usize) = .ok z ∧
       z.val = x.val + y.val := by
   refine spec_exists (Aeneas.Std.UScalar.add_spec ?_)

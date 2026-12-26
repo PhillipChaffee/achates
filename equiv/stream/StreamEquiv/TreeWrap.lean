@@ -189,7 +189,7 @@ macro "inner_leaf" : tactic => `(tactic| (
        case h_l =>
          dsimp only
          first
-           | exact ($(mkIdent `hS)).read_end rfl (Equiv.Filled.none' $(mkIdent `h_buf)
+           | exact ($(mkIdent `hS)).read_end rfl (Equiv.BufFilled.none' $(mkIdent `h_buf)
                (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)
                (Int.le_refl (Achates.SInt.toInt _)) (fun _ _ h => h.elim) (by inner_same) (by inner_same)
            | (obtain ⟨hx, h0, hF⟩ := $(mkIdent `hq)

@@ -13,7 +13,7 @@ clear h_buf h_buf_off h_buf_room
 tree_assert
 have leaf0 : Sim P0 (fun _ => pure (imI32 0#i32)) m (.ok (0#i32, s_buf)) := by
   subst hP
-  exact Sim.leaf ⟨_, rfl, ⟨rfl, by decide, show Filled m (.obj bd od) NUM1.val 0 _ _ from
+  exact Sim.leaf ⟨_, rfl, ⟨rfl, by decide, show BufFilled m (.obj bd od) NUM1.val 0 _ _ from
       .none hw (show (0 : Int) ≤ NUM1.val by img_omega) (by omega) _⟩, hS.after_self⟩
 tree_steps
 tree_if
@@ -43,7 +43,7 @@ tree_if
   tree_join fun J rk => ∀ (dst1 : Aeneas.Std.Slice Aeneas.Std.U8) (c len2 pos1 : Aeneas.Std.I32) (M : Mem),
     Held INIT wd K d m (b :: r :: P) (Span (.obj bd od) c.val.toNat) b r pp P v_s
       (numsOf v_s) v_s.buffer.val v_s.buf_end.val v_s.buffer_mask.val M →
-    Filled M (.obj bd od) NUM1.val c.val s_buf.val dst1.val → 0 ≤ c.val → 0 ≤ len2.val →
+    BufFilled M (.obj bd od) NUM1.val c.val s_buf.val dst1.val → 0 ≤ c.val → 0 ≤ len2.val →
     c.val + len2.val ≤ NUM1.val → (0 < len2.val → v_s.buffer_mask.val + 1 ≤ v_s.buf_end.val) →
     Sim P0 (fun f => J f () (imI32 len2) (imI32 pos1) (imI32 c)) M (rk (dst1, c, len2, pos1))
   · by_cases h : t
@@ -75,7 +75,7 @@ tree_if
       tree_math p hp hpv
       have hz : ((Aeneas.Std.IScalar.hcast .Usize z : Aeneas.Std.Usize).val : Int) = z.val := ImageOmega.usize_i32 _ z0
       have hpo : ((Aeneas.Std.IScalar.hcast .Usize NUM2 : Aeneas.Std.Usize).val : Int) = NUM2.val := ImageOmega.usize_i32 _ (by omega)
-      obtain ⟨i12, hi, hiv⟩ := usize_sum (x := Aeneas.Std.IScalar.hcast .Usize NUM2) (y := Aeneas.Std.IScalar.hcast .Usize z) (by img_omega)
+      obtain ⟨i12, hi, hiv⟩ := usize_add_lt (x := Aeneas.Std.IScalar.hcast .Usize NUM2) (y := Aeneas.Std.IScalar.hcast .Usize z) (by img_omega)
       port_ok (port_index_mut_to (show _ ≤ s_buf.val.length by omega))
       port_ok hi
       port_ok (port_vec_range (by omega))
@@ -103,7 +103,7 @@ tree_if
   have leaf1 : ∀ M (c : Aeneas.Std.I32) (dst1 : Aeneas.Std.Slice Aeneas.Std.U8),
       Held INIT wd K d m (b :: r :: P) (Span (.obj bd od) c.val.toNat) b r pp P v_s
         (numsOf v_s) v_s.buffer.val v_s.buf_end.val v_s.buffer_mask.val M →
-      Filled M (.obj bd od) NUM1.val c.val s_buf.val dst1.val → 0 ≤ c.val →
+      BufFilled M (.obj bd od) NUM1.val c.val s_buf.val dst1.val → 0 ≤ c.val →
       Sim P0 (fun _ => pure (imI32 c)) M (.ok (c, dst1)) := by
     intro M c dst1 hS hF c0
     subst hP
@@ -127,8 +127,8 @@ tree_if
     have e1 : ((Aeneas.Std.IScalar.hcast .Usize c : Aeneas.Std.Usize).val : Int) = c.val := ImageOmega.usize_i32 _ c0
     have e2 : ((Aeneas.Std.IScalar.hcast .Usize len2 : Aeneas.Std.Usize).val : Int) = len2.val := ImageOmega.usize_i32 _ l0
     have e3 : (Aeneas.Std.UScalar.cast .Usize i : Aeneas.Std.Usize).val = i.val := ImageOmega.usize_u32 _
-    obtain ⟨i9, h9, h9v⟩ := usize_sum (x := Aeneas.Std.IScalar.hcast .Usize c) (y := Aeneas.Std.IScalar.hcast .Usize len2) (by img_omega)
-    obtain ⟨i11, h11, h11v⟩ := usize_sum (x := Aeneas.Std.UScalar.cast .Usize i) (y := Aeneas.Std.IScalar.hcast .Usize len2) (by img_omega)
+    obtain ⟨i9, h9, h9v⟩ := usize_add_lt (x := Aeneas.Std.IScalar.hcast .Usize c) (y := Aeneas.Std.IScalar.hcast .Usize len2) (by img_omega)
+    obtain ⟨i11, h11, h11v⟩ := usize_add_lt (x := Aeneas.Std.UScalar.cast .Usize i) (y := Aeneas.Std.IScalar.hcast .Usize len2) (by img_omega)
     tree_port
     rw [hi]
     port_ok h9

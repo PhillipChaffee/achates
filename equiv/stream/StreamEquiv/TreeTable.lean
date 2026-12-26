@@ -27,7 +27,7 @@ theorem cutText_val (s : Aeneas.Std.Slice Aeneas.Std.U8) : (cutText s).val = Loo
 
 /-- The text of the `i`th row of the port's table: C's string is one byte
 shorter where the port's row ends in a NUL. -/
-def rowText {n k : Aeneas.Std.Usize} (t : Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U8 k) n) (i : Nat) :
+def rowSlice {n k : Aeneas.Std.Usize} (t : Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U8 k) n) (i : Nat) :
     Aeneas.Std.Slice Aeneas.Std.U8 :=
   match t.val[i]? with
   | some a => cutText (Aeneas.Std.Array.to_slice a)
@@ -35,13 +35,13 @@ def rowText {n k : Aeneas.Std.Usize} (t : Aeneas.Std.Array (Aeneas.Std.Array Aen
 
 /-- As the function of the count `StrTable` takes. -/
 def textRow {n k : Aeneas.Std.Usize} (t : Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U8 k) n)
-    (i : Aeneas.Std.Usize) : Aeneas.Std.Result (Aeneas.Std.Slice Aeneas.Std.U8) := .ok (rowText t i.val)
+    (i : Aeneas.Std.Usize) : Aeneas.Std.Result (Aeneas.Std.Slice Aeneas.Std.U8) := .ok (rowSlice t i.val)
 
 theorem textRow_ok {n k : Aeneas.Std.Usize} {t : Aeneas.Std.Array (Aeneas.Std.Array Aeneas.Std.U8 k) n}
     {i : Aeneas.Std.Usize} {s : Aeneas.Std.Slice Aeneas.Std.U8} (h : textRow t i = .ok s) (hi : i.val < n.val) :
     ∃ a, Aeneas.Std.Array.index_usize t i = .ok a ∧ s = cutText (Aeneas.Std.Array.to_slice a) := by
   have hl : i.val < t.val.length := by simpa using hi
-  unfold textRow rowText at h
+  unfold textRow rowSlice at h
   rw [List.getElem?_eq_getElem hl] at h
   refine ⟨t.val[i.val], ?_, by simpa using h.symm⟩
   unfold Aeneas.Std.Array.index_usize
@@ -53,7 +53,7 @@ theorem StrTable.of_rows {m0 m : Mem} {b n : Nat} {d al ro kd par dt} {n' k' : A
     (hb : m0.blocks[b]? = some ⟨d, al, true, ro, kd, par, dt⟩) (hx : Extends m0 m)
     (hal : al % 8 = 0) (hsz : d.size = 8 * n)
     (he : ∀ k : Nat, k < n → ∃ q, CVal.decode (α := Ptr) (d.extract (8 * k) (8 * k + 8)) = .ok q ∧
-      Region m q ((rowText t k).val ++ [⟨0⟩])) : StrTable m (.obj b 0) n (textRow t) :=
+      Region m q ((rowSlice t k).val ++ [⟨0⟩])) : StrTable m (.obj b 0) n (textRow t) :=
   .of_block hb hx hal hsz fun i hi =>
     let ⟨q, h1, h2⟩ := he i.val hi
     ⟨_, q, rfl, h1, h2⟩
@@ -312,7 +312,7 @@ theorem Locals.read {α γ δ : Type} (hl : Locals init wd K d m0 s v N0 L m) (h
     (h : Equal (fun x m' y => Got (.obj nb 0) len t x m' (fx y) (t' y) ∧
       After wd K d m s N0 (Span (.obj nb 0) (SInt.toInt x).toNat) m' (f y)) cc m g)
     (hmono : FuelMono cc)
-    (hk : ∀ M y, g = .ok y → 0 ≤ (fx y).val → Filled M (.obj nb 0) len (fx y).val t (t' y) →
+    (hk : ∀ M y, g = .ok y → 0 ≤ (fx y).val → BufFilled M (.obj nb 0) len (fx y).val t (t' y) →
       After wd K d m s N0 (InBlocks L) M (f y) → KeptIn init K M → Host.Writable M (.obj c 0) sz al →
       Sim P0 (fun fu => kc fu (imI32 (fx y))) M (rk y)) :
     Sim P0 (fun fu => cc fu >>= kc fu) m (Aeneas.Std.bind g rk) := by

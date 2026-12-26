@@ -147,7 +147,7 @@ byte `i` of the ring to the caller's buffer, of which `k` are filled. It is
 undefined where the ring ends before them. -/
 theorem Held.copy {k len j i : Int} {s s1 : List Aeneas.Std.U8} {p q : Ptr} {c : Aeneas.Std.U64}
     (h : Held init wd K d m0 N0 (Span (.obj bd od) k.toNat) b r pp P v n buf e mk m)
-    (hF : Filled m (.obj bd od) len k s s1) (hk : 0 ≤ k) (hj : 0 ≤ j) (hi : 0 ≤ i)
+    (hF : BufFilled m (.obj bd od) len k s s1) (hk : 0 ≤ k) (hj : 0 ≤ j) (hi : 0 ≤ i)
     (hw : Host.Writable m0 (.obj bd od) len.toNat 1) (hlen : len ≤ s.length)
     (h0 : bd ∉ N0) (hoff : bd ∉ b :: r :: P ∧ ¬ K bd)
     (hp : p = .obj bd (od + k)) (hq : q = .obj r i) (hc : (c.val : Int) = j) (hle : k + j ≤ len)
@@ -155,7 +155,7 @@ theorem Held.copy {k len j i : Int} {s s1 : List Aeneas.Std.U8} {p q : Ptr} {c :
     (∃ a m', (Libc.memcpy p q (imU64 c)).run m = .ok (a, m') ∧
       (i + j ≤ buf.length ∧
         Held init wd K d m0 N0 (Span (.obj bd od) (k + j).toNat) b r pp P v n buf e mk m' ∧
-        Filled m' (.obj bd od) len (k + j) s
+        BufFilled m' (.obj bd od) len (k + j) s
           (s1.setSlice! k.toNat ((buf.drop i.toNat).take j.toNat)))) ∨
     ∃ e, (Libc.memcpy p q (imU64 c)).run m = .error e ∧ Undefined e := by
   subst hp hq

@@ -18,7 +18,7 @@ variable {init : Achates.M Unit} {wd : World} {K : Nat → Prop} {d : Nat} {m0 M
 theorem Wrote.start {l al : Nat} (hw : Host.Writable m0 p l al) (hl : len.toNat = l) (h0 : 0 ≤ len)
     (ho : Outside K N0 p) (t : List Aeneas.Std.U8) : Wrote K m0 N0 p len t m0 N0 0 t := by
   subst hl
-  exact ⟨Moved.refl _ _ _, Filled.none' hw h0 (Int.le_refl _) t, ho, Int.le_refl _⟩
+  exact ⟨Moved.refl _ _ _, BufFilled.none' hw h0 (Int.le_refl _) t, ho, Int.le_refl _⟩
 
 /-- A read into the bytes past the first `k`. -/
 theorem Wrote.more (h : Wrote K m0 N0 (.obj c o) len t M N k t1)

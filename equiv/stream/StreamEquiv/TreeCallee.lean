@@ -83,14 +83,14 @@ theorem Held.runs (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {v' : st
 number `x'` is C's, not negative, and the first `x'` bytes are the port's. -/
 def Got (p : Ptr) (len : Int) (t : List Aeneas.Std.U8) (x : Achates.I32) (m' : Mem)
     (x' : Aeneas.Std.I32) (t' : List Aeneas.Std.U8) : Prop :=
-  x' = i32 x ∧ 0 ≤ SInt.toInt x ∧ Filled m' p len (SInt.toInt x) t t'
+  x' = i32 x ∧ 0 ≤ SInt.toInt x ∧ BufFilled m' p len (SInt.toInt x) t t'
 
 /-- The state once a callee wrote the first `x` of the caller's bytes: from
 here on the function writes only the stream's own blocks. -/
 structure Wrote (K : Nat → Prop) (m0 : Mem) (N0 : List Nat) (p : Ptr) (len : Int)
     (t : List Aeneas.Std.U8) (M : Mem) (N : List Nat) (x : Int) (t' : List Aeneas.Std.U8) : Prop where
   moved : Moved m0 M N0 N (Span p x.toNat)
-  filled : Filled M p len x t t'
+  filled : BufFilled M p len x t t'
   out : Outside K N p
   nonneg : 0 ≤ x
 

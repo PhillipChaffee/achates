@@ -45,7 +45,7 @@ are the port's. -/
 def ReadOf (wd : World) (K : Nat → Prop) (d : Nat) (m : Mem) (s q : Ptr) (N : List Nat) (buf : Ptr)
     (len : Achates.I32) (t : List Aeneas.Std.U8) (r : Achates.I32) (m' : Mem) (r' : Aeneas.Std.I32)
     (v' : stream_h.Stream) (t' : List Aeneas.Std.U8) : Prop :=
-  r' = i32 r ∧ Filled m' buf (SInt.toInt len) (SInt.toInt r) t t' ∧
+  r' = i32 r ∧ BufFilled m' buf (SInt.toInt len) (SInt.toInt r) t t' ∧
     ∃ N', Bare wd K d m' s q v' N' ∧ Moved m m' N N' (Span buf (SInt.toInt r).toNat)
 
 /-- `c` is the C side's `fill_buffer` of the backend `f`, and `g` the port's:
@@ -92,8 +92,8 @@ theorem _root_.Equiv.Moved.nowhere {m m' : Mem} {A A' : List Nat} {p : Ptr}
     | fn _ => exact hj.elim)
 
 /-- An error of the callee, as a read of no byte. -/
-theorem _root_.Equiv.Filled.zero {m : Mem} {p : Ptr} {len n : Int} {t t' : List Aeneas.Std.U8}
-    (h : Filled m p len n t t') (hn : n ≤ 0) (hl : 0 ≤ len) : Filled m p len 0 t t' := by
+theorem _root_.Equiv.BufFilled.zero {m : Mem} {p : Ptr} {len n : Int} {t t' : List Aeneas.Std.U8}
+    (h : BufFilled m p len n t t') (hn : n ≤ 0) (hl : 0 ≤ len) : BufFilled m p len 0 t t' := by
   have e : n.toNat = (0 : Int).toNat := by omega
   exact ⟨hl, h.length, e ▸ h.region, e ▸ h.rest⟩
 
@@ -214,9 +214,9 @@ theorem Outside.moved {p : Ptr} {N' : List Nat} (h : Outside K N p) (hm : Moved 
   · omega
 
 /-- What was read is still there after stores to the stream's own blocks. -/
-theorem _root_.Equiv.Filled.outside {A A' : List Nat} {p : Ptr} {len r : Int} {t t' : List Aeneas.Std.U8}
-    (h : Filled m p len r t t') (hm : Moved m m' A A' Nowhere) (hA : Outside K A p) :
-    Filled m' p len r t t' := by
+theorem _root_.Equiv.BufFilled.outside {A A' : List Nat} {p : Ptr} {len r : Int} {t t' : List Aeneas.Std.U8}
+    (h : BufFilled m p len r t t') (hm : Moved m m' A A' Nowhere) (hA : Outside K A p) :
+    BufFilled m' p len r t t' := by
   obtain ⟨c, o, _, he, _⟩ := id h.region
   subst he
   exact h.moved hm (hA c o rfl).1 (fun _ _ _ h => h)

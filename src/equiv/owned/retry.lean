@@ -20,7 +20,7 @@ have h_buf1 : Host.Writable M BUF (SInt.toInt (imI32 NUM1)).toNat 1 := h_buf.mov
 have h_end : ∀ (r : Aeneas.Std.I32) (h1 : H) (p1 : ROOT.backend.Priv) (t' : Aeneas.Std.Slice Aeneas.Std.U8) (M1 : Mem),
     Loose INIT wd K d M (b :: P) (fun i j => i = nb ∨ Span BUF (SInt.toInt (imI32 r)).toNat i j) b q (.obj c 0) P
       (withPriv v_s p1) (numsOf v_s) M1 →
-    Filled M1 BUF (SInt.toInt (imI32 NUM1)) (SInt.toInt (imI32 r)) s_buf.val t'.val →
+    BufFilled M1 BUF (SInt.toInt (imI32 NUM1)) (SInt.toInt (imI32 r)) s_buf.val t'.val →
     Sim (fun (x : Achates.I32) (m' : Mem) (y : Aeneas.Std.Result (Aeneas.Std.I32 × H × ROOT.stream_h.Stream × Aeneas.Std.Slice Aeneas.Std.U8)) =>
         ∀ m'', Moved m' m'' [nb] [] Nowhere → Ret (fun r m' y => ReadOf wd K d m (.obj b 0) q (b :: P) BUF (imI32 NUM1) s_buf.val r m' y.1 y.2.2.1 y.2.2.2.val ∧
           y.2.2.1 = withPriv v_s y.2.2.1.priv_) x m'' y)
@@ -80,7 +80,7 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
         try simp only [ite_true]
       refine Sim.port (congrArg (fun v => Aeneas.Std.Result.ok ((-1)#i32, h2, v, s_buf)) (withPriv_self hpv).symm) ?_
       exact h_end (-1)#i32 h2 (.File w) s_buf _ (hS.widen _ (fun i j h => .inl (h.resolve_right id)))
-        (Filled.none' (h_buf1.moved hS.moved fun c o he => (h_off c o he).1) (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)
+        (BufFilled.none' (h_buf1.moved hS.moved fun c o he => (h_off c o he).1) (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)
     | false =>
       refine Sim.ite (fun hr => absurd (hv.2 (by simpa using hr)) (by simp)) (fun _ => ?_)
       iterate 2
@@ -117,7 +117,7 @@ apply Sim.joined (Inv := fun M1 (h1 : H) => Loose INIT wd K d _ (b :: P) (fun i 
     subst hQ
     have h_buf := h_buf1.moved hL.moved fun c o he => (h_off c o he).1
     exact h_end 0#i32 h' (.File w') s_buf M' (hL.widen _ (fun i j h => .inl (h.resolve_right id)))
-      (Filled.none' h_buf (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)
+      (BufFilled.none' h_buf (by simp only [img] at *; img_omega) (by simp only [img]; decide) _)
   by_cases hrt : rt.val < 10
   · rw [if_pos (show rt < 10#i32 by scalar_tac)]
     file_open

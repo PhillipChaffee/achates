@@ -242,7 +242,7 @@ theorem Tree.loose {p : Ptr} (h : Tree wd K d m p v N) (hk : KeptIn init K m) :
 theorem Loose.read_end {v0 v1 v2 : stream_h.Stream} {W : Nat → Nat → Prop} {buf : Ptr} {l : Int}
     {t t' : List Aeneas.Std.U8} {r : Achates.I32} {x : Aeneas.Std.I32} {len' : Achates.I32}
     (h : Loose init wd K d m0 N0 W b q pp P v1 n m) (hx : x = i32 r)
-    (hF : Filled m buf l (SInt.toInt r) t t') (hl : l ≤ SInt.toInt len')
+    (hF : BufFilled m buf l (SInt.toInt r) t t') (hl : l ≤ SInt.toInt len')
     (hW : ∀ i j, W i j → Span buf (SInt.toInt r).toNat i j)
     (hv : v2 = withNums v1 n v2.buffer) (hp : v2 = withPriv v0 v2.priv_) :
     ReadOf wd K d m0 (.obj b 0) q N0 buf len' t r m x v2 t' ∧ v2 = withPriv v0 v2.priv_ :=

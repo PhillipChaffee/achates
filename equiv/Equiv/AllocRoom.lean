@@ -90,7 +90,7 @@ theorem RoomLe.join {α τ : Type} (S : τ → τ → Prop) {v v' : τ} {l r : �
     (hb : ∀ J J', S J J' → RoomLe (l J) (r J')) : RoomLe (l v) (r v') := hb _ _ hv
 
 /-- A function stands for one it runs as, but for what the model refuses. -/
-theorem Sim.room {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {c c' : Nat → M α} {m : Mem}
+theorem Sim.asks_room {α γ : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {c c' : Nat → M α} {m : Mem}
     {r : Aeneas.Std.Result γ} (hq : AsksRoom c m) (hc : ∀ f, RoomLe (c f) (c' f)) (h : Sim P c' m r) :
     Sim P c m r := by
   have he : ∀ f, (c f).run m = (c' f).run m := fun f => by
@@ -181,7 +181,7 @@ elab "alloc_room " h:term : tactic => withMainContext do
   let c := args[args.size - 3]!
   let c' := c.replace fun e => if e.isConstOf ``Achates.Talloc.ta_xrealloc_size then some (mkConst ``Equiv.xrealloc) else none
   let c' ← Term.exprToSyntax c'
-  evalTactic (← `(tactic| refine Equiv.Sim.room (c' := $c') $h (fun _ => ?_) ?_))
+  evalTactic (← `(tactic| refine Equiv.Sim.asks_room (c' := $c') $h (fun _ => ?_) ?_))
   let gs ← getGoals
   match gs with
   | g :: gs =>

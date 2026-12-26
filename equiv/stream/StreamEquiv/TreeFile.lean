@@ -187,7 +187,7 @@ theorem Loose.read_on (h : Loose init wd K d m0 N0 W b q pp P v n m) {p : Ptr} {
     {t t' : List Aeneas.Std.U8} (hr : Host.ReadInto m m' p l x t t') (hw : Host.Writable m p l.toNat 1)
     (hp : ∀ c o, p = .obj c o → c ∉ b :: P ∧ ¬ K c) (W1 : Nat → Nat → Prop) (h1 : ∀ i j, W i j → W1 i j)
     (h2 : ∀ i j, Span p x.toNat i j → W1 i j) :
-    Loose init wd K d m0 N0 W1 b q pp P v n m' ∧ Filled m' p l x t t' := by
+    Loose init wd K d m0 N0 W1 b q pp P v n m' ∧ BufFilled m' p l x t t' := by
   obtain ⟨g1, g2, g3, g4, g5⟩ := hr
   obtain ⟨c, o, rfl, -⟩ := hw
   exact ⟨h.wrote (fun A => (moved_unchangedIn g3 [] (by simp) (by simp)).widen (by simp) (by simp)
@@ -207,7 +207,7 @@ theorem Loose.read_scoped {v0 v1 v2 : stream_h.Stream} {buf : Ptr} {l : Int} {t 
     (h : Loose init wd K d m0 N0 Nowhere b q pp P v n m) (hnb : m.blocks.size ≤ nb) (hlt : nb < M.blocks.size)
     (h1 : Moved m M [] [nb] Nowhere) (hb : Host.Writable m buf k 1)
     (hL : Loose init wd K d M (b :: P) (fun i j => i = nb ∨ Span buf (SInt.toInt r).toNat i j) b q pp P' v1 n' m')
-    (hF : Filled m' buf l (SInt.toInt r) t t') (hx : x = i32 r) (hl : l ≤ SInt.toInt len')
+    (hF : BufFilled m' buf l (SInt.toInt r) t t') (hx : x = i32 r) (hl : l ≤ SInt.toInt len')
     (hv : v2 = withNums v1 n' v2.buffer) (hp : v2 = withPriv v0 v2.priv_) {m'' : Mem}
     (h2 : Moved m' m'' [nb] [] Nowhere) :
     ReadOf wd K d m0 (.obj b 0) q N0 buf len' t r m'' x v2 t' ∧ v2 = withPriv v0 v2.priv_ := by

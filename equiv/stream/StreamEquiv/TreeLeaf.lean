@@ -49,7 +49,7 @@ theorem Loose.cb (h : Loose init wd K d m0 N0 W b q pp P v n m) (hf : v.fill_buf
 theorem Loose.host_read (h : Loose init wd K d m0 N0 Nowhere b q pp P v n m) {p : Ptr} {l x : Int}
     {t t' : List Aeneas.Std.U8} (hr : Host.ReadInto m m' p l x t t') (hw : Host.Writable m p l.toNat 1)
     (hp : ∀ c o, p = .obj c o → c ∉ b :: P ∧ ¬ K c) :
-    Loose init wd K d m0 N0 (Span p x.toNat) b q pp P v n m' ∧ Filled m' p l x t t' := by
+    Loose init wd K d m0 N0 (Span p x.toNat) b q pp P v n m' ∧ BufFilled m' p l x t t' := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := hr
   obtain ⟨c, o, rfl, -⟩ := hw
   exact ⟨h.wrote (fun A => (moved_unchangedIn h3 [] (by simp) (by simp)).widen (by simp) (by simp)
@@ -57,8 +57,8 @@ theorem Loose.host_read (h : Loose init wd K d m0 N0 Nowhere b q pp P v n m) {p 
     (fun _ _ h => h.elim) (fun _ _ h => h), ⟨h1, h2, h4, h5⟩⟩
 
 /-- An error for another, or for nothing read. -/
-theorem _root_.Equiv.Filled.error {p : Ptr} {l x : Int} {t t' : List Aeneas.Std.U8} (h : Filled m p l x t t')
-    (hx : x ≤ 0) {y : Int} (hy : y ≤ 0) (hl : y ≤ l) : Filled m p l y t t' := by
+theorem _root_.Equiv.BufFilled.error {p : Ptr} {l x : Int} {t t' : List Aeneas.Std.U8} (h : BufFilled m p l x t t')
+    (hx : x ≤ 0) {y : Int} (hy : y ≤ 0) (hl : y ≤ l) : BufFilled m p l y t t' := by
   have h1 := h.region
   have h2 := h.rest
   rw [show x.toNat = 0 by omega] at h1 h2

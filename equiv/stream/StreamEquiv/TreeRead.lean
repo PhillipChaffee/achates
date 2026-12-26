@@ -86,7 +86,7 @@ theorem Ring.pos {x y : Aeneas.Std.U32} {pos : Aeneas.Std.I32} (h : Ring m r buf
 /-- A read of `x` bytes into the ring at the place after its end `e`. -/
 theorem Ring.fill {A A' : List Nat} {i l : Nat} {x : Int} {t' : List Aeneas.Std.U8} (h : Ring m r buf e k)
     (hm : Moved m m' A A' (Span (.obj r i) x.toNat)) (hA : r ∉ A) (hi : i = e % buf.length)
-    (hl : i + l ≤ buf.length) (hF : Filled m' (.obj r i) l x (buf.slice i (i + l)) t') (hx : 0 ≤ x) :
+    (hl : i + l ≤ buf.length) (hF : BufFilled m' (.obj r i) l x (buf.slice i (i + l)) t') (hx : 0 ≤ x) :
     Ring m' r (buf.setSlice! i t') (e + x.toNat) k := by
   obtain ⟨blk, hb, h1, h2, h3, h4⟩ := h.block
   have hlt := (Array.getElem?_eq_some_iff.mp hb).1
@@ -151,7 +151,7 @@ theorem Held.filled (h : Held init wd K d m0 N0 W b r pp P v n buf e k m) {i l :
     {t' : List Aeneas.Std.U8} {v' : stream_h.Stream}
     (hb : Bare wd K d m' (.obj b 0) (.obj r 0) v' N)
     (hm : Moved m m' (b :: P) N (Span (.obj r i) x.toNat)) (hi : i = e % buf.length)
-    (hl : i + l ≤ buf.length) (hF : Filled m' (.obj r i) l x (buf.slice i (i + l)) t') (hx : 0 ≤ x) :
+    (hl : i + l ≤ buf.length) (hF : BufFilled m' (.obj r i) l x (buf.slice i (i + l)) t') (hx : 0 ≤ x) :
     ∃ pp' P', Held init wd K d m0 N0 W b r pp' P' v' (numsOf v') (buf.setSlice! i t') (e + x.toNat) k m' := by
   have hro := (h.outside i) r i rfl
   have hrK := hro.2

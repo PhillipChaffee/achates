@@ -153,7 +153,7 @@ rintro x M2 ⟨x', h2, s3, t3⟩ - ⟨⟨⟨hx, hx0, hF⟩, hR⟩, N2, hB, hm2�
 obtain ⟨x, rfl⟩ := ex_i32 x
 have hx : x' = x := hx
 subst hx
-replace hF : Filled M2 (.obj r1 pos.val) len.val x'.val (Aeneas.Std.Slice.from _ _ : Aeneas.Std.Slice Aeneas.Std.U8).val t3.val := hF
+replace hF : BufFilled M2 (.obj r1 pos.val) len.val x'.val (Aeneas.Std.Slice.from _ _ : Aeneas.Std.Slice Aeneas.Std.U8).val t3.val := hF
 replace hm2 : Moved M1 M2 (b :: P1) N2 (Span (.obj r1 pos.val) x'.val.toNat) := hm2
 replace hB : Bare wd K d M2 (.obj b 0) (.obj r1 0) s3 N2 := hB
 replace hx0 : 0 ≤ x'.val := hx0

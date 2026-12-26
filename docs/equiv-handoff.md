@@ -1723,6 +1723,11 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
       bytes (`demux_lavf.c`'s read ahead), and `stream_read_complete` of
       64 MiB or more. Both are the C model's limit on one allocation
       (`Mem.allocLimit`).
+  - Two library modules that no proof imports together may declare the
+    same name, and each theorem still checks. Only `lake build Equiv
+    StreamEquiv` finds it, at the module that imports every proof
+    (`StreamEquiv/Proved.lean`). This round had four such names. Build
+    the roots after each merge, before the full search.
   - For a function that takes a `struct stream` and is no read or seek:
     take `Tree` (or `Bare`) and `KeptIn`. The members `open` and
     `control` write are in `FixedAt`, for which there is no step yet. A
