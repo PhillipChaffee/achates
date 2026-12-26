@@ -143,10 +143,10 @@ theorem grownBy_of_taGrownIn {p : Ptr} (h : TaGrownIn M M' p .null rs) :
       cases blk'
       simp only at e1 e2 e3 e4 e5
       simp only [e1, e2, e3, e4, e5]
-    · rcases hp with hp | ⟨hp, -⟩ | hp
+    · rcases hp with hp | ⟨hp, -⟩ | ⟨j, hp, hj, -⟩
       · exact .inl hp
       · simp [parentOf] at hp
-      · exact .inr hp
+      · exact .inr ⟨j, hp, hj⟩
   · obtain ⟨hlt, rfl⟩ := Array.getElem?_eq_some_iff.mp hb
     exact h.2.2 i hlt (.inl hi) hl
 

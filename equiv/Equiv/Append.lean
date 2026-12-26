@@ -224,6 +224,25 @@ theorem Grow.statics (h : Grow init m p q n q1 v M) : StaticsReady init M := by
   have := hx.2 i hi
   rwa [popped_get, ite_eq_right (by omega)] at this
 
+/-- `popped m.blocks.size n M'`, where the ended locals name the parents they
+named in `P`: `Grow.call` asks the callee's theorem of it, which says of a
+live block alone that its parent may be the buffer's new block. -/
+private def asIn (k n : Nat) (P M' : Mem) : Mem :=
+  { popped k n M' with blocks := (popped k n M').blocks.mapIdx fun i blk =>
+      if k ≤ i ∧ i < k + n then { blk with parent := (P.blocks[i]?).bind (·.parent) } else blk }
+
+private theorem asIn_size (k n : Nat) (P M' : Mem) :
+    (asIn k n P M').blocks.size = M'.blocks.size := by
+  simp only [asIn, Array.size_mapIdx, popped_size]
+
+private theorem asIn_get (k n : Nat) (P M' : Mem) (i : Nat) : (asIn k n P M').blocks[i]? =
+    if k ≤ i ∧ i < k + n then (M'.blocks[i]?).map fun blk =>
+      { kill blk with parent := (P.blocks[i]?).bind (·.parent) } else M'.blocks[i]? := by
+  simp only [asIn, Array.getElem?_mapIdx, popped_get]
+  split
+  · rw [Option.map_map]; rfl
+  · simp
+
 /-- After a callee that grew the buffer. -/
 theorem Grow.call (h : Grow init m p q n q1 v M) (hk : Keeps init) (hp : NotStatic init p)
     (hg : TaGrown M M' p q1) (hb : TaBstr M' p q2 w) (hf : TaFits M' q2 w.length)
@@ -239,41 +258,64 @@ theorem Grow.call (h : Grow init m p q n q1 v M) (hk : Keeps init) (hp : NotStat
         have := h.size
         omega
       | _ => cases hb'
-  have h1 : TaBstr (popped m.blocks.size n M') p q2 w :=
-    taBstr_at (fun b hb' => by rw [popped_get, ite_eq_right (h.block_p hb').2])
-      (fun b hb' => by rw [popped_get, ite_eq_right (hq2 b hb')]) hb
-  refine ⟨h.start, Nat.le_trans h.size hg.1, taChain_step h.chain hk hp ⟨?_, ?_, ?_⟩ h1
-    (taFits_at (fun b hb' => by rw [popped_get, ite_eq_right (hq2 b hb')]) hf) ?_⟩
-  · rw [popped_size, popped_size]
-    exact hg.1
-  · intro i hi hq
-    have hi' : i < M.blocks.size := by rwa [popped_size] at hi
-    obtain ⟨blk', hb', l, r, a, k, d, s, x, par⟩ := hg.2.1 i hi' hq
-    have e := popped_get m.blocks.size n M i
-    rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hi'] at e
-    rw [popped_get, hb', popped_size]
-    split at e
-    · rename_i hc
-      rw [ite_eq_left hc]
-      simp only [Option.map_some, Option.some.injEq] at e
-      refine ⟨_, rfl, ?_⟩
-      rw [e]
-      exact ⟨rfl, r, a, k, d, rfl, fun _ _ => rfl, par⟩
-    · rename_i hc
-      rw [ite_eq_right hc]
-      simp only [Option.some.injEq] at e
-      rw [e]
-      exact ⟨blk', rfl, l, r, a, k, d, s, x, par⟩
-  · intro i hi hc hl
-    have hi' : i < M'.blocks.size := by rwa [popped_size] at hi
-    obtain ⟨h2, -⟩ := popped_live (Array.getElem?_eq_getElem hi) hl
-    obtain ⟨_, he⟩ := Array.getElem?_eq_some_iff.mp h2
-    rw [← he] at hl ⊢
-    rw [popped_size] at hc
-    exact hg.2.2 i hi' hc hl
-  · rcases hr with hr | hr
-    · exact .inl hr
-    · exact .inr fun b o he => by rw [popped_size]; exact hr b o he
+  let X := asIn m.blocks.size n (popped m.blocks.size n M) M'
+  have hX : ∀ i, ¬ (m.blocks.size ≤ i ∧ i < m.blocks.size + n) →
+      X.blocks[i]? = M'.blocks[i]? := fun i hi => by rw [asIn_get, ite_eq_right hi]
+  have h1 : TaBstr X p q2 w :=
+    taBstr_at (fun b hb' => hX b (h.block_p hb').2) (fun b hb' => hX b (hq2 b hb')) hb
+  have hc : TaChain init m X p q q2 w := by
+    refine taChain_step h.chain hk hp ⟨?_, ?_, ?_⟩ h1
+      (taFits_at (fun b hb' => hX b (hq2 b hb')) hf) ?_
+    · rw [popped_size, asIn_size]
+      exact hg.1
+    · intro i hi hq
+      have hi' : i < M.blocks.size := by rwa [popped_size] at hi
+      obtain ⟨blk', hb', l, r, a, k, d, s, x, par⟩ := hg.2.1 i hi' hq
+      have e := popped_get m.blocks.size n M i
+      have e' := Array.getElem?_eq_getElem hi
+      rw [asIn_get, hb', e', popped_size]
+      rw [e', Array.getElem?_eq_getElem hi'] at e
+      split at e
+      · rename_i hc
+        rw [ite_eq_left hc]
+        simp only [Option.map_some, Option.some.injEq] at e
+        refine ⟨_, rfl, ?_⟩
+        rw [e]
+        exact ⟨rfl, r, a, k, d, rfl, fun _ _ => rfl, .inl rfl⟩
+      · rename_i hc
+        rw [ite_eq_right hc]
+        simp only [Option.some.injEq] at e
+        rw [e]
+        exact ⟨blk', rfl, l, r, a, k, d, s, x, par⟩
+    · intro i hi hc hl
+      have hi' : i < M'.blocks.size := by rwa [asIn_size] at hi
+      have h2 := asIn_get m.blocks.size n (popped m.blocks.size n M) M' i
+      rw [Array.getElem?_eq_getElem hi, Array.getElem?_eq_getElem hi'] at h2
+      split at h2
+      · simp only [Option.map_some, Option.some.injEq] at h2
+        rw [h2] at hl
+        cases hl
+      · simp only [Option.some.injEq] at h2
+        rw [h2] at hl ⊢
+        rw [popped_size] at hc
+        exact hg.2.2 i hi' hc hl
+    · rcases hr with hr | hr
+      · exact .inl hr
+      · exact .inr fun b o he => by rw [popped_size]; exact hr b o he
+  refine ⟨h.start, Nat.le_trans h.size hg.1, taChain_live hc h.start
+    (by rw [asIn_size, popped_size]) (fun i blk hb' hl => ?_)
+    (fun i blk _ hb' hl => ?_)⟩
+  · by_cases hn : m.blocks.size ≤ i ∧ i < m.blocks.size + n
+    · rw [asIn_get, ite_eq_left hn] at hb'
+      obtain ⟨b1, -, rfl⟩ := Option.map_eq_some_iff.mp hb'
+      rcases hl with hl | hl
+      · omega
+      · cases hl
+    · rw [popped_get, ite_eq_right hn, ← hX i hn]
+      exact hb'
+  · obtain ⟨h2, hn⟩ := popped_live hb' hl
+    rw [hX i hn]
+    exact h2
 
 end
 

@@ -387,7 +387,7 @@ theorem scan_stop {b i j : Nat} (hij : i ≤ j)
       (fun j => (Loop.cnt s).length + 1 - j) b (.done (.obj sb (so + (j : Int)))) M r :=
   ⟨rfl, j, rfl, hij, hmid, h⟩
 
-theorem scan_next {i j : Nat} (hij : i ≤ j) (hj : j ≤ (Loop.cnt s).length)
+theorem plain_scan_next {i j : Nat} (hij : i ≤ j) (hj : j ≤ (Loop.cnt s).length)
     (hmid : ∀ k, i ≤ k → k < j → Json.plain (Loop.cat s k)) (h : Json.plain (Loop.cat s j)) :
     Round (ScanStop sb so s M i) (fun _ => r) (ScanInv sb so s M i)
       (fun j => (Loop.cnt s).length + 1 - j) ((Loop.cnt s).length + 1 - j)
@@ -492,7 +492,7 @@ macro "write_scan_round" : tactic => `(tactic| (
   sim_norm
   refine Equiv.Sim.step (Equiv.write_add1 hR (hlt hj) rfl) ?_
   sim_norm
-  exact Equiv.Sim.leaf (Equiv.scan_next hij hj hmid ⟨hc, hc2, by simpa using hc3⟩)))
+  exact Equiv.Sim.leaf (Equiv.plain_scan_next hij hj hmid ⟨hc, hc2, by simpa using hc3⟩)))
 
 set_option hygiene false in
 /-- `void f(bstr *b, const char *str)`: the string literal of JSON for

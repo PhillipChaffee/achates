@@ -50,8 +50,8 @@ def TaStrGrown (m m' : Mem) (p q : Ptr) : Prop :=
     blk'.dtor = m.blocks[i].dtor ∧ blk'.data.size = m.blocks[i].data.size ∧
     (∀ j : Nat, ApartAt (.obj i j) 1 p 8 → blk'.data[j]? = m.blocks[i].data[j]?) ∧
     (blk'.parent = m.blocks[i].parent ∨
-      ((parentOf q).isSome ∧ m.blocks[i].parent = parentOf q) ∨
-      ∃ j, m.blocks[i].parent = some j ∧ m.blocks.size ≤ j)) ∧
+      ((parentOf q).isSome ∧ m.blocks[i].parent = parentOf q ∧ m.blocks[i].live = true) ∨
+      ∃ j, m.blocks[i].parent = some j ∧ m.blocks.size ≤ j ∧ m.blocks[i].live = true)) ∧
   (∀ i (h : i < m'.blocks.size), (m.blocks.size ≤ i ∨ parentOf q = some i) →
     m'.blocks[i].live = true → m'.blocks[i].kind = .talloc)
 
@@ -160,18 +160,18 @@ theorem TaStr.back (h : TaStr m p q v) (hsz : m.blocks.size + 1 ≤ M1.blocks.si
         · rw [hsz8]
           simp only [ApartAt] at hj
           omega
-      · rcases par with h1 | h1 | ⟨j, h1, h2⟩
+      · rcases par with h1 | h1 | ⟨j, h1, h2, h3⟩
         · exact .inl h1
         · exact .inr (.inl h1)
-        · exact .inr (.inr ⟨j, h1, by omega⟩)
+        · exact .inr (.inr ⟨j, h1, by omega, h3⟩)
     · obtain ⟨blk', hb', l', ro', al', kd', dt', sz', x', par'⟩ := g2 i (by omega) hqi
       rw [hM1 i hi (by omega)] at l' ro' al' kd' dt' sz' x' par'
       refine ⟨blk', (hother i hip (by omega)).trans hb', l', ro', al', kd', dt', sz',
         fun j _ => x' j (.inl (by omega)), ?_⟩
-      rcases par' with h1 | h1 | ⟨j, h1, h2⟩
+      rcases par' with h1 | h1 | ⟨j, h1, h2, h3⟩
       · exact .inl h1
       · exact .inr (.inl h1)
-      · exact .inr (.inr ⟨j, h1, by omega⟩)
+      · exact .inr (.inr ⟨j, h1, by omega, h3⟩)
   · have hi' := Array.getElem?_eq_getElem hi
     by_cases hik : i = m.blocks.size
     · subst hik; rw [hloc _ hi'] at hl; cases hl
