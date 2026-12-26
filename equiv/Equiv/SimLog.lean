@@ -1,6 +1,8 @@
 import Equiv.Global
 import Equiv.Host
 import Equiv.SimKnown
+import Equiv.Tree
+import Equiv.SimScan
 import Equiv.SimText
 import Equiv.SimView
 
@@ -10,21 +12,38 @@ import Equiv.SimView
 mpv's functions log through `mp_msg`, which the port calls through its
 outside world. The contract (`Equiv.Host.mpMsg`) says that a call writes no
 byte of the model's memory, and asks for the format's bytes and the
-arguments' (`msg_args`).
+arguments' (`Equiv.Host.ArgsAre`). `sim_msg` is the step.
 
 The port's function may be two: one that finds the answer, of a crate that
 logs nothing, and one that calls it and then takes the same tests again to
 log what the C side logs on the way (`network.charset_guess`). The C side
-does each call once. `Sim.call_eq` gives the value of the port's call, and
-the script rewrites with it wherever the port does the call again; where
-the second call has the same C string in other bytes (with what follows its
-first NUL, or without), `Sim.call_two` gives both values.
+does each call once. `Sim.known` takes it by the callee's theorem and leaves
+the port's function whole; `Equal.also` gives the values of two calls of the
+port for it, where the second has the same C string in other bytes (with
+what follows its first NUL, or without). `sim_whole` then reduces the port's
+function by all that is known.
+
+`static_first` is a function that looks up its argument in static tables,
+stated so that its result is not a local of the caller's.
 -/
 
 namespace Equiv
 open Achates
 
 variable {α β γ δ ε : Type} {P : α → Mem → Aeneas.Std.Result γ → Prop} {m : Mem}
+
+/-- `a || b` by the port's tests in their order: the second is asked where
+the first is false. -/
+theorem or_known {a b : Prop} (h : a ∨ b) : a ∨ ¬ a ∧ b := by
+  by_cases ha : a
+  · exact Or.inl ha
+  · exact Or.inr ⟨ha, h.resolve_left ha⟩
+
+/-- `!(a || b && c)` by the port's tests in their order. -/
+theorem neither_known {a b c : Prop} (h : ¬ (a ∨ b ∧ c)) : ¬ a ∧ ¬ b ∨ ¬ a ∧ b ∧ ¬ c := by
+  by_cases hb : b
+  · exact Or.inr ⟨fun ha => h (Or.inl ha), hb, fun hc => h (Or.inr ⟨hb, hc⟩)⟩
+  · exact Or.inl ⟨fun ha => h (Or.inl ha), hb⟩
 
 /-- One C call by two theorems, each about a call of the port. -/
 theorem Equal.also {R : β → Mem → δ → Prop} {R2 : β → Mem → ε → Prop} {c : Nat → M β}
@@ -122,8 +141,9 @@ not looked at. -/
 macro "sim_whole " "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| conv =>
       arg 4
-      simp only [↓reduceIte, Aeneas.Std.lift, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
-        Aeneas.Std.bind_fail, bind, $xs,*])
+      simp only [↓reduceIte, Bool.false_eq_true, Aeneas.Std.lift, Aeneas.Std.bind_ok,
+        Equiv.result_bind_ok, Aeneas.Std.bind_fail, bind, Equiv.Loop.cstr_at_eq,
+        Equiv.cat_cnt_zero, $xs,*])
 
 /-- A call `rf` of the port that is still whole fails where the call that
 `Equiv.Sim.known` asks about does, by the same. -/
@@ -131,8 +151,9 @@ macro "sim_fails " "[" xs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| (
     intro e he
     exact ⟨e, by
-      simp only [↓reduceIte, Aeneas.Std.lift, Aeneas.Std.bind_ok, Equiv.result_bind_ok,
-        Aeneas.Std.bind_fail, bind, he, $xs,*]⟩))
+      simp only [↓reduceIte, Bool.false_eq_true, Aeneas.Std.lift, Aeneas.Std.bind_ok,
+        Equiv.result_bind_ok, Aeneas.Std.bind_fail, bind, Equiv.Loop.cstr_at_eq,
+        Equiv.cat_cnt_zero, he, $xs,*]⟩))
 
 open Lean in
 set_option hygiene false in
@@ -140,15 +161,15 @@ set_option hygiene false in
 the format is a string literal, a static object of the C side. The port's
 call is written out (`sim_port` with the functions that make it). `args`
 proves that the arguments are the port's (`Equiv.Host.ArgsAre`). -/
-macro "sim_msg " con:ident &" args " t:tacticSeq : tactic => `(tactic| (
+macro "sim_msg " con:ident &" text " txt:ident &" args " t:tacticSeq : tactic => `(tactic| (
   sim_norm
-  refine Equiv.Sim.call_eq ($con _ _ _ _ _ _ _ _ _ ?_ ?_) (by sim_fuel_mono) (by with_unfolding_all rfl) ?_
-  · exact hS.cstr (by static_region h_statics)
+  refine Equiv.Sim.call_eq ($con _ _ _ _ _ _ _ _ _ ?_ ?_) (by sim_fuel_mono)
+    (by with_unfolding_all rfl) ?_
+  · exact hS.cstr $txt
   · ($t)
   rintro _ M h' - hU
   replace hS := hS.call hU
   sim_port []))
-
 
 open Lean in
 set_option hygiene false in
@@ -199,11 +220,13 @@ macro "static_first " h0:ident &" of " v:ident s:ident &" fun " f:ident &" port 
         sim_norm
         refine Equiv.Sim.ite (fun hc => ?_) (fun hc => ?_)
         · refine Equiv.Sim.port (ite_eq_right (?_ : ¬ _)) ?_
-          · rw [Bool.not_eq_true', decide_eq_false_iff_not, Equiv.cI32u_lt i _ (by omega), hn31] at hc
+          · rw [Bool.not_eq_true', decide_eq_false_iff_not, Equiv.cI32u_lt i _ (by omega),
+              hn31] at hc
             exact fun h => hc (by exact_mod_cast h)
           exact Equiv.Sim.leaf (Equiv.Round.done ⟨none, rfl, rfl, hS⟩)
         have hlt : i.val < $n := by
-          rw [Bool.not_eq_true', decide_eq_false_iff_not, not_not, Equiv.cI32u_lt i _ (by omega), hn31] at hc
+          rw [Bool.not_eq_true', decide_eq_false_iff_not, not_not, Equiv.cI32u_lt i _ (by omega),
+            hn31] at hc
           exact_mod_cast hc
         refine Equiv.Sim.port (ite_eq_left (show i < _ from hlt)) ?_
         obtain ⟨s1, q1, hs1, hq1, hr1⟩ := ($hk).at i hlt
@@ -215,20 +238,23 @@ macro "static_first " h0:ident &" of " v:ident s:ident &" fun " f:ident &" port 
         sim_step
         sim_norm
         refine Equiv.Sim.assoc ?_
-        refine Equiv.Sim.step (Equiv.tab_add ($hk) hf (Achates.SInt.toInt (Equiv.cI32u i)) (by omega) (by omega)) ?_
+        refine Equiv.Sim.step (Equiv.tab_add ($hk) hf
+          (Achates.SInt.toInt (Equiv.cI32u i)) (by omega) (by omega)) ?_
         sim_norm
         refine Equiv.Sim.assoc ?_
         refine Equiv.Sim.step (Equiv.tab_load ($hk) hq1 hf hlt _ (by rw [hiv])) ?_
         sim_norm
         refine Equiv.Sim.assoc ?_
-        refine Equiv.Sim.call_eq ($ht _ _ _ (hS.bstr hb) _ _ (Equiv.region_frame hr1 hf)) (by sim_fuel_mono) rfl ?_
+        refine Equiv.Sim.call_eq ($ht _ _ _ (hS.bstr hb) _ _ (Equiv.region_frame hr1 hf))
+          (by sim_fuel_mono) rfl ?_
         rintro t M _ - ⟨hU, rfl⟩
         replace hS := hS.call hU
         have hf := Equiv.kept_trans hold hS.old
         sim_if Iff.rfl
         · sim_norm
           refine Equiv.Sim.assoc ?_
-          refine Equiv.Sim.step (Equiv.tab_add ($hv) hf (Achates.SInt.toInt (Equiv.cI32u i)) (by omega) (by omega)) ?_
+          refine Equiv.Sim.step (Equiv.tab_add ($hv) hf
+            (Achates.SInt.toInt (Equiv.cI32u i)) (by omega) (by omega)) ?_
           sim_norm
           refine Equiv.Sim.assoc ?_
           refine Equiv.Sim.step (Equiv.tab_load ($hv) hq2 hf hlt _ (by rw [hiv])) ?_

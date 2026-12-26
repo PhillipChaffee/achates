@@ -175,7 +175,7 @@ const TEXT_MODULES: [(&str, (&str, &str)); 2] = [
 
 /// The modules of this kind, which a caller imports where its callees'
 /// scripts do.
-pub(super) const SHAPE_MODULES: [&str; 31] = [
+pub(super) const SHAPE_MODULES: [&str; 32] = [
     SLOT_MODULE.0,
     blocks::MODULE.0,
     blocks::NULL_MODULE.0,
@@ -207,6 +207,7 @@ pub(super) const SHAPE_MODULES: [&str; 31] = [
     sims::columns::MODULE,
     sims::lists::WORLD,
     sims::lists::TABLES,
+    sims::guess::MODULE,
 ];
 
 impl Sides {

@@ -1,0 +1,78 @@
+use super::{Case, Passed, edited, of, with};
+
+const CHARSET_C: &str = include_str!("../../../pilot/stream/Stream/Misc/Charset_conv_c.lean");
+
+pub(super) const GUESS: Case = Case {
+    c_text: CHARSET_C,
+    c: "Stream.Misc.Charset_conv_c.mp_charset_guess",
+    rust: "rmpv_stream.network.charset_guess",
+    passed: &[
+        ("talloc_ctx", Passed::Dropped),
+        ("log", Passed::Dropped),
+        ("buf", Passed::Bstr),
+        ("user_cp", Passed::CStr),
+        ("flags", Passed::Scalar),
+    ],
+    callees: &[
+        (
+            "ms_bom_guess",
+            "(buf : Achates.Agg) (s_buf : T) (h_buf : Equiv.IsBstr m buf s_buf)",
+            "Equiv.OptCStr m' r (y.map (·.val))",
+        ),
+        (
+            "mp_charset_is_utf8",
+            "(user_cp : Achates.Ptr) (s_user_cp : T) (h_user_cp : Equiv.IsCStr m user_cp s_user_cp)",
+            "y = r",
+        ),
+    ],
+    statics: &[],
+};
+
+#[test]
+fn the_cascade_template_takes_the_function_it_was_written_for() {
+    let s = of(&GUESS);
+    let (net, misc) = ("rmpv_stream.network", "rmpv_stream.rmpv_misc");
+    let end = format!(
+        "static_first h_ms_bom_guess_first of buf s_buf LOOKUP\n\
+         sim_guess text h_buf buf s_buf name h_user_cp s_user_cp flags flags \
+         {misc}.charset_conv.MP_ICONV_ALLOW_CUTOFF first h_ms_bom_guess_first \
+         utf8 h_mp_charset_is_utf8 valid h_bstr_validate_utf8 port {net}.charset_guess \
+         inner {misc}.charset_conv.mp_charset_guess content {misc}.bstr.bstr0 \
+         get {misc}.clib.cstr_at compare {misc}.clib.strcmp \
+         names {misc}.charset_conv.ENC_UTF8 {misc}.charset_conv.ENC_UTF8_BROKEN \
+         one {net}.verbose none {net}.verbose0 log contract_mp_msg \
+         case contract_strcasecmp texts h_str_7"
+    );
+    assert!(s.ends_with(&end), "{s}");
+    assert!(s.contains(
+        "have h_str_7 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : \
+         Equiv.IsCStr m Stream.Statics.str_7 (Aeneas.Std.Array.make 2#usize [104#u8, 105#u8])\
+         .to_slice := by\n  static_region h_statics\n"
+    ));
+    // The template says itself what the first callee does.
+    assert!(!s.contains("have h_ms_bom_guess "), "{s}");
+}
+
+#[test]
+fn a_cascade_with_another_test_is_no_template_s() {
+    let cases = [
+        ("if (t9 != (0 : I32)) then", "if (t9 == (0 : I32)) then"),
+        ("Ext.strcasecmp.call", "Libc.strcmp"),
+    ];
+    for (from, to) in cases {
+        assert_eq!(
+            edited(&GUESS, with(from, to), str::to_owned),
+            None,
+            "{from}"
+        );
+    }
+}
+
+#[test]
+fn a_port_that_logs_with_one_function_only_is_no_template_s() {
+    let port = with(
+        "network.verbose0 hostHostInst",
+        "network.verbose hostHostInst",
+    );
+    assert_eq!(edited(&GUESS, str::to_owned, port), None);
+}

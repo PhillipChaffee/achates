@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use super::{Row, Scripted, Sides, cache, loops, sha256};
+use super::{Row, Scripted, Sides, asprintf, cache, loops, sha256};
 use crate::equiv::blocks::{with_block, with_end};
 use crate::equiv::calls::{self, Summary};
 use crate::equiv::cstr_views;
@@ -54,6 +54,9 @@ pub(super) mod listed;
 
 #[path = "sims_lists.rs"]
 pub(super) mod lists;
+
+#[path = "sims_guess.rs"]
+pub(super) mod guess;
 
 /// The module of the templates that look for the parts of a path in
 /// place.
@@ -97,7 +100,7 @@ struct Template {
 /// where that is NULL (`ta_oom_p`).
 const GUARD: &str = "let if!= Libc.abort return";
 
-const TEMPLATES: [Template; 22] = [
+const TEMPLATES: [Template; 23] = [
     Template {
         module: PATHS,
         passed: &[Passed::Bstr],
@@ -311,6 +314,21 @@ const TEMPLATES: [Template; 22] = [
         tails: false,
         tactic: lists::find,
     },
+    Template {
+        module: guess::MODULE,
+        passed: &[
+            Passed::Dropped,
+            Passed::Dropped,
+            Passed::Bstr,
+            Passed::CStr,
+            Passed::Scalar,
+        ],
+        ops: guess::OPS,
+        layout: false,
+        ends: false,
+        tails: false,
+        tactic: guess::guess,
+    },
 ];
 
 /// What a template's tactic is called with.
@@ -341,6 +359,8 @@ struct Site<'a> {
     /// The first selection has a theorem of its copy of the port's
     /// function: the lemmas of the template's module are about that copy.
     moved: bool,
+    /// What the template [`guess`] needs besides.
+    guess: Option<guess::Guess>,
 }
 
 impl Site<'_> {
@@ -612,6 +632,9 @@ impl Sides {
         {
             return None;
         }
+        let guess = (t.module == guess::MODULE)
+            .then(|| self.guess(c_def, &linked.emitted))
+            .flatten();
         let tables = &self.structs.tables;
         let mut statics = self.statics(c_def);
         statics.retain(|n| !tables.values().any(|t| t.c == *n));
@@ -627,8 +650,12 @@ impl Sides {
             host: &linked.host,
             contracts: &linked.rust,
             moved: self.moved(rust),
+            guess,
         };
         let script = script(t, &site, &statics)?;
+        let more = site.guess.iter().flat_map(guess::Guess::steps);
+        let more: Vec<Summary> = more.collect();
+        summaries.extend(more);
         let mut s = Scripted::of(script, &summaries);
         s.folded.extend(statics);
         s.imports.insert(t.module.to_owned());
@@ -713,6 +740,7 @@ impl Sides {
             columns::MODULE,
             lists::WORLD,
             lists::TABLES,
+            guess::MODULE,
         ];
         for module in modules.iter().filter(|m| imports.contains(**m)) {
             let files = cache::imported(&dir, lib, &[(*module).to_owned()]).unwrap_or_default();
@@ -747,7 +775,11 @@ fn template(c: &Def, passed: &[(String, Passed)]) -> Option<&'static Template> {
 fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
     let tactic = (t.tactic)(site)?;
     let mut out = String::new();
-    for h in site.callees {
+    // The template states what the first callee does itself.
+    let own = usize::from(site.guess.is_some());
+    let more = site.guess.iter().flat_map(guess::Guess::steps);
+    for h in site.callees.iter().skip(own).cloned().chain(more) {
+        let h = &h;
         let h = if [text::GROWN, listed::MODULE].contains(&t.module) {
             text::made(h)
         } else {
@@ -763,7 +795,7 @@ fn script(t: &Template, site: &Site<'_>, statics: &[String]) -> Option<String> {
             out.push('\n');
         }
     }
-    if !statics.is_empty() {
+    if !statics.is_empty() && site.guess.is_none() {
         let _ = writeln!(
             out,
             "static_strings [{}, {}]",

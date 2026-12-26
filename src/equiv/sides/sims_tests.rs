@@ -6,6 +6,9 @@ use crate::equiv::lean;
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
+#[path = "sims_guess_tests.rs"]
+mod guess_tests;
+
 #[path = "sims_lists_tests.rs"]
 mod lists;
 
@@ -201,10 +204,24 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
             ("mkdir", "mkdir"),
             ("fstatfs", "fstatfs"),
             ("protocols", "strList"),
+            ("mp_msg", "mpMsg"),
         ]
         .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
-        contracts: &[],
+        contracts: &[(
+            "contract_strcasecmp".to_owned(),
+            "rmpv_stream.rmpv_misc.clib.strcasecmp".to_owned(),
+        )],
         moved: false,
+        guess: (t.module == guess::MODULE).then(|| {
+            let step = |name| summary(&(name, "(s : Achates.Agg)", "y = r"), &r_defs);
+            guess::Guess {
+                test: step("bstr_startswith0"),
+                tables: String::new(),
+                first: "LOOKUP".to_owned(),
+                valid: step("bstr_validate_utf8"),
+                texts: vec![("Stream.Statics.str_7".to_owned(), b"hi".to_vec())],
+            }
+        }),
     };
     script(t, &site, &statics)
 }
@@ -404,6 +421,7 @@ fn a_copy_of_a_function_proved_in_the_first_selection_is_proved_about_that_copy(
         host: &[],
         contracts: &contracts,
         moved: true,
+        guess: None,
     };
     let tactic = "sim_fill h_put port rmpv_stream.rmpv_misc.fill";
     let same = |f: &str| {
