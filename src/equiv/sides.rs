@@ -239,19 +239,6 @@ impl Sides {
         ))
     }
 
-    /// The Rust function to pair the C function `c_name` of `file` with,
-    /// whose `status.json` entry is `e`: the naming rule's, or the one that
-    /// logs for it ([`super::logged`]).
-    fn rust_of(&self, e: &Value, file: &str, c_name: &str) -> String {
-        let rust = self.project.rust(file, c_name);
-        let logs = e
-            .get("lean")
-            .and_then(Value::as_str)
-            .and_then(|n| self.c_defs.get(n))
-            .and_then(|c| super::logged::partner(c, c_name, &rust, &self.r_defs));
-        logs.map_or(rust, str::to_owned)
-    }
-
     /// Whether the C function of the Lean name `c` takes a pointer to an
     /// entry of a static array ([`shape::entry`]): it reads the array
     /// though its body does not name it.

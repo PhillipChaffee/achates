@@ -10,6 +10,8 @@
 
 use std::collections::BTreeSet;
 
+use serde_json::Value;
+
 use super::{Reach, Reached, Scripted, Sides, modules, short_name};
 use crate::equiv::blocks;
 use crate::equiv::calls::{self, Summary};
@@ -69,6 +71,19 @@ pub(super) fn restated(transport: &str, p: &Proof) -> Option<(String, bool)> {
 }
 
 impl Sides {
+    /// The Rust function to pair the C function `c_name` of `file` with,
+    /// whose `status.json` entry is `e`: the naming rule's, or the one that
+    /// logs for it ([`crate::equiv::logged`]).
+    pub(super) fn rust_of(&self, e: &Value, file: &str, c_name: &str) -> String {
+        let rust = self.project.rust(file, c_name);
+        let logs = e
+            .get("lean")
+            .and_then(Value::as_str)
+            .and_then(|n| self.c_defs.get(n))
+            .and_then(|c| crate::equiv::logged::partner(c, c_name, &rust, &self.r_defs));
+        logs.map_or(rust, str::to_owned)
+    }
+
     /// The theorem of `lean_name`, paired with `rust`, that the other
     /// selection's proof gives (`goal.transport`), as a step of a caller:
     /// stated again with more facts, it is proved by that selection's own

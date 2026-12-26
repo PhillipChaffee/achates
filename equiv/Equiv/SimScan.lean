@@ -26,20 +26,6 @@ theorem scan_ne (x : Aeneas.Std.U8) {c : I32} {u : Aeneas.Std.U8}
   have h1 : ∀ x u : BitVec 8, x.setWidth 32 = u.setWidth 32 → x = u := fun _ _ h => by bv_omega
   exact congrArg _ (h1 x u (congrArg SInt.bv h))
 
-/-- A character that is in no class and is none of three marks: the port's
-tests one after the other. -/
-theorem scan_other (b : Bool) (x : Aeneas.Std.U8) {c d e : I32} {u v w : Aeneas.Std.U8}
-    (hu : UInt.toS 32 (Loop.cU8 u) = c) (hv : UInt.toS 32 (Loop.cU8 v) = d)
-    (hw : UInt.toS 32 (Loop.cU8 w) = e) :
-    (if b = true then .ok false
-      else if (x != u) = true then
-        if (x != v) = true then .ok (x != w) else .ok false
-      else .ok false : Aeneas.Std.Result Bool) =
-    .ok (!(ofBool b != 0) && UInt.toS 32 (Loop.cU8 x) != c && UInt.toS 32 (Loop.cU8 x) != d &&
-      UInt.toS 32 (Loop.cU8 x) != e) := by
-  rw [Loop.ofBool_bne0, scan_ne x hu, scan_ne x hv, scan_ne x hw]
-  cases b <;> cases (x != u) <;> cases (x != v) <;> rfl
-
 /-- `i == 0` for an `int`. -/
 theorem i32_zero_test (a : I32) : (a == (0 : I32)) = true ↔ i32 a = 0#i32 := by
   rw [beq_iff_eq]
