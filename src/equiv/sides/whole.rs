@@ -72,14 +72,23 @@ fn types(d: &Def) -> impl Iterator<Item = &str> {
     types.filter(|ty| *ty != "Nat")
 }
 
+impl Whole {
+    /// It takes the C side `c_def`.
+    fn takes(&self, c_def: &Def) -> bool {
+        let ops = sims::ops(&c_def.body);
+        self.c.iter().copied().eq(types(c_def)) && self.ops.split_whitespace().eq(ops.iter())
+    }
+}
+
+/// Whether one of these goals may take the C side `c_def`.
+pub(super) fn may_take(c_def: &Def) -> bool {
+    WHOLES.iter().any(|w| w.takes(c_def))
+}
+
 /// The goal that takes the two functions, if one does.
 fn whole(c_def: &Def, r_def: &Def) -> Option<&'static Whole> {
-    let ops = sims::ops(&c_def.body);
-    WHOLES.iter().find(|w| {
-        w.c.iter().copied().eq(types(c_def))
-            && w.rust.iter().copied().eq(types(r_def))
-            && w.ops.split_whitespace().eq(ops.iter())
-    })
+    let mut wholes = WHOLES.iter();
+    wholes.find(|w| w.rust.iter().copied().eq(types(r_def)) && w.takes(c_def))
 }
 
 impl Sides {

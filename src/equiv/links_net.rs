@@ -1,6 +1,8 @@
 //! The contracts of the calls into libavformat that change the context
 //! they are given, or that read and set its options (`Equiv/Avio.lean`):
-//! more of [`super::HOST`].
+//! more of [`super::HOST`]. The other contracts say that a callee writes
+//! nothing but the buffers it is handed; a theorem takes these only where
+//! its frame names the context ([`super::Linker::with_net`]).
 
 use super::{HostCall, HostContract};
 

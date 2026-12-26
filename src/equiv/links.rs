@@ -694,6 +694,9 @@ pub(crate) struct Linker<'a> {
     /// The theorem relates the C side's `errno` to the world's, so the
     /// contracts with the world say what each callee does to it.
     errno: bool,
+    /// The contracts of [`net::CALLS`] are offered: the theorem's frame
+    /// says what they may change.
+    net: bool,
     /// The value of each callee given its definition, or why it gets none.
     memo: std::cell::RefCell<BTreeMap<String, Result<Value, String>>>,
 }
@@ -715,6 +718,7 @@ impl<'a> Linker<'a> {
             rust: None,
             port: None,
             errno: false,
+            net: false,
             memo: std::cell::RefCell::new(BTreeMap::new()),
         }
     }
@@ -733,13 +737,17 @@ impl<'a> Linker<'a> {
         self
     }
 
+    /// The linker for a theorem that takes the contracts of calls that
+    /// change an object of the world's in the model's memory, or not.
+    pub(crate) const fn with_net(mut self, net: bool) -> Self {
+        self.net = net;
+        self
+    }
+
     /// The contracts with the outside world a callee may take.
     fn host_calls(&self) -> impl Iterator<Item = &'static HostCall> {
-        let (own, more) = if self.errno {
-            (errno::CALLS, [].as_slice())
-        } else {
-            (HOST, net::CALLS)
-        };
+        let own = if self.errno { errno::CALLS } else { HOST };
+        let more: &[HostCall] = if self.net { net::CALLS } else { &[] };
         own.iter().chain(more)
     }
 

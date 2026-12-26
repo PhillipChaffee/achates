@@ -1049,6 +1049,7 @@ impl Sides {
             &stated,
         )
         .with_errno(errno::kept(world.as_ref(), c_def))
+        .with_net(whole::may_take(c_def))
         .in_world(world)
         .with_rust(&rust, &self.project.r_root)
         .link(c_def)
