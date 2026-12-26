@@ -24,19 +24,19 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcmp0`, for the proof of `bstr_in_list0`. -/
 theorem bstr_in_list0.callee_bstrcmp0 (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_h.bstrcmp0 fuel str1 str2) m (rmpv_misc.bstr.bstrcmp0 s_str1 s_str2) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstrcmp0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstrcmp, rmpv_misc.bstr.bstrcmp0, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr0`, for the proof of `bstr_in_list0`. -/
 theorem bstr_in_list0.callee_bstr0 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.IsCStr m s s_s) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ Equiv.IsBstr m' r y ∧ Equiv.PtrBlock [s] r) (fun fuel => Misc.Misc.Bstr_h.bstr0 fuel s) m (rmpv_misc.bstr.bstr0 s_s) := by
   equiv_tier2 [Misc.Misc.Bstr_h.bstr0, rmpv_misc.bstr.bstr0, rmpv_misc.clib.cstr, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcasecmp`, for the proof of `bstr_in_list0`. -/
 theorem bstr_in_list0.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str2 : Equiv.IsBstr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcasecmp fuel str1 str2) m (rmpv_misc.bstr.bstrcasecmp s_str1 s_str2) := by
@@ -48,7 +48,7 @@ theorem bstr_in_list0.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) 
   calls_run
   contract_fuel
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcasecmp0`, for the proof of `bstr_in_list0`. -/
 theorem bstr_in_list0.callee_bstrcasecmp0 (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_h.bstrcasecmp0 fuel str1 str2) m (rmpv_misc.bstr.bstrcasecmp0 s_str1 s_str2) := by
@@ -62,7 +62,7 @@ theorem bstr_in_list0.callee_bstrcasecmp0 (m : Achates.Mem) (str1 : Achates.Agg)
   calls_run
   contract_fuel
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_find_in_list0`, for the proof of `bstr_in_list0`. -/
 theorem bstr_in_list0.callee_bstr_find_in_list0 (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (list : Achates.Ptr) (s_list : Aeneas.Std.Slice (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8)) (h_list : Equiv.StrList m list s_list.val) (case_sensitive : Bool) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_find_in_list0 fuel str list case_sensitive) m (rmpv_misc.bstr.bstr_find_in_list0 s_str s_list case_sensitive) := by
@@ -79,7 +79,7 @@ theorem bstr_in_list0.callee_bstr_find_in_list0 (m : Achates.Mem) (str : Achates
     (eq := rmpv_misc.bstr.bstr_find_in_list0_loop.eq_1) (out := y) [Misc.Misc.Bstr_c.bstr_find_in_list0, rmpv_misc.bstr.bstr_find_in_list0]
   loop_run
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_in_list0` and `rmpv_misc.bstr.bstr_in_list0`. Shape: bstr and list of C strings arguments, scalar result.
 Assumed, each a hypothesis `contract_..`:

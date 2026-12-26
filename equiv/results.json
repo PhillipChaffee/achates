@@ -23,8 +23,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 247424,
-        "seconds": 24.0,
+        "heartbeats": 244451,
+        "seconds": 25.1,
         "result": "proved"
       }
     ],
@@ -54,8 +54,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 535952,
-        "seconds": 37.5,
+        "heartbeats": 531488,
+        "seconds": 30.4,
         "result": "proved"
       }
     ],
@@ -82,8 +82,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 38018,
-        "seconds": 4.9,
+        "heartbeats": 37151,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
@@ -112,8 +112,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 74046,
-        "seconds": 6.8,
+        "heartbeats": 72874,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -141,8 +141,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 130860,
-        "seconds": 11.3,
+        "heartbeats": 129202,
+        "seconds": 8.6,
         "result": "proved"
       }
     ],
@@ -170,8 +170,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 131001,
-        "seconds": 12.0,
+        "heartbeats": 129344,
+        "seconds": 9.2,
         "result": "proved"
       }
     ],
@@ -201,8 +201,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 547939,
-        "seconds": 42.8,
+        "heartbeats": 544568,
+        "seconds": 35.6,
         "result": "proved"
       }
     ],
@@ -229,8 +229,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 358385,
-        "seconds": 29.9,
+        "heartbeats": 355751,
+        "seconds": 22.0,
         "result": "proved"
       }
     ],
@@ -257,8 +257,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 959292,
-        "seconds": 71.6,
+        "heartbeats": 953579,
+        "seconds": 69.1,
         "result": "proved"
       }
     ],
@@ -289,8 +289,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 965621,
-        "seconds": 72.8,
+        "heartbeats": 958200,
+        "seconds": 76.0,
         "result": "proved"
       }
     ],
@@ -328,8 +328,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1326361,
-        "seconds": 99.0,
+        "heartbeats": 1317611,
+        "seconds": 103.2,
         "result": "proved"
       }
     ],
@@ -356,8 +356,8 @@
       {
         "tier": 6,
         "budget": 4000000,
-        "heartbeats": 316736,
-        "seconds": 28.0,
+        "heartbeats": 315526,
+        "seconds": 22.4,
         "result": "proved"
       }
     ],
@@ -388,8 +388,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 852377,
-        "seconds": 63.0,
+        "heartbeats": 845141,
+        "seconds": 62.8,
         "result": "proved"
       }
     ],
@@ -436,8 +436,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1616085,
-        "seconds": 110.9,
+        "heartbeats": 1609953,
+        "seconds": 104.6,
         "result": "proved"
       }
     ],
@@ -467,8 +467,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 724358,
-        "seconds": 85.7,
+        "heartbeats": 720872,
+        "seconds": 83.8,
         "result": "proved"
       }
     ],
@@ -499,8 +499,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 279645,
-        "seconds": 30.1,
+        "heartbeats": 276034,
+        "seconds": 19.1,
         "result": "proved"
       }
     ],
@@ -531,8 +531,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 169995,
-        "seconds": 14.9,
+        "heartbeats": 167977,
+        "seconds": 15.1,
         "result": "proved"
       }
     ],
@@ -559,8 +559,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 184046,
-        "seconds": 17.8,
+        "heartbeats": 182925,
+        "seconds": 21.5,
         "result": "proved"
       }
     ],
@@ -606,8 +606,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 67889,
-        "seconds": 9.2,
+        "heartbeats": 67789,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -634,8 +634,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2122077,
-        "seconds": 162.1,
+        "heartbeats": 2115573,
+        "seconds": 136.8,
         "result": "proved"
       }
     ],
@@ -664,8 +664,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2207313,
-        "seconds": 145.3,
+        "heartbeats": 2200615,
+        "seconds": 181.5,
         "result": "proved"
       }
     ],
@@ -694,8 +694,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2585162,
-        "seconds": 163.7,
+        "heartbeats": 2577062,
+        "seconds": 188.3,
         "result": "proved"
       }
     ],
@@ -722,8 +722,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2279558,
-        "seconds": 156.6,
+        "heartbeats": 2272751,
+        "seconds": 174.8,
         "result": "proved"
       }
     ],
@@ -759,8 +759,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4328468,
-        "seconds": 282.6,
+        "heartbeats": 4315732,
+        "seconds": 226.1,
         "result": "proved"
       }
     ],
@@ -796,8 +796,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 430252,
-        "seconds": 28.3,
+        "heartbeats": 428692,
+        "seconds": 24.4,
         "result": "proved"
       }
     ],
@@ -835,8 +835,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 1894224,
-        "seconds": 139.9,
+        "heartbeats": 1889275,
+        "seconds": 120.2,
         "result": "proved"
       }
     ],
@@ -880,8 +880,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 316,
-        "seconds": 2.5,
+        "heartbeats": 296,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -925,7 +925,7 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 311,
+        "heartbeats": 290,
         "seconds": 2.5,
         "result": "proved"
       }
@@ -956,8 +956,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1179675,
-        "seconds": 77.1,
+        "heartbeats": 1172990,
+        "seconds": 94.5,
         "result": "proved"
       }
     ],
@@ -987,8 +987,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1087541,
-        "seconds": 71.1,
+        "heartbeats": 1079446,
+        "seconds": 68.6,
         "result": "proved"
       }
     ],
@@ -1013,8 +1013,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 38201,
-        "seconds": 5.8,
+        "heartbeats": 38101,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
@@ -1050,8 +1050,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 914536,
-        "seconds": 67.0,
+        "heartbeats": 911816,
+        "seconds": 60.7,
         "result": "proved"
       }
     ],
@@ -1083,8 +1083,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1393553,
-        "seconds": 101.4,
+        "heartbeats": 1382057,
+        "seconds": 95.1,
         "result": "proved"
       }
     ],
@@ -1116,8 +1116,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1411480,
-        "seconds": 106.9,
+        "heartbeats": 1399765,
+        "seconds": 102.2,
         "result": "proved"
       }
     ],
@@ -1144,8 +1144,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 6471,
-        "seconds": 2.8,
+        "heartbeats": 6269,
+        "seconds": 2.7,
         "result": "proved"
       }
     ],
@@ -1172,8 +1172,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 196704,
-        "seconds": 19.7,
+        "heartbeats": 194394,
+        "seconds": 22.2,
         "result": "proved"
       }
     ],
@@ -1203,8 +1203,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 52990,
-        "seconds": 7.1,
+        "heartbeats": 52086,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -1234,8 +1234,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 82149,
-        "seconds": 9.2,
+        "heartbeats": 80963,
+        "seconds": 6.6,
         "result": "proved"
       }
     ],
@@ -1265,8 +1265,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 30546,
-        "seconds": 5.0,
+        "heartbeats": 29963,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -1296,8 +1296,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 565848,
-        "seconds": 45.6,
+        "heartbeats": 560915,
+        "seconds": 32.0,
         "result": "proved"
       }
     ],
@@ -1327,8 +1327,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 324093,
-        "seconds": 26.1,
+        "heartbeats": 320830,
+        "seconds": 20.8,
         "result": "proved"
       }
     ],
@@ -1360,7 +1360,7 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 6062,
+        "heartbeats": 5877,
         "seconds": 2.8,
         "result": "proved"
       }
@@ -1386,8 +1386,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 22497,
-        "seconds": 4.6,
+        "heartbeats": 22398,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
@@ -1412,8 +1412,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 54294,
-        "seconds": 7.4,
+        "heartbeats": 54194,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
@@ -1438,7 +1438,7 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 17201,
+        "heartbeats": 17102,
         "seconds": 4.0,
         "result": "proved"
       }
@@ -1487,8 +1487,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 150114,
-        "seconds": 30.1,
+        "heartbeats": 149791,
+        "seconds": 21.6,
         "result": "proved"
       }
     ],
@@ -1518,8 +1518,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1384409,
-        "seconds": 161.7,
+        "heartbeats": 1376928,
+        "seconds": 132.0,
         "result": "proved"
       }
     ],
@@ -1549,8 +1549,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 375289,
-        "seconds": 45.6,
+        "heartbeats": 373374,
+        "seconds": 38.9,
         "result": "proved"
       }
     ],
@@ -1560,21 +1560,37 @@
     "c": "mp_charset_guess",
     "file": "../.mpv/misc/charset_conv.c",
     "rust": "rmpv_misc.charset_conv.mp_charset_guess",
-    "status": "not generated: the port calls mp_msg through its outside world, which the Rust side does not take",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and bstr and logger and scalar and unread talloc parent arguments and the outside world, C string argument or literal result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "nothing relates the logger `log` to the port's `v_log`: the theorem holds for any pointer and any logger",
+      "`buf` (`struct bstr`) is a view of `s_buf`: its start is an object pointer to live memory holding those bytes",
+      "`user_cp` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_user_cp` and then a NUL"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`mp_msg` (the outside world, `contract_mp_msg`, `Equiv.Host.mpMsg`) returns whenever the world's `mp_msg` returns, given the same level, the bytes of the format and the same arguments (an integer of the same width and value, a `double`'s bits, a `%s` string's bytes or NULL, a pointer of any value), and writes no byte of the model's memory; the C logger and the port's are not related",
+      "`strcasecmp` (libc, `contract_strcasecmp`, `Equiv.Contract.strcasecmp`) returns what the port's `clib::strcasecmp` returns on two C strings, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3057292,
+        "seconds": 238.4,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_iconv_to_utf8",
@@ -1606,8 +1622,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 4333166,
-        "seconds": 263.2,
+        "heartbeats": 4320329,
+        "seconds": 233.3,
         "result": "proved"
       }
     ],
@@ -1637,8 +1653,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 55263,
-        "seconds": 7.1,
+        "heartbeats": 54390,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -1665,8 +1681,8 @@
       {
         "tier": 4,
         "budget": 8000000,
-        "heartbeats": 189116,
-        "seconds": 31.8,
+        "heartbeats": 188846,
+        "seconds": 23.7,
         "result": "proved"
       }
     ],
@@ -1693,8 +1709,8 @@
       {
         "tier": 4,
         "budget": 8000000,
-        "heartbeats": 62329,
-        "seconds": 8.9,
+        "heartbeats": 62134,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -1719,8 +1735,8 @@
       {
         "tier": 0,
         "budget": 400000,
-        "heartbeats": 368,
-        "seconds": 2.2,
+        "heartbeats": 364,
+        "seconds": 2.1,
         "result": "proved"
       }
     ],
@@ -1745,8 +1761,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 732,
-        "seconds": 2.5,
+        "heartbeats": 715,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
@@ -1773,8 +1789,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 130886,
-        "seconds": 11.3,
+        "heartbeats": 129530,
+        "seconds": 8.5,
         "result": "proved"
       }
     ],
@@ -1799,16 +1815,16 @@
     "rust_axioms": [],
     "contracts": [],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: the C side also reads static objects; growing a talloc buffer by calls: the template takes one talloc buffer; below a search's result: the C function has 3 loops of its own, a template takes one; over tables: a loop over static tables takes only `bstr` arguments",
-    "first_error": "tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  str : Achates.Agg\n  s_str : Aeneas.Std.Slice Aeneas.Std.U8\n  max_width : Achates.I32\n  cut_pos : Achates.Ptr\n  x_cut_pos : Aeneas.Std.Usize\n  h_cut_pos : PtrSlot m cut_pos\n  h_cut_pos_str : OtherView cut_pos str\n  left✝² : str.bytes.size = 16\n  w✝ : Achates.Ptr\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 6,
-        "budget": 4000000,
-        "heartbeats": 133922,
-        "seconds": 12.9,
-        "result": "script step failed: tier 2: symbolic execution stopped at `@Achates.Mem.storeBytes` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 2802363,
+        "seconds": 296.3,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -1838,8 +1854,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 354112,
-        "seconds": 31.0,
+        "heartbeats": 350192,
+        "seconds": 24.3,
         "result": "proved"
       }
     ],
@@ -2269,63 +2285,147 @@
     "c": "mp_hash_to_bstr",
     "file": "../.mpv/misc/hash.c",
     "rust": "rmpv_misc.hash.mp_hash_to_bstr",
-    "status": "not generated: callees with neither a definition nor a contract (av_hash_alloc)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and buffer that may be NULL and count of bytes and talloc parent arguments, allocated bstr result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`data` (`ptr<const unsigned char:u8>`) points to live memory holding the bytes of `s_data`, each of them written, or is NULL and there are none",
+      "`len` is the length of `s_data`",
+      "`algorithm` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_algorithm` and then a NUL",
+      "`s_algorithm` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "`s_algorithm` is `MD5` or `SHA256`, the two algorithms the port has",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`av_hash_alloc` (`FFmpeg`, `contract_av_hash_alloc`, `Equiv.Contract.hashAlloc`) given the name `MD5` or `SHA256` and a pointer that may be written, makes a new block that is a context of that algorithm (`hashes`), stores its start at the pointer and returns 0, and writes nothing else",
+      "`av_hash_final` (`FFmpeg`, `contract_av_hash_final`, `Equiv.Contract.hashFinal`) leaves at its second argument the digest the port's `hash::md5` or `hash::sha256` gives for the bytes the context stands for, 16 or 32 bytes, and writes nothing else but the context, which then has to be started again",
+      "`av_hash_freep` (`FFmpeg`, `contract_av_hash_freep`, `Equiv.Contract.hashFreep`) ends the context whose start is at its argument, stores NULL there, and writes nothing else",
+      "`av_hash_get_size` (`FFmpeg`, `contract_av_hash_get_size`, `Equiv.Contract.hashGetSize`) returns 16 for a context of MD5 and 32 for one of SHA-256, and writes nothing",
+      "`av_hash_init` (`FFmpeg`, `contract_av_hash_init`, `Equiv.Contract.hashInit`) starts a context, which then stands for no bytes, and writes nothing else",
+      "`av_hash_update` (`FFmpeg`, `contract_av_hash_update`, `Equiv.Contract.hashUpdate`) gives a started context the bytes it is handed, after those it stands for, and writes nothing else; the pointer may be NULL where there are no bytes",
+      "`vsnprintf` (libc, `contract_vsnprintf`, `Equiv.Contract.vsnprintf`) given a format C string, a `va_list` whose next arguments are the port's arguments one by one (an `int` or `long` as an integer of its width and value, a `double` as its bits, a C string as its bytes, NULL as none) and `size` writable bytes, does what the port's `cprintf::vsnprintf` says: where the port gives the text, returns its length and writes only its first `size - 1` bytes at most and a NUL; where the port fails as glibc does, returns -1 and writes nothing past the `size` bytes; where the port refuses the call, nothing is claimed",
+      "`vsnprintf` (libc, `contract_vsnprintf_va`, `Equiv.Contract.vaKept`) leaves the arguments of every variadic call where they are, and every `va_list` but the one it is handed as it was; that one stays open and keeps its owner",
+      "`vsnprintf` (libc, `contract_vsnprintf_blocks`, `Equiv.Contract.vsnprintfBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it makes for itself has ended when it returns"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 42821,
+        "seconds": 11.4,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_mkostemps",
     "file": "../.mpv/misc/io_utils.c",
     "rust": "rmpv_misc.io_utils.mp_mkostemps",
-    "status": "not generated: callees with neither a definition nor a contract (mp_tprintf_buf)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and scalar arguments and the outside world, scalar result, C string given back",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`template` (`ptr<char:i8>`) points to live memory holding the bytes of `s_template` and then a NUL",
+      "`s_template` is shorter than 2^31 bytes, so that C's `int` positions in it are exact",
+      "the system has random bytes to give (where it has none, the C side mixes the addresses of the function and of a local into the clock's value, which no port can compute)",
+      "`p_errno` is the address of the C side's `errno`, which the program may write",
+      "`errno` is none of the static objects of the translation",
+      "`errno` and the bytes of `template` are apart"
+    ],
     "assumptions": [
       "cmp-byte-difference"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`__errno_location` (the outside world, `contract___errno_location_errno`, `Equiv.Host.errnoLocation`) returns the same address every time, the one of the word that holds the C side's `errno`, and writes nothing; the world's `errno` always answers, and leaves the world as it was",
+      "`__errno_location` (the outside world, `contract___errno_location_set_errno`, `Equiv.Host.errnoSet`) returns the address of the word that holds the C side's `errno`, and writes nothing; after the world's `set_errno (v)` its `errno` gives `v`",
+      "`av_random_bytes` (the outside world, `contract_av_random_bytes`, `Equiv.Host.WithErrno.randomBytes`) asked for 32 bytes, returns 0 exactly where the world's `av_random_bytes` gives four words, and then leaves them there, each as the 64-bit integer at its place; writes no byte of the model's memory but the 32 it is handed and `errno`",
+      "`mp_raw_time_ns` (the outside world, `contract_mp_raw_time_ns`, `Equiv.Host.rawTime`) returns what the world's `mp_raw_time_ns` returns, and writes no byte of the model's memory, `errno`'s word among them",
+      "`mp_tprintf_buf` (mpv's `common/`, `contract_mp_tprintf_buf`, `Equiv.Contract.tprintfName`) handed seven writable bytes, their number, the format `\"%06zx\"` in other bytes and a `size_t`, returns the pointer to the seven bytes, leaves there the six characters the port's `io_utils::mkostemps_name` gives for the number (its first six hexadecimal digits, or all of them after zeros), none of them a NUL, and then a NUL, and writes nothing else",
+      "`open` (the outside world, `contract_open`, `Equiv.Host.WithErrno.«open»`) given a path with no NUL byte in it and a mode of the nine permission bits, returns what the world's `open` returns for the same flags and mode; writes no byte of the model's memory but those of its own and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 374825,
+        "seconds": 39.5,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_save_to_file",
     "file": "../.mpv/misc/io_utils.c",
     "rust": "rmpv_misc.io_utils.mp_save_to_file",
-    "status": "not generated: callees with neither a definition nor a contract (close)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and buffer that may be NULL and count of bytes arguments and the outside world, scalar result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`filepath` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_filepath` and then a NUL",
+      "`data` (`ptr<const void>`) points to live memory holding the bytes of `s_data`, each of them written, or is NULL and there are none",
+      "`size` is the length of `s_data`",
+      "`s_filepath` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it",
+      "the system has random bytes to give (where it has none, the C side mixes the addresses of the function and of a local into the clock's value, which no port can compute)",
+      "`p_errno` is the address of the C side's `errno`, which the program may write",
+      "`errno` is none of the static objects of the translation",
+      "`errno` and the bytes of `filepath` are apart",
+      "`errno` and the bytes of `data` are apart"
+    ],
     "assumptions": [
       "cmp-byte-difference",
       "talloc-model"
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`__errno_location` (the outside world, `contract___errno_location_errno`, `Equiv.Host.errnoLocation`) returns the same address every time, the one of the word that holds the C side's `errno`, and writes nothing; the world's `errno` always answers, and leaves the world as it was",
+      "`__errno_location` (the outside world, `contract___errno_location_set_errno`, `Equiv.Host.errnoSet`) returns the address of the word that holds the C side's `errno`, and writes nothing; after the world's `set_errno (v)` its `errno` gives `v`",
+      "`av_random_bytes` (the outside world, `contract_av_random_bytes`, `Equiv.Host.WithErrno.randomBytes`) asked for 32 bytes, returns 0 exactly where the world's `av_random_bytes` gives four words, and then leaves them there, each as the 64-bit integer at its place; writes no byte of the model's memory but the 32 it is handed and `errno`",
+      "`close` (the outside world, `contract_close`, `Equiv.Host.Files.close`) returns what the world's `close` returns for the same descriptor, and writes no byte of the model's memory but `errno`",
+      "`fclose` (the outside world, `contract_fclose`, `Equiv.Host.Files.fclose`) returns what the world's `fclose` returns for the stream the pointer names (`names`), and writes no byte of the model's memory but `errno`",
+      "`fdopen` (the outside world, `contract_fdopen`, `Equiv.Host.Files.fdopen`) given a mode with no NUL byte in it, returns NULL exactly where the world's `fdopen` gives no stream, and otherwise a pointer that is not NULL and that names the world's stream (`names`); what it returns reads back from memory as it was stored; it writes no byte of the model's memory but `errno`",
+      "`fwrite` (the outside world, `contract_fwrite`, `Equiv.Host.Files.fwrite`) handed `n` readable bytes, at least one, and the count 1, returns what the world's `fwrite` returns for those bytes and the stream the pointer names (`names`), and writes no byte of the model's memory but `errno`",
+      "`mp_raw_time_ns` (the outside world, `contract_mp_raw_time_ns`, `Equiv.Host.rawTime`) returns what the world's `mp_raw_time_ns` returns, and writes no byte of the model's memory, `errno`'s word among them",
+      "`mp_tprintf_buf` (mpv's `common/`, `contract_mp_tprintf_buf`, `Equiv.Contract.tprintfName`) handed seven writable bytes, their number, the format `\"%06zx\"` in other bytes and a `size_t`, returns the pointer to the seven bytes, leaves there the six characters the port's `io_utils::mkostemps_name` gives for the number (its first six hexadecimal digits, or all of them after zeros), none of them a NUL, and then a NUL, and writes nothing else",
+      "`open` (the outside world, `contract_open`, `Equiv.Host.WithErrno.«open»`) given a path with no NUL byte in it and a mode of the nine permission bits, returns what the world's `open` returns for the same flags and mode; writes no byte of the model's memory but those of its own and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives",
+      "`rename` (the outside world, `contract_rename`, `Equiv.Host.Files.rename`) given two paths with no NUL byte in them, returns what the world's `rename` returns, and writes no byte of the model's memory but `errno`",
+      "`ta_asprintf` (mpv's `ta/`, `contract_ta_asprintf`, `Equiv.Contract.taAsprintf`) given a talloc parent, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take (a C string; a precision of 0 or more and a pointer to at least that many bytes), allocates under the parent a block that holds just the text and a NUL, returns its start and writes nothing else, for a text of less than 64 MiB: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL",
+      "`unlink` (the outside world, `contract_unlink`, `Equiv.Host.Files.unlink`) given a path with no NUL byte in it, returns what the world's `unlink` returns, and writes no byte of the model's memory but `errno`"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 476267,
+        "seconds": 64.5,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "ta_oom_s",
@@ -2366,8 +2466,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 15932,
-        "seconds": 3.4,
+        "heartbeats": 15663,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -2394,8 +2494,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 178270,
-        "seconds": 14.4,
+        "heartbeats": 176592,
+        "seconds": 13.4,
         "result": "proved"
       }
     ],
@@ -2422,8 +2522,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 178271,
-        "seconds": 15.0,
+        "heartbeats": 176592,
+        "seconds": 16.0,
         "result": "proved"
       }
     ],
@@ -2456,8 +2556,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 10418,
-        "seconds": 4.0,
+        "heartbeats": 10179,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
@@ -2475,8 +2575,7 @@
       "`src` points to a pointer that may be written, `pos_src` bytes into live memory that holds the bytes of `s_src` and then a NUL, at most at the NUL; the bytes of `s_src` may be written, and are fewer than `Equiv.allocBound` (2^20)",
       "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
       "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
-      "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
-      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)"
+      "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -2496,8 +2595,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 284702,
-        "seconds": 74.4,
+        "heartbeats": 281833,
+        "seconds": 66.0,
         "result": "proved"
       }
     ],
@@ -2516,7 +2615,6 @@
       "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
       "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
       "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
-      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)",
       "`p_errno` is the address of `errno`, an `int` that may be written, no static object of the program, and apart from `dst`, `src` and the text"
     ],
     "assumptions": [
@@ -2541,12 +2639,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 412068,
-        "seconds": 65.3,
+        "heartbeats": 404328,
+        "seconds": 67.1,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "json_parse",
@@ -2561,7 +2659,6 @@
       "the node at `dst`, the pointer at `src` and the text with its NUL lie apart from each other (`Equiv.ApartAt`)",
       "the memory at the call holds the static objects and string literals the C side reads, as `Statics.init` allocates them (`Equiv.StaticsReady`)",
       "`dst`, `src` and the text are none of the program's static objects (`Equiv.NotStatic`)",
-      "the port's `rmpv_misc.common.mp_append_escaped_string` gives fewer than 2 MiB for each string with an escape that is no longer than the text (`Equiv.Read.EscapeRoom`)",
       "`p_errno` is the address of `errno`, an `int` that may be written, no static object of the program, and apart from `dst`, `src` and the text"
     ],
     "assumptions": [
@@ -2586,12 +2683,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 412080,
-        "seconds": 81.6,
+        "heartbeats": 404341,
+        "seconds": 67.5,
         "result": "proved"
       }
     ],
-    "cached": true
+    "cached": false
   },
   {
     "c": "write_json_str",
@@ -2627,8 +2724,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 289508,
-        "seconds": 96.6,
+        "heartbeats": 288937,
+        "seconds": 90.5,
         "result": "proved"
       }
     ],
@@ -2662,8 +2759,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2215346,
-        "seconds": 171.6,
+        "heartbeats": 2209465,
+        "seconds": 198.9,
         "result": "proved"
       }
     ],
@@ -2702,12 +2799,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 223882,
-        "seconds": 77.6,
+        "heartbeats": 222845,
+        "seconds": 58.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_append_str",
@@ -2741,12 +2838,12 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 7860,
-        "seconds": 3.5,
+        "heartbeats": 7603,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "json_write",
@@ -2780,8 +2877,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 353,
-        "seconds": 2.7,
+        "heartbeats": 323,
+        "seconds": 3.5,
         "result": "proved"
       }
     ],
@@ -2819,8 +2916,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 354,
-        "seconds": 2.9,
+        "heartbeats": 325,
+        "seconds": 3.1,
         "result": "proved"
       }
     ],
@@ -2845,8 +2942,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 38195,
-        "seconds": 6.5,
+        "heartbeats": 38095,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
@@ -2871,8 +2968,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 28069,
-        "seconds": 5.2,
+        "heartbeats": 27970,
+        "seconds": 4.9,
         "result": "proved"
       }
     ],
@@ -2897,8 +2994,8 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 17365,
-        "seconds": 4.2,
+        "heartbeats": 17266,
+        "seconds": 4.0,
         "result": "proved"
       }
     ],
@@ -2923,7 +3020,7 @@
       {
         "tier": 7,
         "budget": 4000000,
-        "heartbeats": 16907,
+        "heartbeats": 16807,
         "seconds": 4.0,
         "result": "proved"
       }
@@ -2955,8 +3052,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 617684,
-        "seconds": 50.1,
+        "heartbeats": 613181,
+        "seconds": 39.4,
         "result": "proved"
       }
     ],
@@ -2988,8 +3085,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 682252,
-        "seconds": 52.1,
+        "heartbeats": 677606,
+        "seconds": 44.1,
         "result": "proved"
       }
     ],
@@ -3028,8 +3125,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2071387,
-        "seconds": 196.5,
+        "heartbeats": 2057890,
+        "seconds": 235.9,
         "result": "proved"
       }
     ],
@@ -3049,7 +3146,9 @@
       "the bytes of `lang_start` and of `name` are apart, as Rust's borrow rules make them",
       "the bytes of `lang_start` and of `flags` are apart, as Rust's borrow rules make them",
       "the bytes of `flags` and of `name` are apart, as Rust's borrow rules make them",
-      "`s_name` is shorter than 2^31 bytes, so that C's `int` positions in it are exact"
+      "`s_name` is shorter than 2^31 bytes, so that C's `int` positions in it are exact",
+      "`lang_start` is NULL or points to a local or an allocation, not to a variable at file scope or a string literal",
+      "`flags` is NULL or points to a local or an allocation, not to a variable at file scope or a string literal"
     ],
     "assumptions": [],
     "adjacency": false,
@@ -3059,16 +3158,16 @@
       "`strncasecmp` (libc, `contract_strncasecmp`, `Equiv.Contract.strncasecmp`) returns what the port's `clib::strncasecmp` returns on the bytes it reads, and writes nothing: the difference of the first two bytes that differ after `tolower`, as glibc gives it, where `tolower` changes only `A` to `Z` (in the C locale and C.UTF-8)"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "loop: no invariant template fits the C loop: not tried: the loop templates take no callee given its emitted definition or a contract, and the contract steps (libc contracts alone) do not fit",
-    "first_error": "tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown\n  m : Achates.Mem\n  h_statics : StaticsReady Misc.Statics.init m\n  name : Achates.Agg\n  s_name : Aeneas.Std.Slice Aeneas.Std.U8\n  lang_start : Achates.Ptr\n  h_lang_start : IntSlot m lang_start 4\n  flags : Achates.Ptr\n  h_flags : IntSlot m flags 4\n  h_lang_start_name : OtherView lang_start «name»\n  h_lang_start_flags : ApartAt lang_start 4 flags 4\n  h_flags_name : OtherView flags «name»\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
-        "tier": 6,
-        "budget": 4000000,
-        "heartbeats": 275616,
-        "seconds": 25.9,
-        "result": "script step failed: tier 2: symbolic execution stopped at `Achates.Mem.alloca` on the C side: no rule applies to it, or its rule's side condition could not be shown"
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3255691,
+        "seconds": 247.1,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -3113,8 +3212,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1683092,
-        "seconds": 108.3,
+        "heartbeats": 1674724,
+        "seconds": 104.8,
         "result": "proved"
       }
     ],
@@ -3145,8 +3244,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2260696,
-        "seconds": 163.1,
+        "heartbeats": 2239146,
+        "seconds": 179.7,
         "result": "proved"
       }
     ],
@@ -3178,8 +3277,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2452135,
-        "seconds": 168.5,
+        "heartbeats": 2430530,
+        "seconds": 184.8,
         "result": "proved"
       }
     ],
@@ -3213,8 +3312,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2718820,
-        "seconds": 188.9,
+        "heartbeats": 2696741,
+        "seconds": 161.6,
         "result": "proved"
       }
     ],
@@ -3249,8 +3348,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2708804,
-        "seconds": 180.9,
+        "heartbeats": 2686976,
+        "seconds": 167.4,
         "result": "proved"
       }
     ],
@@ -3284,8 +3383,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2866926,
-        "seconds": 236.4,
+        "heartbeats": 2842159,
+        "seconds": 213.2,
         "result": "proved"
       }
     ],
@@ -3319,8 +3418,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2900728,
-        "seconds": 245.6,
+        "heartbeats": 2875614,
+        "seconds": 221.9,
         "result": "proved"
       }
     ],
@@ -3353,8 +3452,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2784624,
-        "seconds": 202.8,
+        "heartbeats": 2760797,
+        "seconds": 247.3,
         "result": "proved"
       }
     ],
@@ -3388,8 +3487,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2784894,
-        "seconds": 201.8,
+        "heartbeats": 2761069,
+        "seconds": 195.7,
         "result": "proved"
       }
     ],
@@ -3422,8 +3521,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2784168,
-        "seconds": 202.4,
+        "heartbeats": 2760342,
+        "seconds": 168.2,
         "result": "proved"
       }
     ],
@@ -3453,8 +3552,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1190203,
-        "seconds": 73.7,
+        "heartbeats": 1183379,
+        "seconds": 67.4,
         "result": "proved"
       }
     ],
@@ -3484,8 +3583,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1183275,
-        "seconds": 73.0,
+        "heartbeats": 1176659,
+        "seconds": 84.0,
         "result": "proved"
       }
     ],
@@ -3515,8 +3614,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 63067,
-        "seconds": 8.0,
+        "heartbeats": 62624,
+        "seconds": 6.9,
         "result": "proved"
       }
     ],
@@ -3545,8 +3644,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 61694,
-        "seconds": 8.3,
+        "heartbeats": 61265,
+        "seconds": 7.1,
         "result": "proved"
       }
     ],
@@ -3576,8 +3675,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 1154732,
-        "seconds": 71.3,
+        "heartbeats": 1148316,
+        "seconds": 84.4,
         "result": "proved"
       }
     ],
@@ -3607,8 +3706,8 @@
       {
         "tier": 2,
         "budget": 4000000,
-        "heartbeats": 854184,
-        "seconds": 58.0,
+        "heartbeats": 848228,
+        "seconds": 51.6,
         "result": "proved"
       }
     ],
@@ -3641,8 +3740,8 @@
       {
         "tier": 10,
         "budget": 4000000,
-        "heartbeats": 14567,
-        "seconds": 3.7,
+        "heartbeats": 14269,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
@@ -3671,8 +3770,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 570530,
-        "seconds": 41.9,
+        "heartbeats": 567956,
+        "seconds": 37.0,
         "result": "proved"
       }
     ],
@@ -3701,8 +3800,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 578401,
-        "seconds": 43.3,
+        "heartbeats": 575587,
+        "seconds": 40.7,
         "result": "proved"
       }
     ],
@@ -3733,8 +3832,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 624606,
-        "seconds": 50.9,
+        "heartbeats": 621538,
+        "seconds": 43.7,
         "result": "proved"
       }
     ],
@@ -3762,8 +3861,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 96783,
-        "seconds": 22.4,
+        "heartbeats": 95988,
+        "seconds": 20.6,
         "result": "proved"
       }
     ],
@@ -3796,8 +3895,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1322374,
-        "seconds": 130.6,
+        "heartbeats": 1315569,
+        "seconds": 118.1,
         "result": "proved"
       }
     ],
@@ -3828,8 +3927,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1423715,
-        "seconds": 137.9,
+        "heartbeats": 1415607,
+        "seconds": 139.9,
         "result": "proved"
       }
     ],
@@ -3860,8 +3959,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 1088126,
-        "seconds": 110.9,
+        "heartbeats": 1081631,
+        "seconds": 101.9,
         "result": "proved"
       }
     ],
@@ -3889,8 +3988,8 @@
       {
         "tier": 3,
         "budget": 1000000,
-        "heartbeats": 86108,
-        "seconds": 20.6,
+        "heartbeats": 85187,
+        "seconds": 22.0,
         "result": "proved"
       }
     ],
@@ -3927,8 +4026,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2174006,
-        "seconds": 84.8,
+        "heartbeats": 2170194,
+        "seconds": 76.9,
         "result": "proved"
       }
     ],
@@ -3965,8 +4064,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2237970,
-        "seconds": 86.5,
+        "heartbeats": 2233807,
+        "seconds": 90.2,
         "result": "proved"
       }
     ],
@@ -4007,8 +4106,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 160904,
-        "seconds": 29.8,
+        "heartbeats": 159723,
+        "seconds": 29.5,
         "result": "proved"
       }
     ],
@@ -4018,9 +4117,22 @@
     "c": "mp_normalize_path",
     "file": "../.mpv/misc/path_utils.c",
     "rust": "rmpv_misc.path_utils.mp_normalize_path",
-    "status": "not generated: callees with neither a definition nor a contract (realpath)",
-    "shape": null,
-    "preconditions": [],
+    "status": "generated",
+    "shape": "C string and talloc parent arguments and the outside world, C string result",
+    "preconditions": [
+      "the memory holds the static objects as `Misc.Statics.init` leaves them",
+      "`talloc_ctx` is NULL or the start of a live talloc allocation: the parents talloc accepts",
+      "`path` (`ptr<const char:i8>`) points to live memory holding the bytes of `s_path` and then a NUL",
+      "`s_path` is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "every live block names as its parent, if it has one, a block the memory holds: talloc sets a parent only from a live allocation, a moved allocation's children follow it, and an allocation's children are freed before it",
+      "`p_errno` is the address of the C side's `errno`, which the program may write",
+      "`errno` is none of the static objects of the translation",
+      "`errno` and the bytes of `path` are apart",
+      "the path of the working directory fits in 1 MiB: the world's `getcwd` does not fail with `ERANGE` for a buffer of that size or more",
+      "a string of the environment is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more",
+      "the path of the working directory is shorter than 1 MiB",
+      "a path that `realpath` gives is shorter than 1 MiB: the C model refuses to allocate 64 MiB or more"
+    ],
     "assumptions": [
       "alloc-succeeds",
       "cmp-byte-difference",
@@ -4028,13 +4140,34 @@
     ],
     "adjacency": false,
     "rust_axioms": [],
-    "contracts": [],
+    "contracts": [
+      "`__errno_location` (the outside world, `contract___errno_location_errno`, `Equiv.Host.errnoLocation`) returns the same address every time, the one of the word that holds the C side's `errno`, and writes nothing; the world's `errno` always answers, and leaves the world as it was",
+      "`getcwd` (the outside world, `contract_getcwd`, `Equiv.Host.WithErrno.getcwd`) handed `n` writable bytes, at least one, returns NULL exactly where the world's `getcwd` gives no path for the size `n`, and otherwise the pointer it was handed, where it leaves the world's path, of fewer than `n` bytes, and a NUL; writes no byte of the model's memory but those `n` and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives",
+      "`getcwd` (libc, `contract_getcwd_blocks`, `Equiv.Contract.getcwdBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it makes for itself has ended when it returns",
+      "`getenv` (the outside world, `contract_getenv`, `Equiv.Host.WithErrno.getenv`) given a name with no NUL byte, returns NULL exactly where the world's `getenv` finds no variable, and otherwise a pointer to the world's bytes followed by a NUL, apart from `errno`; it changes no block of the model's memory, `errno`'s word among them, and the string may be in a block the model did not hold (the environment), which is then the world's: no allocation of the program, read-only, with no destructor and no parent",
+      "`getenv` (libc, `contract_getenv_blocks`, `Equiv.Contract.getenvBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it adds is the environment's, no allocation of the program",
+      "`realpath` (the outside world, `contract_realpath`, `Equiv.Host.Files.realpath`) given a path with no NUL byte in it and NULL, returns NULL exactly where the world's `realpath` gives no path, and otherwise the start of a new block of `malloc`'s that holds just the world's path, with no NUL byte in it, and a NUL; writes no byte of the model's memory but `errno`",
+      "`stat` (the outside world, `contract_stat`, `Equiv.Host.WithErrno.stat`) given a path with no NUL byte in it, returns 0 exactly where the world's `stat` succeeds, and on success leaves in its `struct stat` the world's `st_dev`, `st_ino` and `st_mode`; writes no byte of the model's memory but the 144 of the `struct stat` and `errno`, where, after a call that fails, it leaves the number the world's `errno` gives",
+      "`stat` (libc, `contract_stat_blocks`, `Equiv.Contract.statBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it makes for itself has ended when it returns",
+      "`ta_asprintf` (mpv's `ta/`, `contract_ta_asprintf`, `Equiv.Contract.taAsprintf`) given a talloc parent, a format C string of plain bytes, `%s` and `%.*s`, and the arguments these take (a C string; a precision of 0 or more and a pointer to at least that many bytes), allocates under the parent a block that holds just the text and a NUL, returns its start and writes nothing else, for a text of less than 64 MiB: each `%s` gives its string's bytes and each `%.*s` at most the precision's number of bytes, up to the first NUL",
+      "`ta_asprintf` (libc, `contract_ta_asprintf_blocks`, `Equiv.Contract.taAsprintfBlocks`) leaves every object of the memory as live as it was, of the same kind and with the same talloc parent and destructor, and what it adds is an allocation under the parent it is handed, with no destructor, and the object it returns is one it made",
+      "`ta_talloc_strdup_append_buffer` (mpv's `ta/`, `contract_ta_talloc_strdup_append_buffer`, `Equiv.Contract.strdupAppendBuffer`) given an allocation that holds just a string and its NUL, and a C string that is not empty and not in it, returns the allocation, moved to a new block, with the two strings one after the other, and writes nothing else",
+      "`ta_talloc_strndup_append_buffer` (mpv's `ta/`, `contract_ta_talloc_strndup_append_buffer`, `Equiv.Contract.strndupAppendBuffer`) given an allocation that holds just a string and its NUL, and at least one byte not in it, none of them a NUL, returns the allocation, moved to a new block, with the bytes after the string, and writes nothing else"
+    ],
     "linked": [],
-    "proved": null,
+    "proved": "loop",
     "open_reason": null,
     "first_error": null,
-    "tries": [],
-    "cached": false
+    "tries": [
+      {
+        "tier": 5,
+        "budget": 3000000,
+        "heartbeats": 3857090,
+        "seconds": 260.2,
+        "result": "proved"
+      }
+    ],
+    "cached": true
   },
   {
     "c": "mp_path_exists",
@@ -4059,8 +4192,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 26153,
-        "seconds": 4.0,
+        "heartbeats": 25942,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
@@ -4089,8 +4222,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 35547,
-        "seconds": 4.6,
+        "heartbeats": 35237,
+        "seconds": 6.3,
         "result": "proved"
       }
     ],
@@ -4120,8 +4253,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 783590,
-        "seconds": 77.4,
+        "heartbeats": 779101,
+        "seconds": 68.2,
         "result": "proved"
       }
     ],
@@ -4154,8 +4287,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2008095,
-        "seconds": 171.5,
+        "heartbeats": 1996764,
+        "seconds": 159.8,
         "result": "proved"
       }
     ],
@@ -4190,8 +4323,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 52383,
-        "seconds": 5.8,
+        "heartbeats": 52069,
+        "seconds": 5.9,
         "result": "proved"
       }
     ],
@@ -4221,8 +4354,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 564996,
-        "seconds": 45.7,
+        "heartbeats": 561203,
+        "seconds": 40.0,
         "result": "proved"
       }
     ],
@@ -4247,8 +4380,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 40127,
-        "seconds": 5.6,
+        "heartbeats": 39927,
+        "seconds": 4.5,
         "result": "proved"
       }
     ],
@@ -4275,8 +4408,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 10279,
-        "seconds": 3.1,
+        "heartbeats": 10123,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
@@ -4299,16 +4432,16 @@
       "`mp_raw_time_ns` (the outside world, `contract_mp_raw_time_ns`, `Equiv.Host.rawTime`) returns what the world's `mp_raw_time_ns` returns, and writes no byte of the model's memory"
     ],
     "linked": [],
-    "proved": null,
-    "open_reason": "budget: out of heartbeats at the top tier for its shape",
-    "first_error": "(deterministic) timeout at `whnf`, maximum number of heartbeats (3000000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command.\n",
+    "proved": "loop",
+    "open_reason": null,
+    "first_error": null,
     "tries": [
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 3000700,
-        "seconds": 151.0,
-        "result": "out of heartbeats at `whnf`"
+        "heartbeats": 13724,
+        "seconds": 4.2,
+        "result": "proved"
       }
     ],
     "cached": true
@@ -4334,8 +4467,8 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 354910,
-        "seconds": 25.0,
+        "heartbeats": 353130,
+        "seconds": 27.9,
         "result": "proved"
       }
     ],
@@ -4384,8 +4517,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 964302,
-        "seconds": 60.3,
+        "heartbeats": 961655,
+        "seconds": 74.4,
         "result": "proved"
       }
     ],
@@ -4896,8 +5029,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 2011764,
-        "seconds": 114.1,
+        "heartbeats": 2006369,
+        "seconds": 115.3,
         "result": "proved"
       }
     ],
@@ -4938,8 +5071,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 3444200,
-        "seconds": 245.2,
+        "heartbeats": 3429302,
+        "seconds": 204.9,
         "result": "proved"
       }
     ],
@@ -4982,8 +5115,7 @@
       "the port's call returns, and the vector it gives back for `dst` holds fewer than 2 MiB: a C loop may append any number of times, and the C model refuses to allocate 64 MiB or more",
       "`dst` points to a local or an allocation, not to a variable at file scope or a string literal",
       "`src` points to a local or an allocation, not to a variable at file scope or a string literal",
-      "the talloc buffer of `dst` is not `talloc_ctx`, the talloc parent, itself: the C side allocates under the parent after a growth of the buffer may have freed it",
-      "`dst` holds a talloc allocation already, or `src` has an escape before its closing quote: where neither is so, the C side leaves `dst` a view into the bytes of `src`, not a copy"
+      "the talloc buffer of `dst` is not `talloc_ctx`, the talloc parent, itself: the C side allocates under the parent after a growth of the buffer may have freed it"
     ],
     "assumptions": [
       "alloc-succeeds",
@@ -5003,8 +5135,8 @@
       {
         "tier": 5,
         "budget": 3000000,
-        "heartbeats": 5720365,
-        "seconds": 337.0,
+        "heartbeats": 5937378,
+        "seconds": 348.1,
         "result": "proved"
       }
     ],
@@ -5029,8 +5161,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 19424,
-        "seconds": 3.7,
+        "heartbeats": 19354,
+        "seconds": 3.3,
         "result": "proved"
       }
     ],
@@ -5055,8 +5187,8 @@
       {
         "tier": 1,
         "budget": 8000000,
-        "heartbeats": 615631,
-        "seconds": 40.3,
+        "heartbeats": 614933,
+        "seconds": 36.4,
         "result": "proved"
       }
     ],

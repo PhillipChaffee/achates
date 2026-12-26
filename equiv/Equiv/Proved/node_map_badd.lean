@@ -37,7 +37,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `node_init`, for the proof of `node_map_badd`. -/
 theorem node_map_badd.callee_node_init (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (format : Achates.I32) (parent : Achates.Ptr) (v_parent : Option rmpv_misc.node.MpvNode) (h_parent : Equiv.OrNull Equiv.IsNull (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True)) m) parent v_parent) : Equiv.Equal (fun (_ : Unit) m' y => Equiv.Tree.MadeUnder m m' parent [(dst, 16)] ∧ Equiv.Tree.MadeAt (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True))) 16 8 m m' dst y ∧ ∀ Z, Equiv.Gen.Own_mpv_node m' dst y Z) (fun fuel => Misc.Misc.Node_c.node_init fuel dst format parent) m (rmpv_misc.node.node_init v_dst (Equiv.i32 format) v_parent) := by
@@ -250,13 +250,13 @@ theorem node_map_badd.callee_node_init (m : Achates.Mem) (h_statics : Equiv.Stat
         | tree_made_at [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
         | tree_made_own [Equiv.Gen.Rel_mpv_node, Equiv.Gen.Rel_mpv_node_list, Equiv.Gen.Tag_mpv_node] 16 8
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrdup0`, for the proof of `node_map_badd`. -/
 theorem node_map_badd.callee_bstrdup0 (m : Achates.Mem) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (h_str_small : s_str.length < Equiv.allocBound) : Equiv.Equal (fun r m' y => Equiv.Grown m m' talloc_ctx ∧ Equiv.IsCStr m' r y.slice ∧ Equiv.Tree.NewBlk m r) (fun fuel => Misc.Misc.Bstr_h.bstrdup0 fuel talloc_ctx str) m (rmpv_misc.bstr.bstrdup0 s_str) := by
   equiv_alloc_new [Misc.Misc.Bstr_h.bstrdup0, rmpv_misc.bstr.bstrdup0, rmpv_misc.clib.strndup]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Node_c.node_map_badd` and `rmpv_misc.node.node_map_badd`. Shape: tagged tree, bstr key and tag arguments, the address of a new element of the node's map as the result. -/
 theorem node_map_badd (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (Z : Nat → Prop) (h_Z : ∀ b, Z b → b < m.blocks.size) (dst : Achates.Ptr) (v_dst : rmpv_misc.node.MpvNode) (h_dst : Equiv.Gen.Own_mpv_node m dst v_dst Z) (h_dst_keys : ∀ x, v_dst = .NodeMap x → x.keys.val.length = x.values.val.length) (h_dst_room : ∀ x, v_dst = .NodeMap x → x.values.val.length < Equiv.Tree.addBound) (key : Achates.Agg) (s_key : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_key : Equiv.IsBstr m key s_key) (h_key_small : s_key.length < Equiv.allocBound) (h_key_out : ∀ x, v_dst = .NodeMap x → Equiv.Tree.BstrOut m dst key) (format : Achates.I32) :

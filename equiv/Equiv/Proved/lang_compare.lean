@@ -24,7 +24,7 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstrcasecmp`, for the proof of `lang_compare`. -/
 theorem lang_compare.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Agg) (s_str2 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str2 : Equiv.IsBstr m str2 s_str2) (inst_strncasecmp : Misc.Ext.strncasecmp) (contract_strncasecmp : Equiv.Contract.strncasecmp Misc.Ext.strncasecmp.call rmpv_misc.clib.strncasecmp) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstrcasecmp fuel str1 str2) m (rmpv_misc.bstr.bstrcasecmp s_str1 s_str2) := by
@@ -36,13 +36,13 @@ theorem lang_compare.callee_bstrcasecmp (m : Achates.Mem) (str1 : Achates.Agg) (
   calls_run
   contract_fuel
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `rows`, for the proof of `lang_compare`. -/
 theorem lang_compare.callee_rows (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : Equiv.IsRows m Misc.Statics.g_Misc_Language_c_langmap 8 206 (fun (a : rmpv_misc.language.Lang) => a.match_s.val ++ [a.match_l] ++ a.canonical_s.val ++ [a.canonical_l]) rmpv_misc.language.tables.LANGMAP.val := by
   static_rows h_statics
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Language_c.lang_compare` and `rmpv_misc.language.lang_compare`. Shape: bstr pointer and table entry arguments, scalar result.
 Assumed, each a hypothesis `contract_..`:

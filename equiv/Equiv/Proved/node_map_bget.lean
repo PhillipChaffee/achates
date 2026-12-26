@@ -25,13 +25,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_equals0`, for the proof of `node_map_bget`. -/
 theorem node_map_bget.callee_bstr_equals0 (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (str1 : Achates.Agg) (s_str1 : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str1 : Equiv.IsBstr m str1 s_str1) (str2 : Achates.Ptr) (s_str2 : Aeneas.Std.Slice Aeneas.Std.U8) (h_str2 : Equiv.IsCStr m str2 s_str2) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = r) (fun fuel => Misc.Misc.Bstr_h.bstr_equals0 fuel str1 str2) m (rmpv_misc.bstr.bstr_equals0 s_str1 s_str2) := by
   equiv_tier2 [Misc.Misc.Bstr_c.bstrcmp, Misc.Misc.Bstr_h.bstr0, Misc.Misc.Bstr_h.bstr_equals, Misc.Misc.Bstr_h.bstr_equals0, rmpv_misc.bstr.bstr0, rmpv_misc.bstr.bstr_equals, rmpv_misc.bstr.bstr_equals0, rmpv_misc.bstr.bstrcmp, rmpv_misc.clib.cstr, rmpv_misc.clib.memcmp, rmpv_misc.clib.strlen]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 open Achates Equiv Equiv.Loop Equiv.Tree in
 /-- The lookup agrees from the fuel `2 ^ 32` on, given the theorem of the
@@ -191,7 +191,7 @@ theorem node_map_bget.lookup [Achates.Adjacency]
     rw [rmpv_misc.node.node_map_bget]
     exact Or.inl ⟨_, _, rfl, _, rfl, unchanged_pop1 (unchanged_refl _), rfl⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Node_c.node_map_bget` and `rmpv_misc.node.node_map_bget`. Shape: tagged tree and key arguments, a node of the tree or NULL as the result. -/
 theorem node_map_bget [Achates.Adjacency] (m : Achates.Mem) (P : rmpv_misc.node.MpvNode → Prop) (src : Achates.Ptr) (v_src : rmpv_misc.node.MpvNode) (h_src : Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node P) m src v_src) (key : Achates.Agg) (s_key : Aeneas.Std.Slice Aeneas.Std.U8) (h_key : Equiv.IsBstr m key s_key) :

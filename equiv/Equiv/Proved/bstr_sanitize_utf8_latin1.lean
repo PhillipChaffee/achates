@@ -34,13 +34,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_parse_utf8_code_length`, for the proof of `bstr_sanitize_utf8_latin1`. -/
 theorem bstr_sanitize_utf8_latin1.callee_bstr_parse_utf8_code_length (m : Achates.Mem) (b : Achates.U8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.i32 r)) (fun fuel => Misc.Misc.Bstr_c.bstr_parse_utf8_code_length fuel b) m (rmpv_misc.bstr.bstr_parse_utf8_code_length (Equiv.u8 b)) := by
   equiv_enum [Misc.Common.Common_c.mp_log2, Misc.Misc.Bstr_c.bstr_parse_utf8_code_length, rmpv_misc.bstr.bstr_parse_utf8_code_length, rmpv_misc.common.mp_log2]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_decode_partial_utf8`, for the proof of `bstr_sanitize_utf8_latin1`. -/
 theorem bstr_sanitize_utf8_latin1.callee_bstr_decode_partial_utf8 (m : Achates.Mem) (s : Achates.Ptr) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (h_s : Equiv.BstrIn m s s_s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 16)] ∧ y.1 = (Equiv.i32 r) ∧ Equiv.BstrIn m' s y.2 ∧ Equiv.ViewStays m m' s) (fun fuel => Misc.Misc.Bstr_c.bstr_decode_partial_utf8 fuel s) m (rmpv_misc.bstr.bstr_decode_partial_utf8 s_s) := by
@@ -59,7 +59,7 @@ theorem bstr_sanitize_utf8_latin1.callee_bstr_decode_partial_utf8 (m : Achates.M
       [Misc.Misc.Bstr_c.bstr_decode_partial_utf8, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence]
     slot_rest [Misc.Misc.Bstr_c.bstr_decode_partial_utf8, rmpv_misc.bstr.BSTR_DECODE_OUT_OF_RANGE, rmpv_misc.bstr.BSTR_DECODE_OVERLONG_ENCODING, rmpv_misc.bstr.BSTR_DECODE_TRUNCATED_SEQUENCE, rmpv_misc.bstr.bstr_decode_partial_utf8, rmpv_misc.bstr.check_decoded_utf8, rmpv_misc.bstr.decode_utf8_sequence])
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_decode_utf8`, for the proof of `bstr_sanitize_utf8_latin1`. -/
 theorem bstr_sanitize_utf8_latin1.callee_bstr_decode_utf8 (m : Achates.Mem) (s : Achates.Agg) (s_s : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_s : Equiv.IsBstr m s s_s) (out_next : Achates.Ptr) (h_out_next : Equiv.BstrSlot m out_next) (h_out_next_s : Equiv.OtherView out_next s) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(out_next, 16)] ∧ y.1 = (Equiv.i32 r) ∧ (0 ≤ Achates.SInt.toInt r → Equiv.BstrIn m' out_next y.2 ∧ Equiv.SlotView m' out_next [s] ∧ Equiv.SlotEnds m' out_next s) ∧ (Achates.SInt.toInt r < 0 → Equiv.Unchanged m m' ∧ y.2 = s_s)) (fun fuel => Misc.Misc.Bstr_c.bstr_decode_utf8 fuel s out_next) m (rmpv_misc.bstr.bstr_decode_utf8 s_s) := by
@@ -71,13 +71,13 @@ theorem bstr_sanitize_utf8_latin1.callee_bstr_decode_utf8 (m : Achates.Mem) (s :
   slot_run
   all_goals first | slot_leaf | loop_leaf
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `bstr_xappend`, for the proof of `bstr_sanitize_utf8_latin1`. -/
 theorem bstr_sanitize_utf8_latin1.callee_bstr_xappend (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (s : Achates.Ptr) (q_s : Achates.Ptr) (v_s : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_s : Equiv.TaBstr m s q_s v_s.val) (append : Achates.Agg) (s_append : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_append : Equiv.IsBstr m append s_append) (h_s_append : Equiv.TaApart s q_s append) (h_s_fits : Equiv.TaFits m q_s v_s.val.length) (h_s_short : Equiv.TaRoom v_s.val) (h_append_small : s_append.length < Equiv.allocBound) (h_s_room : ∃ y, (rmpv_misc.bstr.bstr_xappend v_s s_append) = .ok y ∧ Equiv.TaRoom y.val) (h_s_heap : Equiv.NotStatic Misc.Statics.init s) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' s q_s ∧ ∃ q', Equiv.TaBstr m' s q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_s q') (fun fuel => Misc.Misc.Bstr_c.bstr_xappend fuel talloc_ctx s append) m (rmpv_misc.bstr.bstr_xappend v_s s_append) := by
   equiv_alloc [Misc.Misc.Bstr_c.bstr_xappend, Misc.Misc.Bstr_c.resize_append, Misc.Statics.str_21, Misc.Statics.str_22, Misc.Statics.str_23, Misc.Statics.str_24, rmpv_misc.bstr.bstr_xappend, rmpv_misc.bstr.resize_append]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_append_utf8_bstr`, for the proof of `bstr_sanitize_utf8_latin1`. -/
 theorem bstr_sanitize_utf8_latin1.callee_mp_append_utf8_bstr (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (talloc_ctx : Achates.Ptr) (h_talloc_ctx : Equiv.TallocParent m talloc_ctx) (buf : Achates.Ptr) (q_buf : Achates.Ptr) (v_buf : Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) (h_buf : Equiv.TaBstr m buf q_buf v_buf.val) (codepoint : Achates.U32) (h_buf_fits : Equiv.TaFits m q_buf v_buf.val.length) (h_buf_short : Equiv.TaRoom v_buf.val) (h_buf_room : ∃ y, (rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) = .ok y ∧ Equiv.TaRoom y.val) (h_buf_heap : Equiv.NotStatic Misc.Statics.init buf) (inst_av_log2 : Misc.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) : Equiv.Equal (fun r m' y => Equiv.TaGrown m m' buf q_buf ∧ ∃ q', Equiv.TaBstr m' buf q' y.val ∧ Equiv.TaFits m' q' y.val.length ∧ Equiv.TaFresh m q_buf q') (fun fuel => Misc.Common.Common_c.mp_append_utf8_bstr fuel talloc_ctx buf codepoint) m (rmpv_misc.common.mp_append_utf8_bstr v_buf (Equiv.u32 codepoint)) := by
@@ -85,7 +85,7 @@ theorem bstr_sanitize_utf8_latin1.callee_mp_append_utf8_bstr (m : Achates.Mem) (
   loop_intro [Misc.Common.Common_c.mp_append_utf8_bstr, rmpv_misc.common.mp_append_utf8_bstr] 10
   utf8_append talloc_ctx buf codepoint h_bstr_xappend contract_av_log2 rmpv_misc.common.mp_append_utf8_bstr rmpv_misc.common.mp_append_utf8_bstr_loop rmpv_misc.common.mp_log2
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_sanitize_utf8_latin1` and `rmpv_misc.bstr.bstr_sanitize_utf8_latin1`. Shape: bstr and talloc parent arguments, allocated bstr or none result.
 Assumed, each a hypothesis `contract_..`:

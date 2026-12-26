@@ -23,13 +23,13 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `mp_tolower`, for the proof of `bstr_lower`. -/
 theorem bstr_lower.callee_mp_tolower (m : Achates.Mem) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.Unchanged m m' ∧ y = (Equiv.charU8 r)) (fun fuel => Misc.Misc.Ctype_h.mp_tolower fuel c) m (rmpv_misc.ctype.mp_tolower (Equiv.charU8 c)) := by
   equiv_enum [Misc.Misc.Ctype_h.mp_isupper, Misc.Misc.Ctype_h.mp_tolower, rmpv_misc.ctype.mp_isupper, rmpv_misc.ctype.mp_tolower]
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Bstr_c.bstr_lower` and `rmpv_misc.bstr.bstr_lower`. Shape: bstr arguments, no result, bstr's bytes given back. -/
 theorem bstr_lower (m : Achates.Mem) (str : Achates.Agg) (s_str : (Aeneas.Std.Slice Aeneas.Std.U8)) (h_str : Equiv.IsBstr m str s_str) (p_str : Achates.Ptr) (h_str_ptr : Achates.Agg.get Achates.Ptr str 0 = .ok p_str) :

@@ -47,31 +47,31 @@ set_option linter.concreteInstances false
 
 namespace Equiv.Gen
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `eat_c`, for the proof of `json_parse`. -/
 theorem json_parse.callee_eat_c (m : Achates.Mem) (s : Achates.Ptr) (b_s : Nat) (o_s : Int) (s_s : Aeneas.Std.Slice Aeneas.Std.U8) (pos_s : Aeneas.Std.Usize) (h_s_str : Equiv.IsCStr m (.obj b_s o_s) s_s) (h_s_pos : pos_s.val ≤ s_s.length) (h_s_fits : s_s.length < Aeneas.Std.Usize.max) (h_s : Equiv.FieldIs m s 0 Achates.Ptr (.obj b_s (o_s + (pos_s.val : Int)))) (c : Achates.I8) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(s, 8)] ∧ y.1 = r ∧ Equiv.FieldIs m' s 0 Achates.Ptr (.obj b_s (o_s + (y.2.val : Int)))) (fun fuel => Misc.Misc.Json_c.eat_c fuel s c) m (rmpv_misc.json.eat_c s_s pos_s (Equiv.charU8 c)) := by
   apply Equiv.Gen.eat_c <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `eat_ws`, for the proof of `json_parse`. -/
 theorem json_parse.callee_eat_ws (m : Achates.Mem) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_fits : s_src.length < Aeneas.Std.Usize.max) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) : Equiv.Equal (fun r m' y => Equiv.UnchangedIn m m' [(src, 8)] ∧ Equiv.FieldIs m' src 0 Achates.Ptr (.obj b_src (o_src + (y.val : Int)))) (fun fuel => Misc.Misc.Json_c.eat_ws fuel src) m (rmpv_misc.json.eat_ws s_src pos_src) := by
   apply Equiv.Gen.eat_ws <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `read_id`, for the proof of `json_parse`. -/
 theorem json_parse.callee_read_id (m : Achates.Mem) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_small : s_src.length < Equiv.allocBound) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) (h_src_slot : Equiv.Host.Writable m src 8 8) (h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1) (h_src_apart : Equiv.ApartAt src 8 (.obj b_src o_src) (s_src.length + 1)) (h_dst_src : Equiv.ApartAt dst 16 src 8) (h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1)) : Equiv.Equal (Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun v => ∃ x, v = .String x))) 16 8 m dst src b_src o_src s_src pos_src []) (fun fuel => Misc.Misc.Json_c.read_id fuel ta_parent dst src) m (rmpv_misc.json.read_id v_dst s_src pos_src) := by
   apply Equiv.Gen.read_id <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The theorem of `read_str`, for the proof of `json_parse`. -/
-theorem json_parse.callee_read_str (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_small : s_src.length < Equiv.allocBound) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) (h_src_slot : Equiv.Host.Writable m src 8 8) (h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1) (h_src_apart : Equiv.ApartAt src 8 (.obj b_src o_src) (s_src.length + 1)) (h_dst_src : Equiv.ApartAt dst 16 src 8) (h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1)) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_src_text_heap : Equiv.NotStatic Misc.Statics.init (.obj b_src o_src)) (h_src_room : Equiv.Read.EscapeRoom rmpv_misc.common.mp_append_escaped_string s_src.length) (inst_av_log2 : Misc.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) (inst_strtoll : Misc.Ext.strtoll) (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) : Equiv.Equal (Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun v => ∃ x, v = .String x))) 16 8 m dst src b_src o_src s_src pos_src []) (fun fuel => Misc.Misc.Json_c.read_str fuel ta_parent dst src) m (rmpv_misc.json.read_str v_dst s_src pos_src) := by
+theorem json_parse.callee_read_str (inst_Adjacency : Achates.Adjacency) (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_small : s_src.length < Equiv.allocBound) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) (h_src_slot : Equiv.Host.Writable m src 8 8) (h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1) (h_src_apart : Equiv.ApartAt src 8 (.obj b_src o_src) (s_src.length + 1)) (h_dst_src : Equiv.ApartAt dst 16 src 8) (h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1)) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_src_text_heap : Equiv.NotStatic Misc.Statics.init (.obj b_src o_src)) (inst_av_log2 : Misc.Ext.av_log2) (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) (inst_strtoll : Misc.Ext.strtoll) (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) : Equiv.Equal (Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun v => ∃ x, v = .String x))) 16 8 m dst src b_src o_src s_src pos_src []) (fun fuel => Misc.Misc.Json_c.read_str fuel ta_parent dst src) m (rmpv_misc.json.read_str v_dst s_src pos_src) := by
   apply Equiv.Gen.read_str <;> assumption
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- More fuel in the functions that the readers call. -/
 theorem json_parse.more [Achates.Adjacency] [Misc.Ext.«__errno_location»] [Misc.Ext.av_log2] [Misc.Ext.strtod] [Misc.Ext.strtoll] :
@@ -84,7 +84,7 @@ theorem json_parse.more [Achates.Adjacency] [Misc.Ext.«__errno_location»] [Mis
     fun n a => (by sim_fuel_mono : Equiv.FuelMono fun f => Misc.Misc.Json_c.eat_ws f a) n,
     fun n a b => (by sim_fuel_mono : Equiv.FuelMono fun f => Misc.Misc.Json_c.eat_c f a b) n⟩
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- More fuel in the two readers. -/
 theorem json_parse.mono [Achates.Adjacency] [Misc.Ext.«__errno_location»] [Misc.Ext.av_log2] [Misc.Ext.strtod] [Misc.Ext.strtoll] :
@@ -93,7 +93,7 @@ theorem json_parse.mono [Achates.Adjacency] [Misc.Ext.«__errno_location»] [Mis
   obtain ⟨h_name, h_str, h_ws, h_eat⟩ := json_parse.more
   read_fuel_mono Misc.Misc.Json_c.json_parse Misc.Misc.Json_c.read_sub by h_name h_str h_ws h_eat
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The step of the reader of a list. -/
 theorem json_parse.list [Achates.Adjacency] [Misc.Ext.«__errno_location»] [Misc.Ext.av_log2] [Misc.Ext.strtod] [Misc.Ext.strtoll] (e : Achates.Ptr) (Esc : Nat → Prop) (d : Achates.I32)
@@ -114,7 +114,7 @@ theorem json_parse.list [Achates.Adjacency] [Misc.Ext.«__errno_location»] [Mis
   have hmstr : ∀ a b c, Equiv.FuelMono fun f => Misc.Misc.Json_c.read_str f a b c := fun a b c n => json_parse.more.2.1 n a b c
   sim_read_list Misc.Misc.Json_c.read_sub rmpv_misc.json.read_sub Equiv.Gen.Rel_mpv_node Misc.Statics.init Misc.Ta.Ta_h.ta_oom_p Misc.Statics.str_82 Misc.Statics.str_83
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- The step of the reader of a value. -/
 theorem json_parse.value [Achates.Adjacency] [Misc.Ext.«__errno_location»] [Misc.Ext.av_log2] [Misc.Ext.strtod] [Misc.Ext.strtoll] (e : Achates.Ptr) (Esc : Nat → Prop) (d : Achates.I32)
@@ -134,7 +134,7 @@ theorem json_parse.value [Achates.Adjacency] [Misc.Ext.«__errno_location»] [Mi
   have hmstr : ∀ a b c, Equiv.FuelMono fun f => Misc.Misc.Json_c.read_str f a b c := fun a b c n => json_parse.more.2.1 n a b c
   sim_read_value Misc.Misc.Json_c.json_parse rmpv_misc.json.json_parse Misc.Misc.Json_c.read_sub rmpv_misc.json.read_sub Equiv.Gen.Rel_mpv_node Misc.Statics.init Misc.Statics.lit_84 Misc.Statics.lit_85 Misc.Statics.lit_86
 
-set_option Elab.async false in
+equiv_quiet in
 set_option maxHeartbeats 3000000 in
 /-- `Misc.Misc.Json_c.json_parse` and `rmpv_misc.json.json_parse`. Shape: output node and cursor arguments, a node of a tagged tree read off a text.
 Assumed, each a hypothesis `contract_..`:
@@ -143,7 +143,7 @@ Assumed, each a hypothesis `contract_..`:
 * `contract_errno` (libc's `__errno_location`): returns the same address every time, and writes nothing but the word at it
 * `contract_strtoll_errno` (libc's `strtoll`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtoll (p, endptr, 0)` returns the number that the port's `clib::strtoll` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on
 * `contract_strtod_errno` (libc's `strtod`, and `errno` after it): on a C string and 8 writable bytes at `endptr`, with `errno` 0, `strtod (p, endptr)` returns the number that the port's `cfloat::strtod` returns, leaves at `endptr` the string's pointer moved by the bytes the number took and `errno` 0 exactly where the port says that the number is in range, and writes nothing else; `errno`'s word is read by a call of `__errno_location`, and has its value from then on -/
-theorem json_parse [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_small : s_src.length < Equiv.allocBound) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) (h_src_slot : Equiv.Host.Writable m src 8 8) (h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1) (h_src_apart : Equiv.ApartAt src 8 (.obj b_src o_src) (s_src.length + 1)) (h_dst_src : Equiv.ApartAt dst 16 src 8) (h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1)) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_src_text_heap : Equiv.NotStatic Misc.Statics.init (.obj b_src o_src)) (h_src_room : Equiv.Read.EscapeRoom rmpv_misc.common.mp_append_escaped_string s_src.length) (max_depth : Achates.I32) (p_errno : Achates.Ptr) (h_p_errno : Equiv.Host.Writable m p_errno 4 4) (h_p_errno_heap : Equiv.NotStatic Misc.Statics.init p_errno) (h_p_errno_dst : Equiv.ApartAt p_errno 4 dst 16) (h_p_errno_src : Equiv.ApartAt p_errno 4 src 8) (h_p_errno_text : Equiv.ApartAt p_errno 4 (.obj b_src o_src) (s_src.length + 1)) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) [Misc.Ext.«__errno_location»] (contract_errno : Equiv.Contract.errnoWord p_errno Misc.Ext.«__errno_location».call) (contract_strtoll_errno : Equiv.Contract.numberErrno (fun a y => y.value = ⟨a.bv⟩) rmpv_misc.clib.Strtoll.consumed rmpv_misc.clib.Strtoll.erange p_errno (fun p ep => Misc.Ext.strtoll.call p ep (0 : Achates.I32)) Misc.Ext.«__errno_location».call (fun s => rmpv_misc.clib.strtoll s 0#i32)) [Misc.Ext.strtod] (contract_strtod_errno : Equiv.Contract.numberErrno (fun a y => a = Float.ofBits (UInt64.ofNat y.bits.val)) rmpv_misc.clib.Strtod.consumed rmpv_misc.clib.Strtod.erange p_errno (fun p ep => Misc.Ext.strtod.call p ep) Misc.Ext.«__errno_location».call rmpv_misc.cfloat.strtod) :
+theorem json_parse [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) (ta_parent : Achates.Ptr) (h_ta_parent : Equiv.TallocParent m ta_parent) (dst : Achates.Ptr) (h_dst : Equiv.Host.Writable m dst 16 8) (v_dst : rmpv_misc.node.MpvNode) (src : Achates.Ptr) (b_src : Nat) (o_src : Int) (s_src : Aeneas.Std.Slice Aeneas.Std.U8) (pos_src : Aeneas.Std.Usize) (h_src_str : Equiv.IsCStr m (.obj b_src o_src) s_src) (h_src_pos : pos_src.val ≤ s_src.length) (h_src_small : s_src.length < Equiv.allocBound) (h_src : Equiv.FieldIs m src 0 Achates.Ptr (.obj b_src (o_src + (pos_src.val : Int)))) (h_src_slot : Equiv.Host.Writable m src 8 8) (h_src_text : Equiv.Host.Writable m (.obj b_src o_src) s_src.length 1) (h_src_apart : Equiv.ApartAt src 8 (.obj b_src o_src) (s_src.length + 1)) (h_dst_src : Equiv.ApartAt dst 16 src 8) (h_dst_text : Equiv.ApartAt dst 16 (.obj b_src o_src) (s_src.length + 1)) (h_dst_heap : Equiv.NotStatic Misc.Statics.init dst) (h_src_heap : Equiv.NotStatic Misc.Statics.init src) (h_src_text_heap : Equiv.NotStatic Misc.Statics.init (.obj b_src o_src)) (max_depth : Achates.I32) (p_errno : Achates.Ptr) (h_p_errno : Equiv.Host.Writable m p_errno 4 4) (h_p_errno_heap : Equiv.NotStatic Misc.Statics.init p_errno) (h_p_errno_dst : Equiv.ApartAt p_errno 4 dst 16) (h_p_errno_src : Equiv.ApartAt p_errno 4 src 8) (h_p_errno_text : Equiv.ApartAt p_errno 4 (.obj b_src o_src) (s_src.length + 1)) [Misc.Ext.av_log2] (contract_av_log2 : Equiv.Contract.avLog2 Misc.Ext.av_log2.call rmpv_misc.common.mp_log2) [Misc.Ext.strtoll] (contract_strtoll : Equiv.Contract.strtoll rmpv_misc.clib.Strtoll.value rmpv_misc.clib.Strtoll.consumed Misc.Ext.strtoll.call rmpv_misc.clib.strtoll) [Misc.Ext.«__errno_location»] (contract_errno : Equiv.Contract.errnoWord p_errno Misc.Ext.«__errno_location».call) (contract_strtoll_errno : Equiv.Contract.numberErrno (fun a y => y.value = ⟨a.bv⟩) rmpv_misc.clib.Strtoll.consumed rmpv_misc.clib.Strtoll.erange p_errno (fun p ep => Misc.Ext.strtoll.call p ep (0 : Achates.I32)) Misc.Ext.«__errno_location».call (fun s => rmpv_misc.clib.strtoll s 0#i32)) [Misc.Ext.strtod] (contract_strtod_errno : Equiv.Contract.numberErrno (fun a y => a = Float.ofBits (UInt64.ofNat y.bits.val)) rmpv_misc.clib.Strtod.consumed rmpv_misc.clib.Strtod.erange p_errno (fun p ep => Misc.Ext.strtod.call p ep) Misc.Ext.«__errno_location».call rmpv_misc.cfloat.strtod) :
     Equiv.Equal (Equiv.Read.Gives (Equiv.Tree.Holds (Equiv.Gen.Rel_mpv_node (fun _ => True))) 16 8 m dst src b_src o_src s_src pos_src [(p_errno, 4)])
       (fun fuel => Misc.Misc.Json_c.json_parse fuel ta_parent dst src max_depth) m
       (rmpv_misc.json.json_parse v_dst s_src pos_src (Equiv.i32 max_depth)) := by
@@ -159,6 +159,7 @@ theorem json_parse [Achates.Adjacency] (m : Achates.Mem) (h_statics : Equiv.Stat
     intro m ctx dst src v b o s pos hr hesc
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩ := hr
     apply h_read_str <;> first | assumption | infer_instance
+  have h_src_room := Equiv.Read.escapeRoom h_src_small
   exact (Equiv.Read.ValueSpec.all (fun d h => json_parse.list _ _ d h hid hstr) (fun d h =>
     json_parse.value _ _ d contract_errno contract_strtoll_errno contract_strtod_errno h hstr)).1
     max_depth m ta_parent dst src v_dst b_src o_src s_src pos_src
