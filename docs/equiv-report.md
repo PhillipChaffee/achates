@@ -148,15 +148,21 @@ assertion in `ta/ta.c` (`h->canary == CANARY`);
 returns a vector and has no such case. The theorem says nothing of that
 call. mpv is not changed here.
 
-**What is left open in `misc/`** (4 of the 114 generated theorems). No
-round has shown that one of them cannot be proved. `term_disp_width` and
-`mp_guess_lang_from_filename` have nested loops over static tables
-("Status after the nostate round"), `mp_rand_seed` stops at the struct
-tier's closers (the same section), and `write_json_str` has two nested
-loops that append ("Status after the misc5 round"). The step logic now
-has every part that the loops of these need, a loop inside a loop among
-them, but no template takes them. The other 13 paired functions have no
-statement; `equiv/summary.txt` gives the reason for each.
+**What is left open in `misc/`** (4 of the 114 generated theorems).
+This round did not work on them, and no round has shown that one cannot
+be proved. In this round's search each stops where it did before:
+
+| Theorem | Where its try stops |
+| --- | --- |
+| `write_json_str` | allocation tier: the C side loops (two loops, one in the other, that append), and no loop template of the tier fits; `simp` made no progress after 1,549,179 heartbeats |
+| `term_disp_width` | tier 2m, at a `storeBytes`: three loops of its own that read static tables, and a template takes one |
+| `mp_guess_lang_from_filename` | tier 2m, at an `alloca`: its loops call `strncasecmp`, and the loop templates take no callee with a contract |
+| `mp_rand_seed` | loop tier: out of 3,000,000 heartbeats in `whnf` ("Status after the nostate round" has the place in the proof) |
+
+`mp_match_lang`'s script runs a loop inside a loop by the step logic, so
+the first three are worth a try with a template of that kind; none was
+made. The other 13 paired functions have no statement;
+`equiv/summary.txt` gives the reason for each.
 
 **Checks.** The full searches ran with one Lean process at a time.
 `misc/`'s search of all 107 theorems before the merge of the tree3 round
@@ -175,7 +181,6 @@ only the build of the root does. The lemma was renamed and
 `mp_match_lang` searched again; its figures are those of that search.
 The two checkers of the table pass on the real code and catch each
 planted bug.
-
 
 ## Status after the tree3 round: 106 of 114 proved in `misc/`, 75 of 114 in `stream/`
 
