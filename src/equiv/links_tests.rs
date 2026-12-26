@@ -399,9 +399,10 @@ fn a_libc_contract_needs_the_ports_model_in_the_translation() {
 fn every_contract_with_the_world_is_defined() {
     // The modules that define contracts with the world: `Host`, and those
     // only the theorems that take one of theirs import.
-    const MODULES: [&str; 5] = [
+    const MODULES: [&str; 6] = [
         include_str!("../../equiv/Equiv/Host.lean"),
         include_str!("../../equiv/Equiv/Avio.lean"),
+        include_str!("../../equiv/Equiv/AvOpt.lean"),
         include_str!("../../equiv/Equiv/Entropy.lean"),
         include_str!("../../equiv/Equiv/Env.lean"),
         include_str!("../../equiv/Equiv/StrList.lean"),

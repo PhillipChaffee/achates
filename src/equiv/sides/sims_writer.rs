@@ -285,21 +285,32 @@ impl Sides {
         adjacency: bool,
         steps: &mut [Summary],
     ) {
+        self.named_by_module(&calls::callees(c_def, &self.c_defs), adjacency, steps);
+    }
+
+    /// Each of `steps` that is the theorem of one of the C functions
+    /// `names`, by its module where that states it so.
+    pub(in crate::equiv::sides) fn named_by_module(
+        &self,
+        names: &[String],
+        adjacency: bool,
+        steps: &mut [Summary],
+    ) {
         let ns = self.project.namespace();
-        for name in calls::callees(c_def, &self.c_defs) {
-            let of = |h: &&mut Summary| h.name == short_name(&name);
+        for name in names {
+            let of = |h: &&mut Summary| h.name == short_name(name);
             let Some(h) = steps.iter_mut().find(of) else {
                 continue;
             };
-            let Some((_, modules, _)) = self.callee_have(&name, true) else {
+            let Some((_, modules, _)) = self.callee_have(name, true) else {
                 // Its proof, made again here, may name its own callees'.
-                let goal = self.emitted.get(&name).and_then(|e| self.pair(e).1);
+                let goal = self.emitted.get(name).and_then(|e| self.pair(e).1);
                 let imports = goal.into_iter().flat_map(|(g, _)| g.imports);
                 h.imports
                     .extend(imports.filter(|m| self.proved_name(m).is_some()));
                 continue;
             };
-            let stated = self.summary(&name, adjacency).map(|s| s.statement);
+            let stated = self.summary(name, adjacency).map(|s| s.statement);
             if stated.as_ref() == Some(&with_block(h).statement) {
                 h.tactic = format!("apply {ns}.{} <;> assumption", h.name);
                 h.imports.extend(modules);

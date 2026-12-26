@@ -21,6 +21,7 @@ use crate::equiv::tree_map_add;
 mod avio;
 mod ctr;
 mod icy;
+mod lavf;
 mod meta;
 mod tags;
 
@@ -49,12 +50,14 @@ pub(super) struct Whole {
     tactic: &'static str,
 }
 
-const WHOLES: [Whole; 7] = [
+const WHOLES: [Whole; 9] = [
     avio::WRITE,
     ctr::APPLY,
     ctr::PARSE_URL,
     icy::ADD_HEADER,
     icy::PROCESS,
+    lavf::READ_ICY,
+    meta::GET,
     meta::PARSE,
     tags::SET,
 ];
@@ -207,6 +210,14 @@ impl Sides {
         given.retain(|h| !summaries.iter().any(|s| s.name == h.name));
         self.by_module(c_def, w.adjacency, &mut given);
         summaries.extend(given);
+        // The theorems those rest on too: made again here, they would all
+        // be in memory at once.
+        let deeper: Vec<String> = summaries
+            .iter()
+            .filter(|h| !h.tactic.starts_with("apply "))
+            .flat_map(|h| self.emitted.keys().filter(|n| h.is_of(n)).cloned())
+            .collect();
+        self.named_by_module(&deeper, w.adjacency, &mut summaries);
         let mut marks = vec![
             ("C".to_owned(), c_def.name.clone()),
             ("R".to_owned(), r_def.name.clone()),
@@ -224,9 +235,10 @@ impl Sides {
                 }
             }
         }
-        // The script of a loop that fills an allocation stands here where
-        // its theorem is not proved yet, with the steps it was made with.
-        let filled = |h: &Summary| h.tactic.contains("\nfill_start");
+        // The script of a loop that fills an allocation, or of a callee that
+        // writes a view through a pointer, stands here with the steps it was
+        // made with.
+        let own = |h: &Summary| ["\nfill_start", "\nslot_run"].iter().any(|s| h.tactic.contains(s));
         let others: Vec<(&str, &str)> = w
             .modules
             .iter()
@@ -235,7 +247,7 @@ impl Sides {
             .collect();
         summaries = summaries
             .into_iter()
-            .map(|h| if filled(&h) { own_rules(h, &others) } else { h })
+            .map(|h| if own(&h) { own_rules(h, &others) } else { h })
             .collect();
         let params = c_def.params.iter().filter(|(_, ty)| ty != "Nat");
         marks.extend(

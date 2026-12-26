@@ -1,5 +1,6 @@
 //! The contracts of the calls into libavformat that change the context
-//! they are given, or that read and set its options (`Equiv/Avio.lean`):
+//! they are given (`Equiv/Avio.lean`), or that read and set its options
+//! (`Equiv/AvOpt.lean`):
 //! more of [`super::HOST`]. The other contracts say that a callee writes
 //! nothing but the buffers it is handed; a theorem takes these only where
 //! its frame names the context ([`super::Linker::with_net`]).
@@ -33,6 +34,33 @@ pub(crate) const CALLS: &[HostCall] = &[
                     and the port's handle name (`names`), writes no byte of the model's memory but \
                     the context's own 208, and leaves in its member `error` (an `int` at byte 84) \
                     what the world's `avio_error` gives after the flush",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "av_opt_get",
+        contracts: &[HostContract {
+            def: "Equiv.Host.avOptGet",
+            method: "av_opt_get",
+            args: "",
+            words: "with `AV_OPT_SEARCH_CHILDREN`, for the context the pointer and the port's \
+                    handle name (`names`): where the world's `av_opt_get` has a text for the \
+                    name, returns 0 or more and leaves at the last argument the start of a new \
+                    allocation that holds the text and a NUL; where it has none, returns a \
+                    negative number; writes no other byte of the model's memory and allocates \
+                    nothing else",
+        }],
+        named: true,
+    },
+    HostCall {
+        c: "av_opt_set",
+        contracts: &[HostContract {
+            def: "Equiv.Host.avOptSet",
+            method: "av_opt_set",
+            args: "",
+            words: "with `AV_OPT_SEARCH_CHILDREN`, returns what the world's `av_opt_set` returns \
+                    for the context the pointer and the port's handle name (`names`), and writes \
+                    no byte of the model's memory (the option is the protocol's own)",
         }],
         named: true,
     },

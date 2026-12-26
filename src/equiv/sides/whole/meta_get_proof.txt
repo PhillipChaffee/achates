@@ -1,0 +1,23 @@
+refine Equiv.Sim.equal ?_
+sim_unfold
+sim_by h_i.add 4160 (by decide) (by decide)
+sim_by h_i.load h_i.dirty (by decide) (by decide)
+unfold @R@
+by_cases hd : v_i.dirty = true
+rotate_left
+· rw [if_neg hd]
+  refine Equiv.Sim.ite (fun _ => ?_) (fun h => absurd (by simpa using hd) h)
+  exact Equiv.Sim.leaf ⟨_, rfl, ⟨m, Equiv.unchangedIn_refl _ _, rfl, Equiv.unchanged_refl _⟩, h_i⟩
+rw [if_pos hd]
+refine Equiv.Sim.ite (fun h => absurd h (by simp [hd])) (fun _ => ?_)
+sim_by h_i.add 4160 (by decide) (by decide)
+obtain ⟨m1, hrun, hU, hI⟩ := h_i.put_dirty false
+sim_by hrun
+sim_by hI.add 4128 (by decide) (by decide)
+obtain ⟨hd', hrun, hh⟩ := Equiv.TaBstr.value (s := Aeneas.Std.alloc.vec.Vec.deref v_i.headers) hI.headers.1
+sim_by hrun
+sim_by hI.add 4144 (by decide) (by decide)
+obtain ⟨pk, hrun, hp⟩ := Equiv.TaBstr.value (s := Aeneas.Std.alloc.vec.Vec.deref v_i.packet) hI.packet.1
+sim_by hrun
+trace_state
+sorry

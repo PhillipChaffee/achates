@@ -12,6 +12,35 @@ const CONVERTED: (&str, &str) = ("Equiv.SanitizeLen", "Equiv/SanitizeLen.lean");
 /// The hypotheses about C's literals, one run each.
 const LITERALS: (&str, &str) = ("Equiv.StaticOnce", "Equiv/StaticOnce.lean");
 
+/// The struct the texts are members of, before and after.
+const MEMBERS: (&str, &str) = ("Equiv.IcyTags", "Equiv/IcyTags.lean");
+
+/// The tags of the texts of a `struct mp_icy`, once each time they change.
+pub(super) const GET: Whole = Whole {
+    ops: "let let Ptr.add Mem.load if return Ptr.add let Mem.store Ptr.add Mem.loadAgg Ptr.add \
+          Mem.loadAgg call return",
+    c: &["Ptr", "Ptr"],
+    rust: &["host.Host H", "H", "network.MpIcy", "stream_h.Stream"],
+    modules: &[MEMBERS],
+    structs: false,
+    adjacency: true,
+    shape: "two struct pointers and the outside world, a new struct or NULL returned, struct given \
+            back",
+    preconditions: &[
+        "the struct is a talloc allocation of its size, with two talloc buffers of its own \
+         (`IcyAt`), and not a static object",
+        "the stream is another block, its `global` is what the port's handle names, and `log` is \
+         a pointer",
+        "the headers are shorter than 1 MiB and the packet shorter than 512 KiB",
+        "every block's talloc parent is a block (`ParentsIn`)",
+    ],
+    statement: "(H : Type) (inst : @RR@.host.Host H) (h : H) [Achates.Adjacency] (names : Achates.Ptr → Aeneas.Std.U64 → Prop) (m : Achates.Mem) (h_statics : Equiv.StaticsReady @CR@.Statics.init m) (h_parents : Equiv.ParentsIn m) (@P0@ : Nat) (qh qp : Achates.Ptr) (v_i : @RR@.network.MpIcy) (h_i : Equiv.IcyAt m @P0@ qh qp ⟨v_i.metaint, v_i.data_read, @RR@.network.IcyState.casesOn v_i.state 0 1 2, v_i.meta_pending, v_i.meta_pos, v_i.meta_buf.val, v_i.headers.val, v_i.packet.val, v_i.dirty⟩) (h_i_heap : Equiv.NotStatic @CR@.Statics.init (.obj @P0@ 0)) (h_headers_small : v_i.headers.val.length < Equiv.allocBound) (h_packet_small : 2 * v_i.packet.val.length < Equiv.allocBound) (@P1@ : Nat) (h_apart : @P1@ ≠ @P0@) (v_s : @RR@.stream_h.Stream) (log gp : Achates.Ptr) (h_s_log : Equiv.FieldIs m (.obj @P1@ 0) 152 Achates.Ptr log) (h_s_global : Equiv.FieldIs m (.obj @P1@ 0) 160 Achates.Ptr gp) (h_s_names : names gp v_s.global.id) :
+    Equiv.Equal (fun r m' y => (∃ m1, Equiv.UnchangedIn m m1 [(.obj @P0@ 4160, 1)] ∧ Equiv.Tags.NewTags m1 r y.1 m') ∧ Equiv.IcyAt m' @P0@ qh qp ⟨y.2.2.metaint, y.2.2.data_read, @RR@.network.IcyState.casesOn y.2.2.state 0 1 2, y.2.2.meta_pending, y.2.2.meta_pos, y.2.2.meta_buf.val, y.2.2.headers.val, y.2.2.packet.val, y.2.2.dirty⟩)
+      (fun fuel => @C@ fuel (.obj @P0@ 0) (.obj @P1@ 0)) m
+      (@R@ inst h v_i v_s)",
+    tactic: include_str!("meta_get_proof.txt"),
+};
+
 /// A tag for each header line, and one for the title between two literals of
 /// the packet, converted to UTF-8 from the charset an option names.
 pub(super) const PARSE: Whole = Whole {

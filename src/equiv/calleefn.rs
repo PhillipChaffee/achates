@@ -18,9 +18,12 @@ pub(crate) struct CalleeFn {
     /// The contract's definition, applied to the C callee.
     pub(crate) contract: &'static str,
     /// What the definition takes before the C callee: names that the
-    /// statement of a theorem written out whole binds. Only such a theorem
-    /// takes the contract ([`super::links::Linker::with_net`]).
+    /// statement binds.
     pub(crate) args: &'static str,
+    /// Only a theorem whose statement is written out whole takes the
+    /// contract ([`super::links::Linker::with_net`]), and takes it before
+    /// one that any theorem may take.
+    pub(crate) whole: bool,
     /// What it claims, in words.
     pub(crate) words: &'static str,
 }
@@ -33,20 +36,31 @@ pub(crate) const AV_FREE: &str = "Equiv.Host.avFree";
 /// `av_free` against the library the build links, and
 /// `docs/research/destructor-check/destructor_check.py` that the emitted C
 /// calls it on what `av_aes_alloc` returned alone.
-/// `aes_check.rs` beside them checks the contract of `av_aes_alloc`.
+/// `aes_check.rs` beside them checks the contract of `av_aes_alloc`, and
+/// `av_opt_check.c` the one of `av_free` on what `av_opt_get` returned.
 pub(crate) const CALLEE_FNS: &[CalleeFn] = &[
     CalleeFn {
         c: "av_free",
         contract: AV_FREE,
         args: "",
+        whole: false,
         words: "given NULL or a pointer to no block of the model's memory, returns and writes \
                 no byte of the model's memory (what it frees is FFmpeg's own allocation), or \
                 the C is undefined, on a pointer FFmpeg did not allocate",
     },
     CalleeFn {
+        c: "av_free",
+        contract: "Equiv.Host.avFreeText",
+        args: "",
+        whole: true,
+        words: "given NULL or the start of a live allocation of the C library's, as `av_opt_get` \
+                returns, does what `free` does: ends that allocation, and writes no other byte",
+    },
+    CalleeFn {
         c: "av_aes_alloc",
         contract: "Equiv.Host.aesAlloc",
         args: "blank",
+        whole: true,
         words: "returns a pointer, not NULL (the model's allocations succeed), to a new state \
                 of FFmpeg's that holds no key yet (`blank`), is no block of the model's \
                 memory and reads back as itself from a member it is stored in, and writes no \
@@ -57,9 +71,12 @@ pub(crate) const CALLEE_FNS: &[CalleeFn] = &[
 /// The index in [`CALLEE_FNS`] of the C callee `c`, if it is one that a
 /// theorem takes, which with `net` is written out whole.
 pub(crate) fn find(c: &str, net: bool) -> Option<usize> {
-    CALLEE_FNS
-        .iter()
-        .position(|w| w.c == c && (net || w.args.is_empty()))
+    let with = |whole: bool| {
+        CALLEE_FNS
+            .iter()
+            .position(|w| w.c == c && w.whole == whole)
+    };
+    with(net).or_else(|| with(false))
 }
 
 /// The instance binder and the contract `h` of the entry `w`, whose class
@@ -126,14 +143,28 @@ mod tests {
     }
 
     #[test]
+    fn a_statement_written_out_whole_takes_its_own_contract_first() {
+        let contract = |net| {
+            find("av_free", net)
+                .and_then(|i| CALLEE_FNS.get(i))
+                .map(|w| w.contract)
+        };
+        assert_eq!(contract(false), Some(AV_FREE));
+        assert_eq!(contract(true), Some("Equiv.Host.avFreeText"));
+    }
+
+    #[test]
     fn every_contract_on_a_callee_alone_is_defined() {
         const DTOR_LEAN: &str = include_str!("../../equiv/Equiv/Dtor.lean");
         const AES_LEAN: &str = include_str!("../../equiv/Equiv/Aes.lean");
+        const OPT_LEAN: &str = include_str!("../../equiv/Equiv/AvOpt.lean");
         for w in CALLEE_FNS {
             let short = w.contract.rsplit('.').next().unwrap_or_default();
+            let line = format!("\ndef {short} ");
             assert!(
                 DTOR_LEAN.contains(&format!("\ndef Host.{short} "))
-                    || AES_LEAN.contains(&format!("\ndef {short} ")),
+                    || AES_LEAN.contains(&line)
+                    || OPT_LEAN.contains(&line),
                 "no `{}`",
                 w.contract
             );
