@@ -266,7 +266,7 @@ macro "sim_lang_suffix" : tactic =>
       refine Equiv.Sim.assoc ?_
       refine Equiv.Sim.step hload ?_
       refine Equiv.Sim.assoc ?_
-      refine Equiv.Sim.call (h_bstrcasecmp0 _ _ _ ha _ _ hstr ‹_›) (by sim_fuel_mono) ?_
+      refine Equiv.Sim.call (h_bstrcasecmp0 _ _ _ ha _ _ hstr _ ‹_›) (by sim_fuel_mono) ?_
       rintro r M'' y - ⟨hU, rfl⟩
       replace hT := hT.call hU
       sim_if Equiv.same_test r
@@ -298,7 +298,7 @@ macro "sim_lang_word " field:ident ppSpace bit:term:max ppSpace c:term:max : tac
     refine Equiv.Sim.step hrun ?_
     rw [Equiv.orFlag]
     sim_port_keep []
-    refine Equiv.Sim.call (h_bstrcasecmp0 _ _ _ ha _ _ hstr ‹_›) (by sim_fuel_mono) ?_
+    refine Equiv.Sim.call (h_bstrcasecmp0 _ _ _ ha _ _ hstr _ ‹_›) (by sim_fuel_mono) ?_
     rintro r M'' _ - ⟨hU, rfl⟩
     replace hT := hT.call hU
     sim_join_both (fun a M' found => ∃ y, Equiv.FlagsIs fl a y found ∧ Equiv.TagMem init m

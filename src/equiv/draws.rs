@@ -9,7 +9,8 @@
 //! Where the system has none, the C mixes the addresses of the function
 //! and of a local into the clock's value, which differ from one process to
 //! the next: the model refuses them, and the port seeds from the clock
-//! alone. The theorem assumes that the system has bytes to give.
+//! alone. The theorem assumes that the system has bytes to give, and so
+//! does the theorem of a function that calls it with the seed 0.
 
 use super::{Arg, Param};
 use crate::equiv::lean::Def;
@@ -20,6 +21,15 @@ const REDRAW: [&str; 2] = ["for _ in Fuel.mk fuel do", "for _ in Once.mk do"];
 /// The call of the system for random bytes, and an address as an integer.
 const RANDOM: &str = " ← Ext.av_random_bytes.call ";
 const ADDRESS: &str = " ← Ptr.toNat ";
+
+/// The call of the function that asks the system for them, with the seed 0.
+const SEEDED: &str = ".mp_rand_seed fuel (SInt.toU 64 (0 : I32))";
+
+/// What the statement says of the system's random bytes, and why.
+const GIVES: &str = "∃ v h', inst.av_random_bytes h = .ok (some v, h')";
+const HAS: &str = "the system has random bytes to give (where it has none, the C side mixes the \
+                   addresses of the function and of a local into the clock's value, which no port \
+                   can compute)";
 
 /// The binders of the hypotheses of the C function `c` with the parameters
 /// `params`, where the port's call is `call`, each in words.
@@ -38,7 +48,14 @@ pub(super) fn held(c: &Def, params: &[Param<'_>], call: &str) -> Vec<(String, St
                 .to_owned(),
         )
     });
-    ends.into_iter().chain(entropy(&lines, params)).collect()
+    let seeded = lines
+        .iter()
+        .any(|l| l.ends_with(SEEDED))
+        .then(|| (format!("(h_random : {GIVES})"), HAS.to_owned()));
+    ends.into_iter()
+        .chain(entropy(&lines, params))
+        .chain(seeded)
+        .collect()
 }
 
 /// The hypothesis that the system has random bytes to give where `lines`,
@@ -61,12 +78,8 @@ fn entropy(lines: &[&str], params: &[Param<'_>]) -> Option<(String, String)> {
         })?;
     let n = seed.name;
     Some((
-        format!("(h_random : {n}.toNat = 0 → ∃ v h', inst.av_random_bytes h = .ok (some v, h'))"),
-        format!(
-            "where `{n}` is 0, the system has random bytes to give (where it has none, the C side \
-             mixes the addresses of the function and of a local into the clock's value, which no \
-             port can compute)"
-        ),
+        format!("(h_random : {n}.toNat = 0 → {GIVES})"),
+        format!("where `{n}` is 0, {HAS}"),
     ))
 }
 
@@ -130,5 +143,18 @@ mod tests {
         assert!(got.iter().all(|(_, w)| w.contains("where `seed` is 0")));
         // Where no address is mixed in, the port can compute what the C does.
         assert_eq!(held(&def(asks), &params, "(r.f n seed)"), Vec::new());
+    }
+
+    #[test]
+    fn a_function_that_seeds_with_0_assumes_the_random_bytes_too() {
+        let call = |seed: &str| format!("do\n    let t10 : Agg ← M.R.mp_rand_seed fuel {seed}\n");
+        let zero = call("(SInt.toU 64 (0 : I32))");
+        let got = held(&def(&zero), &[], "(r.f h)");
+        assert_eq!(
+            got.first().map(|(b, _)| b.as_str()),
+            Some("(h_random : ∃ v h', inst.av_random_bytes h = .ok (some v, h'))")
+        );
+        // Another seed makes the state without them.
+        assert_eq!(held(&def(&call("seed")), &[], "(r.f h)"), Vec::new());
     }
 }
