@@ -274,7 +274,7 @@ mod tests {
         let mut st = statement();
         st.text = st
             .text
-            .replace(" R)", &format!(" {MADE}Achates.Ptr.null ∧ R)"));
+            .replace(" R)", &format!(" {}12 m m' r y.1.val)", strlist::NEW));
         reached(&mut st, &defs["M.B.fill_buffer"], &defs);
         assert!(
             st.text

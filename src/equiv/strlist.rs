@@ -76,7 +76,8 @@ pub(crate) fn counted(st: &mut Statement, c: &Def, c_defs: &BTreeMap<String, Def
 /// of the longest list of a function it calls, or sixteen times where it
 /// calls the function through a pointer, which a static table gives it
 /// for each of a few rows. It says which theorem is tried; the proof
-/// shows that it holds. A function in `seen` calls itself.
+/// shows that it holds. `seen` are the functions that lead to `c`: one
+/// among them calls itself.
 fn width(c: &Def, c_defs: &BTreeMap<String, Def>, seen: &mut BTreeSet<String>) -> u32 {
     if !seen.insert(c.name.clone()) {
         return GIVEN;
@@ -92,6 +93,7 @@ fn width(c: &Def, c_defs: &BTreeMap<String, Def>, seen: &mut BTreeSet<String>) -
     let named = widest(calls::callees(c, c_defs), 2);
     let pointed = widest(through(c), 4);
     let given = c.body.contains(" ← Ext.").then_some(GIVEN + 2);
+    seen.remove(&c.name);
     named.max(pointed).max(given).unwrap_or(GIVEN)
 }
 

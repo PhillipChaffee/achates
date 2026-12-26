@@ -6,6 +6,9 @@ use crate::equiv::lean;
 #[path = "sims_escape_tests.rs"]
 mod escape;
 
+#[path = "sims_lists_tests.rs"]
+mod lists;
+
 #[path = "sims_text_tests.rs"]
 mod text;
 
@@ -194,7 +197,12 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         r_defs: &r_defs,
         tables: &BTreeMap::new(),
         init: "Misc.Statics.init",
-        host: &["mkdir", "fstatfs"].map(|n| (format!("contract_{n}"), format!("Equiv.Host.{n}"))),
+        host: &[
+            ("mkdir", "mkdir"),
+            ("fstatfs", "fstatfs"),
+            ("protocols", "strList"),
+        ]
+        .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Host.{of}"))),
         contracts: &[],
         moved: false,
     };

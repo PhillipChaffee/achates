@@ -4,6 +4,7 @@
 //! (`Equiv/SimTables.lean`).
 
 use super::Site;
+use crate::equiv::links;
 use crate::equiv::shape::strlist;
 
 /// The module of the templates that take the names of the world's lists.
@@ -104,7 +105,8 @@ pub(super) const FIND: &str = concat!(
 /// The theorems and contracts that give the lists `s` calls for.
 fn calls(s: &Site<'_>) -> String {
     let callees = s.callees.iter().map(|h| format!("h_{}", h.name));
-    let host = s.host.iter().map(|(h, _)| h.clone());
+    let lists = s.host.iter().filter(|(_, of)| of == links::STR_LIST);
+    let host = lists.map(|(h, _)| h.clone());
     callees.chain(host).collect::<Vec<_>>().join(", ")
 }
 
