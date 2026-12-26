@@ -23,7 +23,7 @@ use super::ring::Ring;
 
 /// The hand-written modules of the relation and of the proof engine, in the
 /// selection's proofs library, each importing those before it.
-pub(crate) const MODULES: [&str; 16] = [
+pub(crate) const MODULES: [&str; 17] = [
     "Tree",
     "TreeSteps",
     "TreeCalls",
@@ -40,6 +40,7 @@ pub(crate) const MODULES: [&str; 16] = [
     "TreeConcat",
     "TreeWrap",
     "TreeLeaf",
+    "TreeFile",
 ];
 
 /// The files of `equiv/Equiv/` those modules use and no other template does.
@@ -60,6 +61,10 @@ const WRAPPER: &str = "TreeWrap";
 /// The module of the proof engine of a backend's function that reads from
 /// outside.
 const LEAF: &str = "TreeLeaf";
+
+/// The module of the proof engine of a backend's function that reads again
+/// and has a local of its own.
+const RETRY: &str = "TreeFile";
 
 /// What the theorem's file opens before the theorem.
 pub(crate) const OPEN: &str = "open Achates Equiv Equiv.TreeTactic Equiv.SimTactic\n";
@@ -261,7 +266,8 @@ impl Shape {
     pub(crate) fn engine(self) -> &'static str {
         match self {
             Self::Passes | Self::Strung | Self::Finds => WRAPPER,
-            Self::Leaf | Self::Retries => LEAF,
+            Self::Leaf => LEAF,
+            Self::Retries => RETRY,
             _ => ENGINE,
         }
     }

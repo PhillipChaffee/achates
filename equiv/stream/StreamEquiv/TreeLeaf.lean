@@ -186,7 +186,7 @@ elab "host_call" : tactic => do
     evalTactic (← `(tactic| refine Equiv.Sim.port (Equiv.bind_ok_self _).symm ?_))
   let hs ← withMainContext do
     return (← getLCtx).decls.toList.reduceOption.filter fun h =>
-      (`Equiv.Host).isPrefixOf (h.type.getAppFn.constName?.getD .anonymous)
+      "contract_".isPrefixOf h.userName.toString
   let s ← saveState
   let mut why := m!""
   for h in hs do
@@ -204,6 +204,12 @@ elab "host_call" : tactic => do
         let u := (← instantiateMVars (← gh.getType)).consumeMData
         -- The C side's arguments first: a number of the port's is the image of one.
         for i in [4, 3, 5, 2] do
+          if i == 5 then
+            for (x, y) in (u.getArg! 5).consumeMData.getAppArgs.zip (t.getArg! 5).consumeMData.getAppArgs do
+              let y ← instantiateMVars y
+              -- One the C side does not hand on is known by the port's.
+              if y.isAppOfArity ``Equiv.i32 1 && y.appArg!.isMVar then
+                discard <| isDefEq y.appArg! (mkApp (mkConst ``Equiv.imI32) x)
           unless ← isDefEq (u.getArg! i) (t.getArg! i) do
             throwError "host_call: the contract has{indentExpr (← instantiateMVars (t.getArg! i))}\nand the call{indentExpr (← instantiateMVars (u.getArg! i))}"
         gh.assign (mkAppN (.fvar h.fvarId) xs)
