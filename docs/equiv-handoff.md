@@ -1,6 +1,6 @@
 # Equiv: notes for whoever continues
 
-State: `misc/` 110 of 114 generated theorems proved (110 of
+State: `misc/` @MP@ of @MG@ generated theorems proved (@MP@ of
 the 127 C functions paired with a Rust function), three of them at the
 allocation tier (a talloc parent, `docs/equiv-report.md`, "Allocation
 under a talloc parent"), `eat_c` through a cursor into a C string
@@ -75,7 +75,13 @@ hands on what a callee allocated, `bstr_split_utf8`, which stores
 through a pointer of its caller's, `mp_append_escaped_string`, whose
 loop is in a C function without a port, and `mp_match_lang`, which keeps
 the parts of a string in a talloc array of its own and has a loop in a
-loop (the escape2 round, "Status now").
+loop ("Status after the escape2 round"), and `json.c`'s five writers
+and its reader (the json round, "Status now"): `write_json_str`,
+`json_append`, a function that calls itself on a tree, and
+`json_append_str`, `json_write` and `json_write_pretty`, which append to
+a C string behind a `char **`; and `read_id`, `read_str`, and `read_sub`
+with `json_parse`, two functions that call each other, proved together
+by induction on the depth they are given.
 The outputs round states `bstr_decode_hex`, `mp_parse_escape` and
 `mp_append_escaped_string`, a truth value with a `struct bstr` given
 back through a pointer (`src/equiv/truthout.rs`), and `stream/`'s
@@ -90,8 +96,7 @@ The misc5 round states and proves `bstr_xappend_vasprintf`, which
 takes a `va_list`, and `bstr_xappend_asprintf`, a variadic function,
 against the port's slice of printf arguments (report, "Status after the
 misc5 round", and "Printf" under "Open" below). Each open one has its
-blocker in the report: the tree2 round's (`json.c`'s writers and reader) in
-"Status after the tree2 round", the nostate
+blocker in the report: the nostate
 round's in "Status after the nostate round", the lists2
 round's in "Status after the lists2 round", the misc5
 round's in "Status after the misc5 round", the lists round's in "Status after the lists round", and the
@@ -114,7 +119,8 @@ in the text of the last, and for the 2 left with a talloc buffer that
 grows, in "Status after the growth round" and "Allocation and growth".
 A `bstr` result the C side may build as `(bstr){0}` is stated with
 `IsBstrOrNull`. `stream/` (`make equiv-stream`, outputs in
-`equiv/stream/`) 76 of 114 (report, "Status now": the escape2 round
+`equiv/stream/`) @SP@ of @SG@ (report, "Status now": the json round's
+search; "Status after the escape2 round": the escape2 round
 proves its copy of `mp_iconv_to_utf8`; "Status after the handles round": the handles round
 proves `free_stream` and the three closing functions that call it back,
 and makes the emitted C run a stream's destructor; "Status after the
@@ -1106,6 +1112,24 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   an allocation's parent walks `prev` to that child
   (`docs/research/tree-check/node_add_check.c`, `parent_of`).
 
+- Two C functions that call each other are a `mutual` block in the
+  emitted Lean. The parser of definitions leaves the line `mutual` in
+  the body of the function before the block, and `end` in the last
+  one's; `sims::ops` skips both. A template that seems not to take its
+  function: print `ops` and compare.
+- `blocks::at_calls` gives no step for a callee that the caller hands a
+  local of its own (`read_str`'s two `struct bstr`s). A template whose
+  tactic reads and ends the locals itself takes the callee's theorem as
+  it is (`Sides::ended`, `src/equiv/sides/tree_reads.rs`).
+- A theorem said again with one fact more (`src/equiv/ended.rs`,
+  `blocks::with_block`) is proved by the old script, so the tier's
+  closer must know the fact. To see which case of a closer fails, put a
+  copy of its macro in a scratch file with a `trace` in the last
+  alternative of each case; the tier itself reports only "`grind`
+  failed".
+- `by a; b` in a term cannot break after the `;`: the next line is read
+  as the enclosing term.
+
 ## Open
 
 - Freeing streams (report, "Status after the handles round"): `src/equiv/closing.rs` finds
@@ -1210,7 +1234,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     `Sim.call_ok` takes a callee whose port result the equation gives.
     Use this for any function whose statement has a room hypothesis.
   - `bstr_split_utf8`, `mp_iconv_to_utf8`, `mp_append_escaped_string`
-    and `mp_match_lang` are proved (report, "Status now"). What to use
+    and `mp_match_lang` are proved (report, "Status after the escape2 round"). What to use
     again: `Wrote` (`Equiv/SimSplit.lean`) for a store through a
     caller's pointer; `Pristine` and `Making` (`Equiv/SimHandOn.lean`)
     for a function that calls one that allocates; `Parts`
@@ -1219,8 +1243,8 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     without a port whose loop the port writes inline; `Sim.loop_one`
     (`SimParts`) for a `do { .. } while (0)`; `Sim.loop_both` inside
     `Sim.loop_both` for nested loops (`Equiv/SimMatch.lean`).
-  - `read_str` (`json.c`) can take `mp_append_escaped_string` as a step
-    now: `h_dst_held` holds of a buffer that starts as `{0}` where the
+  - `read_str` (`json.c`) takes `mp_append_escaped_string` as a step:
+    `h_dst_held` holds of a buffer that starts as `{0}` where the
     string has an escape before its closing quote, which is when
     `read_str` calls it.
   - `Template.facts` is a callee's theorem as the script takes it, most
@@ -1300,13 +1324,31 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - A search prints the sum of the heartbeats of a theorem's file. The
     setters' files prove four callees first, and print a sum past
     3,000,000 with each proof under its own budget.
-  - `json.c`: as after the tree round. `read_id` and `read_str` join a
-    cursor loop, a write into the text and a string node that points
-    into that text; `read_sub` and `json_parse` call each other and
-    libc's `strtoll` and `strtod`; `write_json_str` has two nested
-    loops; `json_append` recurses over the tree and prints a double
-    with `%f`; `json_append_str`, `json_write` and `json_write_pretty`
-    wrap it.
+- `json.c` is proved (report, "Status now"). What to use again:
+  - For a function that writes a tree: `Equiv.memWithout`
+    (`Equiv/TreeOutside.lean`), the tree is in no block that the call
+    writes, and `Equiv/SimWriteTree.lean`, the induction over its depth
+    with the callee's theorem at a smaller tree. For a `char **` to a
+    talloc string: `Equiv.TaStr` (`Equiv/TaStr.lean`).
+  - For a function that reads a value off a text it changes:
+    `Equiv.Read.Gives` is the claim, `Stays` the value that the caller
+    may move and read later, `At` the state of the cursor and the text,
+    `ListAt` the list under way (`Equiv/Read.lean`,
+    `Equiv/ReadList.lean`).
+  - For two functions that call each other: a specification of each at
+    a depth, a step for each from the other's, and the induction
+    (`Equiv.Read.ValueSpec.all`); `read_fuel_mono` shows that more fuel
+    changes neither. The steps go before the theorem (`Goal::aux`).
+  - For `errno` after a libc call: `Equiv/NumberErrno.lean`. That such
+    contracts can be met at the same time is a theorem to write with
+    them (`Equiv/NumberErrnoModel.lean`).
+  - Not done: `Equiv.Read.EscapeRoom`, a hypothesis about the port that
+    holds (`docs/research/json-check/escape_room_check.rs`) and could
+    be proved, by a bound on what each branch of the port's
+    `mp_parse_escape` appends; that a NUL follows the text the writers
+    append, which `ended::with_nul` can say of `bstr_xappend` and no
+    writer's theorem says yet; and whose child each allocation of the
+    readers is, which `Equiv.Read.GrownBy` leaves out.
 - The nostate round's targets that are open (report, "Status after the
   nostate round", which has each one's stop in full): `mp_rand_seed` runs to the struct
   tier's closers, where `value_loaded` (`Equiv/ByValue.lean`) does not
@@ -1443,9 +1485,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     statement assumes room for the node at `dst`
     (`Equiv.Host.Writable`): without it the statement is false in the
     model, where `dst` may be the block the call's own local gets. The
-    `node_array_add` is proved since the tree2 round (the first item
-    of "Open"); the other `node_*_add*` functions and `json.c`'s
-    `read_id` wait for the map's adder.
+    adders of `node.c` and the functions of `json.c` are proved since.
 - Shapes with no template (report, "Shapes with no template, and why"):
   each function of those groups has its reason there. An integer through
   a pointer has a template (`src/equiv/byref.rs`; `splitmix64` is
@@ -1518,12 +1558,11 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
     is proved with it as the step of each pass, by the loop template of
     `src/equiv/taloop.rs` and the chain and tactics of
     `Equiv/TaLoop.lean` (report, "Status after the growth round").
-    `write_json_str` and
-    `mp_append_utf8_bstr` have theorems, open: the first scans inside
-    its loop and calls `bstr_xappend_asprintf`, which has a theorem
-    since the misc5 round but no port call to pair with (the port
-    appends the escapes itself: report, "Where `write_json_str`
-    stops"); the second loops in `PUT_UTF8` into a local array and takes a
+    `write_json_str` and `mp_append_utf8_bstr` are proved since: the
+    first scans inside its loop and calls `bstr_xappend_asprintf`, which
+    has no port call to pair with (the port appends the escapes itself:
+    `Equiv/PrintfRun.lean` runs its printf engine on the two formats);
+    the second loops in `PUT_UTF8` into a local array and takes a
     contract (`av_log2`), then appends a view of that local, which needs
     `TaApart` for a block of the caller's frame (`taApart_static` takes
     a string literal's). `mp_append_escaped_string` returns a `bool`
@@ -1724,8 +1763,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   - Libc contracts the port models: `memrchr`, `strtoll`, FFmpeg's
     `av_log2` and the world's `getenv` have contracts now (report,
     "The contract of `memrchr`" and after). Their callers mostly stop at
-    templates: `struct bstr *` outputs (`read_str`,
-    `header_to_utf8`; `split_ext` and `bstrtoll` are proved, the second
+    templates: `struct bstr *` outputs (`header_to_utf8`; `split_ext` and `bstrtoll` are proved, the second
     with `Equiv/LocalCStr.lean`, report "Status after the misc4 round";
     `mp_get_ext` and `mp_strip_ext`, which take `split_ext`, and since
     the strings round `mp_dirname` and `bstr_sanitize_utf8_latin1`, are
@@ -2023,14 +2061,7 @@ cd equiv && $G lake build Misc MiscRec Stream StreamRec Equiv StreamEquiv
   `src/equiv/sides/printf.rs`. The hypothesis is checked at every call
   of the pair by `docs/research/contract-check/vsnprintf_modelled_check.rs`,
   which lists the calls: a new call fails it until it is listed and
-  passes. Next, for `write_json_str` and then `json.c`'s writers:
-  lemmas that the port's printf engine gives, for each fixed format and
-  argument they pass, the bytes the port appends itself; a loop
-  template for a scan inside a loop, offered to a statement with
-  contract binders; `TaApart` of a C string argument and the buffer
-  after each growth; then `json_append` by induction over the tree's
-  depth, and a relation for `char **dst` (report, "Where `json_write`,
-  `json_write_pretty` and `json_append_str` stop").
+  passes. `json.c`'s writers are proved on it (report, "Status now").
 - `mp_isalnum` (3.07M of 8M) and `h_to_i` (4.19M of 8M) are the closest to
   their budgets. `mp_isalnum` takes 59k through its callees' theorems.
 - `make ci` was run with Lean last in PATH only.
