@@ -47,7 +47,7 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   tree_steps
   tree_if
   · subst hP
-    refine Sim.leaf ⟨_, rfl, ⟨⟨rfl, Int.le_refl _, Filled.none' h_buf h0 (Int.le_refl _) _⟩, rfl, rfl, rfl, rfl, rfl⟩, _, hS.bare_self, hS.moved⟩
+    refine Sim.leaf ⟨_, rfl, ⟨⟨rfl, Int.le_refl _, BufFilled.none' h_buf h0 (Int.le_refl _) _⟩, rfl, rfl, rfl, rfl, rfl⟩, _, hS.bare_self, hS.moved⟩
   tree_steps
   tree_port
   port_ok (by cases v_s.fill_buffer <;> rfl :
@@ -67,7 +67,7 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
     tree_join fun J rk => ∀ (M : Mem) (res : Aeneas.Std.I32) (h1 : H)
         (v1 : rmpv_stream.stream_h.Stream) (t1 : Aeneas.Std.Slice Aeneas.Std.U8) (pp1 : Ptr) (P1 : List Nat),
         Loose Stream.Statics.init wd K d m (b :: P) (Span buf res.val.toNat) b q pp1 P1 v1 (numsOf v1) M →
-        Filled M buf len.val res.val s_buf.val t1.val → SameRing v_s v1 →
+        BufFilled M buf len.val res.val s_buf.val t1.val → SameRing v_s v1 →
         Sim P0 (fun f => J f () (imI32 res)) M (rk (h1, v1, t1, res))
     · refine Sim.port (Equiv.port_ite_bind _ _ _) ?_
       refine Sim.ite_flip (by simp) (fun _ _ => ?_) (fun _ _ => ?_)
@@ -88,7 +88,7 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
         tree_port
         tree_norm
         exact hJ M1 r' h2 v1 t1 pp1 P1 hS1 h5 (by rw [h8]; exact ⟨rfl, rfl, rfl, rfl, rfl⟩)
-      · tree_rest (hJ M 0#i32 h1 v_s s_buf _ _ hS (Filled.none' h_buf h0 (Int.le_refl _) _) ⟨rfl, rfl, rfl, rfl, rfl⟩)
+      · tree_rest (hJ M 0#i32 h1 v_s s_buf _ _ hS (BufFilled.none' h_buf h0 (Int.le_refl _) _) ⟨rfl, rfl, rfl, rfl, rfl⟩)
     intro M res h1 v1 t1 pp1 P1 hS hF hR
     have hm := hS.moved
     have ho := h_buf_off.moved hm h_buf0
@@ -125,7 +125,7 @@ theorem stream_read_unbuffered (H : Type) (inst : rmpv_stream.host.Host H) (h : 
   tree_steps
   subst hP
   refine Sim.leaf ⟨_, rfl, ⟨⟨rfl, Int.le_refl _, ?_⟩, ?_⟩, _, hS.bare rfl, hS.moved⟩
-  · exact (Filled.none' h_buf h0 (Int.le_refl _) _).outside hS.moved.nowhere h_buf_off
+  · exact (BufFilled.none' h_buf h0 (Int.le_refl _) _).outside hS.moved.nowhere h_buf_off
   · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 /-- info: 'Equiv.StreamGen.stream_read_unbuffered' depends on axioms: [propext, Classical.choice, Quot.sound] -/

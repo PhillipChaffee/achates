@@ -61,7 +61,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "load_cookies_from",
@@ -347,7 +347,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_parse_content_disposition",
@@ -402,7 +402,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr0",
@@ -709,7 +709,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_url_escape",
@@ -744,7 +744,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "match_proto",
@@ -832,11 +832,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 51848,
-        "seconds": 6.9,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_resize_buffer",
@@ -867,11 +867,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 388185,
-        "seconds": 30.3,
+        "seconds": 24.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_create_instance",
@@ -993,11 +993,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 11041,
-        "seconds": 4.2,
+        "seconds": 3.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_more",
@@ -1035,7 +1035,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_partial",
@@ -1069,11 +1069,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 42954,
-        "seconds": 6.1,
+        "seconds": 5.1,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_char_fallback",
@@ -1106,11 +1106,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 29458,
-        "seconds": 6.4,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read",
@@ -1143,12 +1143,12 @@
       {
         "tier": 11,
         "budget": 8000000,
-        "heartbeats": 48242,
-        "seconds": 6.6,
+        "heartbeats": 48243,
+        "seconds": 6.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_peek",
@@ -1182,11 +1182,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 12975,
-        "seconds": 3.9,
+        "seconds": 3.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_peek",
@@ -1221,11 +1221,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 9431,
-        "seconds": 2.9,
+        "seconds": 3.9,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_write_buffer",
@@ -1255,11 +1255,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 43972,
-        "seconds": 4.8,
+        "seconds": 5.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_skip_read",
@@ -1292,11 +1292,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 51375,
-        "seconds": 9.8,
+        "seconds": 5.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_drop_buffers",
@@ -1331,7 +1331,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_rebase_position",
@@ -1362,11 +1362,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 3812,
-        "seconds": 2.5,
+        "seconds": 2.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_seek_unbuffered",
@@ -1400,11 +1400,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 231754,
-        "seconds": 23.1,
+        "seconds": 21.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_seek",
@@ -1439,11 +1439,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 800258,
-        "seconds": 54.1,
+        "seconds": 55.0,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_seek_skip",
@@ -1478,11 +1478,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 60172,
-        "seconds": 8.7,
+        "seconds": 7.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_control",
@@ -1541,7 +1541,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "free_stream",
@@ -1621,11 +1621,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 129949,
-        "seconds": 38.0,
+        "seconds": 23.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_complete",
@@ -1662,11 +1662,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 189703,
-        "seconds": 24.7,
+        "seconds": 15.5,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_read_file",
@@ -1750,7 +1750,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_print_proto_list",
@@ -1790,7 +1790,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_has_proto",
@@ -1829,7 +1829,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bstr_startswith0",
@@ -2012,11 +2012,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 14128,
-        "seconds": 3.9,
+        "seconds": 4.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -2059,7 +2059,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -2244,11 +2244,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 20881,
-        "seconds": 3.3,
+        "seconds": 4.2,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -2279,7 +2279,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -2310,7 +2310,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -2341,7 +2341,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_cb",
@@ -2401,11 +2401,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 83043,
-        "seconds": 10.4,
+        "seconds": 8.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -2441,11 +2441,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 68767,
-        "seconds": 9.6,
+        "seconds": 9.3,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -2649,7 +2649,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "fill_buffer",
@@ -2685,11 +2685,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 451308,
-        "seconds": 32.4,
+        "seconds": 31.7,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "write_buffer",
@@ -2723,7 +2723,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -2754,7 +2754,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "s_close",
@@ -2785,7 +2785,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_file_url_to_filename",
@@ -2825,7 +2825,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_file_get_path",
@@ -2865,7 +2865,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "check_stream_network",
@@ -2893,7 +2893,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_f",
@@ -2947,11 +2947,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 10272,
-        "seconds": 3.2,
+        "seconds": 2.8,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "write_buffer",
@@ -3000,7 +3000,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -3031,7 +3031,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "close_f",
@@ -3062,7 +3062,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "control",
@@ -3115,7 +3115,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_setup_av_network_options",
@@ -3175,7 +3175,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_unsafe_protocols",
@@ -3211,7 +3211,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "normalize_url",
@@ -3249,7 +3249,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open_f",
@@ -3418,7 +3418,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "stream_memory_open",
@@ -3600,11 +3600,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 69104,
-        "seconds": 14.6,
+        "seconds": 7.9,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "seek",
@@ -3640,11 +3640,11 @@
         "tier": 11,
         "budget": 8000000,
         "heartbeats": 21093,
-        "seconds": 5.5,
+        "seconds": 5.4,
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "get_size",
@@ -3771,7 +3771,7 @@
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "open2",
@@ -3886,12 +3886,12 @@
       {
         "tier": 9,
         "budget": 4000000,
-        "heartbeats": 61785,
-        "seconds": 11.3,
+        "heartbeats": 61790,
+        "seconds": 7.4,
         "result": "script step failed: `simp` failed: maximum number of steps exceeded"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "bs_fill_buffer",
@@ -4060,7 +4060,7 @@
         "result": "unsolved goals"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_is_url",
@@ -4887,7 +4887,7 @@
         "result": "proved"
       }
     ],
-    "cached": false
+    "cached": true
   },
   {
     "c": "mp_iconv_to_utf8",

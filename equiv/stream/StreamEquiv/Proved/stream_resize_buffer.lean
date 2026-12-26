@@ -139,7 +139,7 @@ theorem stream_resize_buffer (H : Type) (inst : rmpv_stream.host.Host H) (h : H)
   subst ha
   change 0 ≤ a'.val at h0
   change Moved M1 M2 _ _ (Span _ a'.val.toNat) at hm2
-  change Filled M2 _ nw.val a'.val _ s2.val at hF
+  change BufFilled M2 _ nw.val a'.val _ s2.val at hF
   have hS2 := hS.call hT hm2 (by rintro _ _ ⟨rfl, -⟩; exact hnb.2)
     (W1 := fun _ _ => True) (fun _ _ _ => trivial) (fun _ _ _ => trivial)
   obtain ⟨r1, pp1, P1, rfl, hS2⟩ := hS2
