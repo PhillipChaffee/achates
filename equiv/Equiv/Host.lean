@@ -3,6 +3,7 @@ import Equiv.Alloc
 import Equiv.LoopFrame
 import Equiv.StructFrame
 import StreamRec
+import MiscRec
 
 /-! # The port's outside world
 
@@ -69,22 +70,38 @@ def ArgIs (m : Mem) : VArg → rmpv_stream.rmpv_misc.cprintf.CArg → Prop
   | .ptr _ _, .Ptr _ => True
   | _, _ => False
 
+/-- The port's type of a printf argument (`cprintf::CArg`): each translation
+has its own, with the same constructors. -/
+class LogArg (A : Type) where
+  arg : A → rmpv_stream.rmpv_misc.cprintf.CArg
+
+instance : LogArg rmpv_stream.rmpv_misc.cprintf.CArg := ⟨fun a => a⟩
+
+instance : LogArg rmpv_misc.cprintf.PrintfArg := ⟨fun
+  | .Int x => .Int x
+  | .UInt x => .UInt x
+  | .Long x => .Long x
+  | .ULong x => .ULong x
+  | .Double x => .Double x
+  | .Str x => .Str x
+  | .Ptr x => .Ptr x⟩
+
 /-- The arguments of a variadic call, one by one (`ArgIs`). -/
-def ArgsAre (m : Mem) : List VArg → List rmpv_stream.rmpv_misc.cprintf.CArg → Prop
+def ArgsAre {A : Type} [LogArg A] (m : Mem) : List VArg → List A → Prop
   | [], [] => True
-  | a :: xs, c :: cs => ArgIs m a c ∧ ArgsAre m xs cs
+  | a :: xs, c :: cs => ArgIs m a (LogArg.arg c) ∧ ArgsAre m xs cs
   | _, _ => False
 
 /-- `mp_msg (log, lev, fmt, ...)` against the world's `mp_msg`: from a
 memory where `fmt` holds the format's bytes and the arguments are the
 port's (`ArgsAre`), the C callee returns where the world's returns, and
 writes no byte of the model's memory. The loggers are not related. -/
-def mpMsg {H L : Type} (f : Ptr → I32 → Ptr → List VArg → M Unit)
+def mpMsg {H L A : Type} [LogArg A] (f : Ptr → I32 → Ptr → List VArg → M Unit)
     (g : H → L → Aeneas.Std.I32 → Aeneas.Std.Slice Aeneas.Std.U8 →
-      Aeneas.Std.Slice rmpv_stream.rmpv_misc.cprintf.CArg → Aeneas.Std.Result H) : Prop :=
+      Aeneas.Std.Slice A → Aeneas.Std.Result H) : Prop :=
   ∀ (m : Mem) (h : H) (log : Ptr) (lg : L) (lev : I32) (fmt : Ptr)
     (s : Aeneas.Std.Slice Aeneas.Std.U8) (args : List VArg)
-    (cs : Aeneas.Std.Slice rmpv_stream.rmpv_misc.cprintf.CArg),
+    (cs : Aeneas.Std.Slice A),
     IsCStr m fmt s → ArgsAre m args cs.val →
     Equal (fun _ m' _ => Unchanged m m') (fun _ => f log lev fmt args) m (g h lg (i32 lev) s cs)
 
@@ -826,7 +843,7 @@ integers, one goal for each argument. The port's list may be an array's
 arithmetic, the last resort, runs under the struct tier's budget for it,
 150,000 heartbeats (`hb_guard`): it reads every fact of the context. -/
 macro "args_are" : tactic => `(tactic| (
-  simp only [Equiv.Host.ArgsAre, Equiv.Host.ArgIs, Aeneas.Std.Array.val_to_slice,
+  simp only [Equiv.Host.ArgsAre, Equiv.Host.LogArg.arg, Equiv.Host.ArgIs, Aeneas.Std.Array.val_to_slice,
     Aeneas.Std.Array.make_val, true_and, and_true]
   all_goals repeat' apply And.intro
   all_goals first | rfl | (simp only [Achates.SInt.toInt, Equiv.i32]; done) |
@@ -834,7 +851,8 @@ macro "args_are" : tactic => `(tactic| (
 
 /-- The arguments as the port builds them for `MP_DBG`, an array's. -/
 example (m : Achates.Mem) (x : BitVec 32) :
-    Equiv.Host.ArgsAre m [.sint "int" { bv := x }, .sint "int" { bv := 0#32 }]
+    Equiv.Host.ArgsAre (A := rmpv_stream.rmpv_misc.cprintf.CArg) m
+      [.sint "int" { bv := x }, .sint "int" { bv := 0#32 }]
       (↑(Aeneas.Std.Array.make (2#usize)
         [rmpv_stream.rmpv_misc.cprintf.CArg.Int (x#iscalar),
           rmpv_stream.rmpv_misc.cprintf.CArg.Int (0#32#iscalar)] (by simp)).to_slice) := by

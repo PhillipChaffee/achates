@@ -29,7 +29,7 @@ const DECODE: Case = Case {
     passed: &[("url", Passed::CStr)],
     callees: &[HEX2DEC],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const COPIED: Case = Case {
     c_text: STREAM_C,
@@ -42,7 +42,7 @@ const COPIED: Case = Case {
         "Equiv.IsCStr m' url y",
     )],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const REST: Case = Case {
     c_text: FILE_C,
@@ -60,7 +60,7 @@ const REST: Case = Case {
         ),
     ],
     statics: &["Stream.Statics.str_60"],
-    texts: 0,
+    texts: &[],
 };
 const EITHER: Case = Case {
     c_text: FILE_C,
@@ -77,7 +77,7 @@ const EITHER: Case = Case {
         TO0,
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const SCAN: Case = Case {
     c_text: PATH_C,
@@ -90,7 +90,7 @@ const SCAN: Case = Case {
         ("mp_isalnum", "(c : Achates.I8)", "r = Equiv.ofBool y"),
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const PERCENT: Case = Case {
     c_text: STREAM_C,
@@ -103,7 +103,7 @@ const PERCENT: Case = Case {
     ],
     callees: &[],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 const LISTED: Case = Case {
@@ -126,7 +126,7 @@ const LISTED: Case = Case {
         ),
     ],
     statics: &["Stream.Statics.str_270"],
-    texts: 0,
+    texts: &[],
 };
 
 const KNOWN: Case = Case {
@@ -136,7 +136,7 @@ const KNOWN: Case = Case {
     passed: &[("fd", Passed::Scalar)],
     callees: &[],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 const COLUMNS: Case = Case {
@@ -146,7 +146,7 @@ const COLUMNS: Case = Case {
     passed: &[("ptr", Passed::Cursor), ("cols", Passed::Columns)],
     callees: &[],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]

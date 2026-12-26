@@ -28,7 +28,7 @@ const AROUND: Case = Case {
         APPEND,
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const ESCAPE: (&str, &str, &str) = (
     "mp_parse_escape",

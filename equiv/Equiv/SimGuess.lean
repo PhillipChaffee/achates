@@ -29,13 +29,13 @@ argument and view; `first`, `utf8` and `valid` the theorems of the callees
 that look the text up, compare a name with UTF-8's, and check the text;
 `one` and `none` the port's functions that log one string and none; `log`
 and `case` the contracts of `mp_msg` and `strcasecmp`; `texts` the bytes of
-the C side's literals, in the order it makes them. -/
+the C side's literals, in the order its body first uses them. -/
 macro "sim_guess " &"text " hb:ident buf:ident sb:ident &" name " hcp:ident sc:ident
     &" flags " fl:ident cut:ident &" first " bom:ident &" utf8 " is:ident &" valid " val:ident
     &" port " port:ident &" inner " inner:ident &" content " bstr0:ident &" get " «at»:ident
     &" compare " strcmp:ident &" names " utf8:ident broken:ident &" one " one:ident
     &" none " none:ident &" log " msg:ident &" case " cmp:ident
-    &" texts " t1:ident t2:ident t3:ident t4:ident t5:ident t6:ident t7:ident t8:ident : tactic =>
+    &" texts " t2:ident t3:ident t4:ident t5:ident t1:ident t6:ident t7:ident t8:ident : tactic =>
   `(tactic| (
     refine Equiv.Sim.equal ?_
     sim_unfold

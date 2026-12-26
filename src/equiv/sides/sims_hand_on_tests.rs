@@ -21,7 +21,7 @@ const ICONV: Case = Case {
     ],
     callees: &[SANITIZE],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 fn words(s: &str) -> Vec<String> {

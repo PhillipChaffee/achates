@@ -26,7 +26,16 @@ pub(super) const GUESS: Case = Case {
         ),
     ],
     statics: &[],
-    texts: 8,
+    texts: &[
+        "Stream.Statics.str_315",
+        "Stream.Statics.str_326",
+        "Stream.Statics.str_327",
+        "Stream.Statics.str_328",
+        "Stream.Statics.str_329",
+        "Stream.Statics.str_330",
+        "Stream.Statics.str_331",
+        "Stream.Statics.str_332",
+    ],
 };
 
 #[test]
@@ -42,12 +51,12 @@ fn the_cascade_template_takes_the_function_it_was_written_for() {
          get {misc}.clib.cstr_at compare {misc}.clib.strcmp \
          names {misc}.charset_conv.ENC_UTF8 {misc}.charset_conv.ENC_UTF8_BROKEN \
          one {net}.verbose none {net}.verbose0 log contract_mp_msg \
-         case contract_strcasecmp texts h_str_0 h_str_1 h_str_2 h_str_3 h_str_4 h_str_5 h_str_6 h_str_7"
+         case contract_strcasecmp texts h_str_326 h_str_327 h_str_328 h_str_329 h_str_315 h_str_330 h_str_331 h_str_332"
     );
     assert!(s.ends_with(&end), "{s}");
     assert!(s.contains(
-        "have h_str_7 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : \
-         Equiv.IsCStr m Stream.Statics.str_7 (Aeneas.Std.Array.make 2#usize [104#u8, 105#u8])\
+        "have h_str_332 (m : Achates.Mem) (h_statics : Equiv.StaticsReady Misc.Statics.init m) : \
+         Equiv.IsCStr m Stream.Statics.str_332 (Aeneas.Std.Array.make 2#usize [104#u8, 105#u8])\
          .to_slice := by\n  static_region h_statics\n"
     ));
     // The template says itself what the first callee does.
@@ -91,7 +100,16 @@ const OWN: Case = Case {
         GUESS.callees[1],
     ],
     statics: &[],
-    texts: 8,
+    texts: &[
+        "Misc.Statics.str_29",
+        "Misc.Statics.str_30",
+        "Misc.Statics.str_31",
+        "Misc.Statics.str_32",
+        "Misc.Statics.str_33",
+        "Misc.Statics.str_34",
+        "Misc.Statics.str_35",
+        "Misc.Statics.str_5",
+    ],
 };
 
 #[test]
@@ -106,6 +124,9 @@ fn the_check_can_be_a_function_of_the_same_selection() {
     );
     assert!(s.contains(&end), "{s}");
     assert_eq!(s.matches("have h_bstr_validate_utf8 ").count(), 1, "{s}");
+    // By the C body's first use of each, not by name.
+    let texts = " texts h_str_29 h_str_30 h_str_31 h_str_32 h_str_5 h_str_33 h_str_34 h_str_35";
+    assert!(s.ends_with(texts), "{s}");
     let from = "Bstr_c.bstr_validate_utf8 fuel t7";
     let checked = edited(&OWN, with(from, "Ext.other.call t7"), str::to_owned);
     assert_eq!(checked, None);

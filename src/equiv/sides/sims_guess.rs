@@ -183,6 +183,24 @@ pub(super) fn guess(s: &Site<'_>) -> Option<String> {
         words.join(" "),
         one.name,
         none.name,
-        s.text_names()
+        used(s)?
     ))
+}
+
+/// The hypotheses of the C side's literals in the order its body first uses
+/// them. Their names tell no order: a literal another file has too is made
+/// with that file's.
+fn used(s: &Site<'_>) -> Option<String> {
+    let body = &s.c_def.body;
+    let mut at: Vec<(usize, String)> = Vec::new();
+    for (name, _) in s.texts {
+        let short = short_name(name);
+        let (i, _) = body
+            .match_indices(short)
+            .find(|(i, _)| !body[i + short.len()..].starts_with(|c: char| c.is_ascii_digit()))?;
+        at.push((i, format!("h_{short}")));
+    }
+    at.sort();
+    let names: Vec<String> = at.into_iter().map(|(_, n)| n).collect();
+    Some(names.join(" "))
 }

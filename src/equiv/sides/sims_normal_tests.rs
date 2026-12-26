@@ -25,7 +25,7 @@ const NORMAL: Case = Case {
         "Misc.Statics.str_138",
         "Misc.Statics.str_97",
     ],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]

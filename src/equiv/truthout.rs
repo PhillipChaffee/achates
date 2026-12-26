@@ -194,8 +194,8 @@ pub(crate) struct OrView<'a> {
 impl<'a> OrView<'a> {
     /// The parts of `text`; none where it does not say it.
     pub(crate) fn of(text: &'a str) -> Option<Self> {
-        let (head, rest) = text.split_once(") ∨ q_")?;
-        let (before, held) = head.rsplit_once("((∃ ")?;
+        let (left, rest) = text.split_once(") ∨ q_")?;
+        let (before, held) = left.rsplit_once("((∃ ")?;
         let held = text.get(before.len() + 2..before.len() + 2 + "∃ ".len() + held.len())?;
         let (buf, rest) = rest.split_once(" = Achates.Ptr.null ∧ ¬ ")?;
         let (escape, rest) = rest.split_once(" ∧ ")?;

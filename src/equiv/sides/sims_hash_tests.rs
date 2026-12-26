@@ -19,7 +19,7 @@ const HASH: Case = Case {
         "Equiv.PrintfRes r y.1",
     )],
     statics: &["Misc.Statics.str_70", "Misc.Statics.str_73"],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]

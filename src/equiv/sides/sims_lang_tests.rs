@@ -25,7 +25,7 @@ const LANG: Case = Case {
         "Misc.Statics.str_4",
         "Misc.Statics.str_5",
     ],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]

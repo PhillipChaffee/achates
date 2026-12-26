@@ -79,8 +79,8 @@ struct Case {
     /// and the end of the relation of its theorem.
     callees: &'static [(&'static str, &'static str, &'static str)],
     statics: &'static [&'static str],
-    /// How many string literals the C side names.
-    texts: usize,
+    /// The string literals the C side names, in the order of their names.
+    texts: &'static [&'static str],
 }
 
 const FIND: (&str, &str, &str) = (
@@ -107,7 +107,7 @@ const AFTER_LAST: Case = Case {
     passed: &[("path", Passed::Bstr)],
     callees: &[FIND, SPLICE],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const START_OF: Case = Case {
     c_text: PATH_C,
@@ -123,7 +123,7 @@ const START_OF: Case = Case {
         ),
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const MEASURED: Case = Case {
     c_text: PATH_C,
@@ -139,7 +139,7 @@ const MEASURED: Case = Case {
         BSTR0,
     ],
     statics: &["Misc.Statics.str_136"],
-    texts: 0,
+    texts: &[],
 };
 const DIRECTORIES: Case = Case {
     c_text: PATH_C,
@@ -152,7 +152,7 @@ const DIRECTORIES: Case = Case {
         "y.1 = r",
     )],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 const DECODE: (&str, &str, &str) = (
     "bstr_decode_utf8",
@@ -174,7 +174,7 @@ const VALIDATED: Case = Case {
         ),
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 const FILLED: Case = Case {
@@ -199,7 +199,7 @@ const FILLED: Case = Case {
         ),
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 /// [`summary_of`] for a callee whose port the script does not name.
@@ -303,8 +303,10 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
         .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Contract.{of}"))),
         statics: &statics,
         moved: false,
-        texts: &(0..case.texts)
-            .map(|i| (format!("Stream.Statics.str_{i}"), b"hi".to_vec()))
+        texts: &case
+            .texts
+            .iter()
+            .map(|n| ((*n).to_owned(), b"hi".to_vec()))
             .collect::<Vec<_>>(),
         guess: (t.module == guess::MODULE).then(|| {
             let step = |name| summary_of(&(name, "(s : Achates.Agg)", "y = r"), &r_defs);

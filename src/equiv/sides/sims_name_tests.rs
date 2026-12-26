@@ -14,7 +14,7 @@ const NAME: Case = Case {
     ],
     callees: &[("mp_rand_next", "(s : Achates.Ptr)", "y.1 = (Equiv.u64 r)")],
     statics: &["Misc.Statics.str_74", "Misc.Statics.str_75"],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]

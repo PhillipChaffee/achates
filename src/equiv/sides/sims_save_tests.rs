@@ -24,7 +24,7 @@ const SAVE: Case = Case {
         "Misc.Statics.str_79",
         "Misc.Statics.str_80",
     ],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]

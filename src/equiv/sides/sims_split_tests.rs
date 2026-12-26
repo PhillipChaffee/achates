@@ -15,7 +15,7 @@ const SPLIT: Case = Case {
         SPLICE,
     ],
     statics: &[],
-    texts: 0,
+    texts: &[],
 };
 
 #[test]
