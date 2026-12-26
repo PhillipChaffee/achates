@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check, on mpv's sources, what two theorems about misc/ assume of the
+"""Check, on mpv's sources, what three theorems about misc/ assume of the
 arguments, at every caller mpv has.
 
 * `mp_guess_lang_from_filename (name, lang_start, flags)`: the pointers to
@@ -16,6 +16,9 @@ arguments, at every caller mpv has.
   or `ta_asprintf`), which lies in a block of its own; its other bytes are a
   path the caller was handed, which no system call takes from `PATH_MAX`
   (4096) bytes on.
+* `mp_hash_to_bstr (ctx, data, len, algorithm)`: the name of the algorithm
+  is `MD5` or `SHA256`, the two the port has (`h_algorithm_known`,
+  `src/equiv/sized.rs`). The argument must be one of the two literals.
 
 The program finds the callers, and fails unless they are the ones listed
 here, so that a new one is looked at.
@@ -25,11 +28,11 @@ Usage: callers_check.py <mpv tree>
          checks a copy of the sources in memory with a planted bug P
          (`static`: a caller's `start` made `static`; `pointer`: a caller
          passes a pointer it was handed; `literal`: a file name that is not
-         an allocation; `caller`: a new caller) and exits 0 only if the
-         check fails.
+         an allocation; `caller`: a new caller; `algorithm`: another
+         algorithm of FFmpeg's) and exits 0 only if the check fails.
 
-On mpv 0.41 it prints 3 calls of the first and 2 of the second, none outside
-the hypotheses.
+On mpv 0.41 it prints 3 calls of the first, 2 of the second and 4 of the
+third, none outside the hypotheses.
 """
 
 import pathlib
@@ -38,9 +41,16 @@ import sys
 
 GUESS = "mp_guess_lang_from_filename"
 MAKE = "mp_mkostemps"
+HASH = "mp_hash_to_bstr"
 EXPECTED = {
     GUESS: ["player/command.c", "player/external_files.c", "test/language.c"],
     MAKE: ["demux/cache.c", "misc/io_utils.c"],
+    HASH: [
+        "player/configfiles.c",
+        "video/out/gpu/lcms.c",
+        "video/out/gpu/shader_cache.c",
+        "video/out/wayland_common.c",
+    ],
 }
 ALLOCATES = ("mp_path_join", "ta_asprintf", "talloc_asprintf")
 PLANTS = {
@@ -57,6 +67,7 @@ PLANTS = {
         "static int planted(char *s)\n{\n    return mp_mkostemps(s, 0, 0);\n}\n\n"
         "static void cache_destroy",
     ),
+    "algorithm": ("video/out/gpu/lcms.c", '"SHA256"', '"SHA512"'),
 }
 
 
@@ -120,8 +131,10 @@ def check(sources):
                         a == "NULL" or (a.startswith("&") and is_local(body, a[1:]))
                         for a in args[1:]
                     )
-                else:
+                elif function == MAKE:
                     held = is_allocated(body, args[0])
+                else:
+                    held = args[3] in ('"MD5"', '"SHA256"')
                 seen.append(name)
                 ok &= held
                 line = text.count("\n", 0, c.start()) + 1

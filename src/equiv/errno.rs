@@ -239,6 +239,19 @@ pub(crate) const CALLS: &[HostCall] = &[
         }],
         named: false,
     },
+    HostCall {
+        c: "realpath",
+        contracts: &[HostContract {
+            def: "Equiv.Host.Files.realpath",
+            method: "realpath",
+            args: WORD,
+            words: "given a path with no NUL byte in it and NULL, returns NULL exactly where the \
+                    world's `realpath` gives no path, and otherwise the start of a new block of \
+                    `malloc`'s that holds just the world's path, with no NUL byte in it, and a \
+                    NUL; writes no byte of the model's memory but `errno`",
+        }],
+        named: false,
+    },
 ];
 
 /// Whether the statement of the C definition `c` relates the two sides'
@@ -298,6 +311,15 @@ pub(crate) fn held(
         out.push((
             "(h_getenv_small : Equiv.Host.EnvFits inst.getenv Equiv.allocBound)".to_owned(),
             "a string of the environment is shorter than 1 MiB: the C model refuses to allocate \
+             64 MiB or more"
+                .to_owned(),
+        ));
+    }
+    if c.body.contains(" ← Ext.realpath.call ") && c.body.contains(" ← Talloc.ta_xstrdup ") {
+        out.push((
+            "(h_realpath_small : Equiv.Host.Files.PathsFit inst.realpath Equiv.allocBound)"
+                .to_owned(),
+            "a path that `realpath` gives is shorter than 1 MiB: the C model refuses to allocate \
              64 MiB or more"
                 .to_owned(),
         ));

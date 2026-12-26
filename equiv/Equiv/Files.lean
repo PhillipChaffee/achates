@@ -80,4 +80,27 @@ def rename {H : Type} (e : Ptr) (f : Ptr → Ptr → M I32)
     IsCStr m q t → (∀ b ∈ t.val, b ≠ ⟨0⟩) →
     Equal (fun r m' y => UnchangedIn m m' [(e, 4)] ∧ y.1 = i32 r) (fun _ => f p q) m (g h s t)
 
+/-- `realpath (path, NULL)` against the world's, given the C string `s` at
+`path`: the C callee returns NULL exactly where the world's gives no path,
+and otherwise the start of a new block of `malloc`'s that holds just the
+world's path, which has no NUL in it, and a NUL; it writes no byte of the
+model's memory but `errno`. -/
+def realpath {H : Type} (e : Ptr) (f : Ptr → Ptr → M Ptr)
+    (g : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)) : Prop :=
+  ∀ (m : Mem) (h : H) (p : Ptr) (s : Aeneas.Std.Slice Aeneas.Std.U8),
+    Writable m e 4 4 → IsCStr m p s → (∀ b ∈ s.val, b ≠ ⟨0⟩) →
+    Equal (fun r m' y => match y.1 with
+        | none => r = .null ∧ UnchangedIn m m' [(e, 4)]
+        | some v => (∀ b ∈ v.val, b ≠ ⟨0⟩) ∧ r = .obj m.blocks.size 0 ∧
+          ∃ m1 : Mem, UnchangedIn m m1 [(e, 4)] ∧ m1.blocks.size = m.blocks.size ∧
+            m' = { m1 with blocks := m1.blocks.push
+              { data := (List.map byte (v.val ++ [⟨0⟩])).toArray, align := 16, kind := .malloc } })
+      (fun _ => f p .null) m (g h s)
+
+/-- Every path the world resolves is shorter than `n` bytes. -/
+def PathsFit {H : Type} (g : H → Aeneas.Std.Slice Aeneas.Std.U8 →
+      Aeneas.Std.Result (Option (Aeneas.Std.alloc.vec.Vec Aeneas.Std.U8) × H)) (n : Nat) : Prop :=
+  ∀ h s v h1, g h s = .ok (some v, h1) → v.val.length < n
+
 end Equiv.Host.Files

@@ -18,6 +18,9 @@ mod parts;
 #[path = "sims_save_tests.rs"]
 mod save;
 
+#[path = "sims_hash_tests.rs"]
+mod hash;
+
 #[path = "sims_name_tests.rs"]
 mod name;
 
@@ -228,10 +231,17 @@ fn edited(case: &Case, c: impl Fn(&str) -> String, r: impl Fn(&str) -> String) -
             "contract_mp_tprintf_buf".to_owned(),
             "rmpv_misc.io_utils.mkostemps_name".to_owned(),
         )],
-        libc: &[(
-            "contract_ta_asprintf".to_owned(),
-            "Equiv.Contract.taAsprintf".to_owned(),
-        )],
+        libc: &[
+            ("ta_asprintf", "taAsprintf"),
+            ("vsnprintf", "vsnprintf"),
+            ("av_hash_alloc", "hashAlloc"),
+            ("av_hash_get_size", "hashGetSize"),
+            ("av_hash_init", "hashInit"),
+            ("av_hash_update", "hashUpdate"),
+            ("av_hash_final", "hashFinal"),
+            ("av_hash_freep", "hashFreep"),
+        ]
+        .map(|(n, of)| (format!("contract_{n}"), format!("Equiv.Contract.{of}"))),
         statics: &statics,
         moved: false,
     };

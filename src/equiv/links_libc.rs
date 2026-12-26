@@ -177,4 +177,24 @@ pub(crate) const LIBC: &[Libc] = &[
         words: "ends the context whose start is at its argument, stores NULL there, and writes \
                 nothing else",
     },
+    Libc {
+        c: "ta_talloc_strdup_append_buffer",
+        of: "mpv's `ta/`",
+        contract: "Equiv.Contract.strdupAppendBuffer",
+        args: "",
+        rust: None,
+        words: "given an allocation that holds just a string and its NUL, and a C string that is \
+                not empty and not in it, returns the allocation, moved to a new block, with the \
+                two strings one after the other, and writes nothing else",
+    },
+    Libc {
+        c: "ta_talloc_strndup_append_buffer",
+        of: "mpv's `ta/`",
+        contract: "Equiv.Contract.strndupAppendBuffer",
+        args: "",
+        rust: None,
+        words: "given an allocation that holds just a string and its NUL, and at least one byte \
+                not in it, none of them a NUL, returns the allocation, moved to a new block, with \
+                the bytes after the string, and writes nothing else",
+    },
 ];
